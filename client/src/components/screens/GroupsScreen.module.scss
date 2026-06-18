@@ -89,3 +89,135 @@
   flex-direction: column;
   gap: 1.5rem;
 }
+
+// ── Members tab ──────────────────────────────────────────────────────────────
+
+.membersList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  transition: background $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+}
+
+.memberInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.memberName {
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memberEmail {
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.memberBadge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: $radius-full;
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+  letter-spacing: $letter-meta;
+
+  &.badgeOrganizer {
+    background: rgba(77, 120, 149, 0.12);
+    color: var(--c-brand);
+  }
+
+  &.badgeMember {
+    background: var(--c-bg-subtle);
+    color: var(--c-text-muted);
+  }
+}
+
+.pendingSection {
+  margin-top: 1.5rem;
+}
+
+.pendingTitle {
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  color: var(--c-text-muted);
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.pendingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.pendingEmail {
+  font-size: $fs-13;
+  color: var(--c-text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pendingStatus {
+  flex-shrink: 0;
+  font-size: $fs-11;
+  color: var(--c-text-muted);
+  font-style: italic;
+}
+
+.emptyMembers {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  gap: 12px;
+  color: var(--c-text-muted);
+  text-align: center;
+
+  svg {
+    opacity: 0.35;
+  }
+}
+
+.emptyMembersTitle {
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+}
+
+.emptyMembersText {
+  font-size: $fs-13;
+  color: var(--c-text-faint);
+  max-width: 24rem;
+}
