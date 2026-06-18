@@ -675,6 +675,43 @@
   color: var(--c-text-faint);
 }
 
+// Шапка-профиль в drawer «Ещё»: доступ к профилю/входу с мобильного.
+.moreProfile {
+  align-items: center;
+  margin: 4px 14px 8px;
+
+  .moreListIcon {
+    overflow: visible;
+    background: transparent;
+  }
+}
+
+.moreProfileBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.moreProfileName {
+  font-size: $fs-15;
+  font-weight: $fw-bold;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.moreProfileHint {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .moreGrid,
 .moreItem,
 .moreItemIcon,

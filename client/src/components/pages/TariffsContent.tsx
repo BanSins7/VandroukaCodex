@@ -9,7 +9,7 @@ import {
   Hotel, Car, Headphones, Star,
 } from "lucide-react";
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
-import { cn } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import styles from "./TariffsContent.module.scss";
 
 // ── Tier config ───────────────────────────────────────────────────────────────
@@ -253,7 +253,11 @@ export function TariffsContent() {
               <div className={styles.cardHeader}>
                 <div
                   className={styles.cardIcon}
-                  style={{ color: info.color, background: `${info.color}14` }}
+                  style={{
+                    color: info.color,
+                    // Free-тариф: иконка без серой фоновой подложки (плоская).
+                    background: isFree ? "transparent" : `${info.color}14`,
+                  }}
                 >
                   {TIER_ICONS[tier]}
                 </div>
@@ -269,12 +273,13 @@ export function TariffsContent() {
                   </span>
                 ) : (
                   <>
-                    <span className={styles.priceAmount}>{displayPrice}</span>
-                    <span className={styles.priceCurrency}>€</span>
+                    <span className={styles.priceAmount}>
+                      {formatPrice(displayPrice, info.currency)}
+                    </span>
                     <span className={styles.pricePeriod}>{period}</span>
                     {billing === "annual" && annualSavings && (
                       <span className={styles.priceOriginal}>
-                        {originalMonthlyTotal} €
+                        {formatPrice(originalMonthlyTotal, info.currency)}
                       </span>
                     )}
                   </>

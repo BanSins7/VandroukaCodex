@@ -400,6 +400,7 @@ export const useTripsStore = create<TripsState>()(
             endDate: updates.endDate,
             route: updates.route,
             totalBudget: updates.totalBudget,
+            note: updates.note,
           });
         } catch (err) {
           console.error("[trips] updateTrip error:", err);

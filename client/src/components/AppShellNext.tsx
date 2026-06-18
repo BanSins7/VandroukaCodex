@@ -417,6 +417,34 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 <div className={styles.moreHeader}>
                   <span>{t("nav.more", "Ещё")}</span>
                 </div>
+
+                {/* Профиль/вход — доступен с мобильного через шапку drawer'а.
+                    Гостю даёт кнопки «Войти»/«Создать аккаунт», авторизованному — профиль. */}
+                <button
+                  type="button"
+                  className={cn(styles.moreListItem, styles.moreProfile)}
+                  onClick={() => { setMoreOpen(false); setProfileOpen(true); }}
+                >
+                  <span className={styles.moreListIcon}>
+                    <Avatar src={user?.avatar} name={user?.name ?? undefined} size="sm" />
+                  </span>
+                  <div className={styles.moreProfileBody}>
+                    <span className={styles.moreProfileName}>
+                      {user?.name ?? t("common.guest", "Гость")}
+                    </span>
+                    <span className={styles.moreProfileHint}>
+                      {isGuest
+                        ? t("auth.guestTitle", "Войдите, чтобы сохранить маршруты")
+                        : (user?.email ?? "—")}
+                    </span>
+                  </div>
+                  {isGuest && (
+                    <Badge tone="brand" size="sm">
+                      {t("auth.login", "Войти")}
+                    </Badge>
+                  )}
+                </button>
+
                 <div className={styles.moreList}>
                   {NAV_ITEMS.filter(
                     (n) => !MOBILE_NAV.slice(0, 4).find((m) => m.id === n.id)

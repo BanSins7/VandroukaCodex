@@ -181,7 +181,7 @@ export function SettingsScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
-  const { user, logout, updateProfile } = useAuthStore();
+  const { user, logout, updateProfile, isGuest } = useAuthStore();
   const { tier, setTier } = useSubscriptionStore();
   const { preference, accent, setPreference, setAccent } = useTheme();
 
@@ -384,18 +384,20 @@ export function SettingsScreen() {
             </div>
           </div>
 
-          {/* Logout */}
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <h3>{t("auth.logout")}</h3>
-              <p>{t("settings.logoutDesc")}</p>
+          {/* Logout — скрыт в гостевом режиме: гостю не из чего выходить. */}
+          {!isGuest && (
+            <div className={styles.settingRow}>
+              <div className={styles.settingInfo}>
+                <h3>{t("auth.logout")}</h3>
+                <p>{t("settings.logoutDesc")}</p>
+              </div>
+              <div className={styles.settingControl}>
+                <Button size="sm" variant="outline" leftIcon={<LogOut size={14} />} onClick={() => setLogoutConfirm(true)}>
+                  {t("auth.logout")}
+                </Button>
+              </div>
             </div>
-            <div className={styles.settingControl}>
-              <Button size="sm" variant="outline" leftIcon={<LogOut size={14} />} onClick={() => setLogoutConfirm(true)}>
-                {t("auth.logout")}
-              </Button>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -574,24 +576,26 @@ export function SettingsScreen() {
         </div>
       </section>
 
-      {/* Danger Zone */}
-      <section className={styles.section}>
-        <h2>{t("settings.dangerZone")}</h2>
-        <p>{t("settings.dangerZone_desc")}</p>
-        <div className={styles.card}>
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <h3>{t("settings.deleteAccount")}</h3>
-              <p>{t("settings.deleteAccount_desc")}</p>
-            </div>
-            <div className={styles.settingControl}>
-              <Button size="sm" variant="danger" onClick={() => setDeleteConfirm(true)}>
-                {t("common.delete")}
-              </Button>
+      {/* Danger Zone — недоступен гостю (удалять нечего). */}
+      {!isGuest && (
+        <section className={styles.section}>
+          <h2>{t("settings.dangerZone")}</h2>
+          <p>{t("settings.dangerZone_desc")}</p>
+          <div className={styles.card}>
+            <div className={styles.settingRow}>
+              <div className={styles.settingInfo}>
+                <h3>{t("settings.deleteAccount")}</h3>
+                <p>{t("settings.deleteAccount_desc")}</p>
+              </div>
+              <div className={styles.settingControl}>
+                <Button size="sm" variant="danger" onClick={() => setDeleteConfirm(true)}>
+                  {t("common.delete")}
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Confirm dialogs */}
       <ConfirmDialog
