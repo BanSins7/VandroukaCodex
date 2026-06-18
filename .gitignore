@@ -52,11 +52,19 @@ uploads/
 *.sqlite
 *.sqlite3
 
-# ── Archives (deploy artifacts) ───────────────────────────────────────────────
+# ── Archives & large binary data ─────────────────────────────────────────────
 *.tar
 *.tar.gz
 *.zip
 *.gz
+*.pbf
+*.osm
+*.osm.pbf
+
+# ── OTP (OpenTripPlanner) — large binary files, never commit ─────────────────
+tools/otp-belarus/*.pbf
+tools/otp-belarus/*.obj
+tools/otp-belarus/*.jar
 
 # ── Payload CMS ───────────────────────────────────────────────────────────────
 media/
