@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <!-- Background rounded square -->
+  <rect width="32" height="32" rx="8" fill="#0ea5e9"/>
+
+  <!-- Letter V -->
+  <path d="M7 8 L13.5 22 L16 26 L18.5 22 L25 8" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Map pin dot on top of V -->
+  <circle cx="16" cy="7" r="3.5" fill="white"/>
+  <circle cx="16" cy="7" r="1.5" fill="#0ea5e9"/>
+</svg>

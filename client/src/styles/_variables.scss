@@ -1,0 +1,80 @@
+// ============================================================================
+// Legacy SCSS variables — kept for rgba() math in component SCSS modules.
+// For theming, prefer `var(--c-*)` tokens from _themes.scss which adapt to
+// light/dark at runtime. These literal values mirror the LIGHT palette only
+// and exist so that `rgba($color-primary, 0.1)` style calls keep compiling.
+// ============================================================================
+@forward './tokens';
+@use './tokens' as *;
+
+// ---- Colors (light-mode mirrors of --c-* for SCSS math) -------------------
+$color-primary:        #4D7895;
+$color-primary-hover:  #3C637D;
+$color-accent:         #9BC3DA;
+$color-success:        #0e9f6e;
+$color-warning:        #b45309;
+$color-danger:         #c23b3b;
+
+$color-text-main:      #171717;
+$color-text-secondary: #707070;
+$color-text-subtle:    #8A8A8A;
+$color-text-faint:     #A2A29E;
+
+$color-bg:             #F5F5F3;
+$color-bg-soft:        #EFEFED;
+$color-bg-accent:      #FFE3D8;
+$color-surface:        #ffffff;
+$color-border-subtle:  #E8E8E5;
+$color-border-strong:  #DCDCD8;
+
+$color-chat-user:      #4D7895;
+$color-chat-ai:        #FAFAF8;
+
+// ---- Typography (aliased to token scale) ----------------------------------
+$font-sans:    $font-sans;
+$font-display: $font-sans;
+
+// ---- Spacing (legacy names mapped to 4pt grid) ----------------------------
+$spacing-1:  $space-2;  // 4px
+$spacing-2:  $space-4;  // 8px
+$spacing-3:  $space-6;  // 12px
+$spacing-4:  $space-8;  // 16px
+$spacing-5:  $space-10; // 20px
+$spacing-6:  $space-12; // 24px
+$spacing-8:  $space-16; // 32px
+$spacing-10: $space-20; // 40px
+$spacing-12: $space-24; // 48px
+$spacing-16: $space-32; // 64px
+$spacing-20: $space-40; // 80px
+$spacing-24: $space-48; // 96px
+
+// ---- Radius (downscaled — restrained, not "giant rounded") ----------------
+$radius-sm:   $radius-sm;
+$radius-md:   $radius-md;
+$radius-lg:   $radius-lg;
+$radius-xl:   $radius-xl;
+$radius-2xl:  $radius-2xl;
+$radius-3xl:  $radius-2xl;  // 3xl collapsed to 2xl — no more giant cards
+$radius-full: $radius-full;
+
+// ---- Shadows (legacy names → subtle, realistic) ---------------------------
+$shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+$shadow-md: 0 2px 4px rgba(15, 23, 42, 0.06), 0 4px 8px rgba(15, 23, 42, 0.05);
+$shadow-lg: 0 4px 8px rgba(15, 23, 42, 0.06), 0 12px 24px rgba(15, 23, 42, 0.08);
+$shadow-xl: 0 8px 16px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.12);
+
+// ---- Breakpoints ----------------------------------------------------------
+$breakpoint-sm:  $bp-sm;
+$breakpoint-md:  $bp-md;
+$breakpoint-lg:  $bp-lg;
+$breakpoint-xl:  $bp-xl;
+$breakpoint-2xl: $bp-2xl;
+
+// ---- Touch ----------------------------------------------------------------
+$touch-target-min:         $touch-min;
+$touch-target-comfortable: $touch-cmf;
+
+// ---- Z-index --------------------------------------------------------------
+$z-dropdown: $z-dropdown;
+$z-modal:    $z-modal;
+$z-tooltip:  $z-tooltip;

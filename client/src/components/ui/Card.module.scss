@@ -1,0 +1,61 @@
+@use '../../styles/tokens' as *;
+
+.card {
+  position: relative;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color $dur-fast $ease-out,
+    box-shadow   $dur-fast $ease-out,
+    background-color $dur-fast $ease-out;
+}
+
+.padding-none { padding: 0; }
+.padding-sm   { padding: $space-12; }
+.padding-md   { padding: $space-16; }
+.padding-lg   { padding: $space-20; }
+
+.elevation-flat   { box-shadow: none; }
+.elevation-raised { box-shadow: var(--shadow-sm); }
+.elevation-pop    { box-shadow: var(--shadow-md); }
+
+.interactive {
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}
+
+.muted { background: var(--c-bg-subtle); }
+
+// Header / body / footer slots, for when you need the structured variant.
+.header {
+  padding: $space-10 $space-12;
+  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-8;
+}
+
+.body {
+  padding: $space-12;
+}
+
+.footer {
+  padding: $space-10 $space-12;
+  border-top: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-8;
+}

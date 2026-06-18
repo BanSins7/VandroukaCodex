@@ -1,0 +1,291 @@
+"use client";
+
+import { motion, AnimatePresence } from "motion/react";
+import { useMemo, useState } from "react";
+import { Bell, X, Clock, MapPin, Users, CreditCard, Check, Trash2, MessageSquare } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { cn } from "../lib/utils";
+import { formatDistanceToNow } from "date-fns";
+import { ru, enUS, be, zhCN } from "date-fns/locale";
+import { useTripsStore } from "../store/tripsStore";
+import { useAuthStore } from "../store/authStore";
+import { useSubscriptionStore } from "../store/subscriptionStore";
+import styles from "./NotificationCenter.module.scss";
+
+export interface Notification {
+  id: string;
+  type: "reminder" | "group" | "payment" | "route" | "system" | "chat";
+  title: string;
+  message: string;
+  timestamp: string;
+  read: boolean;
+  actionUrl?: string;
+}
+
+interface NotificationCenterProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const getNotificationIcon = (type: Notification["type"]) => {
+  switch (type) {
+    case "reminder": return <Clock size={18} />;
+    case "group":    return <Users size={18} />;
+    case "payment":  return <CreditCard size={18} />;
+    case "route":    return <MapPin size={18} />;
+    case "chat":     return <MessageSquare size={18} />;
+    case "system":   return <Bell size={18} />;
+  }
+};
+
+const getNotificationColor = (type: Notification["type"]) => {
+  switch (type) {
+    case "reminder": return "#F59E0B";
+    case "group":    return "#8B5CF6";
+    case "payment":  return "#10B981";
+    case "route":    return "#2563EB";
+    case "chat":     return "#0ea5e9";
+    case "system":   return "#6B7280";
+  }
+};
+
+export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps) {
+  const { t, i18n } = useTranslation();
+  const { trips } = useTripsStore();
+  const { user } = useAuthStore();
+  const { tier, subscription } = useSubscriptionStore();
+
+  const dateLocale =
+    i18n.language === "en" ? enUS : i18n.language === "be" ? be : i18n.language === "zh" ? zhCN : ru;
+
+  // Генерируем уведомления из реальных данных store
+  const generatedNotifications = useMemo((): Notification[] => {
+    const items: Notification[] = [];
+
+    trips.forEach((trip) => {
+      // Уведомление о созданном маршруте
+      if (trip.route) {
+        items.push({
+          id: `route-${trip.id}`,
+          type: "route",
+          title: "Маршрут построен",
+          message: `AI-гид составила маршрут «${trip.route.destination}» — ${trip.route.points.length} точек, ${trip.route.totalDuration}`,
+          timestamp: trip.updatedAt,
+          read: false,
+        });
+      }
+
+      // Уведомление о новых участниках
+      if ((trip.members ?? []).length > 0) {
+        const lastMember = trip.members[trip.members.length - 1];
+        items.push({
+          id: `member-${trip.id}-${lastMember.id}`,
+          type: "group",
+          title: "Новый участник",
+          message: `${lastMember.name} присоединился к поездке «${trip.name}»`,
+          timestamp: lastMember.joinedAt,
+          read: true,
+        });
+      }
+
+      // Уведомление о pending invites
+      if ((trip.pendingInvites ?? []).length > 0) {
+        const invite = trip.pendingInvites[trip.pendingInvites.length - 1];
+        items.push({
+          id: `invite-${trip.id}-${invite.email}`,
+          type: "group",
+          title: "Приглашение отправлено",
+          message: `Ожидаем ответа от ${invite.email} для поездки «${trip.name}»`,
+          timestamp: new Date(invite.sentAt).toISOString(),
+          read: true,
+        });
+      }
+
+      // Уведомление о новых сообщениях в групповом чате
+      const unreadMessages = trip.groupMessages.filter(
+        (m) => m.userId !== user?.id && m.type === "user"
+      );
+      if (unreadMessages.length > 0) {
+        const last = unreadMessages[unreadMessages.length - 1];
+        items.push({
+          id: `chat-${trip.id}-${last.id}`,
+          type: "chat",
+          title: "Новое сообщение в чате",
+          message: `Поездка «${trip.name}»: ${last.text.slice(0, 60)}${last.text.length > 60 ? "…" : ""}`,
+          timestamp: last.timestamp,
+          read: false,
+        });
+      }
+    });
+
+    // Уведомление о тарифе
+    if (subscription?.startDate) {
+      items.push({
+        id: `subscription-${tier}`,
+        type: "payment",
+        title: "Подписка активна",
+        message: `Тариф ${tier} активирован. ${tier === "FREE" ? "Обновите план для доступа к групповому планированию." : "Все функции доступны."}`,
+        timestamp: new Date(subscription.startDate).toISOString(),
+        read: true,
+      });
+    }
+
+    // Системное приветствие если нет поездок
+    if (trips.length === 0) {
+      items.push({
+        id: "welcome",
+        type: "system",
+        title: "Добро пожаловать в Vandrouka!",
+        message: "Создайте первую поездку и попросите AI-гида составить маршрут по Беларуси.",
+        timestamp: new Date().toISOString(),
+        read: false,
+      });
+    }
+
+    // Сортируем по дате — новые первые
+    return items.sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }, [trips, user, tier, subscription]);
+
+  // Локальное состояние для read/delete поверх сгенерированных
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
+  const notifications = generatedNotifications
+    .filter((n) => !deletedIds.has(n.id))
+    .map((n) => ({ ...n, read: n.read || readIds.has(n.id) }));
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const markAsRead = (id: string) => {
+    setReadIds((prev) => new Set([...prev, id]));
+  };
+
+  const markAllAsRead = () => {
+    setReadIds(new Set(notifications.map((n) => n.id)));
+  };
+
+  const deleteNotification = (id: string) => {
+    setDeletedIds((prev) => new Set([...prev, id]));
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className={styles.overlay}
+            onClick={onClose}
+          />
+          <motion.div
+            initial={{ opacity: 0, x: 20, scale: 0.95 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 20, scale: 0.95 }}
+            className={styles.panel}
+          >
+            <div className={styles.header}>
+              <div className={styles.headerTitle}>
+                <Bell size={20} />
+                <h2>{t("notifications.title")}</h2>
+                {unreadCount > 0 && (
+                  <span className={styles.badge}>{unreadCount}</span>
+                )}
+              </div>
+              <div className={styles.headerActions}>
+                {unreadCount > 0 && (
+                  <button type="button" onClick={markAllAsRead} className={styles.markAllButton}>
+                    <Check size={14} /> {t("notifications.markAllRead")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className={styles.closeButton}
+                  aria-label="Закрыть уведомления"
+                  title="Закрыть"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className={styles.content}>
+              {notifications.length === 0 ? (
+                <div className={styles.empty}>
+                  <Bell size={40} />
+                  <p>{t("notifications.noNotifications")}</p>
+                </div>
+              ) : (
+                <div className={styles.list}>
+                  {notifications.map((notification) => (
+                    <motion.div
+                      key={notification.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={cn(styles.item, !notification.read && styles.unread)}
+                      onClick={() => markAsRead(notification.id)}
+                    >
+                      <div
+                        className={styles.itemIcon}
+                        style={{
+                          ["--icon-bg" as string]: `${getNotificationColor(notification.type)}15`,
+                          ["--icon-color" as string]: getNotificationColor(notification.type),
+                        }}
+                      >
+                        {getNotificationIcon(notification.type)}
+                      </div>
+                      <div className={styles.itemContent}>
+                        <h4 className={styles.itemTitle}>{notification.title}</h4>
+                        <p className={styles.itemMessage}>{notification.message}</p>
+                        <span className={styles.itemTime}>
+                          {formatDistanceToNow(new Date(notification.timestamp), {
+                            addSuffix: true,
+                            locale: dateLocale,
+                          })}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.deleteButton}
+                        aria-label="Удалить уведомление"
+                        title="Удалить"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteNotification(notification.id);
+                        }}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      {!notification.read && <div className={styles.unreadDot} />}
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
+export function NotificationBell({ onClick, count }: { onClick: () => void; count: number }) {
+  return (
+    <button type="button" onClick={onClick} className={styles.bellButton}>
+      <Bell size={20} />
+      {count > 0 && (
+        <motion.span
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          className={styles.bellBadge}
+        >
+          {count}
+        </motion.span>
+      )}
+    </button>
+  );
+}

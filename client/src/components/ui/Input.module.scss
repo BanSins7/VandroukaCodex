@@ -1,0 +1,137 @@
+@use '../../styles/tokens' as *;
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.label {
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  letter-spacing: $letter-meta;
+}
+
+.hint {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+}
+
+.error {
+  font-size: $fs-12;
+  color: var(--c-danger);
+}
+
+.wrapper {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.control {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--c-surface-sunken);
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  color: var(--c-text);
+  font-size: $fs-13;
+  line-height: $lh-normal;
+  transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+
+  &::placeholder { color: var(--c-text-faint); }
+
+  &:hover:not(:disabled):not(:focus) { border-color: var(--c-border-strong); }
+
+  &:focus {
+    outline: none;
+    border-color: var(--c-brand);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
+  }
+
+  &:disabled {
+    background: var(--c-bg-subtle);
+    color: var(--c-text-faint);
+    cursor: not-allowed;
+  }
+
+  &.invalid,
+  &.invalid:focus {
+    border-color: var(--c-danger);
+    box-shadow: 0 0 0 3px rgba(194, 59, 59, 0.22);
+  }
+}
+
+// Larger variant
+.control.lg {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: $fs-14;
+}
+
+// Textarea override
+textarea.control {
+  min-height: 96px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: $lh-relaxed;
+}
+
+// Prefix / suffix slot
+.prefix,
+.suffix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--c-text-subtle);
+  font-size: $fs-13;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+}
+
+.prefix {
+  border-right: 0;
+  border-top-left-radius: 16px;
+  border-bottom-left-radius: 16px;
+
+  + .control {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+.control + .suffix {
+  border-left: 0;
+  border-top-right-radius: 16px;
+  border-bottom-right-radius: 16px;
+}
+
+.control.hasPrefix {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.control.hasSuffix {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+// Inline icon (inside control)
+.iconLeft,
+.iconRight {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-subtle);
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.iconLeft { left: 10px; }
+.iconRight { right: 10px; }
+
+.control.iconPadLeft { padding-left: 34px; }
+.control.iconPadRight { padding-right: 34px; }

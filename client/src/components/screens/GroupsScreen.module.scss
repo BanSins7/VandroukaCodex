@@ -1,0 +1,91 @@
+@use '../../styles/variables' as *;
+
+.tabBar {
+  display: flex;
+  gap: 2px;
+  padding: 0 2rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+
+  @media (max-width: $breakpoint-md) {
+    padding: 0 1rem;
+  }
+
+  @media (max-width: $breakpoint-sm) {
+    padding: 0 0.75rem;
+  }
+}
+
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--c-border);
+  border-bottom: 0;
+  border-radius: $radius-xl $radius-xl 0 0;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  font: inherit;
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out, border-color $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-surface);
+    color: var(--c-text);
+  }
+
+  &.tabActive {
+    background: var(--c-surface);
+    color: var(--c-brand);
+    border-color: var(--c-border);
+    border-bottom-color: var(--c-surface);
+    font-weight: $fw-semibold;
+    margin-bottom: -1px;
+    position: relative;
+    z-index: 1;
+
+    svg {
+      color: var(--c-brand);
+    }
+  }
+
+  svg {
+    flex-shrink: 0;
+    transition: color $dur-fast $ease-out;
+  }
+
+  span {
+    @media (max-width: $breakpoint-sm) {
+      font-size: $fs-13;
+    }
+  }
+}
+
+.tabContent {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 2rem 2rem;
+  width: 100%;
+  box-sizing: border-box;
+
+  @media (max-width: $breakpoint-md) {
+    padding: 0 1rem 1rem;
+  }
+
+  @media (max-width: $breakpoint-sm) {
+    padding: 0 0.75rem 0.75rem;
+  }
+}
+
+.tabInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}

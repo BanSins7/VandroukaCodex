@@ -1,0 +1,59 @@
+@use '../../styles/tokens' as *;
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition:
+    background-color $dur-fast $ease-out,
+    color            $dur-fast $ease-out,
+    border-color     $dur-fast $ease-out;
+  position: relative;
+
+  &:hover:not(:disabled) {
+    background: var(--c-surface-sunken);
+    color: var(--c-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &[aria-pressed="true"],
+  &.active {
+    background: var(--c-brand-soft);
+    color: var(--c-brand-text);
+  }
+}
+
+.sm { width: 36px; height: 36px; svg { width: 15px; height: 15px; } }
+.md { width: 42px; height: 42px; svg { width: 17px; height: 17px; } }
+.lg { width: 48px; height: 48px; svg { width: 19px; height: 19px; } }
+
+.outline {
+  border-color: var(--c-border);
+
+  &:hover:not(:disabled) { border-color: var(--c-border-strong); }
+}
+
+.dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-danger);
+  border: 2px solid var(--c-surface);
+}

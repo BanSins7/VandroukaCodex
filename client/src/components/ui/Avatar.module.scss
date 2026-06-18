@@ -1,0 +1,78 @@
+@use '../../styles/tokens' as *;
+
+.avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font-weight: $fw-semibold;
+  font-size: $fs-13;
+  letter-spacing: $letter-meta;
+  overflow: hidden;
+  user-select: none;
+  border: 1px solid var(--c-border);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+// Sizes
+.xs { width: 20px; height: 20px; font-size: 9px; }
+.sm { width: 24px; height: 24px; font-size: 10px; }
+.md { width: 32px; height: 32px; font-size: 12px; }
+.lg { width: 40px; height: 40px; font-size: 14px; }
+.xl { width: 56px; height: 56px; font-size: 18px; }
+
+// Squircle variant
+.squared { border-radius: $radius-md; }
+
+// Presence dot
+.presence {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--c-surface);
+  background: var(--c-success);
+}
+
+.presence.offline { background: var(--c-text-faint); }
+
+// ---- Group -------------------------------------------------------------
+.group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.group .avatar {
+  box-shadow: 0 0 0 2px var(--c-surface);
+  margin-left: -6px;
+
+  &:first-child { margin-left: 0; }
+}
+
+.more {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+  font-size: 10px;
+  font-weight: $fw-semibold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px var(--c-surface);
+  border: 1px solid var(--c-border);
+}

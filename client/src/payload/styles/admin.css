@@ -1,0 +1,87 @@
+/* ── Vandrouka Admin — кастомные стили ──────────────────────────────────────── */
+
+:root {
+  /* Основной акцент — синий Vandrouka */
+  --theme-elevation-0: #ffffff;
+  --theme-elevation-50: #f8fafc;
+  --theme-elevation-100: #f1f5f9;
+  --theme-elevation-150: #e2e8f0;
+  --theme-elevation-200: #cbd5e1;
+  --theme-elevation-500: #64748b;
+  --theme-elevation-800: #1e293b;
+  --theme-elevation-900: #0f172a;
+  --theme-elevation-1000: #020617;
+
+  --theme-success-50: #f0fdf4;
+  --theme-success-500: #22c55e;
+  --theme-error-50: #fef2f2;
+  --theme-error-500: #ef4444;
+  --theme-warning-50: #fffbeb;
+  --theme-warning-500: #f59e0b;
+}
+
+/* Акцентный цвет — синий Vandrouka */
+.payload-admin {
+  --theme-text: #0f172a;
+  --theme-text-dim: #64748b;
+  --theme-bg: #ffffff;
+  --theme-border-color: #e2e8f0;
+}
+
+/* Кнопки */
+.btn.btn--style-primary {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+.btn.btn--style-primary:hover {
+  background-color: #1d4ed8 !important;
+  border-color: #1d4ed8 !important;
+}
+
+/* Навигация */
+.nav__link--active {
+  color: #2563eb !important;
+}
+
+/* Заголовок панели */
+.app-header {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+/* Таблицы */
+.table .row--selected {
+  background-color: #eff6ff !important;
+}
+
+/* Поля форм */
+.field-type:focus-within .label-wrap label {
+  color: #2563eb;
+}
+
+/* Чекбоксы */
+.checkbox-input__icon {
+  background-color: #2563eb !important;
+}
+
+/* Пагинация */
+.pagination__page--active {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+/* Статус-бейджи */
+.pill--style-success {
+  background-color: #dcfce7;
+  color: #16a34a;
+}
+
+.pill--style-error {
+  background-color: #fee2e2;
+  color: #dc2626;
+}
+
+.pill--style-warning {
+  background-color: #fef9c3;
+  color: #ca8a04;
+}

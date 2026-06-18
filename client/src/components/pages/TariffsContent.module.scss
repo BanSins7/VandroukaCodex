@@ -1,0 +1,590 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+// ── Hero ──────────────────────────────────────────────────────────────────────
+
+.hero {
+  text-align: center;
+  padding: $space-48 $space-20 $space-32;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, var(--c-brand-ring) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 40% at 20% 80%, color-mix(in srgb, var(--c-brand) 6%, transparent) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, color-mix(in srgb, var(--c-brand) 6%, transparent) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  @media (max-width: $bp-md) {
+    padding: $space-32 $space-16 $space-24;
+  }
+}
+
+.heroLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-2 $space-10;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+  margin-bottom: $space-16;
+  position: relative;
+}
+
+.heroTitle {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-weight: $fw-bold;
+  letter-spacing: $letter-hero;
+  color: var(--c-text);
+  line-height: $lh-tight;
+  margin: 0 0 $space-12;
+  position: relative;
+}
+
+.heroSubtitle {
+  font-size: $fs-16;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin: 0 auto $space-24;
+  max-width: 560px;
+  position: relative;
+}
+
+// ── Billing Toggle ────────────────────────────────────────────────────────────
+
+.billingToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  position: relative;
+}
+
+.billingOption {
+  position: relative;
+  padding: $space-4 $space-16;
+  border-radius: $radius-full;
+  border: none;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  transition: color $dur-fast $ease-out, background $dur-fast $ease-out;
+  z-index: 1;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--c-text);
+  }
+}
+
+.billingOptionActive {
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+  &:hover {
+    color: var(--c-text);
+  }
+}
+
+.billingSave {
+  display: inline-block;
+  margin-left: $space-3;
+  padding: 1px $space-3;
+  border-radius: $radius-full;
+  background: var(--c-success-soft, rgba(14, 159, 110, 0.12));
+  color: var(--c-success, #0e9f6e);
+  font-size: 10px;
+  font-weight: $fw-bold;
+  line-height: 1.4;
+}
+
+// ── Pricing Grid ──────────────────────────────────────────────────────────────
+
+.pricingGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-16;
+  padding: $space-16 $space-20 $space-32;
+
+  @media (max-width: $bp-lg) {
+    grid-template-columns: 1fr;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: $space-16;
+  }
+}
+
+.pricingCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-16;
+  padding: $space-24;
+  border-radius: $radius-2xl;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  position: relative;
+  transition: transform $dur-slow $ease-out, box-shadow $dur-slow $ease-out, border-color $dur-slow $ease-out;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  @media (max-width: $bp-lg) {
+    padding: $space-20;
+  }
+}
+
+.pricingCardFeatured {
+  border-color: var(--c-brand);
+  box-shadow: 0 0 0 1px var(--c-brand-ring), var(--shadow-md);
+  transform: scale(1.03);
+  z-index: 1;
+
+  &:hover {
+    transform: scale(1.03) translateY(-4px);
+    box-shadow: 0 0 0 1px var(--c-brand-ring), var(--shadow-xl);
+  }
+
+  @media (max-width: $bp-lg) {
+    transform: none;
+
+    &:hover {
+      transform: translateY(-4px);
+    }
+  }
+}
+
+.pricingBadge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: $space-1 $space-10;
+  border-radius: $radius-full;
+  background: linear-gradient(135deg, var(--c-brand), color-mix(in srgb, var(--c-brand) 70%, #000));
+  color: #fff;
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--c-brand) 30%, transparent);
+}
+
+// ── Card Header ───────────────────────────────────────────────────────────────
+
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: $space-10;
+}
+
+.cardIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: $radius-xl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cardName {
+  font-size: $fs-18;
+  font-weight: $fw-bold;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.cardDesc {
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin: 0;
+}
+
+// ── Price ─────────────────────────────────────────────────────────────────────
+
+.priceBlock {
+  display: flex;
+  align-items: baseline;
+  gap: $space-4;
+}
+
+.priceAmount {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: $fw-bold;
+  color: var(--c-text);
+  letter-spacing: $letter-tight;
+}
+
+.priceFree {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: $fw-bold;
+  color: var(--c-text);
+}
+
+.priceCurrency {
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text-muted);
+}
+
+.pricePeriod {
+  font-size: $fs-13;
+  color: var(--c-text-faint);
+  margin-left: $space-2;
+}
+
+.priceOriginal {
+  font-size: $fs-13;
+  color: var(--c-text-faint);
+  text-decoration: line-through;
+  margin-left: $space-4;
+}
+
+// ── Features ──────────────────────────────────────────────────────────────────
+
+.featuresList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+  flex: 1;
+}
+
+.featureItem {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-8;
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-snug;
+}
+
+.featureCheck {
+  color: var(--c-brand);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.featureMissing {
+  color: var(--c-text-faint);
+  opacity: 0.5;
+}
+
+// ── CTA Button ────────────────────────────────────────────────────────────────
+
+.cardCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-6;
+  padding: $space-8 $space-16;
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    border-color: var(--c-border-strong);
+  }
+}
+
+.cardCtaPrimary {
+  background: var(--c-brand);
+  color: #fff;
+  border-color: var(--c-brand);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--c-brand) 25%, transparent);
+
+  &:hover {
+    background: var(--c-brand-hover);
+    border-color: var(--c-brand-hover);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--c-brand) 35%, transparent);
+  }
+}
+
+.cardCtaSecondary {
+  background: transparent;
+  color: var(--c-text-muted);
+  border: none;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--c-border);
+
+  &:hover {
+    color: var(--c-text);
+    text-decoration-color: var(--c-text-muted);
+    background: transparent;
+  }
+}
+
+// ── Comparison Section ────────────────────────────────────────────────────────
+
+.comparisonSection {
+  padding: $space-40 $space-20;
+  max-width: 900px;
+  margin: 0 auto;
+
+  @media (max-width: $bp-md) {
+    padding: $space-24 $space-16;
+  }
+}
+
+.comparisonTitle {
+  text-align: center;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+  margin: 0 0 $space-8;
+}
+
+.comparisonSubtitle {
+  text-align: center;
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  margin: 0 0 $space-24;
+}
+
+.comparisonTableWrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-radius: $radius-xl;
+
+  @media (max-width: $bp-sm) {
+    margin: 0 (-$space-16);
+    border-radius: 0;
+  }
+}
+
+.comparisonTable {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  border-radius: inherit;
+
+  th, td {
+    padding: $space-10 $space-14;
+    font-size: $fs-13;
+    text-align: left;
+    border-bottom: 1px solid var(--c-border);
+
+    &:first-child {
+      padding-left: $space-16;
+    }
+
+    &:not(:first-child) {
+      text-align: center;
+      width: 120px;
+    }
+  }
+
+  th {
+    background: var(--c-bg-subtle);
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+    font-size: $fs-12;
+    letter-spacing: $letter-meta;
+    text-transform: uppercase;
+
+    &:first-child {
+      color: var(--c-text-subtle);
+      text-transform: none;
+      letter-spacing: normal;
+    }
+  }
+
+  td {
+    color: var(--c-text-muted);
+
+    &:first-child {
+      color: var(--c-text);
+      font-weight: $fw-medium;
+    }
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.comparisonCheck {
+  color: var(--c-brand);
+  vertical-align: middle;
+}
+
+.comparisonDash {
+  color: var(--c-text-faint);
+  opacity: 0.4;
+}
+
+// ── FAQ Section ───────────────────────────────────────────────────────────────
+
+.faqSection {
+  padding: $space-40 $space-20 $space-48;
+  max-width: 720px;
+  margin: 0 auto;
+
+  @media (max-width: $bp-md) {
+    padding: $space-24 $space-16 $space-32;
+  }
+}
+
+.faqTitle {
+  text-align: center;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+  margin: 0 0 $space-24;
+}
+
+.faqList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+}
+
+.faqItem {
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  overflow: hidden;
+  background: var(--c-surface);
+  transition: border-color $dur-fast $ease-out;
+}
+
+.faqItemOpen {
+  border-color: var(--c-brand);
+}
+
+.faqTrigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-12;
+  padding: $space-14 $space-16;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--c-text);
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  transition: background $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+}
+
+.faqChevron {
+  flex-shrink: 0;
+  color: var(--c-text-faint);
+  transition: transform $dur-base $ease-out;
+}
+
+.faqChevronOpen {
+  transform: rotate(180deg);
+}
+
+.faqBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows $dur-base $ease-out;
+}
+
+.faqBodyOpen {
+  grid-template-rows: 1fr;
+}
+
+.faqAnswer {
+  overflow: hidden;
+  min-height: 0;
+  padding: 0 $space-16 $space-14;
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin: 0;
+}
+
+// ── Bottom CTA ────────────────────────────────────────────────────────────────
+
+.bottomCta {
+  text-align: center;
+  padding: $space-48 $space-20 $space-32;
+
+  @media (max-width: $bp-md) {
+    padding: $space-32 $space-16 $space-24;
+  }
+}
+
+.bottomCtaTitle {
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+  margin: 0 0 $space-8;
+}
+
+.bottomCtaText {
+  font-size: $fs-15;
+  color: var(--c-text-muted);
+  margin: 0 0 $space-16;
+}
+
+.bottomCtaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-6;
+  padding: $space-8 $space-24;
+  border-radius: $radius-lg;
+  background: var(--c-brand);
+  color: #fff;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  transition: all $dur-fast $ease-out;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--c-brand) 25%, transparent);
+
+  &:hover {
+    background: var(--c-brand-hover);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--c-brand) 35%, transparent);
+    transform: translateY(-1px);
+  }
+}

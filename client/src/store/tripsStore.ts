@@ -1,0 +1,828 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { TravelRoute } from "../lib/groq";
+import { api } from "../lib/apiClient";
+
+// Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
+function getIsGuest(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { useAuthStore } = require("./authStore");
+    return useAuthStore.getState().isGuest ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  at: number;
+}
+
+export interface PollOption {
+  id: string;
+  text: string;
+  voterIds: string[];
+}
+
+export interface Poll {
+  question: string;
+  options: PollOption[];
+}
+
+export interface GroupMessage {
+  id: string;
+  userId: string;
+  text: string;
+  timestamp: string;
+  type: "user" | "system" | "poll" | "ai";
+  replyTo?: string;
+  reactions?: Array<{ emoji: string; userIds: string[] }>;
+  poll?: Poll;
+  userName?: string;
+  userAvatar?: string;
+}
+
+export interface TripTask {
+  id: string;
+  tripId: string;
+  title: string;
+  description: string;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  createdBy: string;
+  completed: boolean;
+  completedAt: string | null;
+  completedBy: string | null;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LiveLocation {
+  userId: string;
+  userName: string;
+  lat: number;
+  lng: number;
+  at: number;
+}
+
+export interface MemberPreferences {
+  dietaryRestrictions: string;
+  activityLevel: "low" | "medium" | "high";
+  bringing: string;
+  notes: string;
+}
+
+export interface TripMember {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  role: "organizer" | "member";
+  joinedAt: string;
+  preferences?: MemberPreferences;
+}
+
+export interface PendingInvite {
+  email: string;
+  status: "pending" | "accepted" | "declined";
+  sentAt: string;
+}
+
+export interface TripBooking {
+  id: string;
+  type: "ticket" | "hotel" | "transfer" | "activity" | "food" | "other";
+  title: string;
+  description?: string;
+  amount: number;
+  currency: "BYN" | "EUR" | "USD" | "RUB";
+  paidBy: string;        // userId
+  splitWith: string[];   // userIds (пустой = только paidBy)
+  status: "pending" | "confirmed" | "cancelled";
+  category: "transport" | "accommodation" | "food" | "activities" | "other";
+  details?: Record<string, unknown>;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface Trip {
+  id: string;
+  ownerId?: string;           // set from server; undefined for guest/local trips
+  name: string;
+  description: string;
+  note?: string;
+  startDate?: string;
+  endDate?: string;
+  createdAt: string;
+  updatedAt: string;
+  aiMessages: ChatMessage[];
+  route: TravelRoute | null;
+  groupMessages: GroupMessage[];
+  routePoints: Array<{
+    id: string;
+    name: string;
+    coordinates: [number, number];
+    description: string;
+    estimatedTime: string;
+  }>;
+  totalBudget: number;
+  bookings: TripBooking[];
+  participantIds: string[];
+  members: TripMember[];
+  pendingInvites: PendingInvite[];
+  tasks: TripTask[];
+  liveLocations: LiveLocation[];
+  activityVotes: Record<string, string[]>;          // activityId → userId[]
+  itinerary: Record<string, string[]>;              // "day-0" | "day-1" | ... → activityIds[]
+  memberTransportCosts?: Record<string, number>;    // userId → transport cost in BYN (from MapView)
+}
+
+interface TripsState {
+  trips: Trip[];
+  activeTrip: string | null;
+  isLoading: boolean;
+
+  // Sync with backend
+  fetchTrips: () => Promise<void>;
+  syncTrip: (tripId: string) => Promise<void>;
+
+  // Local + remote actions
+  createTrip: (name: string, description?: string) => Promise<string>;
+  deleteTrip: (tripId: string) => Promise<void>;
+  setActiveTrip: (tripId: string) => void;
+  updateTrip: (tripId: string, updates: Partial<Trip>) => Promise<void>;
+
+  // AI Chat (local only — AI stays in Next.js)
+  addAIMessage: (tripId: string, message: ChatMessage) => void;
+  clearAIMessages: (tripId: string) => void;
+  setRoute: (tripId: string, route: TravelRoute | null) => void;
+
+  // Group Chat
+  addGroupMessage: (tripId: string, message: GroupMessage) => void;
+  updateGroupMessage: (tripId: string, messageId: string, updates: Partial<GroupMessage>) => void;
+  fetchGroupMessages: (tripId: string) => Promise<void>;
+
+  // Members
+  addMember: (tripId: string, member: TripMember) => void;
+  removeMember: (tripId: string, memberId: string) => Promise<void>;
+  addPendingInvite: (tripId: string, invite: PendingInvite) => void;
+  removePendingInvite: (tripId: string, email: string) => Promise<void>;
+  sendInvites: (tripId: string, emails: string[]) => Promise<void>;
+
+  // Route & Budget (local)
+  setRoutePoints: (tripId: string, points: Trip["routePoints"]) => void;
+  updateBudget: (tripId: string, budget: number) => void;
+
+  // Bookings
+  addBooking: (tripId: string, booking: TripBooking) => void;
+  updateBooking: (tripId: string, bookingId: string, updates: Partial<TripBooking>) => void;
+  removeBooking: (tripId: string, bookingId: string) => void;
+
+  // Tasks (shared checklist)
+  fetchTasks: (tripId: string) => Promise<void>;
+  addTask: (tripId: string, task: TripTask) => void;
+  updateTask: (tripId: string, taskId: string, updates: Partial<TripTask>) => void;
+  removeTask: (tripId: string, taskId: string) => void;
+
+  // Activity voting
+  voteActivity: (tripId: string, activityId: string, userId: string) => void;
+  unvoteActivity: (tripId: string, activityId: string, userId: string) => void;
+
+  // Member activity selections (which user added which activity to route)
+  setMemberActivitySelection: (tripId: string, userId: string, activityId: string, selected: boolean) => void;
+
+  // Per-participant transport costs (set by MapView when city route is calculated)
+  setMemberTransportCost: (tripId: string, userId: string, cost: number) => void;
+
+  // Itinerary
+  updateItinerary: (tripId: string, dayKey: string, activityIds: string[]) => void;
+
+  // Member preferences
+  updateMemberPreferences: (tripId: string, memberId: string, preferences: MemberPreferences) => void;
+
+  // Live locations (WS-only, not persisted)
+  setLiveLocation: (tripId: string, loc: LiveLocation) => void;
+  removeLiveLocation: (tripId: string, userId: string) => void;
+  setLiveLocations: (tripId: string, locs: LiveLocation[]) => void;
+
+  // Getters
+  getActiveTrip: () => Trip | null;
+  getTripById: (tripId: string) => Trip | null;
+}
+
+const WELCOME_MESSAGE: ChatMessage = {
+  id: "welcome",
+  role: "assistant",
+  content: `Привет! 👋 Я **AI-гид Vandrouka** по Беларуси.\n\nМогу помочь спланировать маршрут, подобрать места, рассчитать бюджет и многое другое.\n\nХотите узнать подробнее о возможностях платформы — или сразу начнём планировать поездку? 🗺️`,
+  at: Date.now(),
+};
+
+function mapApiTrip(apiTrip: any): Trip {
+  return {
+    id: apiTrip.id,
+    ownerId: apiTrip.owner_id,
+    name: apiTrip.name,
+    description: apiTrip.description ?? "",
+    note: apiTrip.note ?? "",
+    startDate: apiTrip.start_date ?? undefined,
+    endDate: apiTrip.end_date ?? undefined,
+    createdAt: apiTrip.created_at,
+    updatedAt: apiTrip.updated_at,
+    aiMessages: [WELCOME_MESSAGE],
+    route: apiTrip.route ?? null,
+    groupMessages: [],
+    routePoints: [],
+    totalBudget: Number(apiTrip.total_budget ?? 0),
+    bookings: [],
+    participantIds: [],
+    members: (apiTrip.members ?? []).map((m: any) => ({
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      avatar: m.avatar,
+      role: m.role,
+      joinedAt: m.joinedAt ?? m.joined_at,
+    })),
+    pendingInvites: (apiTrip.pending_invites ?? []).map((i: any) => ({
+      email: i.email,
+      status: i.status,
+      sentAt: i.sentAt ?? i.sent_at,
+    })),
+    tasks: [],
+    liveLocations: [],
+    activityVotes: {},
+    itinerary: {},
+  };
+}
+
+export const useTripsStore = create<TripsState>()(
+  persist(
+    (set, get) => ({
+      trips: [],
+      activeTrip: null,
+      isLoading: false,
+
+      // ── Sync ────────────────────────────────────────────────────────────────
+
+      fetchTrips: async () => {
+        const isGuest = getIsGuest();
+        if (isGuest) return; // гостям нечего загружать
+        set({ isLoading: true });
+        try {
+          const apiTrips = await api.get<any[]>("/trips");
+          const trips = apiTrips.map(mapApiTrip);
+          // Сохраняем локальные AI-сообщения и маршруты
+          set((state) => ({
+            isLoading: false,
+            trips: trips.map((t) => {
+              const existing = state.trips.find((e) => e.id === t.id);
+              // Prefer server route (has latest memberSelections from other participants),
+              // but fall back to local if server has none yet.
+              const mergedRoute = t.route ?? existing?.route ?? null;
+              return existing
+                ? {
+                    ...t,
+                    aiMessages: existing.aiMessages,
+                    route: mergedRoute,
+                    groupMessages: existing.groupMessages,
+                    // Preserve local activityVotes so votes don't reset on refetch
+                    activityVotes: existing.activityVotes ?? {},
+                    itinerary: existing.itinerary ?? {},
+                  }
+                : t;
+            }),
+          }));
+        } catch (err) {
+          set({ isLoading: false });
+          console.error("[trips] fetchTrips error:", err);
+        }
+      },
+
+      syncTrip: async (tripId) => {
+        try {
+          const apiTrip = await api.get<any>(`/trips/${tripId}`);
+          const updated = mapApiTrip(apiTrip);
+          set((state) => ({
+            trips: state.trips.map((t) => {
+              if (t.id !== tripId) return t;
+              return {
+                ...updated,
+                aiMessages: t.aiMessages,
+                // Always take server route to get latest memberSelections from all participants
+                route: updated.route ?? t.route,
+                groupMessages: t.groupMessages,
+                activityVotes: t.activityVotes ?? {},
+                itinerary: t.itinerary ?? {},
+              };
+            }),
+          }));
+        } catch (err) {
+          console.error("[trips] syncTrip error:", err);
+        }
+      },
+
+      // ── CRUD ────────────────────────────────────────────────────────────────
+
+      createTrip: async (name, description = "") => {
+        const isGuest = getIsGuest();
+
+        // Гостевой режим — только локально, без API
+        if (isGuest) {
+          const tripId = `trip-${Date.now()}`;
+          const newTrip: Trip = {
+            id: tripId,
+            name,
+            description,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            aiMessages: [WELCOME_MESSAGE],
+            route: null,
+            groupMessages: [],
+            routePoints: [],
+            totalBudget: 0,
+            bookings: [],
+            participantIds: [],
+            members: [],
+            pendingInvites: [],
+            tasks: [],
+            liveLocations: [],
+            activityVotes: {},
+            itinerary: {},
+          };
+          set((state) => ({
+            trips: [...state.trips, newTrip],
+            activeTrip: tripId,
+          }));
+          return tripId;
+        }
+
+        // Авторизованный — через API
+        const apiTrip = await api.post<any>("/trips", { name, description });
+        const trip = mapApiTrip(apiTrip);
+        trip.aiMessages = [WELCOME_MESSAGE];
+        set((state) => ({
+          trips: [...state.trips, trip],
+          activeTrip: trip.id,
+        }));
+        return trip.id;
+      },
+
+      deleteTrip: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (!isGuest) {
+          await api.delete(`/trips/${tripId}`);
+        }
+        set((state) => ({
+          trips: state.trips.filter((t) => t.id !== tripId),
+          activeTrip: state.activeTrip === tripId ? null : state.activeTrip,
+        }));
+      },
+
+      setActiveTrip: (tripId) => set({ activeTrip: tripId }),
+
+      updateTrip: async (tripId, updates) => {
+        // Optimistic update всегда
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, ...updates, updatedAt: new Date().toISOString() } : t
+          ),
+        }));
+        const isGuest = getIsGuest();
+        if (isGuest) return; // гостям не нужен API
+        try {
+          await api.patch(`/trips/${tripId}`, {
+            name: updates.name,
+            description: updates.description,
+            startDate: updates.startDate,
+            endDate: updates.endDate,
+            route: updates.route,
+            totalBudget: updates.totalBudget,
+          });
+        } catch (err) {
+          console.error("[trips] updateTrip error:", err);
+        }
+      },
+
+      // ── AI Chat (local) ──────────────────────────────────────────────────────
+
+      addAIMessage: (tripId, message) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, aiMessages: [...t.aiMessages, message], updatedAt: new Date().toISOString() }
+              : t
+          ),
+        }));
+      },
+
+      clearAIMessages: (tripId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, aiMessages: [WELCOME_MESSAGE], updatedAt: new Date().toISOString() }
+              : t
+          ),
+        }));
+      },
+
+      setRoute: (tripId, route) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, route, updatedAt: new Date().toISOString() } : t
+          ),
+        }));
+        // Sync route to backend только для авторизованных
+        const isGuest = getIsGuest();
+        if (!isGuest && route) {
+          api.patch(`/trips/${tripId}`, { route }).catch(console.error);
+        }
+      },
+
+      // ── Group Chat ───────────────────────────────────────────────────────────
+
+      fetchGroupMessages: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return; // гостям нечего загружать с сервера
+        try {
+          const msgs = await api.get<any[]>(`/trips/${tripId}/messages`);
+          const mapped: GroupMessage[] = msgs.map((m) => ({
+            id: m.id,
+            userId: m.user_id,
+            text: m.text,
+            timestamp: m.created_at,
+            type: m.type ?? "user",
+            replyTo: m.reply_to ?? undefined,
+            reactions: m.reactions ?? [],
+            poll: m.poll ?? undefined,
+            userName: m.user_name,
+            userAvatar: m.user_avatar,
+          }));
+          set((state) => ({
+            trips: state.trips.map((t) =>
+              t.id === tripId ? { ...t, groupMessages: mapped } : t
+            ),
+          }));
+        } catch (err) {
+          console.error("[trips] fetchGroupMessages error:", err);
+        }
+      },
+
+      addGroupMessage: (tripId, message) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            // Deduplicate by id — prevents double-add when both REST response and WS
+            // broadcast deliver the same message for the sender.
+            if (t.groupMessages.some((m) => m.id === message.id)) return t;
+            return { ...t, groupMessages: [...t.groupMessages, message], updatedAt: new Date().toISOString() };
+          }),
+        }));
+      },
+
+      updateGroupMessage: (tripId, messageId, updates) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  groupMessages: t.groupMessages.map((m) =>
+                    m.id === messageId ? { ...m, ...updates } : m
+                  ),
+                }
+              : t
+          ),
+        }));
+      },
+
+      // ── Members ──────────────────────────────────────────────────────────────
+
+      addMember: (tripId, member) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId && !(t.members ?? []).find((m) => m.id === member.id)
+              ? { ...t, members: [...(t.members ?? []), member], participantIds: [...t.participantIds, member.id] }
+              : t
+          ),
+        }));
+      },
+
+      removeMember: async (tripId, memberId) => {
+        const isGuest = getIsGuest();
+        if (!isGuest) {
+          await api.delete(`/trips/${tripId}/members/${memberId}`);
+        }
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  members: (t.members ?? []).filter((m) => m.id !== memberId),
+                  participantIds: t.participantIds.filter((id) => id !== memberId),
+                }
+              : t
+          ),
+        }));
+      },
+
+      addPendingInvite: (tripId, invite) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, pendingInvites: [...(t.pendingInvites ?? []), invite] }
+              : t
+          ),
+        }));
+      },
+
+      removePendingInvite: async (tripId, email) => {
+        const isGuest = getIsGuest();
+        if (!isGuest) {
+          await api.delete(`/trips/${tripId}/invites/${encodeURIComponent(email)}`);
+        }
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, pendingInvites: (t.pendingInvites ?? []).filter((i) => i.email !== email) }
+              : t
+          ),
+        }));
+      },
+
+      sendInvites: async (tripId, emails) => {
+        const isGuest = getIsGuest();
+        if (isGuest) {
+          return;
+        }
+        const results = await api.post<{ results: Array<{ email: string; status: string }> }>(
+          `/trips/${tripId}/invite`,
+          { emails }
+        );
+        // Добавляем pending invites локально
+        const now = new Date().toISOString().split("T")[0];
+        results.results
+          .filter((r) => r.status === "sent")
+          .forEach((r) => {
+            get().addPendingInvite(tripId, { email: r.email, status: "pending", sentAt: now });
+          });
+        return;
+      },
+
+      // ── Route & Budget ───────────────────────────────────────────────────────
+
+      setRoutePoints: (tripId, points) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, routePoints: points } : t
+          ),
+        }));
+      },
+
+      updateBudget: (tripId, budget) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, totalBudget: budget } : t
+          ),
+        }));
+      },
+
+      // ── Bookings ─────────────────────────────────────────────────────────────
+
+      addBooking: (tripId, booking) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, bookings: [...t.bookings, booking] } : t
+          ),
+        }));
+      },
+
+      updateBooking: (tripId, bookingId, updates) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, bookings: t.bookings.map((b) => (b.id === bookingId ? { ...b, ...updates, updatedAt: new Date().toISOString() } : b)) }
+              : t
+          ),
+        }));
+      },
+
+      removeBooking: (tripId, bookingId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, bookings: t.bookings.filter((b) => b.id !== bookingId) }
+              : t
+          ),
+        }));
+      },
+
+      // ── Tasks ─────────────────────────────────────────────────────────────────
+
+      fetchTasks: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return;
+        try {
+          const rows = await api.get<any[]>(`/trips/${tripId}/tasks`);
+          const tasks: TripTask[] = rows.map((r) => ({
+            id: r.id,
+            tripId: r.trip_id,
+            title: r.title,
+            description: r.description ?? "",
+            assigneeId: r.assignee_id ?? null,
+            assigneeName: r.assignee_name ?? null,
+            createdBy: r.created_by,
+            completed: r.completed,
+            completedAt: r.completed_at ?? null,
+            completedBy: r.completed_by ?? null,
+            position: r.position ?? 0,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+          }));
+          set((state) => ({
+            trips: state.trips.map((t) => (t.id === tripId ? { ...t, tasks } : t)),
+          }));
+        } catch (err) {
+          console.error("[trips] fetchTasks error:", err);
+        }
+      },
+
+      addTask: (tripId, task) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const tasks = t.tasks ?? [];
+            if (tasks.some((existing) => existing.id === task.id)) {
+              return {
+                ...t,
+                tasks: tasks.map((existing) => existing.id === task.id ? { ...existing, ...task } : existing),
+              };
+            }
+            return { ...t, tasks: [...tasks, task] };
+          }),
+        }));
+      },
+
+      updateTask: (tripId, taskId, updates) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  tasks: (t.tasks ?? []).map((task) =>
+                    task.id === taskId ? { ...task, ...updates } : task
+                  ),
+                }
+              : t
+          ),
+        }));
+      },
+
+      removeTask: (tripId, taskId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, tasks: (t.tasks ?? []).filter((task) => task.id !== taskId) }
+              : t
+          ),
+        }));
+      },
+
+      // ── Activity Voting ──────────────────────────────────────────────────────
+
+      voteActivity: (tripId, activityId, userId) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const voters = t.activityVotes?.[activityId] ?? [];
+            if (voters.includes(userId)) return t;
+            return { ...t, activityVotes: { ...t.activityVotes, [activityId]: [...voters, userId] } };
+          }),
+        }));
+      },
+
+      unvoteActivity: (tripId, activityId, userId) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const voters = (t.activityVotes?.[activityId] ?? []).filter((id) => id !== userId);
+            return { ...t, activityVotes: { ...t.activityVotes, [activityId]: voters } };
+          }),
+        }));
+      },
+
+      setMemberActivitySelection: (tripId, userId, activityId, selected) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const route = t.route ?? {
+              destination: "", points: [], totalDuration: "", description: "", memberSelections: {},
+            };
+            const current = route.memberSelections?.[userId] ?? [];
+            const updated = selected
+              ? (current.includes(activityId) ? current : [...current, activityId])
+              : current.filter((id) => id !== activityId);
+            return {
+              ...t,
+              route: {
+                ...route,
+                memberSelections: { ...(route.memberSelections ?? {}), [userId]: updated },
+              },
+            };
+          }),
+        }));
+        const isGuest = getIsGuest();
+        if (!isGuest) {
+          // Use the atomic per-user endpoint to avoid overwriting other participants' selections
+          api.patch(`/trips/${tripId}/route/selections`, { activityId, selected }).catch(console.error);
+        }
+      },
+
+      setMemberTransportCost: (tripId, userId, cost) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, memberTransportCosts: { ...(t.memberTransportCosts ?? {}), [userId]: cost } }
+              : t
+          ),
+        }));
+      },
+
+      // ── Itinerary ────────────────────────────────────────────────────────────
+
+      updateItinerary: (tripId, dayKey, activityIds) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, itinerary: { ...t.itinerary, [dayKey]: activityIds } }
+              : t
+          ),
+        }));
+      },
+
+      // ── Member Preferences ───────────────────────────────────────────────────
+
+      updateMemberPreferences: (tripId, memberId, preferences) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  members: t.members.map((m) =>
+                    m.id === memberId ? { ...m, preferences } : m
+                  ),
+                }
+              : t
+          ),
+        }));
+      },
+
+      // ── Live Locations ───────────────────────────────────────────────────────
+
+      setLiveLocation: (tripId, loc) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const locs = (t.liveLocations ?? []).filter((l) => l.userId !== loc.userId);
+            return { ...t, liveLocations: [...locs, loc] };
+          }),
+        }));
+      },
+
+      removeLiveLocation: (tripId, userId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, liveLocations: (t.liveLocations ?? []).filter((l) => l.userId !== userId) }
+              : t
+          ),
+        }));
+      },
+
+      setLiveLocations: (tripId, locs) => {
+        set((state) => ({
+          trips: state.trips.map((t) => (t.id === tripId ? { ...t, liveLocations: locs } : t)),
+        }));
+      },
+
+      // ── Getters ──────────────────────────────────────────────────────────────
+
+      getActiveTrip: () => {
+        const { trips, activeTrip } = get();
+        return trips.find((t) => t.id === activeTrip) ?? null;
+      },
+
+      getTripById: (tripId) => {
+        return get().trips.find((t) => t.id === tripId) ?? null;
+      },
+    }),
+    {
+      name: "vandrouka-trips",
+      partialize: (state) => ({
+        trips: state.trips,
+        activeTrip: state.activeTrip,
+      }),
+    }
+  )
+);

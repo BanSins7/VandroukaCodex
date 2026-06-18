@@ -1,0 +1,102 @@
+@use '../styles/tokens' as *;
+@use '../styles/mixins' as *;
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+// ── Trigger ───────────────────────────────────────────────────────────────────
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-4;
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  font-weight: $fw-medium;
+  @include transition-colors;
+  @include focus-ring;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    border-color: var(--c-border-strong);
+    color: var(--c-text);
+  }
+}
+
+.sm {
+  padding: $space-4 $space-10;
+  font-size: $fs-13;
+  height: 30px;
+}
+
+.md {
+  padding: $space-6 $space-14;
+  font-size: $fs-14;
+  height: 36px;
+}
+
+.chevron {
+  color: var(--c-text-faint);
+  transition: transform $dur-fast $ease-out;
+  flex-shrink: 0;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+// ── Dropdown menu ─────────────────────────────────────────────────────────────
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: $z-dropdown;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  box-shadow: var(--shadow-lg);
+  min-width: 240px;
+  overflow: hidden;
+  padding: $space-4 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: $space-8;
+  width: 100%;
+  padding: $space-8 $space-14;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  @include transition-colors;
+
+  &:hover { background: var(--c-bg-subtle); }
+}
+
+.itemIcon {
+  color: var(--c-text-subtle);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.itemLabel {
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+}
+
+.divider {
+  height: 1px;
+  background: var(--c-border);
+  margin: $space-4 0;
+}

@@ -1,0 +1,466 @@
+"use client";
+
+import { ReactNode, useCallback, useEffect, useState, type MouseEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Bell,
+  MoreVertical,
+  MoreHorizontal,
+  X,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { motion, AnimatePresence } from "motion/react";
+import { Avatar, Badge } from "./ui";
+import { NotificationCenter } from "./NotificationCenter";
+import { UserProfile } from "./UserProfile";
+import { CommandPaletteNext } from "./CommandPaletteNext";
+import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigation";
+import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
+import { useAuthStore } from "@/store/authStore";
+import { getAccessToken } from "@/lib/apiClient";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
+import { useTripsStore } from "@/store/tripsStore";
+import { TIER_FEATURES } from "@/types/subscription";import { cn } from "@/lib/utils";
+import { useHotkey } from "@/hooks/useHotkey";
+import { useIsMobile } from "@/hooks/useMediaQuery";
+import styles from "@/app/(app)/AppShell.module.scss";
+
+export function AppShellNext({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const normalizedPathname = stripLocaleFromPath(pathname);
+  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+  const hrefFor = useCallback((path: string) => withLocale(path, locale), [locale]);
+  const isActivePath = useCallback((href: string, exact = false) => {
+    return exact
+      ? normalizedPathname === href
+      : normalizedPathname === href || normalizedPathname.startsWith(href + "/");
+  }, [normalizedPathname]);
+  const isMobile = useIsMobile();
+  const { user } = useAuthStore();
+  const { isGuest } = useAuthStore();
+  const { tier } = useSubscriptionStore();
+  const { trips, activeTrip: activeTripId } = useTripsStore();
+  const tierInfo = TIER_FEATURES[tier];
+  const activeTrip = trips.find((tr) => tr.id === activeTripId) ?? null;
+
+
+
+  // Считаем непрочитанные сообщения в чате активной поездки
+  // Храним timestamp последнего прочтения в localStorage
+  const [lastReadAt, setLastReadAt] = useState<number>(() => {
+    if (typeof window === "undefined") return 0;
+    return Number(localStorage.getItem("vandrouka.chat.lastRead") ?? 0);
+  });
+
+  const unreadCount = trips.reduce((count, trip) => {
+    return count + trip.groupMessages.filter(
+      (m) => m.userId !== user?.id && m.type === "user" &&
+             new Date(m.timestamp).getTime() > lastReadAt
+    ).length;
+  }, 0);
+
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem("vandrouka.sidebar.collapsed") === "1";
+  });
+
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  useEffect(() => {
+    setIsNavigating(false);
+    setMoreOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const paths = Array.from(new Set(Object.values(ROUTE_TO_PATH)));
+    const timer = window.setTimeout(() => {
+      paths.forEach((path) => router.prefetch(hrefFor(path)));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [hrefFor, router]);
+
+  const handleShellClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const anchor = (event.target as HTMLElement).closest("a[href]");
+    if (!anchor) return;
+    const href = anchor.getAttribute("href");
+    if (!href || href.startsWith("#")) return;
+    const url = new URL(href, window.location.origin);
+    if (url.origin !== window.location.origin) return;
+    const targetPath = stripLocaleFromPath(url.pathname);
+    if (targetPath.startsWith("/dashboard") && targetPath !== normalizedPathname) {
+      setIsNavigating(true);
+    }
+  }, [normalizedPathname]);
+
+  useEffect(() => {
+    const INPUT_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
+    let focusOutTimer: ReturnType<typeof setTimeout> | null = null;
+    const onFocusIn = (e: FocusEvent) => {
+      if (INPUT_TAGS.includes((e.target as HTMLElement)?.tagName)) {
+        setKeyboardOpen(true);
+      }
+    };
+    const onFocusOut = () => {
+      if (focusOutTimer) clearTimeout(focusOutTimer);
+      focusOutTimer = setTimeout(() => {
+        const active = document.activeElement;
+        if (!active || !INPUT_TAGS.includes(active.tagName)) {
+          setKeyboardOpen(false);
+        }
+      }, 100);
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    return () => {
+      if (focusOutTimer) clearTimeout(focusOutTimer);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+
+  // Track virtual keyboard height via VisualViewport API so mobile tabbar
+  // stays above the keyboard instead of disappearing behind it.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const kh = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty("--keyboard-h", `${kh}px`);
+    };
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    update();
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+      document.documentElement.style.removeProperty("--keyboard-h");
+    };
+  }, []);
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem("vandrouka.sidebar.collapsed", next ? "1" : "0");
+      } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  useHotkey("mod+k", () => setCommandOpen(true));
+  useHotkey("mod+b", () => toggleCollapsed());
+
+  return (
+    <div
+      className={cn(styles.shell, collapsed && styles.collapsed, keyboardOpen && isMobile && styles.keyboardOpen)}
+      onClickCapture={handleShellClick}
+    >
+      {/* Sidebar */}
+      <aside className={styles.sidebar} aria-label="Основная навигация">
+        <div className={styles.sidebarHeader}>
+          <Link href={hrefFor("/dashboard/chat")} className={styles.brand} aria-label="Vandrouka — на главную">
+            <span className={styles.brandMark}>V</span>
+            <span className={styles.brandText}>Vandrouka</span>
+          </Link>
+        </div>
+
+        <nav className={styles.sidebarBody}>
+          <div className={styles.navSection}>{t("nav.navigation", "Навигация")}</div>
+          {PRIMARY_NAV.map((item) => {
+            const Icon = item.icon;
+            const href = ROUTE_TO_PATH[item.id];
+            const active = isActivePath(href);
+            return (
+              <Link
+                key={item.id}
+                href={hrefFor(href)}
+                className={cn(styles.navItem, active && styles.active)}
+                aria-current={active ? "page" : undefined}
+                title={collapsed ? t(item.label) : undefined}
+                data-tour-id={`sidebar-${item.id}`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-nav-active"
+                    className={styles.navActiveIndicator}
+                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                  />
+                )}
+                <Icon />
+                <span className={styles.navLabel}>{t(item.label)}</span>
+              </Link>
+            );
+          })}
+
+          <div className={cn(styles.navSection, styles.navSectionMt)}>
+            {t("nav.other", "Прочее")}
+          </div>
+          {NAV_ITEMS.filter((n) => !n.primary).map((item) => {
+            const Icon = item.icon;
+            const href = ROUTE_TO_PATH[item.id];
+            const active = isActivePath(href);
+            return (
+              <Link
+                key={item.id}
+                href={hrefFor(href)}
+                className={cn(styles.navItem, active && styles.active)}
+                title={collapsed ? t(item.label) : undefined}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-nav-active"
+                    className={styles.navActiveIndicator}
+                    transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                  />
+                )}
+                <Icon />
+                <span className={styles.navLabel}>{t(item.label)}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={styles.sidebarFooter}>
+          <div className={styles.footerBlock}>
+            <div className={styles.footerBlockRow}>
+              <span className={styles.planName}>
+                {t("home.yourPlan", "План")} {tierInfo.name}
+              </span>
+              <Badge tone={tier === "FREE" ? "neutral" : "brand"} size="sm">
+                {tier === "FREE" ? "0 €" : `${tierInfo.price} €`}
+              </Badge>
+            </div>
+            {tier === "FREE" && (
+              <Link href={hrefFor("/dashboard/settings")} className={styles.upgradeLink}>
+                {t("home.expandPlan", "Расширить")} →
+              </Link>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className={styles.userChip}
+            onClick={() => setProfileOpen(true)}
+            aria-label={t("auth.profile", "Профиль")}
+          >
+            <Avatar src={user?.avatar} name={user?.name} size="sm" />
+            <div className={styles.userInfo}>
+              <span className={styles.userName}>{user?.name ?? t("common.guest", "Гость")}</span>
+              <span className={styles.userMeta}>{user?.email ?? "—"}</span>
+            </div>
+            <MoreVertical className={styles.userChevron} size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={cn(styles.navItem, { [styles.hasDot]: unreadCount > 0 })}
+            onClick={() => setNotificationsOpen(true)}
+            title={t("notifications.title", "Уведомления")}
+          >
+            <Bell />
+            <span className={styles.navLabel}>{t("notifications.title", "Уведомления")}</span>
+            {unreadCount > 0 && <Badge tone="brand" size="sm">{unreadCount}</Badge>}
+          </button>
+
+          <button
+            type="button"
+            className={styles.navItem}
+            onClick={toggleCollapsed}
+            title={t("nav.collapseSidebar", "Свернуть боковую панель")}
+          >
+            {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
+            <span className={styles.navLabel}>{t("nav.collapse", "Свернуть")}</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className={styles.main}>
+        <main className={styles.content} id="main-content">
+          {isNavigating && <div className={styles.routeProgress} aria-hidden="true" />}
+          {user && !isGuest && user.isVerified === false && (
+            <div className={styles.verifyBanner} role="alert">
+              <span>{t("appShell.verifyBannerText", { email: user.email })}</span>
+              <button
+                type="button"
+                className={styles.verifyBannerBtn}
+                onClick={async () => {
+                  try {
+                    const token = getAccessToken();
+                    await fetch("/api/auth/resend-verification", {
+                      method: "POST",
+                      headers: token ? { Authorization: `Bearer ${token}` } : {},
+                    });
+                  } catch { /* ignore */ }
+                }}
+              >
+                {t("appShell.resendVerification")}
+              </button>
+            </div>
+          )}
+          {children}
+          {/* Скрываем футер на страницах карты и чата */}
+          {!normalizedPathname.includes('/map') && !normalizedPathname.includes('/chat') && (
+            <footer className={styles.appFooter}>
+              <span>© {new Date().getFullYear()} Vandrouka · TIC Belarus</span>
+              <div className={styles.appFooterLinks}>
+                <a href={hrefFor("/about")} target="_blank" rel="noopener noreferrer">{t("appShell.footerAbout")}</a>
+                <a href={hrefFor("/privacy")} target="_blank" rel="noopener noreferrer">{t("appShell.footerPrivacy")}</a>
+                <a href={hrefFor("/terms")} target="_blank" rel="noopener noreferrer">{t("appShell.footerTerms")}</a>
+                <a href={hrefFor("/contacts")} target="_blank" rel="noopener noreferrer">{t("appShell.footerContacts")}</a>
+                <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">{t("appShell.footerDev")}</a>
+              </div>
+            </footer>
+          )}
+        </main>
+
+        {/* Mobile tabbar */}
+        {isMobile && !keyboardOpen && (
+          <nav className={styles.mobileTabbar} aria-label={t("appShell.mobileNav")}>
+            {MOBILE_NAV.slice(0, 2).map((item) => {
+              const Icon = item.icon;
+              const href = ROUTE_TO_PATH[item.id];
+              const active = isActivePath(href);
+              return (
+                <Link
+                  key={item.id}
+                  href={hrefFor(href)}
+                  className={cn(styles.tabBtn, active && styles.active)}
+                  aria-label={t(item.label)}
+                >
+                  <Icon />
+                </Link>
+              );
+            })}
+
+            <div className={styles.tabFabWrap}>
+              <button
+                type="button"
+                className={styles.tabFab}
+                aria-label={t("home.createRoute", "Создать маршрут")}
+                onClick={async () => {
+                  const { createTrip, setActiveTrip } = useTripsStore.getState();
+                  const id = await createTrip("Новое путешествие");
+                  setActiveTrip(id);
+                  // Небольшая задержка чтобы store успел обновиться до рендера ChatScreen
+                  await new Promise((r) => setTimeout(r, 50));
+                  router.push(hrefFor("/dashboard/chat"));
+                }}
+              >
+                <span className={styles.tabFabIcon}>+</span>
+              </button>
+            </div>
+
+            {MOBILE_NAV.slice(2, 4).map((item) => {
+              const Icon = item.icon;
+              const href = ROUTE_TO_PATH[item.id];
+              const active = isActivePath(href);
+              return (
+                <Link
+                  key={item.id}
+                  href={hrefFor(href)}
+                  className={cn(styles.tabBtn, active && styles.active)}
+                  aria-label={t(item.label)}
+                >
+                  <Icon />
+                </Link>
+              );
+            })}
+
+            <button
+              type="button"
+              className={cn(styles.tabBtn, moreOpen && styles.active)}
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-label={t("nav.more", "Ещё")}
+            >
+              <MoreHorizontal />
+            </button>
+          </nav>
+        )}
+
+        {/* More drawer */}
+        <AnimatePresence>
+          {isMobile && moreOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className={styles.moreOverlay}
+                onClick={() => setMoreOpen(false)}
+              />
+              <motion.div
+                initial={{ y: "100%" }}
+                animate={{ y: 0 }}
+                exit={{ y: "100%" }}
+                transition={{ type: "spring", damping: 28, stiffness: 300 }}
+                className={styles.moreDrawer}
+                drag="y"
+                dragConstraints={{ top: 0 }}
+                dragElastic={{ top: 0, bottom: 0.35 }}
+                onDragEnd={(_, info) => {
+                  if (info.offset.y > 80) setMoreOpen(false);
+                }}
+              >
+                <div className={styles.moreHandle} />
+                <div className={styles.moreHeader}>
+                  <span>{t("nav.more", "Ещё")}</span>
+                </div>
+                <div className={styles.moreList}>
+                  {NAV_ITEMS.filter(
+                    (n) => !MOBILE_NAV.slice(0, 4).find((m) => m.id === n.id)
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const href = ROUTE_TO_PATH[item.id];
+                    const active = isActivePath(href);
+                    return (
+                      <Link
+                        key={item.id}
+                        href={hrefFor(href)}
+                        className={cn(styles.moreListItem, active && styles.active)}
+                        onClick={() => setMoreOpen(false)}
+                      >
+                        <span className={cn(styles.moreListIcon, active && styles.active)}>
+                          <Icon size={18} />
+                        </span>
+                        <span className={styles.moreListLabel}>{t(item.label)}</span>
+                        <ChevronRight size={14} className={styles.moreListArrow} />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Overlays */}
+      <CommandPaletteNext
+        isOpen={commandOpen}
+        onClose={() => setCommandOpen(false)}
+      />
+
+      <NotificationCenter
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+      />
+
+      <UserProfile
+        isOpen={profileOpen}
+        onClose={() => setProfileOpen(false)}
+      />
+    </div>
+  );
+}

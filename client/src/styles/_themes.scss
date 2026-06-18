@@ -1,0 +1,136 @@
+// Runtime theme tokens. Component styles should consume these variables instead
+// of literal colors so light and dark themes remain intentionally designed.
+
+:root {
+  color-scheme: light;
+
+  --c-bg: #F5F5F3;
+  --c-bg-subtle: #EFEFED;
+  --c-surface: #FFFFFF;
+  --c-surface-raised: #FFFFFF;
+  --c-surface-sunken: #FAFAF8;
+  --c-surface-tint: #FFF7F3;
+  --c-overlay: rgba(23, 23, 23, 0.42);
+
+  --c-border: #E8E8E5;
+  --c-border-strong: #DCDCD8;
+  --c-border-focus: #F45B35;
+
+  --c-text: #171717;
+  --c-text-muted: #707070;
+  --c-text-subtle: #8A8A8A;
+  --c-text-faint: #A2A29E;
+  --c-text-inverse: #FFFFFF;
+
+  --c-brand: #4D7895;
+  --c-brand-hover: #3C637D;
+  --c-brand-soft: #E9F3FA;
+  --c-brand-text: #274B60;
+  --c-brand-ring: rgba(77, 120, 149, 0.22);
+
+  --c-travel-mint: #BFDAD8;
+  --c-travel-sage: #DDEBCF;
+  --c-travel-peach: #FFE3D8;
+  --c-travel-sky: #E9F3FA;
+  --c-travel-sand: #F3E8D7;
+  --c-map-line: #173D37;
+
+  --c-success: #2F8B68;
+  --c-success-soft: #E6F2EA;
+  --c-warning: #B46B29;
+  --c-warning-soft: #FFF2DF;
+  --c-danger: #C94A3A;
+  --c-danger-soft: #FDEDEA;
+  --c-info: #4D7895;
+  --c-info-soft: #E9F3FA;
+
+  --shadow-xs: 0 1px 0 rgba(23, 23, 23, 0.04);
+  --shadow-sm: 0 2px 8px rgba(23, 23, 23, 0.05);
+  --shadow-md: 0 10px 28px rgba(23, 23, 23, 0.08);
+  --shadow-lg: 0 18px 44px rgba(23, 23, 23, 0.10);
+  --shadow-xl: 0 28px 70px rgba(23, 23, 23, 0.14);
+
+  --c-chat-user-bg: #1A4560;
+  --c-chat-user-text: #FFFFFF;
+  --c-chat-ai-bg: #FAFAF8;
+  --c-chat-ai-text: #171717;
+
+  --c-scroll-thumb: #D6D6D1;
+  --c-scroll-thumb-hover: #B8B8B2;
+}
+
+:root.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-bg: #151716;
+  --c-bg-subtle: #181A19;
+  --c-surface: #1E211F;
+  --c-surface-raised: #232624;
+  --c-surface-sunken: #2C302E;
+  --c-surface-tint: #2A241F;
+  --c-overlay: rgba(0, 0, 0, 0.62);
+
+  --c-border: #343936;
+  --c-border-strong: #3A403C;
+  --c-border-focus: #FF7A4D;
+
+  --c-text: #F4F1EA;
+  --c-text-muted: #A8AAA6;
+  --c-text-subtle: #8F938E;
+  --c-text-faint: #6F746E;
+  --c-text-inverse: #151716;
+
+  --c-brand: #9BC3DA;
+  --c-brand-hover: #B7D7E8;
+  --c-brand-soft: rgba(155, 195, 218, 0.16);
+  --c-brand-text: #D7ECF6;
+  --c-brand-ring: rgba(155, 195, 218, 0.30);
+
+  --c-travel-mint: #31524E;
+  --c-travel-sage: #3C4D34;
+  --c-travel-peach: #503126;
+  --c-travel-sky: #263F4D;
+  --c-travel-sand: #4B4132;
+  --c-map-line: #BFDAD8;
+
+  --c-success: #7CC9A4;
+  --c-success-soft: rgba(124, 201, 164, 0.14);
+  --c-warning: #E2AA5A;
+  --c-warning-soft: rgba(226, 170, 90, 0.14);
+  --c-danger: #F07A6C;
+  --c-danger-soft: rgba(240, 122, 108, 0.14);
+  --c-info: #9BC3DA;
+  --c-info-soft: rgba(155, 195, 218, 0.14);
+
+  --shadow-xs: 0 1px 0 rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 8px 18px rgba(0, 0, 0, 0.20);
+  --shadow-md: 0 16px 34px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.36);
+  --shadow-xl: 0 34px 80px rgba(0, 0, 0, 0.46);
+
+  --c-chat-user-bg: #133E55;
+  --c-chat-user-text: #FFFFFF;
+  --c-chat-ai-bg: #232624;
+  --c-chat-ai-text: #F4F1EA;
+
+  --c-scroll-thumb: #343936;
+  --c-scroll-thumb-hover: #4B534E;
+}
+
+html {
+  transition: background-color 180ms ease-out;
+}
+
+body {
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

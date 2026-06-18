@@ -1,0 +1,635 @@
+@use '../styles/variables' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.modal {
+  position: relative;
+  background: var(--c-surface);
+  border-radius: $radius-3xl;
+  width: 100%;
+  max-width: 56rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-xl);
+
+  @media (max-width: $bp-md) {
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: $radius-2xl $radius-2xl 0 0;
+  }
+}
+
+.cover {
+  position: relative;
+  height: 12rem;
+  background: linear-gradient(to right, var(--c-brand), var(--c-brand-hover));
+}
+
+.closeButton {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border-radius: $radius-full;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+  color: white;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+  }
+}
+
+.avatarSection {
+  padding: 0 2rem;
+  margin-top: -4rem;
+  position: relative;
+
+  @media (max-width: $bp-md) {
+    display: flex;
+    justify-content: center;
+    padding: 0 1rem;
+  }
+}
+
+.avatarWrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.avatar {
+  width: 8rem;
+  height: 8rem;
+  border-radius: $radius-full;
+  border: 4px solid var(--c-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.cameraButton {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--c-brand);
+  color: white;
+  border-radius: $radius-full;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+  box-shadow: var(--shadow-lg);
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.guestBanner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem 1.5rem;
+  background: var(--c-brand-soft);
+  border: 1px solid color-mix(in srgb, var(--c-brand) 20%, transparent);
+  border-radius: $radius-2xl;
+}
+
+.guestEmoji {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.guestTitle {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.guestSubtitle {
+  font-size: 0.875rem;
+  color: var(--c-text-muted);
+  line-height: 1.5;
+  max-width: 360px;
+  margin: 0;
+}
+
+.guestActions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.content {
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+
+  @media (max-width: $bp-sm) {
+    padding: 1rem;
+    gap: 1.25rem;
+  }
+}
+
+.infoSection {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.infoContent {
+  flex: 1;
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nameInput {
+  width: 100%;
+  font-size: 1.875rem;
+  font-weight: bold;
+  background: var(--c-surface-sunken);
+  border: 2px solid var(--c-brand);
+  border-radius: $radius-xl;
+  padding: 0.5rem 1rem;
+  color: var(--c-text);
+  outline: none;
+}
+
+.emailInput {
+  width: 100%;
+  background: var(--c-surface-sunken);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: var(--c-text);
+  outline: none;
+
+  &:focus {
+    border-color: var(--c-brand);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
+  }
+}
+
+.bioTextarea {
+  width: 100%;
+  background: var(--c-surface-sunken);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  color: var(--c-text);
+  outline: none;
+  resize: none;
+
+  &:focus {
+    border-color: var(--c-brand);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
+  }
+}
+
+.infoDisplay {
+  h1 {
+    font-size: 1.875rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin-bottom: 0.5rem;
+  }
+
+  .email {
+    color: var(--c-text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .bio {
+    color: var(--c-text);
+  }
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--c-text-muted);
+  font-size: 0.875rem;
+}
+
+.editActions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: $bp-sm) {
+    gap: 0.75rem;
+  }
+}
+
+.statSuffix {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--c-text-muted);
+}
+
+.statCard {
+  text-align: center;
+  padding: 1.5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+
+  svg {
+    margin: 0 auto 0.5rem;
+    color: var(--c-brand);
+  }
+
+  .statValue {
+    font-size: 1.875rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin-bottom: 0.25rem;
+  }
+
+  .statLabel {
+    font-size: 0.75rem;
+    color: var(--c-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}
+
+.achievementsSection {
+  h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin-bottom: 1rem;
+  }
+}
+
+.achievementsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+
+  @media (min-width: $breakpoint-md) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.achievementCard {
+  text-align: center;
+  padding: 1.5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+
+  &.unlocked {
+    background: var(--c-brand-soft);
+    border-color: var(--c-brand);
+  }
+
+  &.locked {
+    opacity: 0.5;
+  }
+
+  .achievementIcon {
+    font-size: 2.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .achievementName {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--c-text);
+  }
+
+  .achievementStatus {
+    font-size: 0.75rem;
+    color: var(--c-success);
+    margin-top: 0.25rem;
+  }
+}
+
+.tripsSection {
+  h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin-bottom: 1rem;
+  }
+}
+
+.tripsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tripCard {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  transition: box-shadow 0.2s;
+
+  &:hover {
+    box-shadow: var(--shadow-lg);
+  }
+
+  img {
+    width: 6rem;
+    height: 6rem;
+    object-fit: cover;
+  }
+
+  .tripInfo {
+    flex: 1;
+    padding: 1rem 0;
+
+    h3 {
+      font-weight: bold;
+      font-size: 1.125rem;
+      color: var(--c-text);
+    }
+
+    p {
+      font-size: 0.875rem;
+      color: var(--c-text-muted);
+    }
+  }
+
+  .tripAction {
+    padding-right: 1.5rem;
+  }
+}
+
+.emptyTrips {
+  font-size: 0.8125rem;
+  color: var(--c-text-subtle);
+  padding: 12px 0;
+}
+
+.tripDate {
+  font-size: 0.75rem;
+  color: var(--c-text-subtle);
+}
+
+// ── Section: Current route ─────────────────────────────────────────────────
+
+.routeSection {
+  h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin-bottom: 1rem;
+  }
+}
+
+.routeEmpty {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+
+  svg {
+    color: var(--c-text-faint);
+  }
+
+  p {
+    color: var(--c-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    margin: 0;
+  }
+}
+
+.routeCard {
+  padding: 1.25rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.routeHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--c-text);
+    margin: 0 0 0.25rem;
+  }
+
+  p {
+    font-size: 0.8125rem;
+    color: var(--c-text-muted);
+    margin: 0;
+  }
+}
+
+.pointList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--c-bg-subtle);
+    border-radius: $radius-md;
+    font-size: 0.875rem;
+  }
+
+  .pointIdx {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--c-brand);
+    color: white;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .pointName {
+    flex: 1;
+    min-width: 0;
+    color: var(--c-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pointMeta {
+    color: var(--c-text-faint);
+    font-size: 0.75rem;
+  }
+}
+
+.routeActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+// ── Section: Groups & trips ───────────────────────────────────────────────
+
+.groupsSection {
+  h2 {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--c-text);
+    margin: 0;
+  }
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  color: var(--c-brand);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: $radius-md;
+  transition: background 0.15s;
+
+  &:hover { background: var(--c-bg-subtle); }
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover {
+    border-color: var(--c-brand);
+    background: var(--c-bg-subtle);
+  }
+}
+
+.groupItemIcon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+}
+
+.groupItemBody {
+  flex: 1;
+  min-width: 0;
+
+  .groupItemName {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--c-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .groupItemMeta {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.75rem;
+    color: var(--c-text-muted);
+    margin-top: 2px;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+  }
+}

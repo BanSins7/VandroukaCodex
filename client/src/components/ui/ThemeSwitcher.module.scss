@@ -1,0 +1,72 @@
+@use '../../styles/tokens' as *;
+
+.group {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg-subtle);
+  border-radius: 16px;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--c-text-subtle);
+  border-radius: $radius-sm;
+  cursor: pointer;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover { color: var(--c-text); }
+
+  &.selected {
+    background: var(--c-surface);
+    color: var(--c-text);
+    box-shadow: var(--shadow-xs);
+  }
+
+  svg { width: 14px; height: 14px; }
+}
+
+// Single toggle button variant
+.toggle {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: var(--c-text-muted);
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+  position: relative;
+
+  &:hover { background: var(--c-surface-sunken); color: var(--c-text); }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    transition: transform $dur-slow $ease-spring, opacity $dur-fast $ease-out;
+  }
+
+  .sun, .moon {
+    position: absolute;
+  }
+
+  .sun {
+    opacity: 1;
+    transform: rotate(0);
+  }
+  .moon {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+.toggle[data-theme="dark"] {
+  .sun { opacity: 0; transform: rotate(90deg) scale(0.6); }
+  .moon { opacity: 1; transform: rotate(0) scale(1); }
+}

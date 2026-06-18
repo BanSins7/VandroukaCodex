@@ -1,0 +1,106 @@
+@use './tokens' as *;
+@use './variables' as *;
+
+// ============================================================================
+// Mixins — small, composable pieces used across the app.
+// ============================================================================
+
+@mixin flex-center   { display: flex; align-items: center; justify-content: center; }
+@mixin flex-between  { display: flex; align-items: center; justify-content: space-between; }
+@mixin flex-start    { display: flex; align-items: center; justify-content: flex-start; }
+@mixin flex-column   { display: flex; flex-direction: column; }
+
+@mixin surface {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+}
+
+@mixin surface-raised {
+  @include surface;
+  box-shadow: var(--shadow-sm);
+}
+
+@mixin muted-hover {
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover { background: var(--c-bg-subtle); }
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}
+
+@mixin transition-colors {
+  transition:
+    background-color $dur-fast $ease-out,
+    color           $dur-fast $ease-out,
+    border-color    $dur-fast $ease-out;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+@mixin line-clamp($lines) {
+  display: -webkit-box;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@mixin hover-lift {
+  transition: transform $dur-base $ease-out, box-shadow $dur-base $ease-out;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@mixin scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-scroll-thumb) transparent;
+
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-thumb {
+    background: var(--c-scroll-thumb);
+    border-radius: $radius-full;
+  }
+}
+
+// Compact, realistic typography scale — no hero sizes.
+@mixin h-display {
+  font-size: clamp(#{$fs-28}, 4vw, #{$fs-40});
+  line-height: $lh-tight;
+  letter-spacing: $letter-hero;
+  font-weight: $fw-semibold;
+}
+
+@mixin h-title {
+  font-size: $fs-20;
+  line-height: $lh-tight;
+  letter-spacing: $letter-title;
+  font-weight: $fw-semibold;
+}
+
+@mixin h-section {
+  font-size: $fs-15;
+  line-height: $lh-tight;
+  letter-spacing: $letter-title;
+  font-weight: $fw-semibold;
+  text-transform: none;
+}
+
+@mixin label-meta {
+  font-size: $fs-12;
+  line-height: $lh-snug;
+  letter-spacing: $letter-meta;
+  color: var(--c-text-subtle);
+}

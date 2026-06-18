@@ -1,0 +1,166 @@
+@use '../styles/tokens' as *;
+@use '../styles/mixins' as *;
+
+.wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg);
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: $z-sticky;
+  background: var(--c-surface);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--c-border);
+  opacity: 0.97;
+}
+
+.headerInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: $space-10 $space-20;
+  display: flex;
+  align-items: center;
+  gap: $space-16;
+
+  @media (max-width: $bp-md) {
+    padding: $space-8 $space-12;
+    gap: $space-8;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  font-size: $fs-16;
+  font-weight: $fw-bold;
+  color: var(--c-brand);
+  text-decoration: none;
+  flex-shrink: 0;
+  @include transition-colors;
+
+  &:hover { color: var(--c-brand-hover); }
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: $space-16;
+  flex: 1;
+
+  a {
+    font-size: $fs-14;
+    font-weight: $fw-medium;
+    color: var(--c-text-muted);
+    text-decoration: none;
+    border-radius: $radius-md;
+    padding: $space-2 $space-4;
+    @include transition-colors;
+
+    &:hover { color: var(--c-text); }
+
+    &.active {
+      color: var(--c-brand);
+      background: var(--c-brand-soft);
+    }
+  }
+
+  @media (max-width: $bp-md) { display: none; }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  flex-shrink: 0;
+}
+
+.btnGhost {
+  padding: $space-4 $space-10;
+  border-radius: $radius-lg;
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  @include transition-colors;
+  @include focus-ring;
+
+  &:hover { color: var(--c-text); background: var(--c-bg-subtle); }
+}
+
+.btnPrimary {
+  padding: $space-4 $space-12;
+  border-radius: $radius-lg;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  background: var(--c-brand);
+  color: #fff;
+  cursor: pointer;
+  border: none;
+  @include transition-colors;
+  @include focus-ring;
+
+  &:hover { background: var(--c-brand-hover); }
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
+.main {
+  flex: 1;
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+
+.footer {
+  background: var(--c-surface-sunken);
+  border-top: 1px solid var(--c-border);
+  padding: $space-24 $space-20;
+}
+
+.footerInner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-12;
+  text-align: center;
+}
+
+.footerBrand {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text-muted);
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $space-4 $space-16;
+
+  a {
+    font-size: $fs-13;
+    color: var(--c-text-subtle);
+    text-decoration: none;
+    @include transition-colors;
+
+    &:hover { color: var(--c-text); }
+  }
+}
+
+.footerCopy {
+  font-size: $fs-12;
+  color: var(--c-text-faint);
+  margin: 0;
+}

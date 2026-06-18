@@ -1,0 +1,27 @@
+// Design system — single entry for all primitives.
+export { Button } from "./Button";
+export type { ButtonProps, ButtonVariant, ButtonSize } from "./Button";
+export { IconButton } from "./IconButton";
+export type { IconButtonProps } from "./IconButton";
+export { Input, Textarea, Select } from "./Input";
+export type { InputProps, TextareaProps, SelectProps } from "./Input";
+export { Card, CardHeader, CardBody, CardFooter } from "./Card";
+export type { CardProps } from "./Card";
+export { Badge } from "./Badge";
+export type { BadgeProps, BadgeTone } from "./Badge";
+export { Avatar, AvatarGroup } from "./Avatar";
+export type { AvatarProps, AvatarSize } from "./Avatar";
+export { Tabs } from "./Tabs";
+export type { TabsProps, TabItem } from "./Tabs";
+export { Kbd, KbdGroup } from "./Kbd";
+export { Modal } from "./Modal";
+export type { ModalProps } from "./Modal";
+export { Skeleton } from "./Skeleton";
+export type { SkeletonProps } from "./Skeleton";
+export { Switch } from "./Switch";
+export type { SwitchProps } from "./Switch";
+export { EmptyState } from "./EmptyState";
+export type { EmptyStateProps } from "./EmptyState";
+export { ThemeSwitcher, ThemeToggle } from "./ThemeSwitcher";
+export { Tooltip } from "./Tooltip";
+export type { TooltipProps } from "./Tooltip";

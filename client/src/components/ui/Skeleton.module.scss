@@ -1,0 +1,23 @@
+@use '../../styles/tokens' as *;
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--c-bg-subtle);
+  border-radius: $radius-sm;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.line { height: 10px; border-radius: $radius-full; }
+.text { height: 14px; border-radius: $radius-full; }
+.circle { border-radius: 50%; }
+.block { border-radius: $radius-md; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; opacity: 0.6; }
+}

@@ -1,0 +1,308 @@
+@use '../styles/tokens' as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--c-border);
+
+  h3 {
+    font-size: $fs-15;
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+    margin: 0;
+  }
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.counter {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+  font-weight: $fw-semibold;
+}
+
+.addBtn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color $dur-fast $ease-out, color $dur-fast $ease-out, background $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+    background: var(--c-brand-soft);
+  }
+}
+
+.progressBar {
+  height: 3px;
+  background: var(--c-border);
+  flex-shrink: 0;
+}
+
+.progressFill {
+  height: 100%;
+  background: var(--c-brand);
+  border-radius: $radius-full;
+  transition: width 400ms ease;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.filterChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  transition: border-color $dur-fast $ease-out, color $dur-fast $ease-out, background $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+  }
+
+  &.active {
+    border-color: var(--c-brand);
+    background: var(--c-brand-soft);
+    color: var(--c-brand);
+  }
+}
+
+.addRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--c-border);
+  overflow: hidden;
+}
+
+.addInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font: inherit;
+  font-size: $fs-14;
+  outline: 0;
+
+  &:focus {
+    border-color: var(--c-brand);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
+    background: var(--c-surface);
+  }
+}
+
+.addConfirm,
+.addCancel {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: $radius-md;
+  border: 1px solid var(--c-border);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
+}
+
+.addConfirm {
+  background: var(--c-brand);
+  border-color: transparent;
+  color: #fff;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:not(:disabled):hover {
+    background: var(--c-brand-hover);
+  }
+}
+
+.addCancel {
+  background: transparent;
+  color: var(--c-text-muted);
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  min-height: 48px;
+}
+
+.divider {
+  padding: 8px 16px 6px;
+  font-size: 11px;
+  font-weight: $fw-semibold;
+  color: var(--c-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.taskRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: $radius-md;
+  margin: 1px 8px;
+  transition: background $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+
+  &.done {
+    .taskTitle {
+      text-decoration: line-through;
+      color: var(--c-text-faint);
+    }
+  }
+}
+
+.taskPending {
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.checkbox {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 2px solid var(--c-border);
+  border-radius: $radius-sm;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color $dur-fast $ease-out, background $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-brand);
+  }
+
+  &.checked {
+    background: var(--c-brand);
+    border-color: var(--c-brand);
+    color: #fff;
+  }
+}
+
+.taskTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: $fs-14;
+  color: var(--c-text);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color $dur-fast $ease-out;
+}
+
+.assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--c-text-subtle);
+  background: var(--c-bg-subtle);
+  padding: 2px 7px;
+  border-radius: $radius-full;
+  border: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+
+.deleteBtn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--c-danger, #dc2626) 18%, var(--c-border));
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--c-danger, #dc2626) 7%, transparent);
+  color: var(--c-danger, #dc2626);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity $dur-fast $ease-out, background $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.14);
+    color: var(--c-danger, #dc2626);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--c-text-subtle);
+
+  p {
+    margin: 0;
+    font-size: $fs-13;
+
+    &:first-child {
+      font-weight: $fw-semibold;
+      color: var(--c-text);
+      margin-bottom: 4px;
+    }
+  }
+}

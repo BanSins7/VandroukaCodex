@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Sparkles } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/store/authStore";
+import { Providers } from "@/components/Providers";
+import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
+import { getLocaleFromPath, withLocale, type AppLocale } from "@/i18n/locales";
+import styles from "./PublicLayout.module.scss";
+
+interface PublicLayoutProps {
+  children: React.ReactNode;
+}
+
+export function PublicLayout({ children }: PublicLayoutProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t, i18n } = useTranslation();
+  const { isAuthenticated } = useAuthStore();
+  const locale = getLocaleFromPath(pathname) ?? (i18n.language as AppLocale);
+  const href = (path: string) => withLocale(path, locale);
+  const isActive = (path: string) => pathname === href(path);
+
+  return (
+    <Providers>
+    <div className={styles.wrap}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href={href("/")} className={styles.logo}>
+            <Sparkles size={22} />
+            <span>Vandrouka</span>
+          </Link>
+          <nav className={styles.nav}>
+            <Link href={href("/#features")}>{t("landing.navFeatures")}</Link>
+            <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>Тарифы</Link>
+            <Link href={href("/faq")} className={isActive("/faq") ? styles.active : undefined}>FAQ</Link>
+            <Link href={href("/about")} className={isActive("/about") ? styles.active : undefined}>{t("landing.navAbout")}</Link>
+            <Link href={href("/contacts")} className={isActive("/contacts") ? styles.active : undefined}>{t("landing.footerContacts")}</Link>
+          </nav>
+          <div className={styles.actions}>
+            <ThemeToggle />
+            {isAuthenticated ? (
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => router.push(href("/dashboard/chat"))}
+              >
+                {t("nav.dashboard")}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={styles.btnGhost}
+                  onClick={() => router.push(href("/auth"))}
+                >
+                  {t("landing.loginBtn")}
+                </button>
+                <button
+                  type="button"
+                  className={styles.btnPrimary}
+                  onClick={() => router.push(href("/auth"))}
+                >
+                  {t("landing.startFree")}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className={styles.main}>{children}</main>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerInner}>
+          <div className={styles.footerBrand}>
+            <Sparkles size={18} />
+            <span>Vandrouka - Belarus Travel Planner</span>
+          </div>
+          <nav className={styles.footerLinks}>
+            <Link href={href("/tariffs")}>Тарифы</Link>
+            <Link href={href("/faq")}>FAQ</Link>
+            <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
+            <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>
+            <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>
+            <Link href={href("/about")}>{t("landing.footerAbout")}</Link>
+          </nav>
+          <p className={styles.footerCopy}>
+            {t("landing.footerCopy", { year: 2026 })}
+          </p>
+        </div>
+      </footer>
+    </div>
+    </Providers>
+  );
+}

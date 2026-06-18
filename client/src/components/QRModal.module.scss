@@ -1,0 +1,212 @@
+@use '../styles/tokens' as *;
+@use '../styles/mixins' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  z-index: $z-modal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-16;
+}
+
+.modal {
+  position: relative;
+  z-index: #{$z-modal + 1};
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-2xl;
+  box-shadow: var(--shadow-xl);
+  width: 320px;
+  max-width: 100%;
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-16;
+  padding: $space-20;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+
+  @media (max-width: $bp-sm) {
+    width: 100%;
+    padding: $space-16;
+    gap: $space-12;
+  }
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  gap: $space-8;
+}
+
+.headerInfo {
+  h2 {
+    font-size: $fs-15;
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+    margin: 0;
+  }
+
+  p {
+    font-size: $fs-12;
+    color: var(--c-text-subtle);
+    margin: 2px 0 0;
+  }
+}
+
+.closeBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+  border: none;
+  cursor: pointer;
+  @include flex-center;
+  color: var(--c-text-muted);
+  flex-shrink: 0;
+  @include transition-colors;
+  @include focus-ring;
+
+  &:hover { background: var(--c-border); color: var(--c-text); }
+}
+
+// ── QR ────────────────────────────────────────────────────────────────────────
+
+.qrWrap {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: $radius-xl;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--c-border);
+  @include flex-center;
+  flex-shrink: 0;
+
+  @media (max-width: $bp-sm) {
+    width: min(280px, calc(100vw - 80px));
+    height: min(280px, calc(100vw - 80px));
+  }
+}
+
+.canvas {
+  display: block;
+  transition: opacity $dur-base $ease-out;
+}
+
+.qrPlaceholder {
+  position: absolute;
+  inset: 0;
+  @include flex-center;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--c-border);
+  border-top-color: var(--c-brand);
+  border-radius: $radius-full;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ── URL row ───────────────────────────────────────────────────────────────────
+
+.urlRow {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  width: 100%;
+  padding: $space-8 $space-10;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+}
+
+.url {
+  flex: 1;
+  font-size: $fs-11;
+  color: var(--c-text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: $font-mono;
+}
+
+.copyBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3 $space-8;
+  border-radius: $radius-md;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+  border: 1px solid var(--c-brand);
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  @include transition-colors;
+  @include focus-ring;
+
+  &:hover { background: var(--c-brand); color: #fff; }
+}
+
+// ── Hint ──────────────────────────────────────────────────────────────────────
+
+.hint {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+  text-align: center;
+  line-height: $lh-relaxed;
+  margin: 0;
+  padding: 0 $space-8;
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+
+.actions {
+  width: 100%;
+}
+
+.downloadBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-6;
+  width: 100%;
+  padding: $space-8;
+  border-radius: $radius-lg;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  color: var(--c-text-muted);
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  @include transition-colors;
+  @include focus-ring;
+
+  &:hover:not(:disabled) {
+    background: var(--c-surface);
+    border-color: var(--c-border-strong);
+    color: var(--c-text);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}

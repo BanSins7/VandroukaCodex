@@ -1,0 +1,363 @@
+@use '../styles/variables' as *;
+
+.container {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+
+  h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+.emptyState {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background: var(--c-bg-subtle);
+  border-radius: $radius-2xl;
+  border: 2px dashed var(--c-border);
+
+  .emptyIcon {
+    color: var(--c-text-faint);
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem 0;
+  }
+
+  p {
+    color: var(--c-text-subtle);
+    margin: 0 0 1.5rem 0;
+    font-size: 0.875rem;
+  }
+}
+
+.tripsList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tripCard {
+  padding: 1rem;
+  background: var(--c-bg-subtle);
+  border: 2px solid transparent;
+  border-radius: $radius-xl;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    border-color: var(--c-border);
+  }
+
+  &.active {
+    background: var(--c-brand-soft);
+    border-color: var(--c-brand);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
+  }
+}
+
+.tripHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0;
+    flex: 1;
+  }
+}
+
+.tripActions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  .tripCard:hover & {
+    opacity: 1;
+  }
+}
+
+.iconBtn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: $radius-md;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--c-text-subtle);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+  }
+
+  &.danger:hover {
+    background: var(--c-danger-soft);
+    color: var(--c-danger);
+  }
+}
+
+.editInput {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex: 1;
+
+  input {
+    flex: 1;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    font-size: 1rem;
+    font-weight: 600;
+    background: var(--c-surface);
+
+    &:focus {
+      outline: none;
+      border-color: var(--c-brand);
+      box-shadow: 0 0 0 2px var(--c-brand-ring);
+    }
+  }
+}
+
+.tripDescription {
+  font-size: 0.875rem;
+  color: var(--c-text-subtle);
+  margin: 0 0 0.75rem 0;
+  line-height: 1.4;
+}
+
+.tripMeta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.metaItem {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--c-text-subtle);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.tripRoute {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--c-border);
+}
+
+.routeBadge {
+  display: inline-flex;
+  padding: 0.25rem 0.625rem;
+  background: var(--c-brand-ring);
+  color: var(--c-brand);
+  border-radius: $radius-full;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+// Modal
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+}
+
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 500px;
+  background: var(--c-surface);
+  border-radius: $radius-2xl;
+  box-shadow: var(--shadow-xl);
+  z-index: 1001;
+  overflow: hidden;
+
+  @media (max-width: $bp-sm) {
+    width: 100%;
+    max-width: 100%;
+    bottom: 0;
+    top: auto;
+    left: 0;
+    transform: none;
+    border-radius: $radius-2xl $radius-2xl 0 0;
+  }
+}
+
+.modalHeader {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--c-border);
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+.modalContent {
+  padding: 1.5rem;
+}
+
+.formGroup {
+  margin-bottom: 1.25rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+    color: var(--c-text);
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-lg;
+    font-size: 0.875rem;
+    font-family: inherit;
+    transition: all 0.2s;
+
+    &:focus {
+      outline: none;
+      border-color: var(--c-brand);
+      box-shadow: 0 0 0 3px var(--c-brand-ring);
+    }
+
+    &::placeholder {
+      color: var(--c-text-faint);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+}
+
+.modalFooter {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--c-border);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+// ── Inline delete confirmation ───────────────────────────────────────────────
+.deleting {
+  border-color: var(--c-danger) !important;
+  background: var(--c-danger-soft) !important;
+}
+
+.deleteConfirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--c-danger-soft);
+  border: 1px solid var(--c-danger);
+  border-radius: $radius-lg;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--c-danger);
+  flex-wrap: wrap;
+
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.deleteIcon {
+  flex-shrink: 0;
+  color: var(--c-danger);
+}
+
+.deleteActions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.deleteConfirmBtn {
+  padding: 4px 12px;
+  background: var(--c-danger);
+  color: white;
+  border: none;
+  border-radius: $radius-md;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover { opacity: 0.85; }
+}
+
+.deleteCancelBtn {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  cursor: pointer;
+  color: var(--c-text-muted);
+  transition: all 0.15s;
+
+  &:hover { background: var(--c-surface); color: var(--c-text); }
+}

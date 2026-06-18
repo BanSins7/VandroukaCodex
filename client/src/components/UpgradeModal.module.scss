@@ -1,0 +1,227 @@
+﻿@use '../styles/tokens' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: $z-modal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-16;
+
+  @media (max-width: $bp-md) {
+    align-items: flex-end;
+    padding: 0;
+  }
+}
+
+.modal {
+  position: relative;
+  background: var(--c-surface-raised);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  color: var(--c-text);
+  padding: $space-24;
+  max-width: 520px;
+  width: 100%;
+  box-shadow: var(--shadow-xl);
+  max-height: 85vh;
+  overflow-y: auto;
+
+  @media (max-width: $bp-md) {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: $radius-lg $radius-lg 0 0;
+    padding: $space-16;
+  }
+}
+
+.closeButton {
+  position: absolute;
+  top: $space-12;
+  right: $space-12;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out, border-color $dur-fast $ease-out;
+  color: var(--c-text-subtle);
+
+  &:hover {
+    background: var(--c-surface);
+    border-color: var(--c-border-strong);
+    color: var(--c-text);
+  }
+}
+
+.icon {
+  width: 72px;
+  height: 72px;
+  border-radius: $radius-full;
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto $space-16;
+  color: white;
+}
+
+.title {
+  font-size: $fs-20;
+  font-weight: $fw-semibold;
+  text-align: center;
+  margin-bottom: $space-8;
+  color: var(--c-text);
+}
+
+.description {
+  text-align: center;
+  color: var(--c-text-subtle);
+  margin-bottom: \$space-16;
+  font-size: $fs-14;
+  line-height: $lh-relaxed;
+}
+
+.feature {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-10;
+  padding: $space-12;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  margin-bottom: \$space-16;
+
+  @media (max-width: $bp-sm) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.featureName {
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+.featureTier {
+  padding: $space-4 $space-10;
+  border-radius: $radius-sm;
+  color: white;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  background: var(--tier-color, var(--c-brand));
+}
+
+.upgradeBtn {
+  background: var(--btn-bg, var(--c-brand)) !important;
+  border-color: var(--btn-bg, var(--c-brand)) !important;
+}
+
+.benefits {
+  margin-bottom: \$space-16;
+
+  h3 {
+    font-size: $fs-14;
+    font-weight: $fw-semibold;
+    margin-bottom: $space-10;
+    color: var(--c-text);
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $space-8;
+
+    li {
+      padding-left: $space-20;
+      position: relative;
+      color: var(--c-text-subtle);
+      font-size: $fs-13;
+      line-height: $lh-snug;
+
+      &::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: #10B981;
+        font-weight: bold;
+      }
+    }
+  }
+}
+
+.pricing {
+  text-align: center;
+  padding: $space-16;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  margin-bottom: \$space-16;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: $space-4;
+
+  .amount {
+    font-size: $fs-28;
+    font-weight: $fw-bold;
+    color: var(--c-text);
+  }
+
+  .currency {
+    font-size: $fs-16;
+    font-weight: $fw-semibold;
+    color: var(--c-text-muted);
+  }
+
+  .period {
+    font-size: $fs-12;
+    color: var(--c-text-subtle);
+  }
+}
+
+.error {
+  padding: $space-10 $space-12;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: $radius-md;
+  color: #EF4444;
+  font-size: $fs-13;
+  margin-bottom: $space-12;
+  text-align: center;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.actions {
+  display: flex;
+  gap: $space-8;
+
+  @media (max-width: $bp-sm) {
+    flex-direction: column-reverse;
+  }
+
+  button { flex: 1; }
+}

@@ -1,0 +1,71 @@
+@use '../../styles/tokens' as *;
+
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip {
+  position: absolute;
+  z-index: $z-tooltip;
+  padding: 4px 8px;
+  background: #1a1f25;
+  color: #ebedf0;
+  font-size: 11px;
+  font-weight: $fw-medium;
+  border-radius: $radius-sm;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity $dur-fast $ease-out, transform $dur-fast $ease-out;
+  letter-spacing: $letter-meta;
+
+  &::after {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: #1a1f25;
+    transform: rotate(45deg);
+  }
+}
+
+[data-theme="dark"] .tip,
+:root.dark .tip {
+  background: #2a2f36;
+  color: #e6e8eb;
+
+  &::after { background: #2a2f36; }
+}
+
+.wrapper:hover .tip,
+.wrapper:focus-within .tip {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+// Placements
+.top {
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  margin-bottom: 4px;
+
+  &::after { top: 100%; left: 50%; margin-left: -3px; margin-top: -3px; }
+}
+
+.bottom {
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  margin-top: 4px;
+
+  &::after { bottom: 100%; left: 50%; margin-left: -3px; margin-bottom: -3px; }
+}
+
+.wrapper:hover .top,
+.wrapper:focus-within .top { transform: translateX(-50%) translateY(0); }
+
+.wrapper:hover .bottom,
+.wrapper:focus-within .bottom { transform: translateX(-50%) translateY(0); }

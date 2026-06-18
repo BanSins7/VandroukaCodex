@@ -1,0 +1,162 @@
+21:54:44.809 INFO [main]  (OtpStartupInfo.java:40) OTP STARTING UP - Run Server - Version: 2.8.1, ser.ver.id: 203, commit: 719cb97337e6df44dba5c8fee94ec83cc9110aee, branch: master - Java 21.0.11
+21:54:44.815 INFO [main]  (ApplicationShutdownSupport.java:27) Adding shutdown hook 'server-shutdown-info'.
+21:54:44.826 INFO [main]  (OtpStartupInfo.java:49) 
+  ___                 _____     _       ____  _                             
+ / _ \ _ __   ___ _ _|_   _| __(_)_ __ |  _ \| | __ _ _ __  _ __   ___ _ __ 
+| | | | '_ \ / _ \ '_ \| || '__| | '_ \| |_) | |/ _` | '_ \| '_ \ / _ \ '__|
+| |_| | |_) |  __/ | | | || |  | | |_) |  __/| | (_| | | | | | | |  __/ |   
+ \___/| .__/ \___|_| |_|_||_|  |_| .__/|_|   |_|\__,_|_| |_|_| |_|\___|_| 
+      |_|                        |_| 
+Version:     2.8.1
+Ser.ver.id:  203
+Commit:      719cb97337e6df44dba5c8fee94ec83cc9110aee
+Branch:      master
+Build:       2025-09-22T10:15:03+02:00
+
+21:54:44.827 INFO [main]  (OTPMain.java:107) Searching for configuration and input files in D:\Vandrouka\tools\otp-belarus
+21:54:45.025 INFO [main]  (ConfigFileLoader.java:134) File 'D:\Vandrouka\tools\otp-belarus\otp-config.json' is not present. Using default configuration.
+21:54:45.038 INFO [main]  (ConfigFileLoader.java:134) File 'D:\Vandrouka\tools\otp-belarus\build-config.json' is not present. Using default configuration.
+21:54:45.301 INFO [main]  (ConfigFileLoader.java:134) File 'D:\Vandrouka\tools\otp-belarus\router-config.json' is not present. Using default configuration.
+21:54:45.332 INFO [main]  (ConfigFileLoader.java:134) File 'D:\Vandrouka\tools\otp-belarus\debug-ui-config.json' is not present. Using default configuration.
+21:54:45.337 INFO [main]  (OTPFeature.java:168) Features turned on: 
+	APIServerInfo
+	APIUpdaterStatus
+	ConsiderPatternsForDirectTransfers
+	DebugUi
+	FloatingBike
+	GtfsGraphQlApi
+	OptimizeTransfers
+	TransferConstraints
+	TransmodelGraphQlApi
+	WaitForGraphUpdateInPollingUpdaters
+21:54:45.338 INFO [main]  (OTPFeature.java:169) Features turned off: 
+	AlertMetrics
+	IncludeEmptyRailStopsInTransfers
+	ExtraTransferLegOnSameStop
+	MinimumTransferTimeIsDefinitive
+	ParallelRouting
+	ActuatorAPI
+	AsyncGraphQLFetchers
+	Emission
+	DataOverlay
+	DebugRasterTiles
+	FaresV2
+	FlexRouting
+	GoogleCloudStorage
+	MultiCriteriaGroupMaxFilter
+	RealtimeResolver
+	ReportApi
+	SandboxAPIGeocoder
+	SandboxAPIMapboxVectorTilesApi
+	SandboxAPIParkAndRideApi
+	Sorlandsbanen
+	TransferAnalyzer
+	TriasApi
+21:54:45.368 INFO [main]  (GraphBuilderDataSources.java:258) Data source location(s): HTTPS, D:\Vandrouka\tools\otp-belarus
+21:54:45.369 INFO [main]  (GraphBuilderDataSources.java:261) Existing files expected to be read or written:
+21:54:45.391 INFO [main]  (GraphBuilderDataSources.java:264) - 🌐 graph.obj  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:54:12  307.1 MB
+21:54:45.392 INFO [main]  (GraphBuilderDataSources.java:269) Files excluded due to command line switches or unknown type:
+21:54:45.394 INFO [main]  (GraphBuilderDataSources.java:272) - 🌍 belarus-latest.osm.pbf  D:\Vandrouka\tools\otp-belarus  2026-05-18 19:05:47  342.7 MB
+21:54:45.394 INFO [main]  (GraphBuilderDataSources.java:272) - 🚌 belarus_gtfs.zip  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:12:58  963 kB
+21:54:45.396 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ build.err.log  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:13:06
+21:54:45.399 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ build.out.log  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:54:13  37 kB
+21:54:45.404 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ build.ps1  D:\Vandrouka\tools\otp-belarus  2026-05-18 20:44:09  825 bytes
+21:54:45.406 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ otp-shaded.jar  D:\Vandrouka\tools\otp-belarus  2026-05-18 19:07:58  177.2 MB
+21:54:45.409 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ prepare-gtfs.mjs  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:12:51  6 kB
+21:54:45.411 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ README.md  D:\Vandrouka\tools\otp-belarus  2026-05-18 19:38:04  993 bytes
+21:54:45.413 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ serve.err.log  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:54:44
+21:54:45.415 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ serve.out.log  D:\Vandrouka\tools\otp-belarus  2026-05-18 21:54:45  4 kB
+21:54:45.418 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ serve.ps1  D:\Vandrouka\tools\otp-belarus  2026-05-18 19:38:04  562 bytes
+21:54:45.424 INFO [main]  (GraphBuilderDataSources.java:272) - ❓ status.ps1  D:\Vandrouka\tools\otp-belarus  2026-05-18 19:38:04  633 bytes
+21:54:45.447 INFO [main]  (SerializedGraphObject.java:185) Reading graph from 'D:\Vandrouka\tools\otp-belarus\graph.obj'
+21:55:01.226 INFO [main]  (SiteRepository.java:300) Index site repository...
+21:55:01.242 INFO [main]  (SiteRepository.java:302) Index site repository complete.
+21:55:01.242 INFO [main]  (TimetableRepository.java:156) Index timetable repository...
+21:55:01.245 INFO [main]  (TimetableRepositoryIndex.java:64) Timetable repository index init...
+21:55:01.311 INFO [main]  (TimetableRepositoryIndex.java:118) Timetable repository index init complete.
+21:55:01.311 INFO [main]  (TimetableRepository.java:158) Index timetable repository complete.
+21:55:01.671 INFO [main]  (SerializedGraphObject.java:286) Graph loaded.   |V|=1,660,803 |E|=4,328,230
+21:55:01.676 INFO [main]  (SerializedGraphObject.java:287) Transit loaded. |Stops|=6,085 |Patterns|=796 |ConstrainedTransfers|=0
+21:55:01.694 INFO [main]  (ConfigModel.java:79) Using the graph embedded JSON build configuration.
+21:55:01.695 INFO [main]  (ConfigModel.java:83) Using the graph embedded JSON router configuration.
+21:55:01.695 INFO [main]  (Graph.java:306) Index street model...
+21:55:01.999 INFO [main]  (StreetIndex.java:132) Index street vertex progress tracking started.
+21:55:07.010 INFO [main]  (StreetIndex.java:143) Index street vertex progress: 997 000 of 1 660 803 (60%)
+21:55:10.565 INFO [main]  (StreetIndex.java:149) Index street vertex progress tracking complete. 1 660 803 done in 8s (193 928 per second). 
+21:55:10.565 INFO [main]  (Graph.java:308) Index street model complete.
+21:55:10.570 INFO [main]  (ConstructApplication.java:172) Wiring up and configuring server.
+21:55:10.716 INFO [main]  (ConstructApplication.java:228) Creating transit layer for Raptor routing.
+21:55:10.721 INFO [main]  (RaptorTransitDataMapper.java:68) Mapping raptorTransitData from TimetableRepository...
+21:55:12.958 INFO [main]  (RaptorTransitDataMapper.java:87) Mapping complete.
+21:55:13.070 INFO [main]  (GraphUpdaterManager.java:141) Stopping updater manager with 0 updaters.
+21:55:13.070 INFO [main]  (GraphUpdaterManager.java:180) Stopped updater manager
+21:55:13.070 INFO [updater-ready]  (GraphUpdaterManager.java:276) OTP UPDATERS INITIALIZED (0 updaters) - OTP 2.8.1 is ready for routing!
+21:55:14.190 INFO [main]  (Graph.java:375) Computed ellipsoid/geoid offset at (53.8344157, 27.5896487) as 21.416216500055736
+21:55:14.190 INFO [main]  (ConstructApplication.java:249) Creating initial raptor transfer cache progress tracking started.
+21:55:14.869 INFO [main]  (RaptorRequestTransferCache.java:44) Initializing cache with request: StreetRelevantOptions{transferMode: WALK}
+21:55:14.879 INFO [main]  (ConstructApplication.java:258) Creating initial raptor transfer cache progress tracking complete. 1 done in 0s (1 per second). 
+21:55:14.884 INFO [main]  (ApplicationShutdownSupport.java:27) Adding shutdown hook 'server-shutdown'.
+21:55:14.886 INFO [main]  (GrizzlyServer.java:61) Starting OTP Grizzly server on port 8080 of interface 0.0.0.0
+21:55:14.886 INFO [main]  (GrizzlyServer.java:66) OTP server base directory is: [D:\Vandrouka\tools\otp-belarus]
+21:55:14.925 INFO [main]  (GrizzlyServer.java:163) Java reports that this machine has 6 available processors.
+21:55:14.925 INFO [main]  (GrizzlyServer.java:174) Maximum HTTP handler thread pool size will be 7 threads.
+21:55:16.163 INFO [main]  (ApplicationShutdownSupport.java:27) Adding shutdown hook 'grizzly-shutdown'.
+21:55:16.374 INFO [main]  (NetworkListener.java:812) Started listener bound to [0.0.0.0:8080]
+21:55:16.374 INFO [main]  (HttpServer.java:254) [HttpServer] Started.
+21:55:16.374 INFO [main]  (GrizzlyServer.java:143) Grizzly server running.
+23:48:08.689 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:09.214 WARN [grizzly-2]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:09.531 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:09.542 WARN [grizzly-2]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:14.967 WARN [grizzly-1]  (AStar.java:196) Search timeout. origin=[{TempVertex-25 lat,lng=53.9006,27.559}] target=null
+23:48:15.820 WARN [grizzly-6]  (AStar.java:196) Search timeout. origin=[{TempVertex-28 lat,lng=53.1333,26.0167}] target=null
+23:48:16.905 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:16.930 WARN [grizzly-1]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:16.938 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:16.951 WARN [grizzly-1]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+23:48:22.542 WARN [grizzly-0]  (AStar.java:196) Search timeout. origin=[{TempVertex-43 lat,lng=53.9006,27.559}] target=null
+00:51:05.778 WARN [grizzly-0]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+00:51:05.902 WARN [grizzly-2]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+00:51:05.921 WARN [grizzly-2]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+00:51:06.114 WARN [grizzly-0]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:31:45.967 WARN [grizzly-0]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:31:46.020 WARN [grizzly-0]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:31:46.458 WARN [grizzly-3]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:31:46.753 WARN [grizzly-3]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:33:29.455 WARN [grizzly-2]  (AStar.java:196) Search timeout. origin=[{TempVertex-69 lat,lng=53.9045,27.5615}] target=[{TempVertex-70 lat,lng=53.9168,27.6348}]
+14:33:34.581 WARN [grizzly-2]  (AStar.java:196) Search timeout. origin=[{TempVertex-71 lat,lng=53.9045,27.5615}] target=null
+14:33:39.608 WARN [grizzly-2]  (AStar.java:196) Search timeout. origin=[{TempVertex-72 lat,lng=53.9168,27.6348}] target=null
+14:34:56.538 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:34:56.551 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:34:57.133 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:34:57.242 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:37:25.541 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:37:25.550 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:37:25.974 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:37:25.988 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:38:57.674 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:38:57.687 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:38:58.254 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:38:58.272 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:41:31.890 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:41:31.916 WARN [grizzly-6]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:41:32.585 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:41:32.602 WARN [grizzly-4]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:44:15.293 WARN [grizzly-1]  (AStar.java:196) Search timeout. origin=[{TempVertex-121 lat,lng=53.9045,27.5615}] target=[{TempVertex-122 lat,lng=53.9168,27.6348}]
+14:44:20.386 WARN [grizzly-1]  (AStar.java:196) Search timeout. origin=[{TempVertex-123 lat,lng=53.9045,27.5615}] target=null
+14:44:31.709 WARN [grizzly-0]  (AStar.java:196) Search timeout. origin=[{TempVertex-127 lat,lng=53.9006,27.559}] target=null
+14:44:41.800 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:44:41.813 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:45:12.742 WARN [grizzly-3]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:45:12.748 WARN [grizzly-3]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:45:13.393 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:45:13.407 WARN [grizzly-5]  (TemporaryVerticesContainer.java:290) Couldn't link (23.8131, 52.7069, NaN)
+14:48:48.984 WARN [grizzly-1]  (AStar.java:196) Search timeout. origin=[{TempVertex-165 lat,lng=53.9006,27.559}] target=[{TempVertex-166 lat,lng=53.9333,27.5167}]
+15:04:32.367 WARN [grizzly-2]  (AStar.java:196) Search timeout. origin=[{TempVertex-205 lat,lng=53.9006,27.559}] target=[{TempVertex-206 lat,lng=53.9333,27.5167}]
+15:17:49.365 WARN [grizzly-3]  (AStar.java:196) Search timeout. origin=[{TempVertex-289 lat,lng=53.9006,27.559}] target=[{TempVertex-290 lat,lng=53.9333,27.5167}]
+15:17:54.601 WARN [grizzly-3]  (AStar.java:196) Search timeout. origin=[{TempVertex-291 lat,lng=53.9006,27.559}] target=null
+15:24:35.013 INFO [grizzly-2]  (RaptorRequestTransferCache.java:60) Adding runtime request to cache: StreetRelevantOptions{transferMode: WALK, walk: WalkPreferences{reluctance: 8.0}, street: StreetPreferences{maxDirectDuration: DurationForStreetMode{default:4h, WALK:1m}}}
+15:33:40.766 WARN [grizzly-0]  (AStar.java:196) Search timeout. origin=[{TempVertex-347 lat,lng=53.8972,27.5475}] target=null
+15:33:45.863 WARN [grizzly-0]  (AStar.java:196) Search timeout. origin=[{TempVertex-348 lat,lng=53.9056,27.5556}] target=null
+15:37:42.619 WARN [grizzly-4]  (AStar.java:196) Search timeout. origin=[{TempVertex-359 lat,lng=53.8972,27.5475}] target=null
+15:42:29.729 WARN [grizzly-3]  (AStar.java:196) Search timeout. origin=[{TempVertex-383 lat,lng=53.8972,27.5475}] target=null
