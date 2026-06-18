@@ -1,13 +1,11 @@
 @use '../../styles/variables' as *;
 
-.tabBar {
-  display: flex;
-  gap: 2px;
-  padding: 0 2rem;
+.tabsWrapper {
   max-width: 80rem;
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
+  padding: 0 2rem;
 
   @media (max-width: $breakpoint-md) {
     padding: 0 1rem;
@@ -16,6 +14,11 @@
   @media (max-width: $breakpoint-sm) {
     padding: 0 0.75rem;
   }
+}
+
+.tabBar {
+  display: flex;
+  gap: 2px;
 }
 
 .tab {
@@ -47,7 +50,6 @@
     border-color: var(--c-border);
     border-bottom-color: var(--c-surface);
     font-weight: $fw-semibold;
-    margin-bottom: -1px;
     position: relative;
     z-index: 1;
 
@@ -69,18 +71,14 @@
 }
 
 .tabContent {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0 2rem 2rem;
-  width: 100%;
-  box-sizing: border-box;
-
-  @media (max-width: $breakpoint-md) {
-    padding: 0 1rem 1rem;
-  }
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-top: none;
+  border-radius: 0 0 $radius-xl $radius-xl;
+  padding: 1.5rem;
 
   @media (max-width: $breakpoint-sm) {
-    padding: 0 0.75rem 0.75rem;
+    padding: 1rem;
   }
 }
 

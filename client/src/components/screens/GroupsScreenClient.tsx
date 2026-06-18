@@ -31,58 +31,72 @@ export function GroupsScreenClient() {
 
   return (
     <PageTransition>
-      {/* Header — всегда виден (название, статус, кнопка «Пригласить»).
-          Контентные секции (детали, заметка, участники, приглашения)
-          фильтруются внутри GroupManagement по activeTab. */}
-      <GroupManagement
-        groupId={activeTrip?.id ?? "default-group"}
-        groupName={activeTrip?.name ?? "Моя группа"}
-        onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
-        activeTab={activeTab}
-      />
+      {/* Таб-навигация — наверху */}
+      <div className={styles.tabsWrapper}>
+        <div className={styles.tabBar}>
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              className={cn(styles.tab, activeTab === key && styles.tabActive)}
+              onClick={() => setActiveTab(key)}
+              aria-selected={activeTab === key}
+              role="tab"
+            >
+              <Icon size={16} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
 
-      {/* Таб-навигация */}
-      <div className={styles.tabBar}>
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            className={cn(styles.tab, activeTab === key && styles.tabActive)}
-            onClick={() => setActiveTab(key)}
-            aria-selected={activeTab === key}
-            role="tab"
-          >
-            <Icon size={16} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+        {/* Контент табов — всё под вкладками */}
+        <div className={styles.tabContent}>
+          {activeTab === "chat" && (
+            <>
+              <GroupManagement
+                groupId={activeTrip?.id ?? "default-group"}
+                groupName={activeTrip?.name ?? "Моя группа"}
+                onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
+                activeTab={activeTab}
+              />
+              <GroupChat
+                groupId={activeTrip?.id ?? "default-group"}
+                currentUserId={user?.id ?? "user-1"}
+                isOpen={true}
+                onClose={() => {}}
+                variant="inline"
+              />
+            </>
+          )}
 
-      {/* Контент табов */}
-      <div className={styles.tabContent}>
-        {activeTab === "chat" && (
-          <GroupChat
-            groupId={activeTrip?.id ?? "default-group"}
-            currentUserId={user?.id ?? "user-1"}
-            isOpen={true}
-            onClose={() => {}}
-            variant="inline"
-          />
-        )}
-
-        {/* Members — полностью делегирован в GroupManagement (rich cards, prefs, invites). */}
-        {activeTab === "members" && null}
-
-        {/* Info: GroupManagement показывает детали/заметку/ссылку (activeTab === 'info'),
-            TripChecklist дополняет чек-листом. */}
-        {activeTab === "info" && activeTrip && (
-          <div className={styles.tabInfo}>
-            <TripChecklist
-              tripId={activeTrip.id}
-              members={activeTrip.members ?? []}
+          {activeTab === "members" && (
+            <GroupManagement
+              groupId={activeTrip?.id ?? "default-group"}
+              groupName={activeTrip?.name ?? "Моя группа"}
+              onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
+              activeTab={activeTab}
             />
-          </div>
-        )}
+          )}
+
+          {activeTab === "info" && (
+            <>
+              <GroupManagement
+                groupId={activeTrip?.id ?? "default-group"}
+                groupName={activeTrip?.name ?? "Моя группа"}
+                onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
+                activeTab={activeTab}
+              />
+              {activeTrip && (
+                <div className={styles.tabInfo}>
+                  <TripChecklist
+                    tripId={activeTrip.id}
+                    members={activeTrip.members ?? []}
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </PageTransition>
   );
