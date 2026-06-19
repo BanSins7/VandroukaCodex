@@ -52,11 +52,13 @@ cd /var/www/vandrouka-git
 ```
 
 The deploy script (`/var/www/vandrouka-git/deploy.sh`) automatically:
-1. Pulls latest `deploy` branch
-2. Runs `npm install` (client)
-3. Runs `npm run build` (client)
-4. Restarts `vandrouka-client` via PM2
-5. Verifies PM2 status and HTTP health
+1. Fetches `origin`
+2. Checks out `deploy`
+3. Pulls latest `deploy` with `--ff-only`
+4. Builds the server tree if `/var/www/vandrouka/server/package.json` exists
+5. Runs `npm install` and `npm run build` for the client
+6. Restarts both `vandrouka-server` and `vandrouka-client` via PM2
+7. Verifies PM2 status and HTTP health on `/` and `/dashboard/chat`
 
 ---
 
@@ -65,12 +67,12 @@ The deploy script (`/var/www/vandrouka-git/deploy.sh`) automatically:
 ```
 /var/www/vandrouka-git/        ← git-managed (deploy branch)
   client/                      ← Next.js source + build
-  server/                      ← symlink/reference only (own repo)
+  server/                      ← symlink/reference only (own runtime tree)
   ecosystem.config.js          ← PM2 config
   deploy.sh                    ← deploy script
 
 /var/www/vandrouka/            ← original production (server only now)
-  server/                      ← Express server (own git repo)
+  server/                      ← Express server runtime tree
   backups/                     ← manual backups
 
 /root/vandrouka-backup-*.tar.gz  ← automated backup archives
