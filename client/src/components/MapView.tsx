@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-
 import { useState, useEffect, useMemo, useRef, type RefCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
-import { BELARUS_CITIES } from "../constants";
+import { BELARUS_CITIES, ROUTE_COLORS } from "../constants";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "./ui/Button";
@@ -34,11 +34,6 @@ import styles from "./MapView.module.scss";
 
 // ── Marker icons ──────────────────────────────────────────────────────────────
 
-const ROUTE_COLORS = [
-  "#0ea5e9", "#6366f1", "#10b981", "#f59e0b",
-  "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6",
-];
-
 const createNumberedIcon = (num: number, color: string, name?: string) =>
   L.divIcon({
     className: "",
@@ -54,18 +49,19 @@ const createNumberedIcon = (num: number, color: string, name?: string) =>
       ${
         name
           ? `<div style="
-              background:rgba(255,255,255,.92);color:#000;
-              font-size:10px;font-weight:600;line-height:1.3;
-              padding:2px 6px;border-radius:4px;
-              white-space:nowrap;max-width:110px;
+              background:#fff;color:#000;
+              font-size:11px;font-weight:700;line-height:1.35;
+              padding:3px 8px;border-radius:5px;
+              white-space:nowrap;max-width:140px;
               overflow:hidden;text-overflow:ellipsis;
-              box-shadow:0 1px 3px rgba(0,0,0,.12);
+              box-shadow:0 2px 6px rgba(0,0,0,.22);
+              border:1px solid rgba(0,0,0,.08);
             ">${name.replace(/"/g, "&quot;")}</div>`
           : ""
       }
     </div>`,
     iconSize: name ? [130, 54] : [28, 28],
-    iconAnchor: name ? [65, 54] : [14, 14],
+    iconAnchor: name ? [65, 14] : [14, 14],
   });
 
 const createLiveUserIcon = (name: string, color: string) =>
@@ -113,53 +109,6 @@ function getRouteInstructionColor(instruction: RouteInstruction, driveColor: str
 
   const mode = normalizeTransitMode(instruction.mode);
   return (mode && ROUTE_MODE_COLORS[mode]) || ROUTE_MODE_COLORS.bus;
-}
-
-function distanceBetween(a: [number, number], b: [number, number]) {
-  const toRad = (value: number) => (value * Math.PI) / 180;
-  const lat1 = toRad(a[0]);
-  const lat2 = toRad(b[0]);
-  const dLat = toRad(b[0] - a[0]);
-  const dLon = toRad(b[1] - a[1]);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-function orderRoutePoints<T extends { coordinates: [number, number] }>(points: T[]): T[] {
-  if (points.length < 3) return points;
-
-  // Full nearest-neighbor over all points (no fixed first/last)
-  // Start from the point with the smallest mean distance to others (geographic centroid nearest)
-  const remaining = [...points];
-  let bestStartIdx = 0;
-  let bestStartScore = Infinity;
-  remaining.forEach((p, i) => {
-    const totalDist = remaining.reduce((sum, q, j) => j === i ? sum : sum + distanceBetween(p.coordinates, q.coordinates), 0);
-    if (totalDist < bestStartScore) { bestStartScore = totalDist; bestStartIdx = i; }
-  });
-
-  const ordered: T[] = [];
-  const unvisited = [...remaining];
-  let current = unvisited.splice(bestStartIdx, 1)[0];
-  ordered.push(current);
-
-  while (unvisited.length > 0) {
-    let nearestIndex = 0;
-    let nearestDistance = Number.POSITIVE_INFINITY;
-    unvisited.forEach((point, index) => {
-      const distance = distanceBetween(current.coordinates, point.coordinates);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestIndex = index;
-      }
-    });
-    current = unvisited.splice(nearestIndex, 1)[0];
-    ordered.push(current);
-  }
-
-  return ordered;
 }
 
 // ── useBrandColor — реактивно читает --c-brand из CSS-переменных темы ─────────
@@ -241,10 +190,7 @@ export function MapView() {
       estimatedCost: p.estimatedCost,
     })) ?? activeTrip?.routePoints ?? []
   ), [activeTrip]);
-  const orderedRoutePoints = useMemo(
-    () => orderRoutePoints(effectiveRoutePoints),
-    [effectiveRoutePoints]
-  );
+  const orderedRoutePoints = effectiveRoutePoints;
 
   // Инициализируем userRoutes из реальных участников
   // After the server fix, activeTrip.members already includes the owner with role="organizer".

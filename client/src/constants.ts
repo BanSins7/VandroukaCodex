@@ -2,6 +2,12 @@ import { Activity, TravelGroup, User } from "./types";
 import { TOP_BELARUS_ATTRACTIONS } from "./constants/attractions";
 import { normalizeLatLng } from "./lib/coordinates";
 
+/** Colors for route markers and route point indicators (cycled by index). */
+export const ROUTE_COLORS = [
+  "#0ea5e9", "#6366f1", "#10b981", "#f59e0b",
+  "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6",
+];
+
 export const BELARUS_CITIES = [
   "Минск", "Гродно", "Брест", "Гомель", "Витебск", "Могилев", "Несвиж", "Мир",
   "Полоцк", "Нарочь", "Браслав", "Лида", "Каменюки", "Туров", "Слуцк", "Заславль", "Хатынь", "Дудутки"

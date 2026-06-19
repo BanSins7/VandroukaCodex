@@ -10,6 +10,8 @@ export interface RoutePoint {
   category: string;
   estimatedTime: string;
   estimatedCost?: number;
+  placeId?: string;
+  source?: "known" | "ai";
 }
 
 export interface TravelRoute {

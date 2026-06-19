@@ -517,45 +517,6 @@
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
-// ── Currency selector ─────────────────────────────────────────────────────────
-
-.currencyGroup {
-  display: flex;
-  gap: 4px;
-  padding: 3px;
-  background: var(--c-bg-subtle);
-  border-radius: $radius-md;
-}
-
-.currencyPill {
-  padding: $space-2 $space-10;
-  border-radius: $radius-sm;
-  border: none;
-  background: transparent;
-  color: var(--c-text-muted);
-  font-size: $fs-12;
-  font-weight: $fw-semibold;
-  font-family: inherit;
-  letter-spacing: $letter-meta;
-  cursor: pointer;
-  transition: all $dur-fast $ease-out;
-
-  &:hover {
-    color: var(--c-text);
-    background: var(--c-surface);
-  }
-}
-
-.currencyPillActive {
-  background: var(--c-surface);
-  color: var(--c-text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-
-  &:hover {
-    background: var(--c-surface);
-  }
-}
-
 // ── Email note ────────────────────────────────────────────────────────────────
 
 .emailNote {

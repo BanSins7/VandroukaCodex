@@ -164,7 +164,13 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   className={styles.cameraButton}
                   aria-label={t("profile.changePhoto", "Изменить фото")}
                   title={t("profile.changePhoto", "Изменить фото")}
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={() => {
+                    if (isGuest) {
+                      showToast.error("Загрузить фото можно только после входа в аккаунт");
+                      return;
+                    }
+                    fileInputRef.current?.click();
+                  }}
                   disabled={uploadingAvatar}
                 >
                   <Camera size={18} />

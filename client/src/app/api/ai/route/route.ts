@@ -1,51 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLatLng, validateCoordinates } from "../../../../lib/coordinates";
+import { resolveAIRoutePoints } from "../../../../lib/canonicalPlaces";
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-
-function distanceBetween(a: [number, number], b: [number, number]) {
-  const toRad = (value: number) => (value * Math.PI) / 180;
-  const lat1 = toRad(a[0]);
-  const lat2 = toRad(b[0]);
-  const dLat = toRad(b[0] - a[0]);
-  const dLon = toRad(b[1] - a[1]);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-function normalizeRoutePointOrder<T extends { coordinates?: [number, number] }>(points: T[]) {
-  if (points.length < 4 || points.some((point) => !Array.isArray(point.coordinates))) {
-    return points;
-  }
-
-  const start = points[0];
-  const end = points[points.length - 1];
-  const unvisited = points.slice(1, -1);
-  const ordered = [start];
-  let current = start;
-
-  while (unvisited.length > 0) {
-    let nearestIndex = 0;
-    let nearestDistance = Number.POSITIVE_INFINITY;
-
-    unvisited.forEach((point, index) => {
-      const distance = distanceBetween(current.coordinates!, point.coordinates!);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearestIndex = index;
-      }
-    });
-
-    current = unvisited.splice(nearestIndex, 1)[0];
-    ordered.push(current);
-  }
-
-  ordered.push(end);
-  return ordered;
-}
 
 export async function POST(req: NextRequest) {
   if (!GROQ_API_KEY) {
@@ -192,16 +150,19 @@ export async function POST(req: NextRequest) {
 
     const route = JSON.parse(jsonMatch[0]);
     if (Array.isArray(route.points)) {
-      // Strip any point whose coordinates fall outside Belarus before further processing.
-      route.points = route.points.map((p: { coordinates?: unknown }) => ({
+      // 1. Normalise coordinates (fix swapped lat/lng, apply Belarus fallback)
+      const normalised = route.points.map((p: { coordinates?: unknown; [k: string]: unknown }) => ({
         ...p,
         coordinates: normalizeLatLng(p.coordinates),
       }));
-      route.points = route.points.filter((p: { coordinates?: unknown }) => {
+      // 2. Drop points whose coordinates are outside Belarus after normalisation
+      const inBelarus = normalised.filter((p: { coordinates?: unknown }) => {
         if (!Array.isArray(p.coordinates) || p.coordinates.length < 2) return false;
         return validateCoordinates(p.coordinates);
       });
-      route.points = normalizeRoutePointOrder(route.points);
+      // 3. Replace AI approximate coords with canonical coords for known places.
+      //    Unknown places keep their AI coords. Order is preserved exactly.
+      route.points = resolveAIRoutePoints(inBelarus);
     }
     return NextResponse.json({ route });
   } catch (error) {

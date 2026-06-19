@@ -317,11 +317,39 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
         <div className={styles.detailsSection}>
         <div className={styles.sectionHeader}>
           <h2>{t("groupsExtra.tripDetails", "Детали поездки")}</h2>
-          {isOrganizer && !isEditingDetails && (
-            <button type="button" className={styles.editIconBtn} onClick={() => ensureAuth(handleStartEditDetails)} aria-label={t("groupsExtra.editDetails", "Редактировать детали поездки")} title={t("groupsExtra.editDetails", "Редактировать")}>
-              <Edit2 size={15} />
-            </button>
-          )}
+          <div className={styles.sectionHeaderRight}>
+            <AnimatePresence mode="wait">
+              {isEditingDetails ? (
+                <motion.div
+                  key="edit-actions"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                  style={{ display: 'flex', gap: 8 }}
+                >
+                  <Button type="button" size="sm" onClick={handleSaveDetails}>
+                    <Check size={14} /> {t("common.save", "Сохранить")}
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setIsEditingDetails(false)}>
+                    {t("common.cancel", "Отмена")}
+                  </Button>
+                </motion.div>
+              ) : isOrganizer ? (
+                <motion.div
+                  key="edit-icon"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <button type="button" className={styles.editIconBtn} onClick={() => ensureAuth(handleStartEditDetails)} aria-label={t("groupsExtra.editDetails", "Редактировать детали поездки")} title={t("groupsExtra.editDetails", "Редактировать")}>
+                    <Edit2 size={15} />
+                  </button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
 
         {isEditingDetails ? (
@@ -360,14 +388,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                 />
               </div>
             </div>
-            <div className={styles.formActions}>
-              <Button type="button" size="sm" onClick={handleSaveDetails}>
-                <Check size={14} /> {t("common.save", "Сохранить")}
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setIsEditingDetails(false)}>
-                {t("common.cancel", "Отмена")}
-              </Button>
-            </div>
           </div>
         ) : (
           <div className={styles.detailsView}>
@@ -399,17 +419,55 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
             <StickyNote size={15} />
             {t("groupsExtra.groupNote", "Заметка организатора")}
           </h2>
-          {isOrganizer && !isEditingNote && (
-            <button
-              type="button"
-              className={styles.editIconBtn}
-              onClick={() => { setEditedNote(activeTrip?.note ?? ""); setIsEditingNote(true); }}
-              title={t("groupsExtra.editNote", "Редактировать заметку")}
-              aria-label={t("groupsExtra.editNote", "Редактировать заметку")}
-            >
-              <Edit2 size={14} />
-            </button>
-          )}
+          <div className={styles.sectionHeaderRight}>
+            <AnimatePresence mode="wait">
+              {isEditingNote ? (
+                <motion.div
+                  key="note-editing"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                  style={{ display: 'flex', gap: 8 }}
+                >
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSaveNote}
+                    disabled={noteSaving}
+                  >
+                    <Check size={14} /> {noteSaving ? "..." : t("common.save", "Сохранить")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditingNote(false)}
+                  >
+                    {t("common.cancel", "Отмена")}
+                  </Button>
+                </motion.div>
+              ) : isOrganizer ? (
+                <motion.div
+                  key="note-icon"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <button
+                    type="button"
+                    className={styles.editIconBtn}
+                    onClick={() => { setEditedNote(activeTrip?.note ?? ""); setIsEditingNote(true); }}
+                    title={t("groupsExtra.editNote", "Редактировать заметку")}
+                    aria-label={t("groupsExtra.editNote", "Редактировать заметку")}
+                  >
+                    <Edit2 size={14} />
+                  </button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
         </div>
 
         {isEditingNote ? (
@@ -421,24 +479,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
               rows={4}
               placeholder={t("groupsExtra.notePlaceholder", "Добавьте заметку для участников группы...")}
             />
-            <div className={styles.noteActions}>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSaveNote}
-                disabled={noteSaving}
-              >
-                <Check size={14} /> {noteSaving ? "..." : t("common.save", "Сохранить")}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setIsEditingNote(false)}
-              >
-                {t("common.cancel", "Отмена")}
-              </Button>
-            </div>
           </div>
         ) : (
           <p className={activeTrip?.note ? styles.noteText : styles.noteEmpty}>

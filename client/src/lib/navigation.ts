@@ -43,8 +43,10 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export const PRIMARY_NAV = NAV_ITEMS.filter((n) => n.primary);
+// Мобильный нижний tabbar: AI-гид, Планировщик, Карта, Группы (с групповым чатом).
+// 4 пункта + центральная FAB + кнопка «Ещё» — влезает в tabbar (каждый flex:1).
 export const MOBILE_NAV = NAV_ITEMS.filter((n) =>
-  ["chat", "planner", "map"].includes(n.id)
+  ["chat", "planner", "map", "groups"].includes(n.id)
 );
 
 /** RouteId → Next.js href */

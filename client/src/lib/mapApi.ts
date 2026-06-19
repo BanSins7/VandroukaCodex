@@ -2,7 +2,7 @@ const NOMINATIM_API = "https://nominatim.openstreetmap.org";
 const OSRM_DRIVING = "https://router.project-osrm.org";
 const OTP_API = process.env.NEXT_PUBLIC_OTP_URL?.replace(/\/$/, "");
 
-const BELARUS_BOUNDS = { minLat: 51.2, maxLat: 56.2, minLon: 23.1, maxLon: 32.9 };
+const BELARUS_BOUNDS = { minLat: 51.2, maxLat: 56.3, minLon: 23.1, maxLon: 32.9 };
 
 export function isCoordInBelarus(lat: number, lon: number): boolean {
   return (

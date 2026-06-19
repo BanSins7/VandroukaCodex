@@ -171,9 +171,6 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-const CURRENCIES = ["BYN", "EUR", "USD", "RUB"] as const;
-type Currency = (typeof CURRENCIES)[number];
-
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function SettingsScreen() {
@@ -197,14 +194,7 @@ export function SettingsScreen() {
   const [pushNotifications, setPushNotifications] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
 
-  const [currency, setCurrency] = useState<Currency>(
-    () => (typeof window !== "undefined" ? (localStorage.getItem("payment-currency") as Currency) ?? "EUR" : "EUR")
-  );
-
-  const handleCurrencyChange = (c: Currency) => {
-    setCurrency(c);
-    try { localStorage.setItem("payment-currency", c); } catch { /* noop */ }
-  };
+  const [currency] = useState<string>("EUR");
 
   // Confirm dialogs
   const [logoutConfirm, setLogoutConfirm] = useState(false);
@@ -551,29 +541,6 @@ export function SettingsScreen() {
           })}
         </div>
 
-        {/* Currency selector */}
-        <div className={styles.card}>
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <h3>Валюта оплаты</h3>
-              <p>Выберите валюту для оплаты подписки через bePaid</p>
-            </div>
-            <div className={styles.settingControl}>
-              <div className={styles.currencyGroup}>
-                {CURRENCIES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={cn(styles.currencyPill, currency === c && styles.currencyPillActive)}
-                    onClick={() => handleCurrencyChange(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* Danger Zone — недоступен гостю (удалять нечего). */}

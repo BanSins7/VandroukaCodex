@@ -49,6 +49,7 @@ import { useActivitiesStore } from "../store/activitiesStore";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
+import { ROUTE_COLORS } from "../constants";
 import styles from "./ChatScreen.module.scss";
 
 interface ChatScreenProps {
@@ -586,7 +587,10 @@ export function ChatScreen({
                     <div className={styles.pointList}>
                     {activeRoute.points.map((p, i) => (
                         <div key={`${p.name}-${i}`} className={styles.pointCard}>
-                          <span className={styles.pointNumber}>{i + 1}</span>
+                          <span
+                            className={styles.pointNumber}
+                            style={{ background: ROUTE_COLORS[i % ROUTE_COLORS.length] }}
+                          >{i + 1}</span>
                           <div className={styles.pointBody}>
                             <div className={styles.pointRow}>
                               <span className={styles.pointName}>{p.name}</span>

@@ -90,9 +90,11 @@
   gap: 4px;
   min-width: 0;
   flex-shrink: 0;
+  padding-right: 4px;
 
   @media (max-width: $bp-sm) {
     gap: 3px;
+    padding-right: 2px;
 
     .geoChip {
       display: none;
@@ -773,16 +775,16 @@
 
 .pointNumber {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--c-brand);
   color: white;
-  font-size: 11px;
-  font-weight: $fw-semibold;
+  font-size: 10px;
+  font-weight: $fw-bold;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-top: 2px;
 }
 
 .pointName {
