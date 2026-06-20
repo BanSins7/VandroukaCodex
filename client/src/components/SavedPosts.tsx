@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
-import { Bookmark, BookmarkX, BookOpen } from "lucide-react";
+import { Bookmark, BookmarkX } from "lucide-react";
 import { useBookmarksStore } from "../store/bookmarksStore";
 import { BLOG_POSTS, type BlogPost } from "../data/blogPosts";
 
@@ -14,9 +13,9 @@ import styles from "./Blog.module.scss";
 import { Badge } from "./ui/Badge";
 import {
   Clock, Calendar, Tag, ArrowRight, ArrowLeft,
-  BookmarkCheck, TrendingUp,
+  BookmarkCheck,
 } from "lucide-react";
-import { CATEGORY_LABELS, type BlogCategory } from "../data/blogPosts";
+import { type BlogCategory, CATEGORY_LABELS } from "../data/blogPosts";
 
 // ── helpers (same as Blog.tsx) ────────────────────────────────────────────────
 
@@ -41,7 +40,6 @@ function categoryTone(cat: BlogCategory) {
 // ── SavedPosts ────────────────────────────────────────────────────────────────
 
 export function SavedPosts() {
-  const { t } = useTranslation();
   const { savedIds, toggleSave, isSaved } = useBookmarksStore();
   const [remotePosts, setRemotePosts] = useState<BlogPost[]>([]);
   const [openPost, setOpenPost] = useState<BlogPost | null>(null);

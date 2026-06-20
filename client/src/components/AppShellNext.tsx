@@ -10,7 +10,6 @@ import {
   Bell,
   MoreVertical,
   MoreHorizontal,
-  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
@@ -45,15 +44,14 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const { user } = useAuthStore();
   const { isGuest } = useAuthStore();
   const { tier } = useSubscriptionStore();
-  const { trips, activeTrip: activeTripId } = useTripsStore();
+  const { trips } = useTripsStore();
   const tierInfo = TIER_FEATURES[tier];
-  const activeTrip = trips.find((tr) => tr.id === activeTripId) ?? null;
 
 
 
   // Считаем непрочитанные сообщения в чате активной поездки
   // Храним timestamp последнего прочтения в localStorage
-  const [lastReadAt, setLastReadAt] = useState<number>(() => {
+  const [lastReadAt] = useState<number>(() => {
     if (typeof window === "undefined") return 0;
     return Number(localStorage.getItem("vandrouka.chat.lastRead") ?? 0);
   });
@@ -167,7 +165,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       onClickCapture={handleShellClick}
     >
       {/* Sidebar */}
-      <aside className={styles.sidebar} aria-label="Основная навигация">
+      <aside className={styles.sidebar} aria-label={t("appShell.primaryNavigation")}>
         <div className={styles.sidebarHeader}>
           <Link href={hrefFor("/dashboard/chat")} className={styles.brand} aria-label="Vandrouka — на главную">
             <span className={styles.brandMark}>V</span>
@@ -351,7 +349,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 aria-label={t("home.createRoute", "Создать маршрут")}
                 onClick={async () => {
                   const { createTrip, setActiveTrip } = useTripsStore.getState();
-                  const id = await createTrip("Новое путешествие");
+                  const id = await createTrip(t("trips.newTrip"));
                   setActiveTrip(id);
                   // Небольшая задержка чтобы store успел обновиться до рендера ChatScreen
                   await new Promise((r) => setTimeout(r, 50));

@@ -5,6 +5,7 @@
  */
 export async function getAlesyaRecommendation(
   prompt: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   context?: unknown
 ): Promise<string> {
   try {

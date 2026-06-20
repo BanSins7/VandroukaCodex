@@ -22,7 +22,6 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, CalendarArrowDown, Trash2 } from "lucide-react";
 import { SAMPLE_ACTIVITIES } from "../constants";
-import { useActivitiesStore } from "../store/activitiesStore";
 import { useRouteStore } from "../store/routeStore";
 import type { Activity } from "../types";
 import { useTranslation } from "react-i18next";
@@ -55,6 +54,7 @@ function SortableChip({
   onRemove?: () => void;
   isDayColumn: boolean;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
 
@@ -66,7 +66,7 @@ function SortableChip({
 
   return (
     <div ref={setNodeRef} style={style} className={cn(styles.chip, isDragging && styles.chipDragging)}>
-      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label="Перетащить">
+      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label={t("itinerary.dragHandle")}>
         <GripVertical size={14} />
       </span>
       <div className={styles.chipBody}>
@@ -78,8 +78,8 @@ function SortableChip({
           type="button"
           className={styles.chipRemove}
           onClick={onRemove}
-          aria-label={`Убрать ${item.name} из расписания`}
-          title="Убрать из расписания"
+          aria-label={t("itinerary.removeFromChip", { name: item.name })}
+          title={t("itinerary.removeFromSchedule")}
         >
           <Trash2 size={12} />
         </button>
@@ -132,7 +132,6 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   const { t } = useTranslation();
   const { trips, activeTrip: activeTripId, updateItinerary } = useTripsStore();
   const { selectedActivities } = useRouteStore();
-  const { findById } = useActivitiesStore();
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
 
   // Local itinerary state for guests (no activeTrip) — persists via React state for session
@@ -149,7 +148,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   const effectiveItinerary = activeTrip?.itinerary ?? guestItinerary;
 
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [activeContainerId, setActiveContainerId] = useState<string | null>(null);
+  const [, setActiveContainerId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -353,10 +352,10 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
           type="button"
           className={styles.exportBtn}
           onClick={handleExportCalendar}
-          title="Экспорт в .ics (Google Calendar, Apple Calendar)"
+          title={t("itinerary.exportIcs")}
         >
           <CalendarArrowDown size={14} />
-          Экспорт .ics
+          {t("itinerary.exportIcsBtn")}
         </button>
       </div>
 

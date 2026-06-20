@@ -61,16 +61,3 @@ export const ROUTE_TO_PATH: Record<RouteId, string> = {
   saved:     "/dashboard/saved",
   settings:  "/dashboard/settings",
 };
-
-/** pathname → label для breadcrumb */
-export const PATH_TO_LABEL: Record<string, string> = {
-  "/dashboard/chat":      "AI-гид",
-  "/dashboard/planner":   "Планировщик",
-  "/dashboard/map":       "Маршрут",
-  "/dashboard/estimates": "Смета",
-  "/dashboard/booking":   "Бронирование",
-  "/dashboard/groups":    "Группы",
-  "/dashboard/blog":      "Блог",
-  "/dashboard/saved":     "Сохранённое",
-  "/dashboard/settings":  "Настройки",
-};

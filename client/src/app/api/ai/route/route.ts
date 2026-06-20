@@ -347,7 +347,6 @@ export async function POST(req: NextRequest) {
             typeof p.estimatedCost === "number" ? p.estimatedCost : undefined,
           category: typeof p.category === "string" ? p.category : undefined,
           // For dedup / messages
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           ...(idx === -1 ? {} : {}), // (keeps gcc happy)
         } as AIRoutePlace;
       })

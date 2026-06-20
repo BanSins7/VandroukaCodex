@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { MapPin, Clock, Star, Search, Filter } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import styles from "./CatalogScreenClient.module.scss";
 
 interface AttractionDoc {
@@ -34,9 +35,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   estate: "Усадьбы",
 };
 
-const ALL_LABEL = "Все";
-
 export function CatalogScreenClient() {
+  const { t } = useTranslation();
   const [attractions, setAttractions] = useState<AttractionDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export function CatalogScreenClient() {
       .catch((err) => {
         if (err.name !== "AbortError") {
           console.error("[catalog] fetch error:", err);
-          setError("Не удалось загрузить достопримечательности");
+          setError(t("catalog.loadError"));
           setLoading(false);
         }
       });
@@ -86,9 +86,9 @@ export function CatalogScreenClient() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Достопримечательности Беларуси</h1>
+        <h1 className={styles.title}>{t("catalog.title")}</h1>
         <p className={styles.subtitle}>
-          Замки, дворцы, природные парки и другие интересные места
+          {t("catalog.subtitle")}
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export function CatalogScreenClient() {
           <Search size={16} className={styles.searchIcon} />
           <input
             type="search"
-            placeholder="Поиск по названию, городу, области..."
+            placeholder={t("catalog.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={styles.searchInput}
@@ -109,7 +109,7 @@ export function CatalogScreenClient() {
             className={`${styles.filterBtn} ${category === "all" ? styles.active : ""}`}
             onClick={() => setCategory("all")}
           >
-            {ALL_LABEL}
+            {t("catalog.all")}
           </button>
           {categories.map((cat) => (
             <button
@@ -126,7 +126,7 @@ export function CatalogScreenClient() {
       {loading && (
         <div className={styles.state}>
           <div className={styles.spinner} />
-          <p>Загружаем достопримечательности…</p>
+          <p>{t("common.loading")}</p>
         </div>
       )}
 
@@ -138,7 +138,7 @@ export function CatalogScreenClient() {
 
       {!loading && !error && filtered.length === 0 && (
         <div className={styles.state}>
-          <p>Ничего не найдено. Попробуйте изменить фильтры.</p>
+          <p>{t("catalog.noResults")}</p>
         </div>
       )}
 
@@ -171,7 +171,7 @@ export function CatalogScreenClient() {
                 <p className={styles.cardDesc}>{a.description}</p>
                 <div className={styles.cardFooter}>
                   <span className={styles.cardPrice}>
-                    {a.entryFee > 0 ? `${a.entryFee} BYN` : "Бесплатно"}
+                    {a.entryFee > 0 ? `${a.entryFee} BYN` : t("planner.freeActivity")}
                   </span>
                   {a.bestSeason && (
                     <span className={styles.cardSeason}>{a.bestSeason}</span>

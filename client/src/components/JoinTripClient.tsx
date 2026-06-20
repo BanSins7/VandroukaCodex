@@ -21,7 +21,6 @@ export function JoinTripClient() {
   const { fetchTrips, setActiveTrip } = useTripsStore();
 
   const [state, setState] = useState<State>("loading");
-  const [tripId, setTripId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
@@ -30,7 +29,6 @@ export function JoinTripClient() {
 
     api.post<{ ok: boolean; tripId: string }>("/trips/join", { token })
       .then(async (data) => {
-        setTripId(data.tripId);
         await fetchTrips();
         setActiveTrip(data.tripId);
         setState("success");

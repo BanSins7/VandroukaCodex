@@ -33,7 +33,9 @@ export function UpgradeModal({
   const translatedBenefits = t(`subscription.tierBenefits.${tierKey}`, {
     returnObjects: true,
   });
-  const benefits = Array.isArray(translatedBenefits) ? translatedBenefits : tierInfo.features;
+  const benefits = Array.isArray(translatedBenefits)
+    ? translatedBenefits
+    : tierInfo.features.map((feat) => t(feat));
   return (
     <AnimatePresence>
       {isOpen && (

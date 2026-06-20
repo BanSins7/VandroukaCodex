@@ -78,7 +78,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const allParticipants = useMemo(() => {
     const members = activeTrip?.members ?? [];
     return [
-      { id: user?.id ?? "me", name: user?.name ?? "Вы", avatar: user?.avatar },
+      { id: user?.id ?? "me", name: user?.name ?? t("groupChat.you"), avatar: user?.avatar },
       ...members
         .filter((member) => member.id !== user?.id)
         .map((member) => ({ id: member.id, name: member.name, avatar: member.avatar })),
@@ -391,7 +391,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     const showDay = !previousMessage || formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !== formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
     const replyMessage = message.replyTo ? getReplyMessage(message.replyTo) : null;
     const replyParticipant = replyMessage ? getUser(replyMessage.userId) : null;
-    const participantName = isAI ? AI_GUIDE_NAME : (message.userName ?? participant?.name ?? "Участник");
+    const participantName = isAI ? AI_GUIDE_NAME : (message.userName ?? participant?.name ?? t("groupChat.participant"));
 
     return (
       <div key={message.id} className={styles.messageBlock}>
@@ -433,7 +433,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   >
                     <span className={styles.replyLine} />
                     <span className={styles.replyContent}>
-                      <span className={styles.replyUser}>{replyParticipant?.name ?? replyMessage.userName ?? "Участник"}</span>
+                      <span className={styles.replyUser}>{replyParticipant?.name ?? replyMessage.userName ?? t("groupChat.participant")}</span>
                       <span className={styles.replyText}>{replyMessage.text}</span>
                     </span>
                   </button>
@@ -455,7 +455,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         type="button"
                         className={cn(styles.reactionBadge, reaction.userIds.includes(currentUserId) && styles.active)}
                         onClick={() => handleAddReaction(message.id, reaction.emoji)}
-                        aria-label={`Реакция ${reaction.emoji}`}
+                        aria-label={`${t("groupChat.reaction")} ${reaction.emoji}`}
                       >
                         <span>{reaction.emoji}</span>
                         <span className={styles.reactionCount}>{reaction.userIds.length}</span>
@@ -473,8 +473,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     setReplyingTo(message);
                     textareaRef.current?.focus();
                   }}
-                  title="Ответить"
-                  aria-label="Ответить"
+                  title={t("groupChat.reply")}
+                  aria-label={t("groupChat.reply")}
                 >
                   <Reply size={14} />
                 </button>
@@ -482,8 +482,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   type="button"
                   className={styles.actionButton}
                   onClick={() => setShowReactionsFor((current) => (current === message.id ? null : message.id))}
-                  title="Реакция"
-                  aria-label="Реакция"
+                  title={t("groupChat.reaction")}
+                  aria-label={t("groupChat.reaction")}
                 >
                   <Smile size={14} />
                 </button>
@@ -518,7 +518,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 {formatMessageTime(message.timestamp)}
               </span>
               {isOwn && (
-                <span className={styles.status} title={deliveredMessages.has(message.id) ? "Доставлено" : "Отправлено"}>
+                <span className={styles.status} title={deliveredMessages.has(message.id) ? t("groupChat.delivered") : t("groupChat.sent")}>
                   {deliveredMessages.has(message.id) ? <CheckCheck size={13} /> : <Check size={13} />}
                 </span>
               )}
@@ -530,7 +530,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   };
 
   const renderChat = () => (
-    <div className={cn(styles.panel, variant === "inline" && styles.inline, fullscreen && styles.fullscreen)} aria-label="Групповой чат">
+    <div className={cn(styles.panel, variant === "inline" && styles.inline, fullscreen && styles.fullscreen)} aria-label={t("groupChat.label")}>
             <div className={styles.header}>
               <div className={styles.headerMain}>
                 <AvatarGroup max={3} className={styles.headerAvatars}>
@@ -545,11 +545,11 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   ))}
                 </AvatarGroup>
                 <div className={styles.headerInfo}>
-                  <h2>{activeTrip?.name ?? "Групповой чат"}</h2>
+                  <h2>{activeTrip?.name ?? t("groupChat.label")}</h2>
                   <p>
                     {connected
-                      ? `${onlineCount} онлайн из ${allParticipants.length}`
-                      : "Живые обновления временно недоступны"}
+                      ? t("groupChat.onlineCount", { online: onlineCount, total: allParticipants.length })
+                      : t("groupChat.realtimeLive")}
                   </p>
                 </div>
               </div>
@@ -564,7 +564,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   >
                     {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                   </button>
-                  <button type="button" onClick={onClose} className={styles.closeButton} aria-label="Закрыть" title="Закрыть">
+                  <button type="button" onClick={onClose} className={styles.closeButton} aria-label={t("groupChat.close")} title={t("groupChat.close")}>
                     <X size={20} />
                   </button>
                 </div>
@@ -577,11 +577,11 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Поиск по чату"
-                  aria-label="Поиск по чату"
+                  placeholder={t("groupChat.searchPlaceholder")}
+                  aria-label={t("groupChat.search")}
                 />
                 {query && (
-                  <button type="button" onClick={() => setQuery("")} aria-label="Очистить поиск">
+                  <button type="button" onClick={() => setQuery("")} aria-label={t("groupChat.clearSearch")}>
                     <X size={14} />
                   </button>
                 )}
@@ -591,8 +591,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   type="button"
                   className={cn(styles.toolbarBtn, showPollComposer && styles.active)}
                   onClick={() => setShowPollComposer((p) => !p)}
-                  title="Создать опрос"
-                  aria-label="Создать опрос"
+                  title={t("groupChat.createPoll")}
+                  aria-label={t("groupChat.createPoll")}
                 >
                   <BarChart2 size={15} />
                 </button>
@@ -601,8 +601,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     type="button"
                     className={cn(styles.toolbarBtn, isSharingLocation && styles.locationActive)}
                     onClick={handleToggleLocation}
-                    title={isSharingLocation ? "Остановить трансляцию локации" : "Поделиться локацией"}
-                    aria-label={isSharingLocation ? "Остановить трансляцию локации" : "Поделиться локацией"}
+                    title={isSharingLocation ? t("groupChat.stopLocation") : t("groupChat.shareLocation")}
+                    aria-label={isSharingLocation ? t("groupChat.stopLocation") : t("groupChat.shareLocation")}
                   >
                     {isSharingLocation ? <MapPinOff size={15} /> : <MapPin size={15} />}
                   </button>
@@ -644,7 +644,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                           type="button"
                           className={styles.pollRemoveOption}
                           onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== idx))}
-                          aria-label="Удалить вариант"
+                          aria-label={t("groupChat.deleteOption")}
                         >
                           <X size={13} />
                         </button>
@@ -666,7 +666,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       className={styles.pollCancel}
                       onClick={() => { setShowPollComposer(false); setPollQuestion(""); setPollOptions(["", ""]); }}
                     >
-                      Отмена
+                      {t("settings.cancel")}
                     </button>
                     <button
                       type="button"
@@ -674,7 +674,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       onClick={handleSubmitPoll}
                       disabled={isSubmittingPoll || !pollQuestion.trim() || pollOptions.filter(Boolean).length < 2}
                     >
-                      Создать опрос
+                      {t("groupChat.createPoll")}
                     </button>
                   </div>
                 </motion.div>
@@ -755,12 +755,12 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     <Reply size={16} />
                     <div className={styles.replyingToText}>
                       <span className={styles.replyingToUser}>
-                        Ответ для {getUser(replyingTo.userId)?.name ?? replyingTo.userName ?? "участника"}
+                        {t("groupChat.replyTo", { name: getUser(replyingTo.userId)?.name ?? replyingTo.userName ?? t("groupChat.participant") })}
                       </span>
                       <span className={styles.replyingToMessage}>{replyingTo.text}</span>
                     </div>
                   </div>
-                  <button type="button" onClick={() => setReplyingTo(null)} className={styles.cancelReply} aria-label="Отменить ответ">
+                  <button type="button" onClick={() => setReplyingTo(null)} className={styles.cancelReply} aria-label={t("groupChat.cancelReply")}>
                     <X size={16} />
                   </button>
                 </div>
@@ -818,8 +818,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       textareaRef.current?.setSelectionRange(pos + 1, pos + 1);
                     }, 0);
                   }}
-                  title="Упомянуть участника"
-                  aria-label="Упомянуть участника"
+                  title={t("groupChat.mention")}
+                  aria-label={t("groupChat.mention")}
                 >
                   <AtSign size={16} />
                 </button>
@@ -838,7 +838,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       handleSend();
                     }
                   }}
-                  placeholder="Написать сообщение..."
+                  placeholder={t("groupChat.messagePlaceholder")}
                   rows={1}
                   className={styles.textarea}
                 />
@@ -848,8 +848,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     type="button"
                     className={cn(styles.iconBtn, showEmojiPicker && styles.active)}
                     onClick={() => setShowEmojiPicker((prev) => !prev)}
-                    title="Эмодзи"
-                    aria-label="Эмодзи"
+                    title={t("groupChat.emoji")}
+                    aria-label={t("groupChat.emoji")}
                   >
                     <Smile size={16} />
                   </button>
@@ -884,8 +884,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   onClick={() => handleSend()}
                   disabled={!input.trim() || isSending}
                   className={styles.sendButton}
-                  aria-label="Отправить"
-                  title="Отправить"
+                  aria-label={t("groupChat.send")}
+                  title={t("groupChat.send")}
                 >
                   <Send size={16} />
                 </button>

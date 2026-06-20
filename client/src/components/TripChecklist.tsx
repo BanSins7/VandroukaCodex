@@ -8,6 +8,7 @@ import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
+import { useTranslation } from "react-i18next";
 import styles from "./TripChecklist.module.scss";
 
 interface Props {
@@ -34,6 +35,7 @@ function mapTaskRow(row: any): TripTask {
 }
 
 export function TripChecklist({ tripId, members }: Props) {
+  const { t } = useTranslation();
   const { trips, addTask, updateTask, removeTask } = useTripsStore();
   const { user } = useAuthStore();
   const trip = trips.find((t) => t.id === tripId);
@@ -189,6 +191,7 @@ export function TripChecklist({ tripId, members }: Props) {
               onToggle={handleToggle}
               onDelete={handleDelete}
               isPending={pendingTaskIds.has(task.id)}
+              t={t}
             />
           ))}
         </AnimatePresence>
@@ -205,6 +208,7 @@ export function TripChecklist({ tripId, members }: Props) {
                   onToggle={handleToggle}
                   onDelete={handleDelete}
                   isPending={pendingTaskIds.has(task.id)}
+                  t={t}
                 />
               ))}
             </AnimatePresence>
@@ -213,8 +217,8 @@ export function TripChecklist({ tripId, members }: Props) {
 
         {tasks.length === 0 && !isAdding && (
           <div className={styles.empty}>
-            <p>Список задач пуст</p>
-            <p>Добавьте, что нужно сделать перед поездкой</p>
+            <p>{t("tripChecklist.emptyTitle")}</p>
+            <p>{t("tripChecklist.emptyText")}</p>
           </div>
         )}
       </div>
@@ -228,12 +232,14 @@ function TaskRow({
   onToggle,
   onDelete,
   isPending,
+  t,
 }: {
   task: TripTask;
   currentUserId: string;
   onToggle: (t: TripTask) => void;
   onDelete: (t: TripTask) => void;
   isPending: boolean;
+  t: (key: string) => string;
 }) {
   return (
     <motion.div
@@ -249,7 +255,7 @@ function TaskRow({
         className={cn(styles.checkbox, task.completed && styles.checked)}
         onClick={() => onToggle(task)}
         disabled={isPending}
-        aria-label={task.completed ? "Снять отметку" : "Отметить выполненным"}
+        aria-label={task.completed ? t("taskRow.unmark") : t("taskRow.markDone")}
       >
         {task.completed && <Check size={11} />}
       </button>
@@ -266,7 +272,7 @@ function TaskRow({
           className={styles.deleteBtn}
           onClick={() => onDelete(task)}
           disabled={isPending}
-          aria-label="Удалить задачу"
+          aria-label={t("taskRow.delete")}
         >
           <Trash2 size={15} />
         </button>

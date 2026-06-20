@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { LandingPage } from "./LandingPage";
 import { Providers } from "./Providers";
 
 export function RootGate() {
-  const { isAuthenticated, loginAsGuest } = useAuthStore();
+  const { loginAsGuest } = useAuthStore();
   const router = useRouter();
 
   const handleGetStarted = () => {

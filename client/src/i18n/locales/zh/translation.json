@@ -85,7 +85,8 @@
     "mockPoints": "景点",
     "mockDistance": "距离",
     "mockBudget": "预算",
-    "trustedBy": "由白俄罗斯旅游信息中心信赖。"
+    "trustedBy": "由白俄罗斯旅游信息中心信赖。",
+    "guestTitle": "请登录以保存您的路线"
   },
   "nav": {
     "home": "首页",
@@ -162,7 +163,8 @@
         "优先支持",
         "Paid 的所有功能"
       ]
-    }
+    },
+    "month": "月"
   },
   "planner": {
     "title": "路线规划器",
@@ -188,7 +190,33 @@
     "maxPointsReached": "已达到最大景点数 ({{max}})",
     "upgradeForMore": "升级以使用无限景点",
     "chooseActivities": "选择活动",
-    "showOnMap": "在地图上显示"
+    "showOnMap": "在地图上显示",
+    "city": "城市",
+    "allCities": "所有城市",
+    "category": "类别",
+    "selectedPoints": "已选项",
+    "freeActivity": "免费",
+    "cityFilter": "按城市筛选",
+    "maxBudget": "最高预算",
+    "sort": "排序",
+    "viewGrid": "网格",
+    "viewList": "列表",
+    "vote": "投票",
+    "unvote": "取消投票",
+    "placeholder": "搜索地点、城市…",
+    "allCategories": "全部",
+    "other": "其他",
+    "sortDefault": "默认",
+    "sortPriceAsc": "价格 ↑",
+    "sortPriceDesc": "价格 ↓",
+    "sortRatingDesc": "评分 ↓",
+    "sortNameAsc": "名称 A–Z",
+    "sortVotesDesc": "按票数 ↓",
+    "presetMinskBrest": "明斯克 → 布列斯特",
+    "presetCastlesGrodno": "格罗德诺城堡",
+    "presetNatureVitebsk": "维捷布斯克自然风光",
+    "presetGastroMinsk": "美食之旅",
+    "openMap": "正在打开地图……"
   },
   "map": {
     "title": "路线地图",
@@ -214,7 +242,8 @@
       "rail": "火车"
     },
     "transitEndpointMissing": "精确的公共交通路线需要 OpenTripPlanner endpoint",
-    "transitFallback": "未找到这些地点之间的公共交通路线，已显示驾车路线"
+    "transitFallback": "未找到这些地点之间的公共交通路线，已显示驾车路线",
+    "openRouteMenu": "打开路线菜单"
   },
   "groups": {
     "title": "我的团队",
@@ -264,7 +293,31 @@
     "startDialog": "开始对话",
     "describeTrip": "向 AI 向导 描述你的旅行，地图上会显示包含景点和预算的路线",
     "send": "发送",
-    "newLine": "换行"
+    "newLine": "换行",
+    "budget": "预算",
+    "days": "天数",
+    "company": "同行人数",
+    "interests": "兴趣",
+    "food": "饮食",
+    "fromWhere": "出发地",
+    "budgetFill": "我的预算：",
+    "daysFill": "天数：",
+    "companyFill": "同行：",
+    "interestsFill": "我的兴趣：",
+    "foodFill": "饮食偏好：",
+    "fromFill": "出发地：",
+    "routePoints": "路线点位",
+    "tripBudget": "行程预算",
+    "collapsedExpand": "展开面板",
+    "collapsedCollapse": "收起面板",
+    "tryThese": "试试这些",
+    "travelOnly": "我只帮助规划白俄罗斯的行程 🗺️",
+    "serviceError": "抱歉，服务暂时不可用。请稍后再试。",
+    "transport": "交通",
+    "accommodation": "住宿",
+    "activities": "活动",
+    "total": "合计",
+    "chatName": "阿廖娜"
   },
   "tour": {
     "skip": "跳过",
@@ -405,7 +458,30 @@
     "selectTheme": "选择主题",
     "tour": "界面引导",
     "tour_desc": "高亮主要元素，教你创建路线",
-    "tourStart": "开始"
+    "tourStart": "开始",
+    "password": "密码",
+    "passwordDesc": "更改您的账号密码",
+    "emailChangeNote": "更改邮箱请联系客服",
+    "confirm": "确认",
+    "confirmLogoutTitle": "退出登录？",
+    "confirmLogoutMessage": "您将被重定向到登录页。数据已保存。",
+    "confirmLogout": "退出",
+    "confirmDeleteTitle": "删除账户？",
+    "confirmDeleteMessage": "您的所有数据将被永久删除，操作不可撤销。",
+    "deleteForever": "永久删除",
+    "deleting": "删除中…",
+    "confirmDowngradeTitle": "切换到免费套餐？",
+    "confirmDowngradeMessage": "您将切换到免费套餐，部分功能将不再可用。",
+    "activating": "正在打开…",
+    "activate": "激活",
+    "openPayment": "切换",
+    "enterCurrentPassword": "输入当前密码",
+    "failedDelete": "删除账户失败",
+    "failedPayment": "无法打开支付网关",
+    "colorTitle": "主题颜色",
+    "colorDesc": "按钮、链接、状态和激活元素的强调色",
+    "confirmPaidMessage": "套餐 {{plan}} — {{price}} {{currency}}/月。您将被重定向到 bePaid 付款页。",
+    "planChanged": "套餐已切换至 {{plan}}"
   },
   "home": {
     "welcome": "你好，{{name}}！👋",
@@ -450,7 +526,23 @@
     "unlimitedRoutes": "无限路线",
     "personalRecs": "个性化推荐",
     "calendarIntegration": "日历集成",
-    "vipSupport": "24/7 VIP 支持"
+    "vipSupport": "24/7 VIP 支持",
+    "budgetCalc": "预算计算",
+    "basicMap": "基础地图",
+    "unlimitedRoutesLite": "无限路线点位",
+    "organizerDashboard": "组织者面板",
+    "groupChatAI": "AI 向导群聊",
+    "pushNotifications": "推送通知",
+    "inviteMembers": "邀请成员",
+    "tripHistory": "行程历史",
+    "allFreeFeatures": "所有免费功能",
+    "ticketBooking": "预订门票",
+    "hotelBooking": "预订酒店",
+    "transferBooking": "接送服务",
+    "online247": "24/7 全程在线支持",
+    "personalManager": "专属管家",
+    "prioritySupportKey": "优先支持",
+    "allPaidFeatures": "所有付费功能"
   },
   "pricing": {
     "label": "套餐",
@@ -469,7 +561,46 @@
     "compareTitle": "套餐对比",
     "compareSubtitle": "所有平台功能一览表",
     "ctaTitle": "准备好开始旅程了吗？",
-    "ctaText": "免费创建您的第一条路线 — 无需信用卡，没有时间限制。"
+    "ctaText": "免费创建您的第一条路线 — 无需信用卡，没有时间限制。",
+    "descFree": "入门体验 — 基础规划功能。",
+    "descPaid": "适合活跃旅行者 — 无限路线和团体行程。",
+    "descEscort": "包含专属管家和预订的全方位服务。",
+    "featureHeader": "功能",
+    "feat": {
+      "points": "路线点位",
+      "budget": "预算计算",
+      "pdf": "PDF 导出",
+      "map": "交互式地图",
+      "mapBasic": "基础",
+      "pointsUpTo5": "最多 5",
+      "organizer": "组织者面板",
+      "groupChat": "群聊",
+      "invite": "邀请成员",
+      "notifications": "推送通知",
+      "history": "行程历史",
+      "tickets": "预订门票",
+      "hotels": "预订酒店",
+      "transfer": "接送服务",
+      "support247": "24/7 全天候支持"
+    },
+    "faq": {
+      "freeTrial": {
+        "q": "可以免费试用吗？",
+        "a": "是的。免费套餐无需银行卡，注册后立即可用。所有基础功能均无时间限制。"
+      },
+      "howToPay": {
+        "q": "如何支付订阅？",
+        "a": "通过 bePaid（白俄罗斯支付网关）付款。支持 Visa、Mastercard 和 Maestro 卡。卡信息不会存储在我们的服务器上。"
+      },
+      "cancel": {
+        "q": "可以取消订阅吗？",
+        "a": "可以，随时在 设置 → 订阅 中取消。在已支付周期结束前所有功能仍可使用。"
+      },
+      "escort": {
+        "q": "Escort 套餐包含什么？",
+        "a": "专属管家负责机票、酒店和接送预订。整个行程期间提供 24/7 在线支持。适合想要无忧出行的旅行者。"
+      }
+    }
   },
   "pdf": {
     "subheader": "白俄罗斯旅行规划器",
@@ -772,7 +903,33 @@
     "newsletterEmailLabel": "订阅邮箱",
     "newsletterBtn": "订阅",
     "allFilter": "全部",
-    "filterLabel": "按分类筛选"
+    "filterLabel": "按分类筛选",
+    "titlePlaceholder": "例如：悠闲的格罗德诺周末游",
+    "categoryLabel": "类别",
+    "shortDesc": "简短描述",
+    "coverUrl": "封面 URL",
+    "coverPlaceholder": "可留空",
+    "tags": "标签",
+    "tagsPlaceholder": "明斯克、咖啡馆、路线",
+    "body": "正文",
+    "bodyPlaceholder": "描述路线、细节、建议和个人观察……",
+    "pagination": "翻页",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "shortDescPlaceholder": "2-3 句话说明文章内容",
+    "save": "保存",
+    "unsave": "从收藏移除",
+    "saveArticle": "保存文章",
+    "saved": "已保存",
+    "submitFailed": "文章提交失败。",
+    "category": {
+      "routes": "路线",
+      "tips": "提示",
+      "culture": "文化",
+      "nature": "自然",
+      "food": "美食",
+      "history": "历史"
+    }
   },
   "command": {
     "searchPlaceholder": "搜索命令…",
@@ -804,7 +961,8 @@
     "footerTerms": "服务条款",
     "footerContacts": "联系方式",
     "footerDev": "由 dioxoid.com 开发",
-    "mobileNav": "移动导航"
+    "mobileNav": "移动导航",
+    "primaryNavigation": "主导航"
   },
   "join": {
     "loading": "正在接受邀请…",
@@ -922,7 +1080,10 @@
     "moderation": "审核",
     "titleLabel": "标题",
     "writePromptHint": "分享路线、地点或建议",
-    "exportLabel": "导出"
+    "exportLabel": "导出",
+    "authorLabel": "作者",
+    "submitting": "提交中...",
+    "submitButton": "提交审核"
   },
   "paymentHistoryExtra": {
     "added": "付款已添加",
@@ -946,5 +1107,164 @@
     "tripDeleted": "旅行已删除",
     "nameUpdated": "名称已更新",
     "describeTrip": "向 AI 向导 描述当前旅行"
+  },
+  "tripSelector": {
+    "title": "我的行程",
+    "emptyTitle": "暂无行程",
+    "emptyText": "创建第一段行程——AI 向导将帮您规划",
+    "createBtn": "创建行程"
+  },
+  "tripChecklist": {
+    "emptyTitle": "任务清单为空",
+    "emptyText": "添加出行前需要完成的事项"
+  },
+  "publicLayout": {
+    "tariffs": "价格"
+  },
+  "catalog": {
+    "noResults": "未找到结果。请尝试更改筛选。",
+    "title": "白俄罗斯景点",
+    "subtitle": "城堡、宫殿、自然公园和其他有趣的地方",
+    "searchPlaceholder": "按名称、城市、地区搜索……",
+    "all": "全部",
+    "loadError": "无法加载景点",
+    "loading": "正在加载景点……"
+  },
+  "paymentHistory": {
+    "addPayment": "添加支付",
+    "title": "支付历史",
+    "allStatuses": "所有状态",
+    "allCategories": "所有类别",
+    "allPayers": "所有付款人",
+    "statusFilter": "按状态筛选",
+    "categoryFilter": "按类别筛选",
+    "payerFilter": "按付款人筛选",
+    "add": "添加"
+  },
+  "placeModal": {
+    "city": "城市",
+    "region": "地区",
+    "time": "时长",
+    "cost": "费用",
+    "rating": "评分",
+    "category": "类别"
+  },
+  "groupChat": {
+    "reply": "回复",
+    "reaction": "反应",
+    "createPoll": "发起投票",
+    "searchPlaceholder": "搜索聊天",
+    "search": "搜索聊天",
+    "clearSearch": "清除搜索",
+    "emoji": "表情",
+    "send": "发送",
+    "deleteOption": "删除选项",
+    "cancelReply": "取消回复",
+    "mention": "提及成员",
+    "messagePlaceholder": "写消息...",
+    "close": "关闭",
+    "label": "群聊",
+    "stopLocation": "停止位置共享",
+    "shareLocation": "分享位置",
+    "delivered": "已送达",
+    "sent": "已发送",
+    "participant": "成员",
+    "realtimeLive": "实时更新暂时不可用",
+    "you": "我",
+    "connected": "已连接",
+    "replyTo": "回复 {{name}}",
+    "onlineCount": "{{online}}/{{total}} 在线"
+  },
+  "group": {
+    "namePlaceholder": "群组名称",
+    "save": "保存",
+    "cancel": "取消",
+    "editName": "编辑名称",
+    "preferences": "偏好",
+    "memberPreferences": "成员偏好",
+    "placeholderDiet": "素食、不含麸质……",
+    "placeholderEquipment": "帐篷、急救箱……",
+    "placeholderNotes": "任何愿望……"
+  },
+  "itinerary": {
+    "dragHandle": "拖动",
+    "removeFromSchedule": "从日程移除",
+    "exportIcs": "导出 .ics（Google 日历、Apple 日历）",
+    "removeFromChip": "从日程移除 {{name}}",
+    "exportIcsBtn": "导出 .ics"
+  },
+  "escort": {
+    "fromCityPlaceholder": "明斯克",
+    "toCityPlaceholder": "柏林",
+    "hotelCityPlaceholder": "华沙",
+    "phonePlaceholder": "+375 XX XXX XX XX"
+  },
+  "taskRow": {
+    "markDone": "标记为完成",
+    "unmark": "取消标记",
+    "delete": "删除任务"
+  },
+  "legal": {
+    "documents": "文档",
+    "lastUpdated": "最后更新：{{date}}",
+    "dateValue": "2026 年 1 月 1 日",
+    "emailPrivacy": "privacy@vandrouka.by",
+    "emailLegal": "legal@vandrouka.by"
+  },
+  "privacy": {
+    "title": "隐私政策",
+    "s1Title": "1. 一般条款",
+    "s1Text": "本隐私政策介绍 Vandrouka 平台（以下简称\"平台\"、\"我们\"）如何收集、使用和保护您在使用我们服务时提供的信息。",
+    "s2Title": "2. 我们收集哪些数据",
+    "s2Item1": "账户数据：注册时的姓名和电子邮件地址。",
+    "s2Item2": "使用数据：路线、已选活动、设置。",
+    "s2Item3": "技术数据：浏览器类型、操作系统、IP 地址。",
+    "s2Item4": "地理位置数据：仅在您明确同意后用于确定出发城市。",
+    "s3Title": "3. 我们如何使用数据",
+    "s3Item1": "用于提供和改进平台服务。",
+    "s3Item2": "用于个性化 AI 向导的推荐。",
+    "s3Item3": "用于发送通知（仅在您同意后）。",
+    "s3Item4": "用于分析使用情况和修复错误。",
+    "s4Title": "4. 数据存储",
+    "s4Text": "大多数数据（路线、设置）存储在您浏览器的本地存储中。我们不会在未经您明确操作的情况下将其发送到服务器。账户数据存储在安全的服务器上。",
+    "s5Title": "5. 与第三方共享数据",
+    "s5Text": "我们不会出售或分享您的个人数据，除非白俄罗斯共和国法律要求或经您明确同意。",
+    "s6Title": "6. 您的权利",
+    "s6Item1": "访问自己数据的权利。",
+    "s6Item2": "更正不准确数据的权利。",
+    "s6Item3": "删除数据的权利（\"被遗忘权\"）。",
+    "s6Item4": "撤回数据处理同意的权利。",
+    "s6Text": "如需行使上述权利，请联系：{{email}}",
+    "s7Title": "7. 联系方式",
+    "s7Text": "如有隐私相关问题，请联系：{{email}}\nTourist Information Centre for Belarus，明斯克，白俄罗斯。",
+    "s7TextLine1": "如有隐私相关问题，请联系：{{email}}",
+    "s7TextLine2": "Tourist Information Centre for Belarus，明斯克，白俄罗斯。"
+  },
+  "terms": {
+    "title": "使用条款",
+    "s1Title": "1. 接受条款",
+    "s1Text": "使用 Vandrouka 平台即表示您同意这些使用条款。如不同意任何条款，请停止使用平台。",
+    "s2Title": "2. 服务说明",
+    "s2Text": "Vandrouka 提供白俄罗斯旅游路线规划工具，包括 AI 向导、交互式地图、预算计算和团队规划功能。",
+    "s3Title": "3. 注册与账户",
+    "s3Item1": "您对账户凭据的安全负责。",
+    "s3Item2": "未经他人同意，禁止以他人名义创建账户。",
+    "s3Item3": "如违反这些条款，我们有权封禁您的账户。",
+    "s4Title": "4. 可接受的使用",
+    "s4Intro": "禁止：",
+    "s4Item1": "将平台用于非法目的。",
+    "s4Item2": "试图未经授权访问平台系统。",
+    "s4Item3": "传播恶意软件。",
+    "s4Item4": "侵犯知识产权。",
+    "s5Title": "5. 价格和付款",
+    "s5Text": "平台的基础功能免费提供。付费套餐（人均 13 € 和 33 €）在付款后启用。退款可在付款后 14 天内进行，前提是服务未被使用。",
+    "s6Title": "6. 责任限制",
+    "s6Text": "平台按\"现状\"提供。我们不保证景点、价格或时刻表信息的准确性。请在出行前核实相关信息。",
+    "s7Title": "7. 条款变更",
+    "s7Text": "我们可能会修改这些条款。变更将通过电子邮件或平台内通知告知您。收到通知后继续使用即视为接受新条款。",
+    "s8Title": "8. 适用法律",
+    "s8Text": "这些条款受白俄罗斯共和国法律管辖。争议应在 Tourist Information Centre for Belarus 所在地的法院解决。",
+    "s9Title": "9. 联系方式",
+    "s9Text": "如需咨询使用条款，请联系：{{email}}"
   }
 }

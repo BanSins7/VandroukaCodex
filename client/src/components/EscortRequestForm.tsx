@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plane, Hotel, Car, X, Check, Loader2, Send } from "lucide-react";
+import { Plane, Hotel, Car, Loader2, Send, Check } from "lucide-react";
 import { cn } from "../lib/utils";
 import { api } from "../lib/apiClient";
 import { showToast } from "../lib/toast";
@@ -198,8 +198,8 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
             <Field label={t("escort.contact.email", "Email")}>
               <input className={styles.input} type="email" value={contact.email} onChange={e => setContact(p => ({ ...p, email: e.target.value }))} placeholder="you@example.com" />
             </Field>
-            <Field label={t("escort.contact.phone", "Телефон / Telegram")}>
-              <input className={styles.input} value={contact.phone} onChange={e => setContact(p => ({ ...p, phone: e.target.value }))} placeholder="+375 XX XXX XX XX" />
+              <Field label={t("escort.contact.phone", "Телефон / Telegram")}>
+                <input className={styles.input} value={contact.phone} onChange={e => setContact(p => ({ ...p, phone: e.target.value }))} placeholder={t("escort.phonePlaceholder", "+375 XX XXX XX XX")} />
             </Field>
           </div>
 

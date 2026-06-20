@@ -4,11 +4,11 @@ import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Plus, Trash2, Check, X, Filter,
-  Plane, Hotel, Car, Utensils, Ticket, MoreHorizontal,
+  Plane, Hotel, Utensils, Ticket, MoreHorizontal,
   TrendingUp, Users, CreditCard, ChevronDown,
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
-import { useTripsStore, TripBooking, TripMember } from "../store/tripsStore";
+import { useTripsStore, TripBooking } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency } from "../lib/utils";
 import { cn } from "../lib/utils";
@@ -125,8 +125,8 @@ function AddPaymentForm({ tripId, currentUserId, members, onClose }: AddPaymentF
       className={styles.addForm}
     >
       <div className={styles.addFormHeader}>
-        <h3>Добавить платёж</h3>
-        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Закрыть">
+        <h3>{t("paymentHistory.addPayment")}</h3>
+        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t("groupChat.close")}>
           <X size={16} />
         </button>
       </div>
@@ -379,7 +379,7 @@ interface PaymentHistoryProps {
 
 export function PaymentHistory({ tripId }: PaymentHistoryProps) {
   const { t } = useTranslation();
-  const { trips, addBooking, updateBooking, removeBooking } = useTripsStore();
+  const { trips, updateBooking, removeBooking } = useTripsStore();
   const { user } = useAuthStore();
 
   const trip = trips.find((t) => t.id === tripId);
@@ -445,7 +445,7 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
       {/* ── Header ── */}
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <h2>История платежей</h2>
+          <h2>{t("paymentHistory.title")}</h2>
           {stats.count > 0 && (
             <span className={styles.countBadge}>{stats.count}</span>
           )}
@@ -456,7 +456,7 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
           onClick={() => setShowAddForm((v) => !v)}
         >
           <Plus size={14} />
-          Добавить
+          {t("common.create")}
         </button>
       </div>
 
@@ -545,9 +545,9 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
             className={styles.filterSelect}
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value as FilterStatus)}
-            aria-label="Фильтр по статусу"
+            aria-label={t("paymentHistory.statusFilter")}
           >
-            <option value="all">Все статусы</option>
+            <option value="all">{t("paymentHistory.allStatuses")}</option>
             {(Object.keys(STATUS_LABELS) as TripBooking["status"][]).map((s) => (
               <option key={s} value={s}>{STATUS_LABELS[s]}</option>
             ))}
@@ -557,9 +557,9 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
             className={styles.filterSelect}
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value as FilterCategory)}
-            aria-label="Фильтр по категории"
+            aria-label={t("paymentHistory.categoryFilter")}
           >
-            <option value="all">Все категории</option>
+            <option value="all">{t("paymentHistory.allCategories")}</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
             ))}
@@ -570,9 +570,9 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
               className={styles.filterSelect}
               value={filterPayer}
               onChange={(e) => setFilterPayer(e.target.value)}
-              aria-label="Фильтр по плательщику"
+              aria-label={t("paymentHistory.payerFilter")}
             >
-              <option value="all">Все плательщики</option>
+              <option value="all">{t("paymentHistory.allPayers")}</option>
               {allParticipants.map((p) => (
                 <option key={p.id} value={p.id}>{p.name}</option>
               ))}

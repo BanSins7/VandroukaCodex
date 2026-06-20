@@ -19,7 +19,6 @@ export function ResetPasswordClient() {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [done, setDone] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
   const tokenValid = !!token;
 
@@ -33,15 +32,12 @@ export function ResetPasswordClient() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    setIsLoading(true);
     try {
       await api.post("/auth/reset-password", { token, password }, { skipAuth: true });
       setDone(true);
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Ошибка при сохранении пароля";
       showToast.error(msg);
-    } finally {
-      setIsLoading(false);
     }
   };
 

@@ -257,13 +257,13 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                   }}
                   autoFocus
                   className={styles.nameInput}
-                  aria-label="Название группы"
-                  placeholder="Название группы"
+                  aria-label={t("group.namePlaceholder")}
+                  placeholder={t("group.namePlaceholder")}
                 />
-                <button type="button" onClick={handleSaveName} className={styles.iconBtn} aria-label="Сохранить" title="Сохранить">
+                <button type="button" onClick={handleSaveName} className={styles.iconBtn} aria-label={t("group.save")} title={t("group.save")}>
                   <Check size={18} />
                 </button>
-                <button type="button" onClick={() => setIsEditingName(false)} className={styles.iconBtn} aria-label="Отмена" title="Отмена">
+                <button type="button" onClick={() => setIsEditingName(false)} className={styles.iconBtn} aria-label={t("group.cancel")} title={t("group.cancel")}>
                   <X size={18} />
                 </button>
               </div>
@@ -271,7 +271,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
               <div className={styles.nameDisplay}>
                 <h1>{activeTrip?.name ?? groupName}</h1>
                 {isOrganizer && (
-                  <button type="button" onClick={() => ensureAuth(() => setIsEditingName(true))} className={styles.editBtn} aria-label="Редактировать название" title="Редактировать название">
+                  <button type="button" onClick={() => ensureAuth(() => setIsEditingName(true))} className={styles.editBtn} aria-label={t("group.editName")} title={t("group.editName")}>
                     <Edit2 size={16} />
                   </button>
                 )}
@@ -555,9 +555,9 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                     type="button"
                     onClick={() => togglePrefs(member.id, member)}
                     className={cn(styles.prefsToggleBtn, expandedPrefs[member.id] && styles.active)}
-                    title="Предпочтения"
+                    title={t("group.preferences")}
                     aria-expanded={expandedPrefs[member.id] ?? false}
-                    aria-label="Предпочтения участника"
+                    aria-label={t("group.memberPreferences")}
                   >
                     <Settings2 size={14} />
                   </button>
@@ -591,7 +591,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                             [member.id]: { ...prev[member.id], dietaryRestrictions: e.target.value },
                           }))
                         }
-                        placeholder="вегетарианец, без глютена…"
+                        placeholder={t("group.placeholderDiet")}
                       />
                     </div>
                     <div className={styles.prefsField}>
@@ -626,7 +626,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                             [member.id]: { ...prev[member.id], bringing: e.target.value },
                           }))
                         }
-                        placeholder="палатка, аптечка…"
+                        placeholder={t("group.placeholderEquipment")}
                       />
                     </div>
                     <div className={cn(styles.prefsField, styles.prefsFieldFull)}>
@@ -641,7 +641,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                           }))
                         }
                         rows={2}
-                        placeholder="Любые пожелания…"
+                        placeholder={t("group.placeholderNotes")}
                       />
                     </div>
                   </div>

@@ -85,7 +85,8 @@
     "mockPoints": "Points",
     "mockDistance": "Distance",
     "mockBudget": "Budget",
-    "trustedBy": "Trusted by Tourist Information Centre for Belarus."
+    "trustedBy": "Trusted by Tourist Information Centre for Belarus.",
+    "guestTitle": "Sign in to save your routes"
   },
   "nav": {
     "home": "Home",
@@ -162,7 +163,8 @@
         "Priority support",
         "Everything in Paid"
       ]
-    }
+    },
+    "month": "month"
   },
   "planner": {
     "title": "Route Planner",
@@ -188,7 +190,33 @@
     "maxPointsReached": "Maximum points reached ({{max}})",
     "upgradeForMore": "Upgrade for unlimited points",
     "chooseActivities": "Choose activities",
-    "showOnMap": "Show on Map"
+    "showOnMap": "Show on Map",
+    "city": "City",
+    "allCities": "All cities",
+    "category": "Categories",
+    "selectedPoints": "Selected points",
+    "freeActivity": "Free",
+    "cityFilter": "Filter by city",
+    "maxBudget": "Maximum budget",
+    "sort": "Sort",
+    "viewGrid": "Grid",
+    "viewList": "List",
+    "vote": "Vote",
+    "unvote": "Remove vote",
+    "placeholder": "Search places, cities…",
+    "allCategories": "All",
+    "other": "Other",
+    "sortDefault": "Default",
+    "sortPriceAsc": "Price ↑",
+    "sortPriceDesc": "Price ↓",
+    "sortRatingDesc": "Rating ↓",
+    "sortNameAsc": "Name A–Z",
+    "sortVotesDesc": "By votes ↓",
+    "presetMinskBrest": "Minsk → Brest",
+    "presetCastlesGrodno": "Castles of Grodno",
+    "presetNatureVitebsk": "Nature of Vitebsk",
+    "presetGastroMinsk": "Food tour",
+    "openMap": "Opening on map..."
   },
   "map": {
     "title": "Route Map",
@@ -214,7 +242,8 @@
       "rail": "Train"
     },
     "transitEndpointMissing": "An OpenTripPlanner endpoint is required for accurate public transport routing",
-    "transitFallback": "No public transport route was found for these points, so a driving route is shown"
+    "transitFallback": "No public transport route was found for these points, so a driving route is shown",
+    "openRouteMenu": "Open route menu"
   },
   "groups": {
     "title": "My Groups",
@@ -264,7 +293,31 @@
     "startDialog": "Start a dialog",
     "describeTrip": "Describe your trip to AI Guide — a route will appear on the map with points and budget",
     "send": "Send",
-    "newLine": "new line"
+    "newLine": "new line",
+    "budget": "Budget",
+    "days": "Days",
+    "company": "Companions",
+    "interests": "Interests",
+    "food": "Food",
+    "fromWhere": "From",
+    "budgetFill": "My budget: ",
+    "daysFill": "Number of days: ",
+    "companyFill": "Traveling with: ",
+    "interestsFill": "My interests: ",
+    "foodFill": "Food preferences: ",
+    "fromFill": "Traveling from: ",
+    "routePoints": "Route points",
+    "tripBudget": "Trip budget",
+    "collapsedExpand": "Expand panel",
+    "collapsedCollapse": "Collapse panel",
+    "tryThese": "Try these",
+    "travelOnly": "I only help with planning trips in Belarus 🗺️",
+    "serviceError": "Sorry, the service is temporarily unavailable. Please try again.",
+    "transport": "Transport",
+    "accommodation": "Lodging",
+    "activities": "Activities",
+    "total": "Total",
+    "chatName": "Alesya"
   },
   "tour": {
     "skip": "Skip",
@@ -405,7 +458,30 @@
     "selectTheme": "Choose theme",
     "tour": "Interface tour",
     "tour_desc": "Highlights the main controls and shows you how to create a route",
-    "tourStart": "Start"
+    "tourStart": "Start",
+    "password": "Password",
+    "passwordDesc": "Change your account password",
+    "emailChangeNote": "To change email contact support",
+    "confirm": "Confirm",
+    "confirmLogoutTitle": "Sign out of your account?",
+    "confirmLogoutMessage": "You will be redirected to the sign-in page. Your data stays saved.",
+    "confirmLogout": "Sign out",
+    "confirmDeleteTitle": "Delete account?",
+    "confirmDeleteMessage": "All your data will be permanently deleted. This cannot be undone.",
+    "deleteForever": "Delete permanently",
+    "deleting": "Deleting…",
+    "confirmDowngradeTitle": "Switch to the free plan?",
+    "confirmDowngradeMessage": "You will switch to the free plan. Some features will become unavailable.",
+    "activating": "Opening…",
+    "activate": "Activate",
+    "openPayment": "Switch",
+    "enterCurrentPassword": "Enter your current password",
+    "failedDelete": "Failed to delete account",
+    "failedPayment": "Failed to open payment gateway",
+    "colorTitle": "Accent color",
+    "colorDesc": "Accent for buttons, links, statuses and active elements",
+    "confirmPaidMessage": "Plan {{plan}} — {{price}} {{currency}}/mo. You will be redirected to the bePaid payment page.",
+    "planChanged": "Plan changed to {{plan}}"
   },
   "home": {
     "welcome": "Hello, {{name}}! 👋",
@@ -450,7 +526,23 @@
     "unlimitedRoutes": "Unlimited routes",
     "personalRecs": "Personal recommendations",
     "calendarIntegration": "Calendar integration",
-    "vipSupport": "VIP support 24/7"
+    "vipSupport": "VIP support 24/7",
+    "budgetCalc": "Budget calculation",
+    "basicMap": "Basic map",
+    "unlimitedRoutesLite": "Unlimited route points",
+    "organizerDashboard": "Organizer dashboard",
+    "groupChatAI": "Group chat with AI Guide",
+    "pushNotifications": "Push notifications",
+    "inviteMembers": "Invite members",
+    "tripHistory": "Trip history",
+    "allFreeFeatures": "All Free features",
+    "ticketBooking": "Ticket booking",
+    "hotelBooking": "Hotel booking",
+    "transferBooking": "Transfer booking",
+    "online247": "24/7 online support",
+    "personalManager": "Personal manager",
+    "prioritySupportKey": "Priority support",
+    "allPaidFeatures": "All Paid features"
   },
   "pricing": {
     "label": "Plans",
@@ -469,7 +561,46 @@
     "compareTitle": "Compare Plans",
     "compareSubtitle": "All platform features in one table",
     "ctaTitle": "Ready to start your journey?",
-    "ctaText": "Create your first route for free — no credit card and no time limits."
+    "ctaText": "Create your first route for free — no credit card and no time limits.",
+    "descFree": "Get started — basic planning features.",
+    "descPaid": "For active travelers — unlimited routes and group trips.",
+    "descEscort": "Full service with a personal manager and booking.",
+    "featureHeader": "Feature",
+    "feat": {
+      "points": "Route points",
+      "budget": "Budget calculation",
+      "pdf": "PDF export",
+      "map": "Interactive map",
+      "mapBasic": "Basic",
+      "pointsUpTo5": "up to 5",
+      "organizer": "Organizer dashboard",
+      "groupChat": "Group chat",
+      "invite": "Invite members",
+      "notifications": "Push notifications",
+      "history": "Trip history",
+      "tickets": "Ticket booking",
+      "hotels": "Hotel booking",
+      "transfer": "Transfer booking",
+      "support247": "24/7 Support"
+    },
+    "faq": {
+      "freeTrial": {
+        "q": "Can I try it for free?",
+        "a": "Yes. The Free plan is available right after registration, without entering a bank card. You can use all basic features with no time limit."
+      },
+      "howToPay": {
+        "q": "How do I pay for a subscription?",
+        "a": "Payment through bePaid — a Belarusian payment gateway. Visa, Mastercard and Maestro cards are accepted. Card data is not stored on our servers."
+      },
+      "cancel": {
+        "q": "Can I cancel my subscription?",
+        "a": "Yes, at any time in Settings → Subscription. Access to all features remains until the end of the paid period."
+      },
+      "escort": {
+        "q": "What does the Escort plan include?",
+        "a": "A personal manager handles booking of tickets, hotels and transfers. 24/7 online support throughout your trip. Ideal for those who want to travel worry-free."
+      }
+    }
   },
   "pdf": {
     "subheader": "Belarus travel planner",
@@ -772,7 +903,33 @@
     "newsletterEmailLabel": "Email for subscription",
     "newsletterBtn": "Subscribe",
     "allFilter": "All",
-    "filterLabel": "Filter by category"
+    "filterLabel": "Filter by category",
+    "titlePlaceholder": "Example: Weekend in Grodno at a relaxed pace",
+    "categoryLabel": "Category",
+    "shortDesc": "Short description",
+    "coverUrl": "Cover URL",
+    "coverPlaceholder": "Can be left blank",
+    "tags": "Tags",
+    "tagsPlaceholder": "Minsk, café, route",
+    "body": "Article body",
+    "bodyPlaceholder": "Tell about the route, details, tips and observations...",
+    "pagination": "Pagination",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "shortDescPlaceholder": "2-3 sentences explaining what the article is about",
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "saveArticle": "Save article",
+    "saved": "Saved",
+    "submitFailed": "Failed to submit article.",
+    "category": {
+      "routes": "Routes",
+      "tips": "Tips",
+      "culture": "Culture",
+      "nature": "Nature",
+      "food": "Food",
+      "history": "History"
+    }
   },
   "command": {
     "searchPlaceholder": "Search commands…",
@@ -804,7 +961,8 @@
     "footerTerms": "Terms of Service",
     "footerContacts": "Contacts",
     "footerDev": "Built by dioxoid.com",
-    "mobileNav": "Mobile navigation"
+    "mobileNav": "Mobile navigation",
+    "primaryNavigation": "Primary navigation"
   },
   "join": {
     "loading": "Accepting invitation…",
@@ -922,7 +1080,10 @@
     "moderation": "Moderation",
     "titleLabel": "Title",
     "writePromptHint": "Share a route, place or tip",
-    "exportLabel": "Export"
+    "exportLabel": "Export",
+    "authorLabel": "Author",
+    "submitting": "Submitting...",
+    "submitButton": "Submit for review"
   },
   "paymentHistoryExtra": {
     "added": "Payment added",
@@ -946,5 +1107,164 @@
     "tripDeleted": "Trip deleted",
     "nameUpdated": "Name updated",
     "describeTrip": "Describe your current trip to AI Guide"
+  },
+  "tripSelector": {
+    "title": "My trips",
+    "emptyTitle": "No trips yet",
+    "emptyText": "Create your first trip — AI Guide will help you plan it",
+    "createBtn": "Create trip"
+  },
+  "tripChecklist": {
+    "emptyTitle": "Task list is empty",
+    "emptyText": "Add what needs to be done before the trip"
+  },
+  "publicLayout": {
+    "tariffs": "Pricing"
+  },
+  "catalog": {
+    "noResults": "Nothing found. Try changing filters.",
+    "title": "Sights of Belarus",
+    "subtitle": "Castles, palaces, nature parks and other interesting places",
+    "searchPlaceholder": "Search by name, city, region...",
+    "all": "All",
+    "loadError": "Failed to load attractions",
+    "loading": "Loading attractions…"
+  },
+  "paymentHistory": {
+    "addPayment": "Add payment",
+    "title": "Payment history",
+    "allStatuses": "All statuses",
+    "allCategories": "All categories",
+    "allPayers": "All payers",
+    "statusFilter": "Filter by status",
+    "categoryFilter": "Filter by category",
+    "payerFilter": "Filter by payer",
+    "add": "Add"
+  },
+  "placeModal": {
+    "city": "City",
+    "region": "Region",
+    "time": "Duration",
+    "cost": "Cost",
+    "rating": "Rating",
+    "category": "Category"
+  },
+  "groupChat": {
+    "reply": "Reply",
+    "reaction": "Reaction",
+    "createPoll": "Create poll",
+    "searchPlaceholder": "Search chat",
+    "search": "Search chat",
+    "clearSearch": "Clear search",
+    "emoji": "Emoji",
+    "send": "Send",
+    "deleteOption": "Delete option",
+    "cancelReply": "Cancel reply",
+    "mention": "Mention member",
+    "messagePlaceholder": "Write a message...",
+    "close": "Close",
+    "label": "Group chat",
+    "stopLocation": "Stop sharing location",
+    "shareLocation": "Share location",
+    "delivered": "Delivered",
+    "sent": "Sent",
+    "participant": "Member",
+    "realtimeLive": "Live updates temporarily unavailable",
+    "you": "You",
+    "connected": "Connected",
+    "replyTo": "Reply to {{name}}",
+    "onlineCount": "{{online}} online of {{total}}"
+  },
+  "group": {
+    "namePlaceholder": "Group name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "editName": "Edit name",
+    "preferences": "Preferences",
+    "memberPreferences": "Member preferences",
+    "placeholderDiet": "vegetarian, gluten-free…",
+    "placeholderEquipment": "tent, first-aid kit…",
+    "placeholderNotes": "Any wishes…"
+  },
+  "itinerary": {
+    "dragHandle": "Drag",
+    "removeFromSchedule": "Remove from schedule",
+    "exportIcs": "Export to .ics (Google Calendar, Apple Calendar)",
+    "removeFromChip": "Remove {{name}} from schedule",
+    "exportIcsBtn": "Export .ics"
+  },
+  "escort": {
+    "fromCityPlaceholder": "Minsk",
+    "toCityPlaceholder": "Berlin",
+    "hotelCityPlaceholder": "Warsaw",
+    "phonePlaceholder": "+375 XX XXX XX XX"
+  },
+  "taskRow": {
+    "markDone": "Mark as done",
+    "unmark": "Unmark",
+    "delete": "Delete task"
+  },
+  "legal": {
+    "documents": "Documents",
+    "lastUpdated": "Last updated: {{date}}",
+    "dateValue": "1 January 2026",
+    "emailPrivacy": "privacy@vandrouka.by",
+    "emailLegal": "legal@vandrouka.by"
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "s1Title": "1. General Provisions",
+    "s1Text": "This Privacy Policy describes how the Vandrouka platform (the \"Platform\", \"we\") collects, uses and protects the information you provide when using our services.",
+    "s2Title": "2. What data we collect",
+    "s2Item1": "Account data: name and email address at registration.",
+    "s2Item2": "Usage data: routes, selected activities, settings.",
+    "s2Item3": "Technical data: browser type, operating system, IP address.",
+    "s2Item4": "Geolocation data: only with your explicit consent, to determine the departure city.",
+    "s3Title": "3. How we use data",
+    "s3Item1": "To provide and improve the Platform's services.",
+    "s3Item2": "To personalize AI Guide recommendations.",
+    "s3Item3": "To send notifications (only with your consent).",
+    "s3Item4": "To analyse usage and fix issues.",
+    "s4Title": "4. Data storage",
+    "s4Text": "Most data (routes, settings) is stored locally in your browser (localStorage). We do not send it to the server without your explicit action. Account data is stored on secure servers.",
+    "s5Title": "5. Sharing data with third parties",
+    "s5Text": "We do not sell or share your personal data with third parties, except as required by the laws of the Republic of Belarus or with your explicit consent.",
+    "s6Title": "6. Your rights",
+    "s6Item1": "Right to access your data.",
+    "s6Item2": "Right to correct inaccurate data.",
+    "s6Item3": "Right to delete data (\"right to be forgotten\").",
+    "s6Item4": "Right to withdraw consent to data processing.",
+    "s6Text": "To exercise these rights, contact: {{email}}",
+    "s7Title": "7. Contacts",
+    "s7Text": "For privacy questions: {{email}}\nTourist Information Centre for Belarus, Minsk, Belarus.",
+    "s7TextLine1": "For privacy questions: {{email}}",
+    "s7TextLine2": "Tourist Information Centre for Belarus, Minsk, Belarus."
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "s1Title": "1. Acceptance of terms",
+    "s1Text": "By using the Vandrouka platform you agree to these Terms of Service. If you do not agree with any of the terms, please stop using the Platform.",
+    "s2Title": "2. Description of services",
+    "s2Text": "Vandrouka provides tools for planning tourist routes around Belarus, including an AI guide, interactive map, budget calculation and group planning features.",
+    "s3Title": "3. Registration and account",
+    "s3Item1": "You are responsible for the security of your account credentials.",
+    "s3Item2": "Creating accounts on behalf of other people without their consent is prohibited.",
+    "s3Item3": "We may block your account if you violate these terms.",
+    "s4Title": "4. Acceptable use",
+    "s4Intro": "Prohibited:",
+    "s4Item1": "Using the Platform for illegal purposes.",
+    "s4Item2": "Attempting to gain unauthorized access to the Platform's systems.",
+    "s4Item3": "Distributing malicious software.",
+    "s4Item4": "Violating intellectual property rights.",
+    "s5Title": "5. Pricing and payment",
+    "s5Text": "The Platform's basic functionality is provided for free. Paid plans (€13 and €33 per person) are activated after payment. Refunds are available within 14 days of payment, provided that the services were not used.",
+    "s6Title": "6. Limitation of liability",
+    "s6Text": "The Platform is provided \"as is\". We do not guarantee the accuracy of information about sights, prices or schedules. Please verify the data before your trip.",
+    "s7Title": "7. Changes to the terms",
+    "s7Text": "We may modify these Terms. We will notify you of changes by email or via an in-Platform notification. Continued use after such notice means acceptance of the new terms.",
+    "s8Title": "8. Applicable law",
+    "s8Text": "These Terms are governed by the laws of the Republic of Belarus. Disputes are resolved in the courts at the location of the Tourist Information Centre for Belarus.",
+    "s9Title": "9. Contacts",
+    "s9Text": "For terms-related questions: {{email}}"
   }
 }

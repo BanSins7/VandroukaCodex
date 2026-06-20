@@ -16,7 +16,6 @@ import { useBookmarksStore } from "../store/bookmarksStore";
 import { getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 import { showToast } from "../lib/toast";
 import {
-  CATEGORY_LABELS,
   type BlogCategory, type BlogPost,
 } from "../data/blogPosts";
 import styles from "./Blog.module.scss";
@@ -108,7 +107,7 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
         />
         <div className={styles.cardImageOverlay} aria-hidden="true" />
         <Badge tone={categoryTone(post.category)} size="sm" className={styles.cardCategory}>
-          {CATEGORY_LABELS[post.category]}
+          {t(`blog.category.${post.category}` as const)}
         </Badge>
       </div>
 
@@ -145,7 +144,7 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
             <button
               type="button"
               className={styles.bookmarkBtn}
-              aria-label={saved ? "Убрать из сохранённого" : "Сохранить"}
+              aria-label={saved ? t("blog.unsave") : t("blog.save")}
               aria-pressed={saved}
               onClick={(e) => { e.stopPropagation(); toggleSave(post.id); }}
             >
@@ -185,14 +184,14 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
         <button
           type="button"
           className={styles.articleBookmarkBtn}
-          aria-label={saved ? "Убрать из сохранённого" : "Сохранить статью"}
+          aria-label={saved ? t("blog.unsave") : t("blog.saveArticle")}
           aria-pressed={saved}
           onClick={() => toggleSave(post.id)}
         >
           {saved
             ? <BookmarkCheck size={18} aria-hidden="true" />
             : <Bookmark size={18} aria-hidden="true" />}
-          <span>{saved ? "Сохранено" : "Сохранить"}</span>
+          <span>{saved ? t("blog.saved") : t("blog.save")}</span>
         </button>
       </div>
 
@@ -209,7 +208,7 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
         <div className={styles.articleHeroOverlay} aria-hidden="true" />
         <div className={styles.articleHeroContent}>
           <Badge tone={categoryTone(post.category)} size="md">
-            {CATEGORY_LABELS[post.category]}
+          {t(`blog.category.${post.category}` as const)}
           </Badge>
           <h1 className={styles.articleTitle}>{post.title}</h1>
           <div className={styles.articleHeroMeta}>
@@ -312,7 +311,10 @@ export function Blog() {
 
   const categories: Array<{ value: Filter; label: string }> = [
     { value: ALL, label: t("blog.allFilter") },
-    ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v as BlogCategory, label: l })),
+    ...(["routes", "tips", "culture", "nature", "food", "history"] as const).map((v) => ({
+      value: v as Filter,
+      label: t(`blog.category.${v}` as const),
+    })),
   ];
 
   const allPosts = useMemo(() => remotePosts, [remotePosts]);
@@ -393,7 +395,7 @@ export function Blog() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Не удалось отправить статью.");
+      if (!res.ok) throw new Error(data.error || t("blog.submitFailed"));
 
       showToast.success(t("blogExtra.submitted"));
       setDraft({
@@ -466,25 +468,25 @@ export function Blog() {
               value={draft.title}
               onChange={(e) => setDraft((state) => ({ ...state, title: e.target.value }))}
               label={t("blogExtra.titleLabel")}
-              placeholder="Например: Уикенд в Гродно без спешки"
+              placeholder={t("blog.titlePlaceholder")}
               disabled={isSubmitting}
             />
             <Select
               value={draft.category}
               onChange={(e) => setDraft((state) => ({ ...state, category: e.target.value as BlogCategory }))}
-              label="Категория"
+              label={t("blog.categoryLabel")}
               disabled={isSubmitting}
             >
-              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+              {(["routes", "tips", "culture", "nature", "food", "history"] as const).map((value) => (
+                <option key={value} value={value}>{t(`blog.category.${value}` as const)}</option>
               ))}
             </Select>
           </div>
           <Textarea
             value={draft.excerpt}
             onChange={(e) => setDraft((state) => ({ ...state, excerpt: e.target.value }))}
-            label="Короткое описание"
-            placeholder="2-3 предложения, которые объясняют, о чём статья"
+            label={t("blog.shortDesc")}
+            placeholder={t("blog.shortDescPlaceholder")}
             rows={3}
             disabled={isSubmitting}
           />
@@ -492,34 +494,34 @@ export function Blog() {
             <Input
               value={draft.coverImage}
               onChange={(e) => setDraft((state) => ({ ...state, coverImage: e.target.value }))}
-              label="Обложка URL"
-              placeholder="Можно оставить пустым"
+              label={t("blog.coverUrl")}
+              placeholder={t("blog.coverPlaceholder")}
               disabled={isSubmitting}
             />
             <Input
               value={draft.tags}
               onChange={(e) => setDraft((state) => ({ ...state, tags: e.target.value }))}
-              label="Теги"
-              placeholder="Минск, кафе, маршрут"
+              label={t("blog.tags")}
+              placeholder={t("blog.tagsPlaceholder")}
               disabled={isSubmitting}
             />
           </div>
           <Textarea
             value={draft.content}
             onChange={(e) => setDraft((state) => ({ ...state, content: e.target.value }))}
-            label="Текст статьи"
-            placeholder="Расскажите маршрут, детали, советы и личные наблюдения..."
+            label={t("blog.body")}
+            placeholder={t("blog.bodyPlaceholder")}
             rows={8}
             disabled={isSubmitting}
           />
           <div className={styles.submitFooter}>
             <span className={styles.submitHint}>
               {isAuthenticated && !isGuest
-                ? `Автор: ${user?.name || user?.email}`
-                : "Войдите в аккаунт, чтобы отправить материал."}
+                ? `${t("blogExtra.authorLabel")}: ${user?.name || user?.email}`
+                : t("blogExtra.loginRequired")}
             </span>
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-              {isSubmitting ? "Отправляем..." : "Отправить на проверку"}
+              {isSubmitting ? t("blogExtra.submitting") : t("blogExtra.submitButton")}
               <Send size={14} aria-hidden="true" />
             </button>
           </div>
@@ -611,15 +613,15 @@ export function Blog() {
         </AnimatePresence>
 
         {totalPages > 1 && (
-          <div className={styles.pagination} role="navigation" aria-label="Навигация по страницам">
+          <div className={styles.pagination} role="navigation" aria-label={t("blog.pagination")}>
             <button
               type="button"
               className={styles.paginationBtn}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              aria-label="Предыдущая страница"
+              aria-label={t("blog.prevPage")}
             >
-              <ArrowLeft size={14} aria-hidden="true" /> Назад
+              <ArrowLeft size={14} aria-hidden="true" /> {t("common.back")}
             </button>
             <span className={styles.paginationInfo}>{page} / {totalPages}</span>
             <button
@@ -627,9 +629,9 @@ export function Blog() {
               className={styles.paginationBtn}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              aria-label="Следующая страница"
+              aria-label={t("blog.nextPage")}
             >
-              Вперёд <ArrowRight size={14} aria-hidden="true" />
+              {t("common.next")} <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
         )}

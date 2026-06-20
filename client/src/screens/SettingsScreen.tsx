@@ -24,12 +24,13 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-function ConfirmDialog({ isOpen, title, message, confirmLabel = "Подтвердить", danger, onConfirm, onCancel }: ConfirmDialogProps) {
+function ConfirmDialog({ isOpen, title, message, confirmLabel, cancelLabel, danger, onConfirm, onCancel }: ConfirmDialogProps) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -55,14 +56,14 @@ function ConfirmDialog({ isOpen, title, message, confirmLabel = "Подтвер�
             <p className={styles.dialogMessage}>{message}</p>
             <div className={styles.dialogActions}>
               <button type="button" className={styles.dialogCancel} onClick={onCancel}>
-                Отмена
+                {cancelLabel ?? "Отмена"}
               </button>
               <button
                 type="button"
                 className={cn(styles.dialogConfirm, danger && styles.dialogConfirmDanger)}
                 onClick={onConfirm}
               >
-                {confirmLabel}
+                {confirmLabel ?? "Подтвердить"}
               </button>
             </div>
           </motion.div>
@@ -87,7 +88,7 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
-    if (!current) errs.current = "Введите текущий пароль";
+    if (!current) errs.current = t("settings.enterCurrentPassword");
     if (next.length < 8) errs.next = t("settingsExtra.minChars");
     else if (!/[A-ZА-ЯЁ]/.test(next)) errs.next = t("settingsExtra.needUppercase");
     else if (!/[0-9]/.test(next)) errs.next = t("settingsExtra.needDigit");
@@ -224,7 +225,7 @@ export function SettingsScreen() {
       logout();
       router.push(withLocale("/", locale));
     } catch (err) {
-      showToast.error(err instanceof ApiError ? err.message : "Не удалось удалить аккаунт");
+      showToast.error(err instanceof ApiError ? err.message : t("settings.failedDelete"));
     } finally {
       setDeletingAccount(false);
       setDeleteConfirm(false);
@@ -235,7 +236,7 @@ export function SettingsScreen() {
     const plan = plans.find((p) => p.id === planId);
     if (!plan || plan.price === 0) {
       setTier(planId as any);
-      showToast.success(`Тариф изменён на ${plan?.name ?? planId}`);
+      showToast.success(t("settings.planChanged", { plan: plan?.name ?? planId }));
       setUpgradeConfirm(null);
       return;
     }
@@ -249,7 +250,7 @@ export function SettingsScreen() {
       });
       window.location.href = data.redirectUrl;
     } catch (err) {
-      showToast.error(err instanceof ApiError ? err.message : "Не удалось открыть платёжный шлюз");
+      showToast.error(err instanceof ApiError ? err.message : t("settings.failedPayment"));
       setUpgradeConfirm(null);
     } finally {
       setUpgradingPlan(false);
@@ -328,15 +329,15 @@ export function SettingsScreen() {
               <p>{user?.email ?? t("settings.notSpecified")}</p>
             </div>
             <div className={styles.settingControl}>
-              <span className={styles.emailNote}>Для смены email — поддержка</span>
+              <span className={styles.emailNote}>{t("settings.emailChangeNote")}</span>
             </div>
           </div>
 
           {/* Password */}
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <h3>Пароль</h3>
-              <p>Измените пароль для входа в аккаунт</p>
+              <h3>{t("settings.password")}</h3>
+              <p>{t("settings.passwordDesc")}</p>
             </div>
             <div className={styles.settingControl}>
               <Button
@@ -345,7 +346,7 @@ export function SettingsScreen() {
                 leftIcon={<Lock size={14} />}
                 onClick={() => setShowPasswordForm(v => !v)}
               >
-                {showPasswordForm ? "Отмена" : "Изменить"}
+                {showPasswordForm ? t("settings.cancel") : t("settings.change")}
               </Button>
             </div>
           </div>
@@ -420,8 +421,8 @@ export function SettingsScreen() {
 
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <h3>Основной цвет</h3>
-              <p>Акцент для кнопок, ссылок, статусов и активных элементов</p>
+              <h3>{t("settings.colorTitle")}</h3>
+              <p>{t("settings.colorDesc")}</p>
             </div>
             <div className={styles.settingControl}>
               <div className={styles.accentGrid}>
@@ -567,18 +568,20 @@ export function SettingsScreen() {
       {/* Confirm dialogs */}
       <ConfirmDialog
         isOpen={logoutConfirm}
-        title="Выйти из аккаунта?"
-        message="Вы будете перенаправлены на страницу входа. Данные сохранятся."
-        confirmLabel="Выйти"
+        title={t("settings.confirmLogoutTitle")}
+        message={t("settings.confirmLogoutMessage")}
+        confirmLabel={t("settings.confirmLogout")}
+        cancelLabel={t("settings.cancel")}
         onConfirm={handleLogout}
         onCancel={() => setLogoutConfirm(false)}
       />
 
       <ConfirmDialog
         isOpen={deleteConfirm}
-        title="Удалить аккаунт?"
-        message="Все ваши данные будут безвозвратно удалены. Это действие нельзя отменить."
-        confirmLabel={deletingAccount ? "Удаление…" : "Удалить навсегда"}
+        title={t("settings.confirmDeleteTitle")}
+        message={t("settings.confirmDeleteMessage")}
+        confirmLabel={deletingAccount ? t("settings.deleting") : t("settings.deleteForever")}
+        cancelLabel={t("settings.cancel")}
         danger
         onConfirm={handleDeleteAccount}
         onCancel={() => !deletingAccount && setDeleteConfirm(false)}
@@ -586,13 +589,14 @@ export function SettingsScreen() {
 
       <ConfirmDialog
         isOpen={!!upgradeConfirm}
-        title={`Перейти на ${upgradePlan?.name ?? ""}?`}
+        title={`${t("settings.openPayment")} ${upgradePlan?.name ?? ""}?`}
         message={
           upgradePlan?.price === 0
-            ? "Вы перейдёте на бесплатный план. Некоторые функции станут недоступны."
-            : `Тариф ${upgradePlan?.name} — ${upgradePlan?.price} ${currency}/мес. Вы будете перенаправлены на страницу оплаты bePaid.`
+            ? t("settings.confirmDowngradeMessage")
+            : t("settings.confirmPaidMessage", { plan: upgradePlan?.name, price: upgradePlan?.price, currency })
         }
-        confirmLabel={upgradingPlan ? "Открываем…" : (upgradePlan?.price === 0 ? "Перейти" : "Активировать")}
+        confirmLabel={upgradingPlan ? t("settings.activating") : (upgradePlan?.price === 0 ? t("settings.openPayment") : t("settings.activate"))}
+        cancelLabel={t("settings.cancel")}
         onConfirm={() => upgradeConfirm && handleChangePlan(upgradeConfirm)}
         onCancel={() => !upgradingPlan && setUpgradeConfirm(null)}
       />

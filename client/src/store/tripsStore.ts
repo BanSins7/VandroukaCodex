@@ -6,7 +6,6 @@ import { api } from "../lib/apiClient";
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { useAuthStore } = require("./authStore");
     return useAuthStore.getState().isGuest ?? false;
   } catch {

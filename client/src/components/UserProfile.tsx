@@ -22,7 +22,7 @@ import { useTranslation } from "react-i18next";
 import { Card, Button } from "./UILegacy";
 import { Badge } from "./ui";
 import { showToast } from "../lib/toast";
-import { useAuthStore, type User } from "../store/authStore";
+import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "../i18n/locales";
 import styles from "./UserProfile.module.scss";
@@ -199,8 +199,9 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                     try {
                       await uploadAvatar(file);
                       showToast.success("Фото профиля обновлено");
-                    } catch (err: any) {
-                      showToast.error(err?.message || "Ошибка при загрузке");
+                    } catch (err: unknown) {
+                      const message = err instanceof Error ? err.message : "Ошибка при загрузке";
+                      showToast.error(message);
                     } finally {
                       setUploadingAvatar(false);
                       e.target.value = "";

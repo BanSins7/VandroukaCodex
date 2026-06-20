@@ -28,7 +28,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
     if (creating) return;
     setCreating(true);
     try {
-      const tripId = await createTrip("Новое путешествие");
+      const tripId = await createTrip(t("trips.newTrip"));
       onTripChange?.(tripId);
       onNewTrip?.(tripId);
       showToast.success(t("componentExtra.tripCreated"));
@@ -83,7 +83,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <h2>Мои путешествия</h2>
+        <h2>{t("tripSelector.title")}</h2>
         {trips.length > 0 && (
           <Button
             size="sm"
@@ -91,7 +91,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
             onClick={handleCreateTrip}
             disabled={creating}
           >
-            Создать
+            {t("common.create")}
           </Button>
         )}
       </div>
@@ -99,10 +99,10 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
       {trips.length === 0 ? (
         <div className={styles.emptyState}>
           <MapPin size={48} className={styles.emptyIcon} />
-          <h3>Нет путешествий</h3>
-          <p>Создайте первое путешествие — AI-гид поможет спланировать маршрут</p>
+          <h3>{t("tripSelector.emptyTitle")}</h3>
+          <p>{t("tripSelector.emptyText")}</p>
           <Button leftIcon={<Plus size={16} />} onClick={handleCreateTrip} disabled={creating}>
-            Создать путешествие
+            {t("tripSelector.createBtn")}
           </Button>
         </div>
       ) : (

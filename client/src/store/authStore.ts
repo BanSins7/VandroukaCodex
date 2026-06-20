@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { api, initTokens, clearTokens, ApiError, getRefreshToken, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
+import { api, initTokens, clearTokens, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 
 export interface User {
   id: string;

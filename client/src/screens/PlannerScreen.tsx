@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Badge } from "../components/ui";
 import { useActivitiesStore } from "../store/activitiesStore";
-import { SAMPLE_ACTIVITIES } from "../constants";
 import type { Activity } from "../types";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useRouteStore } from "../store/routeStore";
@@ -20,7 +19,6 @@ import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
 import { ExportMenu } from "../components/ExportMenu";
 import { PlaceDetailsModal } from "../components/PlaceDetailsModal";
-import { normalizeLatLngFromObject } from "../lib/coordinates";
 import styles from "./PlannerScreen.module.scss";
 
 const ItineraryScreen = lazy(() =>
@@ -32,47 +30,23 @@ type Category = "all" | "culture" | "food" | "nature" | "entertainment" | "other
 type SortKey = "default" | "price-asc" | "price-desc" | "rating-desc" | "name-asc" | "votes-desc";
 type Tab = "activities" | "itinerary";
 
-const CATEGORY_LABELS: Record<Category, string> = {
-  all:           "Все",
-  culture:       "Культура",
-  food:          "Еда",
-  nature:        "Природа",
-  entertainment: "Развлечения",
-  other:         "Прочее",
+const CATEGORY_KEYS: Record<Category, string> = {
+  all:           "planner.allCategories",
+  culture:       "planner.culture",
+  food:          "planner.food",
+  nature:        "planner.nature",
+  entertainment: "planner.entertainment",
+  other:         "planner.other",
 };
 
-const SORT_LABELS: Record<SortKey, string> = {
-  "default":     "По умолчанию",
-  "price-asc":   "Цена ↑",
-  "price-desc":  "Цена ↓",
-  "rating-desc": "Рейтинг ↓",
-  "name-asc":    "Название А–Я",
-  "votes-desc":  "По голосам ↓",
+const SORT_KEYS: Record<SortKey, string> = {
+  "default":     "planner.sortDefault",
+  "price-asc":   "planner.sortPriceAsc",
+  "price-desc":  "planner.sortPriceDesc",
+  "rating-desc": "planner.sortRatingDesc",
+  "name-asc":    "planner.sortNameAsc",
+  "votes-desc":  "planner.sortVotesDesc",
 };
-
-function mapAttractionCategory(cat: string): Activity["category"] {
-  if (["castle", "palace", "church", "museum", "fortress", "religious", "memorial", "city", "estate"].includes(cat)) return "culture";
-  if (cat === "nature") return "nature";
-  if (cat === "food") return "food";
-  if (cat === "entertainment") return "entertainment";
-  return "other";
-}
-
-function attractionToActivity(a: Record<string, unknown>): Activity {
-  return {
-    id: String(a.id),
-    name: String(a.name ?? ""),
-    category: mapAttractionCategory(String(a.category ?? "")),
-    price: Number(a.entryFee ?? 0),
-    rating: Number(a.rating ?? 0),
-    image: typeof a.image === "string" ? a.image : (a.image as any)?.url ?? "",
-    description: String(a.description ?? ""),
-    coordinates: normalizeLatLngFromObject(a),
-    duration: String(a.estimatedTime ?? ""),
-    city: String(a.city ?? ""),
-    region: String(a.region ?? ""),
-  };
-}
 
 export function PlannerScreen() {
   const { t } = useTranslation();
@@ -198,7 +172,7 @@ export function PlannerScreen() {
             <Search />
             <input
               type="text"
-              placeholder="Поиск мест, городов…"
+              placeholder={t("planner.placeholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -206,14 +180,14 @@ export function PlannerScreen() {
         </div>
 
         <div className={styles.sidebarSection}>
-          <h3>Город</h3>
+          <h3>{t("planner.city")}</h3>
           <div className={styles.citySelect}>
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              aria-label="Фильтр по городу"
+              aria-label={t("planner.cityFilter")}
             >
-              <option value="all">Все города</option>
+              <option value="all">{t("planner.allCities")}</option>
               {availableCities.map((city) => (
                 <option key={city} value={city}>{city}</option>
               ))}
@@ -222,31 +196,31 @@ export function PlannerScreen() {
         </div>
 
         <div className={styles.sidebarSection}>
-          <h3>Категории</h3>
+          <h3>{t("planner.category")}</h3>
           <div className={styles.filterGroup}>
-            {(Object.keys(CATEGORY_LABELS) as Category[]).map((cat) => (
+            {(Object.keys(CATEGORY_KEYS) as Category[]).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 className={cn(styles.filterBtn, selectedCategory === cat && styles.active)}
                 onClick={() => setSelectedCategory(cat)}
               >
-                {CATEGORY_LABELS[cat]}
+                {t(CATEGORY_KEYS[cat])}
               </button>
             ))}
           </div>
         </div>
 
         <div className={styles.sidebarSection}>
-          <h3>Бюджет (макс.)</h3>
+          <h3>{t("planner.maxBudget")}</h3>
           <input
             type="range"
             min="0"
             max="500"
             step="10"
             value={maxPrice}
-            aria-label="Максимальный бюджет"
-            title="Максимальный бюджет"
+            aria-label={t("planner.maxBudget")}
+            title={t("planner.maxBudget")}
             onChange={(e) => setMaxPrice(Number(e.target.value))}
             className={styles.budgetSlider}
           />
@@ -259,7 +233,7 @@ export function PlannerScreen() {
         {maxPoints !== null && (
           <div className={styles.limitCard}>
             <div className={styles.limitHeader}>
-              <span>Выбрано точек</span>
+              <span>{t("planner.selectedPoints")}</span>
               <span className={cn(styles.limitBadge, limitReached && styles.limitReached)}>
                 {selectedActivities.length} / {maxPoints}
               </span>
@@ -379,10 +353,10 @@ export function PlannerScreen() {
                 className={styles.sortSelect}
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SortKey)}
-                aria-label="Сортировка"
+                aria-label={t("planner.sort")}
               >
-                {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-                  <option key={k} value={k}>{SORT_LABELS[k]}</option>
+                {(Object.keys(SORT_KEYS) as SortKey[]).map((k) => (
+                  <option key={k} value={k}>{t(SORT_KEYS[k])}</option>
                 ))}
               </select>
             </div>
@@ -393,7 +367,7 @@ export function PlannerScreen() {
                 type="button"
                 className={cn(styles.viewBtn, viewMode === "grid" && styles.active)}
                 onClick={() => setViewMode("grid")}
-                aria-label="Сетка"
+                aria-label={t("planner.viewGrid")}
               >
                 <Grid3x3 />
               </button>
@@ -401,7 +375,7 @@ export function PlannerScreen() {
                 type="button"
                 className={cn(styles.viewBtn, viewMode === "list" && styles.active)}
                 onClick={() => setViewMode("list")}
-                aria-label="Список"
+                aria-label={t("planner.viewList")}
               >
                 <ListIcon />
               </button>
@@ -432,13 +406,13 @@ export function PlannerScreen() {
                   <div className={styles.cardImage}>
                     <img src={activity.image} alt={activity.name} loading="lazy" />
                     <span className={styles.cardBadge}>
-                      {CATEGORY_LABELS[activity.category as Category] ?? activity.category}
+                        {t(CATEGORY_KEYS[activity.category as Category] ?? activity.category)}
                     </span>
                     <button
                       type="button"
                       className={cn(styles.selectBtn, isSelected && styles.selected)}
                       onClick={(e) => { e.stopPropagation(); handleToggleActivity(activity.id); }}
-                      aria-label={isSelected ? "Убрать из маршрута" : "Добавить в маршрут"}
+                      aria-label={isSelected ? t("planner.removeFromRoute") : t("planner.addToRoute")}
                     >
                       {isSelected ? <Check /> : <span>+</span>}
                     </button>
@@ -460,7 +434,7 @@ export function PlannerScreen() {
                     <p className={styles.cardDesc}>{activity.description}</p>
                     <div className={styles.cardFooter}>
                       <span className={styles.cardPrice}>
-                        {activity.price > 0 ? `${activity.price} BYN` : "Бесплатно"}
+                        {activity.price > 0 ? `${activity.price} BYN` : t("planner.freeActivity")}
                       </span>
                       <div className={styles.cardActions}>
                         {activity.duration && (
@@ -473,8 +447,8 @@ export function PlannerScreen() {
                             type="button"
                             className={cn(styles.voteBtn, hasVoted(activity.id) && styles.voted)}
                             onClick={(e) => handleVote(e, activity.id)}
-                            aria-label={hasVoted(activity.id) ? "Убрать голос" : "Проголосовать"}
-                            title={hasVoted(activity.id) ? "Убрать голос" : "Проголосовать"}
+                            aria-label={hasVoted(activity.id) ? t("planner.unvote") : t("planner.vote")}
+                            title={hasVoted(activity.id) ? t("planner.unvote") : t("planner.vote")}
                           >
                             <ThumbsUp size={11} />
                             <span>{getVotes(activity.id)}</span>
@@ -554,7 +528,7 @@ export function PlannerScreen() {
                     <div className={styles.rowTitle}>{activity.name}</div>
                     <div className={styles.rowMeta}>
                       <Badge tone="neutral" size="sm">
-                        {CATEGORY_LABELS[activity.category as Category] ?? activity.category}
+                      {t(CATEGORY_KEYS[activity.category as Category] ?? activity.category)}
                       </Badge>
                       {activity.city && (
                         <span className={styles.rowCity}>
@@ -572,15 +546,15 @@ export function PlannerScreen() {
                     </div>
                   </div>
                   <span className={styles.rowPrice}>
-                    {activity.price > 0 ? `${activity.price} BYN` : "Бесплатно"}
+                        {activity.price > 0 ? `${activity.price} BYN` : t("planner.freeActivity")}
                   </span>
                   {activeTrip && (
                     <button
                       type="button"
                       className={cn(styles.voteBtn, hasVoted(activity.id) && styles.voted)}
                       onClick={(e) => handleVote(e, activity.id)}
-                      aria-label={hasVoted(activity.id) ? "Убрать голос" : "Проголосовать"}
-                      title={hasVoted(activity.id) ? "Убрать голос" : "Проголосовать"}
+                      aria-label={hasVoted(activity.id) ? t("planner.unvote") : t("planner.vote")}
+                      title={hasVoted(activity.id) ? t("planner.unvote") : t("planner.vote")}
                     >
                       <ThumbsUp size={11} />
                       <span>{getVotes(activity.id)}</span>
@@ -603,9 +577,8 @@ export function PlannerScreen() {
         isOpen={detailsActivity !== null}
         onClose={() => setDetailsActivity(null)}
         activity={detailsActivity}
-        onViewOnMap={(coords) => {
-          console.log("View on map:", coords);
-          showToast.success("Открытие на карте...");
+        onViewOnMap={() => {
+          showToast.success(t("planner.openMap"));
         }}
       />
     </div>

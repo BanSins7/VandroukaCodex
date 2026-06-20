@@ -34,7 +34,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           </Link>
           <nav className={styles.nav}>
             <Link href={href("/#features")}>{t("landing.navFeatures")}</Link>
-            <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>Тарифы</Link>
+            <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>{t("publicLayout.tariffs")}</Link>
             <Link href={href("/faq")} className={isActive("/faq") ? styles.active : undefined}>FAQ</Link>
             <Link href={href("/about")} className={isActive("/about") ? styles.active : undefined}>{t("landing.navAbout")}</Link>
             <Link href={href("/contacts")} className={isActive("/contacts") ? styles.active : undefined}>{t("landing.footerContacts")}</Link>
@@ -80,7 +80,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <span>Vandrouka - Belarus Travel Planner</span>
           </div>
           <nav className={styles.footerLinks}>
-            <Link href={href("/tariffs")}>Тарифы</Link>
+            <Link href={href("/tariffs")}>{t("publicLayout.tariffs")}</Link>
             <Link href={href("/faq")}>FAQ</Link>
             <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
             <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>

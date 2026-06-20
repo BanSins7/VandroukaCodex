@@ -59,13 +59,13 @@ interface ChatScreenProps {
 }
 
 // ── Подсказки-чипы над инпутом ───────────────────────────────────────────────
-const QUICK_CHIPS = [
-  { icon: <Wallet size={13} />,    label: "Бюджет",   fill: "Мой бюджет: " },
-  { icon: <Calendar size={13} />,  label: "Дни",      fill: "Количество дней: " },
-  { icon: <Users2 size={13} />,    label: "Компания", fill: "Еду с: " },
-  { icon: <Heart size={13} />,     label: "Интересы", fill: "Мои интересы: " },
-  { icon: <Utensils size={13} />,  label: "Питание",  fill: "Предпочтения по еде: " },
-  { icon: <MapPin size={13} />,    label: "Откуда",   fill: "Еду из: " },
+const CHIP_KEYS = [
+  { icon: <Wallet size={13} />,    labelKey: "chat.budget",   fillKey: "chat.budgetFill" },
+  { icon: <Calendar size={13} />,  labelKey: "chat.days",      fillKey: "chat.daysFill" },
+  { icon: <Users2 size={13} />,    labelKey: "chat.company", fillKey: "chat.companyFill" },
+  { icon: <Heart size={13} />,     labelKey: "chat.interests", fillKey: "chat.interestsFill" },
+  { icon: <Utensils size={13} />,  labelKey: "chat.food",  fillKey: "chat.foodFill" },
+  { icon: <MapPin size={13} />,    labelKey: "chat.fromWhere",   fillKey: "chat.fromFill" },
 ];
 
 export function ChatScreen({
@@ -182,7 +182,7 @@ export function ChatScreen({
     // Если нет активной поездки — создаём автоматически
     let trip = activeTrip;
     if (!trip) {
-      const newId = await createTrip("Новое путешествие");
+      const newId = await createTrip(t("trips.newTrip"));
       setActiveTrip(newId);
       trip = useTripsStore.getState().trips.find(t => t.id === newId) ?? null;
       if (!trip) return;
@@ -240,7 +240,7 @@ export function ChatScreen({
         addAIMessage(trip.id, {
           id: `a-${Date.now()}`,
           role: "assistant",
-          content: intent.reply || "Я помогаю только с планированием путешествий по Беларуси 🗺️",
+          content: intent.reply || t("chat.travelOnly"),
           at: Date.now(),
         });
         return;
@@ -310,7 +310,7 @@ export function ChatScreen({
       addAIMessage(trip.id, {
         id: `a-${Date.now()}`,
         role: "assistant",
-        content: "Извините, сервис временно недоступен. Попробуйте ещё раз.",
+        content: t("chat.serviceError"),
         at: Date.now(),
       });
     } finally {
@@ -427,16 +427,16 @@ export function ChatScreen({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.18, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className={styles.suggestLabel}>Попробуйте</div>
+              <div className={styles.suggestLabel}>{t("chat.tryThese")}</div>
               <div className={styles.suggestGrid}>
                 {[
-                  { icon: <MapPin size={14}/>, prompt: "Составь маршрут на выходные из Минска в Брест", label: "Минск → Брест" },
-                  { icon: <Sparkles size={14}/>, prompt: "Покажи интересные замки в Гродно и окрестностях", label: "Замки Гродно" },
-                  { icon: <Navigation size={14}/>, prompt: "Природные места рядом с Витебском", label: "Природа Витебска" },
-                  { icon: <Utensils size={14}/>, prompt: "Гастротур по Минску на один день", label: "Гастротур" },
-                ].map((s, i) => (
+                  { icon: <MapPin size={14}/>, prompt: "Составь маршрут на выходные из Минска в Брест", labelKey: "planner.presetMinskBrest" },
+                  { icon: <Sparkles size={14}/>, prompt: "Покажи интересные замки в Гродно и окрестностях", labelKey: "planner.presetCastlesGrodno" },
+                  { icon: <Navigation size={14}/>, prompt: "Природные места рядом с Витебском", labelKey: "planner.presetNatureVitebsk" },
+                  { icon: <Utensils size={14}/>, prompt: "Гастротур по Минску на один день", labelKey: "planner.presetGastroMinsk" },
+                ].map((s, idx) => (
                   <motion.button
-                    key={s.label}
+                    key={s.labelKey}
                     className={styles.suggestBtn}
                     onClick={() => {
                       setInput(s.prompt);
@@ -450,10 +450,10 @@ export function ChatScreen({
                     type="button"
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.24 + i * 0.055, duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ delay: 0.24 + idx * 0.055, duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                     whileTap={{ scale: 0.97 }}
                   >
-                    {s.icon}<span>{s.label}</span>
+                    {s.icon}<span>{t(s.labelKey)}</span>
                   </motion.button>
                 ))}
               </div>
@@ -475,16 +475,20 @@ export function ChatScreen({
         <div className={styles.composer}>
           {/* Quick chips */}
           <div className={styles.chips} data-tour-id="chat-chips">
-            {QUICK_CHIPS.map(c => (
-              <button
-                key={c.label}
-                type="button"
-                className={cn(styles.chip, input.startsWith(c.fill) && styles.chipActive)}
-                onClick={() => handleChip(c.fill)}
-              >
-                {c.icon}{c.label}
-              </button>
-            ))}
+            {CHIP_KEYS.map(c => {
+              const label = t(c.labelKey);
+              const fill = t(c.fillKey);
+              return (
+                <button
+                  key={c.labelKey}
+                  type="button"
+                  className={cn(styles.chip, input.startsWith(fill) && styles.chipActive)}
+                  onClick={() => handleChip(fill)}
+                >
+                  {c.icon}{label}
+                </button>
+              );
+            })}
           </div>
 
           <div className={styles.composerBox} data-tour-id="chat-composer">
@@ -577,8 +581,8 @@ export function ChatScreen({
                     type="button"
                     className={styles.collapseBtn}
                     onClick={() => setInfoCollapsed(v => !v)}
-                    title={infoCollapsed ? "Развернуть" : "Свернуть"}
-                    aria-label={infoCollapsed ? "Развернуть панель" : "Свернуть панель"}
+                    title={infoCollapsed ? t("chat.collapsedExpand") : t("chat.collapsedCollapse")}
+                    aria-label={infoCollapsed ? t("chat.collapsedExpand") : t("chat.collapsedCollapse")}
                   >
                     {infoCollapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   </button>
@@ -588,7 +592,7 @@ export function ChatScreen({
               {!infoCollapsed && (
                 <>
                   <div className={styles.pointsSection}>
-                    <h4>Точки маршрута</h4>
+                    <h4>{t("chat.routePoints")}</h4>
                     <div className={styles.pointList}>
                     {activeRoute.points.map((p, i) => (
                         <div key={`${p.name}-${i}`} className={styles.pointCard}>
@@ -612,13 +616,13 @@ export function ChatScreen({
 
                   {activeRoute.budget && (
                     <div className={styles.budgetSection}>
-                      <h4>Бюджет поездки</h4>
+                      <h4>{t("chat.tripBudget")}</h4>
                       <div className={styles.budgetGrid}>
-                        <div className={styles.budgetItem}><span>Транспорт</span><strong>{activeRoute.budget.transport} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Проживание</span><strong>{activeRoute.budget.accommodation} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Еда</span><strong>{activeRoute.budget.food} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Активности</span><strong>{activeRoute.budget.activities} BYN</strong></div>
-                        <div className={styles.budgetTotal}><span>Итого</span><strong>{activeRoute.budget.total} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("chat.transport")}</span><strong>{activeRoute.budget.transport} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("chat.accommodation")}</span><strong>{activeRoute.budget.accommodation} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("chat.food")}</span><strong>{activeRoute.budget.food} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("chat.activities")}</span><strong>{activeRoute.budget.activities} BYN</strong></div>
+                        <div className={styles.budgetTotal}><span>{t("chat.total")}</span><strong>{activeRoute.budget.total} BYN</strong></div>
                       </div>
                     </div>
                   )}

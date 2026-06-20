@@ -1,7 +1,7 @@
 "use client";
 
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
-import { useState, useEffect, useMemo, useRef, type RefCallback } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { BELARUS_CITIES, ROUTE_COLORS } from "../constants";
@@ -424,9 +424,6 @@ export function MapView() {
     return instruction.line ? `${modeLabel} ${instruction.line}` : modeLabel;
   };
 
-  const getSegmentInstructions = (segmentIndex: number) =>
-    roadRouteInfo?.instructions.filter((instruction) => instruction.segmentIndex === segmentIndex) ?? [];
-
   const handleUseRouteAlternative = (alternative: RouteAlternative) => {
     setSelectedRouteAlternativeId(alternative.id);
     setHasChosenRouteAlternative(true);
@@ -692,7 +689,7 @@ export function MapView() {
               type="button"
               className={styles.mobileMenuButton}
               onClick={() => setRouteMenuOpen(true)}
-              aria-label="Открыть меню маршрута"
+              aria-label={t("map.openRouteMenu")}
             >
               <Navigation size={18} />
             </button>

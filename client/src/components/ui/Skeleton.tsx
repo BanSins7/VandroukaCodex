@@ -1,4 +1,4 @@
-import { HTMLAttributes, CSSProperties, type JSX } from "react";
+import { HTMLAttributes, CSSProperties } from "react";
 import { cn } from "../../lib/utils";
 import styles from "./Skeleton.module.scss";
 

@@ -1,82 +1,78 @@
+"use client";
+
+import { useTranslation } from "react-i18next";
 import styles from "./PublicPage.module.scss";
 
 export function PrivacyContent() {
+  const { t } = useTranslation();
+  const date = t("legal.dateValue");
+  const email = t("legal.emailPrivacy");
+
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <div className={styles.heroLabel}>Документы</div>
-        <h1 className={styles.heroTitle}>Политика конфиденциальности</h1>
-        <p className={styles.heroMeta}>Последнее обновление: 1 января 2026 г.</p>
+        <div className={styles.heroLabel}>{t("legal.documents")}</div>
+        <h1 className={styles.heroTitle}>{t("privacy.title")}</h1>
+        <p className={styles.heroMeta}>
+          {t("legal.lastUpdated", { date })}
+        </p>
       </div>
 
       <div className={styles.prose}>
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>1. Общие положения</h2>
-          <p className={styles.sectionText}>
-            Настоящая Политика конфиденциальности описывает, как платформа Vandrouka
-            (далее — «Платформа», «мы») собирает, использует и защищает информацию,
-            которую вы предоставляете при использовании наших услуг.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("privacy.s1Title")}</h2>
+          <p className={styles.sectionText}>{t("privacy.s1Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>2. Какие данные мы собираем</h2>
+          <h2 className={styles.sectionTitle}>{t("privacy.s2Title")}</h2>
           <ul className={styles.list}>
-            <li>Данные аккаунта: имя, адрес электронной почты при регистрации.</li>
-            <li>Данные использования: маршруты, выбранные активности, настройки.</li>
-            <li>Технические данные: тип браузера, операционная система, IP-адрес.</li>
-            <li>Данные геолокации: только с вашего явного разрешения, для определения города отправления.</li>
+            <li>{t("privacy.s2Item1")}</li>
+            <li>{t("privacy.s2Item2")}</li>
+            <li>{t("privacy.s2Item3")}</li>
+            <li>{t("privacy.s2Item4")}</li>
           </ul>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>3. Как мы используем данные</h2>
+          <h2 className={styles.sectionTitle}>{t("privacy.s3Title")}</h2>
           <ul className={styles.list}>
-            <li>Для предоставления и улучшения услуг Платформы.</li>
-            <li>Для персонализации рекомендаций AI-гида.</li>
-            <li>Для отправки уведомлений (только с вашего согласия).</li>
-            <li>Для анализа использования и устранения ошибок.</li>
+            <li>{t("privacy.s3Item1")}</li>
+            <li>{t("privacy.s3Item2")}</li>
+            <li>{t("privacy.s3Item3")}</li>
+            <li>{t("privacy.s3Item4")}</li>
           </ul>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>4. Хранение данных</h2>
-          <p className={styles.sectionText}>
-            Большинство данных (маршруты, настройки) хранятся локально в вашем браузере
-            (localStorage). Мы не передаём их на сервер без вашего явного действия.
-            Данные аккаунта хранятся на защищённых серверах.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("privacy.s4Title")}</h2>
+          <p className={styles.sectionText}>{t("privacy.s4Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>5. Передача данных третьим лицам</h2>
-          <p className={styles.sectionText}>
-            Мы не продаём и не передаём ваши персональные данные третьим лицам,
-            за исключением случаев, предусмотренных законодательством Республики Беларусь,
-            или с вашего явного согласия.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("privacy.s5Title")}</h2>
+          <p className={styles.sectionText}>{t("privacy.s5Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>6. Ваши права</h2>
+          <h2 className={styles.sectionTitle}>{t("privacy.s6Title")}</h2>
           <ul className={styles.list}>
-            <li>Право на доступ к своим данным.</li>
-            <li>Право на исправление неточных данных.</li>
-            <li>Право на удаление данных («право на забвение»).</li>
-            <li>Право на отзыв согласия на обработку данных.</li>
+            <li>{t("privacy.s6Item1")}</li>
+            <li>{t("privacy.s6Item2")}</li>
+            <li>{t("privacy.s6Item3")}</li>
+            <li>{t("privacy.s6Item4")}</li>
           </ul>
           <p className={styles.sectionText}>
-            Для реализации прав обратитесь по адресу:{" "}
-            <a href="mailto:privacy@vandrouka.by">privacy@vandrouka.by</a>
+            {t("privacy.s6Text", { email })}
           </p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>7. Контакты</h2>
+          <h2 className={styles.sectionTitle}>{t("privacy.s7Title")}</h2>
           <p className={styles.sectionText}>
-            По вопросам конфиденциальности: <a href="mailto:privacy@vandrouka.by">privacy@vandrouka.by</a>
+            {t("privacy.s7TextLine1", { email })}
             <br />
-            Tourist Information Centre for Belarus, г. Минск, Беларусь.
+            {t("privacy.s7TextLine2")}
           </p>
         </div>
       </div>

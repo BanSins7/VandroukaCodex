@@ -2,13 +2,11 @@
 
 import { motion, AnimatePresence } from "motion/react";
 import {
-  X, MapPin, Clock, Star, Route, Calendar,
+  X, MapPin, Clock, Star, Route,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import type { Activity } from "../types";
-import { Button } from "./ui/Button";
-import { Badge } from "./ui";
 import { showToast } from "../lib/toast";
 import { useRouteStore } from "../store/routeStore";
 import { cn } from "../lib/utils";
@@ -164,32 +162,32 @@ export function PlaceDetailsModal({
               <div className={styles.details}>
                 {activity.city && (
                   <div className={styles.detailItem}>
-                    <span>Город</span>
+                    <span>{t("placeModal.city")}</span>
                     <span>{activity.city}</span>
                   </div>
                 )}
                 {activity.region && (
                   <div className={styles.detailItem}>
-                    <span>Регион</span>
+                    <span>{t("placeModal.region")}</span>
                     <span>{activity.region}</span>
                   </div>
                 )}
                 {activity.duration && (
                   <div className={styles.detailItem}>
-                    <span>Время</span>
+                    <span>{t("placeModal.time")}</span>
                     <span>{activity.duration}</span>
                   </div>
                 )}
                 <div className={styles.detailItem}>
-                  <span>Стоимость</span>
-                  <span>{activity.price > 0 ? `${activity.price} BYN` : "Бесплатно"}</span>
+                  <span>{t("placeModal.cost")}</span>
+                  <span>{activity.price > 0 ? `${activity.price} BYN` : t("planner.freeActivity")}</span>
                 </div>
                 <div className={styles.detailItem}>
-                  <span>Рейтинг</span>
+                  <span>{t("placeModal.rating")}</span>
                   <span>★ {activity.rating}</span>
                 </div>
                 <div className={styles.detailItem}>
-                  <span>Категория</span>
+                  <span>{t("placeModal.category")}</span>
                   <span>{categoryLabel}</span>
                 </div>
               </div>

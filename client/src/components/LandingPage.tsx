@@ -219,7 +219,7 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
               </div>
               <ul className={styles.pricingFeatures}>
                 {plan.features.map((f, i) => (
-                  <li key={i}><Check size={16} /> {f}</li>
+                  <li key={i}><Check size={16} /> {t(f)}</li>
                 ))}
               </ul>
               <Button
