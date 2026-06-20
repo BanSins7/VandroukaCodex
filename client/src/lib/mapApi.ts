@@ -1,4 +1,3 @@
-const NOMINATIM_API = "https://nominatim.openstreetmap.org";
 const OSRM_DRIVING = "https://router.project-osrm.org";
 const OTP_API = process.env.NEXT_PUBLIC_OTP_URL?.replace(/\/$/, "");
 
@@ -25,8 +24,8 @@ export interface Coordinates {
 }
 
 export interface GeocodingResult {
-  lat: string;
-  lon: string;
+  lat: string | number;
+  lon: string | number;
   display_name: string;
 }
 
@@ -234,21 +233,33 @@ function buildTransitInstructions(legs: OtpGraphQlLeg[]): RouteInstruction[] {
   });
 }
 
+/**
+ * Forward-geocode via our server-side proxy. Browser never calls Nominatim.
+ *
+ * The /api/geocode Express route handles caching, throttling, and Belarus
+ * bounds checks.
+ */
 export async function geocodeCity(city: string, country: string = "Belarus"): Promise<Coordinates | null> {
+  if (!city?.trim()) return null;
   try {
-    const response = await fetch(
-      `${NOMINATIM_API}/search?q=${encodeURIComponent(city)},${encodeURIComponent(country)}&format=json&limit=1`,
-      { headers: { "User-Agent": "Vandrouka Travel App" } }
-    );
-    if (!response.ok) throw new Error("Geocoding failed");
-    const data: GeocodingResult[] = await response.json();
-    if (data.length === 0) return null;
-    const coord = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
-    if (!isCoordInBelarus(coord.lat, coord.lon)) {
+    const u = new URL("/api/geocode", window.location.origin);
+    u.searchParams.set("q", `${city}, ${country}`.trim());
+    u.searchParams.set("city", city);
+    const res = await fetch(u.toString(), { headers: { Accept: "application/json" } });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok: boolean;
+      hit?: { lat: string | number; lon: string | number };
+      reason?: string;
+    };
+    if (!data.ok || !data.hit) return null;
+    const lat = Number(data.hit.lat);
+    const lon = Number(data.hit.lon);
+    if (!isCoordInBelarus(lat, lon)) {
       console.warn(`[mapApi] Geocoded "${city}" to coordinates outside Belarus, rejecting`);
       return null;
     }
-    return coord;
+    return { lat, lon };
   } catch (error) {
     console.error("Geocoding error:", error);
     return null;

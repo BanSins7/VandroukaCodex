@@ -3,6 +3,14 @@
  * API ключи хранятся на сервере — клиент их не видит.
  */
 
+export interface RouteAddress {
+  city?: string;
+  street?: string;
+  houseNumber?: string;
+  country?: string;
+  fullAddress?: string;
+}
+
 export interface RoutePoint {
   name: string;
   description: string;
@@ -11,7 +19,17 @@ export interface RoutePoint {
   estimatedTime: string;
   estimatedCost?: number;
   placeId?: string;
-  source?: "known" | "ai";
+  /** Where coordinates came from — surfaced for accuracy badges. */
+  source?: "canonical" | "nominatim" | "fallback-ai" | "manual" | "ai";
+  /** How trustworthy the placement is. */
+  accuracy?: "exact" | "address" | "approximate" | "unknown";
+  /** Optional human-readable warning shown next to the point. */
+  warning?: string;
+  address?: RouteAddress;
+  /** OSM metadata, when Nominatim was the source. */
+  osmId?: number;
+  osmType?: string;
+  geocodingQuery?: string;
 }
 
 export interface TravelRoute {

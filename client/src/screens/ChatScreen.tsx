@@ -134,15 +134,20 @@ export function ChatScreen({
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=ru`
-          );
+          const params = new URLSearchParams({
+            lat: String(latitude),
+            lon: String(longitude),
+          });
+          const res = await fetch(`/api/geocode/reverse?${params.toString()}`);
+          if (!res.ok) { setGeoStatus("denied"); return; }
           const data = await res.json();
+          const addr = data?.hit?.address ?? {};
           const city =
-            data.address?.city ||
-            data.address?.town ||
-            data.address?.village ||
-            data.address?.county ||
+            addr.city ||
+            addr.town ||
+            addr.village ||
+            addr.county ||
+            addr.state ||
             null;
           setUserCity(city);
           setGeoStatus("done");
@@ -364,7 +369,7 @@ export function ChatScreen({
             <span className={styles.alesyaAvatarInner}>А</span>
           </div>
           <div className={styles.chatHeaderInfo}>
-            <h2>{t("nav.alesya", "AI-гид")}</h2>
+            <h2>{t("chat.chatName", "Алеся")}</h2>
             <p>{t("chat.onlineStatus", "Онлайн · AI-гид по Беларуси")}</p>
           </div>
           <TripSwitcher />

@@ -10,6 +10,9 @@ export interface ResolvedRoutePoint {
   estimatedCost?: number;
   placeId?: string;
   source: "known" | "ai";
+  /** Back-compat alias for the older schema. */
+  accuracy?: "exact" | "address" | "approximate" | "unknown";
+  warning?: string;
 }
 
 function norm(s: string): string {
@@ -53,6 +56,41 @@ export function findCanonicalAttraction(aiName: string): Attraction | undefined 
   }
 
   return undefined;
+}
+
+/**
+ * City-aware canonical matcher used by the resolver pipeline. When a city is
+ * provided, we only return a match if the canonical place belongs to that city
+ * — preventing "Мирский замок (Несвиж)" from matching the wrong canonical.
+ */
+export function findCanonicalAttractionSafe(
+  name: string | undefined,
+  city?: string
+): Attraction | undefined {
+  if (!name) return undefined;
+  const direct = findCanonicalAttraction(name);
+  if (!direct) return undefined;
+  if (!city) return direct;
+  const desiredCityKey = norm(city);
+  const actualCityKey = norm(direct.city);
+  if (!actualCityKey) return direct;
+  if (desiredCityKey === actualCityKey) return direct;
+
+  // The match is in another city — try a city-constrained lookup: pick the
+  // canonical whose city matches and whose name overlaps.
+  const q = norm(name);
+  const candidates: Attraction[] = [];
+  for (const a of TOP_BELARUS_ATTRACTIONS) {
+    if (norm(a.city) !== desiredCityKey) continue;
+    const ru = norm(a.name);
+    const en = norm(a.nameEn);
+    if (q === ru || q === en) return a;
+    if (ru.includes(q) && q.length >= 6) candidates.push(a);
+    else if (en.includes(q) && q.length >= 6) candidates.push(a);
+    else if (q.includes(ru) && ru.length >= 6) candidates.push(a);
+    else if (q.includes(en) && en.length >= 6) candidates.push(a);
+  }
+  return candidates[0];
 }
 
 /**

@@ -9,7 +9,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Button } from "./ui/Button";
 import {
-  Navigation, MapPin, MessageSquare,
+  Navigation, MapPin, MessageSquare, AlertTriangle,
   ChevronUp, ChevronDown, Users, X, Car, Bus, ChevronLeft,
 } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -27,6 +27,7 @@ import {
 import { showToast } from "../lib/toast";
 import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
+import type { RoutePoint, RouteAddress } from "../lib/groq";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import { GroupChat } from "./GroupChat";
@@ -169,6 +170,12 @@ interface UserRoute {
   routeGeometry?: [number, number][];
 }
 
+interface ResolvedMarkerPoint extends RoutePoint {
+  /** Synthesised from array index if the store version lacks one. */
+  id: string;
+  address?: RouteAddress;
+}
+
 // ── MapView ───────────────────────────────────────────────────────────────────
 
 export function MapView() {
@@ -179,17 +186,25 @@ export function MapView() {
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
   const isMobile = useIsMobile();
 
-  // Route points — единственный источник из tripsStore
-  const effectiveRoutePoints = useMemo(() => (
-    activeTrip?.route?.points?.map((p, idx) => ({
-      id: `${activeTrip.id}-${idx}`,
-      name: p.name,
-      coordinates: p.coordinates,
-      description: p.description,
-      estimatedTime: p.estimatedTime,
-      estimatedCost: p.estimatedCost,
-    })) ?? activeTrip?.routePoints ?? []
-  ), [activeTrip]);
+  // Route points — единый источник из tripsStore, теперь с метаданными резолвера.
+  const effectiveRoutePoints: ResolvedMarkerPoint[] = useMemo(() => {
+    const pts = activeTrip?.route?.points;
+    if (pts && pts.length > 0) {
+      return pts.map((p, idx) => ({
+        ...p,
+        id: `${activeTrip!.id}-${idx}`,
+      })) as ResolvedMarkerPoint[];
+    }
+    const fallback = (activeTrip?.routePoints ?? []) as Array<
+      Pick<RoutePoint, "name" | "coordinates" | "description" | "estimatedTime"> & {
+        id?: string;
+      }
+    >;
+    return fallback.map((p, idx) => ({
+      ...p,
+      id: p.id ?? `${activeTrip?.id ?? "trip"}-${idx}`,
+    })) as ResolvedMarkerPoint[];
+  }, [activeTrip]);
   const orderedRoutePoints = effectiveRoutePoints;
 
   // Инициализируем userRoutes из реальных участников
@@ -517,10 +532,61 @@ export function MapView() {
               <Popup>
                 <div className={styles.popupContent}>
                   <h4 className={styles.popupTitle}>{point.name}</h4>
+                  {point.address?.fullAddress && (
+                    <p className={styles.popupDescription} style={{ fontSize: 11, opacity: 0.8 }}>
+                      {point.address.fullAddress}
+                    </p>
+                  )}
                   <p className={styles.popupDescription}>{point.description}</p>
                   <div className={styles.popupMeta}>
-                    <span>{point.estimatedTime}</span>
+                    {point.estimatedTime && <span>{point.estimatedTime}</span>}
+                    {point.accuracy && (
+                      <span
+                        title={
+                          point.source === "canonical"
+                            ? "Каноническая точка из справочника"
+                            : point.source === "nominatim"
+                              ? "Найдено через OpenStreetMap"
+                              : point.source === "fallback-ai"
+                                ? "Приблизительная точка от AI"
+                                : ""
+                        }
+                        style={{
+                          marginLeft: point.estimatedTime ? 8 : 0,
+                          padding: "1px 6px",
+                          borderRadius: 4,
+                          fontSize: 10,
+                          fontWeight: 600,
+                          background:
+                            point.accuracy === "exact" || point.accuracy === "address"
+                              ? "#dcfce7"
+                              : point.accuracy === "approximate"
+                                ? "#fef3c7"
+                                : "#fee2e2",
+                          color:
+                            point.accuracy === "exact" || point.accuracy === "address"
+                              ? "#166534"
+                              : point.accuracy === "approximate"
+                                ? "#92400e"
+                                : "#991b1b",
+                        }}
+                      >
+                        {point.accuracy === "exact"
+                          ? "Точно"
+                          : point.accuracy === "address"
+                            ? "По адресу"
+                            : point.accuracy === "approximate"
+                              ? "Приблизительно"
+                              : "Не определено"}
+                      </span>
+                    )}
                   </div>
+                  {point.warning && (
+                    <p className={styles.popupDescription} style={{ color: "#b45309", fontSize: 11, marginTop: 6 }}>
+                      <AlertTriangle size={10} style={{ verticalAlign: -1, marginRight: 2 }} />
+                      {point.warning}
+                    </p>
+                  )}
                 </div>
               </Popup>
             </Marker>
@@ -815,6 +881,7 @@ export function MapView() {
                               if (isMobile) setRouteMenuOpen(false);
                             }
                           }}
+                          title={point.warning ?? undefined}
                         >
                           <span
                             className={styles.routePointNumber}
@@ -823,6 +890,13 @@ export function MapView() {
                             {idx + 1}
                           </span>
                           <span className={styles.routePointName}>{point.name}</span>
+                          {point.accuracy === "approximate" && (
+                            <AlertTriangle
+                              size={12}
+                              style={{ color: "#b45309", flexShrink: 0 }}
+                              aria-label={t("map.approximate", "Приблизительно")}
+                            />
+                          )}
                           <MapPin size={12} className={styles.routePointPin} style={{ color: ROUTE_COLORS[idx % ROUTE_COLORS.length] }} />
                         </div>
                       ))}
