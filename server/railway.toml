@@ -1,0 +1,19 @@
+[build]
+builder = "nixpacks"
+buildCommand = "npm install && npm run build"
+
+[deploy]
+startCommand = "npm start"
+healthcheckPath = "/health"
+healthcheckTimeout = 30
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3
+
+# ── DB Backup Cron Service ────────────────────────────────────────────────────
+# To enable scheduled backups on Railway, create a SECOND service in your
+# Railway project pointing to this same repo, then set:
+#   Start Command:  node dist/scripts/backup.js
+#   Deploy trigger: Cron, schedule "0 2 * * *" (daily at 02:00 UTC)
+# Required env vars (in that service): DATABASE_URL, BACKUP_S3_BUCKET,
+#   BACKUP_S3_REGION, BACKUP_S3_ACCESS_KEY_ID, BACKUP_S3_SECRET_ACCESS_KEY,
+#   BACKUP_RETENTION_DAYS
