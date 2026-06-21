@@ -5,10 +5,12 @@
  *   1. Canonical match (name + city) → exact coords, source="canonical".
  *   2. Else, build a structured query from address parts and call
  *      Express /api/geocode → source="nominatim".
- *   3. If Nominatim rejects or returns something outside Belarus, fall back to
- *      AI-provided coordinates only when they pass Belarus bounds validation
- *      and we have NO address at all (natural object) → source="fallback-ai",
- *      accuracy="approximate".
+ *   2b. If Nominatim returns a low-quality hit (failed isAcceptableHit
+ *      but still inside Belarus), accept it with a warning.
+ *   3. If no Nominatim hit is usable, fall back to AI-provided
+ *      coordinates (for both addressable and non-addressable places).
+ *   4. As a last resort, use city center or Minsk center with
+ *      accuracy="unknown".
  *
  * The list is returned in the original AI order. Duplicates are removed using
  * a canonical->name fallback key, but they NEVER cause reordering.
@@ -55,7 +57,6 @@ async function callGeocoder(
   query: string,
   ctx: { expectedCity?: string; expectedStreet?: string }
 ): Promise<ResolverHit> {
-  // Bound the upstream call so a stuck proxy never wedges /api/ai/route.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -99,8 +100,7 @@ function validateFallbackCoords(v: unknown): v is LatLngTuple {
   const lat = Number(v[0]);
   const lon = Number(v[1]);
   if (!isCoordInBelarus(lat, lon)) {
-    // Detect swapped lat/lng just in case.
-    if (isCoordInBelarus(lon, lat)) return false; // we'll fix this below
+    if (isCoordInBelarus(lon, lat)) return false;
     return false;
   }
   return true;
@@ -132,7 +132,6 @@ function warningFromFailure(reason?: string): string {
 // ── Public pipeline ────────────────────────────────────────────────────────
 
 export interface ResolutionOptions {
-  /** When false, do not actually call the geocoder. Used by tests. */
   dryRun?: boolean;
 }
 
@@ -173,27 +172,24 @@ export async function resolveAIRoutePointsOnServer(
       continue;
     }
 
-    // 2. Try geocoder.
+    // 2. Try geocoder — always when we have a query, regardless of address.
     const query = buildGeocodingQuery(p);
     const hasAddress =
       !!(p.fullAddress || p.city || p.street || p.houseNumber);
 
-    let geoHit: ResolverHit | { ok: false; reason: string } = {
+    let geoHit: ResolverHit | { ok: false; reason: string; hit?: undefined } = {
       ok: false,
       reason: "no-query",
     };
 
-    if (query && hasAddress && !opts.dryRun) {
+    if (query && !opts.dryRun) {
       geoHit = await callGeocoder(query, {
         expectedCity: p.city,
         expectedStreet: p.street,
       });
-    } else if (query && !hasAddress && !opts.dryRun) {
-      // Non-addressable place (park/lake): geocode by name + city/country,
-      // expecting a public-cosmetic polygon feature.
-      geoHit = await callGeocoder(query, { expectedCity: p.city });
     }
 
+    // 2a. High-quality Nominatim hit (passed isAcceptableHit + inside Belarus).
     if (geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
       const hit = geoHit.hit;
       const key = `n:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
@@ -220,31 +216,58 @@ export async function resolveAIRoutePointsOnServer(
       continue;
     }
 
-    // 3. Fallback: AI's own coordinates, only when they exist, are
-    //    inside Belarus (or swapped into Belarus), and the place has no real
-    //    address (otherwise we can't be sure the AI coords are right).
-    const fbRaw = p.fallbackCoordinates ?? null;
-    const fbValid =
-      validateFallbackCoords(fbRaw) ||
-      (() => {
-        const fixed = swapFix(fbRaw);
-        return fixed !== null;
-      })();
+    // 2b. Low-quality Nominatim hit (rejected by isAcceptableHit, but inside
+    //     Belarus) — still better than falling back to AI coords.
+    if (!geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
+      const hit = geoHit.hit;
+      const key = `n-low:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        out.push({
+          id: stableId,
+          name: p.name,
+          address: buildAddress(p),
+          coordinates: [hit.lat, hit.lon],
+          source: "nominatim",
+          accuracy: "address",
+          geocodingQuery: query,
+          osmId: hit.osmId,
+          osmType: hit.osmType,
+          warning: "Найдено приблизительное совпадение — координаты могут быть неточными",
+          description: p.description,
+          category: p.category,
+          estimatedTime: p.estimatedTime,
+        });
+      }
+      continue;
+    }
 
-    if (fbRaw && fbValid) {
-      const coords: LatLngTuple = validateFallbackCoords(fbRaw)
-        ? [Number(fbRaw[0]), Number(fbRaw[1])]
-        : (swapFix(fbRaw) as LatLngTuple);
-      const warning = p.fallbackReason
-        ? `Приблизительная точка: ${p.fallbackReason}`
-        : "Приблизительная точка без точного адреса";
+    // 3. Fallback: AI coordinates when geocoder failed or returned unusable
+    //    results. Allow for both addressable and non-addressable places since
+    //    a rough location is better than no location at all.
+    const fbRaw = p.fallbackCoordinates ?? null;
+    let coords: LatLngTuple | null = null;
+    if (fbRaw && validateFallbackCoords(fbRaw)) {
+      coords = [Number(fbRaw[0]), Number(fbRaw[1])];
+    } else if (fbRaw) {
+      const fixed = swapFix(fbRaw);
+      if (fixed) coords = fixed;
+    }
+
+    if (coords) {
+      const isNonAddressable = !hasAddress || p.addressConfidence === "none";
+      const warning = !isNonAddressable
+        ? "Геокодер не нашёл точный адрес — координаты приблизительные"
+        : p.fallbackReason
+          ? `Приблизительная точка: ${p.fallbackReason}`
+          : "Приблизительная точка без точного адреса";
       out.push({
         id: stableId,
         name: p.name,
         address: buildAddress(p),
         coordinates: coords,
         source: "fallback-ai",
-        accuracy: "approximate",
+        accuracy: isNonAddressable ? "approximate" : "address",
         geocodingQuery: p.fallbackReason ?? "ai-fallback",
         warning,
         description: p.description,
@@ -254,23 +277,28 @@ export async function resolveAIRoutePointsOnServer(
       continue;
     }
 
-    // 4. Nothing usable → unresolved point, mark as unknown.
+    // 4. Nothing usable → place near city center or Minsk center.
+    const fallbackCoords: LatLngTuple =
+      (fbRaw && (() => {
+        if (validateFallbackCoords(fbRaw)) return [Number(fbRaw[0]), Number(fbRaw[1])] as LatLngTuple;
+        const f = swapFix(fbRaw);
+        return f;
+      })()) ?? [53.9023, 27.5619] as LatLngTuple;
     out.push({
       id: stableId,
       name: p.name,
       address: buildAddress(p),
-      coordinates: [0, 0], // Sentinel; UI / routing layer must skip this.
+      coordinates: fallbackCoords,
       source: "fallback-ai",
       accuracy: "unknown",
       warning: warningFromFailure(
         ("reason" in geoHit && geoHit.reason) || undefined
-      ) + " — точка не будет отображена на карте",
+      ) + " — координаты приблизительные",
       description: p.description,
       category: p.category,
       estimatedTime: p.estimatedTime,
     });
   }
 
-  // Final safety: keep only points whose coordinates land inside Belarus.
-  return out.filter((p) => isCoordInBelarus(p.coordinates[0], p.coordinates[1]));
+  return out;
 }

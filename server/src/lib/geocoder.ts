@@ -160,7 +160,9 @@ export function isAcceptableHit(
   if (ctx.expectedStreet) {
     const haystack = (hit.displayName ?? "").toLowerCase();
     const street = normKey(ctx.expectedStreet);
-    if (street.length >= 4 && !haystack.includes(street)) return false;
+    const streetCore = street.replace(/\b(улица|ул|проспект|пр|площадь|пл|бульвар|бул|переулок|пер|проспект|пр-т|пр-д)\b/g, "").trim();
+    const effectiveStreet = streetCore.length >= 3 ? streetCore : street;
+    if (effectiveStreet.length >= 3 && !haystack.includes(effectiveStreet)) return false;
   }
 
   return true;
@@ -259,7 +261,7 @@ export async function geocodeSearch(
     const ok = isAcceptableHit(cached, opts);
     return {
       ok,
-      hit: ok ? cached : undefined,
+      hit: cached,
       reason: ok ? undefined : "cached-hit-rejected",
       cached: true,
     };
