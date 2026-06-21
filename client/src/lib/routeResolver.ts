@@ -2,15 +2,15 @@
  * Server-side route resolver running inside the Next.js process.
  *
  * Sequence per AI point:
- *   1. Canonical match (name + city) → exact coords, source="canonical".
- *   2. Else, build a structured query from address parts and call
- *      Express /api/geocode → source="nominatim".
- *   2b. If Nominatim returns a low-quality hit (failed isAcceptableHit
- *      but still inside Belarus), accept it with a warning.
- *   3. If no Nominatim hit is usable, fall back to AI-provided
- *      coordinates (for both addressable and non-addressable places).
- *   4. As a last resort, use city center or Minsk center with
- *      accuracy="unknown".
+ *   1. Try Nominatim geocoder first (most accurate for addressable places).
+ *   1b. Low-quality Nominatim hit — accept with warning.
+ *   2. If geocoder fails, try canonical match (name + city) as fallback.
+ *   3. If no canonical, try AI-provided fallback coordinates.
+ *   4. As a last resort, use Minsk center with accuracy="unknown".
+ *
+ * Design: Nominatim always wins over the canonical list because OSM has
+ * real surveyed coordinates, while the canonical list has hand-entered
+ * approximations that can be off by 1+ km.
  *
  * The list is returned in the original AI order. Duplicates are removed using
  * a canonical->name fallback key, but they NEVER cause reordering.
@@ -29,8 +29,6 @@ import {
 import { isCoordInBelarus } from "./coordinates";
 import type { LatLngTuple } from "./coordinates";
 
-// Express URL: in production both services run on the same host (Next.js on
-// 127.0.0.1:3000, Express on 127.0.0.1:4000). Override via env for staging.
 const RESOLVER_BASE =
   process.env.VANDROUKA_RESOLVER_URL ?? "http://127.0.0.1:4000";
 
@@ -145,8 +143,84 @@ export async function resolveAIRoutePointsOnServer(
   for (let idx = 0; idx < aiPoints.length; idx++) {
     const p = aiPoints[idx];
     const stableId = buildStableId(p, idx);
+    const query = buildGeocodingQuery(p);
+    const hasAddress =
+      !!(p.fullAddress || p.city || p.street || p.houseNumber);
 
-    // 1. Canonical matching — name + city.
+    // 1. Try Nominatim geocoder first — always when we have a query.
+    //    Nominatim uses real OSM data with surveyed coordinates, which is
+    //    far more accurate than the hand-entered canonical list.
+    let geoHit: ResolverHit | { ok: false; reason: string; hit?: undefined } = {
+      ok: false,
+      reason: "no-query",
+    };
+
+    if (query && !opts.dryRun) {
+      geoHit = await callGeocoder(query, {
+        expectedCity: p.city,
+        expectedStreet: p.street,
+      });
+    }
+
+    // 1a. High-quality Nominatim hit (passed isAcceptableHit + inside Belarus).
+    if (geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
+      const hit = geoHit.hit;
+      const canonical = findCanonicalAttractionSafe(p.name, p.city);
+      const key = `n:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        const isExactAddress =
+          hasAddress &&
+          (!!p.houseNumber || p.addressConfidence === "exact");
+        out.push({
+          id: stableId,
+          name: p.name,
+          placeId: canonical?.id,
+          address: buildAddress(p),
+          coordinates: [hit.lat, hit.lon],
+          source: "nominatim",
+          accuracy: isExactAddress ? "exact" : "address",
+          geocodingQuery: query,
+          osmId: hit.osmId,
+          osmType: hit.osmType,
+          description: p.description,
+          category: p.category ?? canonical?.category,
+          estimatedTime: p.estimatedTime ?? canonical?.estimatedTime,
+        });
+      }
+      continue;
+    }
+
+    // 1b. Low-quality Nominatim hit (rejected by isAcceptableHit, but inside
+    //     Belarus) — still better than canonical or AI coords.
+    if (!geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
+      const hit = geoHit.hit;
+      const canonical = findCanonicalAttractionSafe(p.name, p.city);
+      const key = `n-low:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        out.push({
+          id: stableId,
+          name: p.name,
+          placeId: canonical?.id,
+          address: buildAddress(p),
+          coordinates: [hit.lat, hit.lon],
+          source: "nominatim",
+          accuracy: "address",
+          geocodingQuery: query,
+          osmId: hit.osmId,
+          osmType: hit.osmType,
+          warning: "Найдено приблизительное совпадение — координаты могут быть неточными",
+          description: p.description,
+          category: p.category ?? canonical?.category,
+          estimatedTime: p.estimatedTime ?? canonical?.estimatedTime,
+        });
+      }
+      continue;
+    }
+
+    // 2. Nominatim failed — fallback to canonical match (name + city).
+    //    Canonical coordinates are approximate but better than nothing.
     const canonical = findCanonicalAttractionSafe(p.name, p.city);
     if (canonical) {
       const key = `c:${canonical.id}`;
@@ -162,89 +236,18 @@ export async function resolveAIRoutePointsOnServer(
           },
           coordinates: canonical.coordinates,
           source: "canonical",
-          accuracy: "exact",
+          accuracy: "address",
           geocodingQuery: p.name,
           description: p.description ?? canonical.description,
           category: p.category ?? canonical.category,
           estimatedTime: p.estimatedTime ?? canonical.estimatedTime,
+          warning: "Геокодер недоступен — использованы координаты из справочника",
         });
       }
       continue;
     }
 
-    // 2. Try geocoder — always when we have a query, regardless of address.
-    const query = buildGeocodingQuery(p);
-    const hasAddress =
-      !!(p.fullAddress || p.city || p.street || p.houseNumber);
-
-    let geoHit: ResolverHit | { ok: false; reason: string; hit?: undefined } = {
-      ok: false,
-      reason: "no-query",
-    };
-
-    if (query && !opts.dryRun) {
-      geoHit = await callGeocoder(query, {
-        expectedCity: p.city,
-        expectedStreet: p.street,
-      });
-    }
-
-    // 2a. High-quality Nominatim hit (passed isAcceptableHit + inside Belarus).
-    if (geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
-      const hit = geoHit.hit;
-      const key = `n:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        const isExactAddress =
-          hasAddress &&
-          (!!p.houseNumber || p.addressConfidence === "exact");
-        out.push({
-          id: stableId,
-          name: p.name,
-          address: buildAddress(p),
-          coordinates: [hit.lat, hit.lon],
-          source: "nominatim",
-          accuracy: isExactAddress ? "exact" : "address",
-          geocodingQuery: query,
-          osmId: hit.osmId,
-          osmType: hit.osmType,
-          description: p.description,
-          category: p.category,
-          estimatedTime: p.estimatedTime,
-        });
-      }
-      continue;
-    }
-
-    // 2b. Low-quality Nominatim hit (rejected by isAcceptableHit, but inside
-    //     Belarus) — still better than falling back to AI coords.
-    if (!geoHit.ok && geoHit.hit && isCoordInBelarus(geoHit.hit.lat, geoHit.hit.lon)) {
-      const hit = geoHit.hit;
-      const key = `n-low:${hit.osmId ?? `${hit.lat.toFixed(4)},${hit.lon.toFixed(4)}`}`;
-      if (!seenKeys.has(key)) {
-        seenKeys.add(key);
-        out.push({
-          id: stableId,
-          name: p.name,
-          address: buildAddress(p),
-          coordinates: [hit.lat, hit.lon],
-          source: "nominatim",
-          accuracy: "address",
-          geocodingQuery: query,
-          osmId: hit.osmId,
-          osmType: hit.osmType,
-          warning: "Найдено приблизительное совпадение — координаты могут быть неточными",
-          description: p.description,
-          category: p.category,
-          estimatedTime: p.estimatedTime,
-        });
-      }
-      continue;
-    }
-
-    // 3. Fallback: AI coordinates when geocoder failed or returned unusable
-    //    results. Allow for both addressable and non-addressable places since
-    //    a rough location is better than no location at all.
+    // 3. No Nominatim, no canonical — try AI-provided fallback coordinates.
     const fbRaw = p.fallbackCoordinates ?? null;
     let coords: LatLngTuple | null = null;
     if (fbRaw && validateFallbackCoords(fbRaw)) {
@@ -277,7 +280,7 @@ export async function resolveAIRoutePointsOnServer(
       continue;
     }
 
-    // 4. Nothing usable → place near city center or Minsk center.
+    // 4. Nothing usable — place near city center or Minsk center.
     const fallbackCoords: LatLngTuple =
       (fbRaw && (() => {
         if (validateFallbackCoords(fbRaw)) return [Number(fbRaw[0]), Number(fbRaw[1])] as LatLngTuple;
