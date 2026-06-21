@@ -1,4 +1,4 @@
-@use '../../styles/tokens' as *;
+@use '../styles/tokens' as *;
 
 @keyframes shimmer {
   0%   { background-position: -600px 0; }
