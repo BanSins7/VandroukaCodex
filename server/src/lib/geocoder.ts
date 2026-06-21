@@ -160,9 +160,11 @@ export function isAcceptableHit(
   if (ctx.expectedStreet) {
     const haystack = (hit.displayName ?? "").toLowerCase();
     const street = normKey(ctx.expectedStreet);
-    const streetCore = street.replace(/\b(улица|ул|проспект|пр|площадь|пл|бульвар|бул|переулок|пер|проспект|пр-т|пр-д)\b/g, "").trim();
-    const effectiveStreet = streetCore.length >= 3 ? streetCore : street;
-    if (effectiveStreet.length >= 3 && !haystack.includes(effectiveStreet)) return false;
+    const streetWords = street.split(/\s+/).filter(w => w.length > 1);
+    const prefixes = new Set(["улица","ул","проспект","пр","площадь","пл","бульвар","бул","переулок","пер","пр-т","пр-д"]);
+    const coreWords = streetWords.filter(w => !prefixes.has(w));
+    const core = coreWords.join(" ");
+    if (core.length >= 3 && !haystack.includes(core)) return false;
   }
 
   return true;
