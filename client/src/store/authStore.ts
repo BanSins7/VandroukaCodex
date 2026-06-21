@@ -7,7 +7,6 @@ export interface User {
   email: string;
   name: string;
   avatar?: string;
-  isVerified?: boolean;
   isGuest?: boolean;
 }
 

@@ -71,7 +71,6 @@ interface VandroukaUser {
   email: string;
   name: string;
   avatar?: string;
-  isVerified: boolean;
 }
 
 interface VandroukaTokenData {

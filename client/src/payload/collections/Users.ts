@@ -16,7 +16,7 @@ export const Users: CollectionConfig = {
     useAsTitle: "email",
     group: "Пользователи",
     description: "Зарегистрированные пользователи платформы",
-    defaultColumns: ["name", "email", "subscription_tier", "is_verified", "is_banned", "createdAt"],
+    defaultColumns: ["name", "email", "subscription_tier", "is_banned", "createdAt"],
   },
   labels: {
     singular: "Пользователь",
@@ -36,7 +36,7 @@ export const Users: CollectionConfig = {
         if (!doc?.externalId) return doc;
         try {
           const result = await req.payload.db.pool.query(
-            `SELECT id, email, name, avatar, is_verified, is_banned, ban_reason,
+            `SELECT id, email, name, avatar, is_banned, ban_reason,
                     subscription_tier, created_at, updated_at
              FROM users WHERE id = $1`,
             [doc.externalId]
@@ -48,7 +48,6 @@ export const Users: CollectionConfig = {
               email: row.email,
               name: row.name,
               avatar: row.avatar,
-              is_verified: row.is_verified,
               is_banned: row.is_banned,
               ban_reason: row.ban_reason,
               subscription_tier: row.subscription_tier ?? "FREE",
@@ -68,16 +67,14 @@ export const Users: CollectionConfig = {
         try {
           await req.payload.db.pool.query(
             `UPDATE users SET
-               name              = $1,
-               is_verified       = $2,
-               is_banned         = $3,
-               ban_reason        = $4,
-               subscription_tier = $5,
-               updated_at        = NOW()
-             WHERE id = $6`,
+                name              = $1,
+                is_banned         = $2,
+                ban_reason        = $3,
+                subscription_tier = $4,
+                updated_at        = NOW()
+              WHERE id = $5`,
             [
               doc.name,
-              doc.is_verified ?? false,
               doc.is_banned ?? false,
               doc.ban_reason ?? null,
               doc.subscription_tier ?? "FREE",
@@ -125,15 +122,6 @@ export const Users: CollectionConfig = {
       label: "Аватар (URL)",
       admin: {
         readOnly: true,
-      },
-    },
-    {
-      name: "is_verified",
-      type: "checkbox",
-      label: "Email подтверждён",
-      defaultValue: false,
-      admin: {
-        description: "Вручную подтвердить email пользователя",
       },
     },
     {

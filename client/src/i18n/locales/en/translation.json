@@ -103,6 +103,7 @@
     "bookingHint": "Tickets & hotels",
     "groups": "Groups",
     "groupsHint": "Trip members",
+    "groupChat": "Group Chat",
     "settings": "Settings",
     "chat": "Chat",
     "navigation": "Navigation",
@@ -965,8 +966,6 @@
     "summary": "Route summary"
   },
   "appShell": {
-    "verifyBannerText": "Confirm your email to unlock all features. Check your Inbox for {{email}}.",
-    "resendVerification": "Resend",
     "footerAbout": "About",
     "footerPrivacy": "Privacy",
     "footerTerms": "Terms of Service",
@@ -984,7 +983,7 @@
     "successSub": "You are now a group member. Let's start planning.",
     "openGroup": "Open group",
     "error": "Could not accept invitation",
-    "tokenMissing": "Token not found",
+    "tokenMissing": "Invite link is invalid",
     "joinError": "Error accepting invitation",
     "backHome": "Back to home",
     "groupTripsTag": "Group trips",

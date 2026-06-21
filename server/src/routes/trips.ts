@@ -258,6 +258,51 @@ router.post("/join", [body("token").notEmpty()], validate, async (req: AuthReque
   res.json({ ok: true, tripId: invite.trip_id });
 });
 
+// ── POST /trips/join-by-trip ─────────────────────────────────────────────────
+router.post(
+  "/join-by-trip",
+  [body("tripId").isUUID()],
+  validate,
+  async (req: AuthRequest, res: Response) => {
+    const { tripId } = req.body as { tripId: string };
+    const trip = await queryOne<{ id: string; owner_id: string }>(
+      "SELECT id, owner_id FROM trips WHERE id = $1",
+      [tripId]
+    );
+    if (!trip) {
+      res.status(404).json({ error: "Поездка не найдена" });
+      return;
+    }
+    const userId = req.user!.sub;
+    if (trip.owner_id === userId) {
+      res.json({ ok: true, tripId: trip.id, alreadyMember: true });
+      return;
+    }
+    const existing = await queryOne<{ id: string }>(
+      "SELECT id FROM trip_members WHERE trip_id = $1 AND user_id = $2",
+      [tripId, userId]
+    );
+    if (existing) {
+      res.json({ ok: true, tripId: trip.id, alreadyMember: true });
+      return;
+    }
+    await query(
+      `INSERT INTO trip_members (trip_id, user_id, role)
+       VALUES ($1, $2, 'member')`,
+      [tripId, userId]
+    );
+    const newUser = await queryOne<{ name: string }>(
+      "SELECT name FROM users WHERE id = $1",
+      [userId]
+    );
+    const broadcastMemberJoined = req.app.locals.broadcastMemberJoined as
+      | ((tripId: string, userId: string, userName: string) => void)
+      | undefined;
+    broadcastMemberJoined?.(tripId, userId, newUser?.name ?? "Участник");
+    res.json({ ok: true, tripId: trip.id, alreadyMember: false });
+  }
+);
+
 // ── DELETE /trips/:id/members/:memberId ───────────────────────────────────────
 router.delete(
   "/:id/members/:memberId",

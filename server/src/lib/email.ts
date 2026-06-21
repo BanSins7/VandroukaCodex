@@ -16,37 +16,6 @@ const transporter = nodemailer.createTransport({
 const FROM = process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>";
 const FRONTEND = process.env.FRONTEND_URL ?? "http://localhost:3000";
 
-// ── Verify email ──────────────────────────────────────────────────────────────
-
-export async function sendVerificationEmail(
-  to: string,
-  name: string,
-  token: string
-): Promise<void> {
-  const link = `${FRONTEND}/verify-email?token=${token}`;
-  await transporter.sendMail({
-    from: FROM,
-    to,
-    subject: "Подтвердите email — Vandrouka",
-    html: `
-      <div style="font-family:Inter,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;background:#fcfcfd;border-radius:12px;border:1px solid #e6e8ec">
-        <h1 style="font-size:22px;font-weight:700;color:#111418;margin:0 0 8px">Привет, ${name}! 👋</h1>
-        <p style="color:#4b5563;font-size:15px;line-height:1.6;margin:0 0 24px">
-          Подтвердите ваш email, чтобы начать планировать путешествия по Беларуси с AI-гидом.
-        </p>
-        <a href="${link}" style="display:inline-block;padding:12px 28px;background:#0ea5e9;color:#fff;border-radius:8px;font-weight:600;font-size:15px;text-decoration:none">
-          Подтвердить email
-        </a>
-        <p style="color:#9aa0a6;font-size:12px;margin:24px 0 0">
-          Ссылка действительна 24 часа. Если вы не регистрировались — просто проигнорируйте это письмо.
-        </p>
-        <hr style="border:none;border-top:1px solid #e6e8ec;margin:24px 0">
-        <p style="color:#9aa0a6;font-size:11px;margin:0">© 2026 Vandrouka · TIC Belarus</p>
-      </div>
-    `,
-  });
-}
-
 // ── Reset password ────────────────────────────────────────────────────────────
 
 export async function sendPasswordResetEmail(

@@ -1,0 +1,66 @@
+@use '../../../../styles/tokens' as *;
+
+.container {
+  padding: $space-20 $space-24;
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: $space-24;
+  @media (max-width: $bp-md) { padding: $space-16; gap: $space-16; }
+  @media (max-width: $bp-sm) { padding: $space-12 $space-10; gap: $space-14; }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-16;
+  flex-wrap: wrap;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.tabs {
+  display: flex;
+  gap: $space-8;
+  @media (max-width: $bp-sm) {
+    flex-direction: column;
+    gap: $space-6;
+  }
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: $space-16;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: $space-12;
+  padding: $space-16 $space-18;
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  @media (max-width: $bp-sm) { padding: $space-12 $space-14; gap: $space-10; }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-12;
+}
+
+.cardHeaderText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  min-width: 0;
+}

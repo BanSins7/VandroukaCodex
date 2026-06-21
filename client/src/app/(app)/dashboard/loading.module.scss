@@ -1,7 +1,5 @@
 @use '../../../styles/tokens' as *;
 
-// ── Shimmer animation ─────────────────────────────────────────────────────────
-
 @keyframes shimmer {
   0%   { background-position: -600px 0; }
   100% { background-position: 600px 0; }
@@ -19,143 +17,55 @@
   flex-shrink: 0;
 }
 
-// ── Chat layout ───────────────────────────────────────────────────────────────
+// ── Generic page skeleton ────────────────────────────────────────────────────
 
-.chatLayout {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-
-  @media (max-width: $bp-md) {
-    flex-direction: column;
-  }
-}
-
-// ── Trips sidebar ─────────────────────────────────────────────────────────────
-
-.tripsSidebar {
-  width: 280px;
-  flex-shrink: 0;
+.page {
   display: flex;
   flex-direction: column;
-  gap: $space-14;
-  padding: $space-16 $space-14;
-  border-right: 1px solid var(--c-border);
-  background: color-mix(in srgb, var(--c-surface) 60%, transparent);
-
-  @media (max-width: $bp-lg) {
-    width: 240px;
-  }
+  gap: $space-20;
+  padding: $space-20 $space-24;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
 
   @media (max-width: $bp-md) {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--c-border);
-    flex-direction: row;
-    overflow-x: auto;
-    padding: $space-12 $space-14;
+    padding: $space-14 $space-16;
+    gap: $space-16;
+  }
+
+  @media (max-width: $bp-sm) {
+    padding: $space-12 $space-10;
+    gap: $space-12;
   }
 }
 
-.sidebarTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $space-8;
-
-  @media (max-width: $bp-md) {
-    display: none;
-  }
-}
-
-.tripsList {
+.header {
   display: flex;
   flex-direction: column;
-  gap: $space-10;
-
-  @media (max-width: $bp-md) {
-    flex-direction: row;
-    gap: $space-10;
-  }
+  gap: $space-6;
 }
 
-.tripItem {
+.contentArea {
+  display: flex;
+  flex-direction: column;
+  gap: $space-12;
+}
+
+.row {
   display: flex;
   align-items: center;
-  gap: $space-10;
-  padding: $space-10 $space-12;
+  gap: $space-12;
+  padding: $space-12 $space-14;
   border-radius: $radius-lg;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-
-  @media (max-width: $bp-md) {
-    flex-shrink: 0;
-    width: 160px;
-  }
 }
 
-.tripItemBody {
+.rowBody {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: $space-6;
   min-width: 0;
-}
-
-// ── Chat main area ────────────────────────────────────────────────────────────
-
-.chatArea {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: $space-20 $space-24;
-  gap: $space-16;
-  overflow: hidden;
-
-  @media (max-width: $bp-md) {
-    padding: $space-14 $space-16;
-  }
-}
-
-.messages {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: $space-20;
-  overflow: hidden;
-}
-
-.aiMsg {
-  display: flex;
-  align-items: flex-start;
-  gap: $space-12;
-  max-width: 72%;
-
-  @media (max-width: $bp-md) {
-    max-width: 90%;
-  }
-}
-
-.bubble {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: $space-8;
-  padding: $space-14 $space-16;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: 0 $radius-xl $radius-xl $radius-xl;
-}
-
-.userMsg {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.chatInput {
-  flex-shrink: 0;
-  padding-bottom: $space-4;
 }

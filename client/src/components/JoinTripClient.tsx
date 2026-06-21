@@ -17,6 +17,7 @@ export function JoinTripClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
+  const tripId = searchParams.get("trip") ?? "";
   const { isAuthenticated } = useAuthStore();
   const { fetchTrips, setActiveTrip } = useTripsStore();
 
@@ -24,10 +25,14 @@ export function JoinTripClient() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (!token) { setState("error"); setErrorMsg(t("join.tokenMissing")); return; }
+    if (!token && !tripId) { setState("error"); setErrorMsg(t("join.tokenMissing")); return; }
     if (!isAuthenticated) { setState("auth_required"); return; }
 
-    api.post<{ ok: boolean; tripId: string }>("/trips/join", { token })
+    const promise = token
+      ? api.post<{ ok: boolean; tripId: string }>("/trips/join", { token })
+      : api.post<{ ok: boolean; tripId: string }>("/trips/join-by-trip", { tripId });
+
+    promise
       .then(async (data) => {
         await fetchTrips();
         setActiveTrip(data.tripId);
@@ -37,7 +42,7 @@ export function JoinTripClient() {
         setErrorMsg(err instanceof ApiError ? err.message : t("join.joinError"));
         setState("error");
       });
-  }, [token, isAuthenticated, fetchTrips, setActiveTrip, t]);
+  }, [token, tripId, isAuthenticated, fetchTrips, setActiveTrip, t]);
 
   return (
     <div className={styles.screen}>
@@ -64,7 +69,12 @@ export function JoinTripClient() {
                 variant="primary"
                 size="md"
                 block
-                onClick={() => router.push(`/auth?redirect=/join?token=${token}`)}
+                onClick={() => {
+                  const redirect = token
+                    ? `/auth?redirect=/join?token=${token}`
+                    : `/auth?redirect=/join?trip=${tripId}`;
+                  router.push(redirect);
+                }}
               >
                 {t("join.authBtn")}
               </Button>

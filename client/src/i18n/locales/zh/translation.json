@@ -103,6 +103,7 @@
     "bookingHint": "票务与酒店",
     "groups": "团队",
     "groupsHint": "旅行成员",
+    "groupChat": "群聊",
     "settings": "设置",
     "chat": "聊天",
     "navigation": "导航",
@@ -965,8 +966,6 @@
     "summary": "路线摘要"
   },
   "appShell": {
-    "verifyBannerText": "请确认邮箱以解锁全部功能。请查收 {{email}} 的收件箱。",
-    "resendVerification": "重新发送",
     "footerAbout": "关于",
     "footerPrivacy": "隐私政策",
     "footerTerms": "服务条款",
@@ -984,7 +983,7 @@
     "successSub": "你现在是团队成员，可以开始规划了。",
     "openGroup": "打开团队",
     "error": "无法接受邀请",
-    "tokenMissing": "未找到令牌",
+    "tokenMissing": "邀请链接无效",
     "joinError": "接受邀请时出错",
     "backHome": "返回首页",
     "groupTripsTag": "团队旅行",

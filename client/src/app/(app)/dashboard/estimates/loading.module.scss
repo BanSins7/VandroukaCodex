@@ -1,0 +1,80 @@
+@use '../../../../styles/tokens' as *;
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: $space-20;
+  padding: $space-20 $space-24;
+  max-width: 1200px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  @media (max-width: $bp-md) { padding: $space-14 $space-16; }
+  @media (max-width: $bp-sm) { padding: $space-12 $space-10; gap: $space-14; }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-12;
+  flex-wrap: wrap;
+  @media (max-width: $bp-md) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.headerInfo {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.headerActions {
+  display: flex;
+  gap: $space-8;
+}
+
+.summaryCards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $space-12;
+  @media (max-width: $bp-md) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  @media (max-width: $bp-sm) {
+    grid-template-columns: 1fr 1fr;
+    gap: $space-8;
+  }
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-14;
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  overflow: hidden;
+}
+
+.tableRow {
+  display: flex;
+  align-items: center;
+  gap: $space-12;
+  padding: $space-12 $space-16;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+  &:last-child { border-bottom: none; }
+  @media (max-width: $bp-sm) { padding: $space-10 $space-12; }
+}

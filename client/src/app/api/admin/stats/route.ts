@@ -18,7 +18,6 @@ export async function GET(req: NextRequest) {
     // Параллельно запрашиваем все данные
     const [
       usersResult,
-      verifiedResult,
       bannedResult,
       tripsResult,
       flaggedTripsResult,
@@ -26,14 +25,7 @@ export async function GET(req: NextRequest) {
       pendingBookingsResult,
       messagesResult,
     ] = await Promise.all([
-      // Всего пользователей
       payload.count({ collection: "app-users" }),
-      // Подтверждённых
-      payload.count({
-        collection: "app-users",
-        where: { is_verified: { equals: true } },
-      }),
-      // Заблокированных
       payload.count({
         collection: "app-users",
         where: { is_banned: { equals: true } },
@@ -77,7 +69,6 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       totalUsers: usersResult.totalDocs,
-      verifiedUsers: verifiedResult.totalDocs,
       bannedUsers: bannedResult.totalDocs,
       totalTrips: tripsResult.totalDocs,
       flaggedTrips: flaggedTripsResult.totalDocs,

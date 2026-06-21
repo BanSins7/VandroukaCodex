@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 interface Stats {
   totalUsers: number;
-  verifiedUsers: number;
   bannedUsers: number;
   totalTrips: number;
   flaggedTrips: number;
@@ -173,13 +172,6 @@ export default function Dashboard() {
                 title="Всего пользователей"
                 value={stats.totalUsers}
                 color="#2563EB"
-              />
-              <StatCard
-                icon="✅"
-                title="Подтверждённых"
-                value={stats.verifiedUsers}
-                subtitle={`${Math.round((stats.verifiedUsers / (stats.totalUsers || 1)) * 100)}% от всех`}
-                color="#16a34a"
               />
               <StatCard
                 icon="🚫"

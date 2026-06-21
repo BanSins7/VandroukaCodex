@@ -20,7 +20,6 @@ import { CommandPaletteNext } from "./CommandPaletteNext";
 import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigation";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
-import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { TIER_FEATURES } from "@/types/subscription";import { cn } from "@/lib/utils";
@@ -287,26 +286,6 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       <div className={styles.main}>
         <main className={styles.content} id="main-content">
           {isNavigating && <div className={styles.routeProgress} aria-hidden="true" />}
-          {user && !isGuest && user.isVerified === false && (
-            <div className={styles.verifyBanner} role="alert">
-              <span>{t("appShell.verifyBannerText", { email: user.email })}</span>
-              <button
-                type="button"
-                className={styles.verifyBannerBtn}
-                onClick={async () => {
-                  try {
-                    const token = getAccessToken();
-                    await fetch("/api/auth/resend-verification", {
-                      method: "POST",
-                      headers: token ? { Authorization: `Bearer ${token}` } : {},
-                    });
-                  } catch { /* ignore */ }
-                }}
-              >
-                {t("appShell.resendVerification")}
-              </button>
-            </div>
-          )}
           {children}
           {/* Скрываем футер на страницах карты и чата */}
           {!normalizedPathname.includes('/map') && !normalizedPathname.includes('/chat') && (
@@ -327,15 +306,16 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         {isMobile && !keyboardOpen && (
           <nav className={styles.mobileTabbar} aria-label={t("appShell.mobileNav")}>
             {MOBILE_NAV.slice(0, 2).map((item) => {
-              const Icon = item.icon;
+              const Icon = (item.mobileIcon ?? item.icon) as typeof item.icon;
               const href = ROUTE_TO_PATH[item.id];
               const active = isActivePath(href);
+              const label = item.mobileLabel ? t(item.mobileLabel) : t(item.label);
               return (
                 <Link
                   key={item.id}
                   href={hrefFor(href)}
                   className={cn(styles.tabBtn, active && styles.active)}
-                  aria-label={t(item.label)}
+                  aria-label={label}
                 >
                   <Icon />
                 </Link>
@@ -361,15 +341,16 @@ export function AppShellNext({ children }: { children: ReactNode }) {
             </div>
 
             {MOBILE_NAV.slice(2, 4).map((item) => {
-              const Icon = item.icon;
+              const Icon = (item.mobileIcon ?? item.icon) as typeof item.icon;
               const href = ROUTE_TO_PATH[item.id];
               const active = isActivePath(href);
+              const label = item.mobileLabel ? t(item.mobileLabel) : t(item.label);
               return (
                 <Link
                   key={item.id}
                   href={hrefFor(href)}
                   className={cn(styles.tabBtn, active && styles.active)}
-                  aria-label={t(item.label)}
+                  aria-label={label}
                 >
                   <Icon />
                 </Link>

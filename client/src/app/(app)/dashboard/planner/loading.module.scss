@@ -1,0 +1,82 @@
+@use '../../../../styles/tokens' as *;
+
+.screen {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: $space-20;
+  min-height: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: $space-20 $space-24;
+  max-width: 1600px;
+  margin: 0 auto;
+
+  @media (max-width: $bp-lg) {
+    grid-template-columns: 1fr;
+    padding: $space-14 $space-16;
+  }
+  @media (max-width: $bp-sm) {
+    padding: $space-10;
+    gap: $space-14;
+  }
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: $space-16;
+  min-width: 0;
+  height: fit-content;
+  position: sticky;
+  top: $space-20;
+  @media (max-width: $bp-lg) { position: static; }
+}
+
+.sidebarSection {
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-6;
+}
+
+.main {
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: $space-14;
+  @media (max-width: $bp-sm) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $space-10;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-12;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: $space-4;
+}

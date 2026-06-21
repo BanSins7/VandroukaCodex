@@ -1,0 +1,51 @@
+@use '../../../../styles/tokens' as *;
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: $space-20;
+  padding: $space-20 $space-20 $space-32;
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+  @media (max-width: $bp-md) { padding: $space-16 $space-12 $space-24; gap: $space-16; }
+  @media (max-width: $bp-sm) { padding: $space-12 $space-8 $space-20; gap: $space-12; }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: $space-12;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: $space-16;
+  @media (max-width: $bp-sm) {
+    grid-template-columns: 1fr;
+    gap: $space-12;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+  overflow: hidden;
+  background: var(--c-surface);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-12 $space-14;
+}

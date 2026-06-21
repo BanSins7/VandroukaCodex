@@ -17,8 +17,6 @@ CREATE TABLE IF NOT EXISTS users (
   name          VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL DEFAULT '',
   avatar        TEXT,
-  is_verified   BOOLEAN DEFAULT FALSE,
-  verify_token  VARCHAR(255),
   reset_token   VARCHAR(255),
   reset_expires TIMESTAMPTZ,
   created_at    TIMESTAMPTZ DEFAULT NOW(),
@@ -32,7 +30,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_oauth ON users(oauth_provider, oauth
   WHERE oauth_provider IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-CREATE INDEX IF NOT EXISTS idx_users_verify_token ON users(verify_token);
+
 CREATE INDEX IF NOT EXISTS idx_users_reset_token ON users(reset_token);
 
 -- ── Refresh tokens ───────────────────────────────────────────
@@ -194,6 +192,11 @@ DO $$ BEGIN
     BEFORE UPDATE ON bookings
     FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- ── Drop email verification columns ──────────────────────────────────────
+ALTER TABLE users DROP COLUMN IF EXISTS is_verified;
+ALTER TABLE users DROP COLUMN IF EXISTS verify_token;
+DROP INDEX IF EXISTS idx_users_verify_token;
 `;
 
 async function migrate() {

@@ -7,7 +7,7 @@ import {
   signAccessToken, signRefreshToken,
   saveRefreshToken, rotateRefreshToken, revokeAllTokens,
 } from "../lib/jwt";
-import { sendVerificationEmail, sendPasswordResetEmail } from "../lib/email";
+import { sendPasswordResetEmail } from "../lib/email";
 import { validate } from "../middleware/validate";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 
@@ -38,21 +38,13 @@ router.post(
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    const verifyToken = uuidv4();
 
     const [user] = await query<{ id: string; email: string; name: string }>(
-      `INSERT INTO users (email, name, password_hash, verify_token)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO users (email, name, password_hash)
+       VALUES ($1, $2, $3)
        RETURNING id, email, name`,
-      [email, name, passwordHash, verifyToken]
+      [email, name, passwordHash]
     );
-
-    // Отправляем письмо подтверждения
-    try {
-      await sendVerificationEmail(email, name, verifyToken);
-    } catch (err) {
-      console.error("[email] Failed to send verification:", err);
-    }
 
     const accessToken = signAccessToken({ sub: user.id, email: user.email });
     const refreshToken = signRefreshToken({ sub: user.id, email: user.email });
@@ -63,7 +55,6 @@ router.post(
         id: user.id,
         email: user.email,
         name: user.name,
-        isVerified: false,
         avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
       },
       accessToken,
@@ -85,10 +76,10 @@ router.post(
 
     const user = await queryOne<{
       id: string; email: string; name: string;
-      password_hash: string; is_verified: boolean; avatar: string | null;
+      password_hash: string; avatar: string | null;
       is_banned: boolean; ban_reason: string | null;
     }>(
-      "SELECT id, email, name, password_hash, is_verified, avatar, is_banned, ban_reason FROM users WHERE email = $1",
+      "SELECT id, email, name, password_hash, avatar, is_banned, ban_reason FROM users WHERE email = $1",
       [email]
     );
 
@@ -117,7 +108,6 @@ router.post(
         id: user.id,
         email: user.email,
         name: user.name,
-        isVerified: user.is_verified,
         avatar: user.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
       },
       accessToken,
@@ -156,9 +146,9 @@ router.post("/logout", requireAuth, async (req: AuthRequest, res: Response) => {
 // ── GET /auth/me ──────────────────────────────────────────────────────────────
 router.get("/me", requireAuth, async (req: AuthRequest, res: Response) => {
   const user = await queryOne<{
-    id: string; email: string; name: string; is_verified: boolean; avatar: string | null;
+    id: string; email: string; name: string; avatar: string | null;
   }>(
-    "SELECT id, email, name, is_verified, avatar FROM users WHERE id = $1",
+    "SELECT id, email, name, avatar FROM users WHERE id = $1",
     [req.user!.sub]
   );
   if (!user) {
@@ -169,7 +159,6 @@ router.get("/me", requireAuth, async (req: AuthRequest, res: Response) => {
     id: user.id,
     email: user.email,
     name: user.name,
-    isVerified: user.is_verified,
     avatar: user.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`,
   });
 });
@@ -191,57 +180,6 @@ router.patch(
     res.json(user);
   }
 );
-
-// ── POST /auth/resend-verification ───────────────────────────────────────────
-router.post("/resend-verification", requireAuth, async (req: AuthRequest, res: Response) => {
-  const userId = req.user!.sub;
-  const user = await queryOne<{ email: string; name: string; is_verified: boolean }>(
-    "SELECT email, name, is_verified FROM users WHERE id = $1",
-    [userId]
-  );
-  if (!user) {
-    res.status(404).json({ error: "Пользователь не найден" });
-    return;
-  }
-  if (user.is_verified) {
-    res.json({ ok: true, message: "Email уже подтверждён" });
-    return;
-  }
-  const verifyToken = uuidv4();
-  await query("UPDATE users SET verify_token = $1 WHERE id = $2", [verifyToken, userId]);
-  try {
-    await sendVerificationEmail(user.email, user.name, verifyToken);
-  } catch (err) {
-    console.error("[email] resend-verification:", err);
-    res.status(500).json({ error: "Не удалось отправить письмо" });
-    return;
-  }
-  res.json({ ok: true });
-});
-
-// ── GET /auth/verify-email ────────────────────────────────────────────────────
-router.get("/verify-email", async (req: Request, res: Response) => {
-  const { token } = req.query;
-  if (!token) {
-    res.status(400).json({ error: "Token required" });
-    return;
-  }
-
-  const user = await queryOne<{ id: string }>(
-    "SELECT id FROM users WHERE verify_token = $1",
-    [token]
-  );
-  if (!user) {
-    res.status(400).json({ error: "Invalid or expired token" });
-    return;
-  }
-
-  await query(
-    "UPDATE users SET is_verified = TRUE, verify_token = NULL WHERE id = $1",
-    [user.id]
-  );
-  res.json({ ok: true, message: "Email подтверждён" });
-});
 
 // ── POST /auth/forgot-password ────────────────────────────────────────────────
 router.post(
@@ -406,15 +344,15 @@ oauthRouter.post(
       if (byEmail) {
         // Link OAuth identity to existing account
         await query(
-          "UPDATE users SET oauth_provider = $1, oauth_id = $2, is_verified = TRUE, updated_at = NOW() WHERE id = $3",
+          "UPDATE users SET oauth_provider = $1, oauth_id = $2, updated_at = NOW() WHERE id = $3",
           [provider, providerId, byEmail.id]
         );
         user = byEmail;
       } else {
         // Create new user — no password needed for OAuth accounts
         const [created] = await query<{ id: string; email: string; name: string; avatar: string | null; is_banned: boolean; ban_reason: string | null }>(
-          `INSERT INTO users (email, name, avatar, oauth_provider, oauth_id, is_verified)
-           VALUES ($1, $2, $3, $4, $5, TRUE)
+          `INSERT INTO users (email, name, avatar, oauth_provider, oauth_id)
+           VALUES ($1, $2, $3, $4, $5)
            RETURNING id, email, name, avatar, is_banned, ban_reason`,
           [email, name, avatar ?? null, provider, providerId]
         );
@@ -436,7 +374,6 @@ oauthRouter.post(
         id: user.id,
         email: user.email,
         name: user.name,
-        isVerified: true,
         avatar: user.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.email}`,
       },
       accessToken,
