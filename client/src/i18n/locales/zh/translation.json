@@ -804,7 +804,18 @@
     "inviteError": "发送邀请失败",
     "inviteCancelled": "邀请已取消",
     "linkCopied": "链接已复制",
-    "linkCopyError": "无法复制链接"
+    "linkCopyError": "无法复制链接",
+    "tabChat": "聊天",
+    "tabMembers": "成员",
+    "tabInfo": "信息",
+    "defaultName": "我的群组",
+    "groupNote": "组织者备注",
+    "editNote": "编辑备注",
+    "notePlaceholder": "为群组成员添加备注...",
+    "noteEmptyOrganizer": "为群组成员添加备注...",
+    "noteEmptyMember": "组织者尚未添加备注",
+    "noteSaved": "备注已保存",
+    "dateInvalid": "请输入有效日期"
   },
   "profileExtra": {
     "trips": "旅行",
@@ -1007,7 +1018,13 @@
       "需要路线帮助"
     ],
     "fullscreen": "全屏",
-    "exitFullscreen": "缩小"
+    "exitFullscreen": "缩小",
+    "addOption": "添加选项",
+    "isTyping": "正在输入",
+    "participants": "位参与者",
+    "enterToSend": "Enter — 发送，Shift + Enter — 换行",
+    "voteForms": "票/票/票",
+    "aiGuideUpgrade": "AI 导游在付费计划中可用。升级后可在群聊中提问。"
   },
   "mapViewExtra": {
     "onlineNow": "正在线上",
@@ -1197,7 +1214,41 @@
     "fromCityPlaceholder": "明斯克",
     "toCityPlaceholder": "柏林",
     "hotelCityPlaceholder": "华沙",
-    "phonePlaceholder": "+375 XX XXX XX XX"
+    "phonePlaceholder": "+375 XX XXX XX XX",
+    "subtype": {
+      "flight": "机票",
+      "hotel": "酒店",
+      "transfer": "接送"
+    },
+    "formTitle": "伴游申请",
+    "formSubtitle": "经理将在24小时内与您联系",
+    "fieldRequired": "请提供您的姓名",
+    "emailRequired": "请提供有效的邮箱",
+    "preferences": "要求",
+    "preferencesHint": "舱位、行李、其他要求...",
+    "hotelHint": "星级、区域、早餐...",
+    "transferDate": "日期",
+    "passengerCount": "乘客",
+    "pickup": "出发地",
+    "pickupHint": "机场、地址...",
+    "destination": "目的地",
+    "destinationHint": "酒店、地址...",
+    "transferHint": "车型、要求...",
+    "contactSection": "联系方式",
+    "contact": {
+      "name": "您的姓名",
+      "email": "邮箱",
+      "phone": "电话 / Telegram"
+    },
+    "namePlaceholder": "如何称呼您",
+    "sending": "发送中...",
+    "submit": "提交申请",
+    "success": "申请已提交！",
+    "successDesc": "我们的经理将在24小时内通过您提供的邮箱或电话与您联系。",
+    "error": "无法提交申请，请重试。",
+    "bannerTitle": "个人伴游",
+    "bannerDesc": "提交申请 — 我们的经理将为您处理所有预订",
+    "requestBtn": "提交申请"
   },
   "taskRow": {
     "markDone": "标记为完成",

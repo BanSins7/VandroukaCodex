@@ -804,7 +804,18 @@
     "inviteError": "Error sending invitations",
     "inviteCancelled": "Invitation cancelled",
     "linkCopied": "Link copied",
-    "linkCopyError": "Could not copy link"
+    "linkCopyError": "Could not copy link",
+    "tabChat": "Chat",
+    "tabMembers": "Members",
+    "tabInfo": "Info",
+    "defaultName": "My group",
+    "groupNote": "Organizer's note",
+    "editNote": "Edit note",
+    "notePlaceholder": "Add a note for group members...",
+    "noteEmptyOrganizer": "Add a note for group members...",
+    "noteEmptyMember": "The organizer hasn't added a note yet",
+    "noteSaved": "Note saved",
+    "dateInvalid": "Please enter a valid date"
   },
   "profileExtra": {
     "trips": "Trips",
@@ -1007,7 +1018,13 @@
       "Need help with the route"
     ],
     "fullscreen": "Fullscreen",
-    "exitFullscreen": "Minimize"
+    "exitFullscreen": "Minimize",
+    "addOption": "Add option",
+    "isTyping": "is typing",
+    "participants": "participants",
+    "enterToSend": "Enter — send, Shift + Enter — new line",
+    "voteForms": "vote/votes/votes",
+    "aiGuideUpgrade": "AI Guide is available on the Paid plan. Upgrade to ask questions in group chat."
   },
   "mapViewExtra": {
     "onlineNow": "Online now",
@@ -1197,7 +1214,41 @@
     "fromCityPlaceholder": "Minsk",
     "toCityPlaceholder": "Berlin",
     "hotelCityPlaceholder": "Warsaw",
-    "phonePlaceholder": "+375 XX XXX XX XX"
+    "phonePlaceholder": "+375 XX XXX XX XX",
+    "subtype": {
+      "flight": "Flight tickets",
+      "hotel": "Hotel",
+      "transfer": "Transfer"
+    },
+    "formTitle": "Escort request",
+    "formSubtitle": "A manager will contact you within 24 hours",
+    "fieldRequired": "Please provide your name",
+    "emailRequired": "Please provide a valid email",
+    "preferences": "Wishes",
+    "preferencesHint": "Class, baggage, other wishes...",
+    "hotelHint": "Star rating, area, breakfast...",
+    "transferDate": "Date",
+    "passengerCount": "Passengers",
+    "pickup": "From",
+    "pickupHint": "Airport, address...",
+    "destination": "To",
+    "destinationHint": "Hotel, address...",
+    "transferHint": "Car type, wishes...",
+    "contactSection": "Contact details",
+    "contact": {
+      "name": "Your name",
+      "email": "Email",
+      "phone": "Phone / Telegram"
+    },
+    "namePlaceholder": "How should we address you",
+    "sending": "Sending...",
+    "submit": "Submit request",
+    "success": "Request submitted!",
+    "successDesc": "Our manager will contact you within 24 hours at the email or phone you provided.",
+    "error": "Could not submit request. Please try again.",
+    "bannerTitle": "Personal escort",
+    "bannerDesc": "Leave a request — our manager will handle all the booking",
+    "requestBtn": "Leave request"
   },
   "taskRow": {
     "markDone": "Mark as done",

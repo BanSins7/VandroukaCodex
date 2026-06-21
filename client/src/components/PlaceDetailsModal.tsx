@@ -150,7 +150,7 @@ export function PlaceDetailsModal({
                 {activity.price > 0 ? (
                   <span className={styles.metaItem}>{activity.price} BYN</span>
                 ) : (
-                  <span className={styles.metaItem}>Бесплатно</span>
+                  <span className={styles.metaItem}>{t("planner.freeActivity", "Бесплатно")}</span>
                 )}
               </div>
 

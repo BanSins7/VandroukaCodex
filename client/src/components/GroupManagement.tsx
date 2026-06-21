@@ -650,7 +650,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                     className={styles.prefsSaveBtn}
                     onClick={() => handleSavePrefs(member.id)}
                   >
-                    <Check size={13} /> Сохранить
+                    <Check size={13} /> {t("common.save", "Сохранить")}
                   </button>
                 </div>
               )}

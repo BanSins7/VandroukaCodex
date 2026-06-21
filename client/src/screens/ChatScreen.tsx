@@ -365,9 +365,7 @@ export function ChatScreen({
       {/* ── Chat column ── */}
       <section className={styles.chat}>
         <header className={styles.chatHeader}>
-          <div className={styles.alesyaAvatar} aria-hidden>
-            <span className={styles.alesyaAvatarInner}>А</span>
-          </div>
+
           <div className={styles.chatHeaderInfo}>
             <h2>{t("chat.chatName", "Алеся")}</h2>
             <p>{t("chat.onlineStatus", "Онлайн · AI-гид по Беларуси")}</p>

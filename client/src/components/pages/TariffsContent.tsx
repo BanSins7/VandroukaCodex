@@ -230,7 +230,7 @@ export function TariffsContent() {
                   className={styles.cardIcon}
                   style={{
                     color: info.color,
-                    background: isFree ? "transparent" : `${info.color}14`,
+                    background: `${info.color}14`,
                   }}
                 >
                   {TIER_ICONS[tier]}

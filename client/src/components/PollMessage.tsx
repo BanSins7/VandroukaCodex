@@ -1,7 +1,9 @@
 "use client";
 
 import { cn } from "../lib/utils";
+import { Check } from "lucide-react";
 import type { Poll } from "../store/tripsStore";
+import { useTranslation } from "react-i18next";
 import styles from "./PollMessage.module.scss";
 
 interface Props {
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function PollMessage({ poll, currentUserId, onVote }: Props) {
+  const { t } = useTranslation();
   const totalVotes = poll.options.reduce((sum, o) => sum + o.voterIds.length, 0);
   const userVotedFor = poll.options.find((o) => o.voterIds.includes(currentUserId))?.id ?? null;
 
@@ -26,23 +29,28 @@ export function PollMessage({ poll, currentUserId, onVote }: Props) {
             <button
               key={opt.id}
               type="button"
-              className={cn(styles.option, isVoted && styles.voted)}
+              className={cn(styles.option, isVoted && styles.voted, isVoted && styles.selected)}
               onClick={() => onVote(opt.id)}
             >
               <div className={styles.optionBar} style={{ width: `${pct}%` }} />
               <span className={styles.optionText}>{opt.text}</span>
               <span className={styles.optionPct}>{pct}%</span>
+              {isVoted && (
+                <span className={styles.selectedCheck}><Check size={12} /></span>
+              )}
             </button>
           );
         })}
       </div>
-      <p className={styles.meta}>{totalVotes} {getVoteWord(totalVotes)}</p>
+      <p className={styles.meta}>{totalVotes} {getVoteWord(totalVotes, t)}</p>
     </div>
   );
 }
 
-function getVoteWord(n: number) {
-  if (n % 10 === 1 && n % 100 !== 11) return "голос";
-  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return "голоса";
-  return "голосов";
+function getVoteWord(n: number, t: (key: string, fallback: string) => string) {
+  const forms = t("groupChatExtra.voteForms", "голос/голоса/голосов");
+  const parts = forms.split("/");
+  if (n % 10 === 1 && n % 100 !== 11) return parts[0];
+  if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return parts[1];
+  return parts[2];
 }

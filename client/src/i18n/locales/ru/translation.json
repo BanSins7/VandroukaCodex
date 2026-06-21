@@ -804,7 +804,18 @@
     "inviteError": "Ошибка при отправке приглашений",
     "inviteCancelled": "Приглашение отозвано",
     "linkCopied": "Ссылка скопирована",
-    "linkCopyError": "Не удалось скопировать ссылку"
+    "linkCopyError": "Не удалось скопировать ссылку",
+    "tabChat": "Чат",
+    "tabMembers": "Участники",
+    "tabInfo": "Инфо",
+    "defaultName": "Моя группа",
+    "groupNote": "Заметка организатора",
+    "editNote": "Редактировать заметку",
+    "notePlaceholder": "Добавьте заметку для участников группы...",
+    "noteEmptyOrganizer": "Добавьте заметку для участников группы...",
+    "noteEmptyMember": "Организатор пока не добавил заметку",
+    "noteSaved": "Заметка сохранена",
+    "dateInvalid": "Введите корректную дату"
   },
   "profileExtra": {
     "trips": "Поездок",
@@ -1007,7 +1018,13 @@
       "Нужна помощь с маршрутом"
     ],
     "fullscreen": "На весь экран",
-    "exitFullscreen": "Свернуть"
+    "exitFullscreen": "Свернуть",
+    "addOption": "Добавить вариант",
+    "isTyping": "печатает",
+    "participants": "участников",
+    "enterToSend": "Enter - отправить, Shift + Enter - новая строка",
+    "voteForms": "голос/голоса/голосов",
+    "aiGuideUpgrade": "AI-гид доступен на платном тарифе. Обновите план, чтобы задавать вопросы в групповом чате."
   },
   "mapViewExtra": {
     "onlineNow": "Онлайн сейчас",
@@ -1197,7 +1214,41 @@
     "fromCityPlaceholder": "Минск",
     "toCityPlaceholder": "Берлин",
     "hotelCityPlaceholder": "Варшава",
-    "phonePlaceholder": "+375 XX XXX XX XX"
+    "phonePlaceholder": "+375 XX XXX XX XX",
+    "subtype": {
+      "flight": "Авиабилеты",
+      "hotel": "Отель",
+      "transfer": "Трансфер"
+    },
+    "formTitle": "Заявка на сопровождение",
+    "formSubtitle": "Менеджер свяжется с вами в течение 24 часов",
+    "fieldRequired": "Укажите ваше имя",
+    "emailRequired": "Укажите корректный email",
+    "preferences": "Пожелания",
+    "preferencesHint": "Класс, багаж, прочие пожелания...",
+    "hotelHint": "Звёздность, район, завтрак...",
+    "transferDate": "Дата",
+    "passengerCount": "Пассажиры",
+    "pickup": "Откуда",
+    "pickupHint": "Аэропорт, адрес...",
+    "destination": "Куда",
+    "destinationHint": "Отель, адрес...",
+    "transferHint": "Тип авто, пожелания...",
+    "contactSection": "Контактные данные",
+    "contact": {
+      "name": "Ваше имя",
+      "email": "Email",
+      "phone": "Телефон / Telegram"
+    },
+    "namePlaceholder": "Как к вам обращаться",
+    "sending": "Отправка...",
+    "submit": "Отправить заявку",
+    "success": "Заявка отправлена!",
+    "successDesc": "Наш менеджер свяжется с вами в течение 24 часов по указанному email или телефону.",
+    "error": "Не удалось отправить заявку. Попробуйте снова.",
+    "bannerTitle": "Персональное сопровождение",
+    "bannerDesc": "Оставьте заявку — наш менеджер возьмёт на себя всё бронирование",
+    "requestBtn": "Оставить заявку"
   },
   "taskRow": {
     "markDone": "Отметить выполненным",

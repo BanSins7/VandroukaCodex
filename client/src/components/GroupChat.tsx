@@ -267,6 +267,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           })
           .catch(() => {/* silent — chat already sent */})
           .finally(() => setAiGuideTyping(false));
+      } else if (AI_GUIDE_MENTION.test(text) && !canUse("canAccessGroupChat")) {
+        showToast.info(t("groupChatExtra.aiGuideUpgrade", "AI Guide is available on the Paid plan. Upgrade to ask questions in group chat."));
       }
     } catch {
       setInput(text);
@@ -503,7 +505,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         type="button"
                         onClick={() => handleAddReaction(message.id, emoji)}
                         className={styles.reactionButton}
-                        aria-label={`Поставить ${emoji}`}
+                        aria-label={`${t("groupChat.reaction")} ${emoji}`}
                       >
                         {emoji}
                       </button>
@@ -657,7 +659,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       className={styles.pollAddOption}
                       onClick={() => setPollOptions([...pollOptions, ""])}
                     >
-                      <Plus size={13} /> Добавить вариант
+                      <Plus size={13} /> {t("groupChatExtra.addOption", "Добавить вариант")}
                     </button>
                   )}
                   <div className={styles.pollActions}>
@@ -735,7 +737,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               {wsTypingUsers.length > 0 && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>
                   <div className={styles.typingBubble}>
-                    <span>{wsTypingUsers.map((typingUser) => typingUser.userName).join(", ")} печатает</span>
+                    <span>{wsTypingUsers.map((typingUser) => typingUser.userName).join(", ")} {t("groupChatExtra.isTyping", "печатает")}</span>
                     <div className={styles.dots}>
                       <span className={styles.dot} />
                       <span className={styles.dot} />
@@ -894,9 +896,9 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               <div className={styles.inputMeta}>
                 <span>
                   <Users size={13} />
-                  {allParticipants.length} участников
+                  {allParticipants.length} {t("groupChatExtra.participants", "участников")}
                 </span>
-                <span>Enter - отправить, Shift + Enter - новая строка</span>
+                <span>{t("groupChatExtra.enterToSend", "Enter - отправить, Shift + Enter - новая строка")}</span>
               </div>
               </div>
           </div>

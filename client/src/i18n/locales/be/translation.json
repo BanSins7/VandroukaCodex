@@ -704,7 +704,18 @@
     "inviteError": "Памылка пры адпраўцы запрашэнняў",
     "inviteCancelled": "Запрашэнне адклікана",
     "linkCopied": "Спасылка скапіявана",
-    "linkCopyError": "Не ўдалося скапіяваць спасылку"
+    "linkCopyError": "Не ўдалося скапіяваць спасылку",
+    "tabChat": "Чат",
+    "tabMembers": "Удзельнікі",
+    "tabInfo": "Інфармацыя",
+    "defaultName": "Мая група",
+    "groupNote": "Нататка арганізатара",
+    "editNote": "Рэдагаваць нататку",
+    "notePlaceholder": "Дадайце нататку для ўдзельнікаў групы...",
+    "noteEmptyOrganizer": "Дадайце нататку для ўдзельнікаў групы...",
+    "noteEmptyMember": "Арганізатар пакуль не дадаў нататку",
+    "noteSaved": "Нататка захавана",
+    "dateInvalid": "Увядзіце карэктную дату"
   },
   "profileExtra": {
     "trips": "Паездак",
@@ -1007,7 +1018,13 @@
       "Патрэбна дапамога з маршрутам"
     ],
     "fullscreen": "Поўны экран",
-    "exitFullscreen": "Згарнуць"
+    "exitFullscreen": "Згарнуць",
+    "addOption": "Дадаць варыянт",
+    "isTyping": "друкуе",
+    "participants": "удзельнікаў",
+    "enterToSend": "Enter — адправіць, Shift + Enter — новы радок",
+    "voteForms": "галос/галасы/галасоў",
+    "aiGuideUpgrade": "AI-гід даступны на платным тарыфе. Абнавіце план, каб задаваць пытанні ў групавым чаце."
   },
   "mapViewExtra": {
     "onlineNow": "Анлайн зараз",
@@ -1197,7 +1214,41 @@
     "fromCityPlaceholder": "Мінск",
     "toCityPlaceholder": "Берлін",
     "hotelCityPlaceholder": "Варшава",
-    "phonePlaceholder": "+375 XX XXX XX XX"
+    "phonePlaceholder": "+375 XX XXX XX XX",
+    "subtype": {
+      "flight": "Авіябілеты",
+      "hotel": "Гатэль",
+      "transfer": "Трансфер"
+    },
+    "formTitle": "Заяўка на суправаджэнне",
+    "formSubtitle": "Менеджар звяжацца з вамі на працягу 24 гадзін",
+    "fieldRequired": "Пазначце вашае імя",
+    "emailRequired": "Пазначце карэктны email",
+    "preferences": "Пажаданні",
+    "preferencesHint": "Клас, багаж, іншыя пажаданні...",
+    "hotelHint": "Зоркі, раён, сняданак...",
+    "transferDate": "Дата",
+    "passengerCount": "Пасажыры",
+    "pickup": "Адкуль",
+    "pickupHint": "Аэрапорт, адрас...",
+    "destination": "Куды",
+    "destinationHint": "Гатэль, адрас...",
+    "transferHint": "Тып аўто, пажаданні...",
+    "contactSection": "Кантактныя даныя",
+    "contact": {
+      "name": "Ваша імя",
+      "email": "Email",
+      "phone": "Тэлефон / Telegram"
+    },
+    "namePlaceholder": "Як да вас звяртацца",
+    "sending": "Адпраўка...",
+    "submit": "Адправіць заяўку",
+    "success": "Заяўка адпраўлена!",
+    "successDesc": "Наш менеджар звяжацца з вамі на працягу 24 гадзін па пазначаным email або тэлефоне.",
+    "error": "Не ўдалося адправіць заяўку. Паспрабуйце зноў.",
+    "bannerTitle": "Персанальнае суправаджэнне",
+    "bannerDesc": "Пакінце заяўку — наш менеджар вазьме на сябе ўсё браніраванне",
+    "requestBtn": "Пакінуць заяўку"
   },
   "taskRow": {
     "markDone": "Адзначыць выкананым",
