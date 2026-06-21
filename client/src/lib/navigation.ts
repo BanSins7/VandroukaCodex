@@ -28,6 +28,8 @@ export interface NavItem {
   icon: LucideIcon;
   primary: boolean;
   hint?: string;
+  mobileIcon?: LucideIcon;
+  mobileLabel?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
