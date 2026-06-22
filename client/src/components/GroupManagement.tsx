@@ -242,7 +242,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
       <div className={styles.header}>
         <div className={styles.headerContent}>
           <div className={styles.groupIcon}>
-            <UsersIcon size={32} />
+            <UsersIcon size={24} />
           </div>
           <div className={styles.headerInfo}>
             {isEditingName ? (

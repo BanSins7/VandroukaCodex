@@ -63,7 +63,7 @@ function formatMessageTime(value: string) {
   return format(new Date(value), "HH:mm");
 }
 
-const AI_GUIDE_MENTION = /@AI[\s ]?[Гг]ид|@AI[\s ]?[Gg]uide/u;
+const AI_GUIDE_MENTION = /(?:@AI[\s ]?[Гг]ид|@AI[\s ]?[Gg]uide|Алиса|алес[ья])/iu;
 const AI_GUIDE_ID = "ai-guide";
 const AI_GUIDE_NAME = "AI Гид";
 
@@ -179,7 +179,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       (participant) =>
         participant.id !== currentUserId && participant.name.toLowerCase().includes(normalizedQuery)
     );
-    const aiMatches = canUse("canAccessGroupChat") && AI_GUIDE_NAME.toLowerCase().includes(normalizedQuery);
+    const aiMatches = canUse("canAccessGroupChat") && (AI_GUIDE_NAME.toLowerCase().includes(normalizedQuery) || "алеса алеся алиса".includes(normalizedQuery));
     const aiEntry = aiMatches ? [{ id: AI_GUIDE_ID, name: AI_GUIDE_NAME, avatar: undefined as string | undefined }] : [];
     return [...aiEntry, ...human];
   }, [allParticipants, currentUserId, mentionQuery, canUse]);
@@ -465,6 +465,16 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     ))}
                   </div>
                 )}
+                <div className={styles.bubbleMeta}>
+                  <span className={styles.time} title={format(new Date(message.timestamp), "d MMMM yyyy, HH:mm", { locale: DATE_FNS_LOCALES[normalizeAppLocale(i18n.language)] })}>
+                    {formatMessageTime(message.timestamp)}
+                  </span>
+                  {isOwn && (
+                    <span className={styles.status} title={deliveredMessages.has(message.id) ? t("groupChat.delivered") : t("groupChat.sent")}>
+                      {deliveredMessages.has(message.id) ? <CheckCheck size={13} /> : <Check size={13} />}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className={styles.messageActions}>
@@ -489,41 +499,30 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 >
                   <Smile size={14} />
                 </button>
+
+                <AnimatePresence>
+                  {showReactionsFor === message.id && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 4 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95, y: 4 }}
+                      className={styles.reactionPicker}
+                    >
+                      {REACTION_EMOJIS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => handleAddReaction(message.id, emoji)}
+                          className={styles.reactionButton}
+                          aria-label={`${t("groupChat.reaction")} ${emoji}`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-
-              <AnimatePresence>
-                {showReactionsFor === message.id && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 4 }}
-                    className={styles.reactionPicker}
-                  >
-                    {REACTION_EMOJIS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => handleAddReaction(message.id, emoji)}
-                        className={styles.reactionButton}
-                        aria-label={`${t("groupChat.reaction")} ${emoji}`}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className={styles.messageFooter}>
-              <span className={styles.time} title={format(new Date(message.timestamp), "d MMMM yyyy, HH:mm", { locale: DATE_FNS_LOCALES[normalizeAppLocale(i18n.language)] })}>
-                {formatMessageTime(message.timestamp)}
-              </span>
-              {isOwn && (
-                <span className={styles.status} title={deliveredMessages.has(message.id) ? t("groupChat.delivered") : t("groupChat.sent")}>
-                  {deliveredMessages.has(message.id) ? <CheckCheck size={13} /> : <Check size={13} />}
-                </span>
-              )}
             </div>
           </div>
         </motion.div>

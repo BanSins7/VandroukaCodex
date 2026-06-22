@@ -63,12 +63,12 @@ router.post(
       return;
     }
 
-    const { text, replyTo } = req.body;
+    const { text, replyTo, type } = req.body;
     const [msg] = await query(
-      `INSERT INTO group_messages (trip_id, user_id, text, reply_to)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO group_messages (trip_id, user_id, text, type, reply_to)
+       VALUES ($1, $2, $3, $4, $5)
        RETURNING id, trip_id, user_id, text, type, reply_to, reactions, created_at`,
-      [req.params.tripId, req.user!.sub, text, replyTo ?? null]
+      [req.params.tripId, req.user!.sub, text, type === "ai" ? "ai" : "user", replyTo ?? null]
     );
 
     const user = await queryOne<{ name: string; avatar: string | null }>(

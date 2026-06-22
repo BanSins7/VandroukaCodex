@@ -5,14 +5,18 @@
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  padding: 0 2rem;
+  padding: 1.5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 
   @media (max-width: $breakpoint-md) {
-    padding: 0 1rem;
+    padding: 1rem 1rem;
   }
 
   @media (max-width: $breakpoint-sm) {
-    padding: 0 0.75rem;
+    padding: 0.75rem 0.75rem;
   }
 }
 
@@ -75,10 +79,14 @@
   border: 1px solid var(--c-border);
   border-top: none;
   border-radius: 0 0 $radius-xl $radius-xl;
-  padding: 1.5rem;
+  padding: 1rem;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 
   @media (max-width: $breakpoint-sm) {
-    padding: 1rem;
+    padding: 0.75rem;
   }
 }
 

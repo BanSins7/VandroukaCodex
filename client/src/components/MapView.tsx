@@ -178,7 +178,12 @@ interface ResolvedMarkerPoint extends RoutePoint {
 
 // ── MapView ───────────────────────────────────────────────────────────────────
 
-export function MapView() {
+interface MapViewProps {
+  focusedPointIdx?: number | null;
+  onFocusedPointIdxChange?: (idx: number | null) => void;
+}
+
+export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxChange }: MapViewProps = {}) {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const router = useRouter();
@@ -225,7 +230,18 @@ export function MapView() {
   const [isCalculating, setIsCalculating] = useState(false);
   const [routeMenuOpen, setRouteMenuOpen] = useState(false);
   const [transportMode, setTransportMode] = useState<TransportMode>("driving");
-  const [focusedPointIdx, setFocusedPointIdx] = useState<number | null>(null);
+  const [focusedPointIdx, setFocusedPointIdx] = useState<number | null>(externalFocusIdx ?? null);
+
+  useEffect(() => {
+    if (externalFocusIdx !== undefined) {
+      setFocusedPointIdx(externalFocusIdx);
+    }
+  }, [externalFocusIdx]);
+
+  const handleSetFocusedPointIdx = (idx: number | null) => {
+    setFocusedPointIdx(idx);
+    onFocusedPointIdxChange?.(idx);
+  };
   const markerRefs = useRef<(L.Marker | null)[]>([]);
   const brandColor = useBrandColor();
   const [roadRouteGeometry, setRoadRouteGeometry] = useState<[number, number][] | null>(null);
@@ -869,12 +885,12 @@ export function MapView() {
                           role="button"
                           tabIndex={0}
                           onClick={() => {
-                            setFocusedPointIdx(idx);
+                            handleSetFocusedPointIdx(idx);
                             if (isMobile) setRouteMenuOpen(false);
                           }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
-                              setFocusedPointIdx(idx);
+                              handleSetFocusedPointIdx(idx);
                               if (isMobile) setRouteMenuOpen(false);
                             }
                           }}

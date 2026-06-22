@@ -108,6 +108,7 @@ export function ChatScreen({
   const [userCity, setUserCity] = useState<string | null>(null);
   const [geoStatus, setGeoStatus] = useState<"idle" | "loading" | "done" | "denied">("idle");
   const [infoCollapsed, setInfoCollapsed] = useState(false);
+  const [focusedPointIdx, setFocusedPointIdx] = useState<number | null>(null);
 
   const endRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -550,7 +551,7 @@ export function ChatScreen({
             style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
           >
             <section className={styles.mapSection}>
-              <div className={styles.mapContainer}><MapView /></div>
+              <div className={styles.mapContainer}><MapView focusedPointIdx={focusedPointIdx} onFocusedPointIdxChange={setFocusedPointIdx} /></div>
             </section>
 
             <section className={cn(styles.infoSection, infoCollapsed && styles.infoCollapsed)}>
@@ -593,7 +594,14 @@ export function ChatScreen({
                     <h4>{t("chat.routePoints")}</h4>
                     <div className={styles.pointList}>
                     {activeRoute.points.map((p, i) => (
-                        <div key={`${p.name}-${i}`} className={styles.pointCard}>
+                        <div
+                          key={`${p.name}-${i}`}
+                          className={cn(styles.pointCard, focusedPointIdx === i && styles.pointCardActive)}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setFocusedPointIdx(i)}
+                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setFocusedPointIdx(i); }}
+                        >
                           <span
                             className={styles.pointNumber}
                             style={{ background: ROUTE_COLORS[i % ROUTE_COLORS.length] }}
