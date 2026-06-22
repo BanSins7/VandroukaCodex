@@ -54,34 +54,38 @@ export function GroupsScreenClient() {
         {/* Контент табов — всё под вкладками */}
         <div className={styles.tabContent}>
           {activeTab === "chat" && (
-            <>
+            <div className={styles.chatTabLayout}>
               <GroupManagement
                 groupId={activeTrip?.id ?? "default-group"}
                 groupName={activeTrip?.name ?? t("groupsExtra.defaultName", "Моя группа")}
                 onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
                 activeTab={activeTab}
               />
-              <GroupChat
-                groupId={activeTrip?.id ?? "default-group"}
-                currentUserId={user?.id ?? "user-1"}
-                isOpen={true}
-                onClose={() => {}}
-                variant="inline"
-              />
-            </>
+              <div className={styles.chatContainer}>
+                <GroupChat
+                  groupId={activeTrip?.id ?? "default-group"}
+                  currentUserId={user?.id ?? "user-1"}
+                  isOpen={true}
+                  onClose={() => {}}
+                  variant="inline"
+                />
+              </div>
+            </div>
           )}
 
           {activeTab === "members" && (
-            <GroupManagement
-              groupId={activeTrip?.id ?? "default-group"}
-              groupName={activeTrip?.name ?? t("groupsExtra.defaultName", "Моя группа")}
-              onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
-              activeTab={activeTab}
-            />
+            <div className={styles.scrollContent}>
+              <GroupManagement
+                groupId={activeTrip?.id ?? "default-group"}
+                groupName={activeTrip?.name ?? t("groupsExtra.defaultName", "Моя группа")}
+                onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
+                activeTab={activeTab}
+              />
+            </div>
           )}
 
           {activeTab === "info" && (
-            <>
+            <div className={styles.scrollContent}>
               <GroupManagement
                 groupId={activeTrip?.id ?? "default-group"}
                 groupName={activeTrip?.name ?? t("groupsExtra.defaultName", "Моя группа")}
@@ -96,7 +100,7 @@ export function GroupsScreenClient() {
                   />
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
