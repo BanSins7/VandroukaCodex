@@ -239,7 +239,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               </Badge>
             </div>
             {tier === "FREE" && (
-              <Link href={hrefFor("/dashboard/settings")} className={styles.upgradeLink}>
+              <Link href={hrefFor("/dashboard/subscription")} className={styles.upgradeLink}>
                 {t("home.expandPlan", "Расширить")} →
               </Link>
             )}

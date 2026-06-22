@@ -1,0 +1,96 @@
+@use '../../styles/tokens' as *;
+
+.dialogOverlay {
+  position: fixed;
+  inset: 0;
+  background: var(--c-overlay);
+  z-index: $z-modal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-16;
+}
+
+.dialog {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-2xl;
+  padding: $space-24;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: $space-12;
+}
+
+.dialogIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: $radius-full;
+  background: var(--c-warning-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialogIconDanger { color: var(--c-danger); }
+.dialogIconWarn   { color: var(--c-warning); }
+
+.dialogTitle {
+  font-size: $fs-16;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  margin: 0;
+}
+
+.dialogMessage {
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin: 0;
+}
+
+.dialogActions {
+  display: flex;
+  gap: $space-8;
+  width: 100%;
+  margin-top: $space-4;
+}
+
+.dialogCancel {
+  flex: 1;
+  padding: $space-8;
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  transition: background $dur-fast $ease-out;
+
+  &:hover { background: var(--c-bg-subtle); }
+}
+
+.dialogConfirm {
+  flex: 1;
+  padding: $space-8;
+  border-radius: $radius-lg;
+  border: none;
+  background: var(--c-brand);
+  color: #fff;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+  transition: background $dur-fast $ease-out;
+
+  &:hover { background: var(--c-brand-hover); }
+}
+
+.dialogConfirmDanger {
+  background: var(--c-danger);
+  &:hover { opacity: 0.85; }
+}

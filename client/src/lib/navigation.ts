@@ -9,6 +9,7 @@ import {
   Plane,
   BookOpen,
   Bookmark,
+  CreditCard,
 } from "lucide-react";
 
 export type RouteId =
@@ -20,6 +21,7 @@ export type RouteId =
   | "booking"
   | "blog"
   | "saved"
+  | "subscription"
   | "settings";
 
 export interface NavItem {
@@ -41,6 +43,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "groups",    label: "nav.groups",    icon: Users,         primary: false },
   { id: "blog",      label: "nav.blog",      icon: BookOpen,      primary: false },
   { id: "saved",     label: "nav.saved",     icon: Bookmark,      primary: false },
+  { id: "subscription", label: "nav.subscription", icon: CreditCard, primary: false },
   { id: "settings",  label: "nav.settings",  icon: SettingsIcon,  primary: false },
 ];
 
@@ -53,13 +56,14 @@ export const MOBILE_NAV = NAV_ITEMS.filter((n) =>
 
 /** RouteId → Next.js href */
 export const ROUTE_TO_PATH: Record<RouteId, string> = {
-  chat:      "/dashboard/chat",
-  planner:   "/dashboard/planner",
-  map:       "/dashboard/map",
-  estimates: "/dashboard/estimates",
-  booking:   "/dashboard/booking",
-  groups:    "/dashboard/groups",
-  blog:      "/dashboard/blog",
-  saved:     "/dashboard/saved",
-  settings:  "/dashboard/settings",
+  chat:         "/dashboard/chat",
+  planner:      "/dashboard/planner",
+  map:          "/dashboard/map",
+  estimates:    "/dashboard/estimates",
+  booking:      "/dashboard/booking",
+  groups:       "/dashboard/groups",
+  blog:         "/dashboard/blog",
+  saved:        "/dashboard/saved",
+  subscription: "/dashboard/subscription",
+  settings:     "/dashboard/settings",
 };

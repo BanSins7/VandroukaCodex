@@ -20,6 +20,8 @@ export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
 export { Switch } from "./Switch";
 export type { SwitchProps } from "./Switch";
+export { ConfirmDialog } from "./ConfirmDialog";
+export type { ConfirmDialogProps } from "./ConfirmDialog";
 export { EmptyState } from "./EmptyState";
 export type { EmptyStateProps } from "./EmptyState";
 export { ThemeSwitcher, ThemeToggle } from "./ThemeSwitcher";

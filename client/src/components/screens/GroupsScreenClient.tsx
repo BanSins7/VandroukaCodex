@@ -32,7 +32,7 @@ export function GroupsScreenClient() {
   useGroupChat(activeTrip?.id ?? null, user?.id ?? "");
 
   return (
-    <PageTransition>
+    <PageTransition fullscreen>
       {/* Таб-навигация — наверху */}
       <div className={styles.tabsWrapper}>
         <div className={styles.tabBar}>

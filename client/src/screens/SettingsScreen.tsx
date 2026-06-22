@@ -2,76 +2,19 @@
 
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Check, Moon, Sun, Monitor, LogOut, Lock, AlertTriangle, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Check, Moon, Sun, Monitor, LogOut, Lock, Eye, EyeOff, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { Button, Switch, Badge } from "../components/ui";
+import { Button, Switch, ConfirmDialog } from "../components/ui";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ONBOARDING_DONE_KEY } from "../components/OnboardingTour";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "../i18n/locales";
 import { useAuthStore } from "../store/authStore";
-import { useSubscriptionStore } from "../store/subscriptionStore";
 import { ACCENT_OPTIONS, useTheme, type AccentPreference } from "../contexts/ThemeContext";
 import { showToast } from "../lib/toast";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../lib/apiClient";
 import { cn } from "../lib/utils";
 import styles from "./SettingsScreen.module.scss";
-
-// ── Confirm dialog ────────────────────────────────────────────────────────────
-
-interface ConfirmDialogProps {
-  isOpen: boolean;
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  danger?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-function ConfirmDialog({ isOpen, title, message, confirmLabel, cancelLabel, danger, onConfirm, onCancel }: ConfirmDialogProps) {
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className={styles.dialogOverlay}
-          onClick={onCancel}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.15 }}
-            className={styles.dialog}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={styles.dialogIcon}>
-              <AlertTriangle size={22} className={danger ? styles.dialogIconDanger : styles.dialogIconWarn} />
-            </div>
-            <h3 className={styles.dialogTitle}>{title}</h3>
-            <p className={styles.dialogMessage}>{message}</p>
-            <div className={styles.dialogActions}>
-              <button type="button" className={styles.dialogCancel} onClick={onCancel}>
-                {cancelLabel ?? "Отмена"}
-              </button>
-              <button
-                type="button"
-                className={cn(styles.dialogConfirm, danger && styles.dialogConfirmDanger)}
-                onClick={onConfirm}
-              >
-                {confirmLabel ?? "Подтвердить"}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
 
 // ── Change password form ──────────────────────────────────────────────────────
 
@@ -180,7 +123,6 @@ export function SettingsScreen() {
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
   const { user, logout, updateProfile, isGuest } = useAuthStore();
-  const { tier, setTier } = useSubscriptionStore();
   const { preference, accent, setPreference, setAccent } = useTheme();
 
   const handleStartTour = () => {
@@ -195,12 +137,8 @@ export function SettingsScreen() {
   const [pushNotifications, setPushNotifications] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
 
-  const [currency] = useState<string>("EUR");
-
-  // Confirm dialogs
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const [upgradeConfirm, setUpgradeConfirm] = useState<string | null>(null);
 
   const handleSaveName = () => {
     if (newName.trim()) {
@@ -216,7 +154,6 @@ export function SettingsScreen() {
   };
 
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [upgradingPlan, setUpgradingPlan] = useState(false);
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -231,55 +168,6 @@ export function SettingsScreen() {
       setDeleteConfirm(false);
     }
   };
-
-  const handleChangePlan = async (planId: string) => {
-    const plan = plans.find((p) => p.id === planId);
-    if (!plan || plan.price === 0) {
-      setTier(planId as any);
-      showToast.success(t("settings.planChanged", { plan: plan?.name ?? planId }));
-      setUpgradeConfirm(null);
-      return;
-    }
-    setUpgradingPlan(true);
-    try {
-      const data = await api.post<{ redirectUrl: string }>("/payments/checkout", {
-        kind: "subscription",
-        planTier: planId,
-        amount: plan.price,
-        currency,
-      });
-      window.location.href = data.redirectUrl;
-    } catch (err) {
-      showToast.error(err instanceof ApiError ? err.message : t("settings.failedPayment"));
-      setUpgradeConfirm(null);
-    } finally {
-      setUpgradingPlan(false);
-    }
-  };
-
-  const plans = [
-    {
-      id: "FREE",
-      name: "Free",
-      price: 0,
-      features: [t("plans.basicAI"), t("plans.up5points"), t("plans.pdfExport")],
-    },
-    {
-      id: "PAID",
-      name: "Basic",
-      price: 5,
-      features: [t("plans.advancedAI"), t("plans.up15points"), t("plans.groupPlanning"), t("plans.prioritySupport")],
-      featured: true,
-    },
-    {
-      id: "ESCORT",
-      name: "Pro",
-      price: 12,
-      features: [t("plans.unlimitedRoutes"), t("plans.personalRecs"), t("plans.calendarIntegration"), t("plans.vipSupport")],
-    },
-  ];
-
-  const upgradePlan = plans.find(p => p.id === upgradeConfirm);
 
   return (
     <div className={styles.screen}>
@@ -502,48 +390,6 @@ export function SettingsScreen() {
         </div>
       </section>
 
-      {/* Subscription */}
-      <section className={styles.section}>
-        <h2>{t("settings.subscription")}</h2>
-        <p>{t("settings.subscription_desc")}</p>
-        <div className={styles.planGrid}>
-          {plans.map((plan) => {
-            const isCurrent = tier === plan.id;
-            return (
-              <div key={plan.id} className={cn(styles.planCard, plan.featured && styles.featured)}>
-                <div className={styles.planTop}>
-                  <div className={styles.planInfo}>
-                    <h3>{plan.name}</h3>
-                    {plan.featured && <Badge tone="brand" size="sm" className={styles.planBadge}>{t("settings.popular")}</Badge>}
-                  </div>
-                  <div className={styles.planPrice}>
-                    {plan.price === 0 ? t("settings.free") : <>{plan.price} €<span>{t("settings.perMonth")}</span></>}
-                  </div>
-                </div>
-                <ul className={styles.planFeatures}>
-                  {plan.features.map((f, i) => (
-                    <li key={i}><Check /><span>{f}</span></li>
-                  ))}
-                </ul>
-                {isCurrent ? (
-                  <Button size="sm" variant="outline" disabled block>{t("settings.currentPlan")}</Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant={plan.featured ? "primary" : "outline"}
-                    block
-                    onClick={() => setUpgradeConfirm(plan.id)}
-                  >
-                    {plan.price === 0 ? t("settings.switchTo") : t("settings.upgrade")}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-      </section>
-
       {/* Danger Zone — недоступен гостю (удалять нечего). */}
       {!isGuest && (
         <section className={styles.section}>
@@ -585,20 +431,6 @@ export function SettingsScreen() {
         danger
         onConfirm={handleDeleteAccount}
         onCancel={() => !deletingAccount && setDeleteConfirm(false)}
-      />
-
-      <ConfirmDialog
-        isOpen={!!upgradeConfirm}
-        title={`${t("settings.openPayment")} ${upgradePlan?.name ?? ""}?`}
-        message={
-          upgradePlan?.price === 0
-            ? t("settings.confirmDowngradeMessage")
-            : t("settings.confirmPaidMessage", { plan: upgradePlan?.name, price: upgradePlan?.price, currency })
-        }
-        confirmLabel={upgradingPlan ? t("settings.activating") : (upgradePlan?.price === 0 ? t("settings.openPayment") : t("settings.activate"))}
-        cancelLabel={t("settings.cancel")}
-        onConfirm={() => upgradeConfirm && handleChangePlan(upgradeConfirm)}
-        onCancel={() => !upgradingPlan && setUpgradeConfirm(null)}
       />
     </div>
   );

@@ -1,0 +1,162 @@
+@use '../styles/tokens' as *;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: $space-20 $space-16;
+  gap: $space-20;
+
+  @media (max-width: $bp-md) {
+    padding: $space-14 $space-8;
+    gap: $space-14;
+  }
+}
+
+.hero {
+  text-align: center;
+  padding: $space-10 0 $space-4;
+
+  h1 {
+    font-size: $fs-32;
+    font-weight: $fw-bold;
+    letter-spacing: $letter-hero;
+    color: var(--c-text);
+    margin: 0;
+  }
+
+  p {
+    font-size: $fs-15;
+    color: var(--c-text-subtle);
+    margin-top: $space-2;
+    margin-bottom: 0;
+    max-width: 32rem;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: $lh-relaxed;
+  }
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-14;
+  align-items: start;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+    gap: $space-10;
+  }
+}
+
+.planCard {
+  padding: $space-14 $space-16;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: $radius-xl;
+  display: flex;
+  flex-direction: column;
+  gap: $space-12;
+  transition: all $dur-base $ease-out;
+  position: relative;
+  overflow: hidden;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  &.featured {
+    border-color: var(--c-brand);
+    background: linear-gradient(135deg, var(--c-brand-soft) 0%, var(--c-surface) 100%);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 100px;
+      height: 100px;
+      background: var(--c-brand);
+      opacity: 0.05;
+      border-radius: 50%;
+      transform: translate(30%, -30%);
+    }
+  }
+
+  &.current {
+    border-color: var(--c-success);
+  }
+}
+
+.planHeader {
+  position: relative;
+  z-index: 1;
+}
+
+.planNameRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+
+  h3 {
+    font-size: $fs-18;
+    font-weight: $fw-bold;
+    color: var(--c-text);
+    line-height: 1.2;
+    margin: 0;
+  }
+}
+
+.planPrice {
+  font-size: $fs-28;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-brand);
+  line-height: 1;
+  margin-top: $space-4;
+
+  span {
+    font-size: $fs-13;
+    font-weight: $fw-regular;
+    color: var(--c-text-subtle);
+  }
+}
+
+.planFeatures {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  font-size: $fs-13;
+  color: var(--c-text);
+  position: relative;
+  z-index: 1;
+  flex: 1;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: $space-2;
+    line-height: $lh-normal;
+
+    svg {
+      width: 16px;
+      height: 16px;
+      color: var(--c-success);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    span {
+      flex: 1;
+    }
+  }
+}
+
+.planCta {
+  position: relative;
+  z-index: 1;
+}

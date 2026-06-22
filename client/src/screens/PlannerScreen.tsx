@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useMemo, useEffect, lazy, Suspense } from "react";
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
   Search, Grid3x3, List as ListIcon, Star, Check, Lock,
   ArrowUpDown, MapPin, Clock, ThumbsUp, Calendar, X as XIcon,
-  Route,
+  Route, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { Badge } from "../components/ui";
 import { useActivitiesStore } from "../store/activitiesStore";
@@ -29,6 +29,9 @@ type ViewMode = "grid" | "list";
 type Category = "all" | "culture" | "food" | "nature" | "entertainment" | "other";
 type SortKey = "default" | "price-asc" | "price-desc" | "rating-desc" | "name-asc" | "votes-desc";
 type Tab = "activities" | "itinerary";
+
+const PAGE_SIZE = 24;
+const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' fill='%23f3f4f6'%3E%3Crect width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='32' fill='%239ca3af'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E";
 
 const CATEGORY_KEYS: Record<Category, string> = {
   all:           "planner.allCategories",
@@ -67,8 +70,18 @@ export function PlannerScreen() {
   const [maxPrice, setMaxPrice] = useState(500);
   const [sortKey, setSortKey] = useState<SortKey>("default");
   const [detailsActivity, setDetailsActivity] = useState<Activity | null>(null);
+  const [page, setPage] = useState(1);
+
+  const handleImageError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.src !== PLACEHOLDER_IMG) {
+      img.src = PLACEHOLDER_IMG;
+    }
+  }, []);
 
   useEffect(() => { fetchActivities(); }, [fetchActivities]);
+
+  useEffect(() => { setPage(1); }, [searchQuery, selectedCategory, selectedCity, maxPrice, sortKey]);
 
   // Города, доступные в базе активностей
   const availableCities = useMemo(
@@ -131,6 +144,10 @@ export function PlannerScreen() {
     return list;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allActivities, searchQuery, selectedCategory, selectedCity, maxPrice, sortKey, activeTrip?.activityVotes]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredActivities.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedActivities = filteredActivities.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   // ── Budget ────────────────────────────────────────────────────────────────
   const totalBudget = useMemo(() =>
@@ -391,7 +408,7 @@ export function PlannerScreen() {
           </div>
         ) : viewMode === "grid" ? (
           <div className={styles.grid}>
-            {filteredActivities.map((activity) => {
+            {pagedActivities.map((activity) => {
               const isSelected = selectedActivities.includes(activity.id);
               return (
                 <div
@@ -404,7 +421,7 @@ export function PlannerScreen() {
                   aria-label={activity.name}
                 >
                   <div className={styles.cardImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" />
+                    <img src={activity.image} alt={activity.name} loading="lazy" onError={handleImageError} />
                     <span className={styles.cardBadge}>
                         {t(CATEGORY_KEYS[activity.category as Category] ?? activity.category)}
                     </span>
@@ -509,7 +526,7 @@ export function PlannerScreen() {
           </div>
         ) : (
           <div className={styles.list}>
-            {filteredActivities.map((activity) => {
+            {pagedActivities.map((activity) => {
               const isSelected = selectedActivities.includes(activity.id);
               return (
                 <div
@@ -522,7 +539,7 @@ export function PlannerScreen() {
                   aria-pressed={isSelected}
                 >
                   <div className={styles.rowImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" />
+                    <img src={activity.image} alt={activity.name} loading="lazy" onError={handleImageError} />
                   </div>
                   <div className={styles.rowBody}>
                     <div className={styles.rowTitle}>{activity.name}</div>
@@ -569,6 +586,31 @@ export function PlannerScreen() {
           </div>
         )}
         </>
+        )}
+        {totalPages > 1 && (
+          <div className={styles.pagination}>
+            <button
+              type="button"
+              className={styles.pageBtn}
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              aria-label={t("planner.prevPage", "Предыдущая")}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <span className={styles.pageInfo}>
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              className={styles.pageBtn}
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              aria-label={t("planner.nextPage", "Следующая")}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
         )}
       </main>
 
