@@ -115,9 +115,12 @@
     "blogHint": "Travel articles",
     "saved": "Saved",
     "savedHint": "Bookmarked articles",
-    "more": "More"
+    "more": "More",
+    "subscription": "Subscription"
   },
   "subscription": {
+    "title": "Choose your plan",
+    "subtitle": "Unlock the full potential of your travel planning",
     "free": "Free",
     "paid": "Paid",
     "escort": "Premium",

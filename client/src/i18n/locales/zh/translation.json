@@ -115,9 +115,12 @@
     "blogHint": "旅行文章",
     "saved": "已收藏",
     "savedHint": "收藏的文章",
-    "more": "更多"
+    "more": "更多",
+    "subscription": "订阅"
   },
   "subscription": {
+    "title": "选择您的方案",
+    "subtitle": "解锁旅行规划的全部潜力",
     "free": "免费",
     "paid": "付费",
     "escort": "高级陪同",
