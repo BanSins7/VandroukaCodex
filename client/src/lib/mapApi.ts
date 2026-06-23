@@ -10,7 +10,47 @@ export function isCoordInBelarus(lat: number, lon: number): boolean {
   );
 }
 
-// Every single point of the route geometry must be within Belarus — zero tolerance.
+export function checkTransitEligibility(points: Coordinates[]): boolean {
+  for (let idx = 0; idx < points.length - 1; idx += 1) {
+    const start = points[idx];
+    const end = points[idx + 1];
+    const distance = haversineDistance(start, end);
+    // If any segment is over 25km, consider it potentially inter-city
+    if (distance > 25000) return false;
+  }
+  return true;
+}
+const MAJOR_BELARUS_CITIES: { name: string; lat: number; lon: number }[] = [
+  { name: "Minsk", lat: 53.7098, lon: 27.9534 },
+  { name: "Brest", lat: 52.0953, lon: 23.7271 },
+  { name: "Grodno", lat: 53.6699, lon: 23.8136 },
+  { name: "Gomel", lat: 52.4412, lon: 30.9879 },
+  { name: "Mogilev", lat: 53.9000, lon: 30.3314 },
+  { name: "Vitebsk", lat: 55.1917, lon: 30.2055 },
+];
+
+function getNearestCity(coord: Coordinates): string | null {
+  let nearestCity: string | null = null;
+  let minDistance = Infinity;
+  for (const city of MAJOR_BELARUS_CITIES) {
+    const distance = haversineDistance(coord, city);
+    if (distance < minDistance) {
+      minDistance = distance;
+      nearestCity = city.name;
+    }
+  }
+  // Only return a city if within ~30km
+  return minDistance < 30000 ? nearestCity : null;
+}
+
+export function checkInterCityTravel(start: Coordinates, end: Coordinates): { isInterCity: boolean; startCity?: string | null; endCity?: string | null } {
+  const startCity = getNearestCity(start);
+  const endCity = getNearestCity(end);
+  const isInterCity = Boolean(startCity && endCity && startCity !== endCity);
+  return { isInterCity, startCity, endCity };
+}
+
+// ── Rest of file continues
 function isRouteWithinBelarus(geometry: [number, number][]): boolean {
   if (geometry.length === 0) return true;
   return geometry.every(([lat, lon]) => isCoordInBelarus(lat, lon));
@@ -427,8 +467,9 @@ async function calculateTransitGraphQlRouteAlternatives(
           to: $to
           dateTime: $dateTime
           numTripPatterns: 3
-          walkReluctance: 8.0
-          maxDirectDurationForMode: [{ streetMode: foot, duration: "PT1M" }]
+          walkReluctance: 5.0
+          walkSpeed: 1.3
+          maxDirectDurationForMode: [{ streetMode: foot, duration: "PT15M" }]
           modes: {
             accessMode: foot
             egressMode: foot
@@ -436,7 +477,7 @@ async function calculateTransitGraphQlRouteAlternatives(
               { transportMode: bus }
               { transportMode: tram }
               { transportMode: trolleybus }
-              { transportMode: metro }
+              { transportMode: subway }
               { transportMode: rail }
             ]
           }
@@ -655,13 +696,13 @@ export async function calculateRouteAlternatives(
       return [toRouteAlternative(walkingRoute, 0, mode)];
     }
 
-    const fallbackRoute = await calculateDrivingRoute(
-      start,
-      end,
-      true,
-      failureReason === "otp-missing" ? "otp-missing" : "transit-unavailable"
-    );
-    return fallbackRoute ? [toRouteAlternative(fallbackRoute, 0, "driving")] : [];
+    // For transit mode, use walking instead of falling back to driving
+    const walkingRoute = await calculateWalkingConnectorRoute(start, end);
+    return [toRouteAlternative({
+      ...walkingRoute,
+      fallback: true,
+      fallbackReason: failureReason === "otp-missing" ? "otp-missing" : "transit-unavailable",
+    }, 0, mode)];
   }
 
   const routes = await calculateDrivingRouteAlternatives(start, end);
@@ -716,18 +757,13 @@ export async function calculateMultiRouteAlternatives(
       continue;
     }
 
-    const fallbackRoute = await calculateDrivingRoute(
-      start,
-      end,
-      true,
-      reason === "otp-missing" ? "otp-missing" : "transit-unavailable"
-    );
-    if (!fallbackRoute) return [];
-    hasAnyFallback = true;
-    fallbackReason = fallbackRoute.fallbackReason;
+    // For transit mode, don't fall back to driving — use walking connector for all distances
+    const walkingRoute = await calculateWalkingConnectorRoute(start, end);
     segmentAlternatives.push([{
-      ...fallbackRoute,
-      instructions: fallbackRoute.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
+      ...walkingRoute,
+      instructions: walkingRoute.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
+      fallback: true,
+      fallbackReason: reason === "otp-missing" ? "otp-missing" : "transit-unavailable",
     }]);
   }
 
@@ -752,7 +788,7 @@ export async function calculateMultiRouteAlternatives(
         instructions: segments.flatMap((segment) => segment?.instructions ?? []),
         fallback: hasAnyFallback,
         fallbackReason,
-      }, index, hasAnyFallback ? "driving" : mode);
+      }, index, mode);
     });
   }
 

@@ -1,11 +1,18 @@
 import { Router, Response } from "express";
 import multer from "multer";
 import path from "path";
+import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { queryOne } from "../db/pool";
 
 const router = Router();
+
+// ── Ensure upload directory exists ────────────────────────────────────────────
+const UPLOAD_DIR = path.resolve(process.cwd(), "uploads/avatars");
+if (!fs.existsSync(UPLOAD_DIR)) {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
 
 // ── Multer config ─────────────────────────────────────────────────────────────
 
@@ -14,7 +21,7 @@ const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, path.resolve(process.cwd(), "uploads/avatars"));
+    cb(null, UPLOAD_DIR);
   },
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase() || ".jpg";

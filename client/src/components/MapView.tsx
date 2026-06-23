@@ -20,6 +20,7 @@ import {
   calculateTransportCost,
   formatDistance,
   formatDuration,
+  checkTransitEligibility,
   type RouteAlternative,
   type RouteInstruction,
   type TransportMode,
@@ -780,7 +781,17 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
                     <button
                       type="button"
                       className={cn(styles.transportBtn, transportMode === "transit" && styles.transportBtnActive)}
-                      onClick={() => setTransportMode("transit")}
+                      onClick={() => {
+                        const points = orderedRoutePoints.map((p) => ({
+                          lat: p.coordinates[0],
+                          lon: p.coordinates[1],
+                        }));
+                        if (!checkTransitEligibility(points)) {
+                          showToast.error(t("map.transitInterCity", "Общественный транспорт доступен только внутри одного города"));
+                          return;
+                        }
+                        setTransportMode("transit");
+                      }}
                       title={t("map.publicTransport")}
                       aria-label={t("map.publicTransport")}
                     >
