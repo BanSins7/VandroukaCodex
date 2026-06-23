@@ -370,7 +370,7 @@
 // ── Composer box (new style) ─────────────────────────────────────────────────
 .composerBox {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   background: transparent;
@@ -412,8 +412,8 @@
 }
 
 .sendBtn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: var(--c-brand);
   color: #fff;

@@ -742,6 +742,39 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
               </div>
 
               <div className={styles.panelContent}>
+                {/* Invite link */}
+                <div className={styles.panelInviteLink}>
+                  <div className={styles.panelInviteLinkHeader}>
+                    <LinkIcon size={16} />
+                    <span>{t("groupsExtra.inviteLink", "Ссылка-приглашение")}</span>
+                  </div>
+                  <div className={styles.panelInviteLinkBody}>
+                    <span className={styles.panelInviteLinkText}>
+                      {activeTrip ? `${window.location.origin}/join?trip=${activeTrip.id}` : "—"}
+                    </span>
+                    <div className={styles.panelInviteLinkActions}>
+                      <button
+                        type="button"
+                        className={styles.panelCopyLinkBtn}
+                        onClick={handleCopyInviteLink}
+                        title={t("groupsExtra.copyLink", "Скопировать")}
+                      >
+                        <Copy size={14} /> {t("groupsExtra.copyLink", "Скопировать")}
+                      </button>
+                      {activeTrip && (
+                        <button
+                          type="button"
+                          className={styles.panelQrBtn}
+                          onClick={() => ensureAuth(() => setQrOpen(true))}
+                          title="QR-код"
+                        >
+                          <QrCode size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Remaining slots */}
                 <div className={styles.slotsInfo}>
                   {t("groupsExtra.freeSlotsLabel", "Свободных мест:")} <strong>{maxMembers - currentCount - inviteEmails.length}</strong> {t("common.of", "из")} {maxMembers}

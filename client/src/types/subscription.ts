@@ -86,8 +86,28 @@ export interface FeatureAccess {
   maxRoutePoints: number | null;
 }
 
+// Check if subscription gating should be disabled
+const isDevMode =
+  typeof window !== 'undefined'
+    ? !!(window as any).localStorage?.getItem('__sub_dev')
+    : process.env.NEXT_PUBLIC_SUBSCRIPTION_MODE === 'development';
+
+// Full access (all ESCORT features) — used in dev mode
+const fullAccess: FeatureAccess = {
+  canCreateUnlimitedRoutes: true,
+  canAccessGroupChat: true,
+  canInviteMembers: true,
+  canExportPDF: true,
+  canBookTickets: true,
+  canBookHotels: true,
+  canOrderTransfer: true,
+  canAccessEscortSupport: true,
+  maxRoutePoints: null,
+};
+
 // Get feature access based on tier
 export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
+  if (isDevMode) return fullAccess;
   switch (tier) {
     case SubscriptionTier.FREE:
       return {

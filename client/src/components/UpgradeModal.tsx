@@ -66,13 +66,6 @@ export function UpgradeModal({
               {t('subscription.upgradeMessage', { tier: tierName })}
             </p>
 
-            <div className={styles.feature}>
-              <div className={styles.featureName}>{feature}</div>
-              <div className={styles.featureTier} style={{ ["--tier-color" as string]: tierInfo.color }}>
-                {tierName}
-              </div>
-            </div>
-
             <div className={styles.benefits}>
               <h3>{t("subscription.benefitsTitle")}</h3>
               <ul>
@@ -85,7 +78,6 @@ export function UpgradeModal({
             <div className={styles.pricing}>
               <div className={styles.price}>
                 <span className={styles.amount}>{tierInfo.price}</span>
-                <span className={styles.currency}>{tierInfo.currency}</span>
                 <span className={styles.period}>/{t('subscription.perPerson')}</span>
               </div>
             </div>

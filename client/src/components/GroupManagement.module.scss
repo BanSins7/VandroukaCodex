@@ -536,6 +536,96 @@
   gap: 2rem;
 }
 
+// ── Panel invite link ─────────────────────────────────────────────────────────
+
+.panelInviteLink {
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  padding: 1rem 1.25rem;
+}
+
+.panelInviteLinkHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-text);
+  margin-bottom: 0.75rem;
+
+  svg {
+    color: var(--c-brand);
+    flex-shrink: 0;
+  }
+}
+
+.panelInviteLinkBody {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panelInviteLinkText {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: var(--c-text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panelInviteLinkActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.panelCopyLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: $radius-lg;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+  border: 1px solid var(--c-brand);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--c-brand);
+    color: #fff;
+  }
+}
+
+.panelQrBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-lg;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  border: 1px solid var(--c-border);
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--c-brand-soft);
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+  }
+}
+
 .inputGroup {
   label {
     display: block;
