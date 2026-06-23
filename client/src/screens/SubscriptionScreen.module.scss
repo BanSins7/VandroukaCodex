@@ -43,7 +43,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: $space-14;
-  align-items: start;
+  align-items: stretch;
 
   @media (max-width: $bp-md) {
     grid-template-columns: 1fr;
