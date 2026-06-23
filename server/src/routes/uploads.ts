@@ -1,7 +1,6 @@
 import { Router, Response } from "express";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
 import { requireAuth, AuthRequest } from "../middleware/auth";
 import { queryOne } from "../db/pool";
@@ -9,6 +8,7 @@ import { queryOne } from "../db/pool";
 const router = Router();
 
 // ── Ensure upload directory exists ────────────────────────────────────────────
+const fs = require("fs");
 const UPLOAD_DIR = path.resolve(process.cwd(), "uploads/avatars");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
