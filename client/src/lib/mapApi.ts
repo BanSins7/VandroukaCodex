@@ -184,7 +184,43 @@ function haversineDistance(start: Coordinates, end: Coordinates): number {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function calculateWalkingConnectorRoute(start: Coordinates, end: Coordinates): RouteResult {
+async function calculateWalkingConnectorRoute(start: Coordinates, end: Coordinates): Promise<RouteResult> {
+  // Try OSRM walking profile for road-following path
+  if (isCoordInBelarus(start.lat, start.lon) && isCoordInBelarus(end.lat, end.lon)) {
+    try {
+      const response = await fetchWithTimeout(
+        `${OSRM_DRIVING}/route/v1/foot/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson&steps=false`,
+        {},
+        8000
+      );
+      if (response.ok) {
+        const data = await response.json();
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          const geometry: [number, number][] = route.geometry.coordinates.map((coord: [number, number]) => [coord[1], coord[0]]);
+          if (isRouteWithinBelarus(geometry)) {
+            return {
+              distance: route.distance,
+              duration: route.duration,
+              geometry,
+              instructions: [
+                {
+                  type: "walk",
+                  distance: route.distance,
+                  duration: route.duration,
+                  geometry,
+                },
+              ],
+            };
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("[mapApi] OSRM walking profile failed, falling back to straight line:", error);
+    }
+  }
+
+  // Fallback: straight line (for very short distances or outside Belarus)
   const distance = haversineDistance(start, end);
   const duration = Math.round(distance / 1.25);
 
@@ -456,7 +492,7 @@ async function calculateTransitGraphQlRouteAlternatives(
           },
         }),
       },
-      45000
+      15000
     );
 
     if (!response.ok) return { routes: [], failureReason: "transit-unavailable" };
@@ -615,7 +651,8 @@ export async function calculateRouteAlternatives(
     }
     const failureReason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
     if (failureReason === "walking-better-than-transit" && haversineDistance(start, end) <= 900) {
-      return [toRouteAlternative(calculateWalkingConnectorRoute(start, end), 0, mode)];
+      const walkingRoute = await calculateWalkingConnectorRoute(start, end);
+      return [toRouteAlternative(walkingRoute, 0, mode)];
     }
 
     const fallbackRoute = await calculateDrivingRoute(
@@ -624,7 +661,7 @@ export async function calculateRouteAlternatives(
       true,
       failureReason === "otp-missing" ? "otp-missing" : "transit-unavailable"
     );
-    return fallbackRoute ? [toRouteAlternative(fallbackRoute, 0, mode)] : [];
+    return fallbackRoute ? [toRouteAlternative(fallbackRoute, 0, "driving")] : [];
   }
 
   const routes = await calculateDrivingRouteAlternatives(start, end);
@@ -651,6 +688,9 @@ export async function calculateMultiRouteAlternatives(
   }
 
   const segmentAlternatives: RouteResult[][] = [];
+  let hasAnyFallback = false;
+  let fallbackReason: RouteResult["fallbackReason"] | undefined;
+
   for (let idx = 0; idx < points.length - 1; idx += 1) {
     const start = points[idx];
     const end = points[idx + 1];
@@ -666,9 +706,9 @@ export async function calculateMultiRouteAlternatives(
       continue;
     }
 
-    const failureReason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
+    const reason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
     if (haversineDistance(start, end) <= 900) {
-      const route = calculateWalkingConnectorRoute(start, end);
+      const route = await calculateWalkingConnectorRoute(start, end);
       segmentAlternatives.push([{
         ...route,
         instructions: route.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
@@ -680,9 +720,11 @@ export async function calculateMultiRouteAlternatives(
       start,
       end,
       true,
-      failureReason === "otp-missing" ? "otp-missing" : "transit-unavailable"
+      reason === "otp-missing" ? "otp-missing" : "transit-unavailable"
     );
     if (!fallbackRoute) return [];
+    hasAnyFallback = true;
+    fallbackReason = fallbackRoute.fallbackReason;
     segmentAlternatives.push([{
       ...fallbackRoute,
       instructions: fallbackRoute.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
@@ -690,23 +732,48 @@ export async function calculateMultiRouteAlternatives(
   }
 
   if (segmentAlternatives.length === points.length - 1) {
-    const count = Math.min(3, ...segmentAlternatives.map((segment) => segment.length));
+    // Find the maximum number of complete alternatives (all segments must have this index)
+    const maxCompleteAlternatives = Math.min(...segmentAlternatives.map((s) => s.length));
+    const count = Math.min(3, maxCompleteAlternatives);
+
     return Array.from({ length: count }, (_, index) => {
-      const segments = segmentAlternatives.map((alternatives) => alternatives[index] ?? alternatives[0]);
-      return toRouteAlternative({
-      distance: segments.reduce((sum, segment) => sum + (segment?.distance ?? 0), 0),
-      duration: segments.reduce((sum, segment) => sum + (segment?.duration ?? 0), 0),
-      geometry: segments.flatMap((segment, idx) =>
+      const segments = segmentAlternatives.map((alternatives) => alternatives[index]);
+      const combinedGeometry = segments.flatMap((segment, idx) =>
         idx === 0 ? segment?.geometry ?? [] : segment?.geometry.slice(1) ?? []
-      ),
-      instructions: segments.flatMap((segment) => segment?.instructions ?? []),
-      fallback: segments.some((segment) => segment?.fallback),
-      fallbackReason: segments.find((segment) => segment?.fallbackReason)?.fallbackReason,
-      }, index, mode);
+      );
+
+      // Ensure no gaps at segment boundaries - if last point of previous doesn't match first of next, connect them
+      const connectedGeometry = connectSegmentGeometries(combinedGeometry);
+
+      return toRouteAlternative({
+        distance: segments.reduce((sum, segment) => sum + (segment?.distance ?? 0), 0),
+        duration: segments.reduce((sum, segment) => sum + (segment?.duration ?? 0), 0),
+        geometry: connectedGeometry,
+        instructions: segments.flatMap((segment) => segment?.instructions ?? []),
+        fallback: hasAnyFallback,
+        fallbackReason,
+      }, index, hasAnyFallback ? "driving" : mode);
     });
   }
 
   return [];
+}
+
+function connectSegmentGeometries(geometry: [number, number][]): [number, number][] {
+  if (geometry.length < 2) return geometry;
+  const result: [number, number][] = [geometry[0]];
+  for (let i = 1; i < geometry.length; i++) {
+    const prev = result[result.length - 1];
+    const curr = geometry[i];
+    // If gap > 50 meters, insert intermediate point (shouldn't happen with proper OTP data, but safety)
+    const gap = haversineDistance({ lat: prev[0], lon: prev[1] }, { lat: curr[0], lon: curr[1] });
+    if (gap > 50) {
+      // Linear interpolation - add midpoint
+      result.push([(prev[0] + curr[0]) / 2, (prev[1] + curr[1]) / 2]);
+    }
+    result.push(curr);
+  }
+  return result;
 }
 
 export function calculateTransportCost(distanceMeters: number): number {
