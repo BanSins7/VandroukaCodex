@@ -10,9 +10,13 @@ const router = Router();
 
 // ── Ensure upload directory exists ────────────────────────────────────────────
 const UPLOAD_DIR = path.resolve(process.cwd(), "uploads/avatars");
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+function ensureUploadDir() {
+  if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  }
 }
+// Call immediately to ensure directory exists before multer uses it
+ensureUploadDir();
 
 // ── Multer config ─────────────────────────────────────────────────────────────
 
