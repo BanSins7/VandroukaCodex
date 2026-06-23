@@ -353,16 +353,6 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
   }
 }
 
-async function calculateDrivingRoute(
-  start: Coordinates,
-  end: Coordinates,
-  fallback = false,
-  fallbackReason?: RouteResult["fallbackReason"]
-): Promise<RouteResult | null> {
-  const routes = await calculateDrivingRouteAlternatives(start, end, fallback, fallbackReason);
-  return routes[0] ?? null;
-}
-
 async function calculateDrivingRouteAlternatives(
   start: Coordinates,
   end: Coordinates,
@@ -729,8 +719,6 @@ export async function calculateMultiRouteAlternatives(
   }
 
   const segmentAlternatives: RouteResult[][] = [];
-  let hasAnyFallback = false;
-  let fallbackReason: RouteResult["fallbackReason"] | undefined;
 
   for (let idx = 0; idx < points.length - 1; idx += 1) {
     const start = points[idx];
@@ -786,8 +774,6 @@ export async function calculateMultiRouteAlternatives(
         duration: segments.reduce((sum, segment) => sum + (segment?.duration ?? 0), 0),
         geometry: connectedGeometry,
         instructions: segments.flatMap((segment) => segment?.instructions ?? []),
-        fallback: hasAnyFallback,
-        fallbackReason,
       }, index, mode);
     });
   }
