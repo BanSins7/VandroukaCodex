@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   created_at     TIMESTAMPTZ DEFAULT NOW(),
   updated_at     TIMESTAMPTZ DEFAULT NOW(),
   CONSTRAINT subscriptions_tier_check
-    CHECK (tier IN ('FREE', 'PAID', 'ESCORT')),
+    CHECK (tier IN ('FREE', 'PAID')),
   CONSTRAINT subscriptions_status_check
     CHECK (status IN ('active', 'cancelled', 'expired', 'paused', 'trial'))
 );

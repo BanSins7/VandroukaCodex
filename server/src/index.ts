@@ -15,7 +15,7 @@ import messagesRouter from "./routes/messages";
 import tasksRouter from "./routes/tasks";
 import contactRouter from "./routes/contact";
 import uploadsRouter from "./routes/uploads";
-import escortRouter from "./routes/escort";
+
 import geocodeRouter from "./routes/geocode";
 import {
   setupWebSocket,
@@ -158,7 +158,7 @@ app.use("/api/trips", messagesRouter);
 app.use("/api/trips", tasksRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/uploads", uploadsRouter);
-app.use("/api/escort-requests", escortRouter);
+
 // Публичные роуты геокодинга
 app.use("/api", geocodeRouter);
 

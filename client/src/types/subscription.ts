@@ -2,7 +2,6 @@
 export enum SubscriptionTier {
   FREE = 'FREE',
   PAID = 'PAID',
-  ESCORT = 'ESCORT',
 }
 
 // Subscription tier details
@@ -45,22 +44,6 @@ export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
     ],
     color: '#2563EB',
   },
-  [SubscriptionTier.ESCORT]: {
-    name: 'Escort',
-    price: 33,
-    currency: 'EUR',
-    maxRoutePoints: null,
-    features: [
-      'plans.ticketBooking',
-      'plans.hotelBooking',
-      'plans.transferBooking',
-      'plans.online247',
-      'plans.personalManager',
-      'plans.prioritySupportKey',
-      'plans.allPaidFeatures',
-    ],
-    color: '#8B5CF6',
-  },
 };
 
 // User subscription
@@ -79,10 +62,6 @@ export interface FeatureAccess {
   canAccessGroupChat: boolean;
   canInviteMembers: boolean;
   canExportPDF: boolean;
-  canBookTickets: boolean;
-  canBookHotels: boolean;
-  canOrderTransfer: boolean;
-  canAccessEscortSupport: boolean;
   maxRoutePoints: number | null;
 }
 
@@ -92,16 +71,12 @@ const isDevMode =
     ? !!(window as any).localStorage?.getItem('__sub_dev')
     : process.env.NEXT_PUBLIC_SUBSCRIPTION_MODE === 'development';
 
-// Full access (all ESCORT features) — used in dev mode
+// Full access (all PAID features) — used in dev mode
 const fullAccess: FeatureAccess = {
   canCreateUnlimitedRoutes: true,
   canAccessGroupChat: true,
   canInviteMembers: true,
   canExportPDF: true,
-  canBookTickets: true,
-  canBookHotels: true,
-  canOrderTransfer: true,
-  canAccessEscortSupport: true,
   maxRoutePoints: null,
 };
 
@@ -115,10 +90,6 @@ export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
         canAccessGroupChat: false,
         canInviteMembers: false,
         canExportPDF: true,
-        canBookTickets: false,
-        canBookHotels: false,
-        canOrderTransfer: false,
-        canAccessEscortSupport: false,
         maxRoutePoints: 5,
       };
     case SubscriptionTier.PAID:
@@ -127,22 +98,6 @@ export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
         canAccessGroupChat: true,
         canInviteMembers: true,
         canExportPDF: true,
-        canBookTickets: false,
-        canBookHotels: false,
-        canOrderTransfer: false,
-        canAccessEscortSupport: false,
-        maxRoutePoints: null,
-      };
-    case SubscriptionTier.ESCORT:
-      return {
-        canCreateUnlimitedRoutes: true,
-        canAccessGroupChat: true,
-        canInviteMembers: true,
-        canExportPDF: true,
-        canBookTickets: true,
-        canBookHotels: true,
-        canOrderTransfer: true,
-        canAccessEscortSupport: true,
         maxRoutePoints: null,
       };
   }

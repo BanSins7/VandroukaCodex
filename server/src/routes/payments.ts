@@ -15,7 +15,7 @@ router.post(
   [
     body("kind").isIn(["subscription", "booking"]),
     body("amount").isFloat({ min: 0.01 }),
-    body("planTier").optional().isIn(["PAID", "ESCORT"]),
+    body("planTier").optional().isIn(["PAID"]),
     body("bookingId").optional().isUUID(),
   ],
   validate,

@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = createPageMetadata(
   "/tariffs",
   "Тарифы",
-  "Выберите тариф Vandrouka: бесплатный план, Paid с безлимитом или Escort с персональным менеджером."
+  "Выберите тариф Vandrouka: бесплатный план или Paid с безлимитом."
 );
 
 export default function TariffsPage() {

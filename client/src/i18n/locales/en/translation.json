@@ -78,8 +78,8 @@
     "alesyaActive": "AI Guide is online",
     "visualTitle": "AI Guide will plan your route.",
     "visualSub": "Say «weekend in Grodno» or «castles in 2 days» — get a ready plan with points, duration and budget.",
-    "mockHeader": "AI Guide",
-    "mockMsg1": "Hi! Where shall we go? I can suggest castles, nature or a food tour.",
+    "mockHeader": "Alesya",
+    "mockMsg1": "Hi! I'm Alesya, your guide to Belarus. Where shall we go?",
     "mockMsg2": "I want castles in 2 days",
     "mockMsg3": "Great. I suggest the route Mir → Nesvizh → Kossovo. ~200 km, 2 days.",
     "mockPoints": "Points",
@@ -91,7 +91,7 @@
   "nav": {
     "home": "Home",
     "overview": "Overview",
-    "alesya": "AI Guide",
+    "alesya": "Alesya",
     "dashboard": "Dashboard",
     "planner": "Planner",
     "plannerHint": "Points & filters",
@@ -101,11 +101,14 @@
     "estimatesHint": "Budget & expenses",
     "booking": "Booking",
     "bookingHint": "Tickets & hotels",
+    "calendar": "Calendar",
+    "calendarHint": "Events & schedule",
+    "chat": "Chat",
+    "chatHint": "AI guide to Belarus",
     "groups": "Groups",
     "groupsHint": "Trip members",
     "groupChat": "Group Chat",
     "settings": "Settings",
-    "chat": "Chat",
     "navigation": "Navigation",
     "other": "Other",
     "collapse": "Collapse",
@@ -123,7 +126,6 @@
     "subtitle": "Unlock the full potential of your travel planning",
     "free": "Free",
     "paid": "Paid",
-    "escort": "Premium",
     "currentPlan": "Current Plan",
     "upgrade": "Upgrade",
     "features": "Features",
@@ -139,8 +141,7 @@
     "benefitsTitle": "What you get:",
     "tiers": {
       "free": "Free",
-      "paid": "Paid",
-      "escort": "Escort"
+      "paid": "Paid"
     },
     "tierBenefits": {
       "free": [
@@ -157,15 +158,6 @@
         "Participant invites",
         "Trip history",
         "Everything in Free"
-      ],
-      "escort": [
-        "Ticket booking",
-        "Hotel booking",
-        "Transfer ordering",
-        "24/7 online support",
-        "Personal manager",
-        "Priority support",
-        "Everything in Paid"
       ]
     },
     "month": "month"
@@ -277,12 +269,12 @@
     "subtitle": "Your Belarus Guide",
     "placeholder": "Describe your trip: city, days, interests…",
     "placeholderWithCity": "Where from {{city}}? Describe your trip…",
-    "alesyaWelcome": "Hi! I'm **AI Guide** for Belarus.\n\nTell me about your trip: where you're going, how many days, your budget and what you'd like to see — I'll build a route with stops, timing and a cost estimate.",
+    "alesyaWelcome": "Hi! I'm **Alesya** — AI Guide for Belarus.\n\nTell me about your trip: where you're going, how many days, your budget and what you'd like to see — I'll build a route with stops, timing and a cost estimate.",
     "onlineStatus": "Online · AI guide to Belarus",
     "detectingCity": "Detecting…",
     "hintSend": "send",
     "hintNewline": "new line",
-    "greeting": "Hi! 👋 I'm AI Guide for Belarus. Where do you want to go?",
+    "greeting": "Hi! 👋 I'm Alesya, AI Guide for Belarus. Where do you want to go?",
     "suggestions": "Try asking:",
     "suggestion1": "Create a tourist route from Minsk to Brest",
     "suggestion2": "Show interesting places in Grodno",
@@ -367,6 +359,21 @@
     "failed": "Payment failed",
     "history": "Payment History"
   },
+  "calendar": {
+    "title": "Event Calendar",
+    "subtitle": "Minsk events: concerts, exhibitions, festivals and tours",
+    "noEvents": "No events on this day",
+    "selectDate": "Select a date",
+    "selectDateHint": "Click a date to see events for that day",
+    "allCategories": "All",
+    "moreLink": "Details on website",
+    "dataFrom": "Data provided by",
+    "viewAll": "Visit site for full schedule",
+    "loading": "Loading events…",
+    "loadError": "Failed to load events",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
   "booking": {
     "title": "Booking",
     "subtitle": "Tickets, hotels and transfer in one place",
@@ -392,17 +399,13 @@
     "searchingTickets": "Searching tickets... (feature in development)",
     "searchingHotels": "Searching hotels... (feature in development)",
     "searchingTransfer": "Searching transfer... (feature in development)",
-    "availableEscort": "Available in Escort plan",
-    "escortDesc": "Get access to ticket, hotel and transfer booking",
-    "upgradeToEscort": "Upgrade to Escort",
     "returnDate": "Return",
     "rooms": "Rooms",
     "fillDestination": "Please specify a destination",
     "urlError": "Could not generate booking link",
     "transferNote": "Date and passenger count are selected on the KiwiTaxi website",
     "transferFromPlaceholder": "Minsk Airport",
-    "transferToPlaceholder": "City centre",
-    "bookingModules": "Booking modules"
+    "transferToPlaceholder": "City centre"
   },
   "notifications": {
     "title": "Notifications",
@@ -539,19 +542,12 @@
     "pushNotifications": "Push notifications",
     "inviteMembers": "Invite members",
     "tripHistory": "Trip history",
-    "allFreeFeatures": "All Free features",
-    "ticketBooking": "Ticket booking",
-    "hotelBooking": "Hotel booking",
-    "transferBooking": "Transfer booking",
-    "online247": "24/7 online support",
-    "personalManager": "Personal manager",
-    "prioritySupportKey": "Priority support",
-    "allPaidFeatures": "All Paid features"
+    "allFreeFeatures": "All Free features"
   },
   "pricing": {
     "label": "Plans",
     "title": "Choose your plan",
-    "subtitle": "Start for free — or choose a plan with advanced features for group travel and personal accompaniment.",
+    "subtitle": "Start for free — or choose a plan with advanced features for group travel.",
     "monthly": "Monthly",
     "annual": "Annual",
     "perYear": "/year",
@@ -568,7 +564,6 @@
     "ctaText": "Create your first route for free — no credit card and no time limits.",
     "descFree": "Get started — basic planning features.",
     "descPaid": "For active travelers — unlimited routes and group trips.",
-    "descEscort": "Full service with a personal manager and booking.",
     "featureHeader": "Feature",
     "feat": {
       "points": "Route points",
@@ -581,11 +576,7 @@
       "groupChat": "Group chat",
       "invite": "Invite members",
       "notifications": "Push notifications",
-      "history": "Trip history",
-      "tickets": "Ticket booking",
-      "hotels": "Hotel booking",
-      "transfer": "Transfer booking",
-      "support247": "24/7 Support"
+      "history": "Trip history"
     },
     "faq": {
       "freeTrial": {
@@ -599,10 +590,6 @@
       "cancel": {
         "q": "Can I cancel my subscription?",
         "a": "Yes, at any time in Settings → Subscription. Access to all features remains until the end of the paid period."
-      },
-      "escort": {
-        "q": "What does the Escort plan include?",
-        "a": "A personal manager handles booking of tickets, hotels and transfers. 24/7 online support throughout your trip. Ideal for those who want to travel worry-free."
       }
     }
   },
@@ -865,8 +852,6 @@
     "feature4Desc": "Automatic calculation of distance, time and cost",
     "feature5Title": "PDF route",
     "feature5Desc": "Export your ready route to PDF and take it on the road",
-    "feature6Title": "Escort service",
-    "feature6Desc": "Online curator will book everything for you — from tickets to excursions",
     "placesTitle": "Popular places in Belarus",
     "placesSub": "Over 20 attractions with coordinates, descriptions and photos",
     "placesMore": "See all places",
@@ -882,8 +867,6 @@
     "faq1a": "You can create a route with 5 points, see it on the map, calculate the budget and download a PDF. Registration is free.",
     "faq2q": "What's included in the paid version for €13?",
     "faq2a": "Unlimited points, organizer dashboard, group chat with AI guide, push notifications and route recommendations.",
-    "faq3q": "What is the escort service for €33?",
-    "faq3a": "An online curator books tickets, accommodation, excursions, transfer and consults during the trip.",
     "faq4q": "Can I plan a group trip?",
     "faq4a": "Yes! The organizer creates a group, invites members, everyone chooses interesting places, and AI optimizes the common route.",
     "footerPrivacy": "Privacy Policy",
@@ -891,8 +874,8 @@
     "footerContacts": "Contacts",
     "footerAbout": "About",
     "footerCopy": "© {{year}} Tourist Information Centre for Belarus — TIC Belarus",
-    "mockChatHeader": "AI Guide",
-    "mockMsg1": "Hi! I'm AI Guide, your Belarus guide. Where shall we go?",
+    "mockChatHeader": "Alesya",
+    "mockMsg1": "Hi! I'm Alesya, your Belarus guide. Where shall we go?",
     "mockMsg2": "I want to see castles for the weekend",
     "mockMsg3": "Great choice! I recommend the route: Mir Castle → Nesvizh Castle → Kossovo Palace. ~200 km, 2 days, budget ~150 BYN."
   },
@@ -1212,46 +1195,6 @@
     "removeFromChip": "Remove {{name}} from schedule",
     "exportIcsBtn": "Export .ics"
   },
-  "escort": {
-    "fromCityPlaceholder": "Minsk",
-    "toCityPlaceholder": "Berlin",
-    "hotelCityPlaceholder": "Warsaw",
-    "phonePlaceholder": "+375 XX XXX XX XX",
-    "subtype": {
-      "flight": "Flight tickets",
-      "hotel": "Hotel",
-      "transfer": "Transfer"
-    },
-    "formTitle": "Escort request",
-    "formSubtitle": "A manager will contact you within 24 hours",
-    "fieldRequired": "Please provide your name",
-    "emailRequired": "Please provide a valid email",
-    "preferences": "Wishes",
-    "preferencesHint": "Class, baggage, other wishes...",
-    "hotelHint": "Star rating, area, breakfast...",
-    "transferDate": "Date",
-    "passengerCount": "Passengers",
-    "pickup": "From",
-    "pickupHint": "Airport, address...",
-    "destination": "To",
-    "destinationHint": "Hotel, address...",
-    "transferHint": "Car type, wishes...",
-    "contactSection": "Contact details",
-    "contact": {
-      "name": "Your name",
-      "email": "Email",
-      "phone": "Phone / Telegram"
-    },
-    "namePlaceholder": "How should we address you",
-    "sending": "Sending...",
-    "submit": "Submit request",
-    "success": "Request submitted!",
-    "successDesc": "Our manager will contact you within 24 hours at the email or phone you provided.",
-    "error": "Could not submit request. Please try again.",
-    "bannerTitle": "Personal escort",
-    "bannerDesc": "Leave a request — our manager will handle all the booking",
-    "requestBtn": "Leave request"
-  },
   "taskRow": {
     "markDone": "Mark as done",
     "unmark": "Unmark",
@@ -1310,7 +1253,7 @@
     "s4Item3": "Distributing malicious software.",
     "s4Item4": "Violating intellectual property rights.",
     "s5Title": "5. Pricing and payment",
-    "s5Text": "The Platform's basic functionality is provided for free. Paid plans (€13 and €33 per person) are activated after payment. Refunds are available within 14 days of payment, provided that the services were not used.",
+    "s5Text": "The Platform's basic functionality is provided for free. Paid plans (€13 per person) are activated after payment. Refunds are available within 14 days of payment, provided that the services were not used.",
     "s6Title": "6. Limitation of liability",
     "s6Text": "The Platform is provided \"as is\". We do not guarantee the accuracy of information about sights, prices or schedules. Please verify the data before your trip.",
     "s7Title": "7. Changes to the terms",

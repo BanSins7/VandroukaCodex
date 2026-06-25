@@ -78,8 +78,8 @@
     "alesyaActive": "AI 向导 在线",
     "visualTitle": "AI 向导 将为你规划路线。",
     "visualSub": "说“格罗德诺周末游”或“2 天城堡路线”，即可获得包含景点、时长和预算的完整计划。",
-    "mockHeader": "AI 向导",
-    "mockMsg1": "你好！想去哪里？我可以推荐城堡、自然风光或美食路线。",
+    "mockHeader": "Alesya",
+    "mockMsg1": "你好！我是 Alesya，你的白俄罗斯导游。想去哪里？",
     "mockMsg2": "我想用 2 天看城堡",
     "mockMsg3": "很好。我建议路线：米尔 → 涅斯维日 → 科索沃。约 200 公里，2 天。",
     "mockPoints": "景点",
@@ -91,7 +91,7 @@
   "nav": {
     "home": "首页",
     "overview": "概览",
-    "alesya": "AI 向导",
+    "alesya": "Alesya",
     "dashboard": "控制台",
     "planner": "规划器",
     "plannerHint": "景点与筛选",
@@ -101,11 +101,14 @@
     "estimatesHint": "预算与支出",
     "booking": "预订",
     "bookingHint": "票务与酒店",
+    "calendar": "日历",
+    "calendarHint": "活动和节目",
+    "chat": "聊天",
+    "chatHint": "白俄罗斯 AI 导游",
     "groups": "团队",
     "groupsHint": "旅行成员",
     "groupChat": "群聊",
     "settings": "设置",
-    "chat": "聊天",
     "navigation": "导航",
     "other": "其他",
     "collapse": "收起",
@@ -123,7 +126,6 @@
     "subtitle": "解锁旅行规划的全部潜力",
     "free": "免费",
     "paid": "付费",
-    "escort": "高级陪同",
     "currentPlan": "当前套餐",
     "upgrade": "升级",
     "features": "功能",
@@ -139,8 +141,7 @@
     "benefitsTitle": "你将获得：",
     "tiers": {
       "free": "Free",
-      "paid": "Paid",
-      "escort": "Escort"
+      "paid": "Paid"
     },
     "tierBenefits": {
       "free": [
@@ -157,15 +158,6 @@
         "邀请参与者",
         "旅行历史",
         "Free 的所有功能"
-      ],
-      "escort": [
-        "预订车票/机票",
-        "预订酒店",
-        "预订接送",
-        "24/7 在线支持",
-        "个人经理",
-        "优先支持",
-        "Paid 的所有功能"
       ]
     },
     "month": "月"
@@ -277,12 +269,12 @@
     "subtitle": "你的白俄罗斯导游",
     "placeholder": "描述你的旅行：城市、天数、兴趣…",
     "placeholderWithCity": "从{{city}}出发去哪？描述你的旅行…",
-    "alesyaWelcome": "你好！我是 **AI 向导**，专注白俄罗斯旅行。\n\n告诉我你的旅行计划：去哪里、几天、预算多少、想看什么 — 我会为你生成包含景点、时间和预算的路线。",
+    "alesyaWelcome": "你好！我是 **Alesya** — AI 向导，专注白俄罗斯旅行。\n\n告诉我你的旅行计划：去哪里、几天、预算多少、想看什么 — 我会为你生成包含景点、时间和预算的路线。",
     "onlineStatus": "在线 · 白俄罗斯 AI 导游",
     "detectingCity": "定位中…",
     "hintSend": "发送",
     "hintNewline": "换行",
-    "greeting": "你好！👋 我是 **AI 向导**，专注白俄罗斯旅行。\n\n我可以帮助规划路线、查找地点、计算预算等。\n\n想先了解平台功能，还是直接开始规划旅行？🗺️",
+    "greeting": "你好！👋 我是 **Alesya**，AI 向导，专注白俄罗斯旅行。\n\n我可以帮助规划路线、查找地点、计算预算等。\n\n想先了解平台功能，还是直接开始规划旅行？🗺️",
     "suggestions": "可以这样问：",
     "suggestion1": "创建一条从明斯克到布列斯特的旅游路线",
     "suggestion2": "显示格罗德诺的有趣地点",
@@ -367,6 +359,21 @@
     "failed": "付款失败",
     "history": "付款历史"
   },
+  "calendar": {
+    "title": "活动日历",
+    "subtitle": "明斯克活动：音乐会、展览、节日和游览",
+    "noEvents": "这一天没有活动",
+    "selectDate": "选择日期",
+    "selectDateHint": "点击日历中的日期查看当天的活动",
+    "allCategories": "全部",
+    "moreLink": "查看更多",
+    "dataFrom": "数据由",
+    "viewAll": "如需完整节目表，请访问网站",
+    "loading": "正在加载活动…",
+    "loadError": "加载活动失败",
+    "prevMonth": "上个月",
+    "nextMonth": "下个月"
+  },
   "booking": {
     "title": "预订",
     "subtitle": "票务、酒店和接送一站式服务",
@@ -392,17 +399,13 @@
     "searchingTickets": "正在搜索票务...（功能开发中）",
     "searchingHotels": "正在搜索酒店...（功能开发中）",
     "searchingTransfer": "正在搜索接送...（功能开发中）",
-    "availableEscort": "Escort 套餐可用",
-    "escortDesc": "获得票务、酒店和接送预订权限",
-    "upgradeToEscort": "升级到 Escort",
     "returnDate": "返程",
     "rooms": "房间数",
     "fillDestination": "请输入目的地",
     "urlError": "无法生成预订链接",
     "transferNote": "日期和乘客人数在 KiwiTaxi 网站上选择",
     "transferFromPlaceholder": "明斯克机场",
-    "transferToPlaceholder": "市中心",
-    "bookingModules": "预订模块"
+    "transferToPlaceholder": "市中心"
   },
   "notifications": {
     "title": "通知",
@@ -539,19 +542,12 @@
     "pushNotifications": "推送通知",
     "inviteMembers": "邀请成员",
     "tripHistory": "行程历史",
-    "allFreeFeatures": "所有免费功能",
-    "ticketBooking": "预订门票",
-    "hotelBooking": "预订酒店",
-    "transferBooking": "接送服务",
-    "online247": "24/7 全程在线支持",
-    "personalManager": "专属管家",
-    "prioritySupportKey": "优先支持",
-    "allPaidFeatures": "所有付费功能"
+    "allFreeFeatures": "所有免费功能"
   },
   "pricing": {
     "label": "套餐",
     "title": "选择您的套餐",
-    "subtitle": "免费开始，或选择具有高级功能的套餐，用于团队旅行和个人陪同服务。",
+    "subtitle": "免费开始，或选择具有高级功能的套餐，用于团队旅行。",
     "monthly": "按月付费",
     "annual": "按年付费",
     "perYear": "/年",
@@ -568,7 +564,6 @@
     "ctaText": "免费创建您的第一条路线 — 无需信用卡，没有时间限制。",
     "descFree": "入门体验 — 基础规划功能。",
     "descPaid": "适合活跃旅行者 — 无限路线和团体行程。",
-    "descEscort": "包含专属管家和预订的全方位服务。",
     "featureHeader": "功能",
     "feat": {
       "points": "路线点位",
@@ -581,11 +576,7 @@
       "groupChat": "群聊",
       "invite": "邀请成员",
       "notifications": "推送通知",
-      "history": "行程历史",
-      "tickets": "预订门票",
-      "hotels": "预订酒店",
-      "transfer": "接送服务",
-      "support247": "24/7 全天候支持"
+      "history": "行程历史"
     },
     "faq": {
       "freeTrial": {
@@ -599,10 +590,6 @@
       "cancel": {
         "q": "可以取消订阅吗？",
         "a": "可以，随时在 设置 → 订阅 中取消。在已支付周期结束前所有功能仍可使用。"
-      },
-      "escort": {
-        "q": "Escort 套餐包含什么？",
-        "a": "专属管家负责机票、酒店和接送预订。整个行程期间提供 24/7 在线支持。适合想要无忧出行的旅行者。"
       }
     }
   },
@@ -865,8 +852,6 @@
     "feature4Desc": "自动计算距离、时间和费用",
     "feature5Title": "PDF 路线",
     "feature5Desc": "将完整路线导出为 PDF，旅途中随身携带",
-    "feature6Title": "陪同服务",
-    "feature6Desc": "在线顾问会为你预订一切，从票务到短途游",
     "placesTitle": "白俄罗斯热门地点",
     "placesSub": "超过 20 个景点，包含坐标、描述和照片",
     "placesMore": "查看所有地点",
@@ -882,8 +867,6 @@
     "faq1a": "你可以创建包含 5 个景点的路线，在地图上查看，计算预算并下载 PDF。注册免费。",
     "faq2q": "13 欧元的付费版本包含什么？",
     "faq2a": "无限景点、组织者控制台、带 AI 导游的团队聊天、推送通知和路线推荐。",
-    "faq3q": "33 欧元的陪同服务是什么？",
-    "faq3a": "在线顾问会预订票务、住宿、短途游、接送，并在旅途中提供咨询。",
     "faq4q": "可以规划团队旅行吗？",
     "faq4a": "可以！组织者创建团队并邀请成员，每个人选择感兴趣的地点，AI 会优化共同路线。",
     "footerPrivacy": "隐私政策",
@@ -891,8 +874,8 @@
     "footerContacts": "联系方式",
     "footerAbout": "关于",
     "footerCopy": "© {{year}} 白俄罗斯旅游信息中心 - TIC Belarus",
-    "mockChatHeader": "AI 向导",
-    "mockMsg1": "你好！我是 AI 向导，你的白俄罗斯导游。想去哪里？",
+    "mockChatHeader": "Alesya",
+    "mockMsg1": "你好！我是 Alesya，你的白俄罗斯导游。想去哪里？",
     "mockMsg2": "我想周末看城堡",
     "mockMsg3": "好选择！我推荐路线：米尔城堡 → 涅斯维日城堡 → 科索沃宫。约 200 公里，2 天，预算约 150 BYN。"
   },
@@ -1212,46 +1195,6 @@
     "removeFromChip": "从日程移除 {{name}}",
     "exportIcsBtn": "导出 .ics"
   },
-  "escort": {
-    "fromCityPlaceholder": "明斯克",
-    "toCityPlaceholder": "柏林",
-    "hotelCityPlaceholder": "华沙",
-    "phonePlaceholder": "+375 XX XXX XX XX",
-    "subtype": {
-      "flight": "机票",
-      "hotel": "酒店",
-      "transfer": "接送"
-    },
-    "formTitle": "伴游申请",
-    "formSubtitle": "经理将在24小时内与您联系",
-    "fieldRequired": "请提供您的姓名",
-    "emailRequired": "请提供有效的邮箱",
-    "preferences": "要求",
-    "preferencesHint": "舱位、行李、其他要求...",
-    "hotelHint": "星级、区域、早餐...",
-    "transferDate": "日期",
-    "passengerCount": "乘客",
-    "pickup": "出发地",
-    "pickupHint": "机场、地址...",
-    "destination": "目的地",
-    "destinationHint": "酒店、地址...",
-    "transferHint": "车型、要求...",
-    "contactSection": "联系方式",
-    "contact": {
-      "name": "您的姓名",
-      "email": "邮箱",
-      "phone": "电话 / Telegram"
-    },
-    "namePlaceholder": "如何称呼您",
-    "sending": "发送中...",
-    "submit": "提交申请",
-    "success": "申请已提交！",
-    "successDesc": "我们的经理将在24小时内通过您提供的邮箱或电话与您联系。",
-    "error": "无法提交申请，请重试。",
-    "bannerTitle": "个人伴游",
-    "bannerDesc": "提交申请 — 我们的经理将为您处理所有预订",
-    "requestBtn": "提交申请"
-  },
   "taskRow": {
     "markDone": "标记为完成",
     "unmark": "取消标记",
@@ -1310,7 +1253,7 @@
     "s4Item3": "传播恶意软件。",
     "s4Item4": "侵犯知识产权。",
     "s5Title": "5. 价格和付款",
-    "s5Text": "平台的基础功能免费提供。付费套餐（人均 13 € 和 33 €）在付款后启用。退款可在付款后 14 天内进行，前提是服务未被使用。",
+    "s5Text": "平台的基础功能免费提供。付费套餐（人均 13 €）在付款后启用。退款可在付款后 14 天内进行，前提是服务未被使用。",
     "s6Title": "6. 责任限制",
     "s6Text": "平台按\"现状\"提供。我们不保证景点、价格或时刻表信息的准确性。请在出行前核实相关信息。",
     "s7Title": "7. 条款变更",

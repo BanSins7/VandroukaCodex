@@ -10,6 +10,7 @@ import {
   BookOpen,
   Bookmark,
   CreditCard,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 
 export type RouteId =
@@ -19,6 +20,7 @@ export type RouteId =
   | "estimates"
   | "groups"
   | "booking"
+  | "calendar"
   | "blog"
   | "saved"
   | "subscription"
@@ -35,16 +37,17 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: "chat",      label: "nav.alesya",    icon: MessageSquare, primary: true  },
-  { id: "planner",   label: "nav.planner",   icon: Compass,       primary: true  },
-  { id: "map",       label: "nav.map",       icon: MapIcon,       primary: true  },
-  { id: "estimates", label: "nav.estimates", icon: Receipt,       primary: true  },
-  { id: "booking",   label: "nav.booking",   icon: Plane,         primary: true  },
-  { id: "groups",    label: "nav.groups",    icon: Users,         primary: false },
-  { id: "blog",      label: "nav.blog",      icon: BookOpen,      primary: false },
-  { id: "saved",     label: "nav.saved",     icon: Bookmark,      primary: false },
+  { id: "chat",      label: "nav.alesya",    icon: MessageSquare,  primary: true  },
+  { id: "planner",   label: "nav.planner",   icon: Compass,        primary: true  },
+  { id: "map",       label: "nav.map",       icon: MapIcon,        primary: true  },
+  { id: "estimates", label: "nav.estimates", icon: Receipt,        primary: true  },
+  { id: "calendar",  label: "nav.calendar",  icon: CalendarIcon,   primary: true  },
+  { id: "booking",   label: "nav.booking",   icon: Plane,          primary: true  },
+  { id: "groups",    label: "nav.groups",    icon: Users,          primary: false },
+  { id: "blog",      label: "nav.blog",      icon: BookOpen,       primary: false },
+  { id: "saved",     label: "nav.saved",     icon: Bookmark,       primary: false },
   { id: "subscription", label: "nav.subscription", icon: CreditCard, primary: false },
-  { id: "settings",  label: "nav.settings",  icon: SettingsIcon,  primary: false },
+  { id: "settings",  label: "nav.settings",  icon: SettingsIcon,   primary: false },
 ];
 
 export const PRIMARY_NAV = NAV_ITEMS.filter((n) => n.primary);
@@ -60,6 +63,7 @@ export const ROUTE_TO_PATH: Record<RouteId, string> = {
   planner:      "/dashboard/planner",
   map:          "/dashboard/map",
   estimates:    "/dashboard/estimates",
+  calendar:     "/dashboard/calendar",
   booking:      "/dashboard/booking",
   groups:       "/dashboard/groups",
   blog:         "/dashboard/blog",

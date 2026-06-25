@@ -132,7 +132,6 @@ export const Users: CollectionConfig = {
       options: [
         { label: "Free (бесплатный)", value: "FREE" },
         { label: "Paid (€13/мес)", value: "PAID" },
-        { label: "Escort (€33/мес)", value: "ESCORT" },
       ],
     },
     {

@@ -65,7 +65,7 @@ function formatMessageTime(value: string) {
 
 const AI_GUIDE_MENTION = /(?:@AI[\s ]?[Гг]ид|@AI[\s ]?[Gg]uide|Алиса|алес[ья])/iu;
 const AI_GUIDE_ID = "ai-guide";
-const AI_GUIDE_NAME = "AI Гид";
+const AI_GUIDE_NAME = "Алеся";
 
 export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, variant = "panel" }: GroupChatProps) {
   const { t, i18n } = useTranslation();
@@ -114,7 +114,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const [isSharingLocation, setIsSharingLocation] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [aiGuideTyping, setAiGuideTyping] = useState(false);
+  const [alesyaTyping, setAlesyaTyping] = useState(false);
   const locationWatchId = useRef<number | null>(null);
   const locationThrottle = useRef<number>(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -253,7 +253,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           destination: activeTrip.route?.destination,
           places: activeTrip.route?.points?.map((p) => p.name).slice(0, 8),
         };
-        setAiGuideTyping(true);
+        setAlesyaTyping(true);
         fetch("/api/ai/group-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -266,7 +266,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             }
           })
           .catch(() => {/* silent — chat already sent */})
-          .finally(() => setAiGuideTyping(false));
+          .finally(() => setAlesyaTyping(false));
       } else if (AI_GUIDE_MENTION.test(text) && !canUse("canAccessGroupChat")) {
         showToast.info(t("groupChatExtra.aiGuideUpgrade", "AI Guide is available on the Paid plan. Upgrade to ask questions in group chat."));
       }
@@ -719,11 +719,11 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
 
               {filteredMessages.map(renderMessage)}
 
-              {aiGuideTyping && !isSearching && (
+              {alesyaTyping && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>
                   <div className={cn(styles.aiAvatar, styles.aiAvatarSm)}><Bot size={13} /></div>
                   <div className={styles.typingBubble}>
-                    <span>{t("chat.aiGuideTyping", "AI Гид печатает")}</span>
+                    <span>Алеся печатает</span>
                     <div className={styles.dots}>
                       <span className={styles.dot} />
                       <span className={styles.dot} />

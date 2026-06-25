@@ -13,7 +13,6 @@ interface Stats {
   subscriptions: {
     FREE: number;
     PAID: number;
-    ESCORT: number;
   };
 }
 
@@ -218,13 +217,7 @@ export default function Dashboard() {
                 value={stats.subscriptions.PAID}
                 color="#2563EB"
               />
-              <StatCard
-                icon="💜"
-                title="Escort (€33/мес)"
-                value={stats.subscriptions.ESCORT}
-                subtitle={`~€${stats.subscriptions.ESCORT * 33}/мес`}
-                color="#8B5CF6"
-              />
+
             </div>
           </section>
 

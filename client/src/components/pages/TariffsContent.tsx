@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import {
-  Check, Zap, Crown, Shield, ArrowRight, ChevronDown,
-  Users, MapPin, FileText, MessageSquare, Bell, Ticket,
-  Hotel, Car, Headphones, Star,
+  Check, Zap, Crown, ArrowRight, ChevronDown,
+  Users, MapPin, FileText, MessageSquare, Bell,
+  Star,
   type LucideIcon,
 } from "lucide-react";
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
@@ -15,10 +15,9 @@ import styles from "./TariffsContent.module.scss";
 
 // ── Icons per tier & per feature ──────────────────────────────────────────────
 
-const TIER_ICONS: Record<SubscriptionTier, React.ReactNode> = {
+const TIER_ICONS: Record<string, React.ReactNode> = {
   [SubscriptionTier.FREE]: <Zap size={20} />,
   [SubscriptionTier.PAID]: <Crown size={20} />,
-  [SubscriptionTier.ESCORT]: <Shield size={20} />,
 };
 
 // Feature-row key → translation key (label, optional free-tier text)
@@ -27,98 +26,60 @@ const COMPARISON_FEATURE_DEFS: Array<{
   icon: LucideIcon;
   free: boolean | string;
   paid: boolean | string;
-  escort: boolean | string;
 }> = [
   {
     key: "points",
     icon: MapPin,
     free: "pricing.feat.pointsUpTo5",
     paid: true,
-    escort: true,
   },
   {
     key: "budget",
     icon: FileText,
     free: true,
     paid: true,
-    escort: true,
   },
   {
     key: "pdf",
     icon: FileText,
     free: true,
     paid: true,
-    escort: true,
   },
   {
     key: "map",
     icon: MapPin,
     free: "pricing.feat.mapBasic",
     paid: true,
-    escort: true,
   },
   {
     key: "organizer",
     icon: Users,
     free: false,
     paid: true,
-    escort: true,
   },
   {
     key: "groupChat",
     icon: MessageSquare,
     free: false,
     paid: true,
-    escort: true,
   },
   {
     key: "invite",
     icon: Users,
     free: false,
     paid: true,
-    escort: true,
   },
   {
     key: "notifications",
     icon: Bell,
     free: false,
     paid: true,
-    escort: true,
   },
   {
     key: "history",
     icon: Star,
     free: false,
     paid: true,
-    escort: true,
-  },
-  {
-    key: "tickets",
-    icon: Ticket,
-    free: false,
-    paid: false,
-    escort: true,
-  },
-  {
-    key: "hotels",
-    icon: Hotel,
-    free: false,
-    paid: false,
-    escort: true,
-  },
-  {
-    key: "transfer",
-    icon: Car,
-    free: false,
-    paid: false,
-    escort: true,
-  },
-  {
-    key: "support247",
-    icon: Headphones,
-    free: false,
-    paid: false,
-    escort: true,
   },
 ];
 
@@ -126,7 +87,6 @@ const FAQ_KEYS = [
   "freeTrial",
   "howToPay",
   "cancel",
-  "escort",
 ] as const;
 
 type Billing = "monthly" | "annual";
@@ -157,10 +117,9 @@ export function TariffsContent() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const renderCell = cellRenderer(t);
 
-  const tierDescKeys: Record<SubscriptionTier, string> = {
+  const tierDescKeys: Record<string, string> = {
     [SubscriptionTier.FREE]: "pricing.descFree",
     [SubscriptionTier.PAID]: "pricing.descPaid",
-    [SubscriptionTier.ESCORT]: "pricing.descEscort",
   };
 
   const popularBadge = t("pricing.popular", "Популярный");
@@ -203,7 +162,7 @@ export function TariffsContent() {
 
       {/* ── Pricing Cards ──────────────────────────────────────────────────── */}
       <div className={styles.pricingGrid}>
-        {(Object.values(SubscriptionTier) as SubscriptionTier[]).map((tier) => {
+        {([SubscriptionTier.FREE, SubscriptionTier.PAID] as SubscriptionTier[]).map((tier) => {
           const info = TIER_FEATURES[tier];
           const isPopular = tier === SubscriptionTier.PAID;
           const isFree = info.price === 0;
@@ -281,21 +240,10 @@ export function TariffsContent() {
                 <ArrowRight size={14} />
               </Link>
 
-              {tier === SubscriptionTier.ESCORT && (
-                <Link
-                  href="/dashboard/booking"
-                  className={styles.cardCtaSecondary}
-                >
-                  <Headphones size={13} />
-                  {t("pricing.escortRequest", "Оставить заявку")}
-                </Link>
-              )}
             </div>
           );
         })}
       </div>
-
-      {/* ── Feature Comparison ────────────────────────────────────────────── */}
       <section className={styles.comparisonSection}>
         <h2 className={styles.comparisonTitle}>
           {t("pricing.compareTitle", "Сравнение тарифов")}
@@ -310,7 +258,6 @@ export function TariffsContent() {
                 <th>{t("pricing.featureHeader")}</th>
                 <th>{t("subscription.tiers.free")}</th>
                 <th>{t("subscription.tiers.paid")}</th>
-                <th>{t("subscription.tiers.escort")}</th>
               </tr>
             </thead>
             <tbody>
@@ -328,7 +275,6 @@ export function TariffsContent() {
                     </td>
                     <td>{renderCell(row.free as boolean | string)}</td>
                     <td>{renderCell(row.paid as boolean | string)}</td>
-                    <td>{renderCell(row.escort as boolean | string)}</td>
                   </tr>
                 );
               })}

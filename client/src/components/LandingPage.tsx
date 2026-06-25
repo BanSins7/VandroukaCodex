@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   MapPin, Sparkles, Users, CreditCard, Download, Star,
-  ChevronRight, Shield, Clock, Globe, Zap, Crown, Check
+  ChevronRight, Clock, Globe, Zap, Crown, Check
 } from "lucide-react";
 import { Button } from "./UILegacy";
 import { ThemeToggle } from "./ui/ThemeSwitcher";
@@ -32,7 +32,6 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
     { icon: Users,     title: t("landing.feature3Title"), desc: t("landing.feature3Desc") },
     { icon: CreditCard,title: t("landing.feature4Title"), desc: t("landing.feature4Desc") },
     { icon: Download,  title: t("landing.feature5Title"), desc: t("landing.feature5Desc") },
-    { icon: Shield,    title: t("landing.feature6Title"), desc: t("landing.feature6Desc") },
   ];
 
   const popularPlaces = TOP_BELARUS_ATTRACTIONS.slice(0, 6);
@@ -40,13 +39,11 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
   const plans = [
     { tier: SubscriptionTier.FREE,   ...TIER_FEATURES[SubscriptionTier.FREE],   icon: Zap,   popular: false },
     { tier: SubscriptionTier.PAID,   ...TIER_FEATURES[SubscriptionTier.PAID],   icon: Crown, popular: true  },
-    { tier: SubscriptionTier.ESCORT, ...TIER_FEATURES[SubscriptionTier.ESCORT], icon: Shield,popular: false },
   ];
 
   const faqs = [
     { q: t("landing.faq1q"), a: t("landing.faq1a") },
     { q: t("landing.faq2q"), a: t("landing.faq2a") },
-    { q: t("landing.faq3q"), a: t("landing.faq3a") },
     { q: t("landing.faq4q"), a: t("landing.faq4a") },
   ];
 

@@ -14,7 +14,6 @@ import styles from "./SubscriptionScreen.module.scss";
 const PLAN_ORDER: SubscriptionTier[] = [
   SubscriptionTier.FREE,
   SubscriptionTier.PAID,
-  SubscriptionTier.ESCORT,
 ];
 
 export function SubscriptionScreen() {

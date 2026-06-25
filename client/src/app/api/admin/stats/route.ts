@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       where: { status: { equals: "active" } },
     });
 
-    const subsByTier = { FREE: 0, PAID: 0, ESCORT: 0 };
+    const subsByTier = { FREE: 0, PAID: 0 };
     for (const sub of allSubs.docs) {
       const tier = sub.tier as keyof typeof subsByTier;
       if (tier in subsByTier) {
