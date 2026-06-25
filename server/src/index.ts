@@ -16,6 +16,7 @@ import tasksRouter from "./routes/tasks";
 import contactRouter from "./routes/contact";
 import uploadsRouter from "./routes/uploads";
 
+import eventsRouter from "./routes/events";
 import geocodeRouter from "./routes/geocode";
 import {
   setupWebSocket,
@@ -159,8 +160,9 @@ app.use("/api/trips", tasksRouter);
 app.use("/api/contact", contactRouter);
 app.use("/api/uploads", uploadsRouter);
 
-// Публичные роуты геокодинга
+// Публичные роуты геокодинга и событий
 app.use("/api", geocodeRouter);
+app.use("/api/events", eventsRouter);
 
 // ── 404 ───────────────────────────────────────────────────────────────────────
 app.use((_req, res) => {
