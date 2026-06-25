@@ -1,0 +1,50 @@
+@use '../../styles/tokens' as *;
+
+.container {
+  position: relative;
+  width: 100%;
+  border-radius: $radius-full;
+  background: var(--c-border);
+  overflow: hidden;
+
+  &.sm {
+    height: 3px;
+  }
+
+  &.md {
+    height: 5px;
+  }
+
+  &.lg {
+    height: 8px;
+  }
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-brand);
+  transition: width 0.3s ease-out;
+
+  .container.sm & {
+    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 100%);
+  }
+
+  .container.md & {
+    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 100%);
+  }
+
+  .container.lg & {
+    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 50%, #818cf8 100%);
+  }
+}
+
+.label {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  color: var(--c-text-muted);
+}

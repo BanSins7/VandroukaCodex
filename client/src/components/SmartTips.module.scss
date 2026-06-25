@@ -1,0 +1,143 @@
+@use '../styles/tokens' as *;
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compact {
+  gap: 6px;
+}
+
+.tip {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  animation: tip-in 0.3s $ease-out both;
+
+  &.info {
+    border-left: 3px solid #3b82f6;
+  }
+
+  &.warning {
+    border-left: 3px solid #f59e0b;
+    background: rgba(245, 158, 11, 0.04);
+  }
+
+  &.success {
+    border-left: 3px solid #22c55e;
+    background: rgba(34, 197, 94, 0.04);
+  }
+
+  &.ai {
+    border-left: 3px solid var(--c-brand);
+    background: rgba(77, 120, 149, 0.06);
+  }
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tipIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  .tip.info & {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+  }
+
+  .tip.warning & {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+  }
+
+  .tip.success & {
+    background: rgba(34, 197, 94, 0.1);
+    color: #22c55e;
+  }
+
+  .tip.ai & {
+    background: var(--c-brand);
+    color: #fff;
+  }
+}
+
+.tipContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.tipTitle {
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  margin-bottom: 2px;
+}
+
+.tipDescription {
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  line-height: 1.4;
+}
+
+.tipAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: $radius-sm;
+  border: none;
+  background: transparent;
+  color: var(--c-brand);
+  font: inherit;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  transition: background $dur-fast $ease-out;
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    background: rgba(77, 120, 149, 0.08);
+  }
+}
+
+.tipDismiss {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--c-text-faint);
+  border-radius: $radius-sm;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color $dur-fast $ease-out;
+
+  &:hover {
+    color: var(--c-text-muted);
+  }
+}
