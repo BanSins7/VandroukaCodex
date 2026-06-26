@@ -1,37 +1,42 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
+$purple: #8A5A78;
+
 .wrapper {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: $space-2;
+  gap: $space-4;
+  width: 100%;
 }
 
 .stepInfo {
-  @include label-meta;
   font-size: $fs-11;
+  font-weight: $fw-semibold;
   text-transform: uppercase;
   letter-spacing: $letter-meta;
+  color: var(--c-text-subtle);
+  white-space: nowrap;
 }
 
 .track {
-  width: 120px;
+  width: 100px;
   height: 4px;
   border-radius: $radius-full;
   background: var(--c-border);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .fill {
   height: 100%;
   border-radius: $radius-full;
-  background: var(--c-brand);
+  background: $purple;
   transition: width $dur-base $ease-out;
 }
 
 .stepLabel {
-  @include label-meta;
   font-size: $fs-11;
   color: var(--c-text-subtle);
+  white-space: nowrap;
 }

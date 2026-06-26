@@ -1221,8 +1221,11 @@
     "allocFood": "Food",
     "allocFun": "Fun",
     "noLimitNote": "We'll prioritize comfort and experience without strict budget limits.",
-    "budgetHelperText": "I can help optimize this budget. For a summer trip to Minsk, setting aside a bit more for 'Fun' might be useful for outdoor festivals!",
-    "adjustForSummer": "Adjust for Summer",
-    "resetBudget": "Reset Budget"
+    "alesyaTitle": "AI Guide Alesya",
+    "alesyaOpen": "Ask Alesya",
+    "alesyaClose": "Close AI Guide",
+    "alesyaPlaceholder": "Type your question...",
+    "alesyaError": "Something went wrong. Please try again.",
+    "alesyaWelcome": "Hi! I'm Alesya, your AI travel guide. Ask me anything about your trip setup — budget, destinations, or travel tips for Belarus!"
   }
 }

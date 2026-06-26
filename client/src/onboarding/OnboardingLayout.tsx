@@ -1,10 +1,11 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Sparkles } from "lucide-react";
 import { IconButton, Button } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
+import { OnboardingAlesya } from "./OnboardingAlesya";
 import styles from "./OnboardingLayout.module.scss";
 
 interface OnboardingLayoutProps {
@@ -22,6 +23,7 @@ interface OnboardingLayoutProps {
   showSkip?: boolean;
   onSkip?: () => void;
   skipLabel?: string;
+  alesyaContext?: Record<string, unknown>;
 }
 
 export function OnboardingLayout({
@@ -39,8 +41,12 @@ export function OnboardingLayout({
   showSkip,
   onSkip,
   skipLabel,
+  alesyaContext,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
+  const [alesyaOpen, setAlesyaOpen] = useState(false);
+
+  const context = useMemo(() => alesyaContext ?? {}, [alesyaContext]);
 
   return (
     <div className={styles.root}>
@@ -56,14 +62,6 @@ export function OnboardingLayout({
           <span className={styles.brand}>Vandrouka</span>
         </div>
 
-        <div className={styles.headerCenter}>
-          <OnboardingProgress
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-            stepLabel={stepLabel}
-          />
-        </div>
-
         <div className={styles.headerRight}>
           <Button variant="ghost" size="sm" onClick={onSaveExit}>
             {t("onboarding.saveExit")}
@@ -71,7 +69,16 @@ export function OnboardingLayout({
         </div>
       </header>
 
-      <main className={styles.content}>{children}</main>
+      <main className={styles.content}>
+        <div className={styles.contentInner}>
+          <OnboardingProgress
+            currentStep={currentStep}
+            totalSteps={totalSteps}
+            stepLabel={stepLabel}
+          />
+          <div className={styles.stepContent}>{children}</div>
+        </div>
+      </main>
 
       {!hideNext && (
         <footer className={styles.footer}>
@@ -120,12 +127,18 @@ export function OnboardingLayout({
       <button
         type="button"
         className={styles.fab}
-        aria-label={t("onboarding.aiHelper")}
-        onClick={() => console.log("[onboarding] AI helper tapped")}
+        aria-label={t("onboarding.alesyaOpen")}
+        onClick={() => setAlesyaOpen(true)}
       >
         <Sparkles size={20} />
         <span className={styles.fabDot} aria-hidden />
       </button>
+
+      <OnboardingAlesya
+        open={alesyaOpen}
+        onClose={() => setAlesyaOpen(false)}
+        onboardingContext={context}
+      />
     </div>
   );
 }

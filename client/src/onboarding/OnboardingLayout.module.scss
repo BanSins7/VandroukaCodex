@@ -7,20 +7,21 @@ $purple-soft: #F2E5ED;
 .root {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh;
   background: var(--c-bg);
   color: var(--c-text);
+  overflow: hidden;
 }
+
+// ---- Header ----------------------------------------------------------------
 
 .header {
   @include flex-between;
-  padding: $space-6 $space-16;
+  padding: $space-5 $space-16;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
-  position: sticky;
-  top: 0;
-  z-index: $z-sticky;
-  min-height: 52px;
+  min-height: 48px;
+  flex-shrink: 0;
 }
 
 .headerLeft {
@@ -37,41 +38,51 @@ $purple-soft: #F2E5ED;
   user-select: none;
 }
 
-.headerCenter {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-}
-
 .headerRight {
   @include flex-center;
   flex: 1;
   justify-content: flex-end;
 }
 
+// ---- Content ---------------------------------------------------------------
+
 .content {
   flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  padding: $space-10 $space-16;
+  min-height: 0;
+}
+
+.contentInner {
+  width: 100%;
+  max-width: 560px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: $space-20 $space-16 $space-20;
-  width: 100%;
+  gap: $space-6;
   margin: 0 auto;
-  padding-bottom: 88px;
 }
+
+.stepContent {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+// ---- Footer ----------------------------------------------------------------
 
 .footer {
   @include flex-between;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: $space-8 $space-16;
-  padding-bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
+  padding: $space-6 $space-16;
+  padding-bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
   background: var(--c-surface);
   border-top: 1px solid var(--c-border);
-  z-index: $z-sticky;
   min-height: 56px;
+  flex-shrink: 0;
 }
 
 .footerLeft,
@@ -85,9 +96,11 @@ $purple-soft: #F2E5ED;
   justify-content: center;
 }
 
+// ---- FAB -------------------------------------------------------------------
+
 .fab {
   position: fixed;
-  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   right: $space-16;
   width: 44px;
   height: 44px;
@@ -121,13 +134,15 @@ $purple-soft: #F2E5ED;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--c-danger);
+  background: #22c55e;
   border: 2px solid var(--c-surface);
 }
 
+// ---- Responsive ------------------------------------------------------------
+
 @media (max-width: $bp-md) {
   .header {
-    padding: $space-6 $space-10;
+    padding: $space-4 $space-10;
   }
 
   .brand {
@@ -135,16 +150,16 @@ $purple-soft: #F2E5ED;
   }
 
   .content {
-    padding: $space-12 $space-10 $space-20;
+    padding: $space-8 $space-10;
   }
 
   .footer {
-    padding: $space-6 $space-10;
+    padding: $space-5 $space-10;
   }
 
   .fab {
     right: $space-10;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     width: 40px;
     height: 40px;
 
@@ -155,5 +170,9 @@ $purple-soft: #F2E5ED;
 @media (max-width: 400px) {
   .headerLeft .brand {
     display: none;
+  }
+
+  .content {
+    padding: $space-6 $space-5;
   }
 }

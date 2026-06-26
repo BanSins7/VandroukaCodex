@@ -1221,8 +1221,11 @@
     "allocFood": "餐饮",
     "allocFun": "娱乐",
     "noLimitNote": "我们将优先考虑舒适度和体验，不受严格的预算限制。",
-    "budgetHelperText": "我可以帮助优化这个预算。对于夏季明斯克之旅，在「娱乐」上多留一些可能对户外节日很有用！",
-    "adjustForSummer": "夏季调整",
-    "resetBudget": "重置预算"
+    "alesyaTitle": "AI向导 Alesya",
+    "alesyaOpen": "向 Alesya 提问",
+    "alesyaClose": "关闭 AI 向导",
+    "alesyaPlaceholder": "输入您的问题...",
+    "alesyaError": "出了点问题，请重试。",
+    "alesyaWelcome": "你好！我是Alesya，你的AI旅行向导。问我关于预算、目的地或白俄罗斯旅行建议的任何问题！"
   }
 }

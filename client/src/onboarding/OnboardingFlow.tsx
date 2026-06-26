@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { OnboardingLayout } from "./OnboardingLayout";
@@ -26,6 +26,13 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   placeholder:  { num: 4, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
+const STEP_LABELS: Record<OnboardingStep, string> = {
+  tripType: "Trip Type",
+  inviteFriends: "Invite Friends",
+  budget: "Budget",
+  placeholder: "Next Step",
+};
+
 const DEFAULT_ALLOCATION: BudgetAllocation = {
   transport: 30,
   stay: 45,
@@ -48,6 +55,16 @@ export function OnboardingFlow() {
   });
 
   const currentStepInfo = STEP_MAP[state.step];
+
+  const alesyaContext = useMemo(() => ({
+    step: STEP_LABELS[state.step],
+    tripType: state.tripType,
+    friendsCount: state.selectedFriends.length,
+    friendNames: state.selectedFriends.map((f) => f.name),
+    budgetMode: state.budgetMode,
+    budgetAmount: state.budgetAmount,
+    budgetAllocation: state.budgetAllocation,
+  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -151,6 +168,7 @@ export function OnboardingFlow() {
           ? t("onboarding.continue")
           : undefined
       }
+      alesyaContext={alesyaContext}
     >
       {isStep1 && (
         <TripTypeStep
