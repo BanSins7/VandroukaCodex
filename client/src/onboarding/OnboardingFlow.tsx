@@ -6,21 +6,32 @@ import { useTranslation } from "react-i18next";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { TripTypeStep } from "./TripTypeStep";
 import { InviteFriendsStep } from "./InviteFriendsStep";
+import { BudgetStep } from "./BudgetStep";
 import type {
   OnboardingStep,
   TripType,
   OnboardingParticipant,
+  BudgetMode,
+  BudgetAllocation,
   OnboardingState,
 } from "./onboardingTypes";
 import { INITIAL_PARTICIPANTS } from "./onboardingMockData";
 
+const TOTAL_STEPS = 7;
+
 const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
-  tripType: { num: 1, labelKey: "onboarding.stepLabelTripType" },
-  inviteFriends: { num: 2, labelKey: "onboarding.stepLabelInviteFriends" },
-  placeholder: { num: 3, labelKey: "onboarding.stepLabelPlaceholder" },
+  tripType:     { num: 1, labelKey: "onboarding.stepLabelTripType" },
+  inviteFriends:{ num: 2, labelKey: "onboarding.stepLabelInviteFriends" },
+  budget:       { num: 3, labelKey: "onboarding.stepLabelBudget" },
+  placeholder:  { num: 4, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
-const TOTAL_STEPS = 8;
+const DEFAULT_ALLOCATION: BudgetAllocation = {
+  transport: 30,
+  stay: 45,
+  food: 15,
+  fun: 10,
+};
 
 export function OnboardingFlow() {
   const { t } = useTranslation();
@@ -31,12 +42,20 @@ export function OnboardingFlow() {
     tripType: null,
     selectedFriends: [...INITIAL_PARTICIPANTS],
     emailInvites: [],
+    budgetMode: "use-budget",
+    budgetAmount: 3500,
+    budgetAllocation: { ...DEFAULT_ALLOCATION },
   });
 
   const currentStepInfo = STEP_MAP[state.step];
 
   const handleSelectTripType = useCallback((type: TripType) => {
-    setState((s) => ({ ...s, tripType: type }));
+    setState((s) => {
+      if (type === "solo") {
+        return { ...s, tripType: "solo", step: "budget" };
+      }
+      return { ...s, tripType: "friends", step: "inviteFriends" };
+    });
   }, []);
 
   const handleRemoveFriend = useCallback((id: string) => {
@@ -60,10 +79,22 @@ export function OnboardingFlow() {
     }));
   }, []);
 
+  const handleBudgetModeChange = useCallback((mode: BudgetMode) => {
+    setState((s) => ({ ...s, budgetMode: mode }));
+  }, []);
+
+  const handleBudgetAmountChange = useCallback((amount: number) => {
+    setState((s) => ({ ...s, budgetAmount: amount }));
+  }, []);
+
+  const handleBudgetAllocationChange = useCallback((allocation: BudgetAllocation) => {
+    setState((s) => ({ ...s, budgetAllocation: allocation }));
+  }, []);
+
   const handleBack = useCallback(() => {
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
-    } else if (state.step === "placeholder") {
+    } else if (state.step === "budget") {
       if (state.tripType === "friends") {
         setState((s) => ({ ...s, step: "inviteFriends" }));
       } else {
@@ -73,16 +104,11 @@ export function OnboardingFlow() {
   }, [state.step, state.tripType]);
 
   const handleNext = useCallback(() => {
-    if (state.step === "tripType") {
-      if (state.tripType === "friends") {
-        setState((s) => ({ ...s, step: "inviteFriends" }));
-      } else if (state.tripType === "solo") {
-        console.log("[onboarding] Solo trip → next placeholder");
-        setState((s) => ({ ...s, step: "placeholder" }));
-      }
-    } else if (state.step === "inviteFriends") {
-      console.log("[onboarding] Invite friends complete. State:", state);
+    if (state.step === "budget") {
+      console.log("[onboarding] Budget complete. State:", state);
       setState((s) => ({ ...s, step: "placeholder" }));
+    } else if (state.step === "inviteFriends") {
+      setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "placeholder") {
       console.log("[onboarding] Continue from placeholder");
     }
@@ -94,10 +120,16 @@ export function OnboardingFlow() {
   }, [state, router]);
 
   const handleSkip = useCallback(() => {
-    console.log("[onboarding] Skipped invite step");
-    setState((s) => ({ ...s, step: "placeholder" }));
-  }, []);
+    if (state.step === "inviteFriends") {
+      console.log("[onboarding] Skipped invite step");
+      setState((s) => ({ ...s, step: "budget" }));
+    } else if (state.step === "budget") {
+      console.log("[onboarding] Skipped budget step");
+      setState((s) => ({ ...s, step: "placeholder" }));
+    }
+  }, [state.step]);
 
+  const isStep1 = state.step === "tripType";
   const isPlaceholder = state.step === "placeholder";
 
   return (
@@ -108,19 +140,19 @@ export function OnboardingFlow() {
       onBack={handleBack}
       onNext={handleNext}
       onSaveExit={handleSaveExit}
-      backDisabled={state.step === "tripType"}
-      nextDisabled={state.step === "tripType" && !state.tripType}
-      showSkip={state.step === "inviteFriends"}
+      backDisabled={isStep1}
+      nextDisabled={false}
+      hideNext={isStep1}
+      showSkip={state.step === "inviteFriends" || state.step === "budget"}
       onSkip={handleSkip}
+      skipLabel={state.step === "budget" ? t("onboarding.skipStep") : undefined}
       nextLabel={
         state.step === "inviteFriends"
           ? t("onboarding.continue")
-          : isPlaceholder
-            ? t("onboarding.continue")
-            : undefined
+          : undefined
       }
     >
-      {state.step === "tripType" && (
+      {isStep1 && (
         <TripTypeStep
           tripType={state.tripType}
           onSelectTripType={handleSelectTripType}
@@ -133,6 +165,17 @@ export function OnboardingFlow() {
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
           onClearAll={handleClearAll}
+        />
+      )}
+
+      {state.step === "budget" && (
+        <BudgetStep
+          budgetMode={state.budgetMode}
+          budgetAmount={state.budgetAmount}
+          budgetAllocation={state.budgetAllocation}
+          onBudgetModeChange={handleBudgetModeChange}
+          onBudgetAmountChange={handleBudgetAmountChange}
+          onBudgetAllocationChange={handleBudgetAllocationChange}
         />
       )}
 

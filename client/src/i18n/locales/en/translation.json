@@ -1179,6 +1179,7 @@
     "stepOf": "Step {{current}} of {{total}}",
     "stepLabelTripType": "Trip Type",
     "stepLabelInviteFriends": "Invite Friends",
+    "stepLabelBudget": "Budget",
     "stepLabelPlaceholder": "Next Step",
     "aiHelper": "AI Guide helper",
     "tripTypeTitle": "Who are you traveling with?",
@@ -1206,6 +1207,22 @@
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
     "moreInviteOptions": "More invite options",
-    "nextStepPlaceholder": "Next steps coming soon..."
+    "nextStepPlaceholder": "Next steps coming soon...",
+    "skipStep": "Skip Step",
+    "budgetTitle": "Would you like the trip to be planned around a budget?",
+    "useBudget": "Use budget",
+    "noBudgetLimit": "No budget limit",
+    "totalBudget": "Total Budget",
+    "min": "Min",
+    "max": "Max",
+    "estimatedAllocation": "Estimated allocation",
+    "allocTransport": "Transport",
+    "allocStay": "Stay",
+    "allocFood": "Food",
+    "allocFun": "Fun",
+    "noLimitNote": "We'll prioritize comfort and experience without strict budget limits.",
+    "budgetHelperText": "I can help optimize this budget. For a summer trip to Minsk, setting aside a bit more for 'Fun' might be useful for outdoor festivals!",
+    "adjustForSummer": "Adjust for Summer",
+    "resetBudget": "Reset Budget"
   }
 }

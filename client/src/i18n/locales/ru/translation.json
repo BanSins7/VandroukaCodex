@@ -1179,6 +1179,7 @@
     "stepOf": "Шаг {{current}} из {{total}}",
     "stepLabelTripType": "Тип поездки",
     "stepLabelInviteFriends": "Пригласить друзей",
+    "stepLabelBudget": "Бюджет",
     "stepLabelPlaceholder": "Следующий шаг",
     "aiHelper": "Помощник AI-гид",
     "tripTypeTitle": "С кем вы путешествуете?",
@@ -1206,6 +1207,22 @@
     "copyLink": "Копировать ссылку",
     "linkCopied": "Ссылка скопирована",
     "moreInviteOptions": "Ещё способы пригласить",
-    "nextStepPlaceholder": "Следующие шаги скоро появятся..."
+    "nextStepPlaceholder": "Следующие шаги скоро появятся...",
+    "skipStep": "Пропустить шаг",
+    "budgetTitle": "Хотите, чтобы поездка планировалась с учётом бюджета?",
+    "useBudget": "С бюджетом",
+    "noBudgetLimit": "Без ограничения бюджета",
+    "totalBudget": "Общий бюджет",
+    "min": "Мин",
+    "max": "Макс",
+    "estimatedAllocation": "Примерное распределение",
+    "allocTransport": "Транспорт",
+    "allocStay": "Проживание",
+    "allocFood": "Еда",
+    "allocFun": "Развлечения",
+    "noLimitNote": "Мы сделаем акцент на комфорт и впечатления без строгих бюджетных ограничений.",
+    "budgetHelperText": "Я могу помочь оптимизировать бюджет. Для летней поездки в Минск может быть полезно выделить чуть больше на «Развлечения» для уличных фестивалей!",
+    "adjustForSummer": "Настроить для лета",
+    "resetBudget": "Сбросить бюджет"
   }
 }

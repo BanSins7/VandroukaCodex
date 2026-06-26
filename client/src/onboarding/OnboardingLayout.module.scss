@@ -1,5 +1,5 @@
-@use '../styles/tokens' as *;
-@use '../styles/mixins' as *;
+@use 'tokens' as *;
+@use 'mixins' as *;
 
 $purple: #8A5A78;
 $purple-soft: #F2E5ED;
@@ -11,8 +11,6 @@ $purple-soft: #F2E5ED;
   background: var(--c-bg);
   color: var(--c-text);
 }
-
-// ---- Header ----------------------------------------------------------------
 
 .header {
   @include flex-between;
@@ -51,21 +49,16 @@ $purple-soft: #F2E5ED;
   justify-content: flex-end;
 }
 
-// ---- Content ---------------------------------------------------------------
-
 .content {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: $space-20 $space-16 $space-20;
-  max-width: 560px;
   width: 100%;
   margin: 0 auto;
   padding-bottom: 88px;
 }
-
-// ---- Footer ----------------------------------------------------------------
 
 .footer {
   @include flex-between;
@@ -91,8 +84,6 @@ $purple-soft: #F2E5ED;
   flex: 1;
   justify-content: center;
 }
-
-// ---- FAB -------------------------------------------------------------------
 
 .fab {
   position: fixed;
@@ -133,8 +124,6 @@ $purple-soft: #F2E5ED;
   background: var(--c-danger);
   border: 2px solid var(--c-surface);
 }
-
-// ---- Responsive ------------------------------------------------------------
 
 @media (max-width: $bp-md) {
   .header {

@@ -18,8 +18,10 @@ interface OnboardingLayoutProps {
   backDisabled?: boolean;
   nextDisabled?: boolean;
   nextLabel?: string;
+  hideNext?: boolean;
   showSkip?: boolean;
   onSkip?: () => void;
+  skipLabel?: string;
 }
 
 export function OnboardingLayout({
@@ -33,8 +35,10 @@ export function OnboardingLayout({
   backDisabled,
   nextDisabled,
   nextLabel,
+  hideNext,
   showSkip,
   onSkip,
+  skipLabel,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
 
@@ -69,47 +73,49 @@ export function OnboardingLayout({
 
       <main className={styles.content}>{children}</main>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerLeft}>
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={onBack}
-            disabled={backDisabled}
-            leftIcon={
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            }
-          >
-            {t("onboarding.back")}
-          </Button>
-        </div>
-
-        {showSkip && onSkip && (
-          <div className={styles.footerCenter}>
-            <Button variant="ghost" size="md" onClick={onSkip}>
-              {t("onboarding.skipForNow")}
+      {!hideNext && (
+        <footer className={styles.footer}>
+          <div className={styles.footerLeft}>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={onBack}
+              disabled={backDisabled}
+              leftIcon={
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              }
+            >
+              {t("onboarding.back")}
             </Button>
           </div>
-        )}
 
-        <div className={styles.footerRight}>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={onNext}
-            disabled={nextDisabled}
-            rightIcon={
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            }
-          >
-            {nextLabel ?? t("onboarding.next")}
-          </Button>
-        </div>
-      </footer>
+          {showSkip && onSkip && (
+            <div className={styles.footerCenter}>
+              <Button variant="ghost" size="md" onClick={onSkip}>
+                {skipLabel ?? t("onboarding.skipForNow")}
+              </Button>
+            </div>
+          )}
+
+          <div className={styles.footerRight}>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={onNext}
+              disabled={nextDisabled}
+              rightIcon={
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              }
+            >
+              {nextLabel ?? t("onboarding.next")}
+            </Button>
+          </div>
+        </footer>
+      )}
 
       <button
         type="button"

@@ -1179,6 +1179,7 @@
     "stepOf": "Крок {{current}} з {{total}}",
     "stepLabelTripType": "Тып паездкі",
     "stepLabelInviteFriends": "Запрасіць сяброў",
+    "stepLabelBudget": "Бюджэт",
     "stepLabelPlaceholder": "Наступны крок",
     "aiHelper": "Памочнік AI-гід",
     "tripTypeTitle": "З кім вы падарожнічаеце?",
@@ -1206,6 +1207,22 @@
     "copyLink": "Капіраваць спасылку",
     "linkCopied": "Спасылка скапіравана",
     "moreInviteOptions": "Яшчэ спосабы запрасіць",
-    "nextStepPlaceholder": "Наступныя крокі хутка з'явяцца..."
+    "nextStepPlaceholder": "Наступныя крокі хутка з'явяцца...",
+    "skipStep": "Прапусціць крок",
+    "budgetTitle": "Хочаце, каб паездка планавалася з улікам бюджэту?",
+    "useBudget": "З бюджэтам",
+    "noBudgetLimit": "Без абмежавання бюджэту",
+    "totalBudget": "Агульны бюджэт",
+    "min": "Мін",
+    "max": "Макс",
+    "estimatedAllocation": "Прыблізнае размяркоўванне",
+    "allocTransport": "Транспарт",
+    "allocStay": "Пражыванне",
+    "allocFood": "Ежа",
+    "allocFun": "Забавы",
+    "noLimitNote": "Мы зробім акцэнт на камфорт і ўражанні без строгіх бюджэтных абмежаванняў.",
+    "budgetHelperText": "Я магу дапамагчы аптымізаваць бюджэт. Для летняй паездкі ў Мінск можа быць карысна вылучыць крыху больш на «Забавы» для вулічных фэстаў!",
+    "adjustForSummer": "Наладзіць для лета",
+    "resetBudget": "Скінуць бюджэт"
   }
 }

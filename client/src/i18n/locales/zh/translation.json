@@ -1179,6 +1179,7 @@
     "stepOf": "第 {{current}} 步，共 {{total}} 步",
     "stepLabelTripType": "旅行类型",
     "stepLabelInviteFriends": "邀请朋友",
+    "stepLabelBudget": "预算",
     "stepLabelPlaceholder": "下一步",
     "aiHelper": "AI导游助手",
     "tripTypeTitle": "和谁一起旅行？",
@@ -1206,6 +1207,22 @@
     "copyLink": "复制链接",
     "linkCopied": "链接已复制",
     "moreInviteOptions": "更多邀请方式",
-    "nextStepPlaceholder": "下一步即将推出..."
+    "nextStepPlaceholder": "下一步即将推出...",
+    "skipStep": "跳过此步",
+    "budgetTitle": "您希望按照预算来规划这次旅行吗？",
+    "useBudget": "使用预算",
+    "noBudgetLimit": "无预算限制",
+    "totalBudget": "总预算",
+    "min": "最低",
+    "max": "最高",
+    "estimatedAllocation": "预估分配",
+    "allocTransport": "交通",
+    "allocStay": "住宿",
+    "allocFood": "餐饮",
+    "allocFun": "娱乐",
+    "noLimitNote": "我们将优先考虑舒适度和体验，不受严格的预算限制。",
+    "budgetHelperText": "我可以帮助优化这个预算。对于夏季明斯克之旅，在「娱乐」上多留一些可能对户外节日很有用！",
+    "adjustForSummer": "夏季调整",
+    "resetBudget": "重置预算"
   }
 }
