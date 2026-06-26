@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import i18n from "@/i18n/config";
 import {
   DEFAULT_LOCALE,
@@ -17,19 +17,9 @@ function persistLocale(locale: string) {
   document.cookie = `${LANGUAGE_COOKIE_KEY}=${locale};path=/;max-age=31536000;samesite=lax`;
 }
 
-if (typeof window !== "undefined") {
-  const localeFromPath = getLocaleFromPath(window.location.pathname);
-  if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
-    const storedLocale = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    const locale = isSupportedLocale(storedLocale) ? storedLocale : DEFAULT_LOCALE;
-    persistLocale(locale);
-    const target = withLocale(`${window.location.pathname}${window.location.search}${window.location.hash}`, locale);
-    window.location.replace(target);
-  }
-}
-
 export function LocaleBootstrap() {
   const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const localeFromPath = getLocaleFromPath(window.location.pathname);
@@ -42,7 +32,11 @@ export function LocaleBootstrap() {
     if (i18n.language !== locale) {
       i18n.changeLanguage(locale);
     }
-  }, [pathname]);
+
+    if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
+      router.replace(withLocale(`${window.location.pathname}${window.location.search}${window.location.hash}`, locale));
+    }
+  }, [pathname, router]);
 
   useEffect(() => {
     const syncLanguage = (lng: string) => {
@@ -59,3 +53,4 @@ export function LocaleBootstrap() {
 
   return null;
 }
+
