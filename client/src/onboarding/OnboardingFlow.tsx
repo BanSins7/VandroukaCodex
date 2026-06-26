@@ -21,7 +21,7 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   placeholder: { num: 3, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 8;
 
 export function OnboardingFlow() {
   const { t } = useTranslation();
@@ -76,35 +76,45 @@ export function OnboardingFlow() {
     }));
   }, []);
 
-  const handleInviteMore = useCallback(() => {
-    setState((s) => ({ ...s, step: "inviteFriends" }));
-  }, []);
-
   const handleBack = useCallback(() => {
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
+    } else if (state.step === "placeholder") {
+      if (state.tripType === "friends") {
+        setState((s) => ({ ...s, step: "inviteFriends" }));
+      } else {
+        setState((s) => ({ ...s, step: "tripType" }));
+      }
     }
-  }, [state.step]);
+  }, [state.step, state.tripType]);
 
   const handleNext = useCallback(() => {
     if (state.step === "tripType") {
-      console.log("[onboarding] Trip type selected:", state.tripType, "Friends:", state.selectedFriends.length);
-      // In future: advance to next real step
-      // For now, log state and stay or go to placeholder
+      if (state.tripType === "friends") {
+        setState((s) => ({ ...s, step: "inviteFriends" }));
+      } else if (state.tripType === "solo") {
+        console.log("[onboarding] Solo trip → next placeholder");
+        setState((s) => ({ ...s, step: "placeholder" }));
+      }
     } else if (state.step === "inviteFriends") {
       console.log("[onboarding] Invite friends complete. State:", state);
+      setState((s) => ({ ...s, step: "placeholder" }));
+    } else if (state.step === "placeholder") {
+      console.log("[onboarding] Continue from placeholder");
     }
   }, [state]);
 
   const handleSaveExit = useCallback(() => {
-    console.log("[onboarding] Save & Exit. Current state:", state);
+    console.log("[onboarding] Save & Exit. State:", state);
     router.push("/dashboard");
   }, [state, router]);
 
   const handleSkip = useCallback(() => {
     console.log("[onboarding] Skipped invite step");
-    setState((s) => ({ ...s, step: "tripType" }));
+    setState((s) => ({ ...s, step: "placeholder" }));
   }, []);
+
+  const isPlaceholder = state.step === "placeholder";
 
   return (
     <OnboardingLayout
@@ -115,18 +125,21 @@ export function OnboardingFlow() {
       onNext={handleNext}
       onSaveExit={handleSaveExit}
       backDisabled={state.step === "tripType"}
+      nextDisabled={state.step === "tripType" && !state.tripType}
       showSkip={state.step === "inviteFriends"}
       onSkip={handleSkip}
-      nextLabel={state.step === "inviteFriends" ? t("onboarding.continue") : undefined}
+      nextLabel={
+        state.step === "inviteFriends"
+          ? t("onboarding.continue")
+          : isPlaceholder
+            ? t("onboarding.continue")
+            : undefined
+      }
     >
       {state.step === "tripType" && (
         <TripTypeStep
           tripType={state.tripType}
           onSelectTripType={handleSelectTripType}
-          selectedFriends={state.selectedFriends}
-          emailInvitesCount={state.emailInvites.length}
-          onRemoveFriend={handleRemoveFriend}
-          onInviteMore={handleInviteMore}
         />
       )}
 
@@ -140,6 +153,20 @@ export function OnboardingFlow() {
           onRemoveEmail={handleRemoveEmail}
           onClearAll={handleClearAll}
         />
+      )}
+
+      {isPlaceholder && (
+        <div style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "12px",
+          padding: "48px 0",
+          color: "var(--c-text-muted)",
+          textAlign: "center",
+        }}>
+          <p style={{ fontSize: "15px" }}>{t("onboarding.nextStepPlaceholder")}</p>
+        </div>
       )}
     </OnboardingLayout>
   );

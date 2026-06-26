@@ -1204,6 +1204,8 @@
     "invalidEmail": "Введите корректный email",
     "inviteByLink": "Пригласить по ссылке",
     "copyLink": "Копировать ссылку",
-    "linkCopied": "Ссылка скопирована"
+    "linkCopied": "Ссылка скопирована",
+    "moreInviteOptions": "Ещё способы пригласить",
+    "nextStepPlaceholder": "Следующие шаги скоро появятся..."
   }
 }

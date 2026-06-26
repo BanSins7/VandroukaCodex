@@ -1204,6 +1204,8 @@
     "invalidEmail": "Увядзіце карэктны email",
     "inviteByLink": "Запрасіць па спасылцы",
     "copyLink": "Капіраваць спасылку",
-    "linkCopied": "Спасылка скапіравана"
+    "linkCopied": "Спасылка скапіравана",
+    "moreInviteOptions": "Яшчэ спосабы запрасіць",
+    "nextStepPlaceholder": "Наступныя крокі хутка з'явяцца..."
   }
 }

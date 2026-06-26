@@ -1204,6 +1204,8 @@
     "invalidEmail": "请输入有效的邮箱地址",
     "inviteByLink": "通过链接邀请",
     "copyLink": "复制链接",
-    "linkCopied": "链接已复制"
+    "linkCopied": "链接已复制",
+    "moreInviteOptions": "更多邀请方式",
+    "nextStepPlaceholder": "下一步即将推出..."
   }
 }

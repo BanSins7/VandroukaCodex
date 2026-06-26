@@ -1,6 +1,9 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
+$purple: #8A5A78;
+$purple-soft: #F2E5ED;
+
 .root {
   display: flex;
   flex-direction: column;
@@ -13,25 +16,26 @@
 
 .header {
   @include flex-between;
-  padding: $space-8 $space-16;
+  padding: $space-6 $space-16;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
   position: sticky;
   top: 0;
   z-index: $z-sticky;
-  min-height: 56px;
+  min-height: 52px;
 }
 
 .headerLeft {
   @include flex-start;
-  gap: $space-8;
+  gap: $space-6;
+  flex: 1;
 }
 
 .brand {
   font-weight: $fw-bold;
-  font-size: $fs-16;
+  font-size: $fs-15;
   letter-spacing: $letter-title;
-  color: var(--c-brand);
+  color: $purple;
   user-select: none;
 }
 
@@ -43,6 +47,8 @@
 
 .headerRight {
   @include flex-center;
+  flex: 1;
+  justify-content: flex-end;
 }
 
 // ---- Content ---------------------------------------------------------------
@@ -52,11 +58,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: $space-20 $space-16 $space-32;
-  max-width: 640px;
+  justify-content: center;
+  padding: $space-16 $space-16 $space-20;
+  max-width: 560px;
   width: 100%;
   margin: 0 auto;
-  padding-bottom: 100px;
+  padding-bottom: 88px;
 }
 
 // ---- Footer ----------------------------------------------------------------
@@ -67,12 +74,12 @@
   bottom: 0;
   left: 0;
   right: 0;
-  padding: $space-10 $space-16;
-  padding-bottom: calc(#{$space-10} + env(safe-area-inset-bottom, 0px));
+  padding: $space-8 $space-16;
+  padding-bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
   background: var(--c-surface);
   border-top: 1px solid var(--c-border);
   z-index: $z-sticky;
-  min-height: 60px;
+  min-height: 56px;
 }
 
 .footerLeft,
@@ -90,39 +97,39 @@
 
 .fab {
   position: fixed;
-  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   right: $space-16;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, var(--c-brand) 0%, #8A5A78 100%);
+  background: linear-gradient(135deg, $purple 0%, #B07A98 100%);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
   transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
   z-index: $z-sticky;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-md);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--c-brand);
+    outline: 2px solid $purple;
     outline-offset: 2px;
   }
 }
 
 .fabDot {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 10px;
-  height: 10px;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--c-danger);
   border: 2px solid var(--c-surface);
@@ -136,22 +143,24 @@
   }
 
   .brand {
-    font-size: $fs-14;
+    font-size: $fs-13;
   }
 
   .content {
-    padding: $space-16 $space-10 $space-32;
+    padding: $space-12 $space-10 $space-20;
   }
 
   .footer {
-    padding: $space-8 $space-10;
+    padding: $space-6 $space-10;
   }
 
   .fab {
     right: $space-10;
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-    width: 44px;
-    height: 44px;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    width: 40px;
+    height: 40px;
+
+    svg { width: 18px; height: 18px; }
   }
 }
 

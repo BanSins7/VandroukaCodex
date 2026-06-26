@@ -1204,6 +1204,8 @@
     "invalidEmail": "Please enter a valid email address",
     "inviteByLink": "Invite by link",
     "copyLink": "Copy link",
-    "linkCopied": "Link copied"
+    "linkCopied": "Link copied",
+    "moreInviteOptions": "More invite options",
+    "nextStepPlaceholder": "Next steps coming soon..."
   }
 }

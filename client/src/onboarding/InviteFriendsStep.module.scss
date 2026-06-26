@@ -1,11 +1,17 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
+$purple: #8A5A78;
+$purple-hover: #724863;
+$purple-soft: #F2E5ED;
+$purple-soft-alpha: rgba(138, 90, 120, 0.14);
+$purple-ring: rgba(138, 90, 120, 0.28);
+
 .root {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-20;
+  gap: $space-12;
   width: 100%;
 }
 
@@ -30,17 +36,17 @@
 
 .searchBlock {
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
 }
 
-// ---- Sections --------------------------------------------------------------
+// ---- Sections ---------------------------------------------------------------
 
 .section {
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
   display: flex;
   flex-direction: column;
-  gap: $space-8;
+  gap: $space-6;
 }
 
 .sectionTitle {
@@ -50,28 +56,26 @@
   text-transform: uppercase;
   letter-spacing: $letter-meta;
   margin: 0;
+  color: var(--c-text-subtle);
 }
 
-// ---- Suggestion list -------------------------------------------------------
+// ---- Suggestion card --------------------------------------------------------
 
-.suggestionList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
+.suggestionCard {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  overflow: hidden;
 }
 
 .suggestionRow {
   @include flex-start;
   gap: $space-8;
   padding: $space-8 $space-10;
-  border-radius: $radius-md;
-  transition: background-color $dur-fast $ease-out;
+  border-bottom: 1px solid var(--c-border);
 
-  &:hover {
-    background: var(--c-bg-subtle);
+  &:last-child {
+    border-bottom: none;
   }
 }
 
@@ -94,60 +98,175 @@
   @include truncate;
 }
 
-// ---- Email row -------------------------------------------------------------
+// ---- Invite button (purple accent) -----------------------------------------
 
-.emailRow {
-  display: flex;
-  gap: $space-8;
-  align-items: flex-start;
+.inviteBtn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: $radius-full;
+  border: 1px solid $purple;
+  background: transparent;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
 
-  > :first-child {
-    flex: 1;
+  &:hover:not(:disabled) {
+    background: $purple-soft;
   }
 
-  button {
-    margin-top: 22px;
-    flex-shrink: 0;
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  @include focus-ring;
+}
+
+.inviteBtnDone {
+  border-color: var(--c-border);
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+
+  &:hover:not(:disabled) {
+    background: var(--c-bg-subtle);
   }
 }
 
-// ---- Link row --------------------------------------------------------------
+// ---- Selected friends -------------------------------------------------------
 
-.linkRow {
+.selectedHeader {
+  @include flex-between;
+}
+
+.selectedLabel {
+  @include label-meta;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  text-transform: uppercase;
+  letter-spacing: $letter-meta;
+}
+
+.clearAll {
+  background: none;
+  border: none;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  padding: 0;
+  @include transition-colors;
+
+  &:hover { color: $purple-hover; }
+
+  @include focus-ring;
+}
+
+.chips {
   display: flex;
+  flex-wrap: wrap;
+  gap: $space-4;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 10px;
+  border-radius: $radius-full;
+  background: $purple-soft;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  max-width: 200px;
+}
+
+.chipName {
+  @include truncate;
+  max-width: 130px;
+}
+
+.chipRemove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: $purple;
+  cursor: pointer;
+  flex-shrink: 0;
+  @include transition-colors;
+
+  &:hover { background: $purple-ring; }
+
+  @include focus-ring;
+}
+
+// ---- More invite options (collapsed) ----------------------------------------
+
+.moreToggle {
+  @include flex-center;
+  gap: $space-2;
+  border: none;
+  background: none;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  padding: 0;
+  @include transition-colors;
+
+  &:hover { color: var(--c-text); }
+
+  @include focus-ring;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+  transition: transform $dur-fast $ease-out;
+}
+
+.morePanel {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
   gap: $space-8;
-  align-items: flex-start;
+  padding: $space-10;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+}
 
-  > :first-child {
-    flex: 1;
-  }
+.moreRow {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  color: var(--c-text-subtle);
 
-  button {
-    margin-top: 22px;
-    flex-shrink: 0;
-  }
+  > :first-child { flex-shrink: 0; }
+
+  > :nth-child(2) { flex: 1; min-width: 0; }
+}
+
+.linkLabel {
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  @include truncate;
 }
 
 // ---- Responsive ------------------------------------------------------------
 
 @media (max-width: $bp-md) {
-  .emailRow,
-  .linkRow {
-    flex-direction: column;
-
-    button {
-      margin-top: 0;
-      width: 100%;
-    }
-  }
+  .moreRow { flex-wrap: wrap; }
 }
 
 @media (max-width: 400px) {
-  .title {
-    font-size: $fs-20;
-  }
-
-  .subtitle {
-    font-size: $fs-13;
-  }
+  .title { font-size: $fs-20; }
+  .subtitle { font-size: $fs-13; }
 }

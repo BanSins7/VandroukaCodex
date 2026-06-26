@@ -2,9 +2,8 @@
 
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, Plus, Copy, Mail, Link2, Check } from "lucide-react";
+import { Search, Mail, Link2, ChevronDown, Copy, Check, X } from "lucide-react";
 import { Input, Avatar, Button } from "@/components/ui";
-import { SelectedFriends } from "./SelectedFriends";
 import type { OnboardingParticipant, OnboardingEmailInvite } from "./onboardingTypes";
 import { SUGGESTED_FRIENDS, MOCK_INVITE_LINK, createEmailInvite } from "./onboardingMockData";
 import styles from "./InviteFriendsStep.module.scss";
@@ -34,11 +33,13 @@ export function InviteFriendsStep({
 }: InviteFriendsStepProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [showMore, setShowMore] = useState(false);
   const [emailInput, setEmailInput] = useState("");
   const [emailError, setEmailError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
 
   const selectedIds = useMemo(() => new Set(selectedFriends.map((f) => f.id)), [selectedFriends]);
+  const totalSelected = selectedFriends.length + emailInvites.length;
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -65,9 +66,7 @@ export function InviteFriendsStep({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(MOCK_INVITE_LINK);
-    } catch {
-      // fallback — no backend
-    }
+    } catch { /* noop */ }
     setLinkCopied(true);
     setTimeout(() => setLinkCopied(false), 2000);
   };
@@ -91,11 +90,11 @@ export function InviteFriendsStep({
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>{t("onboarding.suggestedFriends")}</h2>
-        <ul className={styles.suggestionList} role="list">
+        <div className={styles.suggestionCard}>
           {filteredSuggestions.map((friend) => {
             const alreadySelected = selectedIds.has(friend.id);
             return (
-              <li key={friend.id} className={styles.suggestionRow}>
+              <div key={friend.id} className={styles.suggestionRow}>
                 <Avatar name={friend.name} size="md" presence={friend.presence ?? null} />
                 <div className={styles.suggestionInfo}>
                   <span className={styles.suggestionName}>{friend.name}</span>
@@ -103,73 +102,107 @@ export function InviteFriendsStep({
                     <span className={styles.suggestionUsername}>{friend.username}</span>
                   )}
                 </div>
-                <Button
-                  variant={alreadySelected ? "ghost" : "outline"}
-                  size="sm"
-                  onClick={() => {
-                    if (!alreadySelected) onAddFriend(friend);
-                  }}
+                <button
+                  type="button"
+                  className={`${styles.inviteBtn} ${alreadySelected ? styles.inviteBtnDone : ""}`}
+                  onClick={() => { if (!alreadySelected) onAddFriend(friend); }}
                   disabled={alreadySelected}
+                  aria-label={alreadySelected ? t("onboarding.invited") : t("onboarding.invite")}
                 >
                   {alreadySelected ? t("onboarding.invited") : t("onboarding.invite")}
-                </Button>
-              </li>
+                </button>
+              </div>
             );
           })}
-        </ul>
-      </section>
-
-      <SelectedFriends
-        friends={selectedFriends}
-        emailInvites={emailInvites}
-        onRemoveFriend={onRemoveFriend}
-        onRemoveEmail={onRemoveEmail}
-        onClearAll={onClearAll}
-      />
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>{t("onboarding.inviteByEmail")}</h2>
-        <div className={styles.emailRow}>
-          <Input
-            placeholder={t("onboarding.emailPlaceholder")}
-            value={emailInput}
-            onChange={(e) => {
-              setEmailInput(e.target.value);
-              setEmailError("");
-            }}
-            iconLeft={<Mail size={16} />}
-            name="invite-email"
-            error={emailError}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleAddEmail();
-            }}
-          />
-          <Button variant="primary" size="md" onClick={handleAddEmail}>
-            <Plus size={16} />
-            {t("onboarding.addEmail")}
-          </Button>
         </div>
       </section>
 
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>{t("onboarding.inviteByLink")}</h2>
-        <div className={styles.linkRow}>
-          <Input
-            value={MOCK_INVITE_LINK}
-            readOnly
-            iconLeft={<Link2 size={16} />}
-            name="invite-link"
-          />
-          <Button
-            variant={linkCopied ? "primary" : "secondary"}
-            size="md"
-            onClick={handleCopyLink}
-            leftIcon={linkCopied ? <Check size={16} /> : <Copy size={16} />}
-          >
-            {linkCopied ? t("onboarding.linkCopied") : t("onboarding.copyLink")}
-          </Button>
+      {totalSelected > 0 && (
+        <section className={styles.section}>
+          <div className={styles.selectedHeader}>
+            <span className={styles.selectedLabel}>
+              {t("onboarding.selectedFriends", { count: totalSelected })}
+            </span>
+            <button
+              type="button"
+              className={styles.clearAll}
+              onClick={onClearAll}
+              aria-label={t("onboarding.clearAll")}
+            >
+              {t("onboarding.clearAll")}
+            </button>
+          </div>
+          <div className={styles.chips}>
+            {selectedFriends.map((f) => (
+              <span key={f.id} className={styles.chip}>
+                <span className={styles.chipName}>{f.name}</span>
+                <button
+                  type="button"
+                  className={styles.chipRemove}
+                  onClick={() => onRemoveFriend(f.id)}
+                  aria-label={t("onboarding.remove", { name: f.name })}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+            {emailInvites.map((e) => (
+              <span key={e.id} className={styles.chip}>
+                <span className={styles.chipName}>{e.email}</span>
+                <button
+                  type="button"
+                  className={styles.chipRemove}
+                  onClick={() => onRemoveEmail(e.id)}
+                  aria-label={t("onboarding.removeEmail", { email: e.email })}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <button
+        type="button"
+        className={styles.moreToggle}
+        onClick={() => setShowMore((v) => !v)}
+        aria-expanded={showMore}
+      >
+        <ChevronDown size={14} className={showMore ? styles.chevronOpen : ""} />
+        {t("onboarding.moreInviteOptions")}
+      </button>
+
+      {showMore && (
+        <div className={styles.morePanel}>
+          <div className={styles.moreRow}>
+            <Mail size={14} />
+            <Input
+              placeholder={t("onboarding.emailPlaceholder")}
+              value={emailInput}
+              onChange={(e) => { setEmailInput(e.target.value); setEmailError(""); }}
+              name="invite-email"
+              error={emailError}
+              onKeyDown={(e) => { if (e.key === "Enter") handleAddEmail(); }}
+            />
+            <Button variant="outline" size="sm" onClick={handleAddEmail}>
+              {t("onboarding.addEmail")}
+            </Button>
+          </div>
+          <div className={styles.moreRow}>
+            <Link2 size={14} />
+            <span className={styles.linkLabel}>{MOCK_INVITE_LINK}</span>
+            <Button
+              variant={linkCopied ? "primary" : "outline"}
+              size="sm"
+              onClick={handleCopyLink}
+              leftIcon={linkCopied ? <Check size={14} /> : <Copy size={14} />}
+            >
+              {linkCopied ? t("onboarding.linkCopied") : t("onboarding.copyLink")}
+            </Button>
+          </div>
         </div>
-      </section>
+      )}
     </div>
   );
 }

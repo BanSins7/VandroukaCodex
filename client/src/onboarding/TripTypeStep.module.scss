@@ -1,11 +1,17 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
+$purple: #8A5A78;
+$purple-hover: #724863;
+$purple-soft: #F2E5ED;
+$purple-soft-alpha: rgba(138, 90, 120, 0.14);
+$purple-ring: rgba(138, 90, 120, 0.28);
+
 .root {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-20;
+  gap: $space-16;
   width: 100%;
 }
 
@@ -23,18 +29,16 @@
   color: var(--c-text-muted);
   text-align: center;
   margin: 0;
-  max-width: 460px;
+  max-width: 440px;
   line-height: $lh-relaxed;
 }
-
-// ---- Type cards ------------------------------------------------------------
 
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: $space-12;
   width: 100%;
-  max-width: 460px;
+  max-width: 420px;
 }
 
 .typeCard {
@@ -47,11 +51,12 @@
   border: 2px solid var(--c-border);
   border-radius: $radius-lg;
   cursor: pointer;
+  min-height: 148px;
+  box-shadow: var(--shadow-xs);
   transition:
     border-color $dur-fast $ease-out,
     background-color $dur-fast $ease-out,
     box-shadow $dur-fast $ease-out;
-  min-height: 160px;
 
   &:hover {
     border-color: var(--c-border-strong);
@@ -62,26 +67,27 @@
 }
 
 .typeCardActive {
-  border-color: var(--c-brand);
-  background: var(--c-brand-soft);
-  box-shadow: 0 0 0 3px var(--c-brand-ring);
+  border-color: $purple;
+  background: $purple-soft;
+  box-shadow: 0 0 0 3px $purple-ring;
 
   &:hover {
-    border-color: var(--c-brand);
+    border-color: $purple;
+    box-shadow: 0 0 0 3px $purple-ring;
   }
 }
 
 .typeCardIcon {
   @include flex-center;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: var(--c-bg-subtle);
   color: var(--c-text-muted);
   transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 
   .typeCardActive & {
-    background: var(--c-brand);
+    background: $purple;
     color: #fff;
   }
 }
@@ -92,86 +98,10 @@
   color: var(--c-text);
 }
 
-// ---- Invite card -----------------------------------------------------------
-
-.inviteCard {
-  width: 100%;
-  max-width: 460px;
-}
-
-.inviteCardHeader {
-  @include flex-between;
-  margin-bottom: $space-10;
-}
-
-.inviteCardTitle {
-  font-size: $fs-15;
-  font-weight: $fw-semibold;
-}
-
-.participantList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: $space-4;
-}
-
-.participantRow {
-  @include flex-start;
-  gap: $space-8;
-  padding: $space-4 0;
-}
-
-.participantInfo {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.participantName {
-  font-size: $fs-13;
-  font-weight: $fw-semibold;
-  @include truncate;
-}
-
-.participantEmail {
-  font-size: $fs-12;
-  color: var(--c-text-subtle);
-  @include truncate;
-}
-
-.addMoreBtn {
-  @include flex-center;
-  gap: $space-4;
-  width: 100%;
-  margin-top: $space-10;
-  padding: $space-8;
-  border: 2px dashed var(--c-border);
-  border-radius: $radius-md;
-  background: transparent;
-  color: var(--c-brand);
-  font-size: $fs-13;
-  font-weight: $fw-medium;
-  cursor: pointer;
-  transition: border-color $dur-fast $ease-out, background-color $dur-fast $ease-out;
-
-  &:hover {
-    border-color: var(--c-brand);
-    background: var(--c-brand-soft);
-  }
-
-  @include focus-ring;
-}
-
-// ---- Responsive ------------------------------------------------------------
-
 @media (max-width: $bp-md) {
   .cards {
     grid-template-columns: 1fr;
-    max-width: 320px;
+    max-width: 300px;
   }
 
   .typeCard {
@@ -182,22 +112,14 @@
   }
 
   .typeCardIcon {
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
 
-    svg {
-      width: 24px;
-      height: 24px;
-    }
+    svg { width: 22px; height: 22px; }
   }
 }
 
 @media (max-width: 400px) {
-  .title {
-    font-size: $fs-20;
-  }
-
-  .subtitle {
-    font-size: $fs-13;
-  }
+  .title { font-size: $fs-20; }
+  .subtitle { font-size: $fs-13; }
 }
