@@ -1226,6 +1226,8 @@
     "alesyaClose": "关闭 AI 向导",
     "alesyaPlaceholder": "输入您的问题...",
     "alesyaError": "出了点问题，请重试。",
-    "alesyaWelcome": "你好！我是Alesya，你的AI旅行向导。问我关于预算、目的地或白俄罗斯旅行建议的任何问题！"
+    "alesyaWelcome": "你好！我是Alesya，你的AI旅行向导。问我关于预算、目的地或白俄罗斯旅行建议的任何问题！",
+    "alesyaSend": "发送",
+    "alesyaLoading": "Alesya 正在思考..."
   }
 }

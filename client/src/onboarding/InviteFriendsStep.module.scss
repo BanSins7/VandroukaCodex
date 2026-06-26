@@ -17,19 +17,19 @@ $purple-chip-t: #ffffff;
 }
 
 .title {
-  font-size: $fs-28;
+  font-size: $fs-24;
   font-weight: $fw-bold;
   letter-spacing: $letter-title;
   text-align: center;
-  margin: 0 0 $space-2;
+  margin: 0 0 $space-1;
   line-height: $lh-tight;
 }
 
 .subtitle {
-  font-size: $fs-14;
+  font-size: $fs-13;
   color: var(--c-text-muted);
   text-align: center;
-  margin: 0 0 $space-14;
+  margin: 0 0 $space-8;
   line-height: $lh-relaxed;
 }
 
@@ -40,7 +40,7 @@ $purple-chip-t: #ffffff;
 .section {
   display: flex;
   flex-direction: column;
-  margin-top: $space-14;
+  margin-top: $space-8;
 }
 
 .sectionLabel {
@@ -63,7 +63,7 @@ $purple-chip-t: #ffffff;
   align-items: center;
   justify-content: space-between;
   padding: 0 $space-8;
-  height: 68px;
+  height: 56px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
@@ -214,12 +214,12 @@ $purple-chip-t: #ffffff;
 }
 
 @media (max-width: 400px) {
-  .title { font-size: $fs-24; }
-  .subtitle { font-size: $fs-13; }
+  .title { font-size: $fs-20; }
+  .subtitle { font-size: $fs-12; }
 
   .friendRow {
     padding: 0 $space-6;
-    height: 60px;
+    height: 52px;
   }
 
   .chip {
@@ -228,5 +228,31 @@ $purple-chip-t: #ffffff;
 
   .chipText {
     max-width: 110px;
+  }
+}
+
+@media (max-height: 580px) {
+  .title {
+    font-size: $fs-20;
+    margin-bottom: 0;
+  }
+
+  .subtitle {
+    margin-bottom: $space-5;
+    font-size: $fs-12;
+  }
+
+  .section {
+    margin-top: $space-5;
+  }
+
+  .friendRow {
+    height: 48px;
+  }
+
+  .invitePill {
+    height: 30px;
+    padding: 0 14px;
+    font-size: $fs-12;
   }
 }

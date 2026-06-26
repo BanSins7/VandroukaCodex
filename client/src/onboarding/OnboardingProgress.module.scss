@@ -20,12 +20,12 @@ $purple: #8A5A78;
 }
 
 .track {
-  width: 100px;
+  flex: 1;
   height: 4px;
   border-radius: $radius-full;
   background: var(--c-border);
   overflow: hidden;
-  flex-shrink: 0;
+  min-width: 60px;
 }
 
 .fill {

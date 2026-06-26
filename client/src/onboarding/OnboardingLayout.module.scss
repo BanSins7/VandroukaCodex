@@ -52,7 +52,8 @@ $purple-soft: #F2E5ED;
   overflow-x: hidden;
   display: flex;
   justify-content: center;
-  padding: $space-10 $space-16;
+  align-items: center;
+  padding: $space-6 $space-16;
   min-height: 0;
 }
 
@@ -62,7 +63,7 @@ $purple-soft: #F2E5ED;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-6;
+  gap: $space-4;
   margin: 0 auto;
 }
 
@@ -150,7 +151,7 @@ $purple-soft: #F2E5ED;
   }
 
   .content {
-    padding: $space-8 $space-10;
+    padding: $space-5 $space-10;
   }
 
   .footer {
@@ -173,6 +174,48 @@ $purple-soft: #F2E5ED;
   }
 
   .content {
-    padding: $space-6 $space-5;
+    padding: $space-4 $space-5;
+  }
+
+  .header {
+    min-height: 40px;
+    padding: $space-3 $space-5;
+  }
+
+  .footer {
+    min-height: 48px;
+    padding: $space-4 $space-5;
+  }
+
+  .fab {
+    right: $space-5;
+    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    width: 36px;
+    height: 36px;
+
+    svg { width: 16px; height: 16px; }
+  }
+
+  .fabDot {
+    width: 8px;
+    height: 8px;
+    top: 4px;
+    right: 4px;
+  }
+}
+
+@media (max-height: 580px) {
+  .header {
+    min-height: 40px;
+    padding: $space-3 $space-10;
+  }
+
+  .content {
+    padding: $space-3 $space-10;
+  }
+
+  .footer {
+    min-height: 48px;
+    padding: $space-3 $space-10;
   }
 }

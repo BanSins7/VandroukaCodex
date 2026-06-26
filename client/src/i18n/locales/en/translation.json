@@ -1226,6 +1226,8 @@
     "alesyaClose": "Close AI Guide",
     "alesyaPlaceholder": "Type your question...",
     "alesyaError": "Something went wrong. Please try again.",
-    "alesyaWelcome": "Hi! I'm Alesya, your AI travel guide. Ask me anything about your trip setup — budget, destinations, or travel tips for Belarus!"
+    "alesyaWelcome": "Hi! I'm Alesya, your AI travel guide. Ask me anything about your trip setup — budget, destinations, or travel tips for Belarus!",
+    "alesyaSend": "Send",
+    "alesyaLoading": "Alesya is thinking..."
   }
 }

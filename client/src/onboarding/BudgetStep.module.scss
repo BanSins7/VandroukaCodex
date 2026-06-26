@@ -13,11 +13,11 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .title {
-  font-size: $fs-24;
+  font-size: $fs-20;
   font-weight: $fw-bold;
   letter-spacing: $letter-title;
   text-align: left;
-  margin: 0 0 $space-10;
+  margin: 0 0 $space-8;
   line-height: $lh-tight;
   color: var(--c-text);
 }
@@ -25,21 +25,21 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .modeCards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: $space-10;
-  margin-bottom: $space-10;
+  gap: $space-8;
+  margin-bottom: $space-8;
 }
 
 .modeCard {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-6;
-  padding: $space-10 $space-10;
+  gap: $space-4;
+  padding: $space-8 $space-8;
   background: var(--c-surface);
   border: 2px solid var(--c-border);
   border-radius: $radius-lg;
   cursor: pointer;
-  min-height: 90px;
+  min-height: 76px;
   transition:
     border-color $dur-fast $ease-out,
     background-color $dur-fast $ease-out,
@@ -66,8 +66,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
 .modeIconWrap {
   @include flex-center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--c-bg-subtle);
   color: var(--c-text-muted);
@@ -98,7 +98,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
-  padding: $space-10 $space-10;
+  padding: $space-8 $space-8;
   box-shadow: var(--shadow-sm);
 }
 
@@ -106,7 +106,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: $space-8;
+  margin-bottom: $space-6;
 }
 
 .budgetLabel {
@@ -128,7 +128,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .budgetAmount {
-  font-size: $fs-28;
+  font-size: $fs-24;
   font-weight: $fw-bold;
   color: var(--c-text);
   letter-spacing: $letter-title;
@@ -137,7 +137,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
 .sliderWrap {
   position: relative;
-  margin-bottom: $space-10;
+  margin-bottom: $space-8;
 }
 
 .sliderTrack {
@@ -248,21 +248,21 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .allocationRow {
   display: flex;
   align-items: center;
-  gap: $space-3;
-  height: 28px;
+  gap: $space-2;
+  height: 24px;
 }
 
 .allocIcon {
   @include flex-center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
 .allocName {
-  font-size: $fs-12;
+  font-size: $fs-11;
   color: var(--c-text);
-  width: 64px;
+  width: 52px;
   flex-shrink: 0;
 }
 
@@ -310,11 +310,11 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
 @media (max-width: $bp-md) {
   .title {
-    font-size: $fs-20;
+    font-size: $fs-18;
   }
 
   .modeCards {
-    gap: $space-8;
+    gap: $space-6;
   }
 }
 
@@ -351,5 +351,58 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 @media (max-width: 400px) {
   .title {
     font-size: $fs-18;
+  }
+}
+
+@media (max-height: 580px) {
+  .title {
+    font-size: $fs-18;
+    margin-bottom: $space-5;
+  }
+
+  .modeCards {
+    gap: $space-5;
+    margin-bottom: $space-5;
+  }
+
+  .modeCard {
+    min-height: 64px;
+    padding: $space-5 $space-6;
+    gap: $space-3;
+  }
+
+  .modeIconWrap {
+    width: 32px;
+    height: 32px;
+  }
+
+  .budgetCard {
+    padding: $space-6 $space-6;
+  }
+
+  .budgetTop {
+    margin-bottom: $space-4;
+  }
+
+  .budgetAmount {
+    font-size: $fs-20;
+  }
+
+  .sliderWrap {
+    margin-bottom: $space-5;
+  }
+
+  .allocationRow {
+    height: 20px;
+  }
+
+  .allocIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .allocName {
+    width: 44px;
+    font-size: $fs-11;
   }
 }

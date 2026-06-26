@@ -42,10 +42,10 @@ export function BudgetStep({
   );
 
   const allocationItems = [
-    { key: "transport", icon: <Plane size={14} />, color: "#7A9CA8", percent: budgetAllocation.transport },
-    { key: "stay", icon: <Hotel size={14} />, color: "#8A5A78", percent: budgetAllocation.stay },
-    { key: "food", icon: <Utensils size={14} />, color: "#B07A5A", percent: budgetAllocation.food },
-    { key: "fun", icon: <Sparkles size={14} />, color: "#A07A98", percent: budgetAllocation.fun },
+    { key: "transport", icon: <Plane size={12} />, color: "#7A9CA8", percent: budgetAllocation.transport },
+    { key: "stay", icon: <Hotel size={12} />, color: "#8A5A78", percent: budgetAllocation.stay },
+    { key: "food", icon: <Utensils size={12} />, color: "#B07A5A", percent: budgetAllocation.food },
+    { key: "fun", icon: <Sparkles size={12} />, color: "#A07A98", percent: budgetAllocation.fun },
   ] as const;
 
   return (
@@ -62,7 +62,7 @@ export function BudgetStep({
           aria-pressed={budgetMode === "use-budget"}
         >
           <div className={styles.modeIconWrap}>
-            <Wallet size={22} />
+            <Wallet size={18} />
           </div>
           <span className={styles.modeLabel}>{t("onboarding.useBudget")}</span>
         </button>
@@ -74,7 +74,7 @@ export function BudgetStep({
           aria-pressed={budgetMode === "no-limit"}
         >
           <div className={`${styles.modeIconWrap} ${styles.modeIconGray}`}>
-            <Infinity size={22} />
+            <Infinity size={18} />
           </div>
           <span className={styles.modeLabel}>{t("onboarding.noBudgetLimit")}</span>
         </button>

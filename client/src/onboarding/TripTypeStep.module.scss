@@ -11,7 +11,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-16;
+  gap: $space-12;
   width: 100%;
 }
 
@@ -36,7 +36,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: $space-12;
+  gap: $space-10;
   width: 100%;
   max-width: 420px;
 }
@@ -45,13 +45,13 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-10;
-  padding: $space-20 $space-12;
+  gap: $space-8;
+  padding: $space-14 $space-10;
   background: var(--c-surface);
   border: 2px solid var(--c-border);
   border-radius: $radius-lg;
   cursor: pointer;
-  min-height: 148px;
+  min-height: 120px;
   box-shadow: var(--shadow-xs);
   transition:
     border-color $dur-fast $ease-out,
@@ -79,8 +79,8 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 
 .typeCardIcon {
   @include flex-center;
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   background: var(--c-bg-subtle);
   color: var(--c-text-muted);
@@ -122,4 +122,21 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 @media (max-width: 400px) {
   .title { font-size: $fs-20; }
   .subtitle { font-size: $fs-13; }
+}
+
+@media (max-height: 580px) {
+  .root { gap: $space-8; }
+
+  .typeCard {
+    min-height: 96px;
+    padding: $space-10 $space-8;
+    gap: $space-6;
+  }
+
+  .typeCardIcon {
+    width: 40px;
+    height: 40px;
+
+    svg { width: 22px; height: 22px; }
+  }
 }
