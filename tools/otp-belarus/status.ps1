@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Port = if ($env:OTP_PORT) { $env:OTP_PORT } else { "8080" }
 $Files = "otp-shaded.jar", "belarus-latest.osm.pbf", "graph.obj"
 
 foreach ($Name in $Files) {
@@ -22,3 +23,15 @@ if ($Gtfs) {
   Write-Output "GTFS MISSING add one or more *.zip files"
 }
 
+try {
+  $Body = '{"query":"query Health { __typename }"}'
+  Invoke-RestMethod `
+    -Uri "http://127.0.0.1:$Port/otp/transmodel/v3" `
+    -Method Post `
+    -ContentType "application/json" `
+    -Body $Body `
+    -TimeoutSec 3 | Out-Null
+  Write-Output "OTP HTTP OK port $Port"
+} catch {
+  Write-Output "OTP HTTP UNAVAILABLE port $Port"
+}

@@ -1,53 +1,88 @@
-# Local OpenTripPlanner for Vandrouka
+# OpenTripPlanner for Belarus
 
-This folder contains local OpenTripPlanner assets for Belarus routing.
+This module builds and runs OpenTripPlanner 2.8.1 with Belarus OSM streets and
+repository GTFS schedules.
 
-Downloaded:
-- `otp-shaded.jar` - OpenTripPlanner 2.8.1
-- `belarus-latest.osm.pbf` - Belarus OSM extract from Geofabrik
-- `belarus_gtfs.zip` - prepared GTFS feed built from the repository `belarus_gtfs` folder
-- `graph.obj` - built OTP graph with OSM streets and GTFS public transport schedules
+Generated or downloaded files:
 
-OpenStreetMap data alone is not enough for transit routing. OTP also needs GTFS schedules.
-This setup uses the repository-level `belarus_gtfs` folder as the source feed.
+- `otp-shaded.jar` - OpenTripPlanner runtime
+- `belarus-latest.osm.pbf` - Geofabrik Belarus extract
+- `belarus_gtfs.zip` - sanitized feed generated from `/belarus_gtfs`
+- `graph.obj` - built street and transit graph
 
-`prepare-gtfs.mjs` creates the working `belarus_gtfs.zip` without modifying the source folder:
-- removes duplicate `stop_id` rows that make OTP fail the import;
-- normalizes stale GTFS service dates into the current routing window;
-- keeps only one OTP-readable GTFS source in this folder.
+Large binaries are intentionally excluded from Git.
+
+## Prepare inputs
+
+macOS/Linux:
+
+```bash
+./tools/otp-belarus/setup.sh
+```
+
+Windows PowerShell:
+
+```powershell
+.\tools\otp-belarus\setup.ps1
+```
 
 ## Build
 
-Run from repository root:
+macOS/Linux:
+
+```bash
+./tools/otp-belarus/build.sh
+```
+
+Windows PowerShell:
 
 ```powershell
 .\tools\otp-belarus\build.ps1
 ```
 
-The script prepares `belarus_gtfs.zip` and then builds `graph.obj`. A full Belarus build can take tens of minutes.
+Build needs Java 21+, Node.js, about 6 GB RAM, and can take 30-60 minutes.
+`prepare-gtfs.mjs` performs these repairs before every build:
+
+- removes duplicate stop IDs;
+- updates service dates to current window;
+- sets all agency timezones to `Europe/Minsk`;
+- preserves quoted CSV fields correctly;
+- creates ZIP on Windows, macOS, and Linux.
+
+`build-config.json` also fixes OSM/transit timezone. Rebuild graph after changing
+GTFS or either OTP config.
 
 ## Serve
 
-After a successful build:
+macOS/Linux:
+
+```bash
+./tools/otp-belarus/serve.sh
+```
+
+Windows PowerShell:
 
 ```powershell
 .\tools\otp-belarus\serve.ps1
 ```
 
-OTP will be available at:
+Default endpoint:
 
 ```text
-http://localhost:8080
+http://127.0.0.1:8080/otp/transmodel/v3
 ```
 
-The client uses OTP GraphQL:
+Check files and service:
 
-```text
-http://localhost:8080/otp/transmodel/v3
+```bash
+./tools/otp-belarus/status.sh
 ```
 
-The client is configured with:
+Client environment:
 
 ```env
-NEXT_PUBLIC_OTP_URL=http://localhost:8080
+OTP_URL=http://127.0.0.1:8080
 ```
+
+Keep OTP private. Next.js route `/api/routing/transit` proxies validated requests
+server-side, preventing browser CORS and mixed-content failures.

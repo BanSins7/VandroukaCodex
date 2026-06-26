@@ -55,9 +55,11 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const [connected, setConnected] = useState(false);
+  const [degradedMode, setDegradedMode] = useState(false);
 
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const isGuest = useAuthStore((s) => s.isGuest);
+  const currentUser = useAuthStore((s) => s.user);
 
   useEffect(() => { tripIdRef.current = tripId; }, [tripId]);
   useEffect(() => { currentUserIdRef.current = currentUserId; }, [currentUserId]);
@@ -81,6 +83,7 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
 
     socket.onopen = () => {
       setConnected(true);
+      setDegradedMode(false);
       console.log("[WS] Connected to trip", currentTripId);
     };
 
@@ -242,6 +245,33 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     async (text: string, replyTo?: string) => {
       const tid = tripIdRef.current;
       if (!tid) return null;
+      const addLocalMessage = () => {
+        const now = new Date().toISOString();
+        const msg = {
+          id: `local-message-${crypto.randomUUID()}`,
+          user_id: currentUserIdRef.current,
+          user_name: currentUser?.name ?? "Гость",
+          user_avatar: currentUser?.avatar,
+          text,
+          created_at: now,
+          reply_to: replyTo,
+          type: "user",
+        };
+        useTripsStore.getState().addGroupMessage(tid, {
+          id: msg.id,
+          userId: msg.user_id,
+          userName: msg.user_name,
+          userAvatar: msg.user_avatar,
+          text: msg.text,
+          timestamp: msg.created_at,
+          type: "user",
+          replyTo: msg.reply_to,
+          reactions: [],
+        });
+        sendStopTyping();
+        return msg;
+      };
+      if (isGuest) return addLocalMessage();
       try {
         const msg = await api.post<any>(`/trips/${tid}/messages`, { text, replyTo });
         useTripsStore.getState().addGroupMessage(tid, {
@@ -257,27 +287,80 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
         return msg;
       } catch (err) {
         console.error("[chat] sendMessage error:", err);
-        throw err;
+        setDegradedMode(true);
+        return addLocalMessage();
       }
     },
-    [sendStopTyping]
+    [currentUser?.avatar, currentUser?.name, isGuest, sendStopTyping]
   );
 
   const addReaction = useCallback(async (messageId: string, emoji: string) => {
     const tid = tripIdRef.current;
     if (!tid) return;
+    const updateLocalReaction = () => {
+      const message = useTripsStore.getState().getTripById(tid)?.groupMessages.find((item) => item.id === messageId);
+      if (!message) return;
+      const reactions = [...(message.reactions ?? [])];
+      const existingIndex = reactions.findIndex((reaction) => reaction.emoji === emoji);
+      if (existingIndex >= 0) {
+        const existing = reactions[existingIndex];
+        const hasReacted = existing.userIds.includes(currentUserIdRef.current);
+        const userIds = hasReacted
+          ? existing.userIds.filter((id) => id !== currentUserIdRef.current)
+          : [...existing.userIds, currentUserIdRef.current];
+        if (userIds.length === 0) reactions.splice(existingIndex, 1);
+        else reactions[existingIndex] = { ...existing, userIds };
+      } else {
+        reactions.push({ emoji, userIds: [currentUserIdRef.current] });
+      }
+      useTripsStore.getState().updateGroupMessage(tid, messageId, { reactions });
+    };
+    if (isGuest) return updateLocalReaction();
     try {
       await api.patch<any>(`/trips/${tid}/messages/${messageId}/reactions`, { emoji });
       // Оптимистичное обновление не нужно — сервер сам broadcast через WS
     } catch (err) {
       console.error("[chat] addReaction error:", err);
-      throw err;
+      setDegradedMode(true);
+      updateLocalReaction();
     }
-  }, []);
+  }, [isGuest]);
 
   const createPoll = useCallback(async (question: string, options: string[]) => {
     const tid = tripIdRef.current;
     if (!tid) return null;
+    const addLocalPoll = () => {
+      const now = new Date().toISOString();
+      const msg = {
+        id: `local-poll-${crypto.randomUUID()}`,
+        user_id: currentUserIdRef.current,
+        userName: currentUser?.name ?? "Гость",
+        userAvatar: currentUser?.avatar,
+        text: question,
+        created_at: now,
+        poll: {
+          question,
+          options: options.map((text) => ({
+            id: `local-option-${crypto.randomUUID()}`,
+            text,
+            voterIds: [],
+          })),
+        },
+      };
+      useTripsStore.getState().addGroupMessage(tid, {
+        id: msg.id,
+        userId: msg.user_id,
+        text: msg.text,
+        timestamp: msg.created_at,
+        type: "poll",
+        reactions: [],
+        poll: msg.poll,
+        userName: msg.userName,
+        userAvatar: msg.userAvatar,
+      });
+      return msg;
+    };
+    if (isGuest) return addLocalPoll();
     try {
       const msg = await api.post<any>(`/trips/${tid}/polls`, { question, options });
       useTripsStore.getState().addGroupMessage(tid, {
@@ -294,21 +377,40 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
       return msg;
     } catch (err) {
       console.error("[chat] createPoll error:", err);
-      throw err;
+      setDegradedMode(true);
+      return addLocalPoll();
     }
-  }, []);
+  }, [currentUser?.avatar, currentUser?.name, isGuest]);
 
   const votePoll = useCallback(async (messageId: string, optionId: string) => {
     const tid = tripIdRef.current;
     if (!tid) return;
+    const updateLocalVote = () => {
+      const message = useTripsStore.getState().getTripById(tid)?.groupMessages.find((item) => item.id === messageId);
+      if (!message?.poll) return;
+      const poll = {
+        ...message.poll,
+        options: message.poll.options.map((option) => ({
+          ...option,
+          voterIds: option.id === optionId
+            ? option.voterIds.includes(currentUserIdRef.current)
+              ? option.voterIds.filter((id) => id !== currentUserIdRef.current)
+              : [...option.voterIds, currentUserIdRef.current]
+            : option.voterIds.filter((id) => id !== currentUserIdRef.current),
+        })),
+      };
+      useTripsStore.getState().updateGroupMessage(tid, messageId, { poll });
+    };
+    if (isGuest) return updateLocalVote();
     try {
       const result = await api.post<{ poll: any }>(`/trips/${tid}/polls/${messageId}/vote`, { optionId });
       useTripsStore.getState().updateGroupMessage(tid, messageId, { poll: result.poll });
     } catch (err) {
       console.error("[chat] votePoll error:", err);
-      throw err;
+      setDegradedMode(true);
+      updateLocalVote();
     }
-  }, []);
+  }, [isGuest]);
 
   const sendLocationShare = useCallback((lat: number, lng: number) => {
     if (ws.current?.readyState === WebSocket.OPEN) {
@@ -324,6 +426,7 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
 
   return {
     connected,
+    localMode: isGuest || degradedMode,
     onlineUsers,
     typingUsers,
     sendMessage,

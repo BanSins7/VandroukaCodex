@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -35,7 +36,6 @@ import { Button } from "../components/ui/Button";
 import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PDFPreview } from "../components/PDFPreview";
-import { MapView } from "../components/MapView";
 import { GroupChat } from "../components/GroupChat";
 import { OnboardingTour, useOnboardingControls } from "../components/OnboardingTour";
 import { TripSwitcher } from "../components/TripSwitcher";
@@ -51,6 +51,11 @@ import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
 import { ROUTE_COLORS } from "../constants";
 import styles from "./ChatScreen.module.scss";
+
+const MapView = dynamic(
+  () => import("../components/MapView").then((module) => module.MapView),
+  { ssr: false }
+);
 
 interface ChatScreenProps {
   onRouteUpdate?: (route: TravelRoute | null) => void;

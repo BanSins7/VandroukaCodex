@@ -2,180 +2,329 @@
 
 import { useState } from "react";
 import {
-  MapPin, Calendar as CalendarIcon, Users, Search,
-  Train, Plane, Bus, Hotel, HelpCircle,
+  Plane, Hotel, Car, Calendar, MapPin, Users, Search,
+  ArrowRight,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTripsStore } from "../store/tripsStore";
+import { useAuthGate } from "../hooks/useAuthGate";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
+import {
+  generateBelarusBusUrl,
+  generateBelarusRailUrl,
+  generateFlightBookingUrl,
+  generateHotelBookingUrl,
+  generateTransferBookingUrl,
+  isBelarusDomesticRoute,
+} from "../lib/bookingUrls";
 import styles from "./BookingHub.module.scss";
+import { toDateInputValue } from "../lib/dateUtils";
 
-// ── Types ──────────────────────────────────────────────────────────────────
+type BookingType = "tickets" | "hotels" | "transfer";
+const TODAY = toDateInputValue(new Date());
 
-type TransportType = "train" | "flight" | "bus" | "hotel";
-
-interface SearchResult {
-  id: string;
-  type: TransportType;
-  label: string;
-  route: string;
-  price: string;
-  time: string;
-  canBookDirect: boolean;
-  actionLabel: string;
+function openUrl(url: string | null): boolean {
+  if (!url) return false;
+  window.open(url, "_blank", "noopener,noreferrer");
+  return true;
 }
-
-// ── Mock data (заглушка, позже — реальный API) ────────────────────────────
-
-const MOCK_RESULTS: SearchResult[] = [
-  { id: "tr1", type: "train", label: "Поезд", route: "Минск → Брест", price: "25–45 BYN", time: "3ч 40м", canBookDirect: true, actionLabel: "Поиск билетов" },
-  { id: "tr2", type: "train", label: "Поезд", route: "Минск → Гродно", price: "20–38 BYN", time: "4ч 20м", canBookDirect: true, actionLabel: "Поиск билетов" },
-  { id: "tr3", type: "train", label: "Поезд", route: "Минск → Витебск", price: "18–32 BYN", time: "4ч 00м", canBookDirect: true, actionLabel: "Поиск билетов" },
-  { id: "fl1", type: "flight", label: "Авиа", route: "Минск → Москва", price: "120–250 BYN", time: "1ч 30м", canBookDirect: true, actionLabel: "Поиск билетов" },
-  { id: "fl2", type: "flight", label: "Авиа", route: "Минск → Калининград", price: "80–180 BYN", time: "1ч 10м", canBookDirect: true, actionLabel: "Поиск билетов" },
-  { id: "bu1", type: "bus", label: "Автобус", route: "Минск → Несвиж", price: "10–15 BYN", time: "1ч 30м", canBookDirect: false, actionLabel: "Доступно с нашей помощью" },
-  { id: "bu2", type: "bus", label: "Маршрутка", route: "Минск → Мир", price: "8–12 BYN", time: "1ч 15м", canBookDirect: false, actionLabel: "Доступно с нашей помощью" },
-  { id: "bu3", type: "bus", label: "Автобус", route: "Минск → Заславль", price: "3–5 BYN", time: "40м", canBookDirect: false, actionLabel: "Доступно с нашей помощью" },
-  { id: "ht1", type: "hotel", label: "Отель", route: "Минск, центр", price: "80–200 BYN/ночь", time: "", canBookDirect: true, actionLabel: "Поиск отелей" },
-  { id: "ht2", type: "hotel", label: "Отель", route: "Брест, центр", price: "60–150 BYN/ночь", time: "", canBookDirect: true, actionLabel: "Поиск отелей" },
-  { id: "ht3", type: "hotel", label: "Отель", route: "Гродно, центр", price: "55–130 BYN/ночь", time: "", canBookDirect: true, actionLabel: "Поиск отелей" },
-];
-
-// ── Icons ──────────────────────────────────────────────────────────────────
-
-const TYPE_ICONS: Record<TransportType, React.ReactNode> = {
-  train: <Train size={16} />,
-  flight: <Plane size={16} />,
-  bus: <Bus size={16} />,
-  hotel: <Hotel size={16} />,
-};
-
-// ── Main component ─────────────────────────────────────────────────────────
 
 export function BookingHub() {
   const { t } = useTranslation();
   const { trips, activeTrip: activeTripId } = useTripsStore();
   const activeTrip = trips.find(t => t.id === activeTripId) ?? null;
   const destination = activeTrip?.route?.destination;
+  const { ensureAuth, gate } = useAuthGate(
+    t("authGate.descBooking", "Бронирование билетов и отелей доступно только в аккаунте.")
+  );
 
-  const [from, setFrom] = useState("Минск");
-  const [to, setTo] = useState(destination?.split("→").pop()?.trim() || "");
-  const [departDate, setDepartDate] = useState("");
-  const [returnDate, setReturnDate] = useState("");
-  const [passengers, setPassengers] = useState(1);
-  const [results, setResults] = useState<SearchResult[] | null>(null);
-  const [searched, setSearched] = useState(false);
+  const [activeTab, setActiveTab] = useState<BookingType>("tickets");
 
-  const handleSearch = () => {
-    if (!to.trim()) {
-      showToast.error(t("booking.fillDestination", "Укажите пункт назначения"));
-      return;
-    }
-    setResults(MOCK_RESULTS);
-    setSearched(true);
+  const handleBookingAttempt = () => {
+    if (!ensureAuth()) return false;
+    return true;
   };
 
-  const handleAction = (result: SearchResult) => {
-    if (result.canBookDirect) {
-      // Открыть внешний сайт для бронирования
-      const urls: Record<string, string> = {
-        train: `https://pass.rw.by/ru/search/?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-        flight: `https://www.aviasales.by/search/${encodeURIComponent(to)}`,
-        hotel: `https://hotellook.by/search?q=${encodeURIComponent(to)}`,
-      };
-      const url = urls[result.type];
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    } else {
-      // Заглушка для того, что нельзя забронировать самому
-      showToast.info("Этот вариант доступен с нашей помощью — скоро мы свяжемся с вами.");
-    }
-  };
+  const tabs = [
+    { id: "tickets" as BookingType, icon: Plane, label: t("booking.tickets") },
+    { id: "hotels" as BookingType, icon: Hotel, label: t("booking.hotels") },
+    { id: "transfer" as BookingType, icon: Car, label: t("booking.transfer") },
+  ];
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>{t("booking.title", "Бронирование")}</h1>
-          <p className={styles.subtitle}>{t("booking.subtitle", "Билеты, отели и трансфер в одном месте")}</p>
+          <h1 className={styles.title}>{t("booking.title")}</h1>
+          <p className={styles.subtitle}>{t("booking.subtitle")}</p>
         </div>
       </div>
 
-      {/* ── Unified Search Form ── */}
-      <div className={styles.searchForm}>
-        <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}><MapPin size={14} />{t("booking.from", "Откуда")}</label>
-            <input className={styles.input} value={from} onChange={e => setFrom(e.target.value)} placeholder="Минск" />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}><MapPin size={14} />{t("booking.to", "Куда")}</label>
-            <input className={styles.input} value={to} onChange={e => setTo(e.target.value)} placeholder="Брест, Гродно…" />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}><CalendarIcon size={14} />{t("booking.date", "Дата")}</label>
-            <input className={styles.input} type="date" value={departDate} onChange={e => setDepartDate(e.target.value)} />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.fieldLabel}><CalendarIcon size={14} />{t("booking.returnDate", "Обратно")}</label>
-            <input className={styles.input} type="date" value={returnDate} onChange={e => setReturnDate(e.target.value)} />
-          </div>
-          <div className={cn(styles.field, styles.fieldWide)}>
-            <label className={styles.fieldLabel}><Users size={14} />{t("booking.passengers", "Пассажиров")}</label>
-            <input className={styles.input} type="number" min="1" max="9" value={passengers} onChange={e => setPassengers(Number(e.target.value))} />
-          </div>
-        </div>
-        <button className={styles.searchBtn} onClick={handleSearch}>
-          <Search size={18} /> Показать
-        </button>
+      <div className={styles.tabs}>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(styles.tab, activeTab === tab.id && styles.active)}
+          >
+            <tab.icon size={18} />
+            <span>{tab.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* ── Results Table ── */}
-      {searched && results && (
-        <div className={styles.resultsSection}>
-          <h2 className={styles.resultsTitle}>
-            Найдено вариантов: {results.length}
-          </h2>
-          <div className={styles.table}>
-            <div className={styles.tableHeader}>
-              <span className={styles.colType}>Тип</span>
-              <span className={styles.colRoute}>Маршрут</span>
-              <span className={styles.colTime}>Время</span>
-              <span className={styles.colPrice}>Цена</span>
-              <span className={styles.colAction}></span>
-            </div>
-            {results.map((r) => (
-              <div key={r.id} className={styles.tableRow}>
-                <span className={styles.colType}>
-                  <span className={styles.typeBadge}>{TYPE_ICONS[r.type]} {r.label}</span>
-                </span>
-                <span className={styles.colRoute}>{r.route}</span>
-                <span className={styles.colTime}>{r.time || "—"}</span>
-                <span className={styles.colPrice}>{r.price}</span>
-                <span className={styles.colAction}>
-                  <button
-                    className={cn(styles.actionBtn, !r.canBookDirect && styles.actionStub)}
-                    onClick={() => handleAction(r)}
-                  >
-                    {r.actionLabel}
-                  </button>
-                </span>
-              </div>
-            ))}
-          </div>
-          <p className={styles.disclaimer}>
-            * Маршрутки и некоторые автобусы вы можете забронировать с нашей помощью.
-            Оставьте заявку — мы поможем с организацией поездки.
-          </p>
-        </div>
-      )}
+      <div className={styles.content}>
+        {activeTab === "tickets" && (
+          <TicketsSearch onSearch={handleBookingAttempt} defaultTo={destination?.split("→").pop()?.trim()} />
+        )}
+        {activeTab === "hotels" && (
+          <HotelsSearch onSearch={handleBookingAttempt} defaultCity={destination?.split("→").pop()?.trim()} />
+        )}
+        {activeTab === "transfer" && (
+          <TransferSearch onSearch={handleBookingAttempt} defaultTo={destination?.split("→").pop()?.trim()} />
+        )}
+      </div>
 
-      {searched && !results && (
-        <div className={styles.noResults}>
-          <HelpCircle size={32} />
-          <p>По вашему запросу ничего не найдено. Попробуйте изменить параметры поиска.</p>
+      {gate}
+    </div>
+  );
+}
+
+// ── Search forms ─────────────────────────────────────────────────────────────
+
+function TicketsSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defaultTo?: string }) {
+  const { t } = useTranslation();
+  const [from, setFrom] = useState("Минск");
+  const [to, setTo] = useState(defaultTo || "");
+  const [departDate, setDepartDate] = useState("");
+  const [returnDate, setReturnDate] = useState("");
+  const [adults, setAdults] = useState(1);
+  const domestic = isBelarusDomesticRoute(from, to);
+
+  const validate = () => {
+    if (!onSearch()) return false;
+    if (!from.trim() || !to.trim()) {
+      showToast.error(t("booking.fillAllFields"));
+      return false;
+    }
+    if (departDate && returnDate && returnDate < departDate) {
+      showToast.error(t("booking.invalidDateRange", "Дата возвращения не может быть раньше даты отправления"));
+      return false;
+    }
+    return true;
+  };
+
+  return (
+    <div className={styles.form}>
+      <div className={styles.formGrid}>
+        <Field icon={<MapPin size={15} />} label={t("booking.from")}>
+          <input className={styles.input} placeholder="Минск" aria-label={t("booking.from")} value={from} onChange={e => setFrom(e.target.value)} />
+        </Field>
+        <Field icon={<MapPin size={15} />} label={t("booking.to")}>
+          <input className={styles.input} placeholder="Брест" aria-label={t("booking.to")} value={to} onChange={e => setTo(e.target.value)} />
+        </Field>
+        <Field icon={<Calendar size={15} />} label={t("booking.date")}>
+          <input
+            className={styles.input}
+            type="date"
+            min={TODAY}
+            aria-label={t("booking.date")}
+            value={departDate}
+            onChange={(e) => {
+              const value = e.target.value;
+              setDepartDate(value);
+              if (returnDate && value && returnDate < value) setReturnDate("");
+            }}
+          />
+        </Field>
+        <Field icon={<Calendar size={15} />} label={t("booking.returnDate")}>
+          <input
+            className={styles.input}
+            type="date"
+            min={departDate || TODAY}
+            aria-label={t("booking.returnDate")}
+            value={returnDate}
+            onChange={e => setReturnDate(e.target.value)}
+          />
+        </Field>
+        <Field icon={<Users size={15} />} label={t("booking.passengers")}>
+          <input className={styles.input} type="number" min="1" max="9" aria-label={t("booking.passengers")} value={adults} onChange={e => setAdults(Number(e.target.value))} />
+        </Field>
+      </div>
+      {domestic ? (
+        <div className={styles.transportActions}>
+          <SearchButton onClick={() => {
+            if (!validate()) return;
+            if (!openUrl(generateBelarusRailUrl({ origin: from, destination: to, departDate }))) {
+              showToast.error(t("booking.urlError"));
+            }
+          }}>
+            <Search size={18} /> {t("booking.openRail", "Расписание поездов")}
+          </SearchButton>
+          <SearchButton variant="secondary" onClick={() => {
+            if (!validate()) return;
+            openUrl(generateBelarusBusUrl());
+          }}>
+            {t("booking.openBus", "Автобусные билеты")} <ArrowRight size={17} />
+          </SearchButton>
         </div>
+      ) : (
+        <SearchButton onClick={() => {
+          if (!validate()) return;
+          const url = generateFlightBookingUrl({
+            origin: from || "Минск",
+            destination: to,
+            departDate: departDate || undefined,
+            returnDate: returnDate || undefined,
+            adults,
+          });
+          if (!openUrl(url)) showToast.error(t("booking.urlError"));
+        }}>
+          <Search size={18} /> {t("booking.openFlights", "Найти авиабилеты")}
+        </SearchButton>
       )}
     </div>
+  );
+}
+
+function HotelsSearch({ onSearch, defaultCity }: { onSearch: () => boolean; defaultCity?: string }) {
+  const { t } = useTranslation();
+  const [city, setCity] = useState(defaultCity || "");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState(2);
+  const [rooms, setRooms] = useState(1);
+
+  return (
+    <div className={styles.form}>
+      <div className={styles.formGrid}>
+        <Field icon={<MapPin size={15} />} label={t("booking.city")} wide>
+          <input className={styles.input} placeholder="Минск" aria-label={t("booking.city")} value={city} onChange={e => setCity(e.target.value)} />
+        </Field>
+        <Field icon={<Calendar size={15} />} label={t("booking.checkIn")}>
+          <input
+            className={styles.input}
+            type="date"
+            min={TODAY}
+            aria-label={t("booking.checkIn")}
+            value={checkIn}
+            onChange={(e) => {
+              const value = e.target.value;
+              setCheckIn(value);
+              if (checkOut && value && checkOut < value) setCheckOut("");
+            }}
+          />
+        </Field>
+        <Field icon={<Calendar size={15} />} label={t("booking.checkOut")}>
+          <input
+            className={styles.input}
+            type="date"
+            min={checkIn || TODAY}
+            aria-label={t("booking.checkOut")}
+            value={checkOut}
+            onChange={e => setCheckOut(e.target.value)}
+          />
+        </Field>
+        <Field icon={<Users size={15} />} label={t("booking.guests")}>
+          <input className={styles.input} type="number" min="1" max="30" aria-label={t("booking.guests")} value={guests} onChange={e => setGuests(Number(e.target.value))} />
+        </Field>
+        <Field icon={<Hotel size={15} />} label={t("booking.rooms")}>
+          <input className={styles.input} type="number" min="1" max="30" aria-label={t("booking.rooms")} value={rooms} onChange={e => setRooms(Number(e.target.value))} />
+        </Field>
+      </div>
+      <SearchButton onClick={() => {
+        if (!onSearch()) return;
+        if (!city.trim()) { showToast.error(t("booking.fillDestination")); return; }
+        if (checkIn && checkOut && checkOut < checkIn) {
+          showToast.error(t("booking.invalidHotelDateRange", "Дата выезда не может быть раньше даты заезда"));
+          return;
+        }
+        const url = generateHotelBookingUrl({
+          city,
+          checkIn: checkIn || undefined,
+          checkOut: checkOut || undefined,
+          guests,
+          rooms,
+        });
+        if (!openUrl(url)) showToast.error(t("booking.urlError"));
+      }}>
+        <Search size={18} /> {t("booking.searchHotels")}
+      </SearchButton>
+      <div className={styles.accommodationSources}>
+        <div>
+          <strong>{t("booking.verifiedAccommodation", "Проверенные места размещения")}</strong>
+          <span>{t("booking.verifiedAccommodationHint", "Официальные каталоги и варианты проживания в национальных парках")}</span>
+        </div>
+        <div className={styles.accommodationLinks}>
+          <a href="https://www.belarus.by/en/travel/hotels" target="_blank" rel="noreferrer">
+            {t("booking.belarusHotels", "Гостиницы Беларуси")} <ArrowRight size={14} />
+          </a>
+          <a href="https://npbp.by/residence/" target="_blank" rel="noreferrer">
+            {t("booking.parkAccommodation", "Проживание в Беловежской пуще")} <ArrowRight size={14} />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TransferSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defaultTo?: string }) {
+  const { t, i18n } = useTranslation();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState(defaultTo || "");
+
+  return (
+    <div className={styles.form}>
+      <div className={styles.formGrid}>
+        <Field icon={<MapPin size={15} />} label={t("booking.from")}>
+          <input className={styles.input} placeholder={t("booking.transferFromPlaceholder")} aria-label={t("booking.from")} value={from} onChange={e => setFrom(e.target.value)} />
+        </Field>
+        <Field icon={<MapPin size={15} />} label={t("booking.to")}>
+          <input className={styles.input} placeholder={t("booking.transferToPlaceholder")} aria-label={t("booking.to")} value={to} onChange={e => setTo(e.target.value)} />
+        </Field>
+      </div>
+      <p className={styles.transferNote}>{t("booking.transferNote")}</p>
+      <SearchButton onClick={() => {
+        if (!onSearch()) return;
+        if (!from.trim() || !to.trim()) { showToast.error(t("booking.fillAllFields")); return; }
+        const url = generateTransferBookingUrl({ from, to, locale: i18n.language });
+        if (!openUrl(url)) showToast.error(t("booking.urlError"));
+      }}>
+        <Search size={18} /> {t("booking.orderTransfer")}
+      </SearchButton>
+    </div>
+  );
+}
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+function Field({ icon, label, children, wide }: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={cn(styles.field, wide && styles.fieldWide)}>
+      <label className={styles.fieldLabel}>{icon}{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function SearchButton({
+  onClick,
+  children,
+  variant = "primary",
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  variant?: "primary" | "secondary";
+}) {
+  return (
+    <button className={cn(styles.searchBtn, variant === "secondary" && styles.searchBtnSecondary)} onClick={onClick}>
+      {children}
+    </button>
   );
 }

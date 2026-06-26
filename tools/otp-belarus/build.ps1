@@ -1,21 +1,21 @@
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Java = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot\bin\java.exe"
+$Java = if ($env:JAVA_BIN) { $env:JAVA_BIN } else { "java" }
 $Jar = Join-Path $Root "otp-shaded.jar"
 $Osm = Join-Path $Root "belarus-latest.osm.pbf"
 $Gtfs = Join-Path $Root "belarus_gtfs.zip"
 
-if (!(Test-Path $Java)) {
-  throw "Java 21 was not found at $Java"
+if (!(Get-Command $Java -ErrorAction SilentlyContinue)) {
+  throw "Java 21+ was not found. Set JAVA_BIN or add java to PATH."
 }
 
 if (!(Test-Path $Jar)) {
-  throw "OpenTripPlanner jar is missing: $Jar"
+  throw "OpenTripPlanner jar is missing: $Jar. Run .\tools\otp-belarus\setup.ps1."
 }
 
 if (!(Test-Path $Osm)) {
-  throw "Belarus OSM extract is missing: $Osm"
+  throw "Belarus OSM extract is missing: $Osm. Run .\tools\otp-belarus\setup.ps1."
 }
 
 if (!(Get-Command node -ErrorAction SilentlyContinue)) {

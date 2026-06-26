@@ -29,6 +29,8 @@
     width: 100%;
     border-left: 0;
     height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     overscroll-behavior: none;
   }
 }
@@ -67,6 +69,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    @media (max-width: 420px) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
   }
 
   p {
@@ -90,8 +100,6 @@
   position: relative;
   width: 100%;
   height: 100%;
-  flex: 1;
-  min-height: 0;
   max-width: 100%;
   border-left: none;
   box-shadow: none;
@@ -110,8 +118,9 @@
 }
 
 .fullscreen {
-  width: 100% !important;
-  max-width: 100% !important;
+  position: fixed !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
   height: 100dvh !important;
   inset: 0 !important;
   border-left: 0 !important;
@@ -199,6 +208,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  @media (max-width: 767px) {
+    margin: 8px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-lg;
+    max-height: min(58dvh, 30rem);
+    overflow-y: auto;
+  }
 }
 
 .pollComposerTitle {
@@ -399,7 +416,7 @@
 .messageBlock {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .dayDivider {
@@ -426,7 +443,7 @@
 
 .avatar {
   flex-shrink: 0;
-  margin-bottom: 2px;
+  margin-bottom: 18px;
 }
 
 .messageContent {
@@ -458,13 +475,8 @@
 .messageWrapper {
   position: relative;
   display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: 4px;
-
-  .own & {
-    flex-direction: row-reverse;
-  }
+  flex-direction: column;
+  gap: 5px;
 }
 
 .bubble {
@@ -505,31 +517,23 @@
   }
 }
 
-.bubbleMeta {
+.messageFooter {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 3px;
+  padding: 0 2px;
 }
 
 .time {
   font-size: 10.5px;
   color: var(--c-text-faint);
-
-  .ownBubble & {
-    color: rgba(255, 255, 255, 0.55);
-  }
 }
 
 .status {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--c-brand);
   display: flex;
   align-items: center;
-
-  &:not(.ownBubble *) {
-    color: var(--c-brand);
-  }
 }
 
 .replyPreview {
@@ -593,13 +597,10 @@
 
 .messageActions {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   opacity: 0;
   pointer-events: none;
   transition: opacity $dur-fast $ease-out;
-  flex-shrink: 0;
-  position: relative;
 
   .message:hover &,
   .message:focus-within & {
@@ -614,8 +615,8 @@
 }
 
 .actionButton {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: $radius-sm;
@@ -630,6 +631,7 @@
     background: var(--c-bg-subtle);
     border-color: var(--c-brand);
     color: var(--c-brand);
+    transform: translateY(-1px);
   }
 
   &:active {
@@ -639,7 +641,7 @@
 
 .reactionPicker {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 6px);
   left: 0;
   padding: 6px;
   background: var(--c-surface);
@@ -934,6 +936,18 @@
   border-radius: $radius-lg;
   box-shadow: var(--shadow-md);
   overflow: hidden;
+
+  @media (max-width: 420px) {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+
+    :global(em-emoji-picker) {
+      width: 100%;
+      max-width: 100%;
+    }
+  }
 }
 
 .emojiPickerLoading {
@@ -944,6 +958,11 @@
   background: var(--c-surface);
   color: var(--c-text-subtle);
   font-size: $fs-24;
+
+  @media (max-width: 420px) {
+    width: 100%;
+    height: min(435px, 62dvh);
+  }
 }
 
 .sendButton {
@@ -1056,6 +1075,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
+  min-height: 48px;
 
   &:last-child {
     border-bottom: 0;
@@ -1101,7 +1121,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  margin-bottom: 2px;
+  margin-bottom: 18px;
   border: 1px solid rgba(14, 165, 233, 0.2);
 }
 
@@ -1110,4 +1130,29 @@
   height: 24px;
   margin-bottom: 0;
   flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .closeButton,
+  .toolbarBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mentionButton,
+  .iconBtn,
+  .sendButton {
+    width: 40px;
+    height: 40px;
+  }
+
+  .actionButton,
+  .reactionButton {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .inputArea {
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
 }

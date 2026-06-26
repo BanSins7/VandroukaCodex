@@ -1,0 +1,251 @@
+@use '../styles/tokens' as *;
+
+.screen {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  padding: 28px 28px 96px;
+}
+
+.hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-2xl;
+  background:
+    radial-gradient(circle at 85% 15%, var(--c-brand-ring), transparent 36%),
+    linear-gradient(135deg, var(--c-surface), var(--c-bg-subtle));
+
+  h1 {
+    margin: 8px 0;
+    color: var(--c-text);
+    font-size: clamp(1.75rem, 5vw, 3rem);
+    letter-spacing: $letter-hero;
+  }
+
+  p {
+    max-width: 650px;
+    margin: 0;
+    color: var(--c-text-muted);
+    line-height: 1.6;
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--c-brand);
+  font-size: $fs-12;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+}
+
+.officialLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: $radius-lg;
+  background: var(--c-brand);
+  color: white;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  white-space: nowrap;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
+  gap: 12px;
+  margin: 22px 0;
+
+  select,
+  input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-lg;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+  }
+
+  select {
+    padding: 0 12px;
+  }
+}
+
+.search {
+  position: relative;
+
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: var(--c-text-subtle);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  input {
+    padding: 0 14px 0 42px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-xl;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.dateBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  align-self: start;
+  min-height: 64px;
+  border-radius: $radius-lg;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+
+  strong {
+    font-size: $fs-24;
+    line-height: 1;
+  }
+
+  span {
+    margin-top: 4px;
+    font-size: $fs-11;
+    font-weight: $fw-bold;
+    text-transform: uppercase;
+  }
+}
+
+.cardBody {
+  min-width: 0;
+
+  h2 {
+    margin: 5px 0 8px;
+    color: var(--c-text);
+    font-size: $fs-18;
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: var(--c-text-muted);
+    font-size: $fs-13;
+    line-height: 1.5;
+  }
+}
+
+.cardMeta {
+  color: var(--c-text-faint);
+  font-size: $fs-11;
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 8px 11px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+    font: inherit;
+    font-size: $fs-12;
+    cursor: pointer;
+  }
+}
+
+.empty,
+.disclaimer {
+  color: var(--c-text-muted);
+  text-align: center;
+}
+
+.empty {
+  padding: 48px 20px;
+  border: 1px dashed var(--c-border);
+  border-radius: $radius-xl;
+}
+
+.disclaimer {
+  margin: 22px auto 0;
+  font-size: $fs-12;
+}
+
+@media (max-width: $bp-md) {
+  .screen {
+    padding: 16px 16px 96px;
+  }
+
+  .hero {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 22px;
+  }
+
+  .officialLink {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .filters,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .card {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .dateBlock {
+    min-height: 54px;
+  }
+
+  .actions button,
+  .actions a {
+    flex: 1;
+    min-width: 120px;
+  }
+}

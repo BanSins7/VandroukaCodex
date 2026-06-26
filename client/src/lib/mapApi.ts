@@ -1,5 +1,4 @@
 const OSRM_DRIVING = "https://router.project-osrm.org";
-const OTP_API = process.env.NEXT_PUBLIC_OTP_URL?.replace(/\/$/, "");
 
 const BELARUS_BOUNDS = { minLat: 51.2, maxLat: 56.3, minLon: 23.1, maxLon: 32.9 };
 
@@ -10,47 +9,7 @@ export function isCoordInBelarus(lat: number, lon: number): boolean {
   );
 }
 
-export function checkTransitEligibility(points: Coordinates[]): boolean {
-  for (let idx = 0; idx < points.length - 1; idx += 1) {
-    const start = points[idx];
-    const end = points[idx + 1];
-    const distance = haversineDistance(start, end);
-    // If any segment is over 25km, consider it potentially inter-city
-    if (distance > 25000) return false;
-  }
-  return true;
-}
-const MAJOR_BELARUS_CITIES: { name: string; lat: number; lon: number }[] = [
-  { name: "Minsk", lat: 53.7098, lon: 27.9534 },
-  { name: "Brest", lat: 52.0953, lon: 23.7271 },
-  { name: "Grodno", lat: 53.6699, lon: 23.8136 },
-  { name: "Gomel", lat: 52.4412, lon: 30.9879 },
-  { name: "Mogilev", lat: 53.9000, lon: 30.3314 },
-  { name: "Vitebsk", lat: 55.1917, lon: 30.2055 },
-];
-
-function getNearestCity(coord: Coordinates): string | null {
-  let nearestCity: string | null = null;
-  let minDistance = Infinity;
-  for (const city of MAJOR_BELARUS_CITIES) {
-    const distance = haversineDistance(coord, city);
-    if (distance < minDistance) {
-      minDistance = distance;
-      nearestCity = city.name;
-    }
-  }
-  // Only return a city if within ~30km
-  return minDistance < 30000 ? nearestCity : null;
-}
-
-export function checkInterCityTravel(start: Coordinates, end: Coordinates): { isInterCity: boolean; startCity?: string | null; endCity?: string | null } {
-  const startCity = getNearestCity(start);
-  const endCity = getNearestCity(end);
-  const isInterCity = Boolean(startCity && endCity && startCity !== endCity);
-  return { isInterCity, startCity, endCity };
-}
-
-// ── Rest of file continues
+// Every single point of the route geometry must be within Belarus — zero tolerance.
 function isRouteWithinBelarus(geometry: [number, number][]): boolean {
   if (geometry.length === 0) return true;
   return geometry.every(([lat, lon]) => isCoordInBelarus(lat, lon));
@@ -64,8 +23,8 @@ export interface Coordinates {
 }
 
 export interface GeocodingResult {
-  lat: string | number;
-  lon: string | number;
+  lat: string;
+  lon: string;
   display_name: string;
 }
 
@@ -80,7 +39,7 @@ export interface RouteResult {
   geometry: [number, number][];
   instructions?: RouteInstruction[];
   fallback?: boolean;
-  fallbackReason?: "otp-missing" | "transit-unavailable";
+  fallbackReason?: "otp-missing" | "otp-unavailable" | "transit-unavailable";
 }
 
 export interface RouteAlternative extends RouteResult {
@@ -105,6 +64,7 @@ export interface RouteInstruction {
 
 type TransitRoutingFailureReason =
   | "otp-missing"
+  | "otp-unavailable"
   | "transit-unavailable"
   | "walking-better-than-transit";
 
@@ -112,41 +72,12 @@ type TransitRoutingAlternativesResult =
   | { routes: RouteResult[]; failureReason?: never }
   | { routes: []; failureReason: TransitRoutingFailureReason };
 
-interface OtpGraphQlLeg {
-  distance?: number;
-  duration?: number;
-  mode?: string;
-  fromPlace?: {
-    name?: string | null;
-    quay?: {
-      name?: string | null;
-    } | null;
-  } | null;
-  toPlace?: {
-    name?: string | null;
-    quay?: {
-      name?: string | null;
-    } | null;
-  } | null;
-  line?: {
-    publicCode?: string | null;
-    name?: string | null;
-    transportMode?: string | null;
-  } | null;
-  pointsOnLink?: {
-    points?: string;
-  } | null;
-}
-
-interface OtpGraphQlTripPattern {
-  duration?: number;
-  distance?: number;
-  legs?: OtpGraphQlLeg[];
-}
-
-interface OtpGraphQlRoutingError {
-  code?: string;
-  description?: string;
+function toFallbackReason(
+  reason: TransitRoutingFailureReason
+): RouteResult["fallbackReason"] {
+  return reason === "walking-better-than-transit"
+    ? "transit-unavailable"
+    : reason;
 }
 
 interface OsrmRoute {
@@ -171,46 +102,6 @@ function toRouteAlternative(route: RouteResult, index: number, mode: TransportMo
   };
 }
 
-function decodePolyline(encoded: string): [number, number][] {
-  let index = 0;
-  let lat = 0;
-  let lng = 0;
-  const coordinates: [number, number][] = [];
-
-  while (index < encoded.length) {
-    let shift = 0;
-    let result = 0;
-    let byte: number;
-
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lat += result & 1 ? ~(result >> 1) : result >> 1;
-
-    shift = 0;
-    result = 0;
-    do {
-      byte = encoded.charCodeAt(index++) - 63;
-      result |= (byte & 0x1f) << shift;
-      shift += 5;
-    } while (byte >= 0x20);
-    lng += result & 1 ? ~(result >> 1) : result >> 1;
-
-    coordinates.push([lat / 1e5, lng / 1e5]);
-  }
-
-  return coordinates;
-}
-
-function mergeLegGeometry(legs: Array<{ points?: string | null }>): [number, number][] {
-  return legs.flatMap((leg, idx) => {
-    const decoded = leg.points ? decodePolyline(leg.points) : [];
-    return idx === 0 ? decoded : decoded.slice(1);
-  });
-}
-
 function haversineDistance(start: Coordinates, end: Coordinates): number {
   const toRad = (value: number) => (value * Math.PI) / 180;
   const lat1 = toRad(start.lat);
@@ -224,43 +115,16 @@ function haversineDistance(start: Coordinates, end: Coordinates): number {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-async function calculateWalkingConnectorRoute(start: Coordinates, end: Coordinates): Promise<RouteResult> {
-  // Try OSRM walking profile for road-following path
-  if (isCoordInBelarus(start.lat, start.lon) && isCoordInBelarus(end.lat, end.lon)) {
-    try {
-      const response = await fetchWithTimeout(
-        `${OSRM_DRIVING}/route/v1/foot/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson&steps=false`,
-        {},
-        8000
-      );
-      if (response.ok) {
-        const data = await response.json();
-        if (data.routes && data.routes.length > 0) {
-          const route = data.routes[0];
-          const geometry: [number, number][] = route.geometry.coordinates.map((coord: [number, number]) => [coord[1], coord[0]]);
-          if (isRouteWithinBelarus(geometry)) {
-            return {
-              distance: route.distance,
-              duration: route.duration,
-              geometry,
-              instructions: [
-                {
-                  type: "walk",
-                  distance: route.distance,
-                  duration: route.duration,
-                  geometry,
-                },
-              ],
-            };
-          }
-        }
-      }
-    } catch (error) {
-      console.warn("[mapApi] OSRM walking profile failed, falling back to straight line:", error);
-    }
+export function checkTransitEligibility(points: Coordinates[]): boolean {
+  for (let idx = 0; idx < points.length - 1; idx += 1) {
+    const start = points[idx];
+    const end = points[idx + 1];
+    if (haversineDistance(start, end) > 25_000) return false;
   }
+  return true;
+}
 
-  // Fallback: straight line (for very short distances or outside Belarus)
+function calculateWalkingConnectorRoute(start: Coordinates, end: Coordinates): RouteResult {
   const distance = haversineDistance(start, end);
   const duration = Math.round(distance / 1.25);
 
@@ -285,57 +149,21 @@ async function calculateWalkingConnectorRoute(start: Coordinates, end: Coordinat
   };
 }
 
-function placeName(place?: OtpGraphQlLeg["fromPlace"]): string | undefined {
-  return place?.quay?.name ?? place?.name ?? undefined;
-}
-
-function buildTransitInstructions(legs: OtpGraphQlLeg[]): RouteInstruction[] {
-  return legs.map((leg) => {
-    const line = leg.line?.publicCode ?? leg.line?.name ?? undefined;
-    const mode = leg.line?.transportMode ?? leg.mode;
-    const isTransitLeg = Boolean(leg.line) || (mode != null && mode.toLowerCase() !== "foot");
-    const geometry = leg.pointsOnLink?.points ? decodePolyline(leg.pointsOnLink.points) : [];
-
-    return {
-      type: isTransitLeg ? "transit" : "walk",
-      mode,
-      line,
-      from: placeName(leg.fromPlace),
-      to: placeName(leg.toPlace),
-      distance: leg.distance ?? 0,
-      duration: leg.duration ?? 0,
-      geometry,
-    };
-  });
-}
-
-/**
- * Forward-geocode via our server-side proxy. Browser never calls Nominatim.
- *
- * The /api/geocode Express route handles caching, throttling, and Belarus
- * bounds checks.
- */
 export async function geocodeCity(city: string, country: string = "Belarus"): Promise<Coordinates | null> {
-  if (!city?.trim()) return null;
+  if (!city.trim()) return null;
+
   try {
-    const u = new URL("/api/geocode", window.location.origin);
-    u.searchParams.set("q", `${city}, ${country}`.trim());
-    u.searchParams.set("city", city);
-    const res = await fetch(u.toString(), { headers: { Accept: "application/json" } });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      ok: boolean;
-      hit?: { lat: string | number; lon: string | number };
-      reason?: string;
-    };
-    if (!data.ok || !data.hit) return null;
-    const lat = Number(data.hit.lat);
-    const lon = Number(data.hit.lon);
-    if (!isCoordInBelarus(lat, lon)) {
+    const query = encodeURIComponent(`${city}, ${country}`);
+    const response = await fetch(`/api/geocode?q=${query}`);
+    if (!response.ok) throw new Error("Geocoding failed");
+    const data = (await response.json()) as { hit?: GeocodingResult | null };
+    if (!data.hit) return null;
+    const coord = { lat: parseFloat(data.hit.lat), lon: parseFloat(data.hit.lon) };
+    if (!isCoordInBelarus(coord.lat, coord.lon)) {
       console.warn(`[mapApi] Geocoded "${city}" to coordinates outside Belarus, rejecting`);
       return null;
     }
-    return { lat, lon };
+    return coord;
   } catch (error) {
     console.error("Geocoding error:", error);
     return null;
@@ -351,6 +179,16 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
   } finally {
     clearTimeout(timeout);
   }
+}
+
+async function calculateDrivingRoute(
+  start: Coordinates,
+  end: Coordinates,
+  fallback = false,
+  fallbackReason?: RouteResult["fallbackReason"]
+): Promise<RouteResult | null> {
+  const routes = await calculateDrivingRouteAlternatives(start, end, fallback, fallbackReason);
+  return routes[0] ?? null;
 }
 
 async function calculateDrivingRouteAlternatives(
@@ -447,204 +285,29 @@ async function calculateTransitGraphQlRouteAlternatives(
   start: Coordinates,
   end: Coordinates
 ): Promise<TransitRoutingAlternativesResult> {
-  if (!OTP_API) return { routes: [], failureReason: "otp-missing" };
-
   try {
-    const query = `
-      query PlanTransit($from: Location!, $to: Location!, $dateTime: DateTime!) {
-        trip(
-          from: $from
-          to: $to
-          dateTime: $dateTime
-          numTripPatterns: 3
-          walkReluctance: 5.0
-          walkSpeed: 1.3
-          maxDirectDurationForMode: [{ streetMode: foot, duration: "PT15M" }]
-          modes: {
-            accessMode: foot
-            egressMode: foot
-            transportModes: [
-              { transportMode: bus }
-              { transportMode: tram }
-              { transportMode: trolleybus }
-              { transportMode: subway }
-              { transportMode: rail }
-            ]
-          }
-        ) {
-          routingErrors {
-            code
-            description
-          }
-          tripPatterns {
-            duration
-            distance
-            legs {
-              distance
-              duration
-              mode
-              fromPlace {
-                name
-                quay {
-                  name
-                }
-              }
-              toPlace {
-                name
-                quay {
-                  name
-                }
-              }
-              line {
-                publicCode
-                name
-                transportMode
-              }
-              pointsOnLink {
-                points
-              }
-            }
-          }
-        }
-      }
-    `;
-
     const response = await fetchWithTimeout(
-      `${OTP_API}/otp/transmodel/v3`,
+      "/api/routing/transit",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query,
-          variables: {
-            from: { coordinates: { latitude: start.lat, longitude: start.lon } },
-            to: { coordinates: { latitude: end.lat, longitude: end.lon } },
-            dateTime: new Date().toISOString(),
-          },
-        }),
+        body: JSON.stringify({ start, end, dateTime: new Date().toISOString() }),
       },
-      15000
+      25_000
     );
 
-    if (!response.ok) return { routes: [], failureReason: "transit-unavailable" };
+    if (!response.ok) return { routes: [], failureReason: "otp-unavailable" };
 
-    const data = await response.json();
-    if (data?.errors?.length) return { routes: [], failureReason: "transit-unavailable" };
-
-    const tripPatterns: OtpGraphQlTripPattern[] = data?.data?.trip?.tripPatterns ?? [];
-    if (!tripPatterns.some((tripPattern) => tripPattern?.legs?.length)) {
-      const routingErrors: OtpGraphQlRoutingError[] = data?.data?.trip?.routingErrors ?? [];
-      const hasWalkingBetterError = routingErrors.some((error) => error.code === "walkingBetterThanTransit");
-
-      return {
-        routes: [],
-        failureReason: hasWalkingBetterError ? "walking-better-than-transit" : "transit-unavailable",
-      };
-    }
-
-    const routes = tripPatterns.slice(0, 3).flatMap((tripPattern) => {
-      if (!tripPattern?.legs?.length) return [];
-      const geometry = mergeLegGeometry(tripPattern.legs.map((leg) => ({ points: leg.pointsOnLink?.points })));
-      if (geometry.length < 2) return [];
-      if (!isRouteWithinBelarus(geometry)) {
-        console.warn("[mapApi] Transit GraphQL route goes outside Belarus, rejecting");
-        return [];
-      }
-      return [{
-        distance: tripPattern.distance ?? tripPattern.legs.reduce((sum, leg) => sum + (leg.distance ?? 0), 0),
-        duration: tripPattern.duration ?? 0,
-        geometry,
-        instructions: buildTransitInstructions(tripPattern.legs),
-      }];
-    });
-
-    return routes.length > 0
-      ? { routes }
-      : { routes: [], failureReason: "transit-unavailable" };
+    const data = (await response.json()) as {
+      routes?: RouteResult[];
+      failureReason?: TransitRoutingFailureReason;
+    };
+    return data.routes?.length
+      ? { routes: data.routes }
+      : { routes: [], failureReason: data.failureReason ?? "transit-unavailable" };
   } catch (error) {
-    console.warn("Transit GraphQL routing unavailable:", error);
-    return { routes: [], failureReason: "transit-unavailable" };
-  }
-}
-
-async function calculateTransitRestRouteAlternatives(
-  start: Coordinates,
-  end: Coordinates
-): Promise<TransitRoutingAlternativesResult> {
-  if (!OTP_API) return { routes: [], failureReason: "otp-missing" };
-
-  try {
-    const url = new URL(`${OTP_API}/otp/routers/default/plan`);
-    url.searchParams.set("fromPlace", `${start.lat},${start.lon}`);
-    url.searchParams.set("toPlace", `${end.lat},${end.lon}`);
-    url.searchParams.set("mode", "TRANSIT,WALK");
-    url.searchParams.set("numItineraries", "3");
-    url.searchParams.set("arriveBy", "false");
-    url.searchParams.set("showIntermediateStops", "false");
-
-    const response = await fetchWithTimeout(url.toString());
-    if (!response.ok) return { routes: [], failureReason: "transit-unavailable" };
-
-    const data = await response.json();
-    const itineraries = data?.plan?.itineraries ?? [];
-    if (!itineraries.some((itinerary: { legs?: unknown[] }) => itinerary?.legs?.length)) {
-      return { routes: [], failureReason: "transit-unavailable" };
-    }
-
-    const routes = itineraries.slice(0, 3).flatMap((itinerary: { duration?: number; legs?: Array<{
-      mode?: string;
-      route?: string;
-      routeShortName?: string;
-      from?: { name?: string };
-      to?: { name?: string };
-      distance?: number;
-      duration?: number;
-      legGeometry?: { points?: string };
-    }> }) => {
-      if (!itinerary?.legs?.length) return [];
-      const geometry = mergeLegGeometry(
-        itinerary.legs.map((leg) => ({ points: leg.legGeometry?.points }))
-      );
-      if (geometry.length < 2) return [];
-      if (!isRouteWithinBelarus(geometry)) {
-        console.warn("[mapApi] Transit REST route goes outside Belarus, rejecting");
-        return [];
-      }
-
-      return [{
-        distance: itinerary.legs.reduce((sum: number, leg: { distance?: number }) => sum + (leg.distance ?? 0), 0),
-        duration: itinerary.duration ?? 0,
-        geometry,
-        instructions: itinerary.legs.map(
-          (leg: {
-            mode?: string;
-            route?: string;
-            routeShortName?: string;
-            from?: { name?: string };
-            to?: { name?: string };
-            distance?: number;
-            duration?: number;
-            legGeometry?: { points?: string };
-          }) => ({
-            type: leg.mode === "WALK" ? "walk" : "transit",
-            mode: leg.mode,
-            line: leg.routeShortName ?? leg.route,
-            from: leg.from?.name,
-            to: leg.to?.name,
-            distance: leg.distance ?? 0,
-            duration: leg.duration ?? 0,
-            geometry: leg.legGeometry?.points ? decodePolyline(leg.legGeometry.points) : [],
-          })
-        ),
-      }];
-    });
-
-    return routes.length > 0
-      ? { routes }
-      : { routes: [], failureReason: "transit-unavailable" };
-  } catch (error) {
-    console.warn("Transit REST routing unavailable:", error);
-    return { routes: [], failureReason: "transit-unavailable" };
+    console.warn("Transit routing gateway unavailable:", error);
+    return { routes: [], failureReason: "otp-unavailable" };
   }
 }
 
@@ -652,13 +315,7 @@ async function calculateTransitRouteAlternatives(
   start: Coordinates,
   end: Coordinates
 ): Promise<TransitRoutingAlternativesResult> {
-  const graphQlResult = await calculateTransitGraphQlRouteAlternatives(start, end);
-  if (graphQlResult.routes.length > 0) return graphQlResult;
-  if ("failureReason" in graphQlResult && graphQlResult.failureReason === "walking-better-than-transit") {
-    return graphQlResult;
-  }
-
-  return calculateTransitRestRouteAlternatives(start, end);
+  return calculateTransitGraphQlRouteAlternatives(start, end);
 }
 
 export async function calculateRoute(
@@ -682,17 +339,16 @@ export async function calculateRouteAlternatives(
     }
     const failureReason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
     if (failureReason === "walking-better-than-transit" && haversineDistance(start, end) <= 900) {
-      const walkingRoute = await calculateWalkingConnectorRoute(start, end);
-      return [toRouteAlternative(walkingRoute, 0, mode)];
+      return [toRouteAlternative(calculateWalkingConnectorRoute(start, end), 0, mode)];
     }
 
-    // For transit mode, use walking instead of falling back to driving
-    const walkingRoute = await calculateWalkingConnectorRoute(start, end);
-    return [toRouteAlternative({
-      ...walkingRoute,
-      fallback: true,
-      fallbackReason: failureReason === "otp-missing" ? "otp-missing" : "transit-unavailable",
-    }, 0, mode)];
+    const fallbackRoute = await calculateDrivingRoute(
+      start,
+      end,
+      true,
+      toFallbackReason(failureReason)
+    );
+    return fallbackRoute ? [toRouteAlternative(fallbackRoute, 0, "driving")] : [];
   }
 
   const routes = await calculateDrivingRouteAlternatives(start, end);
@@ -719,7 +375,6 @@ export async function calculateMultiRouteAlternatives(
   }
 
   const segmentAlternatives: RouteResult[][] = [];
-
   for (let idx = 0; idx < points.length - 1; idx += 1) {
     const start = points[idx];
     const end = points[idx + 1];
@@ -735,9 +390,9 @@ export async function calculateMultiRouteAlternatives(
       continue;
     }
 
-    const reason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
+    const failureReason = "failureReason" in transitResult ? transitResult.failureReason : "transit-unavailable";
     if (haversineDistance(start, end) <= 900) {
-      const route = await calculateWalkingConnectorRoute(start, end);
+      const route = calculateWalkingConnectorRoute(start, end);
       segmentAlternatives.push([{
         ...route,
         instructions: route.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
@@ -745,57 +400,37 @@ export async function calculateMultiRouteAlternatives(
       continue;
     }
 
-    // For transit mode, don't fall back to driving — use walking connector for all distances
-    const walkingRoute = await calculateWalkingConnectorRoute(start, end);
+    const fallbackRoute = await calculateDrivingRoute(
+      start,
+      end,
+      true,
+      toFallbackReason(failureReason)
+    );
+    if (!fallbackRoute) return [];
     segmentAlternatives.push([{
-      ...walkingRoute,
-      instructions: walkingRoute.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
-      fallback: true,
-      fallbackReason: reason === "otp-missing" ? "otp-missing" : "transit-unavailable",
+      ...fallbackRoute,
+      instructions: fallbackRoute.instructions?.map((instruction) => ({ ...instruction, segmentIndex: idx })),
     }]);
   }
 
   if (segmentAlternatives.length === points.length - 1) {
-    // Find the maximum number of complete alternatives (all segments must have this index)
-    const maxCompleteAlternatives = Math.min(...segmentAlternatives.map((s) => s.length));
-    const count = Math.min(3, maxCompleteAlternatives);
-
+    const count = Math.min(3, ...segmentAlternatives.map((segment) => segment.length));
     return Array.from({ length: count }, (_, index) => {
-      const segments = segmentAlternatives.map((alternatives) => alternatives[index]);
-      const combinedGeometry = segments.flatMap((segment, idx) =>
-        idx === 0 ? segment?.geometry ?? [] : segment?.geometry.slice(1) ?? []
-      );
-
-      // Ensure no gaps at segment boundaries - if last point of previous doesn't match first of next, connect them
-      const connectedGeometry = connectSegmentGeometries(combinedGeometry);
-
+      const segments = segmentAlternatives.map((alternatives) => alternatives[index] ?? alternatives[0]);
       return toRouteAlternative({
-        distance: segments.reduce((sum, segment) => sum + (segment?.distance ?? 0), 0),
-        duration: segments.reduce((sum, segment) => sum + (segment?.duration ?? 0), 0),
-        geometry: connectedGeometry,
-        instructions: segments.flatMap((segment) => segment?.instructions ?? []),
-      }, index, mode);
+      distance: segments.reduce((sum, segment) => sum + (segment?.distance ?? 0), 0),
+      duration: segments.reduce((sum, segment) => sum + (segment?.duration ?? 0), 0),
+      geometry: segments.flatMap((segment, idx) =>
+        idx === 0 ? segment?.geometry ?? [] : segment?.geometry.slice(1) ?? []
+      ),
+      instructions: segments.flatMap((segment) => segment?.instructions ?? []),
+      fallback: segments.some((segment) => segment?.fallback),
+      fallbackReason: segments.find((segment) => segment?.fallbackReason)?.fallbackReason,
+      }, index, segments.some((segment) => segment?.fallback) ? "driving" : mode);
     });
   }
 
   return [];
-}
-
-function connectSegmentGeometries(geometry: [number, number][]): [number, number][] {
-  if (geometry.length < 2) return geometry;
-  const result: [number, number][] = [geometry[0]];
-  for (let i = 1; i < geometry.length; i++) {
-    const prev = result[result.length - 1];
-    const curr = geometry[i];
-    // If gap > 50 meters, insert intermediate point (shouldn't happen with proper OTP data, but safety)
-    const gap = haversineDistance({ lat: prev[0], lon: prev[1] }, { lat: curr[0], lon: curr[1] });
-    if (gap > 50) {
-      // Linear interpolation - add midpoint
-      result.push([(prev[0] + curr[0]) / 2, (prev[1] + curr[1]) / 2]);
-    }
-    result.push(curr);
-  }
-  return result;
 }
 
 export function calculateTransportCost(distanceMeters: number): number {

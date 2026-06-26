@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import {
+  isOpenRouterConfigured,
+  readOpenRouterText,
+  requestOpenRouter,
+} from "@/lib/server/openrouter";
 
 // Страны и регионы вне Беларуси — для быстрой проверки без AI
 const NON_BELARUS_KEYWORDS = [
@@ -23,7 +25,7 @@ function mentionsNonBelarus(message: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isOpenRouterConfigured()) {
     return NextResponse.json({ isTravelRelated: true, wantsRoute: false });
   }
 
@@ -39,15 +41,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
+    const response = await requestOpenRouter({
+      messages: [
           {
             role: "system",
             content: `Ты — классификатор запросов для приложения по планированию путешествий по Беларуси "Vandrouka".
@@ -71,16 +66,15 @@ export async function POST(req: NextRequest) {
 {"type": "route" | "travel" | "platform" | "outside_belarus" | "other", "reply": "если type=other, platform или outside_belarus — краткий ответ, иначе null"}`,
           },
           { role: "user", content: message },
-        ],
-        temperature: 0.1,
-        max_tokens: 200,
-      }),
+      ],
+      temperature: 0.1,
+      maxCompletionTokens: 220,
+      responseFormat: { type: "json_object" },
     });
 
     if (!response.ok) return NextResponse.json({ isTravelRelated: true, wantsRoute: false });
 
-    const data = await response.json();
-    const content = data.choices[0]?.message?.content || "";
+    const content = await readOpenRouterText(response);
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return NextResponse.json({ isTravelRelated: true, wantsRoute: false });
 

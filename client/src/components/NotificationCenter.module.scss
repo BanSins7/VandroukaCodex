@@ -96,6 +96,11 @@
   @include transition-colors;
 
   &:hover { background: var(--c-bg-subtle); color: var(--c-text); }
+
+  @media (max-width: $bp-sm) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .content {
@@ -192,6 +197,12 @@
   &:hover {
     color: var(--c-danger);
     background: var(--c-danger-soft);
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+    min-width: 36px;
+    min-height: 36px;
   }
 }
 

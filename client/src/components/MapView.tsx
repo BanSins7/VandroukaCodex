@@ -330,7 +330,9 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
             showToast.error(
               result.fallbackReason === "otp-missing"
                 ? t("map.transitEndpointMissing")
-                : t("map.transitFallback")
+                : result.fallbackReason === "otp-unavailable"
+                  ? t("map.transitServiceUnavailable")
+                  : t("map.transitFallback")
             );
           }
         } else {
@@ -405,7 +407,9 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
         showToast.error(
           route.fallbackReason === "otp-missing"
             ? t("map.transitEndpointMissing")
-            : t("map.transitFallback")
+            : route.fallbackReason === "otp-unavailable"
+              ? t("map.transitServiceUnavailable")
+              : t("map.transitFallback")
         );
       }
       showToast.success(`${formatDistance(route.distance)}, ${formatDuration(route.duration)}`);
@@ -686,17 +690,15 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
         </MapContainer>
 
         {/* ── Mobile back button ── */}
-        {isMobile && (
-          <button
-            type="button"
-            className={styles.mobileBackButton}
-            onClick={() => router.back()}
-            aria-label={t("map.goBack", "Назад")}
-          >
-            <ChevronLeft size={20} />
-            <span className={styles.mobileBackLabel}>{t("map.goBack", "Назад")}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          className={styles.mobileBackButton}
+          onClick={() => router.back()}
+          aria-label={t("map.goBack", "Назад")}
+        >
+          <ChevronLeft size={20} />
+          <span className={styles.mobileBackLabel}>{t("map.goBack", "Назад")}</span>
+        </button>
 
         {/* ── Top-right overlay ── */}
         <div className={styles.routeSidebar}>
@@ -838,9 +840,9 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
                               </div>
                               <div className={styles.routeAlternativeMeta}>
                                 <span>{formatDistance(alternative.distance)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{formatDuration(alternative.duration)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{alternative.estimatedCost} BYN</span>
                               </div>
                               <button
@@ -880,7 +882,7 @@ export function MapView({ focusedPointIdx: externalFocusIdx, onFocusedPointIdxCh
                               )}
                               <div className={styles.routeInstructionMeta}>
                                 <span>{formatDistance(instruction.distance)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{formatDuration(instruction.duration)}</span>
                               </div>
                             </div>

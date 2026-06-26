@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
+    "test:transit": "tsx --test src/lib/mapApi.test.ts",
+    "test:route": "tsx --test src/lib/routeGuard.test.ts",
+    "test:booking": "tsx --test src/lib/bookingUrls.test.ts",
     "check:i18n": "node scripts/check-i18n.mjs",
     "admin:create": "tsx src/payload/scripts/create-admin.ts",
     "payload:generate": "payload generate:types"

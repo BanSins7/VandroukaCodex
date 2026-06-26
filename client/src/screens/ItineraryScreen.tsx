@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
   TouchSensor,
+  useDroppable,
   useSensor,
   useSensors,
   closestCorners,
@@ -22,6 +23,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, CalendarArrowDown, Trash2 } from "lucide-react";
 import { SAMPLE_ACTIVITIES } from "../constants";
+import { useActivitiesStore } from "../store/activitiesStore";
 import { useRouteStore } from "../store/routeStore";
 import type { Activity } from "../types";
 import { useTranslation } from "react-i18next";
@@ -43,6 +45,27 @@ interface ActivityItem {
 
 const UNSCHEDULED_ID = "__unscheduled__";
 
+function DroppableZone({
+  id,
+  empty,
+  children,
+}: {
+  id: string;
+  empty: boolean;
+  children: ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(styles.dropZone, empty && styles.dropZoneEmpty, isOver && styles.dropZoneActive)}
+    >
+      {children}
+    </div>
+  );
+}
+
 // ── Sortable chip ─────────────────────────────────────────────────────────────
 
 function SortableChip({
@@ -54,7 +77,6 @@ function SortableChip({
   onRemove?: () => void;
   isDayColumn: boolean;
 }) {
-  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
 
@@ -66,7 +88,7 @@ function SortableChip({
 
   return (
     <div ref={setNodeRef} style={style} className={cn(styles.chip, isDragging && styles.chipDragging)}>
-      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label={t("itinerary.dragHandle")}>
+      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label="Перетащить">
         <GripVertical size={14} />
       </span>
       <div className={styles.chipBody}>
@@ -78,8 +100,8 @@ function SortableChip({
           type="button"
           className={styles.chipRemove}
           onClick={onRemove}
-          aria-label={t("itinerary.removeFromChip", { name: item.name })}
-          title={t("itinerary.removeFromSchedule")}
+          aria-label={`Убрать ${item.name} из расписания`}
+          title="Убрать из расписания"
         >
           <Trash2 size={12} />
         </button>
@@ -108,7 +130,7 @@ function DayColumn({
         <span className={styles.dayCount}>{items.length}</span>
       </div>
       <SortableContext id={dayKey} items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <div className={cn(styles.dropZone, items.length === 0 && styles.dropZoneEmpty)}>
+        <DroppableZone id={dayKey} empty={items.length === 0}>
           {items.length === 0 && (
             <span className={styles.dropHint}>Зажмите и перетащите активности сюда</span>
           )}
@@ -120,7 +142,7 @@ function DayColumn({
               onRemove={() => onRemoveItem(item.id)}
             />
           ))}
-        </div>
+        </DroppableZone>
       </SortableContext>
     </div>
   );
@@ -132,6 +154,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   const { t } = useTranslation();
   const { trips, activeTrip: activeTripId, updateItinerary } = useTripsStore();
   const { selectedActivities } = useRouteStore();
+  const { findById } = useActivitiesStore();
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
 
   // Local itinerary state for guests (no activeTrip) — persists via React state for session
@@ -148,7 +171,6 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   const effectiveItinerary = activeTrip?.itinerary ?? guestItinerary;
 
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [, setActiveContainerId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -229,12 +251,21 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   const allSelectedIdsArray = useMemo(() => Array.from(allSelectedActivityIds), [allSelectedActivityIds]);
 
   const unscheduledIds = useMemo(
-    () => (effectiveItinerary[UNSCHEDULED_ID] ?? allSelectedIdsArray.filter((id) => !allScheduledIds.includes(id))),
+    () => {
+      const selected = new Set(allSelectedIdsArray);
+      const saved = (effectiveItinerary[UNSCHEDULED_ID] ?? []).filter(
+        (id) => selected.has(id) && !allScheduledIds.includes(id)
+      );
+      const newlySelected = allSelectedIdsArray.filter(
+        (id) => !allScheduledIds.includes(id) && !saved.includes(id)
+      );
+      return [...saved, ...newlySelected];
+    },
     [effectiveItinerary, allSelectedIdsArray, allScheduledIds]
   );
 
   const getActivity = (id: string): ActivityItem | undefined => {
-    const a = activities.find((x) => x.id === id);
+    const a = activities.find((x) => x.id === id) ?? findById(id) ?? SAMPLE_ACTIVITIES.find((x) => x.id === id);
     if (!a) return undefined;
     return { id: a.id, name: a.name, category: a.category, duration: a.duration, city: a.city };
   };
@@ -249,7 +280,6 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
 
   const handleDragStart = ({ active }: DragStartEvent) => {
     setActiveId(String(active.id));
-    setActiveContainerId(findContainer(String(active.id)));
   };
 
   const handleDragOver = ({ active, over }: DragOverEvent) => {
@@ -281,7 +311,6 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveId(null);
-    setActiveContainerId(null);
     if (!over) return;
 
     const overId = String(over.id);
@@ -352,10 +381,10 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
           type="button"
           className={styles.exportBtn}
           onClick={handleExportCalendar}
-          title={t("itinerary.exportIcs")}
+          title="Экспорт в .ics (Google Calendar, Apple Calendar)"
         >
           <CalendarArrowDown size={14} />
-          {t("itinerary.exportIcsBtn")}
+          Экспорт .ics
         </button>
       </div>
 
@@ -378,7 +407,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
               items={unscheduledIds}
               strategy={verticalListSortingStrategy}
             >
-              <div className={cn(styles.dropZone, unscheduledIds.length === 0 && styles.dropZoneEmpty)}>
+              <DroppableZone id={UNSCHEDULED_ID} empty={unscheduledIds.length === 0}>
                 {unscheduledIds.length === 0 && (
                   <span className={styles.dropHint}>
                     {allSelectedIdsArray.length === 0
@@ -410,7 +439,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
                     </div>
                   );
                 })}
-              </div>
+              </DroppableZone>
             </SortableContext>
           </div>
 

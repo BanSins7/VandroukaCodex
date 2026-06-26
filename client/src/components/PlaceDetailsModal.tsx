@@ -201,7 +201,7 @@ export function PlaceDetailsModal({
                 >
                   <Route size={14} />
                   {selected
-                    ? t("plannerExtra.inRoute", "В маршруте")
+                    ? t("planner.removeFromRoute", "Удалить из маршрута")
                     : t("planner.addToRoute", "Добавить в маршрут")}
                 </button>
                 <button
