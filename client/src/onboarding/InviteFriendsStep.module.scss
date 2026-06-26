@@ -1,18 +1,23 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
-$purple: #8A5A78;
-$purple-hover: #724863;
-$purple-soft: #F2E5ED;
-$purple-soft-alpha: rgba(138, 90, 120, 0.14);
-$purple-ring: rgba(138, 90, 120, 0.28);
+// ── Onboarding purple accent ──────────────────────────────────────────────
+$purple:        #8A5A78;
+$purple-hover:  #724863;
+$purple-soft:   #F2E5ED;
+$purple-ring:   rgba(138, 90, 120, 0.28);
+$purple-chip:   #8A5A78;
+$purple-chip-t: #ffffff;
 
-.root {
+// ── Root ───────────────────────────────────────────────────────────────────
+
+.wrap {
+  width: 100%;
+  max-width: 520px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: $space-12;
-  width: 100%;
+  gap: $space-14;
+  margin: 0 auto;
 }
 
 .title {
@@ -32,46 +37,42 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   line-height: $lh-relaxed;
 }
 
-// ---- Search ----------------------------------------------------------------
+// ── Search ────────────────────────────────────────────────────────────────
 
-.searchBlock {
+.searchWrap {
   width: 100%;
-  max-width: 480px;
 }
 
-// ---- Sections ---------------------------------------------------------------
+// ── Block (section container) ──────────────────────────────────────────────
 
-.section {
-  width: 100%;
-  max-width: 480px;
+.block {
   display: flex;
   flex-direction: column;
   gap: $space-6;
 }
 
-.sectionTitle {
+.blockLabel {
   @include label-meta;
   font-size: $fs-11;
   font-weight: $fw-semibold;
   text-transform: uppercase;
-  letter-spacing: $letter-meta;
-  margin: 0;
+  letter-spacing: 0.06em;
   color: var(--c-text-subtle);
 }
 
-// ---- Suggestion card --------------------------------------------------------
+// ── Suggested friends card ─────────────────────────────────────────────────
 
-.suggestionCard {
+.friendCard {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
   overflow: hidden;
 }
 
-.suggestionRow {
-  @include flex-start;
-  gap: $space-8;
-  padding: $space-8 $space-10;
+.friendRow {
+  @include flex-between;
+  padding: $space-10 $space-12;
+  min-height: 60px;
   border-bottom: 1px solid var(--c-border);
 
   &:last-child {
@@ -79,82 +80,84 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   }
 }
 
-.suggestionInfo {
+.friendRowLeft {
+  @include flex-start;
+  gap: $space-10;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
 }
 
-.suggestionName {
+.friendIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.friendName {
   font-size: $fs-14;
   font-weight: $fw-semibold;
+  color: var(--c-text);
   @include truncate;
 }
 
-.suggestionUsername {
+.friendHandle {
   font-size: $fs-12;
   color: var(--c-text-subtle);
   @include truncate;
 }
 
-// ---- Invite button (purple accent) -----------------------------------------
+// ── Invite pill button ────────────────────────────────────────────────────
 
-.inviteBtn {
+.invitePill {
   flex-shrink: 0;
-  min-height: 30px;
-  padding: 0 14px;
+  height: 30px;
+  padding: 0 16px;
   border-radius: $radius-full;
-  border: 1px solid $purple;
+  border: 1.5px solid $purple;
   background: transparent;
   color: $purple;
   font-size: $fs-12;
   font-weight: $fw-semibold;
+  font-family: inherit;
   cursor: pointer;
   transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+  white-space: nowrap;
 
   &:hover:not(:disabled) {
     background: $purple-soft;
   }
 
   &:disabled {
-    opacity: 0.6;
+    border-color: var(--c-border);
+    background: var(--c-bg-subtle);
+    color: var(--c-text-subtle);
     cursor: default;
+    opacity: 1;
   }
 
   @include focus-ring;
 }
 
-.inviteBtnDone {
+.invitePillDone {
   border-color: var(--c-border);
   background: var(--c-bg-subtle);
   color: var(--c-text-subtle);
-
-  &:hover:not(:disabled) {
-    background: var(--c-bg-subtle);
-  }
 }
 
-// ---- Selected friends -------------------------------------------------------
+// ── Selected friends ──────────────────────────────────────────────────────
 
-.selectedHeader {
+.selectedHead {
   @include flex-between;
 }
 
-.selectedLabel {
-  @include label-meta;
-  font-size: $fs-11;
-  font-weight: $fw-semibold;
-  text-transform: uppercase;
-  letter-spacing: $letter-meta;
-}
-
-.clearAll {
+.clearBtn {
   background: none;
   border: none;
   color: $purple;
   font-size: $fs-12;
   font-weight: $fw-medium;
+  font-family: inherit;
   cursor: pointer;
   padding: 0;
   @include transition-colors;
@@ -164,109 +167,167 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   @include focus-ring;
 }
 
+// ── Chips ─────────────────────────────────────────────────────────────────
+
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-4;
+  gap: $space-2;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px 3px 10px;
+  gap: 2px;
+  height: 32px;
+  padding: 0 4px 0 12px;
   border-radius: $radius-full;
-  background: $purple-soft;
-  color: $purple;
-  font-size: $fs-12;
-  font-weight: $fw-medium;
+  background: $purple-chip;
+  color: $purple-chip-t;
   max-width: 200px;
 }
 
-.chipName {
+.chipText {
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: $purple-chip-t;
   @include truncate;
-  max-width: 130px;
+  max-width: 140px;
 }
 
-.chipRemove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
+.chipX {
+  @include flex-center;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: none;
-  background: transparent;
-  color: $purple;
+  background: rgba(255, 255, 255, 0.2);
+  color: $purple-chip-t;
   cursor: pointer;
   flex-shrink: 0;
-  @include transition-colors;
+  margin-left: 2px;
+  transition: background-color $dur-fast $ease-out;
 
-  &:hover { background: $purple-ring; }
+  &:hover {
+    background: rgba(255, 255, 255, 0.35);
+  }
 
   @include focus-ring;
 }
 
-// ---- More invite options (collapsed) ----------------------------------------
+// ── Extra collapsed section ────────────────────────────────────────────────
 
-.moreToggle {
+.extraToggle {
   @include flex-center;
-  gap: $space-2;
+  gap: $space-1;
   border: none;
   background: none;
   color: var(--c-text-subtle);
   font-size: $fs-12;
   font-weight: $fw-medium;
+  font-family: inherit;
   cursor: pointer;
   padding: 0;
+  align-self: center;
   @include transition-colors;
 
-  &:hover { color: var(--c-text); }
+  &:hover { color: var(--c-text-muted); }
 
   @include focus-ring;
 }
 
-.chevronOpen {
+.chevronUp {
   transform: rotate(180deg);
-  transition: transform $dur-fast $ease-out;
 }
 
-.morePanel {
-  width: 100%;
-  max-width: 480px;
-  display: flex;
-  flex-direction: column;
-  gap: $space-8;
-  padding: $space-10;
+.extraPanel {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
+  padding: $space-10 $space-12;
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
 }
 
-.moreRow {
+.extraRow {
   display: flex;
   align-items: center;
   gap: $space-6;
-  color: var(--c-text-subtle);
 
-  > :first-child { flex-shrink: 0; }
-
-  > :nth-child(2) { flex: 1; min-width: 0; }
+  > :nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
-.linkLabel {
+.extraIcon {
+  flex-shrink: 0;
+  color: var(--c-text-subtle);
+  width: 15px;
+  height: 15px;
+}
+
+.extraAction {
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: $radius-full;
+  border: 1.5px solid $purple;
+  background: transparent;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover {
+    background: $purple-soft;
+  }
+
+  @include focus-ring;
+}
+
+.linkText {
   font-size: $fs-12;
   color: var(--c-text-muted);
   @include truncate;
+  flex: 1;
+  min-width: 0;
 }
 
-// ---- Responsive ------------------------------------------------------------
+// ── Responsive ─────────────────────────────────────────────────────────────
 
 @media (max-width: $bp-md) {
-  .moreRow { flex-wrap: wrap; }
+  .wrap {
+    max-width: 100%;
+    padding: 0 $space-4;
+  }
+
+  .extraRow {
+    flex-wrap: wrap;
+
+    .extraAction {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 }
 
 @media (max-width: 400px) {
   .title { font-size: $fs-20; }
   .subtitle { font-size: $fs-13; }
+
+  .chip {
+    max-width: 160px;
+  }
+
+  .chipText {
+    max-width: 100px;
+  }
 }
