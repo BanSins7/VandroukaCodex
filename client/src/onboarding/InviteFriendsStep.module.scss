@@ -1,7 +1,6 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
-// ── Onboarding purple accent ──────────────────────────────────────────────
 $purple:        #8A5A78;
 $purple-hover:  #724863;
 $purple-soft:   #F2E5ED;
@@ -9,23 +8,20 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 $purple-chip:   #8A5A78;
 $purple-chip-t: #ffffff;
 
-// ── Root ───────────────────────────────────────────────────────────────────
-
 .wrap {
   width: 100%;
   max-width: 520px;
   display: flex;
   flex-direction: column;
-  gap: $space-14;
   margin: 0 auto;
 }
 
 .title {
-  font-size: $fs-24;
+  font-size: $fs-28;
   font-weight: $fw-bold;
   letter-spacing: $letter-title;
   text-align: center;
-  margin: 0;
+  margin: 0 0 $space-2;
   line-height: $lh-tight;
 }
 
@@ -33,56 +29,55 @@ $purple-chip-t: #ffffff;
   font-size: $fs-14;
   color: var(--c-text-muted);
   text-align: center;
-  margin: 0;
+  margin: 0 0 $space-14;
   line-height: $lh-relaxed;
 }
-
-// ── Search ────────────────────────────────────────────────────────────────
 
 .searchWrap {
   width: 100%;
 }
 
-// ── Block (section container) ──────────────────────────────────────────────
-
-.block {
+.section {
   display: flex;
   flex-direction: column;
-  gap: $space-6;
+  margin-top: $space-14;
 }
 
-.blockLabel {
-  @include label-meta;
-  font-size: $fs-11;
+.sectionLabel {
+  font-size: $fs-13;
   font-weight: $fw-semibold;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--c-text-subtle);
+  margin-bottom: $space-3;
 }
 
-// ── Suggested friends card ─────────────────────────────────────────────────
-
-.friendCard {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: $radius-md;
-  overflow: hidden;
+.friendList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
 }
 
 .friendRow {
-  @include flex-between;
-  padding: $space-10 $space-12;
-  min-height: 60px;
-  border-bottom: 1px solid var(--c-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 $space-8;
+  height: 68px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  transition: border-color $dur-fast $ease-out;
 
-  &:last-child {
-    border-bottom: none;
+  &:hover {
+    border-color: var(--c-border-strong);
   }
 }
 
 .friendRowLeft {
-  @include flex-start;
-  gap: $space-10;
+  display: flex;
+  align-items: center;
+  gap: $space-8;
   flex: 1;
   min-width: 0;
 }
@@ -90,7 +85,7 @@ $purple-chip-t: #ffffff;
 .friendIdentity {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -107,17 +102,15 @@ $purple-chip-t: #ffffff;
   @include truncate;
 }
 
-// ── Invite pill button ────────────────────────────────────────────────────
-
 .invitePill {
   flex-shrink: 0;
-  height: 30px;
-  padding: 0 16px;
+  height: 36px;
+  padding: 0 18px;
   border-radius: $radius-full;
   border: 1.5px solid $purple;
   background: transparent;
   color: $purple;
-  font-size: $fs-12;
+  font-size: $fs-13;
   font-weight: $fw-semibold;
   font-family: inherit;
   cursor: pointer;
@@ -145,10 +138,11 @@ $purple-chip-t: #ffffff;
   color: var(--c-text-subtle);
 }
 
-// ── Selected friends ──────────────────────────────────────────────────────
-
 .selectedHead {
-  @include flex-between;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-3;
 }
 
 .clearBtn {
@@ -167,8 +161,6 @@ $purple-chip-t: #ffffff;
   @include focus-ring;
 }
 
-// ── Chips ─────────────────────────────────────────────────────────────────
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -178,34 +170,33 @@ $purple-chip-t: #ffffff;
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 32px;
-  padding: 0 4px 0 12px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px 0 14px;
   border-radius: $radius-full;
   background: $purple-chip;
   color: $purple-chip-t;
-  max-width: 200px;
+  max-width: 220px;
 }
 
 .chipText {
-  font-size: $fs-12;
+  font-size: $fs-13;
   font-weight: $fw-medium;
   color: $purple-chip-t;
   @include truncate;
-  max-width: 140px;
+  max-width: 160px;
 }
 
 .chipX {
   @include flex-center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.2);
   color: $purple-chip-t;
   cursor: pointer;
   flex-shrink: 0;
-  margin-left: 2px;
   transition: background-color $dur-fast $ease-out;
 
   &:hover {
@@ -215,119 +206,27 @@ $purple-chip-t: #ffffff;
   @include focus-ring;
 }
 
-// ── Extra collapsed section ────────────────────────────────────────────────
-
-.extraToggle {
-  @include flex-center;
-  gap: $space-1;
-  border: none;
-  background: none;
-  color: var(--c-text-subtle);
-  font-size: $fs-12;
-  font-weight: $fw-medium;
-  font-family: inherit;
-  cursor: pointer;
-  padding: 0;
-  align-self: center;
-  @include transition-colors;
-
-  &:hover { color: var(--c-text-muted); }
-
-  @include focus-ring;
-}
-
-.chevronUp {
-  transform: rotate(180deg);
-}
-
-.extraPanel {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: $radius-md;
-  padding: $space-10 $space-12;
-  display: flex;
-  flex-direction: column;
-  gap: $space-8;
-}
-
-.extraRow {
-  display: flex;
-  align-items: center;
-  gap: $space-6;
-
-  > :nth-child(2) {
-    flex: 1;
-    min-width: 0;
-  }
-}
-
-.extraIcon {
-  flex-shrink: 0;
-  color: var(--c-text-subtle);
-  width: 15px;
-  height: 15px;
-}
-
-.extraAction {
-  flex-shrink: 0;
-  height: 30px;
-  padding: 0 14px;
-  border-radius: $radius-full;
-  border: 1.5px solid $purple;
-  background: transparent;
-  color: $purple;
-  font-size: $fs-12;
-  font-weight: $fw-semibold;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
-
-  &:hover {
-    background: $purple-soft;
-  }
-
-  @include focus-ring;
-}
-
-.linkText {
-  font-size: $fs-12;
-  color: var(--c-text-muted);
-  @include truncate;
-  flex: 1;
-  min-width: 0;
-}
-
-// ── Responsive ─────────────────────────────────────────────────────────────
-
 @media (max-width: $bp-md) {
   .wrap {
     max-width: 100%;
-    padding: 0 $space-4;
-  }
-
-  .extraRow {
-    flex-wrap: wrap;
-
-    .extraAction {
-      width: 100%;
-      justify-content: center;
-    }
+    padding: 0 $space-5;
   }
 }
 
 @media (max-width: 400px) {
-  .title { font-size: $fs-20; }
+  .title { font-size: $fs-24; }
   .subtitle { font-size: $fs-13; }
 
+  .friendRow {
+    padding: 0 $space-6;
+    height: 60px;
+  }
+
   .chip {
-    max-width: 160px;
+    max-width: 170px;
   }
 
   .chipText {
-    max-width: 100px;
+    max-width: 110px;
   }
 }

@@ -2,44 +2,29 @@
 
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, X, Mail, Link2, ChevronDown, Copy, Check } from "lucide-react";
-import { Input, Avatar, Button } from "@/components/ui";
-import type { OnboardingParticipant, OnboardingEmailInvite } from "./onboardingTypes";
-import { SUGGESTED_FRIENDS, MOCK_INVITE_LINK, createEmailInvite } from "./onboardingMockData";
+import { Search, X } from "lucide-react";
+import { Input, Avatar } from "@/components/ui";
+import type { OnboardingParticipant } from "./onboardingTypes";
+import { SUGGESTED_FRIENDS } from "./onboardingMockData";
 import styles from "./InviteFriendsStep.module.scss";
 
 interface InviteFriendsStepProps {
   selectedFriends: OnboardingParticipant[];
-  emailInvites: OnboardingEmailInvite[];
   onAddFriend: (friend: OnboardingParticipant) => void;
   onRemoveFriend: (id: string) => void;
-  onAddEmail: (invite: OnboardingEmailInvite) => void;
-  onRemoveEmail: (id: string) => void;
   onClearAll: () => void;
-}
-
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 export function InviteFriendsStep({
   selectedFriends,
-  emailInvites,
   onAddFriend,
   onRemoveFriend,
-  onAddEmail,
-  onRemoveEmail,
   onClearAll,
 }: InviteFriendsStepProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
-  const [showExtra, setShowExtra] = useState(false);
-  const [emailInput, setEmailInput] = useState("");
-  const [emailError, setEmailError] = useState("");
-  const [linkCopied, setLinkCopied] = useState(false);
 
   const selectedIds = useMemo(() => new Set(selectedFriends.map((f) => f.id)), [selectedFriends]);
-  const totalSelected = selectedFriends.length + emailInvites.length;
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -51,23 +36,7 @@ export function InviteFriendsStep({
     );
   }, [searchQuery]);
 
-  const handleAddEmail = () => {
-    const trimmed = emailInput.trim();
-    if (!trimmed) return;
-    if (!isValidEmail(trimmed)) {
-      setEmailError(t("onboarding.invalidEmail"));
-      return;
-    }
-    onAddEmail(createEmailInvite(trimmed));
-    setEmailInput("");
-    setEmailError("");
-  };
-
-  const handleCopyLink = async () => {
-    try { await navigator.clipboard.writeText(MOCK_INVITE_LINK); } catch { /* noop */ }
-    setLinkCopied(true);
-    setTimeout(() => setLinkCopied(false), 2000);
-  };
+  const totalSelected = selectedFriends.length;
 
   return (
     <div className={styles.wrap}>
@@ -86,10 +55,9 @@ export function InviteFriendsStep({
         />
       </div>
 
-      {/* Suggested Friends */}
-      <div className={styles.block}>
-        <span className={styles.blockLabel}>{t("onboarding.suggestedFriends")}</span>
-        <div className={styles.friendCard}>
+      <div className={styles.section}>
+        <span className={styles.sectionLabel}>{t("onboarding.suggestedFriends")}</span>
+        <div className={styles.friendList}>
           {filteredSuggestions.map((friend) => {
             const alreadySelected = selectedIds.has(friend.id);
             return (
@@ -116,11 +84,10 @@ export function InviteFriendsStep({
         </div>
       </div>
 
-      {/* Selected Friends */}
       {totalSelected > 0 && (
-        <div className={styles.block}>
+        <div className={styles.section}>
           <div className={styles.selectedHead}>
-            <span className={styles.blockLabel}>
+            <span className={styles.sectionLabel}>
               {t("onboarding.selectedFriends", { count: totalSelected })}
             </span>
             <button
@@ -146,61 +113,6 @@ export function InviteFriendsStep({
                 </button>
               </span>
             ))}
-            {emailInvites.map((e) => (
-              <span key={e.id} className={styles.chip}>
-                <span className={styles.chipText}>{e.email}</span>
-                <button
-                  type="button"
-                  className={styles.chipX}
-                  onClick={() => onRemoveEmail(e.id)}
-                  aria-label={t("onboarding.removeEmail", { email: e.email })}
-                >
-                  <X size={13} />
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Collapsed extra options */}
-      <button
-        type="button"
-        className={styles.extraToggle}
-        onClick={() => setShowExtra((v) => !v)}
-        aria-expanded={showExtra}
-      >
-        <ChevronDown size={14} className={showExtra ? styles.chevronUp : undefined} />
-        {t("onboarding.moreInviteOptions")}
-      </button>
-
-      {showExtra && (
-        <div className={styles.extraPanel}>
-          <div className={styles.extraRow}>
-            <Mail size={15} className={styles.extraIcon} />
-            <Input
-              placeholder={t("onboarding.emailPlaceholder")}
-              value={emailInput}
-              onChange={(e) => { setEmailInput(e.target.value); setEmailError(""); }}
-              name="invite-email"
-              error={emailError}
-              onKeyDown={(e) => { if (e.key === "Enter") handleAddEmail(); }}
-            />
-            <button type="button" className={styles.extraAction} onClick={handleAddEmail}>
-              {t("onboarding.addEmail")}
-            </button>
-          </div>
-          <div className={styles.extraRow}>
-            <Link2 size={15} className={styles.extraIcon} />
-            <span className={styles.linkText}>{MOCK_INVITE_LINK}</span>
-            <button
-              type="button"
-              className={styles.extraAction}
-              onClick={handleCopyLink}
-            >
-              {linkCopied ? <Check size={14} /> : <Copy size={14} />}
-              {linkCopied ? t("onboarding.linkCopied") : t("onboarding.copyLink")}
-            </button>
           </div>
         </div>
       )}

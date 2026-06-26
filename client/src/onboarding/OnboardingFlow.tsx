@@ -10,7 +10,6 @@ import type {
   OnboardingStep,
   TripType,
   OnboardingParticipant,
-  OnboardingEmailInvite,
   OnboardingState,
 } from "./onboardingTypes";
 import { INITIAL_PARTICIPANTS } from "./onboardingMockData";
@@ -54,25 +53,10 @@ export function OnboardingFlow() {
     }));
   }, []);
 
-  const handleAddEmail = useCallback((invite: OnboardingEmailInvite) => {
-    setState((s) => ({
-      ...s,
-      emailInvites: [...s.emailInvites, invite],
-    }));
-  }, []);
-
-  const handleRemoveEmail = useCallback((id: string) => {
-    setState((s) => ({
-      ...s,
-      emailInvites: s.emailInvites.filter((e) => e.id !== id),
-    }));
-  }, []);
-
   const handleClearAll = useCallback(() => {
     setState((s) => ({
       ...s,
       selectedFriends: [],
-      emailInvites: [],
     }));
   }, []);
 
@@ -146,11 +130,8 @@ export function OnboardingFlow() {
       {state.step === "inviteFriends" && (
         <InviteFriendsStep
           selectedFriends={state.selectedFriends}
-          emailInvites={state.emailInvites}
           onAddFriend={handleAddFriend}
           onRemoveFriend={handleRemoveFriend}
-          onAddEmail={handleAddEmail}
-          onRemoveEmail={handleRemoveEmail}
           onClearAll={handleClearAll}
         />
       )}
