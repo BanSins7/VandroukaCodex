@@ -1,0 +1,153 @@
+@use '../styles/tokens' as *;
+@use '../styles/mixins' as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-20;
+  width: 100%;
+}
+
+.title {
+  font-size: $fs-24;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  text-align: center;
+  margin: 0;
+  line-height: $lh-tight;
+}
+
+.subtitle {
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  text-align: center;
+  margin: 0;
+  line-height: $lh-relaxed;
+}
+
+// ---- Search ----------------------------------------------------------------
+
+.searchBlock {
+  width: 100%;
+  max-width: 520px;
+}
+
+// ---- Sections --------------------------------------------------------------
+
+.section {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+}
+
+.sectionTitle {
+  @include label-meta;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  text-transform: uppercase;
+  letter-spacing: $letter-meta;
+  margin: 0;
+}
+
+// ---- Suggestion list -------------------------------------------------------
+
+.suggestionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.suggestionRow {
+  @include flex-start;
+  gap: $space-8;
+  padding: $space-8 $space-10;
+  border-radius: $radius-md;
+  transition: background-color $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+}
+
+.suggestionInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.suggestionName {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  @include truncate;
+}
+
+.suggestionUsername {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+  @include truncate;
+}
+
+// ---- Email row -------------------------------------------------------------
+
+.emailRow {
+  display: flex;
+  gap: $space-8;
+  align-items: flex-start;
+
+  > :first-child {
+    flex: 1;
+  }
+
+  button {
+    margin-top: 22px;
+    flex-shrink: 0;
+  }
+}
+
+// ---- Link row --------------------------------------------------------------
+
+.linkRow {
+  display: flex;
+  gap: $space-8;
+  align-items: flex-start;
+
+  > :first-child {
+    flex: 1;
+  }
+
+  button {
+    margin-top: 22px;
+    flex-shrink: 0;
+  }
+}
+
+// ---- Responsive ------------------------------------------------------------
+
+@media (max-width: $bp-md) {
+  .emailRow,
+  .linkRow {
+    flex-direction: column;
+
+    button {
+      margin-top: 0;
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 400px) {
+  .title {
+    font-size: $fs-20;
+  }
+
+  .subtitle {
+    font-size: $fs-13;
+  }
+}
