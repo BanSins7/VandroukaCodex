@@ -38,6 +38,13 @@ export interface Activity {
   city?: string;          // город
   region?: string;        // регион
   assignedTo?: string[];  // user IDs
+  // Image metadata (optional, from attractions dataset)
+  imageSource?: string;
+  imageVerified?: boolean;
+  imageConfidence?: string;
+  imageNeedsReview?: boolean;
+  // Original attraction subcategory for emoji placeholder mapping
+  subcategory?: string;
 }
 
 export interface MessageReaction {

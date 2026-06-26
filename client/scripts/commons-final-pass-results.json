@@ -1,0 +1,115 @@
+{
+  "results": {
+    "soligorsk-heaps": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/Salihorsk_%28Soligorsk%29_otvaly.jpg",
+      "source": "original-verified",
+      "name": "Солигорские терриконы",
+      "city": "Солигорск",
+      "region": "Минская область",
+      "category": "industrial"
+    },
+    "turov-church-ruins": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/BLR_Turau_Castle_Hill_view_to_River_Prypjats_1.jpg",
+      "source": "original-verified",
+      "name": "Руины Туровского собора",
+      "city": "Туров",
+      "region": "Гомельская область",
+      "category": "church"
+    },
+    "turov-meadows": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/80/%D0%A0%D0%BE%D1%89%D0%B0_%D0%BD%D0%B0_%D0%A2%D1%83%D1%80%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%BC_%D0%BB%D1%83%D0%B3%D1%83.jpg",
+      "source": "original-verified",
+      "name": "Туровские луга",
+      "city": "Туров",
+      "region": "Гомельская область",
+      "category": "nature"
+    },
+    "gorodok-water-tower": {
+      "url": null,
+      "source": "failed",
+      "name": "Водонапорная башня в Городке",
+      "city": "Городок",
+      "region": "Могилёвская область",
+      "category": "industrial"
+    },
+    "rogachev-mound": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f4/019-224_%D0%A0%D0%BE%D0%B3%D0%B0%D1%87%D0%B5%D0%B2%2C_29-08-2004.jpg",
+      "source": "original-verified",
+      "name": "Курган Славы в Рогачёве",
+      "city": "Рогачёв",
+      "region": "Гомельская область",
+      "category": "museum"
+    },
+    "sporovsky-reserve": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1f/SporovskyjiSmichovysky.JPG",
+      "source": "original-verified",
+      "name": "Споровские луга",
+      "city": "Bereza district",
+      "region": "Брестская область",
+      "category": "nature"
+    },
+    "stolin-embankment": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Stolin_admin.jpg",
+      "source": "original-verified",
+      "name": "Набережная в Столине",
+      "city": "Столин",
+      "region": "Брестская область",
+      "category": "nature"
+    },
+    "brest-saved-art-museum": {
+      "url": null,
+      "source": "failed",
+      "name": "Музей спасённых ценностей в Бресте",
+      "city": "Брест",
+      "region": "Брестская область",
+      "category": "museum"
+    },
+    "mogilev-ethnographic-museum": {
+      "url": null,
+      "source": "failed",
+      "name": "Этнографический музей Могилёва",
+      "city": "Могилёв",
+      "region": "Могилёвская область",
+      "category": "museum"
+    },
+    "ivyanets-museum": {
+      "url": null,
+      "source": "failed",
+      "name": "Музей традиционной культуры Ивенец",
+      "city": "Ивенец",
+      "region": "Минская область",
+      "category": "museum"
+    },
+    "ivanovo-folk-museum": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/2024.11.03_Ceramic_Wisents_from_Ivianiec_Valo%C5%BEyn_District_Minsk_Region_1970s_Museum_Belarusian_Folk_Art.jpg",
+      "source": "commons-research",
+      "name": "Музей народного творчества в Иваново",
+      "city": "Иваново",
+      "region": "Брестская область",
+      "category": "museum",
+      "title": "File:2024.11.03 Ceramic Wisents from Ivianiec Valožyn District Minsk Region 1970s Museum Belarusian Folk Art.jpg",
+      "desc": "Ceramic wisents from Ivianiec, Valožyn District, Minsk Region,1970s. Clay, ceramic glaze. Museum of Belarusian Folk Art. November 2024.",
+      "license": "CC BY-SA 4.0",
+      "author": "Tatiana Markina",
+      "width": 3562,
+      "height": 2738
+    },
+    "slonim-art-museum": {
+      "url": null,
+      "source": "failed",
+      "name": "Художественный музей в Слониме",
+      "city": "Слоним",
+      "region": "Гродненская область",
+      "category": "museum"
+    },
+    "ushachi-lakes": {
+      "url": null,
+      "source": "failed",
+      "name": "Озёра Ушачского района",
+      "city": "Ушачи",
+      "region": "Витебская область",
+      "category": "nature"
+    }
+  },
+  "generatedAt": "2026-06-26T00:23:45.516Z"
+}

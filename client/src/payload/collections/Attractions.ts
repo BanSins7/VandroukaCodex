@@ -78,5 +78,33 @@ export const Attractions: CollectionConfig = {
     { name: "image", type: "text", label: "URL изображения" },
     { name: "workingHours", type: "text", label: "Часы работы" },
     { name: "bestSeason", type: "text", label: "Лучший сезон" },
+    // Image metadata
+    { name: "imageSource", type: "text", label: "Источник изображения" },
+    { name: "imageSourceUrl", type: "text", label: "URL источника" },
+    { name: "imageAuthor", type: "text", label: "Автор изображения" },
+    { name: "imageLicense", type: "text", label: "Лицензия изображения" },
+    {
+      name: "imageVerified",
+      type: "checkbox",
+      label: "Изображение проверено",
+      defaultValue: false,
+    },
+    {
+      name: "imageConfidence",
+      type: "select",
+      label: "Уверенность в соответствии",
+      options: [
+        { label: "Точное совпадение", value: "exact" },
+        { label: "Высокая", value: "high" },
+        { label: "Средняя", value: "medium" },
+        { label: "Низкая", value: "low" },
+      ],
+    },
+    {
+      name: "imageNeedsReview",
+      type: "checkbox",
+      label: "Требует проверки",
+      defaultValue: false,
+    },
   ],
 };

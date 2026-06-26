@@ -30,6 +30,12 @@ function mapDoc(a: Record<string, unknown>): Activity {
     duration: String(a.estimatedTime ?? ""),
     city: String(a.city ?? ""),
     region: String(a.region ?? ""),
+    imageSource: typeof a.imageSource === "string" ? a.imageSource : undefined,
+    imageVerified: typeof a.imageVerified === "boolean" ? a.imageVerified : undefined,
+    imageConfidence: typeof a.imageConfidence === "string" ? a.imageConfidence : undefined,
+    imageNeedsReview: typeof a.imageNeedsReview === "boolean" ? a.imageNeedsReview : undefined,
+    subcategory: typeof a.category === "string" && !["culture", "food", "nature", "entertainment", "other"].includes(String(a.category))
+      ? String(a.category) : undefined,
   };
 }
 

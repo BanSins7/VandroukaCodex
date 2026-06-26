@@ -31,7 +31,57 @@ type SortKey = "default" | "price-asc" | "price-desc" | "rating-desc" | "name-as
 type Tab = "activities" | "itinerary";
 
 const PAGE_SIZE = 24;
-const PLACEHOLDER_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' fill='%23f3f4f6'%3E%3Crect width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='32' fill='%239ca3af'%3E%F0%9F%8F%B0%3C/text%3E%3C/svg%3E";
+
+// ── Category emoji placeholder mapping ───────────────────────────────────────
+const SUBCATEGORY_EMOJI: Record<string, string> = {
+  castle: "🏰",
+  palace: "🏰",
+  fortress: "🏰",
+  church: "⛪",
+  religious: "⛪",
+  monastery: "⛪",
+  museum: "🏛️",
+  memorial: "🗿",
+  nature: "🌲",
+  park: "🌲",
+  forest: "🌲",
+  lake: "🌊",
+  river: "🌊",
+  canal: "🌊",
+  industrial: "🏭",
+  estate: "🏰",
+  city: "🏛️",
+  food: "🍽️",
+  restaurant: "🍽️",
+  cafe: "🍽️",
+  hotel: "🏨",
+  transport: "🚉",
+  station: "🚉",
+  theater: "🎪",
+  circus: "🎪",
+  entertainment: "🎪",
+};
+
+const CATEGORY_EMOJI: Record<Category, string> = {
+  all: "📍",
+  culture: "🏛️",
+  food: "🍽️",
+  nature: "🌲",
+  entertainment: "🎪",
+  other: "📍",
+};
+
+function getEmojiForActivity(activity: Activity): string {
+  if (activity.subcategory && SUBCATEGORY_EMOJI[activity.subcategory]) {
+    return SUBCATEGORY_EMOJI[activity.subcategory];
+  }
+  return CATEGORY_EMOJI[activity.category as Category] ?? "📍";
+}
+
+function makePlaceholderSvg(emoji: string): string {
+  const encoded = encodeURIComponent(emoji);
+  return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect width='400' height='300' fill='%231a1a2e'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='48'%3E${encoded}%3C/text%3E%3C/svg%3E`;
+}
 
 const CATEGORY_KEYS: Record<Category, string> = {
   all:           "planner.allCategories",
@@ -72,11 +122,18 @@ export function PlannerScreen() {
   const [detailsActivity, setDetailsActivity] = useState<Activity | null>(null);
   const [page, setPage] = useState(1);
 
-  const handleImageError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+  const handleImageError = useCallback((e: React.SyntheticEvent<HTMLImageElement>, activity: Activity) => {
     const img = e.currentTarget;
-    if (img.src !== PLACEHOLDER_IMG) {
-      img.src = PLACEHOLDER_IMG;
+    const placeholder = makePlaceholderSvg(getEmojiForActivity(activity));
+    if (img.src !== placeholder) {
+      img.src = placeholder;
+      img.classList.add(styles.imgError);
     }
+  }, []);
+
+  const handleImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.classList.remove(styles.imgLoading);
+    e.currentTarget.classList.add(styles.imgLoaded);
   }, []);
 
   useEffect(() => { fetchActivities(); }, [fetchActivities]);
@@ -420,8 +477,21 @@ export function PlannerScreen() {
                   onKeyDown={(e) => e.key === "Enter" && setDetailsActivity(activity)}
                   aria-label={activity.name}
                 >
-                  <div className={styles.cardImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" onError={handleImageError} />
+                  <div
+                    className={styles.cardImage}
+                    style={{ ["--placeholder-bg" as string]: `url("${makePlaceholderSvg(getEmojiForActivity(activity))}")` }}
+                  >
+                    <div className={styles.cardImagePlaceholder}>
+                      {getEmojiForActivity(activity)}
+                    </div>
+                    <img
+                      src={activity.image}
+                      alt={activity.name}
+                      loading="lazy"
+                      className={styles.imgLoading}
+                      onError={(e) => handleImageError(e, activity)}
+                      onLoad={handleImageLoad}
+                    />
                     <span className={styles.cardBadge}>
                         {t(CATEGORY_KEYS[activity.category as Category] ?? activity.category)}
                     </span>
@@ -539,7 +609,17 @@ export function PlannerScreen() {
                   aria-pressed={isSelected}
                 >
                   <div className={styles.rowImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" onError={handleImageError} />
+                    <div className={styles.rowImagePlaceholder}>
+                      {getEmojiForActivity(activity)}
+                    </div>
+                    <img
+                      src={activity.image}
+                      alt={activity.name}
+                      loading="lazy"
+                      className={styles.imgLoading}
+                      onError={(e) => handleImageError(e, activity)}
+                      onLoad={handleImageLoad}
+                    />
                   </div>
                   <div className={styles.rowBody}>
                     <div className={styles.rowTitle}>{activity.name}</div>

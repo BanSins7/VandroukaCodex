@@ -1,5 +1,5 @@
 import { Activity, TravelGroup, User } from "./types";
-import { TOP_BELARUS_ATTRACTIONS } from "./constants/attractions";
+import { TOP_BELARUS_ATTRACTIONS, IMAGE_METADATA } from "./constants/attractions";
 import { normalizeLatLng } from "./lib/coordinates";
 
 /** Colors for route markers and route point indicators (cycled by index). */
@@ -52,16 +52,24 @@ export const SAMPLE_GROUPS: TravelGroup[] = [
 ];
 
 // Activities generated from TOP_BELARUS_ATTRACTIONS database (20 real places)
-export const SAMPLE_ACTIVITIES: Activity[] = TOP_BELARUS_ATTRACTIONS.map((attr) => ({
-  id: attr.id,
-  name: attr.name,
-  category: mapCategory(attr.category),
-  price: attr.entryFee ?? 0,
-  rating: attr.rating,
-  image: attr.image,
-  description: attr.description,
-  coordinates: normalizeLatLng(attr.coordinates),
-  duration: attr.estimatedTime,
-  city: attr.city,
-  region: attr.region,
-}));
+export const SAMPLE_ACTIVITIES: Activity[] = TOP_BELARUS_ATTRACTIONS.map((attr) => {
+  const meta = IMAGE_METADATA[attr.id];
+  return {
+    id: attr.id,
+    name: attr.name,
+    category: mapCategory(attr.category),
+    price: attr.entryFee ?? 0,
+    rating: attr.rating,
+    image: attr.image,
+    description: attr.description,
+    coordinates: normalizeLatLng(attr.coordinates),
+    duration: attr.estimatedTime,
+    city: attr.city,
+    region: attr.region,
+    imageSource: meta?.imageSource,
+    imageVerified: meta?.imageVerified,
+    imageConfidence: meta?.imageConfidence,
+    imageNeedsReview: meta?.imageNeedsReview,
+    subcategory: attr.category,
+  };
+});
