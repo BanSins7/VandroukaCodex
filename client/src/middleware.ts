@@ -67,21 +67,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  const locale = request.cookies.get("vandrouka.language")?.value ?? "ru";
-  const isPrefetch = request.headers.get("next-router-prefetch") || request.headers.get("rsc");
-  if (!isPrefetch) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = `/${locale}${pathname}`;
-    const response = NextResponse.redirect(redirectUrl);
-    response.cookies.set("vandrouka.language", locale, {
-      path: "/",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 365,
-    });
-    return response;
-  }
-
-  requestHeaders.set("x-vandrouka-locale", locale);
+  requestHeaders.set("x-vandrouka-locale", request.cookies.get("vandrouka.language")?.value ?? "ru");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

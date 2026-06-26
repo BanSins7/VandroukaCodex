@@ -4,8 +4,8 @@ import path from "path";
 const { default: withPayload } = require("@payloadcms/next/withPayload");
 
 const nextConfig: NextConfig = {
-  // Исключаем папку server/ из компиляции Next.js
-  // (это отдельный Express-сервер со своим tsconfig)
+  outputFileTracingRoot: path.join(process.cwd(), ".."),
+
   typescript: {
     ignoreBuildErrors: true,
   },

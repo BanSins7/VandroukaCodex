@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import i18n from "@/i18n/config";
 import {
   DEFAULT_LOCALE,
@@ -9,6 +9,7 @@ import {
   LANGUAGE_STORAGE_KEY,
   getLocaleFromPath,
   isSupportedLocale,
+  withLocale,
 } from "@/i18n/locales";
 
 function persistLocale(locale: string) {
@@ -18,6 +19,7 @@ function persistLocale(locale: string) {
 
 export function LocaleBootstrap() {
   const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const localeFromPath = getLocaleFromPath(window.location.pathname);
@@ -30,7 +32,11 @@ export function LocaleBootstrap() {
     if (i18n.language !== locale) {
       i18n.changeLanguage(locale);
     }
-  }, [pathname]);
+
+    if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
+      router.replace(withLocale(`${window.location.pathname}${window.location.search}${window.location.hash}`, locale));
+    }
+  }, [pathname, router]);
 
   useEffect(() => {
     const syncLanguage = (lng: string) => {
