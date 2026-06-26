@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plane, Hotel, Car, X, Check, Loader2, Send } from "lucide-react";
+import { Plane, Hotel, Car, Check, Loader2, Send } from "lucide-react";
 import { cn } from "../lib/utils";
 import { api } from "../lib/apiClient";
 import { showToast } from "../lib/toast";
 import { Modal } from "./ui/Modal";
 import styles from "./EscortRequestForm.module.scss";
+import { toDateInputValue } from "../lib/dateUtils";
 
 type Subtype = "flight" | "hotel" | "transfer";
+const TODAY = toDateInputValue(new Date());
 
 interface ContactData {
   name: string;
@@ -68,6 +70,14 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
   const handleSubmit = async () => {
     if (!contact.name.trim()) { showToast.error(t("escort.fieldRequired", "Укажите ваше имя")); return; }
     if (!contact.email.trim() || !contact.email.includes("@")) { showToast.error(t("escort.emailRequired", "Укажите корректный email")); return; }
+    if (subtype === "flight" && flight.departDate && flight.returnDate && flight.returnDate < flight.departDate) {
+      showToast.error(t("booking.invalidDateRange", "Дата возвращения не может быть раньше даты отправления"));
+      return;
+    }
+    if (subtype === "hotel" && hotel.checkIn && hotel.checkOut && hotel.checkOut < hotel.checkIn) {
+      showToast.error(t("booking.invalidHotelDateRange", "Дата выезда не может быть раньше даты заезда"));
+      return;
+    }
 
     const formFields: Record<string, string> = subtype === "flight" ? { ...flight } : subtype === "hotel" ? { ...hotel } : { ...transfer };
 
@@ -130,10 +140,20 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
                 <input className={styles.input} value={flight.toCity} onChange={e => setFlight(p => ({ ...p, toCity: e.target.value }))} placeholder="Берлин" />
               </Field>
               <Field label={t("booking.date", "Дата вылета")}>
-                <input className={styles.input} type="date" value={flight.departDate} onChange={e => setFlight(p => ({ ...p, departDate: e.target.value }))} />
+                <input
+                  className={styles.input}
+                  type="date"
+                  min={TODAY}
+                  value={flight.departDate}
+                  onChange={(e) => setFlight((previous) => ({
+                    ...previous,
+                    departDate: e.target.value,
+                    returnDate: previous.returnDate && previous.returnDate < e.target.value ? "" : previous.returnDate,
+                  }))}
+                />
               </Field>
               <Field label={t("booking.returnDate", "Обратно")}>
-                <input className={styles.input} type="date" value={flight.returnDate} onChange={e => setFlight(p => ({ ...p, returnDate: e.target.value }))} />
+                <input className={styles.input} type="date" min={flight.departDate || TODAY} value={flight.returnDate} onChange={e => setFlight(p => ({ ...p, returnDate: e.target.value }))} />
               </Field>
               <Field label={t("booking.passengers", "Пассажиры")}>
                 <input className={styles.input} type="number" min="1" max="20" value={flight.passengers} onChange={e => setFlight(p => ({ ...p, passengers: e.target.value }))} />
@@ -150,10 +170,20 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
                 <input className={styles.input} value={hotel.city} onChange={e => setHotel(p => ({ ...p, city: e.target.value }))} placeholder="Варшава" />
               </Field>
               <Field label={t("booking.checkIn", "Заезд")}>
-                <input className={styles.input} type="date" value={hotel.checkIn} onChange={e => setHotel(p => ({ ...p, checkIn: e.target.value }))} />
+                <input
+                  className={styles.input}
+                  type="date"
+                  min={TODAY}
+                  value={hotel.checkIn}
+                  onChange={(e) => setHotel((previous) => ({
+                    ...previous,
+                    checkIn: e.target.value,
+                    checkOut: previous.checkOut && previous.checkOut < e.target.value ? "" : previous.checkOut,
+                  }))}
+                />
               </Field>
               <Field label={t("booking.checkOut", "Выезд")}>
-                <input className={styles.input} type="date" value={hotel.checkOut} min={hotel.checkIn || undefined} onChange={e => setHotel(p => ({ ...p, checkOut: e.target.value }))} />
+                <input className={styles.input} type="date" value={hotel.checkOut} min={hotel.checkIn || TODAY} onChange={e => setHotel(p => ({ ...p, checkOut: e.target.value }))} />
               </Field>
               <Field label={t("booking.guests", "Гостей")}>
                 <input className={styles.input} type="number" min="1" max="20" value={hotel.guests} onChange={e => setHotel(p => ({ ...p, guests: e.target.value }))} />
@@ -170,7 +200,7 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
           {subtype === "transfer" && (
             <div className={styles.grid}>
               <Field label={t("escort.transferDate", "Дата")}>
-                <input className={styles.input} type="date" value={transfer.transferDate} onChange={e => setTransfer(p => ({ ...p, transferDate: e.target.value }))} />
+                <input className={styles.input} type="date" min={TODAY} value={transfer.transferDate} onChange={e => setTransfer(p => ({ ...p, transferDate: e.target.value }))} />
               </Field>
               <Field label={t("escort.passengerCount", "Пассажиры")}>
                 <input className={styles.input} type="number" min="1" max="20" value={transfer.passengerCount} onChange={e => setTransfer(p => ({ ...p, passengerCount: e.target.value }))} />

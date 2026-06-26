@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const root = path.dirname(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, "$1");
+const root = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(root, "..", "..");
 const sourceDir = path.join(repoRoot, "belarus_gtfs");
 const preparedDir = path.join(root, "prepared-gtfs");
@@ -63,6 +64,68 @@ function firstCsvField(line) {
   const end = line.indexOf(0x2c);
   const raw = end === -1 ? line : line.subarray(0, end);
   return raw.toString("utf8").replace(/^\uFEFF/, "").replace(/\r?\n$/, "");
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(field);
+      field = "";
+    } else if (char === "\n") {
+      row.push(field.replace(/\r$/, ""));
+      rows.push(row);
+      row = [];
+      field = "";
+    } else {
+      field += char;
+    }
+  }
+
+  if (field || row.length > 0) {
+    row.push(field.replace(/\r$/, ""));
+    rows.push(row);
+  }
+  return rows;
+}
+
+function csvField(value) {
+  return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+function serializeCsv(rows) {
+  return `${rows.map((row) => row.map(csvField).join(",")).join("\n")}\n`;
+}
+
+function normalizeAgencyTimezones() {
+  const agencyPath = path.join(preparedDir, "agency.txt");
+  const rows = parseCsv(fs.readFileSync(agencyPath, "utf8").replace(/^\uFEFF/, ""));
+  const timezoneIndex = rows[0]?.indexOf("agency_timezone") ?? -1;
+  if (timezoneIndex < 0) {
+    throw new Error("agency.txt must contain agency_timezone");
+  }
+
+  for (let index = 1; index < rows.length; index += 1) {
+    rows[index][timezoneIndex] = "Europe/Minsk";
+  }
+  fs.writeFileSync(agencyPath, serializeCsv(rows), "utf8");
+  return Math.max(0, rows.length - 1);
 }
 
 function dedupeStops() {
@@ -165,8 +228,8 @@ function normalizeServiceDates() {
 
 function assertUniqueIds(fileName, idName) {
   const filePath = path.join(preparedDir, fileName);
-  const lines = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-  const header = lines[0]?.split(",") ?? [];
+  const rows = parseCsv(fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, ""));
+  const header = rows[0] ?? [];
   const idIndex = header.indexOf(idName);
 
   if (idIndex < 0) {
@@ -176,8 +239,8 @@ function assertUniqueIds(fileName, idName) {
   const seen = new Set();
   const duplicates = [];
 
-  for (let i = 1; i < lines.length; i += 1) {
-    const id = lines[i].split(",")[idIndex];
+  for (let i = 1; i < rows.length; i += 1) {
+    const id = rows[i][idIndex];
     if (seen.has(id)) {
       duplicates.push({ id, line: i + 1 });
     } else {
@@ -190,36 +253,76 @@ function assertUniqueIds(fileName, idName) {
   }
 }
 
+function readCsvTable(fileName) {
+  const rows = parseCsv(
+    fs.readFileSync(path.join(preparedDir, fileName), "utf8").replace(/^\uFEFF/, "")
+  );
+  const header = rows[0] ?? [];
+  return rows.slice(1).map((row) =>
+    Object.fromEntries(header.map((name, index) => [name, row[index] ?? ""]))
+  );
+}
+
+function assertReferences(sourceFile, sourceColumn, targetFile, targetColumn) {
+  const sourceRows = readCsvTable(sourceFile);
+  const targetIds = new Set(readCsvTable(targetFile).map((row) => row[targetColumn]));
+  const missing = [...new Set(
+    sourceRows.map((row) => row[sourceColumn]).filter((id) => id && !targetIds.has(id))
+  )];
+
+  if (missing.length > 0) {
+    throw new Error(
+      `${sourceFile}.${sourceColumn} references missing ${targetFile}.${targetColumn}: ` +
+      JSON.stringify(missing.slice(0, 10))
+    );
+  }
+}
+
 function zipPreparedGtfs() {
   fs.rmSync(outputZip, { force: true });
-  const sourceGlob = path.join(preparedDir, "*").replaceAll("'", "''");
-  const destination = outputZip.replaceAll("'", "''");
+  if (process.platform === "win32") {
+    const sourceGlob = path.join(preparedDir, "*").replaceAll("'", "''");
+    const destination = outputZip.replaceAll("'", "''");
+    execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        `Compress-Archive -Path '${sourceGlob}' -DestinationPath '${destination}' -Force`,
+      ],
+      { stdio: "inherit" },
+    );
+    return;
+  }
 
-  execFileSync(
-    "powershell.exe",
-    [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      `Compress-Archive -Path '${sourceGlob}' -DestinationPath '${destination}' -Force`,
-    ],
-    { stdio: "inherit" },
-  );
+  execFileSync("zip", ["-q", "-r", outputZip, "."], {
+    cwd: preparedDir,
+    stdio: "inherit",
+  });
 }
 
 ensureSource();
 copySource();
 const removedStops = dedupeStops();
+const normalizedAgencies = normalizeAgencyTimezones();
 const serviceDates = normalizeServiceDates();
 assertUniqueIds("stops.txt", "stop_id");
 assertUniqueIds("routes.txt", "route_id");
 assertUniqueIds("trips.txt", "trip_id");
+assertReferences("routes.txt", "agency_id", "agency.txt", "agency_id");
+assertReferences("trips.txt", "route_id", "routes.txt", "route_id");
+assertReferences("trips.txt", "service_id", "calendar.txt", "service_id");
+assertReferences("stop_times.txt", "trip_id", "trips.txt", "trip_id");
+assertReferences("stop_times.txt", "stop_id", "stops.txt", "stop_id");
+assertReferences("frequencies.txt", "trip_id", "trips.txt", "trip_id");
 zipPreparedGtfs();
 fs.rmSync(preparedDir, { recursive: true, force: true });
 
 console.log(`Prepared ${outputZip}`);
 console.log(`Removed duplicate stops: ${removedStops.length}`);
+console.log(`Normalized agency timezones: ${normalizedAgencies}`);
 console.log(`Normalized service dates: ${serviceDates.startDate}..${serviceDates.endDate}`);
 for (const duplicate of removedStops) {
   console.log(`- ${duplicate.stopId} at source line ${duplicate.line}`);

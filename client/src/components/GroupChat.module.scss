@@ -29,6 +29,8 @@
     width: 100%;
     border-left: 0;
     height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
     overscroll-behavior: none;
   }
 }
@@ -67,6 +69,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    @media (max-width: 420px) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
   }
 
   p {
@@ -108,6 +118,7 @@
 }
 
 .fullscreen {
+  position: fixed !important;
   width: 100vw !important;
   max-width: 100vw !important;
   height: 100dvh !important;
@@ -197,6 +208,14 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+
+  @media (max-width: 767px) {
+    margin: 8px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-lg;
+    max-height: min(58dvh, 30rem);
+    overflow-y: auto;
+  }
 }
 
 .pollComposerTitle {
@@ -917,6 +936,18 @@
   border-radius: $radius-lg;
   box-shadow: var(--shadow-md);
   overflow: hidden;
+
+  @media (max-width: 420px) {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+
+    :global(em-emoji-picker) {
+      width: 100%;
+      max-width: 100%;
+    }
+  }
 }
 
 .emojiPickerLoading {
@@ -927,6 +958,11 @@
   background: var(--c-surface);
   color: var(--c-text-subtle);
   font-size: $fs-24;
+
+  @media (max-width: 420px) {
+    width: 100%;
+    height: min(435px, 62dvh);
+  }
 }
 
 .sendButton {
@@ -1039,6 +1075,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
+  min-height: 48px;
 
   &:last-child {
     border-bottom: 0;
@@ -1093,4 +1130,29 @@
   height: 24px;
   margin-bottom: 0;
   flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .closeButton,
+  .toolbarBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .mentionButton,
+  .iconBtn,
+  .sendButton {
+    width: 40px;
+    height: 40px;
+  }
+
+  .actionButton,
+  .reactionButton {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .inputArea {
+    padding-bottom: max(9px, env(safe-area-inset-bottom));
+  }
 }

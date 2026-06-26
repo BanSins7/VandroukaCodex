@@ -77,6 +77,11 @@
   @include focus-ring;
 
   &:hover { background: var(--c-bg-subtle); color: var(--c-text); }
+
+  @media (max-width: $bp-sm) {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 .preview {

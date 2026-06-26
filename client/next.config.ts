@@ -4,6 +4,9 @@ import path from "path";
 const { default: withPayload } = require("@payloadcms/next/withPayload");
 
 const nextConfig: NextConfig = {
+  // Keep standalone/build tracing inside this app even when parent folders contain lockfiles.
+  outputFileTracingRoot: process.cwd(),
+
   // Исключаем папку server/ из компиляции Next.js
   // (это отдельный Express-сервер со своим tsconfig)
   typescript: {

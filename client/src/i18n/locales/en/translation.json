@@ -100,6 +100,8 @@
     "estimatesHint": "Budget & expenses",
     "booking": "Booking",
     "bookingHint": "Tickets & hotels",
+    "events": "Events",
+    "eventsHint": "Festivals and calendar",
     "groups": "Groups",
     "groupsHint": "Trip members",
     "settings": "Settings",
@@ -213,7 +215,8 @@
       "metro": "Metro",
       "rail": "Train"
     },
-    "transitEndpointMissing": "An OpenTripPlanner endpoint is required for accurate public transport routing",
+    "transitEndpointMissing": "Public transport routing is not configured",
+    "transitServiceUnavailable": "Public transport service is temporarily unavailable, so a driving route is shown",
     "transitFallback": "No public transport route was found for these points, so a driving route is shown"
   },
   "groups": {
@@ -316,7 +319,10 @@
     "tickets": "Tickets",
     "hotels": "Hotels",
     "transfer": "Transfer",
-    "searchTickets": "Search Tickets",
+    "searchTickets": "Find transport",
+    "openRail": "Train timetable",
+    "openBus": "Bus tickets",
+    "openFlights": "Find flights",
     "searchHotels": "Search Hotels",
     "orderTransfer": "Order Transfer",
     "from": "From",
@@ -346,6 +352,10 @@
     "transferFromPlaceholder": "Minsk Airport",
     "transferToPlaceholder": "City centre",
     "bookingModules": "Booking modules"
+    ,"verifiedAccommodation": "Verified accommodation"
+    ,"verifiedAccommodationHint": "Official directories and national park stays"
+    ,"belarusHotels": "Hotels in Belarus"
+    ,"parkAccommodation": "Stay in Belovezhskaya Pushcha"
   },
   "notifications": {
     "title": "Notifications",
@@ -823,6 +833,7 @@
     "visualSub": "Each member picks their favorite places, AI builds the shared route."
   },
   "groupChatExtra": {
+    "aiGuideLocked": "AI guide is available on a paid plan",
     "newPoll": "New poll",
     "pollQuestion": "Question...",
     "pollOption": "Option {{n}}",
@@ -938,6 +949,20 @@
     "descExport": "PDF and Excel export is available only in an account. Sign in to save your route.",
     "login": "Sign in / Register",
     "continueGuest": "Continue as guest"
+  },
+  "events": {
+    "label": "What's on",
+    "title": "Events calendar",
+    "subtitle": "Verified Belarus travel ideas with links to official sources.",
+    "fullCalendar": "Full official calendar",
+    "filters": "Event filters",
+    "search": "Event or city",
+    "region": "Region",
+    "allRegions": "All regions",
+    "addCalendar": "Add to calendar",
+    "source": "Source",
+    "empty": "No events match the selected filters.",
+    "disclaimer": "Programs and times may change. Check the official source before travelling."
   },
   "componentExtra": {
     "pdfPreviewError": "Error loading preview",

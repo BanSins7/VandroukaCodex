@@ -82,6 +82,16 @@ The deploy script (`/var/www/vandrouka-git/deploy.sh`) automatically:
 |--------------------|------|----------------------------------|
 | vandrouka-client   | 3000 | /var/www/vandrouka-git/client    |
 | vandrouka-server   | 4000 | /var/www/vandrouka/server        |
+| OpenTripPlanner    | 8080 | private localhost service         |
+
+Client production environment must contain:
+
+```env
+OTP_URL=http://127.0.0.1:8080
+```
+
+Do not expose OTP directly to browsers. Next.js `/api/routing/transit` is the
+validated same-origin gateway and `/api/routing/transit` GET is its health check.
 
 ---
 

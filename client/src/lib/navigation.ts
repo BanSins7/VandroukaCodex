@@ -9,6 +9,7 @@ import {
   Plane,
   BookOpen,
   Bookmark,
+  CalendarDays,
 } from "lucide-react";
 
 export type RouteId =
@@ -18,6 +19,7 @@ export type RouteId =
   | "estimates"
   | "groups"
   | "booking"
+  | "events"
   | "blog"
   | "saved"
   | "settings";
@@ -36,6 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "map",       label: "nav.map",       icon: MapIcon,       primary: true  },
   { id: "estimates", label: "nav.estimates", icon: Receipt,       primary: true  },
   { id: "booking",   label: "nav.booking",   icon: Plane,         primary: true  },
+  { id: "events",    label: "nav.events",    icon: CalendarDays,  primary: false },
   { id: "groups",    label: "nav.groups",    icon: Users,         primary: false },
   { id: "blog",      label: "nav.blog",      icon: BookOpen,      primary: false },
   { id: "saved",     label: "nav.saved",     icon: Bookmark,      primary: false },
@@ -44,7 +47,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const PRIMARY_NAV = NAV_ITEMS.filter((n) => n.primary);
 export const MOBILE_NAV = NAV_ITEMS.filter((n) =>
-  ["chat", "planner", "map"].includes(n.id)
+  ["chat", "groups", "map"].includes(n.id)
 );
 
 /** RouteId → Next.js href */
@@ -54,6 +57,7 @@ export const ROUTE_TO_PATH: Record<RouteId, string> = {
   map:       "/dashboard/map",
   estimates: "/dashboard/estimates",
   booking:   "/dashboard/booking",
+  events:    "/dashboard/events",
   groups:    "/dashboard/groups",
   blog:      "/dashboard/blog",
   saved:     "/dashboard/saved",
@@ -67,6 +71,7 @@ export const PATH_TO_LABEL: Record<string, string> = {
   "/dashboard/map":       "Маршрут",
   "/dashboard/estimates": "Смета",
   "/dashboard/booking":   "Бронирование",
+  "/dashboard/events":    "События",
   "/dashboard/groups":    "Группы",
   "/dashboard/blog":      "Блог",
   "/dashboard/saved":     "Сохранённое",

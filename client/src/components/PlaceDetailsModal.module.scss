@@ -5,11 +5,16 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
-  z-index: 100;
+  z-index: $z-modal;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+
+  @media (max-width: $bp-sm) {
+    align-items: flex-end;
+    padding: 0;
+  }
 }
 
 .modal {
@@ -21,6 +26,12 @@
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   position: relative;
+
+  @media (max-width: $bp-sm) {
+    max-height: calc(100dvh - env(safe-area-inset-top));
+    border-radius: $radius-xl $radius-xl 0 0;
+    overscroll-behavior: contain;
+  }
 }
 
 .closeBtn {
@@ -41,6 +52,11 @@
 
   &:hover {
     background: rgba(0, 0, 0, 0.7);
+  }
+
+  @media (max-width: $bp-sm) {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -87,7 +103,7 @@
   gap: 14px;
 
   @media (max-width: $bp-md) {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 }
 
@@ -158,6 +174,10 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+
+  @media (max-width: 380px) {
+    flex-direction: column;
+  }
 }
 
 .addBtn {
@@ -173,6 +193,7 @@
   font-size: 13px;
   font-weight: $fw-semibold;
   cursor: pointer;
+  min-width: 0;
   transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
 
   &.primary {

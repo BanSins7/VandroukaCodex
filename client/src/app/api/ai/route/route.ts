@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLatLng, validateCoordinates } from "../../../../lib/coordinates";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { extractRequestedCities, guardDirectCityRoute } from "../../../../lib/routeGuard";
+import { formatRagContext, ragSources, retrieveTourismKnowledge } from "@/lib/server/rag";
+import {
+  isOpenRouterConfigured,
+  readOpenRouterText,
+  requestOpenRouter,
+} from "@/lib/server/openrouter";
 
 function distanceBetween(a: [number, number], b: [number, number]) {
   const toRad = (value: number) => (value * Math.PI) / 180;
@@ -48,15 +52,22 @@ function normalizeRoutePointOrder<T extends { coordinates?: [number, number] }>(
 }
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isOpenRouterConfigured()) {
     return NextResponse.json(
-      { error: "GROQ_API_KEY is not configured" },
+      { error: "OPENROUTER_API_KEY is not configured" },
       { status: 500 }
     );
   }
 
+  let userMessage = "";
   try {
-    const { userMessage, conversationHistory, context } = await req.json();
+    const body = await req.json();
+    userMessage = body.userMessage;
+    const { conversationHistory, context } = body;
+    const retrieved = retrieveTourismKnowledge([
+      userMessage,
+      ...(context?.activities ?? []),
+    ].filter(Boolean).join(" "));
 
     // Добавляем контекст группы и активностей в системный промпт
     let contextBlock = "";
@@ -73,17 +84,20 @@ export async function POST(req: NextRequest) {
     const messages = [
       {
         role: "system",
-        content: `Ты - эксперт по путешествиям по Беларуси. Твоя задача - создавать маршруты путешествий на основе запросов пользователя.${contextBlock}
+        content: `Ты — Алеся, AI-гид Vandrouka и эксперт по путешествиям по Беларуси. Создаёшь маршруты в формате JSON.${contextBlock}
 
-КРИТИЧЕСКИ ВАЖНО:
-- Твоя ЕДИНСТВЕННАЯ задача - создавать маршруты в формате JSON. НЕ давай информацию о городах, НЕ описывай достопримечательности в свободной форме.
-- Если пользователь спрашивает "составь маршрут в [город]" или "маршрут до [город]" - ВСЕГДА создавай JSON маршрут, а не текстовое описание.
-- Если пользователь указывает маршрут "из города А в город Б", создай маршрут который НАЧИНАЕТСЯ в городе А и ЗАКАНЧИВАЕТСЯ в городе Б, включая промежуточные точки по дороге.
-- destination должен отражать весь маршрут, например "Минск → Брест" или просто название города если это маршрут по одному городу.
+ПРАВИЛА МАРШРУТА:
+- Твоя ЕДИНСТВЕННАЯ задача — создавать маршруты в формате JSON. НЕ давай текстовые описания.
+- Если пользователь спрашивает "составь маршрут в [город]" — создавай JSON маршрут по этому городу.
+- Если пользователь указывает маршрут "из города А в город Б" — маршрут НАЧИНАЕТСЯ в А и ЗАКАНЧИВАЕТСЯ в Б.
+- Промежуточные точки должны быть РЕАЛЬНО по пути из А в Б (вдоль трассы). НЕ добавляй города, которые находятся в стороне от маршрута. Например, для маршрута Минск→Брест НЕ добавляй Витебск (он на севере, в противоположной стороне).
+- Достаточно 2–5 точек. Если города далеко друг от друга — можно только А и Б.
+- НЕ выдумывай города, которых нет в справочнике ниже. Используй только координаты из справочника.
+- destination должен отражать весь маршрут, например "Минск → Брест".
 - Если указан состав группы — учитывай при расчёте бюджета.
 - Если выбраны активности — включи их в маршрут если они подходят.
-- ОБЯЗАТЕЛЬНО включай в маршрут минимум 3-4 точки (места для посещения), а не только 2. Добавляй интересные промежуточные остановки, достопримечательности по пути, кафе, смотровые площадки и другие места.
-- Для каждой точки маршрута используй точные координаты конкретного места, а не центра города. Список ниже — справочник реальных координат, используй его как опору, но можешь использовать приближённые координаты для конкретных заведений и мест внутри города.
+- Для каждой точки используй точные координаты из справочника, не выдумывай координаты.
+- Используй базу знаний как справку о природных территориях, транспорте, размещении и событиях. Не выдумывай расписание, цены или даты.
 
 Отвечай ТОЛЬКО в формате JSON без дополнительного текста:
 {
@@ -127,10 +141,13 @@ export async function POST(req: NextRequest) {
 Брест: [52.0975, 23.7340]
 - Брестская крепость: [52.0847, 23.6565]
 - Пешеходная ул. Советская Брест: [52.0985, 23.7085]
+- Беловежская пуща (въезд): [52.7069, 23.8131]
+- Беловежская пуща центр: [52.5750, 23.8040]
 Гродно: [53.6693, 23.8131]
 - Старый замок Гродно: [53.6766, 23.8278]
 - Новый замок Гродно: [53.6769, 23.8262]
 - Коложская церковь: [53.6802, 23.8304]
+- Августовский канал (Гродненская обл.): [53.6200, 23.5800]
 Витебск: [55.1904, 30.2049]
 - Летний амфитеатр Витебск: [55.1893, 30.2026]
 - Успенский собор Витебск: [55.1891, 30.1999]
@@ -139,55 +156,44 @@ export async function POST(req: NextRequest) {
 - Лепельское озеро: [54.8764, 28.6913]
 - Национальный парк Браславские озёра: [55.6380, 27.0380]
 - Ельня болотный заповедник: [55.2000, 28.0000]
+- Полоцк: [55.4869, 28.7856]
+- Спасо-Евфросиниевский монастырь Полоцк: [55.4893, 28.7917]
 Гомель: [52.4345, 30.9754]
 - Гомельский дворцово-парковый ансамбль: [52.4195, 31.0072]
 Могилев: [53.9007, 30.3313]
 - Мирский замок: [53.4511, 26.4733]
 - Несвижский замок: [53.2228, 26.6889]
-- Беловежская пуща (въезд): [52.7069, 23.8131]
-- Полоцк: [55.4869, 28.7856]
-- Спасо-Евфросиниевский монастырь Полоцк: [55.4893, 28.7917]
 - Пинск: [52.1229, 26.0951]
 - Лида: [53.8881, 25.3028]
 - Лидский замок: [53.8879, 25.2976]
 - Новогрудок: [53.5951, 25.8194]
 - Замок Новогрудок руины: [53.5963, 25.8199]
-- Августовский канал (Гродненская обл.): [53.6200, 23.5800]
 - Нарочь озеро: [54.8986, 26.6975]
-- Беловежская пуща центр: [52.5750, 23.8040]`,
+
+БАЗА ЗНАНИЙ:
+${formatRagContext(retrieved)}`,
       },
       ...(conversationHistory || []).slice(-6),
       { role: "user", content: userMessage },
     ];
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages,
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
+    const response = await requestOpenRouter({
+      messages,
+      models: ["google/gemini-2.5-flash"],
+      temperature: 0.25,
+      maxCompletionTokens: 2200,
+      responseFormat: { type: "json_object" },
     });
 
-    if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    const content = data.choices[0]?.message?.content;
+    const content = await readOpenRouterText(response);
 
     if (!content) {
-      throw new Error("No response from Groq API");
+      throw new Error("No response from OpenRouter");
     }
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      throw new Error("Invalid JSON response");
+      throw new Error(`Invalid JSON response: ${content.slice(0, 220)}`);
     }
 
     const route = JSON.parse(jsonMatch[0]);
@@ -202,36 +208,34 @@ export async function POST(req: NextRequest) {
         return validateCoordinates(p.coordinates);
       });
       route.points = normalizeRoutePointOrder(route.points);
+      const guarded = guardDirectCityRoute(userMessage, route.points);
+      route.points = guarded.points;
+      if (guarded.destination) route.destination = guarded.destination;
     }
-    return NextResponse.json({ route });
+    return NextResponse.json({ route, sources: ragSources(retrieved) });
   } catch (error) {
     console.error("Route generation error:", error);
-    // Fallback маршрут
-    return NextResponse.json({
-      route: {
-        destination: "Минск",
-        description: "Классический маршрут по столице Беларуси",
-        totalDuration: "1 день",
-        points: [
-          {
-            name: "Площадь Независимости",
-            description: "Одна из крупнейших площадей Европы",
-            coordinates: [53.8938, 27.5474],
-            category: "культура",
-            estimatedTime: "30 минут",
+    const cities = extractRequestedCities(userMessage);
+    if (cities.length >= 2) {
+      const endpoints = [cities[0], cities[cities.length - 1]];
+      return NextResponse.json({
+        route: {
+          destination: `${endpoints[0].name} → ${endpoints[1].name}`,
+          description: "Прямой маршрут между указанными городами",
+          totalDuration: "уточните по расписанию транспорта",
+          points: endpoints.map((city) => ({
+            name: city.name,
+            description: `Точка маршрута: ${city.name}`,
+            coordinates: city.coordinates,
+            category: "город",
+            estimatedTime: "по маршруту",
             estimatedCost: 0,
-          },
-          {
-            name: "Верхний город",
-            description: "Исторический центр Минска",
-            coordinates: [53.9045, 27.5615],
-            category: "культура",
-            estimatedTime: "1 час",
-            estimatedCost: 0,
-          },
-        ],
-        budget: { transport: 20, accommodation: 0, food: 30, activities: 10, total: 60 },
-      },
-    });
+          })),
+          budget: { transport: 0, accommodation: 0, food: 0, activities: 0, total: 0 },
+        },
+        degraded: true,
+      });
+    }
+    return NextResponse.json({ error: "Не удалось построить маршрут" }, { status: 502 });
   }
 }

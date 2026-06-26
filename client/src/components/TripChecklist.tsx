@@ -35,7 +35,7 @@ function mapTaskRow(row: any): TripTask {
 
 export function TripChecklist({ tripId, members }: Props) {
   const { trips, addTask, updateTask, removeTask } = useTripsStore();
-  const { user } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
   const trip = trips.find((t) => t.id === tripId);
   const tasks = trip?.tasks ?? [];
 
@@ -59,8 +59,27 @@ export function TripChecklist({ tripId, members }: Props) {
     if (!title || addLoading) return;
     setAddLoading(true);
     try {
-      const row = await api.post<any>(`/trips/${tripId}/tasks`, { title });
-      addTask(tripId, mapTaskRow(row));
+      if (isGuest) {
+        const now = new Date().toISOString();
+        addTask(tripId, {
+          id: `local-task-${crypto.randomUUID()}`,
+          tripId,
+          title,
+          description: "",
+          assigneeId: user?.id ?? null,
+          assigneeName: user?.name ?? null,
+          createdBy: user?.id ?? "guest",
+          completed: false,
+          completedAt: null,
+          completedBy: null,
+          position: tasks.length,
+          createdAt: now,
+          updatedAt: now,
+        });
+      } else {
+        const row = await api.post<any>(`/trips/${tripId}/tasks`, { title });
+        addTask(tripId, mapTaskRow(row));
+      }
       setNewTitle("");
       setIsAdding(false);
     } catch (err) {
@@ -69,7 +88,7 @@ export function TripChecklist({ tripId, members }: Props) {
     } finally {
       setAddLoading(false);
     }
-  }, [newTitle, addLoading, tripId, addTask]);
+  }, [newTitle, addLoading, isGuest, user?.id, user?.name, tasks.length, tripId, addTask]);
 
   const handleToggle = useCallback(async (task: TripTask) => {
     if (pendingTaskIds.has(task.id)) return;
@@ -77,8 +96,10 @@ export function TripChecklist({ tripId, members }: Props) {
     setPendingTaskIds((prev) => new Set(prev).add(task.id));
     updateTask(tripId, task.id, { completed });
     try {
-      const row = await api.patch<any>(`/trips/${tripId}/tasks/${task.id}`, { completed });
-      updateTask(tripId, task.id, mapTaskRow(row));
+      if (!isGuest) {
+        const row = await api.patch<any>(`/trips/${tripId}/tasks/${task.id}`, { completed });
+        updateTask(tripId, task.id, mapTaskRow(row));
+      }
     } catch (err) {
       updateTask(tripId, task.id, { completed: task.completed });
       console.error("[checklist] toggle error:", err);
@@ -90,14 +111,16 @@ export function TripChecklist({ tripId, members }: Props) {
         return next;
       });
     }
-  }, [pendingTaskIds, tripId, updateTask]);
+  }, [pendingTaskIds, isGuest, tripId, updateTask]);
 
   const handleDelete = useCallback(async (task: TripTask) => {
     if (pendingTaskIds.has(task.id)) return;
     setPendingTaskIds((prev) => new Set(prev).add(task.id));
     removeTask(tripId, task.id);
     try {
-      await api.delete(`/trips/${tripId}/tasks/${task.id}`);
+      if (!isGuest) {
+        await api.delete(`/trips/${tripId}/tasks/${task.id}`);
+      }
     } catch (err) {
       addTask(tripId, task);
       console.error("[checklist] delete error:", err);
@@ -109,7 +132,7 @@ export function TripChecklist({ tripId, members }: Props) {
         return next;
       });
     }
-  }, [pendingTaskIds, tripId, addTask, removeTask]);
+  }, [pendingTaskIds, isGuest, tripId, addTask, removeTask]);
 
   const completionPercent = tasks.length > 0 ? Math.round((done.length / tasks.length) * 100) : 0;
 

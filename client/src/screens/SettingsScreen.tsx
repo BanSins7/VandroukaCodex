@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Check, Moon, Sun, Monitor, LogOut, Lock, AlertTriangle, Eye, EyeOff, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { Button, Switch, Badge } from "../components/ui";
+import { Button, Switch, Badge, Avatar } from "../components/ui";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ONBOARDING_DONE_KEY } from "../components/OnboardingTour";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "../i18n/locales";
@@ -292,6 +292,18 @@ export function SettingsScreen() {
 
   return (
     <div className={styles.screen}>
+      {/* Profile header */}
+      <div className={styles.profileHeader}>
+        <Avatar src={user?.avatar} name={user?.name ?? "?"} size="xl" className={styles.profileAvatar} />
+        <div className={styles.profileInfo}>
+          <h2 className={styles.profileName}>{user?.name ?? t("common.guest", "Гость")}</h2>
+          <p className={styles.profileEmail}>{user?.email ?? "—"}</p>
+          <Badge tone={tier === "FREE" ? "neutral" : "brand"} size="sm">
+            {tier === "FREE" ? "Free" : tier === "PAID" ? "Basic" : "Pro"}
+          </Badge>
+        </div>
+      </div>
+
       {/* Account */}
       <section className={styles.section}>
         <h2>{t("settings.account")}</h2>

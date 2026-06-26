@@ -255,6 +255,88 @@
   &:active { transform: translateY(0); }
 }
 
+.transportActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.searchBtnSecondary {
+  background: var(--c-surface);
+  color: var(--c-text);
+  border: 1.5px solid var(--c-border-strong);
+  box-shadow: none;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+  }
+}
+
+.accommodationSources {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-bg-subtle);
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-13;
+  }
+
+  span {
+    margin-top: 3px;
+    color: var(--c-text-subtle);
+    font-size: $fs-11;
+  }
+
+  @media (max-width: $bp-md) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+.accommodationLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 38px;
+    padding: 8px 10px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    background: var(--c-surface);
+    color: var(--c-brand);
+    font-size: $fs-11;
+    font-weight: $fw-semibold;
+  }
+
+  @media (max-width: $bp-sm) {
+    a {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+}
+
 // ── Upgrade banner ────────────────────────────────────────────────────────────
 .upgradeBanner {
   display: flex;

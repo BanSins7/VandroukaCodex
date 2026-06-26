@@ -147,11 +147,83 @@ export interface TransferBookingParams {
   locale?: string;
 }
 
+const BELARUS_STATIONS: Record<string, string> = {
+  "минск": "Минск-Пассажирский",
+  "minsk": "Минск-Пассажирский",
+  "мінск": "Минск-Пассажирский",
+  "брест": "Брест-Центральный",
+  "brest": "Брест-Центральный",
+  "брэст": "Брест-Центральный",
+  "гродно": "Гродно",
+  "grodno": "Гродно",
+  "гродна": "Гродно",
+  "витебск": "Витебск",
+  "vitebsk": "Витебск",
+  "віцебск": "Витебск",
+  "гомель": "Гомель-Пассажирский",
+  "gomel": "Гомель-Пассажирский",
+  "могилев": "Могилев-1",
+  "могилёв": "Могилев-1",
+  "mogilev": "Могилев-1",
+  "магілёў": "Могилев-1",
+  "полоцк": "Полоцк",
+  "polotsk": "Полоцк",
+  "пінск": "Пинск",
+  "пинск": "Пинск",
+  "pinsk": "Пинск",
+  "лида": "Лида",
+  "ліда": "Лида",
+  "lida": "Лида",
+  "орша": "Орша-Центральная",
+  "orsha": "Орша-Центральная",
+};
+
+function normalizeCity(input: string | undefined): string {
+  return input?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
+}
+
+export function isBelarusDomesticRoute(origin: string, destination: string): boolean {
+  return Boolean(BELARUS_STATIONS[normalizeCity(origin)] && BELARUS_STATIONS[normalizeCity(destination)]);
+}
+
+function formatRailDate(date: string | undefined): { machine: string; display: string } {
+  const source = isValidDate(date) ? new Date(`${date}T12:00:00`) : new Date(Date.now() + 14 * 86400000);
+  const yyyy = source.getFullYear();
+  const mm = String(source.getMonth() + 1).padStart(2, "0");
+  const dd = String(source.getDate()).padStart(2, "0");
+  return { machine: `${yyyy}-${mm}-${dd}`, display: `${dd}.${mm}.${yyyy}` };
+}
+
+export function generateBelarusRailUrl(params: {
+  origin: string;
+  destination: string;
+  departDate?: string;
+}): string | null {
+  const from = BELARUS_STATIONS[normalizeCity(params.origin)];
+  const to = BELARUS_STATIONS[normalizeCity(params.destination)];
+  if (!from || !to || from === to) return null;
+
+  const date = formatRailDate(params.departDate);
+  const query = new URLSearchParams({
+    from,
+    to,
+    date: date.machine,
+    front_date: date.display,
+  });
+  return `https://pass.rw.by/ru/route/?${query.toString()}`;
+}
+
+export function generateBelarusBusUrl(): string {
+  return "https://ticketbus.by/";
+}
+
 // ── Generators ────────────────────────────────────────────────────────────────
 
 /**
  * Generates an Aviasales search URL.
- * Uses the new search.aviasales.com/flights/ format with proper query params.
+ * Uses the path-based search format: aviasales.com/search/{ORIGIN}{DDMMYY}{DEST}
+ * with passengers/trip-class as query params. The date is embedded in the path
+ * (Aviasales requires it); if no departDate is given, defaults to ~14 days ahead.
  * Returns null if the URL cannot be constructed (invalid destination).
  */
 export function generateFlightBookingUrl(params: FlightBookingParams): string | null {
@@ -187,19 +259,42 @@ export function generateFlightBookingUrl(params: FlightBookingParams): string | 
   const childCount = clamp(children, 0, 9 - adultCount);
   const infantCount = clamp(infants, 0, adultCount);
 
+  // Aviasales requires a date in the path (DDMMYY). Default to ~14 days ahead
+  // so a search is always possible even without an explicit departDate.
+  let dateStr: string;
+  if (isValidDate(departDate)) {
+    const d = new Date(departDate);
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yy = String(d.getFullYear()).slice(-2);
+    dateStr = `${dd}${mm}${yy}`;
+  } else {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yy = String(d.getFullYear()).slice(-2);
+    dateStr = `${dd}${mm}${yy}`;
+  }
+
+  // Path segment: ORIGIN + DDMMYY + DEST (+ optional return date for round-trip)
+  let pathSegment = `${originIATA}${dateStr}${destIATA}`;
+  if (isValidDate(returnDate)) {
+    const r = new Date(returnDate);
+    const rdd = String(r.getDate()).padStart(2, "0");
+    const rmm = String(r.getMonth() + 1).padStart(2, "0");
+    const ryy = String(r.getFullYear()).slice(-2);
+    pathSegment += `${rdd}${rmm}${ryy}`;
+  }
+
   const p = new URLSearchParams({
-    origin_iata: originIATA,
-    destination_iata: destIATA,
     adults: String(adultCount),
     children: String(childCount),
     infants: String(infantCount),
     trip_class: "0",
   });
 
-  if (isValidDate(departDate)) p.set("depart_date", departDate);
-  if (isValidDate(returnDate)) p.set("return_date", returnDate);
-
-  return `https://search.aviasales.com/flights/?${p.toString()}`;
+  return `https://www.aviasales.com/search/${pathSegment}?${p.toString()}`;
 }
 
 /**

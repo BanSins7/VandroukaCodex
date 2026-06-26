@@ -13,6 +13,51 @@
   }
 }
 
+.profileHeader {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 24px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+
+  @media (max-width: $bp-md) {
+    padding: 16px;
+    gap: 14px;
+  }
+}
+
+.profileAvatar {
+  flex-shrink: 0;
+}
+
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.profileName {
+  font-size: $fs-18;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profileEmail {
+  font-size: $fs-13;
+  color: var(--c-text-subtle);
+  margin: 0 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .section {
   h2 {
     font-size: $fs-15;
@@ -129,6 +174,11 @@
   svg {
     width: 16px;
     height: 16px;
+  }
+
+  @media (max-width: $bp-md) {
+    width: 44px;
+    height: 44px;
   }
 }
 
@@ -273,12 +323,16 @@
 }
 
 .planGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 14px;
 }
 
 .planCard {
+  flex: 1 1 300px;
+  width: 100%;
+  max-width: 360px;
   padding: 18px 20px;
   background: var(--c-surface);
   border: 2px solid var(--c-border);
@@ -287,6 +341,11 @@
   flex-direction: column;
   gap: 14px;
   transition: all $dur-base $ease-out;
+
+  @media (max-width: $bp-md) {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
 
   &:hover {
     border-color: var(--c-border-strong);
@@ -563,5 +622,3 @@
   color: var(--c-text-faint);
   font-style: italic;
 }
-
-

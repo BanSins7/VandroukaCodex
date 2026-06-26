@@ -10,13 +10,11 @@ import {
   Bell,
   MoreVertical,
   MoreHorizontal,
-  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
 import { Avatar, Badge } from "./ui";
 import { NotificationCenter } from "./NotificationCenter";
-import { UserProfile } from "./UserProfile";
 import { CommandPaletteNext } from "./CommandPaletteNext";
 import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigation";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
@@ -71,7 +69,6 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   });
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -251,7 +248,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           <button
             type="button"
             className={styles.userChip}
-            onClick={() => setProfileOpen(true)}
+            onClick={() => router.push(hrefFor("/dashboard/settings"))}
             aria-label={t("auth.profile", "Профиль")}
           >
             <Avatar src={user?.avatar} name={user?.name} size="sm" />
@@ -423,7 +420,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   className={cn(styles.moreListItem, styles.moreProfile)}
-                  onClick={() => { setMoreOpen(false); setProfileOpen(true); }}
+                  onClick={() => { setMoreOpen(false); router.push(hrefFor("/dashboard/settings")); }}
                 >
                   <span className={styles.moreListIcon}>
                     <Avatar src={user?.avatar} name={user?.name ?? undefined} size="sm" />
@@ -447,7 +444,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
                 <div className={styles.moreList}>
                   {NAV_ITEMS.filter(
-                    (n) => !MOBILE_NAV.slice(0, 4).find((m) => m.id === n.id)
+                    (n) => n.id !== "settings" && !MOBILE_NAV.slice(0, 4).find((m) => m.id === n.id)
                   ).map((item) => {
                     const Icon = item.icon;
                     const href = ROUTE_TO_PATH[item.id];
@@ -485,10 +482,6 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         onClose={() => setNotificationsOpen(false)}
       />
 
-      <UserProfile
-        isOpen={profileOpen}
-        onClose={() => setProfileOpen(false)}
-      />
     </div>
   );
 }

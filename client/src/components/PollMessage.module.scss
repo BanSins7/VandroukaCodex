@@ -2,13 +2,16 @@
 
 .root {
   width: 100%;
-  padding: 10px 0 2px;
+  padding: 12px;
+  border-radius: $radius-md;
+  background: #fff;
+  color: #111;
 }
 
 .question {
   font-size: $fs-14;
   font-weight: $fw-semibold;
-  color: inherit;
+  color: #111;
   margin: 0 0 10px;
   line-height: 1.4;
 }
@@ -28,8 +31,8 @@
   padding: 7px 10px;
   border-radius: $radius-md;
   border: 1.5px solid var(--c-border);
-  background: transparent;
-  color: var(--c-text);
+  background: #fff;
+  color: #111;
   font: inherit;
   font-size: $fs-13;
   cursor: pointer;
@@ -66,7 +69,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--c-text);
+  color: #111;
 }
 
 .optionPct {
@@ -81,5 +84,5 @@
 .meta {
   margin: 8px 0 0;
   font-size: 11px;
-  color: var(--c-text-faint);
+  color: #555;
 }

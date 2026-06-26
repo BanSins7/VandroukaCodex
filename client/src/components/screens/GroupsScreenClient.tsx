@@ -8,8 +8,8 @@ import { TripChecklist } from "@/components/TripChecklist";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import { PageTransition } from "@/components/PageTransition";
-import { useGroupChat } from "@/hooks/useGroupChat";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import styles from "./GroupsScreen.module.scss";
 
 type Tab = "chat" | "members" | "info";
@@ -25,9 +25,7 @@ export function GroupsScreenClient() {
   const { user } = useAuthStore();
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
   const [activeTab, setActiveTab] = useState<Tab>("chat");
-
-  // Инициализируем WS для чата/tasks даже когда чат закрыт
-  useGroupChat(activeTrip?.id ?? null, user?.id ?? "");
+  const isMobile = useIsMobile();
 
   return (
     <PageTransition>
@@ -67,6 +65,7 @@ export function GroupsScreenClient() {
             isOpen={true}
             onClose={() => {}}
             variant="inline"
+            initialFullscreen={isMobile}
           />
         )}
 

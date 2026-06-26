@@ -100,6 +100,8 @@
     "estimatesHint": "预算与支出",
     "booking": "预订",
     "bookingHint": "票务与酒店",
+    "events": "活动",
+    "eventsHint": "节庆与日历",
     "groups": "团队",
     "groupsHint": "旅行成员",
     "settings": "设置",
@@ -213,7 +215,8 @@
       "metro": "地铁",
       "rail": "火车"
     },
-    "transitEndpointMissing": "精确的公共交通路线需要 OpenTripPlanner endpoint",
+    "transitEndpointMissing": "公共交通路线服务尚未配置",
+    "transitServiceUnavailable": "公共交通服务暂时不可用，已显示驾车路线",
     "transitFallback": "未找到这些地点之间的公共交通路线，已显示驾车路线"
   },
   "groups": {
@@ -316,7 +319,10 @@
     "tickets": "票务",
     "hotels": "酒店",
     "transfer": "接送",
-    "searchTickets": "搜索票务",
+    "searchTickets": "查找交通",
+    "openRail": "火车时刻表",
+    "openBus": "巴士票",
+    "openFlights": "查找航班",
     "searchHotels": "搜索酒店",
     "orderTransfer": "预订接送",
     "from": "出发地",
@@ -346,6 +352,10 @@
     "transferFromPlaceholder": "明斯克机场",
     "transferToPlaceholder": "市中心",
     "bookingModules": "预订模块"
+    ,"verifiedAccommodation": "认证住宿"
+    ,"verifiedAccommodationHint": "官方目录和国家公园住宿"
+    ,"belarusHotels": "白俄罗斯酒店"
+    ,"parkAccommodation": "别洛韦日森林住宿"
   },
   "notifications": {
     "title": "通知",
@@ -823,6 +833,7 @@
     "visualSub": "每位成员选择自己喜欢的地点，AI 生成共同路线。"
   },
   "groupChatExtra": {
+    "aiGuideLocked": "AI 导游需付费套餐",
     "newPoll": "新投票",
     "pollQuestion": "问题...",
     "pollOption": "选项 {{n}}",
@@ -938,6 +949,20 @@
     "descExport": "PDF 和 Excel 导出仅限登录账户使用。请登录后保存路线。",
     "login": "登录 / 注册",
     "continueGuest": "以访客身份继续"
+  },
+  "events": {
+    "label": "活动",
+    "title": "活动日历",
+    "subtitle": "经核实的白俄罗斯旅行活动，并附官方来源链接。",
+    "fullCalendar": "完整官方日历",
+    "filters": "活动筛选",
+    "search": "活动或城市",
+    "region": "地区",
+    "allRegions": "所有地区",
+    "addCalendar": "添加到日历",
+    "source": "来源",
+    "empty": "没有符合筛选条件的活动。",
+    "disclaimer": "活动安排和时间可能变化，出行前请查看官方来源。"
   },
   "componentExtra": {
     "pdfPreviewError": "预览加载失败",

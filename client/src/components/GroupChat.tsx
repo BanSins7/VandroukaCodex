@@ -47,6 +47,7 @@ interface GroupChatProps {
   onClose: () => void;
   onOpen?: () => void;
   variant?: "panel" | "inline";
+  initialFullscreen?: boolean;
 }
 
 const REACTION_EMOJIS = ["👍", "❤️", "😊", "🎉", "🔥", "👏"];
@@ -63,14 +64,22 @@ function formatMessageTime(value: string) {
   return format(new Date(value), "HH:mm");
 }
 
-const AI_GUIDE_MENTION = /@AI[\s ]?[Гг]ид|@AI[\s ]?[Gg]uide/u;
+const AI_GUIDE_MENTION = /@(AI[\s ]?(?:[Гг]ид|[Gg]uide)?|Алеся|Alesya)(?=\s|$|[,.!?;:])/iu;
 const AI_GUIDE_ID = "ai-guide";
-const AI_GUIDE_NAME = "AI Гид";
+const AI_GUIDE_NAME = "Алеся";
 
-export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, variant = "panel" }: GroupChatProps) {
+export function GroupChat({
+  groupId,
+  currentUserId,
+  isOpen,
+  onClose,
+  onOpen,
+  variant = "panel",
+  initialFullscreen = false,
+}: GroupChatProps) {
   const { t, i18n } = useTranslation();
   const { trips, activeTrip: activeTripId } = useTripsStore();
-  const { user, isGuest } = useAuthStore();
+  const { user } = useAuthStore();
   const { canUse } = useSubscriptionStore();
   const activeTrip = trips.find((t) => t.id === (activeTripId ?? groupId)) ?? null;
   const storedMessages = useMemo(() => activeTrip?.groupMessages ?? [], [activeTrip?.groupMessages]);
@@ -87,6 +96,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
 
   const {
     connected,
+    localMode,
     typingUsers: wsTypingUsers,
     onlineUsers,
     sendMessage: wsSendMessage,
@@ -153,9 +163,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   useEffect(() => {
     if (isOpen) {
       onOpen?.();
+      if (initialFullscreen) setFullscreen(true);
       setTimeout(() => textareaRef.current?.focus(), 120);
     }
-  }, [isOpen, onOpen]);
+  }, [initialFullscreen, isOpen, onOpen]);
 
   useEffect(() => {
     if (!textareaRef.current) return;
@@ -179,10 +190,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       (participant) =>
         participant.id !== currentUserId && participant.name.toLowerCase().includes(normalizedQuery)
     );
-    const aiMatches = canUse("canAccessGroupChat") && AI_GUIDE_NAME.toLowerCase().includes(normalizedQuery);
+    const aiMatches = AI_GUIDE_NAME.toLowerCase().includes(normalizedQuery);
     const aiEntry = aiMatches ? [{ id: AI_GUIDE_ID, name: AI_GUIDE_NAME, avatar: undefined as string | undefined }] : [];
     return [...aiEntry, ...human];
-  }, [allParticipants, currentUserId, mentionQuery, canUse]);
+  }, [allParticipants, currentUserId, mentionQuery]);
 
   const handleInputChange = (value: string) => {
     setInput(value);
@@ -219,10 +230,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const handleSend = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
     if (!text || isSending) return;
-    if (isGuest) {
-      showToast.error(t("groupChatExtra.authRequired"));
-      return;
-    }
     if (!activeTrip) {
       showToast.error(t("groupChatExtra.noActiveTrip"));
       return;
@@ -243,7 +250,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       }
 
       // AI Guide: detect @AI Гид mention in sent message
-      if (AI_GUIDE_MENTION.test(text) && canUse("canAccessGroupChat") && activeTrip) {
+      if (AI_GUIDE_MENTION.test(text) && activeTrip) {
+        if (!canUse("canAccessGroupChat")) {
+          showToast.error(t("groupChatExtra.aiGuideLocked", "AI-гид доступен на платном тарифе"));
+        } else {
         const question = text.replace(AI_GUIDE_MENTION, "").trim() || text;
         const aiContext = {
           tripName: activeTrip.name,
@@ -262,11 +272,23 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           .then((r) => r.json())
           .then((data) => {
             if (data.reply) {
-              return api.post(`/trips/${activeTrip.id}/messages`, { text: data.reply, type: "ai" });
+              return api.post(`/trips/${activeTrip.id}/messages`, { text: data.reply, type: "ai" })
+                .catch(() => {
+                  useTripsStore.getState().addGroupMessage(activeTrip.id, {
+                    id: `local-ai-${crypto.randomUUID()}`,
+                    userId: AI_GUIDE_ID,
+                    userName: AI_GUIDE_NAME,
+                    text: data.reply,
+                    timestamp: new Date().toISOString(),
+                    type: "ai",
+                    reactions: [],
+                  });
+                });
             }
           })
           .catch(() => {/* silent — chat already sent */})
           .finally(() => setAiGuideTyping(false));
+        }
       }
     } catch {
       setInput(text);
@@ -279,10 +301,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   };
 
   const handleAddReaction = async (messageId: string, emoji: string) => {
-    if (isGuest) {
-      showToast.error(t("groupChatExtra.authRequired"));
-      return;
-    }
     try {
       await wsAddReaction(messageId, emoji);
       setShowReactionsFor(null);
@@ -292,11 +310,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   };
 
   const handleToggleLocation = () => {
-    if (isGuest) {
-      showToast.error(t("groupChatExtra.authRequired"));
-      return;
-    }
-    if (!connected) {
+    if (!connected && !localMode) {
       showToast.error(t("groupChatExtra.wsDisconnected"));
       return;
     }
@@ -332,10 +346,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const handleSubmitPoll = async () => {
     const question = pollQuestion.trim();
     const options = pollOptions.map((o) => o.trim()).filter(Boolean);
-    if (isGuest) {
-      showToast.error(t("groupChatExtra.authRequired"));
-      return;
-    }
     if (!activeTrip) {
       showToast.error(t("groupChatExtra.noActiveTrip"));
       return;
@@ -358,10 +368,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   };
 
   const handleVotePoll = async (messageId: string, optionId: string) => {
-    if (isGuest) {
-      showToast.error(t("groupChatExtra.authRequired"));
-      return;
-    }
     try {
       await votePoll(messageId, optionId);
     } catch {
@@ -547,28 +553,30 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 <div className={styles.headerInfo}>
                   <h2>{activeTrip?.name ?? "Групповой чат"}</h2>
                   <p>
-                    {connected
+                    {localMode
+                      ? t("groupChatExtra.localMode", "Локальный режим")
+                      : connected
                       ? `${onlineCount} онлайн из ${allParticipants.length}`
                       : "Живые обновления временно недоступны"}
                   </p>
                 </div>
               </div>
-              {variant !== "inline" && (
-                <div className={styles.headerActions}>
-                  <button
-                    type="button"
-                    className={styles.closeButton}
-                    onClick={() => setFullscreen((v) => !v)}
-                    aria-label={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
-                    title={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
-                  >
-                    {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-                  </button>
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={styles.closeButton}
+                  onClick={() => setFullscreen((v) => !v)}
+                  aria-label={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
+                  title={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
+                >
+                  {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                </button>
+                {variant !== "inline" && (
                   <button type="button" onClick={onClose} className={styles.closeButton} aria-label="Закрыть" title="Закрыть">
                     <X size={20} />
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
             <div className={styles.toolbar}>
@@ -596,7 +604,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 >
                   <BarChart2 size={15} />
                 </button>
-                {connected && typeof navigator !== "undefined" && navigator.geolocation && (
+                {!localMode && connected && typeof navigator !== "undefined" && navigator.geolocation && (
                   <button
                     type="button"
                     className={cn(styles.toolbarBtn, isSharingLocation && styles.locationActive)}
@@ -681,7 +689,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               )}
             </AnimatePresence>
 
-            {!connected && (
+            {!connected && !localMode && (
               <div className={styles.connectionNotice}>
                 <WifiOff size={15} />
                 <span>{t("groupChatExtra.wsDisconnected")}</span>
@@ -780,9 +788,9 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         key={participant.id}
                         type="button"
                         className={styles.mentionItem}
+                        onClick={() => handleSelectMention(participant.name)}
                         onMouseDown={(event) => {
                           event.preventDefault();
-                          handleSelectMention(participant.name);
                         }}
                       >
                         {participant.id === AI_GUIDE_ID ? (

@@ -1,12 +1,15 @@
 import { NextRequest } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { formatRagContext, retrieveTourismKnowledge } from "@/lib/server/rag";
+import {
+  isOpenRouterConfigured,
+  requestOpenRouter,
+  type OpenRouterMessage,
+} from "@/lib/server/openrouter";
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isOpenRouterConfigured()) {
     return new Response(
-      JSON.stringify({ error: "GROQ_API_KEY is not configured" }),
+      JSON.stringify({ error: "OPENROUTER_API_KEY is not configured" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
@@ -14,12 +17,22 @@ export async function POST(req: NextRequest) {
   try {
     const { message, conversationHistory, context } = await req.json();
 
-    // Строим системный промпт с контекстом группы и активностей
-    let systemPrompt = `Ты — AI-гид Vandrouka. Ты дружелюбный AI-гид по Беларуси от платформы Vandrouka.
-Когда тебя спрашивают как тебя зовут или кто ты — отвечай, что ты AI-гид Vandrouka.
-Никогда не называй себя другим именем (не Claude, не Assistant, не AI-помощник и т.д.) — только AI-гид Vandrouka.
-Помогаешь планировать путешествия: маршруты, места, бюджет, советы.
-Отвечай на русском языке. Будь конкретным и полезным.`;
+    const retrieved = retrieveTourismKnowledge([
+      message,
+      context?.currentRoute,
+      ...(context?.routePoints ?? []),
+      ...(context?.activities ?? []),
+    ].filter(Boolean).join(" "));
+
+let systemPrompt = `Ты — Алеся, AI-гид платформы Vandrouka по путешествиям в Беларуси.
+Называй себя только Алеся или AI-гид Vandrouka. Отвечай на языке пользователя.
+Не начинай каждый ответ с представления; если пользователь спрашивает имя, отвечай: «Я Алеся».
+Помогай с маршрутами, природными территориями, транспортом, проживанием и событиями.
+Используй материалы базы знаний ниже. Для меняющихся данных (расписание, цена, событие, режим работы) не выдумывай факты: дай официальный источник и попроси перепроверить перед поездкой.
+Когда ответ опирается на материал, ставь ссылку в Markdown и копируй URL источника точно, без изменения домена или пути. Будь конкретной и компактной.
+
+БАЗА ЗНАНИЙ:
+${formatRagContext(retrieved)}`;
 
     if (context?.group) {
       const g = context.group;
@@ -41,31 +54,25 @@ export async function POST(req: NextRequest) {
       systemPrompt += `\n\nТочки маршрута: ${context.routePoints.join(", ")}`;
     }
 
-    const groqRes = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...(conversationHistory || []),
-          { role: "user", content: message },
-        ],
-        temperature: 0.8,
-        max_tokens: 1000,
-        stream: true,
-      }),
+    const history = (conversationHistory || [])
+      .filter((item: OpenRouterMessage) => item?.role && typeof item.content === "string")
+      .slice(-10) as OpenRouterMessage[];
+    const openRouterRes = await requestOpenRouter({
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...history,
+        { role: "user", content: message },
+      ],
+      temperature: 0.45,
+      maxCompletionTokens: 1200,
+      stream: true,
     });
 
-    if (!groqRes.ok) {
-      throw new Error(`Groq API error: ${groqRes.statusText}`);
+    if (!openRouterRes.ok) {
+      throw new Error(`OpenRouter API error: ${openRouterRes.status}`);
     }
 
-    // Проксируем SSE поток напрямую клиенту
-    return new Response(groqRes.body, {
+    return new Response(openRouterRes.body, {
       headers: {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
@@ -73,7 +80,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("Chat error:", error);
+    console.error("[Alesya chat] error:", error);
     return new Response(
       `data: ${JSON.stringify({ choices: [{ delta: { content: "Извините, сервис временно недоступен. Попробуйте ещё раз." } }] })}\n\ndata: [DONE]\n\n`,
       {

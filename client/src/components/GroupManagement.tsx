@@ -58,7 +58,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState(groupName);
   const [isEditingDetails, setIsEditingDetails] = useState(false);
-  const [editedDescription, setEditedDescription] = useState(activeTrip?.description ?? "");
   const [editedStartDate, setEditedStartDate] = useState(toDateInputValue(activeTrip?.startDate));
   const [editedEndDate, setEditedEndDate] = useState(toDateInputValue(activeTrip?.endDate));
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -118,7 +117,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
       return;
     }
     updateTrip(activeTrip.id, {
-      description: editedDescription,
       startDate: editedStartDate || undefined,
       endDate: editedEndDate || undefined,
     });
@@ -127,7 +125,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   };
 
   const handleStartEditDetails = () => {
-    setEditedDescription(activeTrip?.description ?? "");
     setEditedStartDate(toDateInputValue(activeTrip?.startDate));
     setEditedEndDate(toDateInputValue(activeTrip?.endDate));
     setIsEditingDetails(true);
@@ -316,7 +313,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
       {(activeTab === undefined || activeTab === 'info') && (
         <div className={styles.detailsSection}>
         <div className={styles.sectionHeader}>
-          <h2>{t("groupsExtra.tripDetails", "Детали поездки")}</h2>
+          <h2>{t("groupsExtra.tripDates", "Даты поездки")}</h2>
           {isOrganizer && !isEditingDetails && (
             <button type="button" className={styles.editIconBtn} onClick={() => ensureAuth(handleStartEditDetails)} aria-label={t("groupsExtra.editDetails", "Редактировать детали поездки")} title={t("groupsExtra.editDetails", "Редактировать")}>
               <Edit2 size={15} />
@@ -326,17 +323,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
 
         {isEditingDetails ? (
           <div className={styles.detailsForm}>
-            <div className={styles.formGroup}>
-              <label htmlFor="trip-desc" className={styles.formLabel}>{t("groupsExtra.descriptionLabel", "Описание")}</label>
-              <textarea
-                id="trip-desc"
-                className={styles.formTextarea}
-                value={editedDescription}
-                onChange={(e) => setEditedDescription(e.target.value)}
-                placeholder={t("groupsExtra.descriptionPlaceholder", "Расскажите о поездке…")}
-                rows={3}
-              />
-            </div>
             <div className={styles.formRow}>
               <div className={styles.formGroup}>
                 <label htmlFor="trip-start" className={styles.formLabel}>{t("groupsExtra.startDate", "Дата начала")}</label>
@@ -371,11 +357,6 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
           </div>
         ) : (
           <div className={styles.detailsView}>
-            {activeTrip?.description ? (
-              <p className={styles.detailsDesc}>{activeTrip.description}</p>
-            ) : (
-              <p className={styles.detailsEmpty}>{t("groupsExtra.noDescription", "Описание не добавлено")}</p>
-            )}
             <div className={styles.detailsMeta}>
               {activeTrip?.startDate ? (
                 <span className={styles.detailsMetaItem}>

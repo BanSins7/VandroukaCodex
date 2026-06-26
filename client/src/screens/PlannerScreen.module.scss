@@ -51,6 +51,10 @@
 .searchBox {
   position: relative;
 
+  @media (max-width: $bp-sm) {
+    display: none;
+  }
+
   svg {
     position: absolute;
     left: 10px;
@@ -326,6 +330,11 @@
     color: var(--c-text);
     box-shadow: var(--shadow-xs);
   }
+
+  @media (max-width: $bp-sm) {
+    width: 44px;
+    height: 40px;
+  }
 }
 
 .grid {
@@ -424,6 +433,13 @@
     background: var(--c-brand);
     border-color: var(--c-brand);
     color: white;
+  }
+
+  @media (max-width: $bp-sm) {
+    width: 40px;
+    height: 40px;
+    top: 10px;
+    right: 10px;
   }
 }
 
@@ -665,6 +681,10 @@
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
   width: fit-content;
+
+  @media (max-width: $bp-sm) {
+    width: 100%;
+  }
 }
 
 .tab {
@@ -681,6 +701,14 @@
   color: var(--c-text-muted);
   cursor: pointer;
   transition: all $dur-fast $ease-out;
+
+  @media (max-width: $bp-sm) {
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+  }
 
   svg { flex-shrink: 0; }
 
@@ -725,6 +753,11 @@
     color: var(--c-brand-text);
 
     svg { fill: currentColor; }
+  }
+
+  @media (max-width: $bp-sm) {
+    min-height: 36px;
+    padding-inline: 10px;
   }
 }
 
@@ -841,6 +874,11 @@
     background: rgba(239, 68, 68, 0.12);
     color: #ef4444;
   }
+
+  @media (max-width: $bp-sm) {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 // ── Member selections (group planning) ────────────────────────────────────────
@@ -934,6 +972,10 @@
     background: var(--c-bg-subtle);
     color: var(--c-text);
     border-color: var(--c-brand);
+  }
+
+  @media (max-width: $bp-sm) {
+    min-height: 44px;
   }
 }
 

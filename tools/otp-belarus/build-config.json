@@ -1,0 +1,7 @@
+{
+  "dataImportReport": true,
+  "transitModelTimeZone": "Europe/Minsk",
+  "osmDefaults": {
+    "timeZone": "Europe/Minsk"
+  }
+}
