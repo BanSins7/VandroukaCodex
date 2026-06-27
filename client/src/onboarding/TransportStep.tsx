@@ -135,20 +135,6 @@ function makeSegments(
   });
 }
 
-function getSegmentIcon(mode: TransportSegment["mode"]) {
-  if (mode === "train") return Train;
-  if (mode === "bus") return Bus;
-  if (mode === "mixed") return Split;
-  return Car;
-}
-
-function getActionLabelKey(actionType: TransportSegment["actionType"]) {
-  if (actionType === "book") return "onboarding.transportBook";
-  if (actionType === "open-app") return "onboarding.transportOpenApp";
-  if (actionType === "help") return "onboarding.transportAvailableHelp";
-  return "onboarding.transportNotAvailable";
-}
-
 export function TransportStep({
   transport,
   routeStops,
@@ -179,8 +165,21 @@ export function TransportStep({
   }, [segments]);
 
   const routeStart = segments[0]?.fromLabel ?? FALLBACK_STOPS[0].label;
-  const routeEnd = segments.at(-1)?.toLabel ?? FALLBACK_STOPS.at(-1)?.label ?? routeStart;
-  const hasMiddleStops = segments.length > 1;
+  const routePoints = useMemo(
+    () => [
+      {
+        key: segments[0]?.fromPlaceId ?? "route-start",
+        label: routeStart,
+        segment: null,
+      },
+      ...segments.map((segment, idx) => ({
+        key: `${segment.toPlaceId ?? segment.toLabel}-${idx}`,
+        label: segment.toLabel,
+        segment,
+      })),
+    ],
+    [routeStart, segments],
+  );
 
   const selectTransport = (preferredTransport: PreferredTransport) => {
     onTransportChange({
@@ -224,64 +223,37 @@ export function TransportStep({
             </div>
             <div className={styles.routeBody}>
               <div className={styles.routePath}>
-                <div className={styles.routePoint}>
-                  <span className={styles.routeDot} aria-hidden />
-                  <strong>{routeStart}</strong>
-                </div>
-                {hasMiddleStops && (
-                  <div className={styles.routeMiddle}>
-                    <span className={styles.routeLine} aria-hidden />
-                    <div className={styles.segmentList}>
-                      {segments.map((segment, idx) => {
-                        const Icon = getSegmentIcon(segment.mode);
-                        const actionKey = getActionLabelKey(segment.actionType);
-                        return (
-                          <div
-                            key={`${segment.fromPlaceId}-${segment.toPlaceId}-${idx}`}
-                            className={styles.segmentRow}
-                          >
-                            <div className={styles.segmentIcon}>
-                              <Icon size={14} aria-hidden />
-                            </div>
-                            <div className={styles.segmentBody}>
-                              <h3 className={styles.segmentTitle}>
-                                {segment.fromLabel} <span>-&gt;</span> {segment.toLabel}
-                              </h3>
-                              <div className={styles.segmentMeta}>
-                                {segment.durationMinutes && (
-                                  <span>
-                                    <Clock3 size={11} aria-hidden />
-                                    {formatDuration(segment.durationMinutes)}
-                                  </span>
-                                )}
-                                {segment.provider && <span>{segment.provider}</span>}
-                                {segment.priceByn != null && (
-                                  <span>
-                                    <WalletCards size={11} aria-hidden />
-                                    {segment.priceByn} {t("onboarding.transportByn")}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              className={styles.actionButton}
-                              disabled={segment.actionType === "help" || segment.actionType === "placeholder"}
-                              title={t("onboarding.transportPlaceholderNote")}
-                            >
-                              {t(actionKey)}
-                            </button>
-                          </div>
-                        );
-                      })}
+                {routePoints.map((point) => {
+                  const segment = point.segment;
+                  return (
+                    <div
+                      key={point.key}
+                      className={styles.routePoint}
+                    >
+                      <span className={styles.routeDot} aria-hidden />
+                      <div className={styles.routePointBody}>
+                        <strong>{point.label}</strong>
+                        {segment && (
+                          <span className={styles.routePointMeta}>
+                            {segment.durationMinutes && (
+                              <span>
+                                <Clock3 size={11} aria-hidden />
+                                {formatDuration(segment.durationMinutes)}
+                              </span>
+                            )}
+                            {segment.provider && <span>{segment.provider}</span>}
+                            {segment.priceByn != null && (
+                              <span>
+                                <WalletCards size={11} aria-hidden />
+                                {segment.priceByn} {t("onboarding.transportByn")}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className={styles.routeLine} aria-hidden />
-                  </div>
-                )}
-                <div className={styles.routePoint}>
-                  <span className={styles.routeDot} aria-hidden />
-                  <strong>{routeEnd}</strong>
-                </div>
+                  );
+                })}
               </div>
               <div className={styles.routeMeta}>
                 <span>

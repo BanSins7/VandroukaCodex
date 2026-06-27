@@ -117,15 +117,14 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 }
 
 .routePath {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: $space-2;
+  display: grid;
+  gap: 0;
   min-width: 0;
   color: var(--c-text);
-  font-size: clamp(17px, 1.8vw, 21px);
+  font-size: clamp(15px, 1.5vw, 18px);
   font-weight: $fw-bold;
   line-height: $lh-tight;
+  position: relative;
 
   strong {
     min-width: 0;
@@ -136,15 +135,38 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 }
 
 .routePoint {
+  position: relative;
   display: grid;
   grid-template-columns: 14px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: $space-3;
   width: 100%;
   min-width: 0;
+  padding: 0 0 $space-3;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 6.5px;
+    top: 14px;
+    bottom: -1px;
+    width: 1px;
+    background: var(--c-border);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      display: none;
+    }
+  }
 }
 
 .routeDot {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
   width: 10px;
   height: 10px;
   border-radius: $radius-full;
@@ -152,40 +174,23 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   box-shadow: 0 0 0 4px var(--c-bg-subtle);
 }
 
-.routeMiddle {
-  display: grid;
-  grid-template-columns: 14px minmax(0, 1fr);
-  grid-template-rows: 8px auto 8px;
-  gap: $space-3;
-  align-items: stretch;
-  width: 100%;
-  padding: 0;
+.routePointBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
 }
 
-.routeLine {
-  grid-column: 1;
-  width: 1px;
-  height: 100%;
-  justify-self: center;
-  background: var(--c-border);
-
-  &:first-child {
-    grid-row: 1;
-  }
-
-  &:last-child {
-    grid-row: 3;
-  }
-}
-
+.routePointMeta,
 .routeMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: $space-4;
-  margin-top: $space-2;
+  gap: $space-3;
   color: var(--c-text-subtle);
-  font-size: $fs-13;
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+  line-height: $lh-snug;
 
   span {
     display: inline-flex;
@@ -194,93 +199,8 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 }
 
-.segmentList {
-  grid-column: 2;
-  grid-row: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-}
-
-.segmentRow {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: $space-2;
-  min-height: 42px;
-  padding: $space-2 $space-3;
-  border-radius: $radius-xs;
-  background: var(--c-bg-subtle);
-}
-
-.segmentIcon {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border-radius: $radius-full;
-  background: var(--c-surface);
-  color: $purple;
-  @include flex-center;
-}
-
-.segmentBody {
-  min-width: 0;
-  flex: 1;
-}
-
-.segmentTitle {
-  margin: 0 0 2px;
-  color: var(--c-text);
-  font-size: $fs-13;
-  font-weight: $fw-bold;
-  line-height: $lh-tight;
-  @include truncate;
-
-  span {
-    color: var(--c-text-faint);
-    font-weight: $fw-semibold;
-  }
-}
-
-.segmentMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: $space-2;
-  color: var(--c-text-subtle);
-  font-size: $fs-11;
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-}
-
-.actionButton {
-  min-width: 0;
-  min-height: 26px;
-  padding: 0 $space-3;
-  border: none;
-  border-radius: $radius-full;
-  background: $purple;
-  color: #fff;
-  font-size: $fs-11;
-  font-weight: $fw-bold;
-  cursor: pointer;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    background: #724464;
-  }
-
-  &:disabled {
-    opacity: 0.62;
-    cursor: not-allowed;
-  }
+.routeMeta {
+  margin-top: $space-3;
 }
 
 .totalsCard {
@@ -330,14 +250,6 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
   .routeCard {
     padding: $space-5;
-  }
-
-  .segmentRow {
-    align-items: center;
-  }
-
-  .actionButton {
-    padding: 0 $space-3;
   }
 }
 
@@ -389,79 +301,23 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   .routePoint {
     grid-template-columns: 12px minmax(0, 1fr);
     gap: $space-2;
+    padding-bottom: $space-2;
+
+    &::before {
+      left: 5.5px;
+      top: 13px;
+    }
   }
 
-  .routeMiddle {
-    grid-template-columns: 12px minmax(0, 1fr);
-    grid-template-rows: 6px auto 6px;
-    gap: $space-2;
-  }
-
+  .routePointMeta,
   .routeMeta {
-    gap: $space-3;
-    font-size: $fs-12;
+    gap: $space-2;
+    font-size: $fs-11;
   }
 
   .routeCard {
     gap: $space-3;
     padding: $space-4;
-  }
-
-  .segmentList {
-    gap: 5px;
-  }
-
-  .segmentRow {
-    display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-    gap: 6px;
-    min-height: 0;
-    padding: 7px $space-2;
-  }
-
-  .segmentIcon {
-    width: 24px;
-    height: 24px;
-
-    svg {
-      width: 13px;
-      height: 13px;
-    }
-  }
-
-  .segmentBody {
-    min-width: 0;
-  }
-
-  .segmentTitle {
-    margin-bottom: 1px;
-    font-size: $fs-12;
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
-
-  .segmentMeta {
-    gap: $space-2;
-    font-size: $fs-11;
-
-    span {
-      min-width: 0;
-      max-width: 100%;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  .actionButton {
-    grid-column: 3;
-    justify-self: end;
-    width: auto;
-    min-width: 0;
-    min-height: 24px;
-    padding: 0 $space-2;
-    font-size: 10px;
-    line-height: 1;
-    white-space: nowrap;
-    text-align: center;
   }
 
   .totalsCard {
