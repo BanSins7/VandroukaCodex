@@ -42,12 +42,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-sm);
-  padding: $space-6;
+  padding: $space-8;
 }
 
 .calendarInner {
   display: flex;
-  gap: 0;
+  gap: $space-8;
 }
 
 .divider {
@@ -55,6 +55,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   background: var(--c-border);
   flex-shrink: 0;
   align-self: stretch;
+  margin: 0 $space-2;
 }
 
 // ---- Month column ----
@@ -62,7 +63,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .monthCol {
   display: flex;
   flex-direction: column;
-  gap: $space-3;
+  gap: $space-5;
   flex: 1;
   min-width: 0;
 }
@@ -120,12 +121,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  gap: $space-1;
 }
 
 .weekdayCell {
   @include flex-center;
-  height: 28px;
+  height: 32px;
   font-size: $fs-11;
   font-weight: $fw-semibold;
   color: var(--c-text-subtle);
@@ -137,14 +138,14 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .dateGrid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  gap: $space-1;
 }
 
 .dateCell {
   @include flex-center;
   position: relative;
   width: 100%;
-  height: 32px;
+  height: 36px;
   border-radius: 0;
   border: none;
   background: transparent;
