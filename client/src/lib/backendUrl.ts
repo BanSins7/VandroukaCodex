@@ -1,4 +1,7 @@
-/** Production VPS backend — used for local dev proxy target and server-side calls. */
+/** Default backend for local dev — local Express server in /server. */
+export const LOCAL_BACKEND_ORIGIN = "http://localhost:4000";
+
+/** Legacy VPS — opt-in via BACKEND_URL=http://87.232.65.200 */
 export const REMOTE_BACKEND_ORIGIN = "http://87.232.65.200";
 
 /** Same-origin proxy path (see next.config.ts rewrites). */
@@ -7,7 +10,7 @@ export const LOCAL_API_PROXY = "/remote-api";
 export const REMOTE_WS_URL = "ws://87.232.65.200/ws";
 
 export function getBackendOrigin(): string {
-  return (process.env.BACKEND_URL ?? REMOTE_BACKEND_ORIGIN).replace(/\/$/, "");
+  return (process.env.BACKEND_URL ?? LOCAL_BACKEND_ORIGIN).replace(/\/$/, "");
 }
 
 export function getBackendApiUrl(): string {

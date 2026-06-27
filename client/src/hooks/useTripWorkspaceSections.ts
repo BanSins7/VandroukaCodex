@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/apiClient";
 
 type FetchState<T> = {
   data: T | null;
   isLoading: boolean;
   error: Error | null;
-  refetch: () => void;
+  refetch: () => Promise<void>;
   hasLoaded: boolean;
 };
 
@@ -17,14 +17,26 @@ function useTripSection<T>(path: string | null): FetchState<T> {
   const [error, setError] = useState<Error | null>(null);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [tick, setTick] = useState(0);
+  const pendingRefetchesRef = useRef<Array<() => void>>([]);
 
-  const refetch = useCallback(() => setTick((n) => n + 1), []);
+  const refetch = useCallback((): Promise<void> => {
+    return new Promise((resolve) => {
+      pendingRefetchesRef.current.push(resolve);
+      setTick((n) => n + 1);
+    });
+  }, []);
+
+  const resolvePendingRefetches = useCallback(() => {
+    const pending = pendingRefetchesRef.current.splice(0);
+    for (const resolve of pending) resolve();
+  }, []);
 
   useEffect(() => {
     if (!path) {
       setData(null);
       setIsLoading(false);
       setHasLoaded(false);
+      resolvePendingRefetches();
       return;
     }
     let cancelled = false;
@@ -45,12 +57,15 @@ function useTripSection<T>(path: string | null): FetchState<T> {
         }
       })
       .finally(() => {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          resolvePendingRefetches();
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [path, tick]);
+  }, [path, resolvePendingRefetches, tick]);
 
   return { data, isLoading, error, refetch, hasLoaded };
 }
@@ -86,9 +101,35 @@ export function useTripLocations(tripId: string) {
   );
 }
 
-export function useLocationCatalog(category?: string) {
-  const qs = category && category !== "all" ? `?category=${encodeURIComponent(category)}` : "";
-  return useTripSection<unknown[]>(`/locations/catalog${qs}`);
+export type LocationCatalogPage = {
+  items: unknown[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+const CATALOG_PAGE_SIZE = 24;
+
+/** Keep previous catalog page visible while the next page/filter loads (avoids empty flash). */
+export function useLocationCatalog(options?: {
+  category?: string;
+  page?: number;
+  q?: string;
+  limit?: number;
+}) {
+  const category = options?.category ?? "all";
+  const page = options?.page ?? 1;
+  const q = options?.q?.trim() ?? "";
+  const limit = options?.limit ?? CATALOG_PAGE_SIZE;
+
+  const params = new URLSearchParams();
+  params.set("page", String(page));
+  params.set("limit", String(limit));
+  if (category && category !== "all") params.set("category", category);
+  if (q) params.set("q", q);
+
+  return useTripSection<LocationCatalogPage>(`/locations/catalog?${params.toString()}`);
 }
 
 export async function saveTripRoute(
@@ -132,4 +173,8 @@ export async function updateTripBooking(tripId: string, bookingId: string, paylo
 
 export async function saveTripCalendarEvent(tripId: string, payload: Record<string, unknown>) {
   return api.put(`/trips/${tripId}/calendar/events`, payload);
+}
+
+export async function syncTripRouteFromCalendar(tripId: string) {
+  return api.post<{ synced: boolean }>(`/trips/${tripId}/calendar/sync-route`);
 }

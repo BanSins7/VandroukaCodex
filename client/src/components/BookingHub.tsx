@@ -143,7 +143,7 @@ export function BookingHub() {
 
 function TicketsSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defaultTo?: string }) {
   const { t } = useTranslation();
-  const [from, setFrom] = useState("Минск");
+  const [from, setFrom] = useState("MSQ");
   const [to, setTo] = useState(defaultTo || "");
   const [departDate, setDepartDate] = useState("");
   const [returnDate, setReturnDate] = useState("");

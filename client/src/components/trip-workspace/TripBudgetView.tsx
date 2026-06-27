@@ -1,18 +1,18 @@
 "use client";
 
-import { Plus, RefreshCw } from "lucide-react";
+import { Minus, Pencil, Plus, RefreshCw } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Avatar, AvatarGroup, Badge, Button, Input, Modal, Select } from "@/components/ui";
 import {
-  DEFAULT_TRIP_BUDGET,
+  createEmptyBudget,
   formatBudgetAmount,
   type BalanceStatus,
   type BudgetCategory,
   type BudgetCategoryId,
   type TripBudgetSnapshot,
-} from "@/mocks/tripBudgetMock";
+} from "@/types/tripBudget";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -26,6 +26,7 @@ interface TripBudgetViewProps {
 }
 
 const CURRENCIES = ["USD", "EUR", "BYN"] as const;
+const BUDGET_STEPS = [100, 500, 1000] as const;
 
 type BudgetExpense = {
   id: string;
@@ -55,14 +56,12 @@ type ApiBudget = {
   }>;
 };
 
-function createEmptyBudget(): TripBudgetSnapshot {
+function createEmptyBudgetState(): TripBudgetSnapshot {
+  const empty = createEmptyBudget();
   return {
-    currency: "USD",
-    totalBudget: 0,
-    totalSpent: 0,
-    travelerCount: 1,
-    categories: DEFAULT_TRIP_BUDGET.categories.map((c) => ({ ...c, spent: 0, limit: 0 })),
-    balances: [],
+    ...empty,
+    categories: empty.categories.map((c) => ({ ...c })),
+    balances: empty.balances.map((b) => ({ ...b })),
   };
 }
 
@@ -82,6 +81,17 @@ function budgetStatusTone(spentPercent: number, categories: BudgetCategory[]) {
   if (spentPercent >= 95 || categories.some((c) => c.spent > c.limit)) return "danger" as const;
   if (spentPercent >= 80 || categories.some((c) => c.spent >= c.limit)) return "warning" as const;
   return "success" as const;
+}
+
+function distributeLimitsEvenly(total: number, categories: BudgetCategory[]) {
+  if (total <= 0 || categories.length === 0) return {} as Record<string, string>;
+  const perCategory = Math.floor(total / categories.length);
+  const remainder = total - perCategory * categories.length;
+  const next: Record<string, string> = {};
+  categories.forEach((c, index) => {
+    next[c.id] = String(perCategory + (index === 0 ? remainder : 0));
+  });
+  return next;
 }
 
 function CategoryRow({
@@ -132,14 +142,26 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const { t } = useTranslation();
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
+  const updateBudget = useTripsStore((s) => s.updateBudget);
   const { data: apiBudget, isLoading, hasLoaded, refetch } = useTripBudget(tripId);
 
-  const [budget, setBudget] = useState<TripBudgetSnapshot>(() => ({
-    ...(isGuest ? DEFAULT_TRIP_BUDGET : createEmptyBudget()),
-    categories: (isGuest ? DEFAULT_TRIP_BUDGET : createEmptyBudget()).categories.map((c) => ({ ...c })),
-    balances: (isGuest ? DEFAULT_TRIP_BUDGET : createEmptyBudget()).balances.map((b) => ({ ...b })),
-  }));
+  const [budget, setBudget] = useState<TripBudgetSnapshot>(() => createEmptyBudgetState());
   const [ledger, setLedger] = useState<BudgetExpense[]>([]);
+  const [addExpenseOpen, setAddExpenseOpen] = useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [editBudgetOpen, setEditBudgetOpen] = useState(false);
+  const [ledgerOpen, setLedgerOpen] = useState(false);
+  const [settleOpen, setSettleOpen] = useState(false);
+  const [categoryDetail, setCategoryDetail] = useState<BudgetCategory | null>(null);
+  const [savingBudget, setSavingBudget] = useState(false);
+
+  const [expenseTitle, setExpenseTitle] = useState("");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [expenseCategory, setExpenseCategory] = useState<BudgetCategoryId>("food");
+  const [draftCurrency, setDraftCurrency] = useState(budget.currency);
+  const [draftTotalBudget, setDraftTotalBudget] = useState("");
+  const [draftCategoryLimits, setDraftCategoryLimits] = useState<Record<string, string>>({});
+  const [draftCategoryLimit, setDraftCategoryLimit] = useState("");
 
   useEffect(() => {
     if (!apiBudget || isGuest) return;
@@ -168,16 +190,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       }))
     );
   }, [apiBudget, isGuest]);
-  const [addExpenseOpen, setAddExpenseOpen] = useState(false);
-  const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [ledgerOpen, setLedgerOpen] = useState(false);
-  const [settleOpen, setSettleOpen] = useState(false);
-  const [categoryDetail, setCategoryDetail] = useState<BudgetCategory | null>(null);
-
-  const [expenseTitle, setExpenseTitle] = useState("");
-  const [expenseAmount, setExpenseAmount] = useState("");
-  const [expenseCategory, setExpenseCategory] = useState<BudgetCategoryId>("food");
-  const [draftCurrency, setDraftCurrency] = useState(budget.currency);
 
   const spentPercent = budget.totalBudget > 0 ? Math.round((budget.totalSpent / budget.totalBudget) * 100) : 0;
   const remaining = budget.totalBudget - budget.totalSpent;
@@ -197,6 +209,122 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     setExpenseTitle("");
     setExpenseAmount("");
     setAddExpenseOpen(true);
+  };
+
+  const persistBudget = async (
+    nextTotal: number,
+    nextCategories: BudgetCategory[],
+    successMessage: string
+  ): Promise<boolean> => {
+    const safeTotal = Math.max(0, Math.round(nextTotal * 100) / 100);
+    const previous = budget;
+
+    setBudget((prev) => ({
+      ...prev,
+      totalBudget: safeTotal,
+      categories: nextCategories,
+    }));
+    updateBudget(tripId, safeTotal);
+
+    if (isGuest) {
+      showToast.success(successMessage);
+      return true;
+    }
+
+    setSavingBudget(true);
+    try {
+      await saveTripBudget(tripId, {
+        total_budget: safeTotal,
+        categories: nextCategories.map((c) => ({
+          id: c.id,
+          limit: c.limit,
+          spent: c.spent,
+        })),
+      });
+      await refetch();
+      showToast.success(successMessage);
+      return true;
+    } catch {
+      setBudget(previous);
+      updateBudget(tripId, previous.totalBudget);
+      showToast.error(t("tripWorkspace.budget.budgetSaveError", "Не удалось сохранить бюджет"));
+      return false;
+    } finally {
+      setSavingBudget(false);
+    }
+  };
+
+  const applyTotalBudgetChange = async (nextTotal: number) => {
+    await persistBudget(
+      nextTotal,
+      budget.categories,
+      t("tripWorkspace.budget.budgetUpdated", "Бюджет обновлён")
+    );
+  };
+
+  const openEditBudget = () => {
+    setDraftTotalBudget(String(budget.totalBudget || ""));
+    setDraftCategoryLimits(
+      Object.fromEntries(budget.categories.map((c) => [c.id, String(c.limit || "")]))
+    );
+    setEditBudgetOpen(true);
+  };
+
+  const openCategoryDetail = (category: BudgetCategory) => {
+    setCategoryDetail(category);
+    setDraftCategoryLimit(String(category.limit || ""));
+  };
+
+  const handleSaveBudgetEdit = async () => {
+    const nextTotal = Number.parseFloat(draftTotalBudget.replace(",", "."));
+    if (!Number.isFinite(nextTotal) || nextTotal < 0) {
+      showToast.error(t("tripWorkspace.budget.budgetInvalid", "Укажите корректную сумму бюджета"));
+      return;
+    }
+
+    const nextCategories = budget.categories.map((c) => {
+      const raw = draftCategoryLimits[c.id]?.trim() ?? "";
+      const limit = raw === "" ? 0 : Number.parseFloat(raw.replace(",", "."));
+      return {
+        ...c,
+        limit: Number.isFinite(limit) && limit >= 0 ? limit : c.limit,
+      };
+    });
+
+    const ok = await persistBudget(
+      nextTotal,
+      nextCategories,
+      t("tripWorkspace.budget.budgetUpdated", "Бюджет обновлён")
+    );
+    if (ok) setEditBudgetOpen(false);
+  };
+
+  const handleDistributeEvenly = () => {
+    const total = Number.parseFloat(draftTotalBudget.replace(",", "."));
+    if (!Number.isFinite(total) || total <= 0) {
+      showToast.info(t("tripWorkspace.budget.setTotalFirst", "Сначала укажите общий бюджет"));
+      return;
+    }
+    setDraftCategoryLimits(distributeLimitsEvenly(total, budget.categories));
+  };
+
+  const handleSaveCategoryLimit = async () => {
+    if (!categoryDetail) return;
+    const limit = Number.parseFloat(draftCategoryLimit.replace(",", "."));
+    if (!Number.isFinite(limit) || limit < 0) {
+      showToast.error(t("tripWorkspace.budget.budgetInvalid", "Укажите корректную сумму бюджета"));
+      return;
+    }
+
+    const nextCategories = budget.categories.map((c) =>
+      c.id === categoryDetail.id ? { ...c, limit } : c
+    );
+    const ok = await persistBudget(
+      budget.totalBudget,
+      nextCategories,
+      t("tripWorkspace.budget.categoryLimitUpdated", "Лимит категории обновлён")
+    );
+    if (ok) setCategoryDetail(null);
   };
 
   const handleSaveExpense = async () => {
@@ -287,6 +415,15 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           <Button
             size="sm"
             variant="outline"
+            leftIcon={<Pencil size={15} />}
+            onClick={openEditBudget}
+            disabled={savingBudget}
+          >
+            {t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
             leftIcon={<RefreshCw size={15} />}
             onClick={() => {
               setDraftCurrency(budget.currency);
@@ -311,14 +448,52 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         <section className={cn(styles.card, styles.totalCard)} data-alesya-target="budget-total">
           <div className={styles.cardHead}>
             <h2>{t("tripWorkspace.budget.totalBudget", "Общий бюджет")}</h2>
-            <Badge tone={statusTone} size="sm">
-              {statusBadgeLabel()}
-            </Badge>
+            <div className={styles.totalHeadActions}>
+              <Badge tone={statusTone} size="sm">
+                {statusBadgeLabel()}
+              </Badge>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                aria-label={t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
+                onClick={openEditBudget}
+                disabled={savingBudget}
+              >
+                <Pencil size={15} />
+              </button>
+            </div>
           </div>
 
           <div className={styles.totalAmount}>
             <span className={styles.totalSpent}>{formatBudgetAmount(budget.totalSpent, budget.currency)}</span>
-            <span className={styles.totalLimit}>/ {formatBudgetAmount(budget.totalBudget, budget.currency)}</span>
+            <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
+              / {formatBudgetAmount(budget.totalBudget, budget.currency)}
+            </button>
+          </div>
+
+          <div className={styles.budgetQuickAdjust} aria-label={t("tripWorkspace.budget.quickAdjust", "Быстрая настройка")}>
+            {BUDGET_STEPS.map((step) => (
+              <div key={step} className={styles.budgetQuickPair}>
+                <button
+                  type="button"
+                  className={styles.budgetQuickBtn}
+                  disabled={savingBudget || budget.totalBudget < step}
+                  onClick={() => void applyTotalBudgetChange(budget.totalBudget - step)}
+                >
+                  <Minus size={14} aria-hidden />
+                  {formatBudgetAmount(step, budget.currency)}
+                </button>
+                <button
+                  type="button"
+                  className={cn(styles.budgetQuickBtn, styles.budgetQuickBtnPlus)}
+                  disabled={savingBudget}
+                  onClick={() => void applyTotalBudgetChange(budget.totalBudget + step)}
+                >
+                  <Plus size={14} aria-hidden />
+                  {formatBudgetAmount(step, budget.currency)}
+                </button>
+              </div>
+            ))}
           </div>
 
           <div className={styles.totalBar} aria-hidden>
@@ -372,7 +547,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                 key={category.id}
                 category={category}
                 currency={budget.currency}
-                onClick={() => setCategoryDetail(category)}
+                onClick={() => openCategoryDetail(category)}
               />
             ))}
           </div>
@@ -422,7 +597,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </section>
       </div>
 
-      {/* Add expense */}
       <Modal
         open={addExpenseOpen}
         onClose={() => setAddExpenseOpen(false)}
@@ -432,7 +606,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <Button variant="outline" onClick={() => setAddExpenseOpen(false)}>
               {t("common.cancel", "Отмена")}
             </Button>
-            <Button variant="primary" onClick={handleSaveExpense}>
+            <Button variant="primary" onClick={() => void handleSaveExpense()}>
               {t("common.save", "Сохранить")}
             </Button>
           </div>
@@ -467,7 +641,87 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </div>
       </Modal>
 
-      {/* Currency */}
+      <Modal
+        open={editBudgetOpen}
+        onClose={() => setEditBudgetOpen(false)}
+        title={t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
+        subtitle={t("tripWorkspace.budget.editBudgetHint", "Измените общий лимит и распределение по категориям")}
+        size="md"
+        footer={
+          <div className={styles.modalFooter}>
+            <Button variant="outline" onClick={() => setEditBudgetOpen(false)}>
+              {t("common.cancel", "Отмена")}
+            </Button>
+            <Button variant="primary" disabled={savingBudget} onClick={() => void handleSaveBudgetEdit()}>
+              {t("common.save", "Сохранить")}
+            </Button>
+          </div>
+        }
+      >
+        <div className={styles.formStack}>
+          <Input
+            label={t("tripWorkspace.budget.totalBudgetLimit", "Общий лимит")}
+            type="number"
+            min="0"
+            step="1"
+            value={draftTotalBudget}
+            onChange={(e) => setDraftTotalBudget(e.target.value)}
+          />
+          <div className={styles.budgetStepRow}>
+            {BUDGET_STEPS.map((step) => (
+              <button
+                key={`minus-${step}`}
+                type="button"
+                className={styles.budgetStepBtn}
+                onClick={() => {
+                  const current = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
+                  setDraftTotalBudget(String(Math.max(0, current - step)));
+                }}
+              >
+                −{step}
+              </button>
+            ))}
+            {BUDGET_STEPS.map((step) => (
+              <button
+                key={`plus-${step}`}
+                type="button"
+                className={cn(styles.budgetStepBtn, styles.budgetStepBtnPlus)}
+                onClick={() => {
+                  const current = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
+                  setDraftTotalBudget(String(current + step));
+                }}
+              >
+                +{step}
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.categoryLimitsHead}>
+            <span>{t("tripWorkspace.budget.categoryLimits", "Лимиты по категориям")}</span>
+            <button type="button" className={styles.linkBtn} onClick={handleDistributeEvenly}>
+              {t("tripWorkspace.budget.distributeEvenly", "Распределить поровну")}
+            </button>
+          </div>
+
+          <div className={styles.categoryLimitsList}>
+            {budget.categories.map((category) => (
+              <div key={category.id} className={styles.categoryLimitRow}>
+                <span>{t(category.labelKey, category.fallback)}</span>
+                <Input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={draftCategoryLimits[category.id] ?? ""}
+                  onChange={(e) =>
+                    setDraftCategoryLimits((prev) => ({ ...prev, [category.id]: e.target.value }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </Modal>
+
       <Modal
         open={currencyOpen}
         onClose={() => setCurrencyOpen(false)}
@@ -477,7 +731,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <Button variant="outline" onClick={() => setCurrencyOpen(false)}>
               {t("common.cancel", "Отмена")}
             </Button>
-            <Button variant="primary" onClick={handleSaveCurrency}>
+            <Button variant="primary" onClick={() => void handleSaveCurrency()}>
               {t("common.save", "Сохранить")}
             </Button>
           </div>
@@ -496,7 +750,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </Select>
       </Modal>
 
-      {/* Ledger */}
       <Modal
         open={ledgerOpen}
         onClose={() => setLedgerOpen(false)}
@@ -525,7 +778,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </ul>
       </Modal>
 
-      {/* Settle */}
       <Modal
         open={settleOpen}
         onClose={() => setSettleOpen(false)}
@@ -557,19 +809,24 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </ul>
       </Modal>
 
-      {/* Category detail */}
       <Modal
         open={!!categoryDetail}
         onClose={() => setCategoryDetail(null)}
         title={categoryDetail ? t(categoryDetail.labelKey, categoryDetail.fallback) : undefined}
         footer={
           categoryDetail && (
-            <Button variant="primary" block leftIcon={<Plus size={15} />} onClick={() => {
-              openAddExpense(categoryDetail.id);
-              setCategoryDetail(null);
-            }}>
-              {t("tripWorkspace.budget.addToCategory", "Добавить расход")}
-            </Button>
+            <div className={styles.modalFooter}>
+              <Button variant="outline" onClick={() => setCategoryDetail(null)}>
+                {t("common.close", "Закрыть")}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={savingBudget}
+                onClick={() => void handleSaveCategoryLimit()}
+              >
+                {t("tripWorkspace.budget.saveLimit", "Сохранить лимит")}
+              </Button>
+            </div>
           )
         }
       >
@@ -586,13 +843,33 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                   categoryDetail.spent >= categoryDetail.limit && styles.categoryBarFull
                 )}
                 style={{
-                  width: `${Math.min(100, Math.round((categoryDetail.spent / categoryDetail.limit) * 100))}%`,
+                  width: `${
+                    categoryDetail.limit > 0
+                      ? Math.min(100, Math.round((categoryDetail.spent / categoryDetail.limit) * 100))
+                      : 0
+                  }%`,
                 }}
               />
             </div>
-            <p className={styles.categoryDetailHint}>
-              {t("tripWorkspace.budget.categoryDetailHint", "Нажмите «Добавить расход», чтобы записать трату в эту категорию.")}
-            </p>
+            <Input
+              label={t("tripWorkspace.budget.categoryLimitLabel", "Лимит категории")}
+              type="number"
+              min="0"
+              step="1"
+              value={draftCategoryLimit}
+              onChange={(e) => setDraftCategoryLimit(e.target.value)}
+            />
+            <Button
+              variant="outline"
+              block
+              leftIcon={<Plus size={15} />}
+              onClick={() => {
+                openAddExpense(categoryDetail.id);
+                setCategoryDetail(null);
+              }}
+            >
+              {t("tripWorkspace.budget.addToCategory", "Добавить расход")}
+            </Button>
           </div>
         )}
       </Modal>

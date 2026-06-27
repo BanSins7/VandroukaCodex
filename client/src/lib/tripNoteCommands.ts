@@ -1,4 +1,4 @@
-import type { AlesyaNoteBlock, TripNote } from "@/mocks/tripNotesMock";
+import type { AlesyaNoteBlock, TripNote } from "@/types/tripNotes";
 
 export type NoteCommandId =
   | "todo"

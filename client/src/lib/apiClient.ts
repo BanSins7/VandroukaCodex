@@ -118,8 +118,20 @@ export async function apiFetch<T = any>(
   }
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ error: res.statusText }));
-    throw new ApiError(res.status, body.error ?? body.message ?? "Request failed", body);
+    const raw = await res.text();
+    let body: { error?: string; message?: string } = {};
+    try {
+      body = raw ? JSON.parse(raw) : {};
+    } catch {
+      body = {};
+    }
+    const fallback =
+      res.status === 502
+        ? "Сервер Vandrouka недоступен. Запустите backend: cd server && npm run dev"
+        : res.status >= 500
+          ? "Ошибка сервера. Попробуйте позже или перезапустите backend."
+          : res.statusText || "Request failed";
+    throw new ApiError(res.status, body.error ?? body.message ?? fallback, body);
   }
 
   // 204 No Content

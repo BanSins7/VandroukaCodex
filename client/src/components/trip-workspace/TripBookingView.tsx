@@ -19,17 +19,15 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button, Input, Modal } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
 import {
-  INITIAL_SAVED_BOOKINGS,
   TRANSPORT_MODES,
-  filterOffers,
-  findOfferById,
   formatOfferPrice,
   getDefaultSearch,
   type SavedTransportBooking,
   type TransportMode,
   type TransportOffer,
-} from "@/mocks/tripTransportBookingMock";
-import { generateTransportBookingUrl, transportBookingProviderLabel, transportModeLabel } from "@/lib/bookingUrls";
+} from "@/types/tripTransportBooking";
+import { generateTransportBookingUrl, transportBookingProviderLabel, transportBookingProviderShortLabel, transportModeLabel } from "@/lib/bookingUrls";
+import { findTransportOfferById, searchTransportOffers } from "@/lib/transportOffers";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -39,6 +37,9 @@ import {
   updateTripBooking,
   useTripBookings,
 } from "@/hooks/useTripWorkspaceSections";
+import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
+import { emitTripSync } from "@/lib/tripSyncBus";
+import type { TripBooking } from "@/store/tripsStore";
 import { TripBookingSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripBookingView.module.scss";
 
@@ -224,12 +225,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
   const [mode, setMode] = useState<TransportMode>("flight");
   const [search, setSearch] = useState(() => getDefaultSearch("flight", trip?.startDate, trip?.endDate));
+  const [searchOffers, setSearchOffers] = useState<TransportOffer[]>(() => {
+    const defaults = getDefaultSearch("flight", trip?.startDate, trip?.endDate);
+    return searchTransportOffers("flight", defaults.from, defaults.to);
+  });
   const [hasSearched, setHasSearched] = useState(true);
   const [sortBy, setSortBy] = useState<"price" | "duration">("price");
-  const [saved, setSaved] = useState<SavedTransportBooking[]>(() => (isGuest ? INITIAL_SAVED_BOOKINGS : []));
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(
-    () => new Set(INITIAL_SAVED_BOOKINGS.map((item) => item.offerId))
-  );
+  const [saved, setSaved] = useState<SavedTransportBooking[]>([]);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedDetail, setSavedDetail] = useState<SavedTransportBooking | null>(null);
   const [checkoutOffer, setCheckoutOffer] = useState<TransportOffer | null>(null);
@@ -274,32 +277,45 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     setSelectedIds(new Set(nextSaved.map((item) => item.offerId)));
   }, [apiBookings, isGuest]);
 
-  const results = useMemo(() => {
-    const source = apiOffers.length > 0 || !isGuest ? apiOffers : filterOffers(mode, search.from, search.to);
-    const list = source.filter((offer) => {
-      if (offer.mode !== mode) return false;
-      if (!isGuest && apiOffers.length > 0) return true;
-      return filterOffers(mode, search.from, search.to).some((mockOffer) => mockOffer.id === offer.id);
-    });
-    if (sortBy === "duration") {
-      return [...list].sort((a, b) => a.duration.localeCompare(b.duration));
+  const allOffers = useMemo(() => {
+    const byId = new Map<string, TransportOffer>();
+    for (const offer of [...searchOffers, ...apiOffers]) {
+      if (offer.mode === mode) byId.set(offer.id, offer);
     }
-    return list;
-  }, [apiOffers, isGuest, mode, search.from, search.to, sortBy]);
+    return [...byId.values()];
+  }, [apiOffers, mode, searchOffers]);
+
+  const results = useMemo(() => {
+    if (sortBy === "duration") {
+      return [...allOffers].sort((a, b) => a.duration.localeCompare(b.duration));
+    }
+    return [...allOffers].sort((a, b) => a.price - b.price);
+  }, [allOffers, sortBy]);
 
   const confirmedOfferIds = useMemo(
     () => new Set(saved.filter((item) => item.status === "confirmed").map((item) => item.offerId)),
     [saved]
   );
 
+  const runSearch = (nextMode: TransportMode, params: typeof search) => {
+    if (!params.from.trim() || !params.to.trim()) return [];
+    return searchTransportOffers(nextMode, params.from, params.to);
+  };
+
   const switchMode = (next: TransportMode) => {
+    const nextSearch = getDefaultSearch(next, trip?.startDate, trip?.endDate);
     setMode(next);
-    setSearch(getDefaultSearch(next, trip?.startDate, trip?.endDate));
+    setSearch(nextSearch);
+    setSearchOffers(runSearch(next, nextSearch));
     setHasSearched(true);
   };
 
   const swapRoute = () => {
-    setSearch((prev) => ({ ...prev, from: prev.to, to: prev.from }));
+    setSearch((prev) => {
+      const next = { ...prev, from: prev.to, to: prev.from };
+      setSearchOffers(runSearch(mode, next));
+      return next;
+    });
     showToast.info(t("tripWorkspace.booking.routeSwapped", "Маршрут поменян местами"));
   };
 
@@ -338,15 +354,11 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       return;
     }
     setHasSearched(true);
-
-    const url = buildSearchUrl();
-    if (openExternalSearch(url)) {
-      showToast.info(
-        t("tripWorkspace.booking.externalSearch", "Открыли поиск — покупка на {{provider}}", {
-          provider: transportBookingProviderLabel(mode, i18n.language),
-        })
-      );
-    }
+    const offers = runSearch(mode, search);
+    setSearchOffers(offers);
+    showToast.success(
+      t("tripWorkspace.booking.resultsFound", "Найдено {{count}} вариантов для группы", { count: offers.length })
+    );
   };
 
   const openCheckout = (offer: TransportOffer) => setCheckoutOffer(offer);
@@ -370,9 +382,18 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       status,
       transport_mode: offer.mode,
       offer_id: offer.id,
-      details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
+      details: {
+        mode: offer.mode,
+        carrier: offer.carrier,
+        departDate: search.departDate || undefined,
+        departTime: offer.departTime,
+        arriveTime: offer.arriveTime,
+        externalUrl: buildBookingUrl(offer) ?? undefined,
+      },
     });
   };
+
+  const notifyItineraryUpdated = () => dispatchItineraryUpdated(tripId);
 
   const handleConfirmPurchase = async (offer: TransportOffer) => {
     const existing = saved.find((item) => item.offerId === offer.id);
@@ -384,9 +405,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
     if (existing) {
       if (!isGuest) {
-        await updateTripBooking(tripId, existing.id, { status: "confirmed" }).then(() => refetch()).catch(() => {
-          showToast.error(t("tripWorkspace.booking.saveError", "Не удалось сохранить билет"));
-        });
+        await updateTripBooking(tripId, existing.id, { status: "confirmed" })
+          .then(() => {
+            notifyItineraryUpdated();
+            return refetch();
+          })
+          .catch(() => {
+            showToast.error(t("tripWorkspace.booking.saveError", "Не удалось сохранить билет"));
+          });
       }
       setSaved((prev) =>
         prev.map((item) => (item.offerId === offer.id ? { ...item, status: "confirmed" as const } : item))
@@ -415,7 +441,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     setSaved((prev) => [savedBooking, ...prev]);
     setSelectedIds((prev) => new Set(prev).add(offer.id));
 
-    addBooking(tripId, {
+    const confirmedRecord: TripBooking = {
       id: booking.id,
       type: "ticket",
       title: booking.title,
@@ -428,10 +454,15 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       category: "transport",
       details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
       createdAt: new Date().toISOString(),
-    });
+    };
+    addBooking(tripId, confirmedRecord);
+    emitTripSync({ type: "booking:added", tripId, booking: confirmedRecord });
 
     showToast.success(t("tripWorkspace.booking.purchaseConfirmed", "Покупка подтверждена"));
-    if (!isGuest) refetch();
+    if (!isGuest) {
+      notifyItineraryUpdated();
+      refetch();
+    }
     closeCheckout();
   };
 
@@ -459,7 +490,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     setSaved((prev) => [savedBooking, ...prev]);
     setSelectedIds((prev) => new Set(prev).add(offer.id));
 
-    addBooking(tripId, {
+    const pendingRecord: TripBooking = {
       id: booking.id,
       type: "ticket",
       title: booking.title,
@@ -472,26 +503,36 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       category: "transport",
       details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
       createdAt: new Date().toISOString(),
-    });
+    };
+    addBooking(tripId, pendingRecord);
+    emitTripSync({ type: "booking:added", tripId, booking: pendingRecord });
 
     openCheckout(offer);
     if (!isGuest) refetch();
   };
 
   const handleEmptyResults = () => {
-    if (mode === "flight") {
-      setSearch((prev) => ({ ...prev, from: "WAW", to: "MSQ" }));
-      showToast.info(t("tripWorkspace.booking.emptySuggest", "Попробуйте коды аэропортов WAW → MSQ"));
-      return;
-    }
-    handleSearch();
+    const demo =
+      mode === "flight"
+        ? { from: "MSQ", to: "WAW" }
+        : mode === "train"
+          ? { from: "Minsk", to: "Brest" }
+          : { from: "Minsk", to: "Grodno" };
+    const nextSearch = { ...search, ...demo };
+    setSearch(nextSearch);
+    setSearchOffers(runSearch(mode, nextSearch));
+    setHasSearched(true);
+    showToast.info(t("tripWorkspace.booking.emptySuggest", "Подобрали пример маршрута — измените города при необходимости"));
   };
 
   const handleAlesya = () => {
     showToast.info(t("tripWorkspace.booking.alesyaSearching", "Алеся ищет лучшие варианты…"));
   };
 
-  const savedOffer = savedDetail ? findOfferById(savedDetail.offerId) : undefined;
+  const savedOffer = savedDetail
+    ? allOffers.find((offer) => offer.id === savedDetail.offerId)
+      ?? findTransportOfferById(savedDetail.offerId, savedDetail.mode, search.from, search.to)
+    : undefined;
   const checkoutSaved = checkoutOffer ? saved.find((item) => item.offerId === checkoutOffer.id) : undefined;
   const checkoutUrl = checkoutOffer ? buildBookingUrl(checkoutOffer) : buildSearchUrl();
   const checkoutConfirmed = checkoutSaved?.status === "confirmed";
@@ -686,7 +727,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           <p>
             {t(
               "tripWorkspace.booking.alesyaHint",
-              "Могу сравнить рейсы WAW → MSQ и предложить оптимальное время для всей группы."
+              "Могу сравнить рейсы MSQ → WAW и предложить оптимальное время для всей группы."
             )}
           </p>
           <span className={styles.alesyaAction}>
@@ -729,7 +770,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         footerClassName={modalStyles.footerCompact}
         footer={
           savedDetail ? (
-            <div className={styles.modalFooter}>
+            <div className={cn(styles.modalFooter, styles.modalFooterCompact)}>
               <Button size="sm" variant="ghost" onClick={() => setSavedDetail(null)}>
                 {t("common.close", "Закрыть")}
               </Button>
@@ -738,11 +779,12 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                   <Button
                     size="sm"
                     variant="outline"
+                    block
                     leftIcon={<ExternalLink size={14} />}
                     onClick={() => handleGoExternal(savedOffer)}
                   >
-                    {t("tripWorkspace.booking.openBookingSearch", "Открыть поиск", {
-                      provider: transportBookingProviderLabel(savedOffer.mode, i18n.language),
+                    {t("tripWorkspace.booking.buyOnProvider", "Купить на {{provider}}", {
+                      provider: transportBookingProviderShortLabel(savedOffer.mode, i18n.language),
                     })}
                   </Button>
                 )}
@@ -750,12 +792,13 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                   <Button
                     size="sm"
                     variant="primary"
+                    block
                     onClick={() => {
                       handleConfirmPurchase(savedOffer);
                       setSavedDetail(null);
                     }}
                   >
-                    {t("tripWorkspace.booking.confirmPurchase", "Подтвердить покупку")}
+                    {t("tripWorkspace.booking.confirmShort", "Подтвердить")}
                   </Button>
                 )}
               </div>
@@ -794,24 +837,22 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         subtitle={checkoutOffer?.carrier}
         footer={
           checkoutOffer ? (
-            <div className={styles.modalFooter}>
-              <Button size="sm" variant="ghost" onClick={closeCheckout}>
-                {t("common.cancel", "Отмена")}
-              </Button>
+            <div className={cn(styles.modalFooter, styles.modalFooterCompact)}>
               <div className={styles.modalFooterEnd}>
                 <Button
                   size="sm"
                   variant="outline"
+                  block
                   leftIcon={<ExternalLink size={14} />}
                   onClick={() => handleGoExternal(checkoutOffer)}
                 >
-                  {t("tripWorkspace.booking.openBookingSearch", "Открыть поиск", {
-                    provider: transportBookingProviderLabel(checkoutOffer.mode, i18n.language),
+                  {t("tripWorkspace.booking.buyOnProvider", "Купить на {{provider}}", {
+                    provider: transportBookingProviderShortLabel(checkoutOffer.mode, i18n.language),
                   })}
                 </Button>
                 {!checkoutConfirmed && (
-                  <Button size="sm" variant="primary" onClick={() => handleConfirmPurchase(checkoutOffer)}>
-                    {t("tripWorkspace.booking.confirmPurchase", "Подтвердить покупку")}
+                  <Button size="sm" variant="primary" block onClick={() => handleConfirmPurchase(checkoutOffer)}>
+                    {t("tripWorkspace.booking.confirmShort", "Подтвердить")}
                   </Button>
                 )}
               </div>

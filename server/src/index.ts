@@ -1,0 +1,126 @@
+import "dotenv/config";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { URL } from "node:url";
+import express from "express";
+import cors from "cors";
+import { WebSocketServer } from "ws";
+import { authRouter } from "./auth/routes.js";
+import { tripsRouter } from "./trips/routes/index.js";
+import { catalogRouter } from "./trips/routes/locations.js";
+import { internalRouter } from "./internal/routes.js";
+import { geocodeRouter } from "./routes/geocode.js";
+import { uploadsRouter } from "./routes/uploads.js";
+import { contactRouter } from "./routes/contact.js";
+import { verifyAccess } from "./auth/jwt.js";
+import { attachHandlers } from "./ws/handlers.js";
+import { runMigrations } from "./db/migrate.js";
+import { isTripMember } from "./trips/access.js";
+import { seedLocationCatalog } from "./seeds/locationCatalog.js";
+import { ensureSerafimDevUser } from "./seeds/devUser.js";
+import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
+import { indexKnowledgeBase } from "./rag/indexer.js";
+import { ragRouter } from "./rag/routes.js";
+
+const PORT = Number(process.env.PORT ?? 4000);
+const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const uploadsRoot = path.resolve(process.cwd(), "uploads");
+fs.mkdirSync(path.join(uploadsRoot, "avatars"), { recursive: true });
+
+const app = express();
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
+app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
+app.use(express.json({ limit: "5mb" }));
+app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
+
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api/auth", authRouter);
+app.use("/api/trips", tripsRouter);
+app.use("/api/locations/catalog", catalogRouter);
+app.use("/api/internal", internalRouter);
+app.use("/api", geocodeRouter);
+app.use("/api/uploads", uploadsRouter);
+app.use("/api/contact", contactRouter);
+app.use("/api/rag", ragRouter);
+
+app.post("/api/escort-requests", (req, res) => {
+  console.log("[escort-requests]", req.body);
+  res.json({ ok: true });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
+});
+
+app.use(
+  (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error("[error]", err);
+    const message = err instanceof Error ? err.message : "Internal error";
+    res.status(500).json({ error: message });
+  }
+);
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ noServer: true });
+
+server.on("upgrade", async (request, socket, head) => {
+  const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
+  if (url.pathname !== "/ws") {
+    socket.destroy();
+    return;
+  }
+  const token = url.searchParams.get("token");
+  const tripId = url.searchParams.get("tripId");
+  if (!token || !tripId) {
+    socket.write("HTTP/1.1 400 Bad Request\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+  const payload = verifyAccess(token);
+  if (!payload) {
+    socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+
+  const member = await isTripMember(tripId, payload.sub);
+  if (!member) {
+    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+
+  wss.handleUpgrade(request, socket, head, (ws) => {
+    attachHandlers(ws, {
+      ws,
+      userId: payload.sub,
+      userName: payload.name,
+      tripId,
+    });
+  });
+});
+
+async function main() {
+  await runMigrations();
+  await seedLocationCatalog();
+  await ensureSerafimDevUser();
+  await seedCalendarsForRoutedTrips();
+  await indexKnowledgeBase().catch((err) => {
+    console.warn("[rag] initial index skipped:", err instanceof Error ? err.message : err);
+  });
+
+  server.listen(PORT, () => {
+    console.log(`[server] listening on :${PORT}`);
+    console.log(`[server] REST /api/*  WS /ws  CORS ${CORS_ORIGIN.join(", ")}`);
+  });
+}
+
+main().catch((err) => {
+  console.error("[server] failed to start", err);
+  process.exit(1);
+});

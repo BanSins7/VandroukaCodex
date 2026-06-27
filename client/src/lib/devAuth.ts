@@ -4,16 +4,16 @@ import type { User } from "@/store/authStore";
 export const DEV_ACCESS_TOKEN = "dev-mock-access";
 export const DEV_REFRESH_TOKEN = "dev-mock-refresh";
 
-/** Seeded demo user (mock-group) — password set in server/src/seeds/demoMockGroup.ts */
-export const DEV_LOGIN_EMAIL = "anna@example.com";
+/** Primary dev account — see server/src/seeds/devUser.ts */
+export const DEV_LOGIN_EMAIL = "bazykserafim@gmail.com";
 export const DEV_LOGIN_PASSWORD = "demo1234";
 
 /** Fallback profile when backend is offline in dev. */
 export const DEV_MOCK_USER: User = {
-  id: "member-anna",
+  id: "dev-serafim",
   email: DEV_LOGIN_EMAIL,
-  name: "Anna",
-  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Anna",
+  name: "Serafim",
+  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Serafim",
   isVerified: true,
 };
 

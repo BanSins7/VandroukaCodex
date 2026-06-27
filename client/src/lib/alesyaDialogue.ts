@@ -7,12 +7,14 @@ import {
   buildRestaurantPickCard,
   buildRouteUpdateCard,
   buildTransportCard,
-} from "@/mocks/alesyaCardAssets";
-import type { MockAlesyaResponse } from "@/lib/mockAlesyaHandler";
+} from "@/lib/alesyaCardAssets";
+import type { AlesyaReply } from "@/lib/alesyaMessage";
+import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBriefForAlesya";
 
 export type AlesyaIntent =
   | "greeting"
   | "smalltalk"
+  | "summary"
   | "hotels"
   | "food"
   | "budget"
@@ -57,6 +59,9 @@ export function detectAlesyaIntent(question: string): AlesyaIntent {
 
   if (/^(привет|здрав|добр|hi|hello|hey|салют|добрый|доброе|доброй)(\s|$)/i.test(q)) return "greeting";
   if (/^(как дела|как ты|что нового|как жизнь|как оно|че как|чё как|шо как|как сама|как сам)(\s|$)/i.test(q)) return "smalltalk";
+  if (/саммари|summary|что у нас|что по поезд|итог|статус поезд|кратко|обзор|расскаж.*поездк|по\s*поездк|дай\s*самм|сводк/i.test(q)) {
+    return "summary";
+  }
   if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер/i.test(q)) return "hotels";
   if (/диет|еда|ресторан|кухн|обед|ужин|dinner|food|dranik|драник/i.test(q)) return "food";
   if (/бюджет|разбит|split|сколько|стоим|деньг|учесть диет/i.test(q)) return "budget";
@@ -114,6 +119,8 @@ export function widgetForIntent(intent: AlesyaIntent): AlesyaWidgetKind | null {
       return "transport";
     case "activities":
       return "activity-grid";
+    case "summary":
+      return null;
     case "help":
       return "quick-picks";
     default:
@@ -225,6 +232,9 @@ export function checkWidgetReadiness(
     case "activities":
       return { ready: true, clarifyingQuestion: null };
 
+    case "summary":
+      return { ready: true, clarifyingQuestion: null };
+
     case "help":
       return { ready: true, clarifyingQuestion: null };
 
@@ -237,7 +247,7 @@ export function buildConversationalFallback(
   question: string,
   trip: Trip,
   messages: GroupMessage[]
-): MockAlesyaResponse {
+): AlesyaReply {
   const intent = detectAlesyaIntent(question);
   const readiness = checkWidgetReadiness(intent, question, trip, messages);
 
@@ -257,6 +267,10 @@ export function buildConversationalFallback(
     };
   }
 
+  if (intent === "summary") {
+    return { text: buildTripSummaryFallback(trip) };
+  }
+
   if (intent !== "unknown" && !readiness.ready && readiness.clarifyingQuestion) {
     return { text: readiness.clarifyingQuestion };
   }
@@ -266,6 +280,7 @@ export function buildConversationalFallback(
     const intro: Record<AlesyaIntent, string> = {
       greeting: "",
       smalltalk: "",
+      summary: "",
       hotels: "Подобрала варианты отелей с учётом ваших вводных — группа может проголосовать:",
       food: "Вот рестораны с учётом предпочтений группы:",
       budget: "Разбила бюджет по категориям — доли можно обсудить перед бронированием:",
@@ -291,15 +306,41 @@ export function buildConversationalFallback(
 }
 
 export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
+  const tripBrief = buildTripBriefForAlesya(trip);
   return {
+    tripId: trip.id,
     tripName: trip.name,
-    memberCount: trip.members?.length ?? 1,
-    startDate: trip.startDate,
-    endDate: trip.endDate,
+    memberCount: Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1),
+    memberNames: trip.members?.map((m) => m.name).filter(Boolean).slice(0, 12),
+    startDate: trip.startDate ?? trip.creationState?.travelDates?.departureDate,
+    endDate: trip.endDate ?? trip.creationState?.travelDates?.returnDate,
     destination: trip.route?.destination,
-    places: trip.route?.points?.map((p) => p.name).slice(0, 8),
+    departure: trip.creationState?.departureLocation?.label,
+    tripGoal: trip.creationState?.selectedTripGoal,
+    budgetPlanned: trip.creationState?.budgetAmount ?? (trip.totalBudget > 0 ? trip.totalBudget : undefined),
+    places: collectPlacesForContext(trip),
+    bookingsCount: trip.bookings?.length ?? 0,
+    tripBrief,
     recentThread: recentThread(messages),
   };
+}
+
+function collectPlacesForContext(trip: Trip): string[] {
+  const names: string[] = [];
+  for (const p of trip.route?.points ?? []) {
+    if (p.name?.trim()) names.push(p.name.trim());
+  }
+  for (const p of trip.routePoints ?? []) {
+    if (p.name?.trim() && !names.includes(p.name.trim())) names.push(p.name.trim());
+  }
+  for (const stop of trip.creationState?.routePlanning?.selectedRouteStops ?? []) {
+    if (stop && typeof stop === "object") {
+      const s = stop as { name?: string; title?: string };
+      const n = s.name ?? s.title;
+      if (n?.trim() && !names.includes(n.trim())) names.push(n.trim());
+    }
+  }
+  return names.slice(0, 12);
 }
 
 export function mergeAiReplyWithWidgets(
@@ -307,7 +348,7 @@ export function mergeAiReplyWithWidgets(
   question: string,
   trip: Trip,
   messages: GroupMessage[]
-): MockAlesyaResponse {
+): AlesyaReply {
   const intent = detectAlesyaIntent(question);
   const readiness = checkWidgetReadiness(intent, question, trip, messages);
   const widgetKind = widgetForIntent(intent);

@@ -1,10 +1,11 @@
 import type { GroupMessage, Trip } from "@/store/tripsStore";
+import { useTripsStore } from "@/store/tripsStore";
 import { api } from "@/lib/apiClient";
 import { ALESYA_MENTION, stripAlesyaMention } from "@/lib/alesyaMentions";
 import {
   createAlesyaMessage,
-  type MockAlesyaResponse,
-} from "@/lib/mockAlesyaHandler";
+  type AlesyaReply,
+} from "@/lib/alesyaMessage";
 import {
   buildConversationalFallback,
   buildDialogueAiContext,
@@ -30,10 +31,16 @@ function mapApiMessageToGroup(m: Record<string, unknown>): GroupMessage {
   };
 }
 
+interface FetchAiResult {
+  text: string;
+  webUsed: boolean;
+  sources: Array<{ title: string; url?: string }>;
+}
+
 async function fetchAiText(
   question: string,
   aiContext: Record<string, unknown>
-): Promise<string | null> {
+): Promise<FetchAiResult | null> {
   try {
     const res = await fetch("/api/ai/group-chat", {
       method: "POST",
@@ -41,11 +48,33 @@ async function fetchAiText(
       body: JSON.stringify({ message: question, aiContext }),
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as { reply?: string };
-    return data.reply?.trim() || null;
+    const data = (await res.json()) as {
+      reply?: string;
+      webUsed?: boolean;
+      sources?: Array<{ title: string; url?: string }>;
+    };
+    const text = data.reply?.trim();
+    if (!text) return null;
+    return {
+      text,
+      webUsed: Boolean(data.webUsed),
+      sources: Array.isArray(data.sources) ? data.sources : [],
+    };
   } catch {
     return null;
   }
+}
+
+async function resolveTripForAlesya(trip: Trip, livePersist: boolean): Promise<Trip> {
+  if (!livePersist) {
+    return useTripsStore.getState().trips.find((t) => t.id === trip.id) ?? trip;
+  }
+  try {
+    await useTripsStore.getState().syncTrip(trip.id);
+  } catch {
+    // local/guest — use store snapshot
+  }
+  return useTripsStore.getState().trips.find((t) => t.id === trip.id) ?? trip;
 }
 
 async function resolveAlesyaResponse(
@@ -54,10 +83,26 @@ async function resolveAlesyaResponse(
   recentMessages: GroupMessage[],
   /** Quick-pick tiles may show widget when context is already sufficient */
   allowWidgetIfReady: boolean
-): Promise<MockAlesyaResponse> {
+): Promise<AlesyaReply> {
   const intent = detectAlesyaIntent(question);
 
   if (intent === "greeting" || intent === "smalltalk") {
+    return buildConversationalFallback(question, trip, recentMessages);
+  }
+
+  if (intent === "summary") {
+    const aiContext = {
+      ...buildDialogueAiContext(trip, recentMessages),
+      mode: "summary",
+    };
+    const aiResult = await fetchAiText(question, aiContext);
+    if (aiResult) {
+      return {
+        text: aiResult.text,
+        webUsed: aiResult.webUsed,
+        sources: aiResult.sources,
+      };
+    }
     return buildConversationalFallback(question, trip, recentMessages);
   }
 
@@ -72,17 +117,25 @@ async function resolveAlesyaResponse(
       clarifyingHint: readiness.clarifyingQuestion,
     });
     if (aiClarify) {
-      return { text: aiClarify };
+      return {
+        text: aiClarify.text,
+        webUsed: aiClarify.webUsed,
+        sources: aiClarify.sources,
+      };
     }
     return buildConversationalFallback(question, trip, recentMessages);
   }
 
-  const aiText = await fetchAiText(question, { ...aiContext, mode: "reply" });
-  if (aiText) {
-    if (allowWidgetIfReady && readiness.ready) {
-      return mergeAiReplyWithWidgets(aiText, question, trip, recentMessages);
-    }
-    return { text: aiText };
+  const aiResult = await fetchAiText(question, { ...aiContext, mode: "reply" });
+  if (aiResult) {
+    const merged = allowWidgetIfReady && readiness.ready
+      ? mergeAiReplyWithWidgets(aiResult.text, question, trip, recentMessages)
+      : { text: aiResult.text };
+    return {
+      ...merged,
+      webUsed: aiResult.webUsed,
+      sources: aiResult.sources,
+    };
   }
 
   return buildConversationalFallback(question, trip, recentMessages);
@@ -90,7 +143,7 @@ async function resolveAlesyaResponse(
 
 async function persistAlesyaResponse(
   tripId: string,
-  response: MockAlesyaResponse,
+  response: AlesyaReply,
   livePersist: boolean,
   addLocalMessage: (message: GroupMessage) => void
 ): Promise<void> {
@@ -101,10 +154,12 @@ async function persistAlesyaResponse(
     return;
   }
 
+  const attachmentsForServer = fallback.attachments ?? [];
+
   try {
     const saved = await api.post<Record<string, unknown>>(`/trips/${tripId}/messages/ai-reply`, {
       text: response.text,
-      attachments: response.attachments ?? [],
+      attachments: attachmentsForServer,
     });
     addLocalMessage(mapApiMessageToGroup(saved));
   } catch (err) {
@@ -136,8 +191,9 @@ export async function triggerAlesyaReply({
   onTypingChange(true);
 
   try {
-    const response = await resolveAlesyaResponse(question, trip, recentMessages, true);
-    await persistAlesyaResponse(trip.id, response, livePersist, addLocalMessage);
+    const freshTrip = await resolveTripForAlesya(trip, livePersist);
+    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
+    await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] reply failed:", err);
     const fallback = buildConversationalFallback(stripAlesyaMention(text) || text, trip, recentMessages);
@@ -171,8 +227,9 @@ export async function invokeAlesyaWidget({
   onTypingChange(true);
 
   try {
-    const response = await resolveAlesyaResponse(question, trip, recentMessages, true);
-    await persistAlesyaResponse(trip.id, response, livePersist, addLocalMessage);
+    const freshTrip = await resolveTripForAlesya(trip, livePersist);
+    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
+    await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] widget invoke failed:", err);
     const fallback = buildConversationalFallback(question, trip, recentMessages);

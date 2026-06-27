@@ -2,6 +2,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TravelRoute } from "../lib/groq";
 import { api } from "../lib/apiClient";
+import { toDateInputValue } from "../lib/dateUtils";
+import type { TripCreationState } from "../types/tripCreationState";
+import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -106,7 +109,8 @@ export type ChatAttachment =
     }
   | { type: "booking"; title: string; status: string; date: string; amount: string; image?: string }
   | { type: "calendar"; events: Array<{ title: string; date: string; time?: string }> }
-  | { type: "route-update"; points: string[]; summary: string };
+  | { type: "route-update"; points: string[]; summary: string }
+  | { type: "sources"; sources: Array<{ title: string; url?: string }> };
 
 export interface GroupMessage {
   id: string;
@@ -224,6 +228,8 @@ export interface Trip {
   chatNextCursor?: string | null;
   chatHasMore?: boolean;
   lastReadMessageId?: string;
+  /** Trip creation wizard JSON (server-persisted) */
+  creationState?: TripCreationState;
 }
 
 interface TripsState {
@@ -234,6 +240,9 @@ interface TripsState {
   // Sync with backend
   fetchTrips: () => Promise<void>;
   syncTrip: (tripId: string) => Promise<void>;
+
+  setCreationState: (tripId: string, state: TripCreationState) => void;
+  patchCreationState: (tripId: string, partial: Partial<TripCreationState>) => Promise<TripCreationState>;
 
   // Local + remote actions
   createTrip: (name: string, description?: string) => Promise<string>;
@@ -335,8 +344,8 @@ function mapApiTrip(apiTrip: any): Trip {
     name: apiTrip.name,
     description: apiTrip.description ?? "",
     note: apiTrip.note ?? "",
-    startDate: apiTrip.start_date ?? undefined,
-    endDate: apiTrip.end_date ?? undefined,
+    startDate: toDateInputValue(apiTrip.start_date) || undefined,
+    endDate: toDateInputValue(apiTrip.end_date) || undefined,
     createdAt: apiTrip.created_at,
     updatedAt: apiTrip.updated_at,
     aiMessages: [WELCOME_MESSAGE],
@@ -364,6 +373,7 @@ function mapApiTrip(apiTrip: any): Trip {
     activityVotes: {},
     itinerary: {},
     workspaceMode: apiTrip.workspace_mode ?? undefined,
+    creationState: apiTrip.creationState ?? apiTrip.creation_state ?? undefined,
   };
 }
 
@@ -433,12 +443,36 @@ export const useTripsStore = create<TripsState>()(
                 groupMessages: t.groupMessages,
                 activityVotes: t.activityVotes ?? {},
                 itinerary: t.itinerary ?? {},
+                creationState: updated.creationState ?? t.creationState,
+                bookings: t.bookings?.length ? t.bookings : updated.bookings,
+                tasks: t.tasks?.length ? t.tasks : updated.tasks,
+                routePoints: t.routePoints?.length ? t.routePoints : updated.routePoints,
               };
             }),
           }));
         } catch (err) {
           console.error("[trips] syncTrip error:", err);
         }
+      },
+
+      setCreationState: (tripId, state) => {
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId ? { ...t, creationState: state, updatedAt: new Date().toISOString() } : t
+          ),
+        }));
+      },
+
+      patchCreationState: async (tripId, partial) => {
+        const saved = await api.patch<TripCreationState>(`/trips/${tripId}/creation`, partial);
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, creationState: saved, updatedAt: new Date().toISOString() }
+              : t
+          ),
+        }));
+        return saved;
       },
 
       // ── CRUD ────────────────────────────────────────────────────────────────
@@ -468,6 +502,7 @@ export const useTripsStore = create<TripsState>()(
             liveLocations: [],
             activityVotes: {},
             itinerary: {},
+            creationState: { ...DEFAULT_TRIP_CREATION_STATE },
           };
           set((state) => ({
             trips: [...state.trips, newTrip],

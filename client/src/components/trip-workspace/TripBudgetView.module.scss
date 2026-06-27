@@ -162,6 +162,145 @@
   color: var(--c-text-muted);
 }
 
+.totalHeadActions {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.iconBtn {
+  @include flex-center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--c-brand);
+    border-color: var(--c-brand);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.totalLimitBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: $fs-18;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  text-decoration: underline dotted transparent;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+
+  &:hover {
+    color: var(--c-brand);
+    text-decoration-color: currentColor;
+  }
+}
+
+.budgetQuickAdjust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-bottom: $space-6;
+}
+
+.budgetQuickPair {
+  display: flex;
+  gap: $space-2;
+}
+
+.budgetQuickBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.budgetQuickBtnPlus {
+  color: var(--c-brand);
+}
+
+.budgetStepRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.budgetStepBtn {
+  padding: $space-2 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  color: var(--c-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+  }
+}
+
+.budgetStepBtnPlus {
+  color: var(--c-brand);
+}
+
+.categoryLimitsHead {
+  @include flex-between;
+  gap: $space-4;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+.categoryLimitsList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.categoryLimitRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: $space-4;
+  align-items: center;
+
+  span {
+    font-size: $fs-13;
+    color: var(--c-text-muted);
+  }
+}
+
 .totalBar {
   height: 6px;
   border-radius: $radius-full;

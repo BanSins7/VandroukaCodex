@@ -17,9 +17,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      // Same-origin proxy for the local/remote backend to avoid CORS in dev.
-      // BACKEND_URL defaults to http://localhost:4000 (see server/).
-      { source: "/remote-api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+      // /remote-api/* is handled by app/remote-api/[...path]/route.ts (clear 502 when backend is down).
+      { source: "/uploads/:path*", destination: `${BACKEND_URL}/uploads/:path*` },
     ];
   },
   // Исключаем папку server/ из компиляции Next.js

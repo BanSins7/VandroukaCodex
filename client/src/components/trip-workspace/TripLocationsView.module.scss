@@ -124,6 +124,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $space-8;
+  transition: opacity $dur-fast $ease-out;
 
   @media (max-width: 1279px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -136,6 +137,43 @@
   @media (max-width: $bp-md - 1) {
     grid-template-columns: 1fr;
   }
+}
+
+.gridLoading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-8;
+  margin-top: $space-10;
+  padding-top: $space-8;
+  border-top: 1px solid var(--c-border);
+  flex-wrap: wrap;
+}
+
+.paginationSummary {
+  margin: 0;
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+}
+
+.paginationControls {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  margin-left: auto;
+}
+
+.paginationPage {
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  min-width: 7rem;
+  text-align: center;
 }
 
 .card {

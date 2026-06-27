@@ -193,11 +193,12 @@ $chat-bubble-max: min(50%, 28rem);
   }
 
   .messageAttachments {
-    max-width: min(50%, 26rem);
+    flex: 1 1 auto;
+    max-width: min(calc(100% - 41px), 22rem);
   }
 
   .messageAttachmentsOwn .messageAttachments {
-    max-width: min(50%, 26rem);
+    max-width: min(calc(100% - 41px), 22rem);
   }
 
   .inputArea {
@@ -234,12 +235,12 @@ $chat-bubble-max: min(50%, 28rem);
 }
 
 .messageAttachments {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: min(50%, 26rem);
+  max-width: min(calc(100% - 41px), 22rem);
 
   @media (max-width: 640px) {
-    max-width: min(50%, 26rem);
+    max-width: min(calc(100% - 41px), 22rem);
   }
 }
 
@@ -613,6 +614,134 @@ $chat-bubble-max: min(50%, 28rem);
   }
 }
 
+.connectionPillWrap {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.connectionPill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 10px;
+  border-radius: $radius-full;
+  font-size: 12px;
+  font-weight: $fw-medium;
+  letter-spacing: 0.005em;
+  border: 1px solid transparent;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  box-shadow: var(--shadow-sm);
+  pointer-events: auto;
+  user-select: none;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &.connecting {
+    background: var(--c-brand-soft);
+    color: var(--c-brand);
+    border-color: color-mix(in srgb, var(--c-brand) 25%, transparent);
+
+    .pillSpinner {
+      animation: chat-spin 0.9s linear infinite;
+    }
+  }
+
+  &.reconnecting {
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border-color: rgba(245, 158, 11, 0.42);
+  }
+
+  &.offline {
+    background: rgba(100, 116, 139, 0.14);
+    color: var(--c-text-muted);
+    border-color: rgba(100, 116, 139, 0.32);
+  }
+
+  .connectionDot {
+    width: 6px;
+    height: 6px;
+    border-radius: $radius-full;
+    background: currentColor;
+    animation: pill-pulse 1.6s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes pill-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+.scrollToBottom {
+  position: absolute;
+  right: 14px;
+  bottom: 96px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 8px;
+  border-radius: $radius-full;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: $fw-medium;
+  transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+
+  svg {
+    flex-shrink: 0;
+    color: var(--c-brand);
+  }
+
+  .unreadBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: $radius-full;
+    background: var(--c-brand);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: $fw-bold;
+    line-height: 1;
+  }
+
+  @media (max-width: 480px) {
+    right: 10px;
+    bottom: 88px;
+  }
+}
+
 .messages {
   flex: 1;
   overflow-y: auto;
@@ -633,9 +762,8 @@ $chat-bubble-max: min(50%, 28rem);
 }
 
 .messageBlockOwn {
-  align-self: stretch;
+  align-self: flex-end;
   align-items: flex-end;
-  width: 100%;
   max-width: 100%;
 }
 
@@ -660,13 +788,12 @@ $chat-bubble-max: min(50%, 28rem);
   display: flex;
   gap: 9px;
   align-items: flex-start;
-  animation: message-pop 180ms $ease-out both;
+  animation: message-pop 220ms $ease-out both;
 
   &.own {
     flex-direction: row;
     justify-content: flex-end;
     align-items: flex-start;
-    width: 100%;
 
     .avatar {
       align-self: flex-start;
@@ -722,6 +849,8 @@ $chat-bubble-max: min(50%, 28rem);
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .bubble {
@@ -783,6 +912,7 @@ $chat-bubble-max: min(50%, 28rem);
 
 .replyPreview {
   width: 100%;
+  min-width: 0;
   display: flex;
   gap: 7px;
   padding: 6px 7px;
@@ -793,6 +923,7 @@ $chat-bubble-max: min(50%, 28rem);
   color: inherit;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
 
   .ownBubble & {
     background: rgba(255, 255, 255, 0.16);
@@ -811,6 +942,8 @@ $chat-bubble-max: min(50%, 28rem);
 .replyingToText,
 .mentionInfo {
   min-width: 0;
+  flex: 1;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -829,6 +962,7 @@ $chat-bubble-max: min(50%, 28rem);
 
 .replyText,
 .replyingToMessage {
+  display: block;
   color: var(--c-text-subtle);
   font-size: 12px;
   white-space: nowrap;
@@ -954,14 +1088,18 @@ $chat-bubble-max: min(50%, 28rem);
 
 .typingIndicator {
   display: flex;
-  margin-top: 2px;
+  align-items: center;
+  gap: 9px;
+  margin: 8px 0 10px;
+  padding-right: 48px;
 }
 
 .typingBubble {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 11px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 14px;
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
   border-top-left-radius: 4px;
@@ -970,19 +1108,24 @@ $chat-bubble-max: min(50%, 28rem);
 
   span {
     color: var(--c-text-subtle);
-    font-size: 12px;
+    font-size: $fs-13;
+    line-height: 1.45;
+    white-space: nowrap;
   }
 }
 
 .dots {
-  display: flex;
-  gap: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 14px;
   margin-left: 2px;
 }
 
 .dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   background: var(--c-text-faint);
   border-radius: $radius-full;
   animation: bounce 1.4s infinite ease-in-out;
@@ -1225,11 +1368,14 @@ $chat-bubble-max: min(50%, 28rem);
 }
 
 @keyframes message-pop {
-  from {
+  0% {
     opacity: 0;
-    transform: translateY(6px) scale(0.98);
+    transform: translateY(8px) scale(0.97);
   }
-  to {
+  60% {
+    opacity: 1;
+  }
+  100% {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
@@ -1331,6 +1477,11 @@ $chat-bubble-max: min(50%, 28rem);
   border: 1px solid var(--c-border);
   color: var(--c-text);
   border-top-left-radius: 4px;
+}
+
+.aiMarkdown {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .aiName {
@@ -1462,4 +1613,81 @@ $chat-bubble-max: min(50%, 28rem);
   to {
     transform: rotate(360deg);
   }
+}
+
+// ── Mobile polish ─────────────────────────────────────────────────────────────
+
+@media (max-width: 480px) {
+  .header {
+    min-height: 60px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .headerInfo h2 {
+    font-size: $fs-14;
+  }
+
+  .headerInfo p {
+    font-size: 10.5px;
+  }
+
+  .messages {
+    padding: 12px 10px 14px;
+    gap: 8px;
+  }
+
+  .bubble {
+    padding: 8px 10px;
+    font-size: $fs-13;
+  }
+
+  .inputArea {
+    padding: 8px 10px 8px;
+  }
+
+  .inputMeta {
+    span:last-child {
+      display: none;
+    }
+  }
+
+  .alisaBar {
+    padding: 4px 10px 0;
+  }
+
+  .toolbarBtn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .closeButton {
+    width: 32px;
+    height: 32px;
+  }
+
+  .searchBox {
+    height: 32px;
+  }
+}
+
+@media (max-width: 360px) {
+  .messageAttachmentsGutter {
+    width: 0;
+  }
+
+  .bubble {
+    padding: 7px 9px;
+  }
+
+  .messageContent.own,
+  .messageBlockOther {
+    max-width: 78%;
+  }
+}
+
+// ── Subtle hover lift on Alesya AI bubble ─────────────────────────────────────
+
+.aiBubble {
+  transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 }

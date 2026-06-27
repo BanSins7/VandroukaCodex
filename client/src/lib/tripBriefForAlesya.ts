@@ -1,0 +1,169 @@
+import type { Trip } from "@/store/tripsStore";
+
+const GOAL_LABELS: Record<string, string> = {
+  culture: "культура и история",
+  nature: "природа",
+  food: "еда и гастрономия",
+  adventure: "активный отдых",
+  relax: "спокойный отдых",
+};
+
+function stopName(stop: unknown): string | null {
+  if (!stop || typeof stop !== "object") return null;
+  const s = stop as { name?: string; title?: string; label?: string };
+  return s.name ?? s.title ?? s.label ?? null;
+}
+
+function formatDates(trip: Trip): string | null {
+  if (trip.startDate && trip.endDate) return `${trip.startDate} — ${trip.endDate}`;
+  if (trip.startDate) return `с ${trip.startDate}`;
+  const cs = trip.creationState?.travelDates;
+  if (cs?.departureDate && cs?.returnDate) {
+    return `${cs.departureDate} — ${cs.returnDate}${cs.flexibleDates ? " (гибкие даты)" : ""}`;
+  }
+  return null;
+}
+
+function collectRouteStops(trip: Trip): string[] {
+  const names: string[] = [];
+
+  for (const p of trip.route?.points ?? []) {
+    if (p.name?.trim()) names.push(p.name.trim());
+  }
+  for (const p of trip.routePoints ?? []) {
+    if (p.name?.trim() && !names.includes(p.name.trim())) names.push(p.name.trim());
+  }
+  for (const stop of trip.creationState?.routePlanning?.selectedRouteStops ?? []) {
+    const name = stopName(stop);
+    if (name && !names.includes(name)) names.push(name);
+  }
+
+  return names;
+}
+
+/** Structured trip facts for Алеся — wizard, маршрут, брони, группа. */
+export function buildTripBriefForAlesya(trip: Trip): string {
+  const lines: string[] = [];
+  const cs = trip.creationState;
+
+  lines.push(`Название: «${trip.name}»`);
+  if (trip.description?.trim()) lines.push(`Описание: ${trip.description.trim()}`);
+  if (trip.note?.trim()) lines.push(`Заметка: ${trip.note.trim()}`);
+
+  const dates = formatDates(trip);
+  if (dates) lines.push(`Даты: ${dates}`);
+
+  const departure =
+    cs?.departureLocation?.label?.trim() ||
+    cs?.departureLocation?.city?.trim() ||
+    null;
+  if (departure) lines.push(`Отправление / база: ${departure}`);
+
+  const destination = trip.route?.destination?.trim();
+  if (destination) lines.push(`Маршрут (итог): ${destination}`);
+
+  const stops = collectRouteStops(trip);
+  if (stops.length) lines.push(`Точки маршрута: ${stops.join(" → ")}`);
+
+  const goal = cs?.selectedTripGoal;
+  if (goal) lines.push(`Цель поездки: ${GOAL_LABELS[goal] ?? goal}`);
+
+  const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
+  const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
+  lines.push(
+    members.length
+      ? `Участники (${groupSize}): ${members.join(", ")}`
+      : `Участников в группе: ${groupSize}`
+  );
+
+  if (cs?.budgetAmount) {
+    lines.push(`Бюджет (план): ~${cs.budgetAmount} BYN`);
+  } else if (trip.totalBudget > 0) {
+    lines.push(`Бюджет (учёт): ${trip.totalBudget} BYN`);
+  }
+
+  if (cs?.transport?.preferredTransport) {
+    lines.push(`Предпочитаемый транспорт: ${cs.transport.preferredTransport}`);
+  }
+
+  const bookings = trip.bookings ?? [];
+  if (bookings.length) {
+    const items = bookings.slice(0, 8).map((b) => {
+      const status =
+        b.status === "confirmed" ? "подтверждено" : b.status === "pending" ? "ожидает" : b.status;
+      return `${b.title} (${status}, ${b.amount} ${b.currency})`;
+    });
+    lines.push(`Бронирования: ${items.join("; ")}`);
+  }
+
+  const openTasks = (trip.tasks ?? []).filter((t) => !t.completed);
+  if (openTasks.length) {
+    lines.push(
+      `Открытые задачи: ${openTasks
+        .slice(0, 5)
+        .map((t) => t.title)
+        .join("; ")}`
+    );
+  }
+
+  if (cs?.step && cs.step !== "placeholder") {
+    lines.push(`Этап планирования (wizard): ${cs.step}`);
+  }
+
+  return lines.join("\n");
+}
+
+export function buildTripSummaryFallback(trip: Trip): string {
+  const cs = trip.creationState;
+  const stops = collectRouteStops(trip);
+  const dates = formatDates(trip);
+  const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
+  const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
+  const goal = cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : null;
+
+  const lines: string[] = [`### ${trip.name}`, ""];
+
+  if (cs?.departureLocation?.label) {
+    lines.push(`**Откуда:** ${cs.departureLocation.label}`);
+  }
+  if (trip.route?.destination) {
+    lines.push(`**Маршрут:** ${trip.route.destination}`);
+  }
+  if (goal) lines.push(`**Цель:** ${goal}`);
+  if (dates) lines.push(`**Даты:** ${dates}`);
+
+  lines.push(
+    members.length
+      ? `**Группа:** ${members.join(", ")} (${groupSize} чел.)`
+      : `**Группа:** ${groupSize} чел.`
+  );
+
+  if (cs?.budgetAmount) lines.push(`**Бюджет:** ~${cs.budgetAmount} BYN`);
+  if (cs?.transport?.preferredTransport) {
+    lines.push(`**Транспорт:** ${cs.transport.preferredTransport}`);
+  }
+
+  const confirmed = (trip.bookings ?? []).filter((b) => b.status === "confirmed").length;
+  const pending = (trip.bookings ?? []).filter((b) => b.status === "pending").length;
+  if (confirmed || pending) {
+    lines.push(`**Брони:** подтверждено ${confirmed}, в работе ${pending}`);
+  }
+
+  if (stops.length) {
+    lines.push("", "**Точки маршрута:**");
+    for (const stop of stops) {
+      lines.push(`- ${stop}`);
+    }
+  }
+
+  lines.push("");
+  if (stops.length || dates || trip.route?.destination) {
+    lines.push("**Дальше:** уточните даты, если ещё не зафиксировали, и напишите — подберу жильё или транспорт.");
+  } else {
+    lines.push(
+      "Пока мало деталей в карточке поездки. Откройте **Маршрут** или **Бронирование** — и я обновлю саммари."
+    );
+  }
+
+  return lines.join("\n");
+}

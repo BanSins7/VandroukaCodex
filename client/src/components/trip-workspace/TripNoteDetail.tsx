@@ -23,7 +23,7 @@ import {
   type NoteCommand,
   type NoteCommandId,
 } from "@/lib/tripNoteCommands";
-import type { TripNote } from "@/mocks/tripNotesMock";
+import type { TripNote } from "@/types/tripNotes";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";

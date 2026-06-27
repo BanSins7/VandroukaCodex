@@ -1,0 +1,22 @@
+export type CalendarEventType = "flight" | "hotel" | "activity";
+
+export interface CalendarEvent {
+  id: string;
+  type: CalendarEventType;
+  date: string;
+  tagKey: string;
+  tagFallback: string;
+  titleKey: string;
+  titleFallback: string;
+  lines: { key: string; fallback: string }[];
+  image?: string;
+  bookingId?: string | null;
+}
+
+export interface CalendarDay {
+  date: string;
+  isHighlighted?: boolean;
+  emptyState?: "noPlans" | "add";
+  events: CalendarEvent[];
+  alesyaHint?: { key: string; fallback: string };
+}

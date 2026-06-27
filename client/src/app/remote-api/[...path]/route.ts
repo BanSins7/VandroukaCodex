@@ -18,10 +18,10 @@ async function proxyRequest(req: NextRequest, ctx: RouteCtx) {
 
   let upstream: Response;
   try {
-    upstream = await fetch(target, { method: req.method, headers, body });
+    upstream = await fetch(target, { method: req.method, headers, body, signal: AbortSignal.timeout(15_000) });
   } catch {
     return NextResponse.json(
-      { error: "Не удалось подключиться к серверу" },
+      { error: "Сервер Vandrouka недоступен. Запустите backend: cd server && npm run dev" },
       { status: 502 }
     );
   }

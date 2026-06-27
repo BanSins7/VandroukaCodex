@@ -1,0 +1,338 @@
+import type { DbClient } from "../db/pool.js";
+import { query, withTransaction } from "../db.js";
+import { hub } from "../ws/hub.js";
+import {
+  calendarDateFromTripDay,
+  chronologySortKey,
+  parseTimeMinutes,
+  toDateKey,
+} from "../lib/dates.js";
+
+type RouteStopRow = {
+  id: string;
+  day: number;
+  time: string;
+  name: string;
+  description: string;
+  image: string | null;
+  position: number;
+};
+
+type RouteLegRow = {
+  id: string;
+  from_stop_id: string;
+  to_stop_id: string;
+  mode: string;
+  duration: string;
+  distance: string;
+  via: string | null;
+  booked_booking_id: string | null;
+  position: number;
+};
+
+type BookingRow = {
+  id: string;
+  type: string;
+  title: string;
+  description: string | null;
+  transport_mode: string | null;
+  details_json: unknown;
+};
+
+type TimelineEntry = {
+  sortKey: number;
+  date: string;
+  id: string;
+  type: "flight" | "hotel" | "activity";
+  title: string;
+  tag: string;
+  lines: Array<{ key: string; fallback: string }>;
+  image: string | null;
+  booking_id: string | null;
+};
+
+function legModeLabel(mode: string): string {
+  switch (mode) {
+    case "bus":
+      return "Автобус";
+    case "train":
+      return "Поезд";
+    case "flight":
+      return "Самолёт";
+    case "walk":
+      return "Пешком";
+    default:
+      return "Транспорт";
+  }
+}
+
+function legEventType(mode: string): "flight" | "activity" {
+  return mode === "flight" ? "flight" : "activity";
+}
+
+function bookingEventType(
+  type: string,
+  transportMode: string | null
+): "flight" | "hotel" | "activity" {
+  if (type === "hotel") return "hotel";
+  if (transportMode === "flight") return "flight";
+  return "activity";
+}
+
+function bookingTag(type: "flight" | "hotel" | "activity", transportMode: string | null): string {
+  if (type === "flight") return "Рейс";
+  if (type === "hotel") return "Отель";
+  if (transportMode === "bus") return "Автобус";
+  if (transportMode === "train") return "Поезд";
+  return "Транспорт";
+}
+
+function parseBookingDetails(details: unknown): Record<string, unknown> {
+  if (!details || typeof details !== "object") return {};
+  return details as Record<string, unknown>;
+}
+
+function bookingChronology(
+  booking: BookingRow,
+  tripStartDate: string
+): { date: string; timeMinutes: number } {
+  const details = parseBookingDetails(booking.details_json);
+  const departDate =
+    typeof details.departDate === "string"
+      ? toDateKey(details.departDate)
+      : typeof details.date === "string"
+        ? toDateKey(details.date)
+        : tripStartDate;
+
+  const departTime =
+    typeof details.departTime === "string"
+      ? details.departTime
+      : typeof details.depart === "string"
+        ? details.depart
+        : null;
+
+  if (departTime) {
+    const fromDescription = booking.description?.match(/(\d{1,2}:\d{2})/);
+    return {
+      date: departDate || tripStartDate,
+      timeMinutes: parseTimeMinutes(departTime ?? fromDescription?.[1] ?? "08:00"),
+    };
+  }
+
+  const fromDescription = booking.description?.match(/(\d{1,2}:\d{2})/);
+  return {
+    date: departDate || tripStartDate,
+    timeMinutes: parseTimeMinutes(fromDescription?.[1] ?? "08:00"),
+  };
+}
+
+/** Replace trip calendar with chronological events from route stops, legs, and bookings. */
+export async function rebuildCalendarFromRouteInTx(
+  client: DbClient,
+  tripId: string
+): Promise<void> {
+  const tripRes = await client.query<{ start_date: string | null }>(
+    "SELECT start_date::text FROM trips WHERE id = $1",
+    [tripId]
+  );
+  const startDateRaw = tripRes.rows[0]?.start_date;
+  if (!startDateRaw) return;
+
+  const tripStartDate = toDateKey(startDateRaw);
+  if (!tripStartDate) return;
+
+  await client.query("DELETE FROM calendar_events WHERE trip_id = $1", [tripId]);
+  await client.query("DELETE FROM calendar_day_meta WHERE trip_id = $1", [tripId]);
+
+  const stopsRes = await client.query<RouteStopRow>(
+    `SELECT id, day, time, name, description, image, position
+     FROM route_stops WHERE trip_id = $1
+     ORDER BY position ASC, day ASC, time ASC`,
+    [tripId]
+  );
+
+  const legsRes = await client.query<RouteLegRow>(
+    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
+     FROM route_legs WHERE trip_id = $1
+     ORDER BY position ASC`,
+    [tripId]
+  );
+
+  const bookingsRes = await client.query<BookingRow>(
+    `SELECT id, type, title, description, transport_mode, details_json
+     FROM trip_bookings
+     WHERE trip_id = $1 AND status = 'confirmed'
+     ORDER BY created_at ASC`,
+    [tripId]
+  );
+
+  const bookingsById = new Map(bookingsRes.rows.map((b) => [b.id, b]));
+  const stopById = new Map(stopsRes.rows.map((s) => [s.id, s]));
+  const linkedBookingIds = new Set<string>();
+  const timeline: TimelineEntry[] = [];
+
+  for (const stop of stopsRes.rows) {
+    const date = calendarDateFromTripDay(tripStartDate, stop.day);
+    const timeMinutes = parseTimeMinutes(stop.time);
+    timeline.push({
+      sortKey: chronologySortKey(date, timeMinutes),
+      date,
+      id: `cal-stop-${tripId}-${stop.id}`,
+      type: "activity",
+      title: stop.name,
+      tag: "Активность",
+      lines: [
+        {
+          key: "",
+          fallback:
+            stop.time +
+            (stop.description ? ` • ${stop.description.slice(0, 120)}` : ""),
+        },
+      ],
+      image: stop.image,
+      booking_id: null,
+    });
+  }
+
+  for (const leg of legsRes.rows) {
+    const fromStop = stopById.get(leg.from_stop_id);
+    const toStop = stopById.get(leg.to_stop_id);
+    if (!fromStop || !toStop) continue;
+
+    const date = calendarDateFromTripDay(tripStartDate, fromStop.day);
+    let timeMinutes = parseTimeMinutes(fromStop.time) + 30;
+    let title = `${legModeLabel(leg.mode)}: ${fromStop.name} → ${toStop.name}`;
+    let lines: Array<{ key: string; fallback: string }> = [
+      {
+        key: "",
+        fallback: `${leg.duration}${leg.distance ? ` • ${leg.distance}` : ""}${leg.via ? ` • через ${leg.via}` : ""}`,
+      },
+    ];
+    let eventType = legEventType(leg.mode);
+    let tag = legModeLabel(leg.mode);
+    let bookingId: string | null = null;
+
+    if (leg.booked_booking_id) {
+      const booking = bookingsById.get(leg.booked_booking_id);
+      if (booking) {
+        linkedBookingIds.add(booking.id);
+        const chrono = bookingChronology(booking, tripStartDate);
+        const legDate = chrono.date || date;
+        const legTime = chrono.timeMinutes;
+        timeline.push({
+          sortKey: chronologySortKey(legDate, legTime),
+          date: legDate,
+          id: `cal-leg-${tripId}-${leg.id}`,
+          type: bookingEventType(booking.type, booking.transport_mode),
+          title: booking.title,
+          tag: bookingTag(
+            bookingEventType(booking.type, booking.transport_mode),
+            booking.transport_mode
+          ),
+          lines: booking.description
+            ? [{ key: "", fallback: booking.description }]
+            : lines,
+          image: null,
+          booking_id: booking.id,
+        });
+        continue;
+      }
+    }
+
+    timeline.push({
+      sortKey: chronologySortKey(date, timeMinutes),
+      date,
+      id: `cal-leg-${tripId}-${leg.id}`,
+      type: eventType,
+      title,
+      tag,
+      lines,
+      image: null,
+      booking_id: bookingId,
+    });
+  }
+
+  for (const booking of bookingsRes.rows) {
+    if (linkedBookingIds.has(booking.id)) continue;
+
+    const eventType = bookingEventType(booking.type, booking.transport_mode);
+    const chrono = bookingChronology(booking, tripStartDate);
+    const lines = booking.description
+      ? [{ key: "", fallback: booking.description }]
+      : [];
+
+    timeline.push({
+      sortKey: chronologySortKey(chrono.date, chrono.timeMinutes),
+      date: chrono.date,
+      id: `cal-booking-${tripId}-${booking.id}`,
+      type: eventType,
+      title: booking.title,
+      tag: bookingTag(eventType, booking.transport_mode),
+      lines,
+      image: null,
+      booking_id: booking.id,
+    });
+  }
+
+  timeline.sort((a, b) => a.sortKey - b.sortKey || a.id.localeCompare(b.id));
+
+  let highlightedDate: string | null = null;
+
+  for (const [position, entry] of timeline.entries()) {
+    if (!highlightedDate) highlightedDate = entry.date;
+
+    await client.query(
+      `INSERT INTO calendar_events (
+         id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position
+       ) VALUES ($1, $2, $3, $4, NULL, $5, NULL, $6, $7::jsonb, $8, $9, $10)`,
+      [
+        entry.id,
+        tripId,
+        entry.date,
+        entry.type,
+        entry.title,
+        entry.tag,
+        JSON.stringify(entry.lines),
+        entry.image,
+        entry.booking_id,
+        position,
+      ]
+    );
+  }
+
+  if (highlightedDate) {
+    await client.query(
+      `INSERT INTO calendar_day_meta (trip_id, date, is_highlighted, empty_state, alesya_hint_json)
+       VALUES ($1, $2, true, NULL, NULL)
+       ON CONFLICT (trip_id, date) DO UPDATE SET is_highlighted = true`,
+      [tripId, highlightedDate]
+    );
+  }
+}
+
+export async function rebuildCalendarFromRoute(tripId: string): Promise<void> {
+  await withTransaction(async (client) => {
+    await rebuildCalendarFromRouteInTx(client, tripId);
+  });
+  hub.broadcast(tripId, { type: "calendar_updated" });
+}
+
+/** Backfill calendar for trips that already have a route. */
+export async function seedCalendarsForRoutedTrips(): Promise<void> {
+  const trips = await query<{ id: string }>(
+    `SELECT DISTINCT t.id
+     FROM trips t
+     JOIN route_stops rs ON rs.trip_id = t.id
+     WHERE t.start_date IS NOT NULL`
+  );
+
+  for (const trip of trips) {
+    const hasEvents = await query<{ ok: number }>(
+      "SELECT 1 AS ok FROM calendar_events WHERE trip_id = $1 LIMIT 1",
+      [trip.id]
+    );
+    if (hasEvents.length > 0) continue;
+    await rebuildCalendarFromRoute(trip.id);
+    console.log(`[seed] calendar built from route → trip ${trip.id}`);
+  }
+}

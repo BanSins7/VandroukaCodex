@@ -242,9 +242,20 @@ $tabbar-offset: 88px; // tabbar height + margin + safe area buffer
   }
 }
 
-.msgTyping p {
-  color: var(--c-text-muted);
-  font-style: italic;
+.msgTyping {
+  align-items: center;
+
+  p {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 14px;
+    color: var(--c-text-muted);
+    font-style: normal;
+    font-size: $fs-13;
+    line-height: 1.45;
+  }
 }
 
 .quickRow {

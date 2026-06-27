@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
+import { appendRagToSystemPrompt } from "@/lib/ragContext";
 
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
@@ -37,6 +38,12 @@ export async function POST(req: NextRequest) {
     if (context?.routePoints?.length) {
       systemPrompt += `\n\nТочки маршрута: ${context.routePoints.join(", ")}`;
     }
+
+    systemPrompt = await appendRagToSystemPrompt(
+      systemPrompt,
+      message,
+      context?.tripId as string | undefined
+    );
 
     const aiRes = await createChatCompletion({
       messages: [

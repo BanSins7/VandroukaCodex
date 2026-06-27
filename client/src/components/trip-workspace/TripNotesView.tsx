@@ -4,7 +4,7 @@ import { FileText, Plus, Sparkles } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui";
-import { createEmptyNote, createInitialTripNotes, type TripNote } from "@/mocks/tripNotesMock";
+import { createEmptyNote, type TripNote } from "@/types/tripNotes";
 import { useTripNotes, createTripNote, deleteTripNote, saveTripNote } from "@/hooks/useTripWorkspaceSections";
 import { showToast } from "@/lib/toast";
 import { useAuthStore } from "@/store/authStore";
@@ -23,7 +23,7 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const { data: apiNotes, isLoading, hasLoaded, refetch } = useTripNotes(tripId);
 
-  const [notes, setNotes] = useState<TripNote[]>(() => (isGuest ? createInitialTripNotes() : []));
+  const [notes, setNotes] = useState<TripNote[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {

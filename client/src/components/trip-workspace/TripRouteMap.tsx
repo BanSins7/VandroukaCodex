@@ -10,13 +10,11 @@ import {
   isLegSegmentGeometryResolved,
   type LegSegmentMode,
 } from "@/lib/mapApi";
-import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/mocks/tripRouteMock";
+import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
 
 const BRAND = "#4D7895";
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
-
-let fitBoundsCacheKey = "";
 
 function createLabelIcon(name: string, active: boolean, index: number) {
   return L.divIcon({
@@ -39,7 +37,8 @@ function segmentCacheKey(leg: RouteLeg, from: RouteStop, to: RouteStop): string 
 }
 
 function buildGeometryRequestKey(stops: RouteStop[], legs: RouteLeg[]): string {
-  return legs
+  const stopsKey = stops.map((s) => `${s.id}:${s.coordinates.join(",")}`).join(";");
+  const legsKey = legs
     .map((leg) => {
       const from = stops.find((s) => s.id === leg.fromStopId);
       const to = stops.find((s) => s.id === leg.toStopId);
@@ -47,6 +46,7 @@ function buildGeometryRequestKey(stops: RouteStop[], legs: RouteLeg[]): string {
       return segmentCacheKey(leg, from, to);
     })
     .join("|");
+  return `${stopsKey}::${legsKey}`;
 }
 
 function resolveSegmentPoints(
@@ -107,11 +107,12 @@ function MapResize() {
 
 function FitBounds({ stopsKey, stops }: { stopsKey: string; stops: RouteStop[] }) {
   const map = useMap();
+  const prevStopsKeyRef = useRef("");
 
   useEffect(() => {
-    if (stops.length === 0 || fitBoundsCacheKey === stopsKey) return;
-    const shouldAnimate = fitBoundsCacheKey !== "";
-    fitBoundsCacheKey = stopsKey;
+    if (stops.length === 0 || prevStopsKeyRef.current === stopsKey) return;
+    const shouldAnimate = prevStopsKeyRef.current !== "";
+    prevStopsKeyRef.current = stopsKey;
     const bounds = L.latLngBounds(stops.map((s) => s.coordinates));
     map.fitBounds(bounds, { padding: [56, 56], maxZoom: 10, animate: shouldAnimate });
   }, [map, stops, stopsKey]);
@@ -156,6 +157,10 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
   const [segments, setSegments] = useState<SegmentGeometry[]>(() => buildSegmentsFromCache(stops, legs));
   const [routeError, setRouteError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    lastResolvedKey.current = "";
+  }, [stopsKey]);
 
   const activeStop = useMemo(
     () => stops.find((s) => s.id === activeStopId) ?? null,

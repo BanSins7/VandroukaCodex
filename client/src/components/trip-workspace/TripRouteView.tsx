@@ -23,15 +23,13 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage } from "@/components/ui";
 import {
-  DEFAULT_ROUTE_PLAN,
-  LEG_MODE_OPTIONS,
   applyLegModeOption,
   bookingsForLegMode,
-  findRouteBooking,
+  getLegModeOptions,
   type RouteLeg,
   type RouteLegMode,
   type RouteStop,
-} from "@/mocks/tripRouteMock";
+} from "@/types/tripRoute";
 import { exportTripRoutePlanToPDF } from "@/lib/pdfExport";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
@@ -39,7 +37,13 @@ import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { useTripRoute } from "@/hooks/useTripWorkspaceSections";
+import { useTripBookings, useTripRoute, saveLocationSelections, useTripLocations } from "@/hooks/useTripWorkspaceSections";
+import type { SavedTransportBooking } from "@/types/tripTransportBooking";
+import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
+import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
+import { onTripSyncMany } from "@/lib/tripSyncBus";
+import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
+import { buildGoogleMapsPlaceUrl, buildGoogleMapsRouteUrl } from "@/lib/googleMapsRoute";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripRouteView.module.scss";
 
@@ -100,11 +104,6 @@ function formatDayTime(
   });
 }
 
-function mapsUrl(stop: RouteStop): string {
-  const [lat, lng] = stop.coordinates;
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-}
-
 export function TripRouteView({ tripId }: TripRouteViewProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -112,32 +111,111 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
-  const { data: apiRoute, isLoading, hasLoaded } = useTripRoute(tripId);
+  const { data: apiRoute, isLoading, hasLoaded, refetch } = useTripRoute(tripId);
+  const { data: apiBookings } = useTripBookings(isGuest ? "" : tripId);
+  const { data: tripLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
 
-  const [stops, setStops] = useState<RouteStop[]>(() =>
-    isGuest ? DEFAULT_ROUTE_PLAN.stops.map((s) => ({ ...s })) : []
-  );
-  const [legs, setLegs] = useState<RouteLeg[]>(() =>
-    isGuest ? DEFAULT_ROUTE_PLAN.legs.map((leg) => ({ ...leg })) : []
+  const resolveRouteBooking = useCallback(
+    (id: string | undefined): SavedTransportBooking | undefined => {
+      if (!id) return undefined;
+      const saved = apiBookings?.saved;
+      if (!Array.isArray(saved)) return undefined;
+      const row = saved.find((item) => {
+        if (!item || typeof item !== "object") return false;
+        return (item as { id?: string }).id === id;
+      }) as Record<string, unknown> | undefined;
+      if (!row) return undefined;
+      return {
+        id: String(row.id),
+        offerId: String(row.offerId ?? row.offer_id ?? ""),
+        mode: (row.transportMode ?? row.transport_mode ?? row.mode ?? "bus") as SavedTransportBooking["mode"],
+        title: String(row.title ?? ""),
+        date: String(row.date ?? ""),
+        status: "confirmed",
+        amount: String(row.amount ?? ""),
+        details: String(row.description ?? row.details ?? ""),
+      };
+    },
+    [apiBookings]
   );
 
   useEffect(() => {
-    if (!apiRoute || isGuest) return;
-    const nextStops = (apiRoute.stops as RouteStop[]) ?? [];
-    setStops(nextStops);
-    setLegs((apiRoute.legs as RouteLeg[]) ?? []);
-    setActiveStopId((current) => current ?? nextStops[0]?.id ?? null);
-    setStopTimes(Object.fromEntries(nextStops.map((s) => [s.id, s.time])));
-  }, [apiRoute, isGuest]);
+    const onRouteUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ tripId?: string }>).detail;
+      if (detail?.tripId === tripId) {
+        void refetch();
+        void refetchLocations();
+      }
+    };
+    window.addEventListener("trip-route-updated", onRouteUpdated);
+    window.addEventListener("trip-calendar-updated", onRouteUpdated);
+    return () => {
+      window.removeEventListener("trip-route-updated", onRouteUpdated);
+      window.removeEventListener("trip-calendar-updated", onRouteUpdated);
+    };
+  }, [refetch, refetchLocations, tripId]);
+
+  // Targeted typed-bus subscriptions — refetch only what changed.
+  useEffect(() => {
+    return onTripSyncMany({
+      "location:added": (event) => {
+        if (event.tripId !== tripId) return;
+        void refetch();
+        void refetchLocations();
+      },
+      "location:removed": (event) => {
+        if (event.tripId !== tripId) return;
+        void refetch();
+        void refetchLocations();
+      },
+      "booking:added": (event) => {
+        if (event.tripId !== tripId) return;
+        void refetch();
+      },
+    });
+  }, [refetch, refetchLocations, tripId]);
+
+  const [stops, setStops] = useState<RouteStop[]>([]);
+  const [legs, setLegs] = useState<RouteLeg[]>([]);
+
+  useEffect(() => {
+    if (isGuest) return;
+    const apiStops = (apiRoute?.stops as RouteStop[] | undefined) ?? [];
+    const apiLegs = (apiRoute?.legs as RouteLeg[] | undefined) ?? [];
+
+    // Single source of truth: prefer trip.routePoints from the store when it
+    // diverges from API (e.g., user just toggled a location and API hasn't
+    // returned yet, or API has stale fewer stops than store).
+    const storePoints = trip?.routePoints ?? [];
+    const useStoreFallback =
+      storePoints.length > 0 && (apiStops.length === 0 || apiStops.length !== storePoints.length);
+
+    if (useStoreFallback) {
+      const plan = buildRoutePlanFromPlaces(
+        storePoints.map((p) => ({
+          id: p.id,
+          name: p.name,
+          description: p.description ?? "",
+          coordinates: p.coordinates,
+        }))
+      );
+      setStops(plan.stops);
+      setLegs(plan.legs);
+      setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
+      setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
+      return;
+    }
+
+    setStops(apiStops);
+    setLegs(apiLegs);
+    setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
+    setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
+  }, [apiRoute, isGuest, trip?.routePoints]);
 
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
-  const [activeStopId, setActiveStopId] = useState<string | null>(
-    isGuest ? DEFAULT_ROUTE_PLAN.stops[0]?.id ?? null : null
-  );
+  const [activeStopId, setActiveStopId] = useState<string | null>(null);
   const [startedStopId, setStartedStopId] = useState<string | null>(null);
-  const [stopTimes, setStopTimes] = useState<Record<string, string>>(() =>
-    isGuest ? Object.fromEntries(DEFAULT_ROUTE_PLAN.stops.map((s) => [s.id, s.time])) : {}
-  );
+  const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
   const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
   const [menuStop, setMenuStop] = useState<RouteStop | null>(null);
@@ -154,6 +232,24 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       withLocale(`/dashboard/trip/${tripId}/${section}${query ? `?${query}` : ""}`, locale),
     [locale, tripId]
   );
+
+  const savedBookings = useMemo((): SavedTransportBooking[] => {
+    const saved = apiBookings?.saved;
+    if (!Array.isArray(saved)) return [];
+    return saved.map((raw) => {
+      const item = raw as Record<string, unknown>;
+      return {
+        id: String(item.id),
+        offerId: String(item.offerId ?? item.offer_id ?? ""),
+        mode: (item.transportMode ?? item.transport_mode ?? item.mode ?? "bus") as SavedTransportBooking["mode"],
+        title: String(item.title ?? ""),
+        date: String(item.date ?? item.created_at ?? ""),
+        status: item.status === "confirmed" ? "confirmed" : "pending",
+        amount: String(item.amount ?? ""),
+        details: String(item.description ?? item.details ?? ""),
+      };
+    });
+  }, [apiBookings?.saved]);
 
   const participants = useMemo(
     () => [
@@ -201,13 +297,49 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   };
 
   const handleStartStop = (stop: RouteStop) => {
+    const stopIndex = stops.findIndex((s) => s.id === stop.id);
+    const url = buildGoogleMapsRouteUrl(stops, stopIndex >= 0 ? stopIndex : 0);
+    if (!url) return;
+
     setStartedStopId(stop.id);
     setActiveStopId(stop.id);
     showToast.success(
-      t("tripWorkspace.route.started", "Маршрут начат — первая остановка: {{name}}", { name: stop.name })
+      t("tripWorkspace.route.started", "Маршрут открыт — {{count}} остановок в Google Maps", {
+        count: stops.length - Math.max(stopIndex, 0),
+      })
     );
-    window.open(mapsUrl(stop), "_blank", "noopener,noreferrer");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
+
+  const openStopInMaps = (stop: RouteStop) => {
+    const stopIndex = stops.findIndex((s) => s.id === stop.id);
+    const url =
+      stops.length > 1 && stopIndex >= 0
+        ? buildGoogleMapsRouteUrl(stops, stopIndex)
+        : buildGoogleMapsPlaceUrl(stop.coordinates);
+    if (!url) return;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const alesyaHint = useMemo(() => {
+    if (stops.length >= 2 && legs.length > 0) {
+      const from = stops[0]?.name ?? "";
+      const to = stops[1]?.name ?? "";
+      const leg = legs[0];
+      const duration = leg?.duration ?? "";
+      if (from && to && duration) {
+        return t(
+          "tripWorkspace.route.alesyaHintDynamic",
+          "От {{from}} до {{to}} около {{duration}}. Найти места для обеда по маршруту?",
+          { from, to, duration }
+        );
+      }
+    }
+    return t(
+      "tripWorkspace.route.alesyaHintGeneric",
+      "Подобрать места для обеда рядом с вашими остановками?"
+    );
+  }, [legs, stops, t]);
 
   const handleTagClick = (tagId: string, stop: RouteStop) => {
     switch (tagId) {
@@ -237,7 +369,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     if (legPickerIndex == null) return;
     const leg = legs[legPickerIndex];
     if (!leg) return;
-    const option = LEG_MODE_OPTIONS[leg.id]?.find((o) => o.mode === mode);
+    const option = getLegModeOptions(leg).find((o) => o.mode === mode);
     if (!option) return;
     setLegs((prev) =>
       prev.map((item, i) =>
@@ -256,7 +388,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const handleFindLunch = () => {
     setAlesyaDismissed(true);
     router.push(href("locations", "category=food"));
-    showToast.success(t("tripWorkspace.route.findLunchDone", "Подобрали места для обеда рядом с Миром"));
+    showToast.success(t("tripWorkspace.route.findLunchDone", "Подобрали места для обеда по маршруту"));
   };
 
   const openPhotoPicker = (stopId: string) => {
@@ -292,11 +424,45 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     showToast.success(t("tripWorkspace.route.timeSaved", "Время обновлено"));
   };
 
-  const removeStopFromRoute = (stop: RouteStop) => {
+  const removeStopFromRoute = async (stop: RouteStop) => {
     setMenuStop(null);
-    showToast.info(
-      t("tripWorkspace.route.stopRemoved", "{{name}} убрано из маршрута (демо)", { name: stop.name })
-    );
+    if (isGuest) {
+      setStops((prev) => prev.filter((s) => s.id !== stop.id));
+      showToast.info(
+        t("tripWorkspace.route.stopRemoved", "{{name}} убрано из маршрута", { name: stop.name })
+      );
+      return;
+    }
+
+    const catalog = ((tripLocations?.selected ?? []) as Array<{
+      id: string;
+      name: string;
+      coordinates: [number, number];
+    }>);
+    const selected = ((tripLocations?.selected ?? []) as Array<{ id: string }>).map((s) => s.id);
+    const catalogId =
+      matchCatalogLocationId(stop, catalog) ??
+      selected.find((id) => catalog.some((c) => c.id === id && c.name === stop.name)) ??
+      null;
+
+    if (!catalogId) {
+      showToast.error(t("tripWorkspace.route.removeStopError", "Не удалось сопоставить остановку с каталогом"));
+      return;
+    }
+
+    const nextIds = selected.filter((id) => id !== catalogId);
+    try {
+      await ensureTripOnServer(tripId);
+      await saveLocationSelections(tripId, nextIds);
+      dispatchItineraryUpdated(tripId);
+      await refetch();
+      await refetchLocations();
+      showToast.info(
+        t("tripWorkspace.route.stopRemoved", "{{name}} убрано из маршрута", { name: stop.name })
+      );
+    } catch {
+      showToast.error(t("tripWorkspace.route.removeStopError", "Не удалось убрать остановку"));
+    }
   };
 
   if (!isGuest && isLoading && !hasLoaded) {
@@ -381,7 +547,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                     aria-label={t("tripWorkspace.route.openInMaps", "Открыть в картах")}
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.open(mapsUrl(stop), "_blank", "noopener,noreferrer");
+                      openStopInMaps(stop);
                     }}
                   >
                     <ExternalLink size={14} />
@@ -521,7 +687,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                   {legs[index] && (() => {
                     const leg = legs[index];
                     const LegIcon = legModeIcon(leg.mode);
-                    const booking = findRouteBooking(leg.bookedBookingId);
+                    const booking = resolveRouteBooking(leg.bookedBookingId);
                     return (
                       <button
                         type="button"
@@ -551,9 +717,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                       </button>
                     );
                   })()}
-                  {legs[index] && findRouteBooking(legs[index].bookedBookingId) && (
+                  {legs[index] && resolveRouteBooking(legs[index].bookedBookingId) && (
                     <p className={styles.legBookingDetails}>
-                      {findRouteBooking(legs[index].bookedBookingId)?.details}
+                      {resolveRouteBooking(legs[index].bookedBookingId)?.details}
                     </p>
                   )}
                 </div>
@@ -581,12 +747,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 <Sparkles size={14} />
               </div>
               <div className={styles.alesyaContent}>
-                <p>
-                  {t(
-                    "tripWorkspace.route.alesyaHint",
-                    "От Мира до Несвижа около 40 минут. Найти места для обеда рядом с замком Мира?"
-                  )}
-                </p>
+                <p>{alesyaHint}</p>
                 <span className={styles.alesyaAction}>
                   {t("tripWorkspace.route.findLunch", "Найти обед")}
                 </span>
@@ -621,7 +782,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 type="button"
                 onClick={() => {
                   setActiveStopId(menuStop.id);
-                  window.open(mapsUrl(menuStop), "_blank", "noopener,noreferrer");
+                  openStopInMaps(menuStop);
                   setMenuStop(null);
                 }}
               >
@@ -690,7 +851,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               {t("tripWorkspace.route.selectTransportHint", "Выберите способ передвижения или привяжите уже купленный билет.")}
             </p>
             <div className={styles.transportModes}>
-              {(LEG_MODE_OPTIONS[legs[legPickerIndex].id] ?? []).map((option) => {
+              {getLegModeOptions(legs[legPickerIndex]).map((option) => {
                 const Icon = legModeIcon(option.mode);
                 const isActive = legs[legPickerIndex].mode === option.mode;
                 return (
@@ -714,7 +875,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
             {(() => {
               const mode = legs[legPickerIndex].mode;
-              const bookings = bookingsForLegMode(mode);
+              const bookings = bookingsForLegMode(mode, savedBookings);
               if (bookings.length === 0) return null;
               return (
                 <div className={styles.transportBookings}>

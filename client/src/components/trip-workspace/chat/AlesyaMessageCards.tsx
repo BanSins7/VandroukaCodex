@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   BedDouble,
@@ -8,6 +9,8 @@ import {
   Castle,
   Check,
   Clock,
+  ExternalLink,
+  Globe,
   MapPin,
   Sparkles,
   Train,
@@ -20,6 +23,14 @@ import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { Badge, Button, SafeImage } from "@/components/ui";
 import styles from "./AlesyaMessageCards.module.scss";
+
+const cardMotion = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
+};
+
+const tap = { whileTap: { scale: 0.97 } };
 
 interface AlesyaMessageCardsProps {
   attachments: ChatAttachment[];
@@ -95,7 +106,7 @@ function HotelVoteCard({
   const voteLabel = t("tripWorkspace.cards.vote", "Голос");
 
   return (
-    <article className={styles.widget}>
+    <motion.article className={styles.widget} {...cardMotion}>
       <WidgetLabel
         label={t("tripWorkspace.cards.hotelVote", "Выбор отеля")}
         icon={<BedDouble size={12} aria-hidden />}
@@ -109,7 +120,7 @@ function HotelVoteCard({
         const nights = hotel.nights ?? 4;
 
         return (
-          <button
+          <motion.button
             key={hotel.id}
             type="button"
             className={cn(styles.hotelCard, isVoted && styles.selected)}
@@ -117,6 +128,7 @@ function HotelVoteCard({
               setVotedId(hotel.id);
               onAction(`${voteLabel}: ${hotel.name}`);
             }}
+            {...tap}
           >
             <div className={styles.hotelCardTop}>
               <BedDouble
@@ -154,12 +166,57 @@ function HotelVoteCard({
                 )}
               </span>
             </div>
-          </button>
+          </motion.button>
         );
       })}
         </div>
       </div>
-    </article>
+    </motion.article>
+  );
+}
+
+function SourcesCard({
+  attachment,
+}: {
+  attachment: Extract<ChatAttachment, { type: "sources" }>;
+}) {
+  const { t } = useTranslation();
+  if (!attachment.sources?.length) return null;
+
+  return (
+    <motion.article className={cn(styles.widget, styles.sourcesCard)} {...cardMotion}>
+      <WidgetLabel
+        label={t("groupChatExtra.alesyaSources", "Источники")}
+        icon={<Globe size={12} aria-hidden />}
+      />
+      <ul className={styles.sourcesList}>
+        {attachment.sources.map((source, idx) => {
+          const inner = (
+            <>
+              <span className={styles.sourcesDot} aria-hidden />
+              <span className={styles.sourcesTitle}>{source.title}</span>
+              {source.url ? <ExternalLink size={12} aria-hidden /> : null}
+            </>
+          );
+          return (
+            <li key={`${source.title}-${idx}`} className={styles.sourcesItem}>
+              {source.url ? (
+                <a
+                  className={styles.sourcesLink}
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {inner}
+                </a>
+              ) : (
+                <span className={styles.sourcesLink}>{inner}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </motion.article>
   );
 }
 
@@ -196,7 +253,13 @@ function RestaurantPickCard({
                   <h4>{r.name}</h4>
                   {r.tag && <Badge tone="info" size="sm">{r.tag}</Badge>}
                 </div>
-                <p className={styles.voteMeta}>{r.cuisine} · {r.price} · ★ {r.rating}</p>
+                <p className={styles.voteMeta}>
+                  <span>{r.cuisine}</span>
+                  <span className={styles.voteMetaSep} aria-hidden>·</span>
+                  <span>{r.price}</span>
+                  <span className={styles.voteMetaSep} aria-hidden>·</span>
+                  <span className={styles.voteMetaRating}>★ {r.rating}</span>
+                </p>
               </div>
               <span className={cn(styles.voteChip, isPicked && styles.done)}>
                 {isPicked ? <><Check size={13} />{t("tripWorkspace.cards.picked", "Выбрано")}</> : pickLabel}
@@ -480,6 +543,8 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
                 </ul>
               </article>
             );
+          case "sources":
+            return <SourcesCard key={index} attachment={attachment} />;
           case "route-update":
             return (
               <article key={index} className={styles.widget}>

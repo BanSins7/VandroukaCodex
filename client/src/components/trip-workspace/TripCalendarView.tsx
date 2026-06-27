@@ -39,19 +39,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, SafeImage } from "@/components/ui";
-import {
-  MOCK_CALENDAR_DAYS,
-  MOCK_CALENDAR_WEEK_START,
-  type CalendarDay,
-  type CalendarEvent,
-} from "@/mocks/tripCalendarMock";
+import type { CalendarDay, CalendarEvent } from "@/types/tripCalendar";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
-import { normalizeAppLocale } from "@/lib/dateUtils";
+import { normalizeAppLocale, toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { useTripCalendar } from "@/hooks/useTripWorkspaceSections";
+import { useTripCalendar, saveTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
+import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
+import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripCalendarView.module.scss";
 
@@ -68,30 +65,25 @@ const calendarCollisionDetection: CollisionDetection = (args) => {
   return rectIntersection(args);
 };
 
-function shiftMockDays(days: CalendarDay[], weekOffset: number): CalendarDay[] {
-  if (weekOffset === 0) return days.map((day) => ({ ...day, events: day.events.map((e) => ({ ...e })) }));
-  return days.map((day, index) => {
-    const date = format(addWeeks(parseISO(day.date), weekOffset), "yyyy-MM-dd");
-    return {
-      ...day,
-      date,
-      isHighlighted: weekOffset === 0 ? day.isHighlighted : index === 1,
-      alesyaHint: weekOffset === 0 ? day.alesyaHint : undefined,
-      events: day.events.map((event) => ({ ...event, date })),
-    };
-  });
-}
-
 function buildEmptyWeek(startDate: string, weekOffset: number): CalendarDay[] {
-  const start = addWeeks(parseISO(startDate), weekOffset);
+  const dateKey = toDateInputValue(startDate);
+  if (!dateKey) return [];
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const start = addWeeks(new Date(year, month - 1, day), weekOffset);
   return Array.from({ length: 7 }, (_, index) => ({
-    date: format(addWeeks(start, 0 + Math.floor(index / 7)), "yyyy-MM-dd"),
+    date: format(
+      new Date(start.getFullYear(), start.getMonth(), start.getDate() + index),
+      "yyyy-MM-dd"
+    ),
     emptyState: "add" as const,
     events: [],
-  })).map((day, index) => ({
-    ...day,
-    date: format(new Date(start.getFullYear(), start.getMonth(), start.getDate() + index), "yyyy-MM-dd"),
   }));
+}
+
+function resolveTripWeekStart(tripStart: string | undefined): string {
+  const fromTrip = toDateInputValue(tripStart);
+  if (fromTrip) return fromTrip;
+  return format(new Date(), "yyyy-MM-dd");
 }
 
 function mapApiDay(raw: unknown): CalendarDay {
@@ -117,6 +109,7 @@ function mapApiDay(raw: unknown): CalendarDay {
       title?: string;
       lines?: CalendarEvent["lines"];
       image?: string;
+      booking_id?: string | null;
     }>;
   };
   return {
@@ -134,8 +127,81 @@ function mapApiDay(raw: unknown): CalendarDay {
       titleFallback: event.titleFallback ?? event.title ?? event.id,
       lines: event.lines ?? [],
       image: event.image,
+      bookingId: event.booking_id ?? null,
     })),
   };
+}
+
+function applyDragEnd(
+  prev: CalendarDay[],
+  activeEventId: string,
+  overId: string
+): { next: CalendarDay[]; changed: boolean } {
+  const containerDate = findEventDay(prev, activeEventId);
+  if (!containerDate) return { next: prev, changed: false };
+
+  const day = prev.find((d) => d.date === containerDate);
+  if (!day) return { next: prev, changed: false };
+
+  const dayDates = prev.map((d) => d.date);
+  const ids = day.events.map((e) => e.id);
+  const oldIndex = ids.indexOf(activeEventId);
+  const newIndex = ids.indexOf(overId);
+
+  if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
+    return {
+      next: prev.map((d) =>
+        d.date === containerDate ? { ...d, events: arrayMove(d.events, oldIndex, newIndex) } : d
+      ),
+      changed: true,
+    };
+  }
+
+  if (dayDates.includes(overId)) {
+    const sourceDate = findEventDay(prev, activeEventId);
+    if (sourceDate && sourceDate !== overId) {
+      return {
+        next: moveEventBetweenDays(prev, activeEventId, sourceDate, overId),
+        changed: true,
+      };
+    }
+  }
+
+  return { next: prev, changed: false };
+}
+
+function calendarEventPayload(event: CalendarEvent, date: string, position: number) {
+  const titleKey = event.titleKey ?? event.titleFallback;
+  const tagKey = event.tagKey ?? event.tagFallback;
+  return {
+    id: event.id,
+    date,
+    type: event.type,
+    title: event.titleFallback,
+    title_key: titleKey.startsWith("tripWorkspace.") ? titleKey : undefined,
+    tag: event.tagFallback,
+    tag_key: tagKey.startsWith("tripWorkspace.") ? tagKey : undefined,
+    lines: event.lines.map((line) => ({ key: line.key || "", fallback: line.fallback })),
+    image: event.image,
+    booking_id: event.bookingId ?? null,
+    position,
+  };
+}
+
+async function persistCalendarDays(tripId: string, days: CalendarDay[], dates: Iterable<string>) {
+  await ensureTripOnServer(tripId);
+  const uniqueDates = [...new Set(dates)];
+  for (const date of uniqueDates) {
+    const day = days.find((d) => d.date === date);
+    if (!day) continue;
+    await Promise.all(
+      day.events.map((event, position) =>
+        saveTripCalendarEvent(tripId, calendarEventPayload(event, day.date, position))
+      )
+    );
+  }
+  await syncTripRouteFromCalendar(tripId);
+  dispatchItineraryUpdated(tripId);
 }
 
 function findEventDay(days: CalendarDay[], eventId: string): string | null {
@@ -391,31 +457,43 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
 
   const [weekOffset, setWeekOffset] = useState(0);
-  const baseWeekStart = trip?.startDate ?? MOCK_CALENDAR_WEEK_START;
-  const weekStart = useMemo(() => addWeeks(parseISO(baseWeekStart), weekOffset), [baseWeekStart, weekOffset]);
+  const baseWeekStart = resolveTripWeekStart(trip?.startDate);
+  const weekStart = useMemo(() => {
+    const dateKey = toDateInputValue(baseWeekStart);
+    if (!dateKey) return new Date();
+    const [year, month, day] = dateKey.split("-").map(Number);
+    return addWeeks(new Date(year, month - 1, day), weekOffset);
+  }, [baseWeekStart, weekOffset]);
   const weekEnd = useMemo(
     () => format(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6), "yyyy-MM-dd"),
     [weekStart]
   );
-  const { data: apiCalendar, isLoading, hasLoaded } = useTripCalendar(
+  const { data: apiCalendar, isLoading, hasLoaded, refetch } = useTripCalendar(
     tripId,
     format(weekStart, "yyyy-MM-dd"),
     weekEnd
   );
-  const [days, setDays] = useState<CalendarDay[]>(() =>
-    isGuest ? [...MOCK_CALENDAR_DAYS] : buildEmptyWeek(baseWeekStart, 0)
-  );
+  const [days, setDays] = useState<CalendarDay[]>(() => buildEmptyWeek(baseWeekStart, 0));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [direction, setDirection] = useState(0);
+  const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
 
   useEffect(() => {
-    if (isGuest) {
-      setDays(shiftMockDays(MOCK_CALENDAR_DAYS, weekOffset));
-      setSelectedDate(null);
-      return;
-    }
+    const onCalendarRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<{ tripId?: string }>).detail;
+      if (detail?.tripId === tripId) void refetch();
+    };
+    window.addEventListener("trip-route-updated", onCalendarRefresh);
+    window.addEventListener("trip-calendar-updated", onCalendarRefresh);
+    return () => {
+      window.removeEventListener("trip-route-updated", onCalendarRefresh);
+      window.removeEventListener("trip-calendar-updated", onCalendarRefresh);
+    };
+  }, [refetch, tripId]);
+
+  useEffect(() => {
     if (!apiCalendar) {
       setDays(buildEmptyWeek(baseWeekStart, weekOffset));
       setSelectedDate(null);
@@ -427,7 +505,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       buildEmptyWeek(baseWeekStart, weekOffset).map((day) => byDate.get(day.date) ?? day)
     );
     setSelectedDate(null);
-  }, [apiCalendar, baseWeekStart, isGuest, weekOffset]);
+  }, [apiCalendar, baseWeekStart, weekOffset]);
 
   const monthLabel = format(weekStart, "LLLL yyyy", { locale: dateLocale });
 
@@ -490,7 +568,13 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   };
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    setActiveId(String(active.id));
+    const activeEventId = String(active.id);
+    setActiveId(activeEventId);
+    const date = findEventDay(days, activeEventId);
+    if (!date) return;
+    const day = days.find((d) => d.date === date);
+    const position = day?.events.findIndex((e) => e.id === activeEventId) ?? 0;
+    dragSnapshotRef.current = { eventId: activeEventId, date, position };
   };
 
   const handleDragOver = ({ active, over }: DragOverEvent) => {
@@ -509,40 +593,47 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     const activeEventId = String(active.id);
+    const snapshot = dragSnapshotRef.current;
+    dragSnapshotRef.current = null;
     setActiveId(null);
     if (!over) return;
 
     const overId = String(over.id);
 
     setDays((prev) => {
-      const containerDate = findEventDay(prev, activeEventId);
-      if (!containerDate) return prev;
+      const { next, changed } = applyDragEnd(prev, activeEventId, overId);
+      const finalDays = changed ? next : prev;
 
-      const day = prev.find((d) => d.date === containerDate);
-      if (!day) return prev;
+      const finalDate = findEventDay(finalDays, activeEventId);
+      const finalDay = finalDays.find((d) => d.date === finalDate);
+      const finalPosition = finalDay?.events.findIndex((e) => e.id === activeEventId) ?? -1;
 
-      const dayDates = prev.map((d) => d.date);
-      const ids = day.events.map((e) => e.id);
-      const oldIndex = ids.indexOf(activeEventId);
-      const newIndex = ids.indexOf(overId);
+      const didMove =
+        snapshot &&
+        finalDate &&
+        finalPosition >= 0 &&
+        (snapshot.date !== finalDate || snapshot.position !== finalPosition);
 
-      if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
-        showToast.success(t("tripWorkspace.calendar.eventMoved", "Событие перенесено"));
-        return prev.map((d) =>
-          d.date === containerDate
-            ? { ...d, events: arrayMove(d.events, oldIndex, newIndex) }
-            : d
+      if (!didMove) return finalDays;
+
+      if (!isGuest) {
+        const datesToPersist = new Set<string>();
+        if (snapshot?.date) datesToPersist.add(snapshot.date);
+        datesToPersist.add(finalDate);
+
+        void persistCalendarDays(tripId, finalDays, datesToPersist).catch(() => {
+          showToast.error(
+            t("tripWorkspace.calendar.saveError", "Не удалось сохранить изменения календаря")
+          );
+          void refetch();
+        });
+      } else {
+        showToast.info(
+          t("tripWorkspace.calendar.guestDragHint", "Войдите, чтобы сохранять изменения календаря")
         );
       }
 
-      if (dayDates.includes(overId)) {
-        const sourceDate = findEventDay(prev, activeEventId);
-        if (sourceDate && sourceDate !== overId) {
-          showToast.success(t("tripWorkspace.calendar.eventMoved", "Событие перенесено"));
-        }
-      }
-
-      return prev;
+      return finalDays;
     });
   };
 
@@ -550,7 +641,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     ? days.flatMap((d) => d.events).find((e) => e.id === activeId) ?? null
     : null;
 
-  if (!isGuest && isLoading && !hasLoaded) {
+  if (isLoading && !hasLoaded) {
     return <TripCalendarSkeleton />;
   }
 
