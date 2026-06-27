@@ -1330,6 +1330,8 @@
     "transportNotAvailable": "暂不可用",
     "transportNextStep": "下一步",
     "transportByn": "BYN",
+    "transportExpandRoute": "Show stops",
+    "transportHideRoute": "Hide stops",
     "transportPlaceholderNote": "原型操作，未连接真实预订。",
     "summaryTitle": "您的旅行快准备好了！",
     "summarySubtitle": "一切顺利！Alesya 正在根据您的偏好规划理想路线。",

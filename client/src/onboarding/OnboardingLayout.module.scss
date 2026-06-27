@@ -125,38 +125,11 @@ $purple-soft: #F2E5ED;
   }
 }
 
-.footerFullscreen {
-  z-index: $z-sticky;
-}
-
-// ---- Footer ----------------------------------------------------------------
-
-.footer {
-  @include flex-between;
-  padding: $space-6 $space-16;
-  padding-bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
-  background: var(--c-surface);
-  border-top: 1px solid var(--c-border);
-  min-height: 56px;
-  flex-shrink: 0;
-}
-
-.footerLeft,
-.footerCenter,
-.footerRight {
-  @include flex-center;
-}
-
-.footerCenter {
-  flex: 1;
-  justify-content: center;
-}
-
 // ---- FAB -------------------------------------------------------------------
 
 .fab {
   position: fixed;
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
   right: $space-16;
   width: 44px;
   height: 44px;
@@ -214,13 +187,9 @@ $purple-soft: #F2E5ED;
     padding: $space-5 $space-10;
   }
 
-  .footer {
-    padding: $space-5 $space-10;
-  }
-
   .fab {
     right: $space-10;
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
     width: 40px;
     height: 40px;
 
@@ -247,14 +216,9 @@ $purple-soft: #F2E5ED;
     padding: $space-3 $space-5;
   }
 
-  .footer {
-    min-height: 48px;
-    padding: $space-4 $space-5;
-  }
-
   .fab {
     right: $space-5;
-    bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(#{$space-5} + env(safe-area-inset-bottom, 0px));
     width: 36px;
     height: 36px;
 
@@ -279,8 +243,4 @@ $purple-soft: #F2E5ED;
     padding: $space-3 $space-10;
   }
 
-  .footer {
-    min-height: 48px;
-    padding: $space-3 $space-10;
-  }
 }

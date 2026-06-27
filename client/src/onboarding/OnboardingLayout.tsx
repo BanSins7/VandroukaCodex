@@ -37,7 +37,6 @@ export function OnboardingLayout({
   stepLabel,
   onBack,
   onNext,
-  onSaveExit,
   backDisabled,
   nextDisabled,
   nextLabel,
@@ -83,9 +82,21 @@ export function OnboardingLayout({
 
         <div className={styles.headerRight}>
           <ThemeToggle />
-          <Button variant="ghost" size="sm" onClick={onSaveExit}>
-            {t("onboarding.saveExit")}
-          </Button>
+          {showSkip && onSkip && (
+            <Button variant="ghost" size="sm" onClick={onSkip}>
+              {skipLabel ?? t("onboarding.skipForNow")}
+            </Button>
+          )}
+          {!hideNext && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onNext}
+              disabled={nextDisabled}
+            >
+              {nextLabel ?? t("onboarding.next")}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -107,50 +118,6 @@ export function OnboardingLayout({
           <div className={styles.stepContent}>{children}</div>
         )}
       </main>
-
-      {!hideNext && (
-        <footer className={`${styles.footer} ${fullscreen ? styles.footerFullscreen : ""}`}>
-          <div className={styles.footerLeft}>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={onBack}
-              disabled={backDisabled}
-              leftIcon={
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M10 12L6 8l4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              }
-            >
-              {t("onboarding.back")}
-            </Button>
-          </div>
-
-          {showSkip && onSkip && (
-            <div className={styles.footerCenter}>
-              <Button variant="ghost" size="md" onClick={onSkip}>
-                {skipLabel ?? t("onboarding.skipForNow")}
-              </Button>
-            </div>
-          )}
-
-          <div className={styles.footerRight}>
-            <Button
-              variant="primary"
-              size="md"
-              onClick={onNext}
-              disabled={nextDisabled}
-              rightIcon={
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              }
-            >
-              {nextLabel ?? t("onboarding.next")}
-            </Button>
-          </div>
-        </footer>
-      )}
 
       {!hideAlesyaFab && (
         <>

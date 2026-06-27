@@ -225,18 +225,28 @@ export function TransportStep({
             </div>
             <div className={styles.routeBody}>
               <div className={styles.routePath}>
-                <strong>{routeStart}</strong>
+                <div className={styles.routePoint}>
+                  <span className={styles.routeDot} aria-hidden />
+                  <strong>{routeStart}</strong>
+                </div>
                 {hasMiddleStops && (
-                  <button
-                    type="button"
-                    className={`${styles.ellipsisButton} ${routeOpen ? styles.ellipsisButtonActive : ""}`}
-                    onClick={() => setRouteOpen((open) => !open)}
-                    aria-expanded={routeOpen}
-                  >
-                    ...
-                  </button>
+                  <div className={styles.routeMiddle}>
+                    <span className={styles.routeLine} aria-hidden />
+                    <button
+                      type="button"
+                      className={`${styles.ellipsisButton} ${routeOpen ? styles.ellipsisButtonActive : ""}`}
+                      onClick={() => setRouteOpen((open) => !open)}
+                      aria-expanded={routeOpen}
+                    >
+                      {routeOpen ? t("onboarding.transportHideRoute") : t("onboarding.transportExpandRoute")}
+                    </button>
+                    <span className={styles.routeLine} aria-hidden />
+                  </div>
                 )}
-                <strong>{routeEnd}</strong>
+                <div className={styles.routePoint}>
+                  <span className={styles.routeDot} aria-hidden />
+                  <strong>{routeEnd}</strong>
+                </div>
               </div>
               <div className={styles.routeMeta}>
                 <span>

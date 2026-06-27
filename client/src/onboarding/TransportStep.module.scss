@@ -118,11 +118,12 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
 .routePath {
   display: flex;
-  align-items: center;
-  gap: $space-4;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-2;
   min-width: 0;
   color: var(--c-text);
-  font-size: clamp(18px, 2vw, 22px);
+  font-size: clamp(17px, 1.8vw, 21px);
   font-weight: $fw-bold;
   line-height: $lh-tight;
 
@@ -134,35 +135,78 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 }
 
-.ellipsisButton {
-  flex: 0 0 auto;
-  min-width: 48px;
-  height: 32px;
-  padding: 0 $space-4;
-  border: 1px solid rgba(138, 90, 120, 0.18);
+.routePoint {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  min-width: 0;
+}
+
+.routeDot {
+  width: 10px;
+  height: 10px;
   border-radius: $radius-full;
-  background: $purple-soft;
-  color: $purple;
-  font-size: $fs-18;
-  font-weight: $fw-bold;
+  background: var(--c-text);
+  box-shadow: 0 0 0 4px var(--c-bg-subtle);
+}
+
+.routeMiddle {
+  display: grid;
+  grid-template-columns: 14px minmax(0, max-content);
+  grid-template-rows: 12px auto 12px;
+  gap: $space-3;
+  align-items: center;
+  padding: 2px 0 2px 0;
+}
+
+.routeLine {
+  grid-column: 1;
+  width: 1px;
+  height: 100%;
+  justify-self: center;
+  background: var(--c-border);
+
+  &:first-child {
+    grid-row: 1;
+  }
+
+  &:last-child {
+    grid-row: 3;
+  }
+}
+
+.ellipsisButton {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 30px;
+  padding: 0 $space-5;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(138, 90, 120, 0.12);
+  box-shadow: 0 8px 16px rgba(54, 38, 50, 0.04);
 
   &:hover {
-    border-color: rgba(138, 90, 120, 0.34);
-    background: rgba(242, 229, 237, 0.78);
+    border-color: var(--c-border-strong);
+    background: var(--c-surface);
   }
 
   &:focus-visible {
-    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline: 2px solid var(--c-border-strong);
     outline-offset: 2px;
   }
 }
 
 .ellipsisButtonActive {
-  background: $purple;
-  color: #fff;
+  background: var(--c-text);
+  color: var(--c-surface);
+  border-color: var(--c-text);
 }
 
 .routeMeta {
@@ -354,7 +398,6 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 
   .routePath {
-    gap: $space-2;
     font-size: $fs-18;
   }
 

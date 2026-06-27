@@ -1331,6 +1331,8 @@
     "transportNextStep": "Next Step",
     "transportByn": "BYN",
     "transportPlaceholderNote": "Prototype action. No real booking is connected.",
+    "transportExpandRoute": "Show stops",
+    "transportHideRoute": "Hide stops",
     "summaryTitle": "Your trip is almost ready!",
     "summarySubtitle": "Everything went well. Alesya is ready to build the ideal route with your preferences.",
     "summaryDetailsTitle": "Trip details",

@@ -1331,6 +1331,8 @@
     "transportNextStep": "Следующий шаг",
     "transportByn": "BYN",
     "transportPlaceholderNote": "Прототип действия. Реальное бронирование не подключено.",
+    "transportExpandRoute": "Показать точки",
+    "transportHideRoute": "Скрыть точки",
     "summaryTitle": "Путешествие почти готово!",
     "summarySubtitle": "Все прошло успешно! Алеся уже составляет ваш идеальный маршрут, учитывая все пожелания.",
     "summaryDetailsTitle": "Детали поездки",

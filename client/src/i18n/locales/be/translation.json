@@ -1331,6 +1331,8 @@
     "transportNextStep": "Наступны крок",
     "transportByn": "BYN",
     "transportPlaceholderNote": "Прататып дзеяння. Рэальнае браніраванне не падключана.",
+    "transportExpandRoute": "Паказаць кропкі",
+    "transportHideRoute": "Схаваць кропкі",
     "summaryTitle": "Падарожжа амаль гатова!",
     "summarySubtitle": "Усё прайшло паспяхова! Алеся ўжо складае ваш ідэальны маршрут з улікам пажаданняў.",
     "summaryDetailsTitle": "Дэталі паездкі",
