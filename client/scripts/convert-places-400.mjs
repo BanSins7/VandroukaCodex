@@ -4,6 +4,10 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const SOURCE = path.join(ROOT, "PLACES_400_VERIFIED.md");
 const OUT = path.join(ROOT, "client", "src", "constants", "attractions.ts");
+const IMAGE_OVERRIDES_PATH = path.join(ROOT, "client", "scripts", "place-image-overrides.json");
+const IMAGE_OVERRIDES = fs.existsSync(IMAGE_OVERRIDES_PATH)
+  ? JSON.parse(fs.readFileSync(IMAGE_OVERRIDES_PATH, "utf8"))
+  : {};
 
 const ALLOWED_CATEGORIES = new Set([
   "castle",
@@ -116,6 +120,8 @@ function parse() {
     seenIds.set(baseId, count + 1);
     const id = count === 0 ? baseId : `${baseId}-${count + 1}`;
 
+    const imageOverride = IMAGE_OVERRIDES[id] ?? {};
+
     const place = {
       id,
       sourceIndex: Number(sourceIndex),
@@ -127,7 +133,10 @@ function parse() {
       region,
       rating: Number(ratingRaw),
       sourceImageUrl,
-      image: imageUrlFromSource(sourceImageUrl),
+      image: imageOverride.image ?? imageUrlFromSource(sourceImageUrl),
+      imageTitle: imageOverride.imageTitle,
+      imageSource: imageOverride.imageSource,
+      imageSearchQuery: imageOverride.imageSearchQuery,
     };
 
     return {
@@ -167,6 +176,9 @@ function render(places) {
     entryFee: null,
     image: ${q(a.image)},
     sourceImageUrl: ${q(a.sourceImageUrl)},
+    imageTitle: ${q(a.imageTitle ?? "")},
+    imageSource: ${q(a.imageSource ?? "")},
+    imageSearchQuery: ${q(a.imageSearchQuery ?? "")},
     workingHours: ${q(a.workingHours)},
     bestSeason: ${q(a.bestSeason)},
     verified: true,
@@ -193,6 +205,9 @@ export interface Attraction {
   entryFee: number | null; // BYN
   image: string;
   sourceImageUrl?: string;
+  imageTitle?: string;
+  imageSource?: string;
+  imageSearchQuery?: string;
   workingHours?: string;
   bestSeason?: string;
   verified?: boolean;
