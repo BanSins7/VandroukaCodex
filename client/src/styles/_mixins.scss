@@ -104,3 +104,48 @@
   letter-spacing: $letter-meta;
   color: var(--c-text-subtle);
 }
+
+@mixin page-container {
+  width: 100%;
+  max-width: $page-max-width;
+  margin-inline: auto;
+  padding-inline: $page-padding;
+
+  @media (min-width: $bp-lg) {
+    padding-inline: $page-padding-lg;
+  }
+}
+
+@mixin section-header {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  margin-bottom: $space-12;
+}
+
+@mixin card-base {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+}
+
+@mixin card-interactive {
+  @include card-base;
+  transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+@mixin divider-subtle {
+  height: 1px;
+  background: var(--c-divider);
+  border: 0;
+  margin: 0;
+}
+
+@mixin text-balance {
+  text-wrap: balance;
+}

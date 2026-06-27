@@ -35,7 +35,7 @@
   padding: 0 14px;
   background: var(--c-surface-sunken);
   border: 1px solid var(--c-border);
-  border-radius: 16px;
+  border-radius: $radius-md;
   color: var(--c-text);
   font-size: $fs-13;
   line-height: $lh-normal;

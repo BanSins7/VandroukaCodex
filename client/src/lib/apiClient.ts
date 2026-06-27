@@ -3,17 +3,11 @@
  * Handles JWT access/refresh token rotation automatically.
  */
 
-const DEFAULT_API_URL = "http://localhost:4000/api";
+import { getPublicApiBase } from "./backendUrl";
+import { getPublicWsUrl } from "../lib/backendUrl";
 
 function getApiBase(): string {
-  if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
-  if (typeof window !== "undefined") {
-    const { hostname, origin } = window.location;
-    if (hostname !== "localhost" && hostname !== "127.0.0.1") {
-      return `${origin}/api`;
-    }
-  }
-  return DEFAULT_API_URL;
+  return getPublicApiBase();
 }
 
 // ── Token storage (in-memory + localStorage) ──────────────────────────────────
@@ -102,7 +96,17 @@ export async function apiFetch<T = any>(
   }
 
   const base = getApiBase();
-  let res = await fetch(`${base}${path}`, { ...fetchOptions, headers });
+  const url = `${base}${path}`;
+
+  let res: Response;
+  try {
+    res = await fetch(url, { ...fetchOptions, headers });
+  } catch {
+    throw new ApiError(
+      0,
+      "Не удалось подключиться к серверу. Проверьте интернет и перезагрузите страницу."
+    );
+  }
 
   // Token expired — try refresh once
   if (res.status === 401 && !skipAuth) {
@@ -140,6 +144,13 @@ export const api = {
   patch: <T>(path: string, body?: unknown, opts?: ApiOptions) =>
     apiFetch<T>(path, {
       method: "PATCH",
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      ...opts,
+    }),
+
+  put: <T>(path: string, body?: unknown, opts?: ApiOptions) =>
+    apiFetch<T>(path, {
+      method: "PUT",
       body: body !== undefined ? JSON.stringify(body) : undefined,
       ...opts,
     }),

@@ -1,35 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return NextResponse.json({ name: "Новое путешествие", description: "" });
   }
 
   try {
     const { firstMessage } = await req.json();
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          {
-            role: "system",
-            content: `Придумай короткое название (3-5 слов) и одно предложение описания для путешествия по Беларуси.
+    const response = await createChatCompletion({
+      messages: [
+        {
+          role: "system",
+          content: `Придумай короткое название (3-5 слов) и одно предложение описания для путешествия по Беларуси.
 Отвечай ТОЛЬКО в формате JSON: {"name": "Название поездки", "description": "Одно предложение"}`,
-          },
-          { role: "user", content: firstMessage },
-        ],
-        temperature: 0.7,
-        max_tokens: 100,
-      }),
+        },
+        { role: "user", content: firstMessage },
+      ],
+      temperature: 0.7,
+      max_tokens: 100,
     });
 
     if (!response.ok) {

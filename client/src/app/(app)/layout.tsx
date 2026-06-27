@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { Manrope, JetBrains_Mono } from "next/font/google";
+import { Manrope, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { LocaleBootstrap } from "@/components/LocaleBootstrap";
 import { PWARegister } from "@/components/PWARegister";
 import { createPageMetadata, siteJsonLd } from "@/lib/seo";
@@ -9,7 +9,13 @@ import "../../styles/globals.scss";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-inter",
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin", "cyrillic-ext"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -78,7 +84,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }}
         />
       </head>
-      <body className={`${manrope.variable} ${jetbrainsMono.variable}`}>
+      <body className={`${manrope.variable} ${jetbrainsMono.variable} ${plusJakarta.variable}`}>
         <LocaleBootstrap />
         <PWARegister />
         {children}

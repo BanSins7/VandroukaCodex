@@ -147,6 +147,107 @@ export interface TransferBookingParams {
   locale?: string;
 }
 
+export type TransportBookingMode = "flight" | "train" | "bus";
+
+export interface TransportBookingParams {
+  mode: TransportBookingMode;
+  from: string;
+  to: string;
+  departDate?: string;
+  returnDate?: string;
+  passengers?: number;
+}
+
+/** Preferred English display name for booking-site URLs (Google Flights, Rome2rio, etc.). */
+const IATA_TO_DISPLAY: Record<string, string> = {
+  MSQ: "Minsk", BQT: "Brest", GNA: "Grodno", VTB: "Vitebsk", GME: "Gomel", MVQ: "Mogilev",
+  WAW: "Warsaw", MOW: "Moscow", LED: "Saint Petersburg", BER: "Berlin", VNO: "Vilnius",
+  RIX: "Riga", TLL: "Tallinn", PRG: "Prague", VIE: "Vienna", LON: "London", PAR: "Paris",
+};
+
+function resolveCityDisplayName(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+
+  if (IATA_RE.test(trimmed)) {
+    const upper = trimmed.toUpperCase();
+    if (IATA_TO_DISPLAY[upper]) return IATA_TO_DISPLAY[upper];
+    const english = Object.entries(CITY_TO_IATA).find(
+      ([key, code]) => code === upper && /^[A-Za-z]/.test(key)
+    );
+    if (english) return english[0];
+    return upper;
+  }
+
+  const lower = trimmed.toLowerCase();
+  const alias: Record<string, string> = {
+    минск: "Minsk", minsk: "Minsk",
+    брест: "Brest", brest: "Brest",
+    гродно: "Grodno", grodno: "Grodno",
+    варшава: "Warsaw", warsaw: "Warsaw",
+    москва: "Moscow", moscow: "Moscow",
+  };
+  if (alias[lower]) return alias[lower];
+
+  return trimmed;
+}
+
+/** Skip past/invalid dates — search sites ignore stale dates. */
+function coerceBookableDate(date: string | undefined): string | undefined {
+  if (!isValidDate(date)) return undefined;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const parsed = new Date(`${date}T00:00:00`);
+  if (parsed < today) return undefined;
+  return date;
+}
+
+/** Resolve endpoint for Google Flights — prefer IATA, fall back to display name. */
+function resolveFlightEndpoint(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+  if (IATA_RE.test(trimmed)) return trimmed.toUpperCase();
+  const iata = resolveIATA(trimmed, "");
+  if (iata) return iata;
+  return resolveCityDisplayName(trimmed) || trimmed;
+}
+
+/** Google Flights natural-language search (IATA + dates + passengers). */
+function generateGoogleFlightsUrl(
+  from: string,
+  to: string,
+  departDate?: string,
+  returnDate?: string,
+  passengers = 1
+): string | null {
+  const origin = resolveFlightEndpoint(from);
+  const dest = resolveFlightEndpoint(to);
+  if (!origin || !dest || origin === dest) return null;
+
+  const parts = [`Flights from ${origin} to ${dest}`];
+  const when = coerceBookableDate(departDate);
+  const bookableReturn = coerceBookableDate(returnDate);
+
+  if (when) {
+    parts.push(`on ${when}`);
+    if (bookableReturn) parts.push(`returning ${bookableReturn}`);
+  } else if (!bookableReturn) {
+    parts.push("one way");
+  }
+
+  const pax = clamp(passengers, 1, 9);
+  if (pax > 1) parts.push(`${pax} passengers`);
+
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(parts.join(" "))}`;
+}
+
+/** Rome2rio route map — trains, buses, and intercity ground transport. */
+function generateRome2rioUrl(from: string, to: string): string {
+  const origin = resolveCityDisplayName(from) || from.trim();
+  const dest = resolveCityDisplayName(to) || to.trim();
+  return `https://www.rome2rio.com/map/${encodeURIComponent(origin)}/${encodeURIComponent(dest)}`;
+}
+
 // ── Generators ────────────────────────────────────────────────────────────────
 
 /**
@@ -249,4 +350,109 @@ export function generateTransferBookingUrl(params: TransferBookingParams): strin
   });
 
   return `https://kiwitaxi.com${langSegment}/search?${p.toString()}`;
+}
+
+/**
+ * Browser-reliable booking search URLs by transport mode:
+ * - Flights → Google Flights (IATA + dates), Aviasales fallback
+ * - Trains / buses → Rome2rio route map
+ */
+export function generateTransportBookingUrl(params: TransportBookingParams): string | null {
+  const { mode, from, to, departDate, returnDate, passengers = 1 } = params;
+
+  if (!from?.trim() || !to?.trim()) {
+    console.warn("[booking] generateTransportBookingUrl: from and to are required");
+    return null;
+  }
+
+  if (mode === "flight") {
+    const google = generateGoogleFlightsUrl(from, to, departDate, returnDate, passengers);
+    if (google) return google;
+    return generateFlightBookingUrl({
+      origin: from,
+      destination: to,
+      departDate,
+      returnDate,
+      adults: passengers,
+    });
+  }
+
+  return generateRome2rioUrl(from, to);
+}
+
+export type TransportBookingProvider = "google-flights" | "aviasales" | "rome2rio";
+
+export function transportBookingProvider(mode: TransportBookingMode): TransportBookingProvider {
+  if (mode === "flight") return "google-flights";
+  return "rome2rio";
+}
+
+export function transportBookingProviderLabel(mode: TransportBookingMode, locale = "ru"): string {
+  const en = locale.startsWith("en");
+  const provider = transportBookingProvider(mode);
+  const labels: Record<TransportBookingProvider, { ru: string; en: string }> = {
+    "google-flights": { ru: "Google Flights", en: "Google Flights" },
+    aviasales: { ru: "Aviasales", en: "Aviasales" },
+    rome2rio: { ru: "Rome2rio", en: "Rome2rio" },
+  };
+  return labels[provider][en ? "en" : "ru"];
+}
+
+/** Dev helper — logs and validates demo-route URL shapes. */
+export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string, string | null> } {
+  const cases: Record<string, TransportBookingParams> = {
+    "flight-waw-msq-oneway": {
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", passengers: 1,
+    },
+    "flight-waw-msq-round": {
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", returnDate: "2026-07-24", passengers: 1,
+    },
+    "train-minsk-brest": {
+      mode: "train", from: "Minsk", to: "Brest", departDate: "2026-07-17", passengers: 1,
+    },
+    "bus-minsk-grodno": {
+      mode: "bus", from: "Minsk", to: "Grodno", departDate: "2026-07-18", passengers: 1,
+    },
+  };
+
+  const urls = Object.fromEntries(
+    Object.entries(cases).map(([key, params]) => [key, generateTransportBookingUrl(params)])
+  );
+
+  const ok = Object.entries(urls).every(([key, url]) => {
+    if (!url) return false;
+    try {
+      const parsed = new URL(url);
+      if (key.startsWith("flight")) {
+        return parsed.hostname === "www.google.com" && parsed.pathname.startsWith("/travel/flights");
+      }
+      if (key.startsWith("train") || key.startsWith("bus")) {
+        return parsed.hostname === "www.rome2rio.com" && parsed.pathname.startsWith("/map/");
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  })
+    && urls["flight-waw-msq-oneway"]?.includes("WAW")
+    && urls["flight-waw-msq-oneway"]?.includes("MSQ")
+    && urls["flight-waw-msq-oneway"]?.includes("2026-07-08")
+    && urls["flight-waw-msq-round"]?.includes("returning")
+    && urls["train-minsk-brest"]?.includes("Minsk")
+    && urls["bus-minsk-grodno"]?.includes("Grodno");
+
+  if (typeof console !== "undefined") {
+    console.info("[booking] verifyTransportBookingUrls:", ok ? "OK" : "FAIL", urls);
+  }
+
+  return { ok, urls };
+}
+
+export function transportModeLabel(mode: TransportBookingMode, locale = "ru"): string {
+  const labels: Record<TransportBookingMode, Record<string, string>> = {
+    flight: { ru: "Самолёт", en: "Flight" },
+    train: { ru: "Поезд", en: "Train" },
+    bus: { ru: "Автобус", en: "Bus" },
+  };
+  return labels[mode][locale.startsWith("en") ? "en" : "ru"] ?? labels[mode].ru;
 }

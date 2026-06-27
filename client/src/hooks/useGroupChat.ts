@@ -6,17 +6,10 @@ import { useTripsStore, type TripTask } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
 
-const DEFAULT_WS_URL = "ws://localhost:4000/ws";
+import { getPublicWsUrl } from "../lib/backendUrl";
 
 function getWsUrl(): string {
-  if (process.env.NEXT_PUBLIC_WS_URL) return process.env.NEXT_PUBLIC_WS_URL;
-  if (typeof window !== "undefined") {
-    const { hostname, host, protocol } = window.location;
-    if (hostname !== "localhost" && hostname !== "127.0.0.1") {
-      return `${protocol === "https:" ? "wss" : "ws"}://${host}/ws`;
-    }
-  }
-  return DEFAULT_WS_URL;
+  return getPublicWsUrl();
 }
 
 interface OnlineUser {
@@ -58,6 +51,7 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
 
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const isGuest = useAuthStore((s) => s.isGuest);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   useEffect(() => { tripIdRef.current = tripId; }, [tripId]);
   useEffect(() => { currentUserIdRef.current = currentUserId; }, [currentUserId]);
@@ -129,6 +123,20 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
                 poll: msg.message.poll ?? undefined,
                 userName: msg.message.user_name,
                 userAvatar: msg.message.user_avatar,
+                attachments: msg.message.attachments ?? undefined,
+              });
+            }
+            break;
+          case "message_deleted":
+            if (tid && msg.messageId) {
+              store.removeGroupMessage(tid, msg.messageId);
+            }
+            break;
+          case "message_updated":
+            if (tid && msg.message) {
+              store.updateGroupMessage(tid, msg.message.id, {
+                text: msg.message.text,
+                editedAt: msg.message.edited_at ?? undefined,
               });
             }
             break;
@@ -206,11 +214,26 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
   }, []);
 
   useEffect(() => {
-    if (!isHydrated || !tripId || isGuest) return;
+    if (!isHydrated || !tripId || isGuest || !isAuthenticated) return;
 
-    useTripsStore.getState().fetchGroupMessages(tripId);
-    useTripsStore.getState().fetchTasks(tripId);
-    connect();
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const startChat = (attempt = 0) => {
+      if (cancelled) return;
+      const token = getAccessToken();
+      if (!token) {
+        if (attempt < 30) {
+          retryTimer = setTimeout(() => startChat(attempt + 1), 300);
+        }
+        return;
+      }
+      void useTripsStore.getState().fetchGroupMessages(tripId);
+      void useTripsStore.getState().fetchTasks(tripId);
+      connect();
+    };
+
+    startChat();
 
     const pingInterval = setInterval(() => {
       if (ws.current?.readyState === WebSocket.OPEN) {
@@ -219,12 +242,14 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     }, 30000);
 
     return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
       clearInterval(pingInterval);
       if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
       ws.current?.close(1000, "Component unmounted");
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripId, isHydrated, isGuest]);
+  }, [tripId, isHydrated, isGuest, isAuthenticated]);
 
   const sendTyping = useCallback(() => {
     if (ws.current?.readyState === WebSocket.OPEN) {
@@ -322,6 +347,49 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     }
   }, []);
 
+  const deleteMessage = useCallback(async (messageId: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    try {
+      await api.delete(`/trips/${tid}/messages/${messageId}`);
+      useTripsStore.getState().removeGroupMessage(tid, messageId);
+    } catch (err) {
+      console.error("[chat] deleteMessage error:", err);
+      throw err;
+    }
+  }, []);
+
+  const editMessage = useCallback(async (messageId: string, text: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    try {
+      const updated = await api.patch<{
+        id: string;
+        text: string;
+        edited_at?: string;
+      }>(`/trips/${tid}/messages/${messageId}`, { text });
+      useTripsStore.getState().updateGroupMessage(tid, messageId, {
+        text: updated.text,
+        editedAt: updated.edited_at ?? new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error("[chat] editMessage error:", err);
+      throw err;
+    }
+  }, []);
+
+  const loadMoreMessages = useCallback(async () => {
+    const tid = tripIdRef.current;
+    if (!tid) return false;
+    return useTripsStore.getState().loadMoreGroupMessages(tid);
+  }, []);
+
+  const markAsRead = useCallback(async (lastReadMessageId: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    await useTripsStore.getState().markChatRead(tid, lastReadMessageId);
+  }, []);
+
   return {
     connected,
     onlineUsers,
@@ -334,5 +402,9 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     votePoll,
     sendLocationShare,
     sendLocationOff,
+    deleteMessage,
+    editMessage,
+    loadMoreMessages,
+    markAsRead,
   };
 }

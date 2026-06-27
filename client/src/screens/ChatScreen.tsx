@@ -31,12 +31,12 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "../components/ui/Button";
 import { IconButton } from "../components/ui/IconButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PDFPreview } from "../components/PDFPreview";
 import { MapView } from "../components/MapView";
-import { GroupChat } from "../components/GroupChat";
 import { OnboardingTour, useOnboardingControls } from "../components/OnboardingTour";
 import { TripSwitcher } from "../components/TripSwitcher";
 import { chatWithAIStream, generateRoute, classifyIntent, generateTripMeta, type TravelRoute, type AIContext } from "@/lib/groq";
@@ -79,6 +79,7 @@ export function ChatScreen({
   const { trips, activeTrip: activeTripId, addAIMessage, setRoute: setTripRoute, createTrip, setActiveTrip } = useTripsStore();
   const { ensureAuth, gate } = useAuthGate();
   const onboarding = useOnboardingControls();
+  const router = useRouter();
 
   const ALESYA_WELCOME = useMemo(() => ({
     id: "welcome",
@@ -102,7 +103,6 @@ export function ChatScreen({
 
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [groupChatOpen, setGroupChatOpen] = useState(false);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [userCity, setUserCity] = useState<string | null>(null);
   const [geoStatus, setGeoStatus] = useState<"idle" | "loading" | "done" | "denied">("idle");
@@ -379,7 +379,15 @@ export function ChatScreen({
               </span>
             )}
             {hasGroupMembers && (
-              <IconButton icon={<Users />} label={t("chat.groupChat", "Групповой чат")} onClick={() => ensureAuth(() => setGroupChatOpen(true))} size="sm" />
+              <IconButton
+                icon={<Users />}
+                label={t("chat.groupChat", "Групповой чат")}
+                onClick={() => ensureAuth(() => {
+                  const q = activeTrip?.id ? `?trip=${activeTrip.id}` : "";
+                  router.push(`/dashboard/groups${q}`);
+                })}
+                size="sm"
+              />
             )}
             <IconButton icon={<Trash2 />} label={t("chat.clearChat", "Очистить чат")} onClick={handleReset} size="sm" />
           </div>
@@ -620,13 +628,6 @@ export function ChatScreen({
         )}
         </AnimatePresence>
       </aside>
-
-      <GroupChat
-        groupId={activeTrip?.id ?? "default-group"}
-        currentUserId={user?.id || "user-1"}
-        isOpen={groupChatOpen}
-        onClose={() => setGroupChatOpen(false)}
-      />
 
       <PDFPreview
         isOpen={pdfPreviewOpen}

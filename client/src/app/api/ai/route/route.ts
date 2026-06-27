@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLatLng, validateCoordinates } from "../../../../lib/coordinates";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 function distanceBetween(a: [number, number], b: [number, number]) {
   const toRad = (value: number) => (value * Math.PI) / 180;
@@ -48,9 +46,9 @@ function normalizeRoutePointOrder<T extends { coordinates?: [number, number] }>(
 }
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return NextResponse.json(
-      { error: "GROQ_API_KEY is not configured" },
+      { error: "AI API key not configured" },
       { status: 500 }
     );
   }
@@ -160,29 +158,21 @@ export async function POST(req: NextRequest) {
       { role: "user", content: userMessage },
     ];
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages,
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
+    const response = await createChatCompletion({
+      messages,
+      temperature: 0.7,
+      max_tokens: 2000,
     });
 
     if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
+      throw new Error(`AI API error: ${response.statusText}`);
     }
 
     const data = await response.json();
     const content = data.choices[0]?.message?.content;
 
     if (!content) {
-      throw new Error("No response from Groq API");
+      throw new Error("No response from AI API");
     }
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);

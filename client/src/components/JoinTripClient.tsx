@@ -1,23 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Users, CheckCircle, AlertCircle, Loader } from "lucide-react";
 import { Button } from "./ui/Button";
 import { api, ApiError } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import styles from "./AuthScreen.module.scss";
 
 type State = "loading" | "success" | "error" | "auth_required";
 
-export function JoinTripClient() {
+function JoinTripInner() {
   const { t } = useTranslation();
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
-  const { isAuthenticated } = useAuthStore();
+  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+  const token = searchParams.get("token") ?? searchParams.get("trip") ?? "";
+  const joinPath = withLocale(
+    token ? `/join?token=${encodeURIComponent(token)}` : "/join",
+    locale
+  );
+  const authRedirect = withLocale(
+    `/auth?redirect=${encodeURIComponent(joinPath)}`,
+    locale
+  );
+  const { isAuthenticated, isGuest } = useAuthStore();
   const { fetchTrips, setActiveTrip } = useTripsStore();
 
   const [state, setState] = useState<State>("loading");
@@ -25,10 +36,19 @@ export function JoinTripClient() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (!token) { setState("error"); setErrorMsg(t("join.tokenMissing")); return; }
-    if (!isAuthenticated) { setState("auth_required"); return; }
+    if (!token) {
+      setState("error");
+      setErrorMsg(t("join.tokenMissing"));
+      return;
+    }
+    if (!isAuthenticated || isGuest) {
+      setState("auth_required");
+      return;
+    }
 
-    api.post<{ ok: boolean; tripId: string }>("/trips/join", { token })
+    setState("loading");
+    api
+      .post<{ ok: boolean; tripId: string }>("/trips/join", { token })
       .then(async (data) => {
         setTripId(data.tripId);
         await fetchTrips();
@@ -39,19 +59,25 @@ export function JoinTripClient() {
         setErrorMsg(err instanceof ApiError ? err.message : t("join.joinError"));
         setState("error");
       });
-  }, [token, isAuthenticated, fetchTrips, setActiveTrip, t]);
+  }, [token, isAuthenticated, isGuest, fetchTrips, setActiveTrip, t]);
 
   return (
     <div className={styles.screen}>
       <section className={styles.formSide}>
         <div className={styles.topRow}>
-          <div className={styles.brand}><span className={styles.mark}>V</span>Vandrouka</div>
+          <div className={styles.brand}>
+            <span className={styles.mark}>V</span>Vandrouka
+          </div>
         </div>
 
         <div className={styles.formCenter}>
           {state === "loading" && (
             <div className={styles.resetSuccess}>
-              <Loader size={48} className={styles.resetIcon} style={{ animation: "spin 1s linear infinite" }} />
+              <Loader
+                size={48}
+                className={styles.resetIcon}
+                style={{ animation: "spin 1s linear infinite" }}
+              />
               <h1 className={styles.heading}>{t("join.loading")}</h1>
             </div>
           )}
@@ -66,7 +92,7 @@ export function JoinTripClient() {
                 variant="primary"
                 size="md"
                 block
-                onClick={() => router.push(`/auth?redirect=/join?token=${token}`)}
+                onClick={() => router.push(authRedirect)}
               >
                 {t("join.authBtn")}
               </Button>
@@ -83,7 +109,14 @@ export function JoinTripClient() {
                 variant="primary"
                 size="md"
                 block
-                onClick={() => router.push("/dashboard/groups")}
+                onClick={() =>
+                  router.push(
+                    withLocale(
+                      tripId ? `/dashboard/trip/${tripId}` : "/dashboard/groups",
+                      locale
+                    )
+                  )
+                }
               >
                 {t("join.openGroup")}
               </Button>
@@ -100,7 +133,7 @@ export function JoinTripClient() {
                 variant="outline"
                 size="md"
                 block
-                onClick={() => router.push("/")}
+                onClick={() => router.push(withLocale("/", locale))}
               >
                 {t("join.backHome")}
               </Button>
@@ -118,12 +151,18 @@ export function JoinTripClient() {
           <header className={styles.visualHeader}>
             <span className={styles.visualTag}>{t("join.groupTripsTag")}</span>
             <h2 className={styles.visualTitle}>{t("join.visualTitle")}</h2>
-            <p className={styles.visualSub}>
-              {t("join.visualSub")}
-            </p>
+            <p className={styles.visualSub}>{t("join.visualSub")}</p>
           </header>
         </div>
       </section>
     </div>
+  );
+}
+
+export function JoinTripClient() {
+  return (
+    <Suspense fallback={null}>
+      <JoinTripInner />
+    </Suspense>
   );
 }

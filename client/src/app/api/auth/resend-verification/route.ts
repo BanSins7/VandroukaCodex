@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const DEFAULT_API_URL = "http://localhost:4000/api";
+import { getBackendApiUrl } from "@/lib/backendUrl";
 
-const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
+const BACKEND_API_URL = getBackendApiUrl();
 
 export async function POST(req: NextRequest) {
   try {

@@ -1,10 +1,9 @@
-@use '../styles/tokens' as *;
+@use '../../styles/tokens' as *;
 
 .overlay {
   position: fixed;
   inset: 0;
   background: var(--c-overlay);
-  backdrop-filter: blur(2px);
   z-index: $z-popover;
   display: flex;
   justify-content: center;
@@ -38,8 +37,8 @@
 }
 
 @keyframes pop {
-  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .searchRow {
@@ -48,6 +47,7 @@
   gap: 10px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface-sunken);
 
   svg { color: var(--c-text-subtle); flex-shrink: 0; }
 }

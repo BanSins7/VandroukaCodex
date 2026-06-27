@@ -24,7 +24,9 @@ import { useAuthStore } from "@/store/authStore";
 import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { TIER_FEATURES } from "@/types/subscription";import { cn } from "@/lib/utils";
+import { countUnreadMessages } from "@/lib/tripChatCardActions";
+import { TIER_FEATURES } from "@/types/subscription";
+import { cn } from "@/lib/utils";
 import { useHotkey } from "@/hooks/useHotkey";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import styles from "@/app/(app)/AppShell.module.scss";
@@ -51,18 +53,8 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
 
 
-  // Считаем непрочитанные сообщения в чате активной поездки
-  // Храним timestamp последнего прочтения в localStorage
-  const [lastReadAt, setLastReadAt] = useState<number>(() => {
-    if (typeof window === "undefined") return 0;
-    return Number(localStorage.getItem("vandrouka.chat.lastRead") ?? 0);
-  });
-
   const unreadCount = trips.reduce((count, trip) => {
-    return count + trip.groupMessages.filter(
-      (m) => m.userId !== user?.id && m.type === "user" &&
-             new Date(m.timestamp).getTime() > lastReadAt
-    ).length;
+    return count + countUnreadMessages(trip.groupMessages, trip.lastReadMessageId, user?.id);
   }, 0);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -160,6 +152,29 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
   useHotkey("mod+k", () => setCommandOpen(true));
   useHotkey("mod+b", () => toggleCollapsed());
+
+  const hideFooter =
+    normalizedPathname.includes("/map") ||
+    normalizedPathname.includes("/chat") ||
+    normalizedPathname.startsWith("/dashboard/trip");
+
+  const isTripWorkspace =
+    normalizedPathname.startsWith("/dashboard/trip") ||
+    pathname.includes("/dashboard/trip");
+
+  if (isTripWorkspace) {
+    return (
+      <div className={styles.shellTrip} onClickCapture={handleShellClick}>
+        <main className={styles.contentTrip} id="main-content">
+          {children}
+        </main>
+
+        <CommandPaletteNext isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
+        <NotificationCenter isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+        <UserProfile isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -311,7 +326,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           )}
           {children}
           {/* Скрываем футер на страницах карты и чата */}
-          {!normalizedPathname.includes('/map') && !normalizedPathname.includes('/chat') && (
+          {!hideFooter && (
             <footer className={styles.appFooter}>
               <span>© {new Date().getFullYear()} Vandrouka · TIC Belarus</span>
               <div className={styles.appFooterLinks}>

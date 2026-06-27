@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 // Страны и регионы вне Беларуси — для быстрой проверки без AI
 const NON_BELARUS_KEYWORDS = [
@@ -23,7 +21,7 @@ function mentionsNonBelarus(message: string): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return NextResponse.json({ isTravelRelated: true, wantsRoute: false });
   }
 
@@ -39,18 +37,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          {
-            role: "system",
-            content: `Ты — классификатор запросов для приложения по планированию путешествий по Беларуси "Vandrouka".
+    const response = await createChatCompletion({
+      messages: [
+        {
+          role: "system",
+          content: `Ты — классификатор запросов для приложения по планированию путешествий по Беларуси "Vandrouka".
 
 ВАЖНО: Приложение работает ТОЛЬКО с маршрутами по Беларуси. Если пользователь упоминает другие страны или города за пределами Беларуси — это "outside_belarus".
 
@@ -72,9 +63,8 @@ export async function POST(req: NextRequest) {
           },
           { role: "user", content: message },
         ],
-        temperature: 0.1,
-        max_tokens: 200,
-      }),
+      temperature: 0.1,
+      max_tokens: 200,
     });
 
     if (!response.ok) return NextResponse.json({ isTravelRelated: true, wantsRoute: false });

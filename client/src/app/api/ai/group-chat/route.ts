@@ -1,27 +1,32 @@
 import { NextRequest } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
-    return Response.json({ error: "GROQ_API_KEY not configured" }, { status: 500 });
+  if (!isAiConfigured()) {
+    return Response.json({ error: "AI API key not configured" }, { status: 500 });
   }
 
   try {
     const { message, aiContext } = await req.json();
 
-    let systemPrompt = `Ты — AI-гид Vandrouka. Ты дружелюбный AI-гид по Беларуси от платформы Vandrouka.
-Когда тебя спрашивают как тебя зовут или кто ты — отвечай, что ты AI-гид Vandrouka.
-Никогда не называй себя другим именем. Помогаешь планировать путешествия по Беларуси.
-Отвечай на русском языке. Будь конкретным, кратким и полезным.
-Ты отвечаешь в групповом чате путешественников — не нужно длинных вводных фраз.`;
+    const mode = aiContext?.mode === "clarify" ? "clarify" : "reply";
+
+    let systemPrompt = `Ты — Алеся, AI-гид Vandrouka в групповом чате путешественников по Беларуси.
+
+Правила поведения:
+- Веди диалог естественно: сначала пойми запрос, задай 1–2 уточняющих вопроса, если не хватает данных (даты, число людей, бюджет, предпочтения).
+- Не вываливай списки и таблицы — это чат, не отчёт.
+- Отвечай на русском, дружелюбно, конкретно, 2–4 предложения.
+- Если пользователь поздоровался — коротко ответь и предложи помощь по поездке.
+- Если данных достаточно — дай полезный ответ и скажи, что сейчас покажешь варианты (виджет добавит система).
+- Никогда не называй себя Claude/GPT/Assistant — только AI-гид Vandrouka (Алеся).
+- Учитывай контекст переписки и поездки ниже.`;
 
     if (aiContext?.tripName) {
-      systemPrompt += `\n\nПоездка: "${aiContext.tripName}"`;
+      systemPrompt += `\n\nПоездка: «${aiContext.tripName}»`;
     }
     if (aiContext?.memberCount) {
-      systemPrompt += `\nУчастников группы: ${aiContext.memberCount}`;
+      systemPrompt += `\nУчастников: ${aiContext.memberCount}`;
     }
     if (aiContext?.startDate) {
       systemPrompt += `\nДаты: ${aiContext.startDate}${aiContext.endDate ? ` — ${aiContext.endDate}` : ""}`;
@@ -30,34 +35,33 @@ export async function POST(req: NextRequest) {
       systemPrompt += `\nМаршрут: ${aiContext.destination}`;
     }
     if (aiContext?.places?.length) {
-      systemPrompt += `\nВыбранные места: ${aiContext.places.join(", ")}`;
+      systemPrompt += `\nТочки маршрута: ${aiContext.places.join(", ")}`;
+    }
+    if (aiContext?.recentThread) {
+      systemPrompt += `\n\nНедавняя переписка:\n${aiContext.recentThread}`;
     }
 
-    const groqRes = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: message },
-        ],
-        temperature: 0.75,
-        max_tokens: 500,
-        stream: false,
-      }),
+    if (mode === "clarify" && aiContext?.clarifyingHint) {
+      systemPrompt += `\n\nСейчас нужно УТОЧНИТЬ детали. Ориентируйся на подсказку (перефразируй своими словами, не копируй дословно):\n${aiContext.clarifyingHint}`;
+    }
+
+    const aiRes = await createChatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: message },
+      ],
+      temperature: 0.7,
+      max_tokens: 400,
+      stream: false,
     });
 
-    if (!groqRes.ok) {
-      const errText = await groqRes.text();
-      console.error("[group-chat AI] Groq error:", errText);
+    if (!aiRes.ok) {
+      const errText = await aiRes.text();
+      console.error("[group-chat AI] provider error:", errText);
       return Response.json({ error: "AI service error" }, { status: 502 });
     }
 
-    const data = await groqRes.json();
+    const data = await aiRes.json();
     const reply = data.choices?.[0]?.message?.content ?? "Не удалось получить ответ.";
 
     return Response.json({ reply });

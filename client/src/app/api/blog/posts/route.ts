@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
 
-const DEFAULT_API_URL = "http://localhost:4000/api";
+import { getBackendApiUrl } from "@/lib/backendUrl";
 
-const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
+const BACKEND_API_URL = getBackendApiUrl();
 const DATABASE_URL = process.env.DATABASE_URL ?? "postgresql://vandrouka:vandrouka@localhost:5432/vandrouka";
 
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);

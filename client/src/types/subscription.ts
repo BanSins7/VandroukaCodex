@@ -43,7 +43,7 @@ export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
       'История поездок',
       'Все функции Free',
     ],
-    color: '#2563EB',
+    color: 'var(--c-brand)',
   },
   [SubscriptionTier.ESCORT]: {
     name: 'Escort',
@@ -59,7 +59,7 @@ export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
       'Приоритетная поддержка',
       'Все функции Paid',
     ],
-    color: '#8B5CF6',
+    color: 'var(--c-brand)',
   },
 };
 

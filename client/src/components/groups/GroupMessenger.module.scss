@@ -139,6 +139,12 @@
   flex-shrink: 0;
 }
 
+.headerToolbarSlot {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .actionBtn {
   display: inline-flex;
   align-items: center;

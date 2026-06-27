@@ -1,0 +1,323 @@
+import type { ChatAttachment, GroupMessage, Trip } from "@/store/tripsStore";
+import {
+  buildActivityGridCard,
+  buildBudgetSplitCard,
+  buildHotelVoteCard,
+  buildQuickPicksCard,
+  buildRestaurantPickCard,
+  buildRouteUpdateCard,
+  buildTransportCard,
+} from "@/mocks/alesyaCardAssets";
+import type { MockAlesyaResponse } from "@/lib/mockAlesyaHandler";
+
+export type AlesyaIntent =
+  | "greeting"
+  | "smalltalk"
+  | "hotels"
+  | "food"
+  | "budget"
+  | "route"
+  | "transport"
+  | "activities"
+  | "help"
+  | "unknown";
+
+export type AlesyaWidgetKind =
+  | "hotel-vote"
+  | "restaurant-pick"
+  | "budget-split"
+  | "route-update"
+  | "transport"
+  | "activity-grid"
+  | "quick-picks";
+
+function recentUserTexts(messages: GroupMessage[], limit = 8): string[] {
+  return messages
+    .filter((m) => m.type === "user" || m.type === undefined)
+    .slice(-limit)
+    .map((m) => m.text);
+}
+
+function recentThread(messages: GroupMessage[], limit = 10): string {
+  return messages
+    .slice(-limit)
+    .map((m) => {
+      const who = m.type === "ai" ? "Алеся" : "Участник";
+      return `${who}: ${m.text}`;
+    })
+    .join("\n");
+}
+
+export function detectAlesyaIntent(question: string): AlesyaIntent {
+  const q = question
+    .toLowerCase()
+    .trim()
+    .replace(/[!?.,:;()[\]{}"«»]+/g, " ")
+    .replace(/\s+/g, " ");
+
+  if (/^(привет|здрав|добр|hi|hello|hey|салют|добрый|доброе|доброй)(\s|$)/i.test(q)) return "greeting";
+  if (/^(как дела|как ты|что нового|как жизнь|как оно|че как|чё как|шо как|как сама|как сам)(\s|$)/i.test(q)) return "smalltalk";
+  if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер/i.test(q)) return "hotels";
+  if (/диет|еда|ресторан|кухн|обед|ужин|dinner|food|dranik|драник/i.test(q)) return "food";
+  if (/бюджет|разбит|split|сколько|стоим|деньг|учесть диет/i.test(q)) return "budget";
+  if (/маршрут|route|измени|оптимиз/i.test(q)) return "route";
+  if (/транспорт|доехать|поезд|bus|автобус|как добра|рейс/i.test(q)) return "transport";
+  if (/мест|локац|что посмотрет|активност|иде/i.test(q)) return "activities";
+  if (/помощ|что умеешь|help|подскаж/i.test(q)) return "help";
+
+  return "unknown";
+}
+
+function threadHas(pattern: RegExp, messages: GroupMessage[]): boolean {
+  return recentUserTexts(messages).some((t) => pattern.test(t.toLowerCase()));
+}
+
+function hasTripDates(trip: Trip): boolean {
+  return Boolean(trip.startDate?.trim() && trip.endDate?.trim());
+}
+
+function hasGroupSize(trip: Trip): boolean {
+  return (trip.members?.length ?? 0) >= 1;
+}
+
+function hasHotelPreferences(messages: GroupMessage[], question: string): boolean {
+  const blob = [question, ...recentUserTexts(messages)].join(" ").toLowerCase();
+  return /(\d+\s*ноч|ночей|звезд|звёзд|центр|центре|4\s*[-–]?\s*5|5\s*зв)/i.test(blob);
+}
+
+function hasFoodPreferences(messages: GroupMessage[], question: string): boolean {
+  const blob = [question, ...recentUserTexts(messages)].join(" ").toLowerCase();
+  return /(белорус|веган|без глютен|детск|семей|бюджет|не дорог|$$|драник|мяс)/i.test(blob);
+}
+
+function hasBudgetContext(messages: GroupMessage[], question: string): boolean {
+  const blob = [question, ...recentUserTexts(messages)].join(" ").toLowerCase();
+  return /(\d+\s*(чел|человек|usd|\$|byn|€|eur)|на четвер|на тро|на дво|лимит|до \d)/i.test(blob);
+}
+
+function hasRouteGoal(messages: GroupMessage[], question: string): boolean {
+  const blob = [question, ...recentUserTexts(messages)].join(" ").toLowerCase();
+  return /(быстр|дешев|замк|природ|дет|меньше переез|одним дн|за один)/i.test(blob);
+}
+
+export function widgetForIntent(intent: AlesyaIntent): AlesyaWidgetKind | null {
+  switch (intent) {
+    case "hotels":
+      return "hotel-vote";
+    case "food":
+      return "restaurant-pick";
+    case "budget":
+      return "budget-split";
+    case "route":
+      return "route-update";
+    case "transport":
+      return "transport";
+    case "activities":
+      return "activity-grid";
+    case "help":
+      return "quick-picks";
+    default:
+      return null;
+  }
+}
+
+export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatAttachment {
+  switch (kind) {
+    case "hotel-vote":
+      return buildHotelVoteCard();
+    case "restaurant-pick":
+      return buildRestaurantPickCard();
+    case "budget-split":
+      return buildBudgetSplitCard();
+    case "route-update":
+      return buildRouteUpdateCard(trip.name);
+    case "transport":
+      return buildTransportCard();
+    case "activity-grid":
+      return buildActivityGridCard();
+    case "quick-picks":
+      return buildQuickPicksCard();
+  }
+}
+
+export interface WidgetReadiness {
+  ready: boolean;
+  clarifyingQuestion: string | null;
+}
+
+export function checkWidgetReadiness(
+  intent: AlesyaIntent,
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): WidgetReadiness {
+  switch (intent) {
+    case "hotels": {
+      const datesOk = hasTripDates(trip) || threadHas(/\d{4}-\d{2}-\d{2}|\d{1,2}[.\/-]\d{1,2}|ноч|заезд|выезд/i, messages);
+      const prefsOk = hasHotelPreferences(messages, question);
+      if (datesOk && (prefsOk || hasGroupSize(trip))) {
+        return { ready: true, clarifyingQuestion: null };
+      }
+      if (!datesOk && !prefsOk) {
+        return {
+          ready: false,
+          clarifyingQuestion:
+            "С радостью подберу отели. Подскажите, пожалуйста: **на какие даты** заезд и выезд, **сколько человек**, и что важнее — **центр города**, **звёзды** или **бюджет на ночь**?",
+        };
+      }
+      if (!datesOk) {
+        return {
+          ready: false,
+          clarifyingQuestion:
+            "Поняла по формату жилья. Уточните, пожалуйста, **даты заезда и выезда** — без них сложно сравнить цены и наличие.",
+        };
+      }
+      return {
+        ready: false,
+        clarifyingQuestion:
+          "Даты вижу. Уточните, пожалуйста: **сколько звёзд**, **район** (центр или можно дальше) и **ориентир по цене за ночь**?",
+      };
+    }
+
+    case "food": {
+      if (hasFoodPreferences(messages, question)) {
+        return { ready: true, clarifyingQuestion: null };
+      }
+      return {
+        ready: false,
+        clarifyingQuestion:
+          "Подберу рестораны под группу. Есть **диеты или аллергии**, нужна **белорусская кухня** или **что-то попроще**, и **какой район** — центр или рядом с отелем?",
+      };
+    }
+
+    case "budget": {
+      if (hasBudgetContext(messages, question) || hasTripDates(trip)) {
+        return { ready: true, clarifyingQuestion: null };
+      }
+      return {
+        ready: false,
+        clarifyingQuestion:
+          "Разобью бюджет по категориям. **На сколько человек** считаем и **какой общий лимит** на поездку (или хотя бы на день)?",
+      };
+    }
+
+    case "route": {
+      if (hasRouteGoal(messages, question) || (trip.route?.points?.length ?? 0) > 0) {
+        return { ready: true, clarifyingQuestion: null };
+      }
+      return {
+        ready: false,
+        clarifyingQuestion:
+          "Могу оптимизировать маршрут. Что важнее: **меньше переездов**, **больше природы**, **замки**, **еда** или **укладываемся в бюджет**?",
+      };
+    }
+
+    case "transport": {
+      const hasRoute = threadHas(/из|от|до|→|минск|waw|msq|брест|мир|несвиж/i, messages) || Boolean(trip.route?.destination);
+      if (hasRoute) return { ready: true, clarifyingQuestion: null };
+      return {
+        ready: false,
+        clarifyingQuestion:
+          "Сравню транспорт. **Откуда и куда** едете, **сколько человек** и **когда** (дата или хотя бы день недели)?",
+      };
+    }
+
+    case "activities":
+      return { ready: true, clarifyingQuestion: null };
+
+    case "help":
+      return { ready: true, clarifyingQuestion: null };
+
+    default:
+      return { ready: false, clarifyingQuestion: null };
+  }
+}
+
+export function buildConversationalFallback(
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): MockAlesyaResponse {
+  const intent = detectAlesyaIntent(question);
+  const readiness = checkWidgetReadiness(intent, question, trip, messages);
+
+  if (intent === "greeting" || intent === "smalltalk") {
+    return {
+      text:
+        intent === "greeting"
+          ? `Привет! Я здесь по поездке «${trip.name}»: помогу с маршрутом, отелями, едой, транспортом или бюджетом. Что сейчас нужно?`
+          : `Я на связи. Могу помочь по поездке «${trip.name}» или просто быстро сориентировать чат. Что разбираем?`,
+    };
+  }
+
+  if (intent === "help") {
+    return {
+      text: "Могу помочь с отелями, едой, маршрутом, транспортом и бюджетом. Выберите тему или напишите в свободной форме — уточню детали, если нужно.",
+      attachments: [buildQuickPicksCard()],
+    };
+  }
+
+  if (intent !== "unknown" && !readiness.ready && readiness.clarifyingQuestion) {
+    return { text: readiness.clarifyingQuestion };
+  }
+
+  const widgetKind = widgetForIntent(intent);
+  if (widgetKind && readiness.ready) {
+    const intro: Record<AlesyaIntent, string> = {
+      greeting: "",
+      smalltalk: "",
+      hotels: "Подобрала варианты отелей с учётом ваших вводных — группа может проголосовать:",
+      food: "Вот рестораны с учётом предпочтений группы:",
+      budget: "Разбила бюджет по категориям — доли можно обсудить перед бронированием:",
+      route: `Обновила маршрут «${trip.name}» с учётом пожеланий:`,
+      transport: "Сравнила варианты транспорта для группы:",
+      activities: "Подборка активностей — можно добавить в план:",
+      help: "",
+      unknown: "",
+    };
+    return {
+      text: intro[intent],
+      attachments: [buildWidgetAttachment(widgetKind, trip)],
+    };
+  }
+
+  if (intent === "unknown") {
+    return {
+      text: `Не хочу притягивать это к поездке без контекста. Уточните, пожалуйста: это про **отели**, **маршрут**, **еду**, **транспорт** или **бюджет**?`,
+    };
+  }
+
+  return { text: readiness.clarifyingQuestion ?? "Расскажите подробнее — уточню и предложу варианты." };
+}
+
+export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
+  return {
+    tripName: trip.name,
+    memberCount: trip.members?.length ?? 1,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    destination: trip.route?.destination,
+    places: trip.route?.points?.map((p) => p.name).slice(0, 8),
+    recentThread: recentThread(messages),
+  };
+}
+
+export function mergeAiReplyWithWidgets(
+  aiText: string,
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): MockAlesyaResponse {
+  const intent = detectAlesyaIntent(question);
+  const readiness = checkWidgetReadiness(intent, question, trip, messages);
+  const widgetKind = widgetForIntent(intent);
+
+  if (widgetKind && readiness.ready) {
+    return {
+      text: aiText.trim(),
+      attachments: [buildWidgetAttachment(widgetKind, trip)],
+    };
+  }
+
+  return { text: aiText.trim() };
+}

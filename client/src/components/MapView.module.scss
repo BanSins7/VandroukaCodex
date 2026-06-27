@@ -151,9 +151,7 @@
     z-index: 1002;
     padding: 7px 13px 7px 9px;
     border-radius: $radius-full;
-    background: color-mix(in srgb, var(--c-surface) 90%, transparent);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
+    background: var(--c-surface);
     border: 1px solid var(--c-border);
     box-shadow: var(--shadow-md);
     color: var(--c-text);
@@ -252,11 +250,9 @@
   padding: $space-6 $space-8;
   border: 1px solid var(--c-border);
   border-radius: 20px;
-  background: color-mix(in srgb, var(--c-surface) 92%, transparent);
+  background: var(--c-surface);
   color: var(--c-text);
   box-shadow: var(--shadow-lg);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
   cursor: pointer;
   transition: transform $dur-fast $ease-out, border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
@@ -336,12 +332,10 @@
   width: 100%;
   max-height: inherit;
   overflow-y: auto;
-  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+  background: var(--c-surface);
   border: 1px solid var(--c-border);
   box-shadow: var(--shadow-lg);
   transform-origin: bottom left;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   @include scrollbar-thin;
 
   @media (max-width: $bp-md) {
@@ -352,9 +346,6 @@
     padding: $space-12;
     border-radius: 0;
     border-right: none;
-    background: var(--c-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     transform-origin: right center;
   }
 }
@@ -604,7 +595,7 @@
   &:hover {
     background: var(--c-brand-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    box-shadow: var(--shadow-md);
   }
 
   &:active {

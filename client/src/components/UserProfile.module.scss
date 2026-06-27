@@ -4,7 +4,6 @@
   position: fixed;
   inset: 0;
   background: var(--c-overlay);
-  backdrop-filter: blur(4px);
   z-index: 1000;
   display: flex;
   align-items: center;
@@ -15,7 +14,8 @@
 .modal {
   position: relative;
   background: var(--c-surface);
-  border-radius: $radius-3xl;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
   width: 100%;
   max-width: 56rem;
   max-height: 90vh;
@@ -25,14 +25,15 @@
   @media (max-width: $bp-md) {
     max-width: 100%;
     max-height: 100dvh;
-    border-radius: $radius-2xl $radius-2xl 0 0;
+    border-radius: $radius-card $radius-card 0 0;
   }
 }
 
 .cover {
   position: relative;
   height: 12rem;
-  background: linear-gradient(to right, var(--c-brand), var(--c-brand-hover));
+  background: var(--c-brand-soft);
+  border-bottom: 1px solid var(--c-border);
 }
 
 .closeButton {
@@ -41,20 +42,19 @@
   right: 1rem;
   width: 2.5rem;
   height: 2.5rem;
-  background-color: rgba(255, 255, 255, 0.2);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: $radius-full;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.2s;
-  color: white;
-  border: none;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
+  color: var(--c-text);
   cursor: pointer;
 
   &:hover {
-    background-color: rgba(255, 255, 255, 0.3);
+    background-color: var(--c-bg-subtle);
+    border-color: var(--c-border-strong);
   }
 }
 
@@ -81,6 +81,7 @@
   border-radius: $radius-full;
   border: 4px solid var(--c-surface);
   box-shadow: var(--shadow-lg);
+  object-fit: cover;
 }
 
 .cameraButton {
@@ -113,8 +114,8 @@
   gap: 1rem;
   padding: 2rem 1.5rem 1.5rem;
   background: var(--c-brand-soft);
-  border: 1px solid color-mix(in srgb, var(--c-brand) 20%, transparent);
-  border-radius: $radius-2xl;
+  border: 1px solid var(--c-brand);
+  border-radius: $radius-card;
 }
 
 .guestEmoji {
@@ -276,7 +277,7 @@
   padding: 1.5rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
 
   svg {
     margin: 0 auto 0.5rem;
@@ -322,7 +323,7 @@
   padding: 1.5rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
 
   &.unlocked {
     background: var(--c-brand-soft);
@@ -374,11 +375,11 @@
   gap: 1rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
-  transition: box-shadow 0.2s;
+  border-radius: $radius-card;
+  transition: border-color $dur-fast $ease-out;
 
   &:hover {
-    box-shadow: var(--shadow-lg);
+    border-color: var(--c-border-strong);
   }
 
   img {
@@ -438,7 +439,7 @@
   gap: 0.75rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
 
   svg {
     color: var(--c-text-faint);
@@ -456,7 +457,7 @@
   padding: 1.25rem;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -582,7 +583,7 @@
   padding: 12px 14px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;

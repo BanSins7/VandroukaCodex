@@ -36,7 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "map",       label: "nav.map",       icon: MapIcon,       primary: true  },
   { id: "estimates", label: "nav.estimates", icon: Receipt,       primary: true  },
   { id: "booking",   label: "nav.booking",   icon: Plane,         primary: true  },
-  { id: "groups",    label: "nav.groups",    icon: Users,         primary: false },
+  { id: "groups",    label: "nav.groups",    icon: Users,         primary: true  },
   { id: "blog",      label: "nav.blog",      icon: BookOpen,      primary: false },
   { id: "saved",     label: "nav.saved",     icon: Bookmark,      primary: false },
   { id: "settings",  label: "nav.settings",  icon: SettingsIcon,  primary: false },
@@ -44,7 +44,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const PRIMARY_NAV = NAV_ITEMS.filter((n) => n.primary);
 export const MOBILE_NAV = NAV_ITEMS.filter((n) =>
-  ["chat", "planner", "map"].includes(n.id)
+  ["chat", "groups", "planner"].includes(n.id)
 );
 
 /** RouteId → Next.js href */

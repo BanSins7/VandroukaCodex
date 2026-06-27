@@ -1,12 +1,10 @@
 import { NextRequest } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return new Response(
-      JSON.stringify({ error: "GROQ_API_KEY is not configured" }),
+      JSON.stringify({ error: "AI API key not configured" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
@@ -14,7 +12,6 @@ export async function POST(req: NextRequest) {
   try {
     const { message, conversationHistory, context } = await req.json();
 
-    // Строим системный промпт с контекстом группы и активностей
     let systemPrompt = `Ты — AI-гид Vandrouka. Ты дружелюбный AI-гид по Беларуси от платформы Vandrouka.
 Когда тебя спрашивают как тебя зовут или кто ты — отвечай, что ты AI-гид Vandrouka.
 Никогда не называй себя другим именем (не Claude, не Assistant, не AI-помощник и т.д.) — только AI-гид Vandrouka.
@@ -41,31 +38,22 @@ export async function POST(req: NextRequest) {
       systemPrompt += `\n\nТочки маршрута: ${context.routePoints.join(", ")}`;
     }
 
-    const groqRes = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...(conversationHistory || []),
-          { role: "user", content: message },
-        ],
-        temperature: 0.8,
-        max_tokens: 1000,
-        stream: true,
-      }),
+    const aiRes = await createChatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...(conversationHistory || []),
+        { role: "user", content: message },
+      ],
+      temperature: 0.8,
+      max_tokens: 1000,
+      stream: true,
     });
 
-    if (!groqRes.ok) {
-      throw new Error(`Groq API error: ${groqRes.statusText}`);
+    if (!aiRes.ok) {
+      throw new Error(`AI API error: ${aiRes.statusText}`);
     }
 
-    // Проксируем SSE поток напрямую клиенту
-    return new Response(groqRes.body, {
+    return new Response(aiRes.body, {
       headers: {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",

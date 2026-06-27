@@ -4,7 +4,9 @@ import Google from "next-auth/providers/google";
 // Telegram: import Telegram from "next-auth/providers/telegram";
 import type { DefaultSession } from "next-auth";
 
-const BACKEND = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+import { getBackendApiUrl } from "@/lib/backendUrl";
+
+const BACKEND = getBackendApiUrl();
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Required when self-hosting behind a reverse proxy (nginx). Without this,

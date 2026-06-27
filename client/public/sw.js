@@ -1,11 +1,42 @@
 // Vandrouka Service Worker
 // Bump CACHE_VERSION after each deploy to invalidate old caches.
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v9';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;
 
 const PRECACHE = ['/offline.html', '/favicon.svg'];
+
+// ── Dev kill-switch ────────────────────────────────────────────────────────────
+// На localhost SW кешировал страницы, и после rm -rf .next они отдавали ссылки
+// на чанки, которых больше нет → бесконечный скелет. На dev-домене SW
+// самоуничтожается: чистит кеши, снимает регистрацию, перезагружает открытые
+// вкладки. Прод-домены идут по прежней логике ниже.
+const IS_DEV_HOST = (() => {
+  const h = self.location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local');
+})();
+
+if (IS_DEV_HOST) {
+  self.addEventListener('install', (event) => {
+    event.waitUntil(self.skipWaiting());
+  });
+  self.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      } catch { /* ignore */ }
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      try { await self.registration.unregister(); } catch { /* ignore */ }
+      for (const c of clients) {
+        try { c.navigate(c.url); } catch { /* ignore */ }
+      }
+    })());
+  });
+  // Don't intercept any requests in dev.
+  // (Defining no fetch handler = passthrough behaviour.)
+} else {
 
 // ── Install ────────────────────────────────────────────────────────────────────
 
@@ -126,3 +157,5 @@ async function navigateWithFallback(request) {
     );
   }
 }
+
+} // end of !IS_DEV_HOST branch
