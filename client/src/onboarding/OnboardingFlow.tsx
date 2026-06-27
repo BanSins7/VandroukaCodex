@@ -10,6 +10,8 @@ import { BudgetStep } from "./BudgetStep";
 import { DepartureStep } from "./DepartureStep";
 import { TripGoalStep } from "./TripGoalStep";
 import { DatesStep } from "./DatesStep";
+import { TransportStep } from "./TransportStep";
+import { TripSummaryStep } from "./TripSummaryStep";
 import type {
   OnboardingStep,
   TripType,
@@ -21,12 +23,13 @@ import type {
   TravelDates,
   OnboardingState,
   RoutePlanningState,
+  TransportState,
 } from "./onboardingTypes";
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
 import { INITIAL_PARTICIPANTS } from "./onboardingMockData";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 
-const TOTAL_STEPS = 8;
+const TOTAL_STEPS = 9;
 
 const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   tripType:      { num: 1, labelKey: "onboarding.stepLabelTripType" },
@@ -36,7 +39,8 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   tripGoal:      { num: 5, labelKey: "onboarding.stepLabelTripGoal" },
   dates:         { num: 6, labelKey: "onboarding.stepLabelDates" },
   routePlanning: { num: 7, labelKey: "onboarding.stepLabelRoutePlanning" },
-  placeholder:   { num: 8, labelKey: "onboarding.stepLabelPlaceholder" },
+  transport:     { num: 8, labelKey: "onboarding.stepLabelTransport" },
+  placeholder:   { num: 9, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
 const STEP_LABELS: Record<OnboardingStep, string> = {
@@ -47,7 +51,8 @@ const STEP_LABELS: Record<OnboardingStep, string> = {
   tripGoal: "Trip Goal",
   dates: "Dates",
   routePlanning: "Route Planning",
-  placeholder: "Next Step",
+  transport: "Transport",
+  placeholder: "Trip Summary",
 };
 
 const DEFAULT_ALLOCATION: BudgetAllocation = {
@@ -78,6 +83,11 @@ const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
   lastAlesyaQuery: "",
 };
 
+const DEFAULT_TRANSPORT: TransportState = {
+  preferredTransport: "car",
+  segments: [],
+};
+
 export function OnboardingFlow() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -94,6 +104,7 @@ export function OnboardingFlow() {
     selectedTripGoal: "culture",
     travelDates: getDefaultTravelDates(),
     routePlanning: { ...DEFAULT_ROUTE_PLANNING },
+    transport: { ...DEFAULT_TRANSPORT },
   });
 
   const currentStepInfo = STEP_MAP[state.step];
@@ -113,7 +124,9 @@ export function OnboardingFlow() {
     returnDate: state.travelDates.returnDate,
     flexibleDates: state.travelDates.flexibleDates,
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
-  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning]);
+    preferredTransport: state.transport.preferredTransport,
+    transportSegments: state.transport.segments,
+  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -173,6 +186,10 @@ export function OnboardingFlow() {
     setState((s) => ({ ...s, routePlanning: rp }));
   }, []);
 
+  const handleTransportChange = useCallback((transport: TransportState) => {
+    setState((s) => ({ ...s, transport }));
+  }, []);
+
   const handleBack = useCallback(() => {
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
@@ -190,8 +207,10 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "tripGoal" }));
     } else if (state.step === "routePlanning") {
       setState((s) => ({ ...s, step: "dates" }));
-    } else if (state.step === "placeholder") {
+    } else if (state.step === "transport") {
       setState((s) => ({ ...s, step: "routePlanning" }));
+    } else if (state.step === "placeholder") {
+      setState((s) => ({ ...s, step: "transport" }));
     }
   }, [state.step, state.tripType]);
 
@@ -209,6 +228,9 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "routePlanning" }));
     } else if (state.step === "routePlanning") {
       console.log("[onboarding] Route planning complete. Route stops:", state.routePlanning.selectedRouteStops);
+      setState((s) => ({ ...s, step: "transport" }));
+    } else if (state.step === "transport") {
+      console.log("[onboarding] Transport complete. Segments:", state.transport.segments);
       setState((s) => ({ ...s, step: "placeholder" }));
     } else if (state.step === "placeholder") {
       console.log("[onboarding] Continue from placeholder");
@@ -218,6 +240,11 @@ export function OnboardingFlow() {
   const handleSaveExit = useCallback(() => {
     console.log("[onboarding] Save & Exit. State:", state);
     router.push("/dashboard");
+  }, [state, router]);
+
+  const handleOpenPlanner = useCallback(() => {
+    console.log("[onboarding] Final trip JSON:", state);
+    router.push("/dashboard/planner");
   }, [state, router]);
 
   const handleSkip = useCallback(() => {
@@ -235,6 +262,7 @@ export function OnboardingFlow() {
   const isDeparture = state.step === "departure";
   const isDates = state.step === "dates";
   const isRoutePlanning = state.step === "routePlanning";
+  const isTransport = state.step === "transport";
 
   return (
     <OnboardingLayout
@@ -246,18 +274,22 @@ export function OnboardingFlow() {
       onSaveExit={handleSaveExit}
       backDisabled={isStep1}
       nextDisabled={false}
-      hideNext={isStep1}
+      hideNext={isStep1 || isPlaceholder}
       showSkip={state.step === "inviteFriends" || state.step === "budget"}
       onSkip={handleSkip}
       skipLabel={state.step === "budget" ? t("onboarding.skipStep") : undefined}
       nextLabel={
         state.step === "inviteFriends" || state.step === "departure" || state.step === "tripGoal" || isDates || isRoutePlanning
           ? t("onboarding.continue")
+          : isTransport
+          ? t("onboarding.transportNextStep")
           : undefined
       }
       alesyaContext={alesyaContext}
       wide={isDeparture || isDates}
+      extraWide={isTransport}
       fullscreen={isRoutePlanning}
+      minimal={isPlaceholder}
     >
       {isStep1 && (
         <TripTypeStep
@@ -317,18 +349,19 @@ export function OnboardingFlow() {
         />
       )}
 
+      {isTransport && (
+        <TransportStep
+          transport={state.transport}
+          routeStops={state.routePlanning.selectedRouteStops}
+          onTransportChange={handleTransportChange}
+        />
+      )}
+
       {isPlaceholder && (
-        <div style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "12px",
-          padding: "48px 0",
-          color: "var(--c-text-muted)",
-          textAlign: "center",
-        }}>
-          <p style={{ fontSize: "15px" }}>{t("onboarding.nextStepPlaceholder")}</p>
-        </div>
+        <TripSummaryStep
+          state={state}
+          onOpenPlanner={handleOpenPlanner}
+        />
       )}
     </OnboardingLayout>
   );

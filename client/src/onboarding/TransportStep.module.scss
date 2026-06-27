@@ -1,0 +1,291 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-soft: #F2E5ED;
+$purple-ring: rgba(138, 90, 120, 0.16);
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: $space-8;
+  width: 100%;
+  min-height: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--c-text);
+  font-size: clamp(24px, 2vw, 30px);
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+}
+
+.transportGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-6;
+}
+
+.transportCard {
+  min-height: 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-4;
+  border: 1.5px solid rgba(70, 47, 63, 0.12);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(54, 38, 50, 0.05);
+  transition:
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
+
+  span {
+    font-size: $fs-14;
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+  }
+
+  &:hover {
+    border-color: rgba(138, 90, 120, 0.28);
+    box-shadow: 0 14px 28px rgba(54, 38, 50, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+.transportCardActive {
+  border-color: $purple;
+  background: rgba(242, 229, 237, 0.28);
+  color: $purple;
+  box-shadow: 0 0 0 3px $purple-ring;
+}
+
+.recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.sectionTitle {
+  margin: $space-2 0 0;
+  color: var(--c-text);
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+}
+
+.segmentList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.segmentCard {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+  min-height: 88px;
+  padding: $space-5 $space-6;
+  border: 1px solid rgba(70, 47, 63, 0.07);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: 0 12px 26px rgba(54, 38, 50, 0.05);
+}
+
+.segmentIcon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: $purple;
+  @include flex-center;
+}
+
+.segmentBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.segmentTitle {
+  margin: 0 0 $space-1;
+  color: var(--c-text);
+  font-size: $fs-18;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+
+  span {
+    color: var(--c-text-faint);
+    font-weight: $fw-semibold;
+  }
+}
+
+.segmentMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+  color: var(--c-text-subtle);
+  font-size: $fs-13;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.actionButton {
+  min-width: 104px;
+  min-height: 36px;
+  padding: 0 $space-5;
+  border: none;
+  border-radius: $radius-full;
+  background: $purple;
+  color: #fff;
+  font-size: $fs-13;
+  font-weight: $fw-bold;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: #724464;
+  }
+
+  &:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
+  }
+}
+
+.totalsCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-5;
+  min-height: 92px;
+  padding: $space-6 $space-8;
+  border: 1px solid rgba(70, 47, 63, 0.06);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: 0 12px 26px rgba(54, 38, 50, 0.04);
+  color: $purple;
+}
+
+.totalsLabel {
+  display: block;
+  margin-bottom: $space-1;
+  color: var(--c-text-faint);
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  text-transform: uppercase;
+  letter-spacing: $letter-meta;
+}
+
+.totalsValues {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+  color: var(--c-text);
+  font-size: $fs-20;
+
+  strong {
+    font-weight: $fw-bold;
+  }
+}
+
+@media (max-width: $bp-md) {
+  .root {
+    gap: $space-6;
+  }
+
+  .transportGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-4;
+  }
+
+  .transportCard {
+    min-height: 104px;
+  }
+
+  .segmentCard {
+    align-items: flex-start;
+    padding: $space-5;
+  }
+
+  .actionButton {
+    min-width: 92px;
+    padding: 0 $space-4;
+  }
+}
+
+@media (max-width: 430px) {
+  .title {
+    font-size: $fs-20;
+  }
+
+  .transportGrid {
+    gap: $space-3;
+  }
+
+  .transportCard {
+    min-height: 92px;
+    gap: $space-2;
+  }
+
+  .segmentCard {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: $space-3;
+  }
+
+  .segmentIcon {
+    width: 42px;
+    height: 42px;
+  }
+
+  .actionButton {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .totalsCard {
+    min-height: 78px;
+    padding: $space-5;
+  }
+
+  .totalsValues {
+    flex-wrap: wrap;
+    gap: $space-3;
+    font-size: $fs-18;
+  }
+}
+
+@media (max-height: 760px) and (min-width: $bp-md) {
+  .root {
+    gap: $space-6;
+  }
+
+  .transportCard {
+    min-height: 104px;
+  }
+
+  .segmentCard {
+    min-height: 76px;
+    padding: $space-4 $space-6;
+  }
+
+  .totalsCard {
+    min-height: 76px;
+  }
+}

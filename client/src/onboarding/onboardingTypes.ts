@@ -61,6 +61,7 @@ export type OnboardingStep =
   | "tripGoal"
   | "dates"
   | "routePlanning"
+  | "transport"
   | "placeholder";
 
 export interface RouteStop {
@@ -75,6 +76,29 @@ export interface RoutePlanningState {
   lastAlesyaQuery: string;
 }
 
+export type PreferredTransport = "car" | "train" | "bus" | "mixed";
+
+export type TransportMode = "car" | "train" | "bus" | "taxi" | "mixed";
+
+export type TransportActionType = "book" | "open-app" | "help" | "placeholder";
+
+export interface TransportSegment {
+  fromPlaceId?: string;
+  toPlaceId?: string;
+  fromLabel: string;
+  toLabel: string;
+  mode: TransportMode;
+  durationMinutes?: number;
+  priceByn?: number;
+  provider?: string;
+  actionType: TransportActionType;
+}
+
+export interface TransportState {
+  preferredTransport: PreferredTransport;
+  segments: TransportSegment[];
+}
+
 export interface OnboardingState {
   step: OnboardingStep;
   tripType: TripType | null;
@@ -87,4 +111,5 @@ export interface OnboardingState {
   selectedTripGoal: TripGoal;
   travelDates: TravelDates;
   routePlanning: RoutePlanningState;
+  transport: TransportState;
 }

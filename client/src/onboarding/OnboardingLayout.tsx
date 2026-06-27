@@ -2,7 +2,7 @@
 
 import { ReactNode, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
 import { OnboardingAlesya } from "./OnboardingAlesya";
@@ -25,7 +25,9 @@ interface OnboardingLayoutProps {
   skipLabel?: string;
   alesyaContext?: Record<string, unknown>;
   wide?: boolean;
+  extraWide?: boolean;
   fullscreen?: boolean;
+  minimal?: boolean;
 }
 
 export function OnboardingLayout({
@@ -45,7 +47,9 @@ export function OnboardingLayout({
   skipLabel,
   alesyaContext,
   wide,
+  extraWide,
   fullscreen,
+  minimal,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
   const [alesyaOpen, setAlesyaOpen] = useState(false);
@@ -54,34 +58,31 @@ export function OnboardingLayout({
 
   return (
     <div className={styles.root}>
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <IconButton
-            icon={<ChevronLeft size={18} />}
-            variant="ghost"
-            size="md"
-            label={t("onboarding.back")}
-            onClick={onBack}
-            disabled={backDisabled}
-          />
-          <span className={styles.brand}>Vandrouka</span>
-        </div>
+      {!minimal && (
+        <header className={styles.header}>
+          <div className={styles.headerLeft}>
+            <IconButton
+              icon={<X size={18} />}
+              variant="ghost"
+              size="md"
+              label={t("onboarding.back")}
+              onClick={onBack}
+              disabled={backDisabled}
+            />
+            <span className={styles.brand}>Vandrouka</span>
+          </div>
 
-        <div className={styles.headerRight}>
-          <OnboardingProgress
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-            stepLabel={stepLabel}
-          />
-          <ThemeToggle />
-          <Button variant="ghost" size="sm" onClick={onSaveExit}>
-            {t("onboarding.saveExit")}
-          </Button>
-        </div>
-      </header>
+          <div className={styles.headerRight}>
+            <ThemeToggle />
+            <Button variant="ghost" size="sm" onClick={onSaveExit}>
+              {t("onboarding.saveExit")}
+            </Button>
+          </div>
+        </header>
+      )}
 
-      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""}`}>
-        {!fullscreen && (
+      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""}`}>
+        {!fullscreen && !minimal && (
           <div className={styles.progressWrap}>
             <OnboardingProgress
               currentStep={currentStep}
@@ -91,7 +92,7 @@ export function OnboardingLayout({
           </div>
         )}
         {!fullscreen ? (
-          <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""}`}>
+          <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""} ${extraWide ? styles.contentInnerExtraWide : ""}`}>
             <div className={styles.stepContent}>{children}</div>
           </div>
         ) : (
@@ -99,7 +100,7 @@ export function OnboardingLayout({
         )}
       </main>
 
-      {!hideNext && (
+      {!hideNext && !minimal && (
         <footer className={`${styles.footer} ${fullscreen ? styles.footerFullscreen : ""}`}>
           <div className={styles.footerLeft}>
             <Button
@@ -143,15 +144,17 @@ export function OnboardingLayout({
         </footer>
       )}
 
-      <button
-        type="button"
-        className={styles.fab}
-        aria-label={t("onboarding.alesyaOpen")}
-        onClick={() => setAlesyaOpen(true)}
-      >
-        <Sparkles size={20} />
-        <span className={styles.fabDot} aria-hidden />
-      </button>
+      {!minimal && (
+        <button
+          type="button"
+          className={styles.fab}
+          aria-label={t("onboarding.alesyaOpen")}
+          onClick={() => setAlesyaOpen(true)}
+        >
+          <Sparkles size={20} />
+          <span className={styles.fabDot} aria-hidden />
+        </button>
+      )}
 
       <OnboardingAlesya
         open={alesyaOpen}

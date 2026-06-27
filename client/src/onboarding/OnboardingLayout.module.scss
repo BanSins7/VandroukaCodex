@@ -74,12 +74,28 @@ $purple-soft: #F2E5ED;
   max-width: 880px;
 }
 
+.contentInnerExtraWide {
+  max-width: 1288px;
+}
+
 .progressWrap {
   width: 100%;
   max-width: 560px;
   flex-shrink: 0;
   padding-bottom: $space-6;
   margin: 0 auto;
+}
+
+.contentExtraWide {
+  justify-content: flex-start;
+
+  .progressWrap {
+    max-width: 1288px;
+  }
+
+  .stepContent {
+    justify-content: flex-start;
+  }
 }
 
 .stepContent {

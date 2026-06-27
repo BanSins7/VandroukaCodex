@@ -1,0 +1,197 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-dark: #70435f;
+$purple-soft: #F2E5ED;
+
+.root {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-8;
+  padding: $space-6 0;
+  text-align: center;
+}
+
+.brand {
+  color: $purple;
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+}
+
+.checkWrap {
+  padding-top: $space-8;
+}
+
+.checkCircle {
+  width: 76px;
+  height: 76px;
+  border-radius: $radius-full;
+  background: $purple;
+  color: #ffd3ef;
+  border: 4px solid #fff;
+  @include flex-center;
+  box-shadow: 0 16px 42px rgba(138, 90, 120, 0.28);
+}
+
+.heroText {
+  max-width: 560px;
+
+  h1 {
+    margin: 0 0 $space-4;
+    color: var(--c-text);
+    font-size: clamp(24px, 2.4vw, 32px);
+    font-weight: $fw-bold;
+    line-height: $lh-tight;
+  }
+
+  p {
+    margin: 0;
+    color: var(--c-text-subtle);
+    font-size: $fs-15;
+    line-height: $lh-relaxed;
+  }
+}
+
+.detailsCard {
+  width: min(100%, 456px);
+  padding: $space-8;
+  border: 1px solid rgba(70, 47, 63, 0.07);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  box-shadow: 0 18px 44px rgba(54, 38, 50, 0.08);
+  text-align: left;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding-bottom: $space-6;
+  border-bottom: 1px solid rgba(70, 47, 63, 0.08);
+
+  h2 {
+    margin: 0 0 2px;
+    color: var(--c-text);
+    font-size: $fs-18;
+    font-weight: $fw-bold;
+  }
+
+  p {
+    margin: 0;
+    color: var(--c-text-subtle);
+    font-size: $fs-12;
+  }
+}
+
+.headerIcon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: $radius-full;
+  background: $purple-soft;
+  color: $purple;
+  @include flex-center;
+}
+
+.detailList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding-top: $space-6;
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: $space-4;
+  color: $purple;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  span {
+    color: var(--c-text-faint);
+    font-size: $fs-11;
+    font-weight: $fw-bold;
+    letter-spacing: $letter-meta;
+    text-transform: uppercase;
+  }
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-15;
+    font-weight: $fw-semibold;
+    line-height: $lh-normal;
+  }
+
+  small {
+    color: var(--c-text-subtle);
+    font-size: $fs-12;
+  }
+}
+
+.cta {
+  width: min(100%, 456px);
+  min-height: 58px;
+  border: none;
+  border-radius: $radius-full;
+  background: $purple-dark;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-5;
+  font-size: $fs-14;
+  font-weight: $fw-bold;
+  cursor: pointer;
+  box-shadow: 0 16px 34px rgba(112, 67, 95, 0.22);
+
+  &:hover {
+    background: #623753;
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline-offset: 3px;
+  }
+}
+
+@media (max-width: $bp-md) {
+  .root {
+    justify-content: flex-start;
+    padding: $space-4 0 $space-8;
+  }
+
+  .detailsCard {
+    padding: $space-6;
+  }
+}
+
+@media (max-width: 430px) {
+  .root {
+    gap: $space-6;
+  }
+
+  .checkCircle {
+    width: 64px;
+    height: 64px;
+  }
+
+  .detailsCard {
+    border-radius: $radius-md;
+  }
+
+  .cta {
+    min-height: 52px;
+  }
+}
