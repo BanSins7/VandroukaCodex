@@ -137,13 +137,16 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   .card {
     display: grid;
     grid-template-columns: 36px minmax(0, 1fr);
-    align-items: start;
-    gap: $space-5;
+    align-items: center;
+    column-gap: $space-4;
+    row-gap: $space-1;
     min-height: auto;
-    padding: $space-5 $space-6;
+    padding: $space-4 $space-5;
   }
 
   .cardIconWrap {
+    grid-row: 1 / span 2;
+    align-self: center;
     width: 36px;
     height: 36px;
 
