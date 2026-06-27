@@ -176,12 +176,38 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
 .routePointBody {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
   min-width: 0;
 }
 
-.routePointMeta,
+.routePointLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: inherit;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+
+  > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.routePointDetail {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--c-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
 .routeMeta {
   display: flex;
   flex-wrap: wrap;
@@ -309,7 +335,15 @@ $purple-ring: rgba(138, 90, 120, 0.16);
     }
   }
 
-  .routePointMeta,
+  .routePointLine {
+    column-gap: 5px;
+    row-gap: 1px;
+  }
+
+  .routePointDetail {
+    gap: 5px;
+  }
+
   .routeMeta {
     gap: $space-2;
     font-size: $fs-11;

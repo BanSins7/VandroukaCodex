@@ -232,24 +232,25 @@ export function TransportStep({
                     >
                       <span className={styles.routeDot} aria-hidden />
                       <div className={styles.routePointBody}>
-                        <strong>{point.label}</strong>
-                        {segment && (
-                          <span className={styles.routePointMeta}>
-                            {segment.durationMinutes && (
-                              <span>
-                                <Clock3 size={11} aria-hidden />
-                                {formatDuration(segment.durationMinutes)}
-                              </span>
-                            )}
-                            {segment.provider && <span>{segment.provider}</span>}
-                            {segment.priceByn != null && (
-                              <span>
-                                <WalletCards size={11} aria-hidden />
-                                {segment.priceByn} {t("onboarding.transportByn")}
-                              </span>
-                            )}
-                          </span>
-                        )}
+                        <strong className={styles.routePointLine}>
+                          <span>{point.label}</span>
+                          {segment && (
+                            <>
+                              {segment.durationMinutes && (
+                                <span className={styles.routePointDetail}>
+                                  <span aria-hidden>·</span>
+                                  {formatDuration(segment.durationMinutes)}
+                                </span>
+                              )}
+                              {segment.priceByn != null && (
+                                <span className={styles.routePointDetail}>
+                                  <span aria-hidden>·</span>
+                                  {segment.priceByn} {t("onboarding.transportByn")}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </strong>
                       </div>
                     </div>
                   );
