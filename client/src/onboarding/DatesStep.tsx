@@ -98,14 +98,16 @@ function MonthCalendar({
 
   return (
     <div className={styles.monthCol}>
-      <span className={styles.monthLabel}>{label}</span>
       <div className={styles.monthNav}>
         {onPrev && (
           <button type="button" className={styles.monthChevron} onClick={onPrev} aria-label="Previous month">
             <ChevronLeft size={14} />
           </button>
         )}
-        <span className={styles.monthTitle}>{monthLabel}</span>
+        <div className={styles.monthTitleGroup}>
+          <span className={styles.monthTitle}>{monthLabel}</span>
+          <span className={styles.monthLabel}>{label}</span>
+        </div>
         {onNext && (
           <button type="button" className={styles.monthChevron} onClick={onNext} aria-label="Next month">
             <ChevronRight size={14} />
