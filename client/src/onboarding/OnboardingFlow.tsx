@@ -287,7 +287,6 @@ export function OnboardingFlow() {
       }
       alesyaContext={alesyaContext}
       wide={isDeparture || isDates}
-      extraWide={isTransport}
       fullscreen={isRoutePlanning}
       hideAlesyaFab={isRoutePlanning}
     >

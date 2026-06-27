@@ -28,6 +28,7 @@ $purple-soft: #F2E5ED;
   @include flex-start;
   gap: $space-6;
   flex: 1;
+  min-width: 0;
 }
 
 .brand {
@@ -43,6 +44,14 @@ $purple-soft: #F2E5ED;
   gap: $space-2;
   flex: 1;
   justify-content: flex-end;
+  min-width: 0;
+}
+
+.headerCenter {
+  flex: 0 1 560px;
+  min-width: 220px;
+  max-width: 560px;
+  @include flex-center;
 }
 
 // ---- Content ---------------------------------------------------------------
@@ -196,6 +205,11 @@ $purple-soft: #F2E5ED;
     font-size: $fs-13;
   }
 
+  .headerCenter {
+    flex-basis: 320px;
+    min-width: 160px;
+  }
+
   .content {
     padding: $space-5 $space-10;
   }
@@ -217,6 +231,11 @@ $purple-soft: #F2E5ED;
 @media (max-width: 400px) {
   .headerLeft .brand {
     display: none;
+  }
+
+  .headerCenter {
+    flex-basis: 180px;
+    min-width: 120px;
   }
 
   .content {

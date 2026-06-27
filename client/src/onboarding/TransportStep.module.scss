@@ -23,12 +23,12 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
 .transportGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: $space-6;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-4;
 }
 
 .transportCard {
-  min-height: 126px;
+  min-height: 104px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -209,15 +209,6 @@ $purple-ring: rgba(138, 90, 120, 0.16);
     gap: $space-6;
   }
 
-  .transportGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: $space-4;
-  }
-
-  .transportCard {
-    min-height: 104px;
-  }
-
   .segmentCard {
     align-items: flex-start;
     padding: $space-5;
@@ -235,6 +226,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 
   .transportGrid {
+    grid-template-columns: 1fr;
     gap: $space-3;
   }
 
@@ -274,10 +266,6 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 @media (max-height: 760px) and (min-width: $bp-md) {
   .root {
     gap: $space-6;
-  }
-
-  .transportCard {
-    min-height: 104px;
   }
 
   .segmentCard {

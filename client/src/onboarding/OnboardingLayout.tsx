@@ -71,12 +71,17 @@ export function OnboardingLayout({
           <span className={styles.brand}>Vandrouka</span>
         </div>
 
+        {fullscreen && (
+          <div className={styles.headerCenter}>
+            <OnboardingProgress
+              currentStep={currentStep}
+              totalSteps={totalSteps}
+              stepLabel={stepLabel}
+            />
+          </div>
+        )}
+
         <div className={styles.headerRight}>
-          <OnboardingProgress
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-            stepLabel={stepLabel}
-          />
           <ThemeToggle />
           <Button variant="ghost" size="sm" onClick={onSaveExit}>
             {t("onboarding.saveExit")}

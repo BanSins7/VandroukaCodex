@@ -74,8 +74,6 @@ export function TripSummaryStep({
 
   return (
     <div className={styles.root}>
-      <div className={styles.brand}>Vandrouka</div>
-
       <div className={styles.checkWrap}>
         <div className={styles.checkCircle}>
           <Check size={30} />
