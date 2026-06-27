@@ -1314,6 +1314,7 @@
     "insightFortress": "{{name}}承载了数世纪的军事历史。城墙上的景色令人印象深刻。",
     "insightIndustrial": "{{name}}展示了白俄罗斯的工业遗产。工程历史的独特视角。",
     "insightEstate": "{{name}}是一座拥有丰富历史的美丽庄园。值得探索其庭园。",
-    "insightDefault": "{{name}}是一个值得游览的好地方。我建议加入您的路线。"
+    "insightDefault": "{{name}}是一个值得游览的好地方。我建议加入您的路线。",
+    "cancel": "取消"
   }
 }

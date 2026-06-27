@@ -68,7 +68,7 @@ export function generateRoute(
 
   scored.sort((a, b) => b.score - a.score);
 
-  const maxRouteStops = Math.min(days + 1, 7);
+  const maxRouteStops = Math.min(Math.max(days + 1, 3), 5);
   const routeStops: Attraction[] = [];
   const usedIds = new Set<string>();
 
@@ -82,10 +82,20 @@ export function generateRoute(
     } else {
       const last = routeStops[routeStops.length - 1];
       const dist = haversineKm(last.coordinates, attraction.coordinates);
-      if (dist > 0 && dist < 350) {
+      if (dist > 0 && dist < 500) {
         routeStops.push(attraction);
         usedIds.add(attraction.id);
       }
+    }
+  }
+
+  // If we still don't have enough, relax the distance filter
+  if (routeStops.length < 3) {
+    for (const { attraction } of scored) {
+      if (routeStops.length >= 3) break;
+      if (usedIds.has(attraction.id)) continue;
+      routeStops.push(attraction);
+      usedIds.add(attraction.id);
     }
   }
 

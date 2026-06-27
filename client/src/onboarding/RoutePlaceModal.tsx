@@ -182,13 +182,15 @@ export function RoutePlaceModal({
               <Button
                 variant="secondary"
                 size="md"
-                onClick={isInRoute ? handleRemove : onClose}
+                onClick={onClose}
               >
-                {isInRoute
-                  ? t("onboarding.removeFromRoute")
-                  : t("onboarding.cancel")}
+                {t("onboarding.cancel")}
               </Button>
-              {!isInRoute && (
+              {isInRoute ? (
+                <Button variant="primary" size="md" onClick={handleRemove}>
+                  {t("onboarding.removeFromRoute")}
+                </Button>
+              ) : (
                 <Button variant="primary" size="md" onClick={handleAdd}>
                   {t("onboarding.addToRoute")}
                 </Button>

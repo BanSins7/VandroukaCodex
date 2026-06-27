@@ -10,16 +10,18 @@ import {
 import { useTranslation } from "react-i18next";
 import {
   GripVertical,
-  ChevronUp,
-  ChevronDown,
   Plus,
   Minus,
   Navigation,
   X,
   Send,
-  Pencil,
   Loader2,
   Sparkles,
+  Clock,
+  Banknote,
+  ChevronUp,
+  ChevronDown,
+  Eye,
 } from "lucide-react";
 import {
   DndContext,
@@ -115,7 +117,7 @@ function SortableStop({
 
   const durationLabel = attraction?.estimatedTime || "";
   const subtitle = isFirst
-    ? `${t("onboarding.startingPoint")}${durationLabel ? ` • ${durationLabel}` : ""}`
+    ? t("onboarding.startingPoint")
     : durationLabel || "";
 
   return (
@@ -126,6 +128,22 @@ function SortableStop({
       </div>
 
       <div className={styles.stopBody}>
+        <div className={styles.stopLeft}>
+          <span className={styles.stopIndex}>{stop.order + 1}</span>
+          {attraction?.image ? (
+            <img
+              src={attraction.image}
+              alt={name}
+              className={styles.stopThumb}
+              loading="lazy"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = "none";
+              }}
+            />
+          ) : (
+            <div className={styles.stopThumbFallback} />
+          )}
+        </div>
         <div className={styles.stopInfo}>
           <span className={styles.stopName}>{name}</span>
           {subtitle && (
@@ -136,19 +154,45 @@ function SortableStop({
           <button
             type="button"
             className={styles.stopIconBtn}
-            {...attributes}
-            {...listeners}
-            aria-label={t("onboarding.reorderStop")}
+            onClick={onOpenDetails}
+            aria-label={t("onboarding.editStop")}
+            title={t("onboarding.editStop")}
           >
-            <GripVertical size={14} />
+            <Eye size={14} />
           </button>
+          {!isFirst && !isLast && (
+            <button
+              type="button"
+              className={styles.stopIconBtn}
+              onClick={onMoveUp}
+              disabled={isFirst}
+              aria-label="Move up"
+              title="Move up"
+            >
+              <ChevronUp size={14} />
+            </button>
+          )}
+          {!isLast && (
+            <button
+              type="button"
+              className={styles.stopIconBtn}
+              onClick={onMoveDown}
+              disabled={isLast}
+              aria-label="Move down"
+              title="Move down"
+            >
+              <ChevronDown size={14} />
+            </button>
+          )}
           <button
             type="button"
             className={styles.stopIconBtn}
-            onClick={onOpenDetails}
-            aria-label={t("onboarding.editStop")}
+            {...attributes}
+            {...listeners}
+            aria-label={t("onboarding.reorderStop")}
+            title={t("onboarding.reorderStop")}
           >
-            <Pencil size={14} />
+            <GripVertical size={14} />
           </button>
           {!isFirst && (
             <button
@@ -156,28 +200,11 @@ function SortableStop({
               className={styles.stopIconBtn}
               onClick={onRemove}
               aria-label={t("onboarding.removeFromRoute")}
+              title={t("onboarding.removeFromRoute")}
             >
               <X size={14} />
             </button>
           )}
-          <button
-            type="button"
-            className={styles.stopIconBtn}
-            onClick={onMoveUp}
-            disabled={isFirst}
-            aria-label="Move up"
-          >
-            <ChevronUp size={14} />
-          </button>
-          <button
-            type="button"
-            className={styles.stopIconBtn}
-            onClick={onMoveDown}
-            disabled={isLast}
-            aria-label="Move down"
-          >
-            <ChevronDown size={14} />
-          </button>
         </div>
       </div>
     </div>
@@ -200,36 +227,79 @@ function DiscoverCard({
   const { t } = useTranslation();
   const name = getAttractionDisplayName(attraction, locale);
   const catLabel = mapAttractionCategoryToLabel(attraction.category);
-  const reason = attraction.descriptionEn
-    ? attraction.descriptionEn.split(".")[0] + "."
-    : "";
+
+  const reasonText = useMemo(() => {
+    const desc =
+      locale === "en"
+        ? attraction.descriptionEn
+        : attraction.description;
+    if (!desc) return "";
+    const sentences = desc.split(/[.]/);
+    const firstSentence = sentences[0]?.trim() || "";
+    const maxLen = 100;
+    if (firstSentence.length <= maxLen) return firstSentence;
+    return (
+      firstSentence.slice(
+        0,
+        firstSentence.lastIndexOf(" ", maxLen),
+      ) + "..."
+    );
+  }, [attraction, locale]);
+
+  const estimatedTime = attraction.estimatedTime || "";
+  const fee =
+    attraction.entryFee != null && attraction.entryFee > 0
+      ? `${attraction.entryFee} BYN`
+      : attraction.entryFee === 0
+        ? t("onboarding.free")
+        : null;
 
   return (
-    <div className={styles.discoverCard} onClick={onOpenDetails}>
-      {attraction.image ? (
-        <img
-          src={attraction.image}
-          alt={name}
-          className={styles.discoverImage}
-          loading="lazy"
-          onError={(e) => {
-            (e.target as HTMLImageElement).style.display = "none";
-          }}
-        />
-      ) : (
-        <div className={styles.discoverImageFallback} />
-      )}
+    <div className={styles.discoverCard}>
+      <div
+        className={styles.discoverImgWrap}
+        onClick={onOpenDetails}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) =>
+          e.key === "Enter" && onOpenDetails()
+        }
+      >
+        {attraction.image ? (
+          <img
+            src={attraction.image}
+            alt={name}
+            className={styles.discoverImage}
+            loading="lazy"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display =
+                "none";
+            }}
+          />
+        ) : (
+          <div className={styles.discoverImageFallback} />
+        )}
+        <span className={styles.discoverCategory}>
+          {catLabel}
+        </span>
+      </div>
       <div className={styles.discoverBody}>
-        <span className={styles.discoverCategory}>{catLabel}</span>
-        <span className={styles.discoverTitle}>{name}</span>
-        {reason && (
-          <p className={styles.discoverReason}>{reason}</p>
+        <span className={styles.discoverTitle} onClick={onOpenDetails} role="button" tabIndex={0}>{name}</span>
+        {reasonText && (
+          <p className={styles.discoverReason}>{reasonText}</p>
         )}
-        {attraction.estimatedTime && (
-          <span className={styles.discoverDuration}>
-            {attraction.estimatedTime}
-          </span>
-        )}
+        <div className={styles.discoverMeta}>
+          {estimatedTime && (
+            <span className={styles.discoverMetaItem}>
+              <Clock size={11} /> {estimatedTime}
+            </span>
+          )}
+          {fee && (
+            <span className={styles.discoverMetaItem}>
+              <Banknote size={11} /> {fee}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           className={styles.discoverAddBtn}
@@ -261,7 +331,11 @@ export function RoutePlanningStep({
   const [alesyaInput, setAlesyaInput] = useState("");
   const [alesyaLoading, setAlesyaLoading] = useState(false);
   const [alesyaMessages, setAlesyaMessages] = useState<
-    { id: string; role: "user" | "assistant"; content: string }[]
+    {
+      id: string;
+      role: "user" | "assistant";
+      content: string;
+    }[]
   >([]);
 
   const mapRef = useRef<HTMLDivElement>(null);
@@ -277,10 +351,10 @@ export function RoutePlanningStep({
   const recommendedAttractions = useMemo(() => {
     return routePlanning.recommendedPlaceIds
       .map((id) => getAttractionById(id))
-      .filter((a): a is Attraction => a !== undefined);
+      .filter((a): a is Attraction => a !== undefined)
+      .slice(0, 4);
   }, [routePlanning.recommendedPlaceIds]);
 
-  // Generate initial route on first mount if empty
   const initializedRef = useRef(false);
   useEffect(() => {
     if (!initializedRef.current && routeStops.length === 0) {
@@ -301,7 +375,6 @@ export function RoutePlanningStep({
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Map initialization
   useEffect(() => {
     async function initMap() {
       if (!mapRef.current) return;
@@ -336,9 +409,10 @@ export function RoutePlanningStep({
         attributionControl: false,
       });
 
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-      }).addTo(map);
+      L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { maxZoom: 19 },
+      ).addTo(map);
 
       mapInstanceRef.current = map;
 
@@ -355,7 +429,6 @@ export function RoutePlanningStep({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Update markers when route changes
   useEffect(() => {
     if (!mapInstanceRef.current) return;
 
@@ -364,38 +437,49 @@ export function RoutePlanningStep({
     import("leaflet").then((leaflet) => {
       const L = (leaflet.default ?? leaflet) as typeof import("leaflet");
 
-      (markersRef.current as L.Layer[]).forEach((m) => m.remove());
+      (markersRef.current as L.Layer[]).forEach((m) =>
+        m.remove(),
+      );
       markersRef.current = [];
 
       const attractions = routePlaceIds
         .map((id) => getAttractionById(id))
-        .filter((a): a is Attraction => a !== undefined);
+        .filter(
+          (a): a is Attraction => a !== undefined,
+        );
 
-      const purpleIcon = L.divIcon({
-        className: styles.markerWrap,
-        html: `<div class="${styles.markerDot}"></div>`,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-      });
-
-      attractions.forEach((a) => {
-        const marker = L.marker(a.coordinates, { icon: purpleIcon })
+      attractions.forEach((a, idx) => {
+        const numIcon = L.divIcon({
+          className: styles.markerWrap,
+          html: `<div class="${styles.markerDot}"><span class="${styles.markerNum}">${idx + 1}</span></div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        const marker = L.marker(a.coordinates, {
+          icon: numIcon,
+        })
           .addTo(map)
           .bindPopup(
             `<strong>${getAttractionDisplayName(a, i18n.language)}</strong><br/>${a.estimatedTime || ""}`,
           );
-        (markersRef.current as L.Layer[]).push(marker);
+        (markersRef.current as L.Layer[]).push(
+          marker,
+        );
       });
 
       if (attractions.length > 1) {
-        const latLngs = attractions.map((a) => a.coordinates as [number, number]);
+        const latLngs = attractions.map(
+          (a) => a.coordinates as [number, number],
+        );
         const polyline = L.polyline(latLngs, {
           color: "#8A5A78",
           weight: 3,
           opacity: 0.7,
           dashArray: "8, 6",
         }).addTo(map);
-        (markersRef.current as L.Layer[]).push(polyline);
+        (markersRef.current as L.Layer[]).push(
+          polyline,
+        );
 
         const bounds = L.latLngBounds(latLngs);
         map.fitBounds(bounds, { padding: [40, 40] });
@@ -405,7 +489,6 @@ export function RoutePlanningStep({
     });
   }, [routePlaceIds, i18n.language]);
 
-  // Map controls
   const handleZoomIn = useCallback(() => {
     const map = mapInstanceRef.current as import("leaflet").Map | null;
     if (map) map.zoomIn();
@@ -424,7 +507,6 @@ export function RoutePlanningStep({
     map.setView([lat, lng], 10);
   }, [departureLocation]);
 
-  // Route operations - preserve stability
   const addToRoute = useCallback(
     (placeId: string) => {
       if (routePlaceIds.includes(placeId)) return;
@@ -437,7 +519,12 @@ export function RoutePlanningStep({
         selectedRouteStops: newStops,
       });
     },
-    [routeStops, routePlaceIds, routePlanning, onRoutePlanningChange],
+    [
+      routeStops,
+      routePlaceIds,
+      routePlanning,
+      onRoutePlanningChange,
+    ],
   );
 
   const removeFromRoute = useCallback(
@@ -455,9 +542,11 @@ export function RoutePlanningStep({
 
   const reorderStops = useCallback(
     (oldIndex: number, newIndex: number) => {
-      const reordered = arrayMove(routeStops, oldIndex, newIndex).map(
-        (s, i) => ({ ...s, order: i }),
-      );
+      const reordered = arrayMove(
+        routeStops,
+        oldIndex,
+        newIndex,
+      ).map((s, i) => ({ ...s, order: i }));
       onRoutePlanningChange({
         ...routePlanning,
         selectedRouteStops: reordered,
@@ -499,9 +588,10 @@ export function RoutePlanningStep({
     });
   }, [routePlanning, onRoutePlanningChange]);
 
-  // DnD
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 5 },
+    }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 200, tolerance: 5 },
     }),
@@ -524,14 +614,17 @@ export function RoutePlanningStep({
     [routeStops, reorderStops],
   );
 
-  // Alesya chat
   const handleAlesyaSend = useCallback(async () => {
     const text = alesyaInput.trim();
     if (!text || alesyaLoading) return;
 
     setAlesyaMessages((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, role: "user", content: text },
+      {
+        id: `u-${Date.now()}`,
+        role: "user",
+        content: text,
+      },
     ]);
     setAlesyaInput("");
     setAlesyaLoading(true);
@@ -560,7 +653,8 @@ export function RoutePlanningStep({
           context: {
             step: "Route Planning",
             tripGoal: selectedTripGoal,
-            departureCity: departureLocation.city || "Minsk",
+            departureCity:
+              departureLocation.city || "Minsk",
             dateRange: `${travelDates.departureDate} - ${travelDates.returnDate}`,
             language: i18n.language,
           },
@@ -576,13 +670,19 @@ export function RoutePlanningStep({
 
       setAlesyaMessages((prev) => [
         ...prev,
-        { id: assistantId, role: "assistant", content: "" },
+        {
+          id: assistantId,
+          role: "assistant",
+          content: "",
+        },
       ]);
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
+        const chunk = decoder.decode(value, {
+          stream: true,
+        });
         const lines = chunk.split("\n");
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
@@ -590,7 +690,8 @@ export function RoutePlanningStep({
           if (data === "[DONE]") break;
           try {
             const parsed = JSON.parse(data);
-            const token = parsed.choices?.[0]?.delta?.content ?? "";
+            const token =
+              parsed.choices?.[0]?.delta?.content ?? "";
             if (token) {
               fullText += token;
               setAlesyaMessages((prev) =>
@@ -607,9 +708,13 @@ export function RoutePlanningStep({
         }
       }
 
-      const suggestedIds = fullText.match(/\b[a-z0-9]+-[a-z0-9-]+/g) ?? [];
+      const suggestedIds =
+        fullText.match(/\b[a-z0-9]+-[a-z0-9-]+/g) ?? [];
       for (const sid of suggestedIds) {
-        if (isValidPlaceId(sid) && !routePlaceIds.includes(sid)) {
+        if (
+          isValidPlaceId(sid) &&
+          !routePlaceIds.includes(sid)
+        ) {
           addToRoute(sid);
           break;
         }
@@ -641,9 +746,10 @@ export function RoutePlanningStep({
     addToRoute,
   ]);
 
-  const alesyaPlaceholder = t("onboarding.alesyaRoutePlaceholder", {
-    city: departureLocation.city || "Brest",
-  });
+  const alesyaPlaceholder = t(
+    "onboarding.alesyaRoutePlaceholder",
+    { city: departureLocation.city || "Brest" },
+  );
 
   return (
     <div className={styles.root}>
@@ -680,56 +786,68 @@ export function RoutePlanningStep({
 
       <div className={styles.panelSide}>
         <div className={styles.panelScroll}>
-          <h1 className={styles.panelTitle}>
-            {t("onboarding.planYourRoute")}
-          </h1>
-          <p className={styles.panelSubtitle}>
-            {t("onboarding.planYourRouteSubtitle")}
-          </p>
+          <div className={styles.panelHeader}>
+            <h1 className={styles.panelTitle}>
+              {t("onboarding.planYourRoute")}
+            </h1>
+            <p className={styles.panelSubtitle}>
+              {t("onboarding.planYourRouteSubtitle")}
+            </p>
+          </div>
 
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={routeStops.map((s) => s.placeId)}
-              strategy={verticalListSortingStrategy}
+          <div className={styles.routeSection}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              <div className={styles.stopsList}>
-                {routeStops.map((stop, idx) => {
-                  const attraction = getAttractionById(
-                    stop.placeId,
-                  );
-                  return (
-                    <SortableStop
-                      key={stop.placeId}
-                      stop={stop}
-                      attraction={attraction ?? null}
-                      locale={locale}
-                      isFirst={idx === 0}
-                      isLast={idx === routeStops.length - 1}
-                      onMoveUp={() => moveStopUp(idx)}
-                      onMoveDown={() => moveStopDown(idx)}
-                      onRemove={() => removeFromRoute(stop.placeId)}
-                      onOpenDetails={() => openDetails(stop.placeId)}
-                    />
-                  );
-                })}
-              </div>
-            </SortableContext>
-          </DndContext>
+              <SortableContext
+                items={routeStops.map((s) => s.placeId)}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className={styles.stopsList}>
+                  {routeStops.map((stop, idx) => {
+                    const attraction = getAttractionById(
+                      stop.placeId,
+                    );
+                    return (
+                      <SortableStop
+                        key={stop.placeId}
+                        stop={stop}
+                        attraction={attraction ?? null}
+                        locale={locale}
+                        isFirst={idx === 0}
+                        isLast={idx === routeStops.length - 1}
+                        onMoveUp={() => moveStopUp(idx)}
+                        onMoveDown={() => moveStopDown(idx)}
+                        onRemove={() =>
+                          removeFromRoute(stop.placeId)
+                        }
+                        onOpenDetails={() =>
+                          openDetails(stop.placeId)
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </SortableContext>
+            </DndContext>
+          </div>
 
           {recommendedAttractions.length > 0 && (
             <div className={styles.discoverSection}>
               <div className={styles.discoverHeader}>
-                <span className={styles.discoverLabel}>
-                  {t("onboarding.discoverPlaces")}
-                </span>
-                <span className={styles.discoverTag}>
-                  <Sparkles size={12} />{" "}
-                  {t("onboarding.alesyaPicks")}
-                </span>
+                <div className={styles.discoverHeaderLeft}>
+                  <span className={styles.discoverLabel}>
+                    {t(
+                      "onboarding.discoverPlaces",
+                    )}
+                  </span>
+                  <span className={styles.discoverTag}>
+                    <Sparkles size={12} />{" "}
+                    {t("onboarding.alesyaPicks")}
+                  </span>
+                </div>
               </div>
               <div className={styles.discoverGrid}>
                 {recommendedAttractions.map((a) => (
@@ -748,36 +866,45 @@ export function RoutePlanningStep({
         </div>
 
         <div className={styles.alesyaBar}>
-          <div className={styles.alesyaMessages}>
-            {alesyaMessages.slice(-3).map((msg) => (
-              <div
-                key={msg.id}
-                className={`${styles.alesyaMsg} ${
-                  msg.role === "user"
-                    ? styles.alesyaMsgUser
-                    : styles.alesyaMsgAssistant
-                }`}
-              >
-                {msg.role === "assistant" && (
-                  <span className={styles.alesyaMsgAvatar}>A</span>
-                )}
-                <span className={styles.alesyaMsgBubble}>
-                  {msg.content ||
-                    (alesyaLoading &&
-                    msg.role === "assistant" ? (
-                      <Loader2 size={14} className={styles.spin} />
-                    ) : null)}
-                </span>
-              </div>
-            ))}
-          </div>
+          {alesyaMessages.length > 0 && (
+            <div className={styles.alesyaMessages}>
+              {alesyaMessages.slice(-3).map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`${styles.alesyaMsg} ${
+                    msg.role === "user"
+                      ? styles.alesyaMsgUser
+                      : ""
+                  }`}
+                >
+                  {msg.role === "assistant" && (
+                    <span className={styles.alesyaMsgAvatar}>
+                      A
+                    </span>
+                  )}
+                  <span className={styles.alesyaMsgBubble}>
+                    {msg.content ||
+                      (alesyaLoading &&
+                      msg.role === "assistant" ? (
+                        <Loader2
+                          size={14}
+                          className={styles.spin}
+                        />
+                      ) : null)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className={styles.alesyaInputRow}>
             <input
               type="text"
               className={styles.alesyaInput}
               placeholder={alesyaPlaceholder}
               value={alesyaInput}
-              onChange={(e) => setAlesyaInput(e.target.value)}
+              onChange={(e) =>
+                setAlesyaInput(e.target.value)
+              }
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -790,11 +917,16 @@ export function RoutePlanningStep({
               type="button"
               className={styles.alesyaSendBtn}
               onClick={handleAlesyaSend}
-              disabled={alesyaLoading || !alesyaInput.trim()}
+              disabled={
+                alesyaLoading || !alesyaInput.trim()
+              }
               aria-label={t("onboarding.alesyaSend")}
             >
               {alesyaLoading ? (
-                <Loader2 size={18} className={styles.spin} />
+                <Loader2
+                  size={18}
+                  className={styles.spin}
+                />
               ) : (
                 <Send size={18} />
               )}

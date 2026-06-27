@@ -223,3 +223,30 @@ $purple-soft: #F2E5ED;
     flex: 1;
   }
 }
+
+@media (max-width: 400px) {
+  .overlay {
+    padding: $space-4;
+  }
+
+  .modal {
+    max-height: 95vh;
+  }
+
+  .detailsCol {
+    padding: $space-6;
+  }
+
+  .placeTitle {
+    font-size: $fs-20;
+  }
+
+  .modalActions {
+    flex-direction: column;
+
+    & > * {
+      flex: none;
+      width: 100%;
+    }
+  }
+}
