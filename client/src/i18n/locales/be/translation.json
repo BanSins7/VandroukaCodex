@@ -1213,6 +1213,7 @@
     "useBudget": "З бюджэтам",
     "noBudgetLimit": "Без абмежавання бюджэту",
     "totalBudget": "Агульны бюджэт",
+    "budgetCurrency": "Валюта бюджэту",
     "min": "Мін",
     "max": "Макс",
     "estimatedAllocation": "Прыблізнае размяркоўванне",

@@ -3,32 +3,41 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Wallet, Infinity, Plane, Hotel, Utensils, Sparkles } from "lucide-react";
-import type { BudgetMode, BudgetAllocation } from "./onboardingTypes";
+import type { BudgetMode, BudgetCurrency, BudgetAllocation } from "./onboardingTypes";
 import styles from "./BudgetStep.module.scss";
 
 interface BudgetStepProps {
   budgetMode: BudgetMode;
   budgetAmount: number;
+  budgetCurrency: BudgetCurrency;
   budgetAllocation: BudgetAllocation;
   onBudgetModeChange: (mode: BudgetMode) => void;
   onBudgetAmountChange: (amount: number) => void;
+  onBudgetCurrencyChange: (currency: BudgetCurrency) => void;
   onBudgetAllocationChange: (allocation: BudgetAllocation) => void;
 }
 
 const SLIDER_MIN = 500;
 const SLIDER_MAX = 10000;
 const SLIDER_STEP = 100;
+const CURRENCIES: BudgetCurrency[] = ["BYN", "RUB", "USD", "EUR"];
 
-function formatAmount(n: number): string {
-  return n.toLocaleString("en-US");
+function formatAmount(n: number, currency?: BudgetCurrency): string {
+  return n.toLocaleString("en-US", currency ? {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  } : undefined);
 }
 
 export function BudgetStep({
   budgetMode,
   budgetAmount,
+  budgetCurrency,
   budgetAllocation,
   onBudgetModeChange,
   onBudgetAmountChange,
+  onBudgetCurrencyChange,
 }: BudgetStepProps) {
   const { t } = useTranslation();
 
@@ -85,9 +94,22 @@ export function BudgetStep({
           <div className={styles.budgetTop}>
             <span className={styles.budgetLabel}>{t("onboarding.totalBudget")}</span>
             <div className={styles.budgetRight}>
-              <span className={styles.currencyLabel}>BYN</span>
-              <span className={styles.budgetAmount}>{formatAmount(budgetAmount)}</span>
+              <span className={styles.budgetAmount}>{formatAmount(budgetAmount, budgetCurrency)}</span>
             </div>
+          </div>
+
+          <div className={styles.currencyToggle} aria-label={t("onboarding.budgetCurrency")}>
+            {CURRENCIES.map((currency) => (
+              <button
+                key={currency}
+                type="button"
+                className={`${styles.currencyOption} ${budgetCurrency === currency ? styles.currencyOptionActive : ""}`}
+                onClick={() => onBudgetCurrencyChange(currency)}
+                aria-pressed={budgetCurrency === currency}
+              >
+                {currency}
+              </button>
+            ))}
           </div>
 
           <div className={styles.sliderWrap}>
@@ -105,8 +127,8 @@ export function BudgetStep({
               aria-label={t("onboarding.totalBudget")}
             />
             <div className={styles.sliderLabels}>
-              <span>{t("onboarding.min")} {SLIDER_MIN}</span>
-              <span>{t("onboarding.max")} {formatAmount(SLIDER_MAX)}+</span>
+              <span>{t("onboarding.min")} {formatAmount(SLIDER_MIN, budgetCurrency)}</span>
+              <span>{t("onboarding.max")} {formatAmount(SLIDER_MAX, budgetCurrency)}+</span>
             </div>
           </div>
 

@@ -17,6 +17,7 @@ import type {
   TripType,
   OnboardingParticipant,
   BudgetMode,
+  BudgetCurrency,
   BudgetAllocation,
   DepartureLocation,
   TripGoal,
@@ -99,6 +100,7 @@ export function OnboardingFlow() {
     emailInvites: [],
     budgetMode: "use-budget",
     budgetAmount: 3500,
+    budgetCurrency: "BYN",
     budgetAllocation: { ...DEFAULT_ALLOCATION },
     departureLocation: { ...DEFAULT_DEPARTURE },
     selectedTripGoal: "culture",
@@ -116,6 +118,7 @@ export function OnboardingFlow() {
     friendNames: state.selectedFriends.map((f) => f.name),
     budgetMode: state.budgetMode,
     budgetAmount: state.budgetAmount,
+    budgetCurrency: state.budgetCurrency,
     budgetAllocation: state.budgetAllocation,
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
@@ -126,7 +129,7 @@ export function OnboardingFlow() {
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
     preferredTransport: state.transport.preferredTransport,
     transportSegments: state.transport.segments,
-  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport]);
+  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -164,6 +167,10 @@ export function OnboardingFlow() {
 
   const handleBudgetAmountChange = useCallback((amount: number) => {
     setState((s) => ({ ...s, budgetAmount: amount }));
+  }, []);
+
+  const handleBudgetCurrencyChange = useCallback((currency: BudgetCurrency) => {
+    setState((s) => ({ ...s, budgetCurrency: currency }));
   }, []);
 
   const handleBudgetAllocationChange = useCallback((allocation: BudgetAllocation) => {
@@ -286,7 +293,7 @@ export function OnboardingFlow() {
           : undefined
       }
       alesyaContext={alesyaContext}
-      wide={isDeparture || isDates}
+      wide={isDeparture || isDates || isTransport}
       fullscreen={isRoutePlanning}
       hideAlesyaFab={isRoutePlanning}
     >
@@ -310,9 +317,11 @@ export function OnboardingFlow() {
         <BudgetStep
           budgetMode={state.budgetMode}
           budgetAmount={state.budgetAmount}
+          budgetCurrency={state.budgetCurrency}
           budgetAllocation={state.budgetAllocation}
           onBudgetModeChange={handleBudgetModeChange}
           onBudgetAmountChange={handleBudgetAmountChange}
+          onBudgetCurrencyChange={handleBudgetCurrencyChange}
           onBudgetAllocationChange={handleBudgetAllocationChange}
         />
       )}

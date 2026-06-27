@@ -44,13 +44,13 @@ export function TripSummaryStep({
 }: TripSummaryStepProps) {
   const { t, i18n } = useTranslation();
 
-  const destination = useMemo(() => {
+  const routePlaces = useMemo(() => {
     const stops = state.routePlanning.selectedRouteStops
       .map((stop) => getAttractionById(stop.placeId))
       .filter(Boolean);
 
     if (stops.length === 0) {
-      return t("onboarding.summaryDestinationFallback");
+      return [t("onboarding.summaryDestinationFallback")];
     }
 
     return stops
@@ -59,8 +59,7 @@ export function TripSummaryStep({
           ? place?.nameEn || place?.name
           : place?.name,
       )
-      .filter(Boolean)
-      .join(" -> ");
+      .filter(Boolean) as string[];
   }, [state.routePlanning.selectedRouteStops, i18n.language, t]);
 
   const tripDays = getTripDays(
@@ -101,7 +100,11 @@ export function TripSummaryStep({
             <MapPin size={18} />
             <div>
               <span>{t("onboarding.summaryDestination")}</span>
-              <strong>{destination}</strong>
+              <ul className={styles.routeList}>
+                {routePlaces.map((place, idx) => (
+                  <li key={`${place}-${idx}`}>{place}</li>
+                ))}
+              </ul>
             </div>
           </div>
           <div className={styles.detailRow}>

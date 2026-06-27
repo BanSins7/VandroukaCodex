@@ -29,8 +29,46 @@ $purple-chip-t: #ffffff;
   font-size: $fs-14;
   color: var(--c-text-muted);
   text-align: center;
-  margin: 0 0 $space-10;
+  margin: 0 0 $space-6;
   line-height: $lh-relaxed;
+}
+
+.inviteActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3;
+  margin-bottom: $space-6;
+}
+
+.actionButton {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  padding: 0 $space-5;
+  border: 1px solid rgba(138, 90, 120, 0.2);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  color: $purple;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(54, 38, 50, 0.04);
+  transition:
+    background-color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: rgba(138, 90, 120, 0.36);
+    background: $purple-soft;
+    box-shadow: 0 10px 22px rgba(54, 38, 50, 0.07);
+  }
+
+  @include focus-ring;
 }
 
 .searchWrap {
@@ -217,6 +255,10 @@ $purple-chip-t: #ffffff;
   .title { font-size: $fs-20; }
   .subtitle { font-size: $fs-12; }
 
+  .inviteActions {
+    grid-template-columns: 1fr;
+  }
+
   .friendRow {
     padding: 0 $space-6;
     height: 52px;
@@ -238,8 +280,12 @@ $purple-chip-t: #ffffff;
   }
 
   .subtitle {
-    margin-bottom: $space-5;
+    margin-bottom: $space-4;
     font-size: $fs-12;
+  }
+
+  .inviteActions {
+    margin-bottom: $space-4;
   }
 
   .section {

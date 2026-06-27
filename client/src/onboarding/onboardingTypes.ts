@@ -2,6 +2,8 @@ export type TripType = "solo" | "friends";
 
 export type BudgetMode = "use-budget" | "no-limit";
 
+export type BudgetCurrency = "BYN" | "RUB" | "USD" | "EUR";
+
 export type TripGoal = "gastro" | "castles" | "nature" | "active" | "culture" | "family";
 
 export interface TravelDates {
@@ -106,6 +108,7 @@ export interface OnboardingState {
   emailInvites: OnboardingEmailInvite[];
   budgetMode: BudgetMode;
   budgetAmount: number;
+  budgetCurrency: BudgetCurrency;
   budgetAllocation: BudgetAllocation;
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;

@@ -8,7 +8,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 .root {
   display: flex;
   flex-direction: column;
-  gap: $space-8;
+  gap: $space-7;
   width: 100%;
   min-height: 0;
 }
@@ -23,12 +23,12 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
 .transportGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: $space-4;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-5;
 }
 
 .transportCard {
-  min-height: 104px;
+  min-height: 112px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -73,7 +73,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 .recommendations {
   display: flex;
   flex-direction: column;
-  gap: $space-5;
+  gap: $space-4;
 }
 
 .sectionTitle {
@@ -84,30 +84,130 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   line-height: $lh-tight;
 }
 
-.segmentList {
+.routeCard {
   display: flex;
   flex-direction: column;
   gap: $space-4;
-}
-
-.segmentCard {
-  display: flex;
-  align-items: center;
-  gap: $space-5;
-  min-height: 88px;
-  padding: $space-5 $space-6;
+  padding: $space-6;
   border: 1px solid rgba(70, 47, 63, 0.07);
   border-radius: $radius-md;
   background: var(--c-surface);
   box-shadow: 0 12px 26px rgba(54, 38, 50, 0.05);
 }
 
-.segmentIcon {
+.routeMain {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+}
+
+.routeIcon {
   width: 52px;
   height: 52px;
   flex-shrink: 0;
   border-radius: $radius-full;
   background: var(--c-bg-subtle);
+  color: $purple;
+  @include flex-center;
+}
+
+.routeBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.routePath {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ellipsisButton {
+  flex: 0 0 auto;
+  min-width: 48px;
+  height: 32px;
+  padding: 0 $space-4;
+  border: 1px solid rgba(138, 90, 120, 0.18);
+  border-radius: $radius-full;
+  background: $purple-soft;
+  color: $purple;
+  font-size: $fs-18;
+  font-weight: $fw-bold;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(138, 90, 120, 0.12);
+
+  &:hover {
+    border-color: rgba(138, 90, 120, 0.34);
+    background: rgba(242, 229, 237, 0.78);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+.ellipsisButtonActive {
+  background: $purple;
+  color: #fff;
+}
+
+.routeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-4;
+  margin-top: $space-2;
+  color: var(--c-text-subtle);
+  font-size: $fs-13;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.segmentList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  max-height: 188px;
+  overflow-y: auto;
+  padding: $space-2 $space-1 $space-1;
+  scrollbar-width: thin;
+}
+
+.segmentRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  min-height: 62px;
+  padding: $space-3 $space-4;
+  border: 1px solid rgba(70, 47, 63, 0.06);
+  border-radius: $radius-sm;
+  background: var(--c-bg-subtle);
+}
+
+.segmentIcon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: $radius-full;
+  background: var(--c-surface);
   color: $purple;
   @include flex-center;
 }
@@ -118,9 +218,9 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 }
 
 .segmentTitle {
-  margin: 0 0 $space-1;
+  margin: 0 0 2px;
   color: var(--c-text);
-  font-size: $fs-18;
+  font-size: $fs-14;
   font-weight: $fw-bold;
   line-height: $lh-tight;
 
@@ -136,7 +236,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   align-items: center;
   gap: $space-3;
   color: var(--c-text-subtle);
-  font-size: $fs-13;
+  font-size: $fs-12;
 
   span {
     display: inline-flex;
@@ -146,9 +246,9 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 }
 
 .actionButton {
-  min-width: 104px;
-  min-height: 36px;
-  padding: 0 $space-5;
+  min-width: 96px;
+  min-height: 32px;
+  padding: 0 $space-4;
   border: none;
   border-radius: $radius-full;
   background: $purple;
@@ -173,8 +273,8 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   align-items: center;
   justify-content: space-between;
   gap: $space-5;
-  min-height: 92px;
-  padding: $space-6 $space-8;
+  min-height: 84px;
+  padding: $space-5 $space-7;
   border: 1px solid rgba(70, 47, 63, 0.06);
   border-radius: $radius-md;
   background: var(--c-surface);
@@ -209,9 +309,16 @@ $purple-ring: rgba(138, 90, 120, 0.16);
     gap: $space-6;
   }
 
-  .segmentCard {
-    align-items: flex-start;
+  .transportGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .routeCard {
     padding: $space-5;
+  }
+
+  .segmentRow {
+    align-items: flex-start;
   }
 
   .actionButton {
@@ -235,15 +342,31 @@ $purple-ring: rgba(138, 90, 120, 0.16);
     gap: $space-2;
   }
 
-  .segmentCard {
+  .routeMain {
     display: grid;
     grid-template-columns: 42px minmax(0, 1fr);
     gap: $space-3;
   }
 
-  .segmentIcon {
+  .routeIcon {
     width: 42px;
     height: 42px;
+  }
+
+  .routePath {
+    gap: $space-2;
+    font-size: $fs-18;
+  }
+
+  .segmentRow {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: $space-3;
+  }
+
+  .segmentIcon {
+    width: 34px;
+    height: 34px;
   }
 
   .actionButton {
@@ -265,12 +388,20 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 
 @media (max-height: 760px) and (min-width: $bp-md) {
   .root {
-    gap: $space-6;
+    gap: $space-5;
   }
 
-  .segmentCard {
-    min-height: 76px;
-    padding: $space-4 $space-6;
+  .transportCard {
+    min-height: 96px;
+    gap: $space-3;
+  }
+
+  .routeCard {
+    padding: $space-5;
+  }
+
+  .segmentList {
+    max-height: 150px;
   }
 
   .totalsCard {

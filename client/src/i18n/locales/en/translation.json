@@ -1213,6 +1213,7 @@
     "useBudget": "Use budget",
     "noBudgetLimit": "No budget limit",
     "totalBudget": "Total Budget",
+    "budgetCurrency": "Budget currency",
     "min": "Min",
     "max": "Max",
     "estimatedAllocation": "Estimated allocation",

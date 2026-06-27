@@ -2,10 +2,10 @@
 
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, X } from "lucide-react";
+import { Link2, Mail, Search, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
 import type { OnboardingParticipant } from "./onboardingTypes";
-import { SUGGESTED_FRIENDS } from "./onboardingMockData";
+import { MOCK_INVITE_LINK, SUGGESTED_FRIENDS } from "./onboardingMockData";
 import styles from "./InviteFriendsStep.module.scss";
 
 interface InviteFriendsStepProps {
@@ -25,6 +25,8 @@ export function InviteFriendsStep({
   const [searchQuery, setSearchQuery] = useState("");
 
   const selectedIds = useMemo(() => new Set(selectedFriends.map((f) => f.id)), [selectedFriends]);
+  const emailSubject = encodeURIComponent("Join my Vandrouka trip");
+  const emailBody = encodeURIComponent(`${t("onboarding.inviteFriendsSubtitle")}\n\n${MOCK_INVITE_LINK}`);
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -42,6 +44,24 @@ export function InviteFriendsStep({
     <div className={styles.wrap}>
       <h1 className={styles.title}>{t("onboarding.inviteFriendsTitle")}</h1>
       <p className={styles.subtitle}>{t("onboarding.inviteFriendsSubtitle")}</p>
+
+      <div className={styles.inviteActions}>
+        <button
+          type="button"
+          className={styles.actionButton}
+          onClick={() => navigator.clipboard?.writeText(MOCK_INVITE_LINK)}
+        >
+          <Link2 size={16} aria-hidden />
+          <span>{t("onboarding.inviteByLink")}</span>
+        </button>
+        <a
+          className={styles.actionButton}
+          href={`mailto:?subject=${emailSubject}&body=${emailBody}`}
+        >
+          <Mail size={16} aria-hidden />
+          <span>{t("onboarding.inviteByEmail")}</span>
+        </a>
+      </div>
 
       <div className={styles.searchWrap}>
         <Input

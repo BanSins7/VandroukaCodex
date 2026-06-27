@@ -133,6 +133,37 @@ $purple-soft: #F2E5ED;
   }
 }
 
+.routeList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  max-height: 112px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding-left: $space-4;
+    color: var(--c-text);
+    font-size: $fs-15;
+    font-weight: $fw-semibold;
+    line-height: $lh-normal;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.62em;
+      width: 5px;
+      height: 5px;
+      border-radius: $radius-full;
+      background: $purple;
+    }
+  }
+}
+
 .cta {
   width: min(100%, 456px);
   min-height: 52px;

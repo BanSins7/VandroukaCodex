@@ -1213,6 +1213,7 @@
     "useBudget": "使用预算",
     "noBudgetLimit": "无预算限制",
     "totalBudget": "总预算",
+    "budgetCurrency": "预算货币",
     "min": "最低",
     "max": "最高",
     "estimatedAllocation": "预估分配",

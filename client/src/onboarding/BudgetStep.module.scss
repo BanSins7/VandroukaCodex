@@ -116,7 +116,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: $space-6;
+  margin-bottom: $space-4;
 }
 
 .budgetLabel {
@@ -131,18 +131,54 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   gap: $space-3;
 }
 
-.currencyLabel {
-  font-size: $fs-13;
-  color: var(--c-text-subtle);
-  font-weight: $fw-medium;
-}
-
 .budgetAmount {
   font-size: $fs-24;
   font-weight: $fw-bold;
   color: var(--c-text);
   letter-spacing: $letter-title;
   line-height: 1;
+}
+
+.currencyToggle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-2;
+  margin-bottom: $space-6;
+  padding: $space-1;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+}
+
+.currencyOption {
+  min-height: 32px;
+  border: none;
+  border-radius: $radius-full;
+  background: transparent;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+  font-weight: $fw-bold;
+  cursor: pointer;
+  transition:
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    color: var(--c-text);
+  }
+
+  @include focus-ring;
+}
+
+.currencyOptionActive {
+  background: $purple;
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(138, 90, 120, 0.18);
+
+  &:hover {
+    color: #fff;
+  }
 }
 
 .sliderWrap {
@@ -391,11 +427,19 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .budgetTop {
-    margin-bottom: $space-4;
+    margin-bottom: $space-3;
   }
 
   .budgetAmount {
     font-size: $fs-20;
+  }
+
+  .currencyToggle {
+    margin-bottom: $space-4;
+  }
+
+  .currencyOption {
+    min-height: 28px;
   }
 
   .sliderWrap {
