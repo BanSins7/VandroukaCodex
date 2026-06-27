@@ -63,6 +63,7 @@ $purple-soft: #F2E5ED;
   flex-direction: column;
   height: 100%;
   min-width: 0;
+  position: relative;
   border-left: 1px solid var(--c-border);
   background: var(--c-surface);
 
@@ -81,20 +82,20 @@ $purple-soft: #F2E5ED;
   @include scrollbar-thin;
 
   @media (max-width: $bp-md) {
-    padding: $space-6;
+    padding: $space-7 $space-6 138px;
   }
 
   @media (min-width: $bp-md) {
-    padding: $space-8 $space-10;
+    padding: $space-10 $space-8 150px;
   }
 
   @media (max-width: 400px) {
-    padding: $space-5;
+    padding: $space-5 $space-5 132px;
   }
 }
 
 .panelHeader {
-  margin-bottom: $space-6;
+  margin-bottom: $space-8;
 }
 
 .panelTitle {
@@ -113,20 +114,20 @@ $purple-soft: #F2E5ED;
 }
 
 .routeSection {
-  margin-bottom: $space-8;
+  margin-bottom: $space-10;
 }
 
 .stopsList {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: $space-1;
 }
 
 .stopCard {
   display: flex;
   align-items: stretch;
   gap: $space-3;
-  padding: $space-2 0;
+  padding: $space-3 0;
   cursor: default;
 }
 
@@ -134,14 +135,14 @@ $purple-soft: #F2E5ED;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 18px;
+  width: 22px;
   flex-shrink: 0;
-  padding-top: $space-3;
+  padding-top: 26px;
 }
 
 .stopDot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: $radius-full;
   background: $purple;
   border: 2px solid var(--c-surface);
@@ -149,90 +150,75 @@ $purple-soft: #F2E5ED;
   flex-shrink: 0;
 }
 
-.stopLine {
-  width: 2px;
-  flex: 1;
-  min-height: 12px;
-  background: $purple;
-  opacity: 0.25;
-}
-
 .stopBody {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: $space-3;
-  padding: $space-3 $space-4;
+  gap: $space-4;
+  min-height: 64px;
+  padding: $space-4 $space-5;
   background: var(--c-bg-subtle);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
   min-width: 0;
-  transition: box-shadow $dur-fast $ease-out;
+  cursor: pointer;
+  transition: box-shadow $dur-fast $ease-out, border-color $dur-fast $ease-out;
 
   &:hover {
     box-shadow: var(--shadow-sm);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: $purple;
+    box-shadow: 0 0 0 3px rgba(138, 90, 120, 0.18);
   }
 }
 
 .stopLeft {
   display: flex;
   align-items: center;
-  gap: $space-2;
   flex-shrink: 0;
 }
 
 .stopIndex {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border-radius: $radius-full;
   background: $purple;
   color: #fff;
-  font-size: 10px;
+  font-size: $fs-13;
   font-weight: $fw-bold;
   @include flex-center;
-  flex-shrink: 0;
-}
-
-.stopThumb {
-  width: 36px;
-  height: 36px;
-  border-radius: $radius-sm;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.stopThumbFallback {
-  width: 36px;
-  height: 36px;
-  border-radius: $radius-sm;
-  background: var(--c-border);
   flex-shrink: 0;
 }
 
 .stopInfo {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: $space-1;
   min-width: 0;
   flex: 1;
 }
 
 .stopName {
-  font-size: $fs-13;
+  font-size: $fs-15;
   font-weight: $fw-semibold;
   color: var(--c-text);
   @include truncate;
+  line-height: $lh-snug;
 }
 
 .stopSubtitle {
-  font-size: $fs-11;
+  font-size: $fs-12;
   color: var(--c-text-faint);
+  line-height: $lh-snug;
 }
 
 .stopActions {
   display: flex;
   align-items: center;
-  gap: 1px;
+  gap: $space-1;
   flex-shrink: 0;
   opacity: 0;
   transition: opacity $dur-fast $ease-out;
@@ -247,8 +233,8 @@ $purple-soft: #F2E5ED;
 }
 
 .stopIconBtn {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   @include flex-center;
   border: none;
   border-radius: $radius-xs;
@@ -269,7 +255,7 @@ $purple-soft: #F2E5ED;
 }
 
 .discoverSection {
-  margin-bottom: $space-8;
+  margin-bottom: $space-10;
 }
 
 .discoverHeader {
@@ -313,7 +299,7 @@ $purple-soft: #F2E5ED;
 .discoverGrid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: $space-5;
+  gap: $space-6;
 
   @media (max-width: 500px) {
     grid-template-columns: 1fr;
@@ -336,7 +322,7 @@ $purple-soft: #F2E5ED;
 .discoverImgWrap {
   position: relative;
   width: 100%;
-  height: 140px;
+  height: 112px;
   overflow: hidden;
   cursor: pointer;
 }
@@ -355,7 +341,7 @@ $purple-soft: #F2E5ED;
 
 .discoverImageFallback {
   width: 100%;
-  height: 140px;
+  height: 112px;
   background: var(--c-bg-subtle);
 }
 
@@ -377,7 +363,7 @@ $purple-soft: #F2E5ED;
 }
 
 .discoverBody {
-  padding: $space-4;
+  padding: $space-3 $space-4 $space-4;
   display: flex;
   flex-direction: column;
   gap: $space-2;
@@ -425,7 +411,7 @@ $purple-soft: #F2E5ED;
 
 .discoverAddBtn {
   width: fit-content;
-  padding: $space-2 $space-5;
+  padding: $space-2 $space-4;
   border: 1px solid $purple;
   border-radius: $radius-full;
   background: transparent;
@@ -451,28 +437,52 @@ $purple-soft: #F2E5ED;
 }
 
 .alesyaBar {
-  flex-shrink: 0;
-  border-top: 1px solid var(--c-border);
-  padding: $space-4 $space-10;
-  background: var(--c-surface);
+  position: absolute;
+  left: $space-8;
+  right: $space-8;
+  bottom: $space-6;
+  z-index: $z-sticky;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  pointer-events: none;
+
+  @media (max-width: $bp-md) {
+    left: $space-6;
+    right: $space-6;
+    bottom: $space-4;
+  }
 
   @media (max-width: 400px) {
-    padding: $space-3 $space-5;
+    left: $space-4;
+    right: $space-4;
+    bottom: $space-3;
   }
 }
 
 .alesyaMessages {
-  max-height: 80px;
+  max-height: min(260px, 34dvh);
   overflow-y: auto;
-  margin-bottom: $space-2;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  padding: $space-3;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
   @include scrollbar-thin;
+
+  @media (max-width: $bp-md) {
+    max-height: min(220px, 28dvh);
+  }
 }
 
 .alesyaMsg {
   display: flex;
   align-items: flex-start;
   gap: $space-2;
-  margin-bottom: $space-2;
 
   &.alesyaMsgUser {
     flex-direction: row-reverse;
@@ -480,8 +490,8 @@ $purple-soft: #F2E5ED;
 }
 
 .alesyaMsgAvatar {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   border-radius: $radius-full;
   background: linear-gradient(
     135deg,
@@ -490,57 +500,85 @@ $purple-soft: #F2E5ED;
   );
   color: #fff;
   @include flex-center;
-  font-size: 10px;
-  font-weight: $fw-bold;
   flex-shrink: 0;
+
+  .alesyaMsgUser & {
+    background: var(--c-bg-subtle);
+    color: var(--c-text-subtle);
+    border: 1px solid var(--c-border);
+  }
 }
 
 .alesyaMsgBubble {
-  font-size: $fs-12;
-  line-height: $lh-normal;
-  color: var(--c-text);
-  padding: $space-2 $space-4;
-  border-radius: $radius-sm;
+  max-width: min(78%, 330px);
+  padding: $space-3 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  border-top-left-radius: $radius-xs;
   background: var(--c-bg-subtle);
-  max-width: 85%;
+  color: var(--c-text);
+  font-size: $fs-13;
+  line-height: $lh-normal;
+  white-space: pre-wrap;
   word-break: break-word;
+  box-shadow: var(--shadow-xs);
 
   .alesyaMsgUser & {
-    background: $purple-soft;
-    color: var(--c-text);
+    border-color: transparent;
+    border-top-left-radius: 16px;
+    border-top-right-radius: $radius-xs;
+    background: linear-gradient(
+      135deg,
+      $purple 0%,
+      #a66f8e 100%
+    );
+    color: #fff;
   }
 }
 
 .alesyaInputRow {
   display: flex;
-  gap: $space-3;
   align-items: center;
+  gap: $space-2;
+  min-height: 54px;
+  padding: $space-2;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.alesyaInputIcon {
+  margin-left: $space-3;
+  color: $purple;
+  flex-shrink: 0;
 }
 
 .alesyaInput {
   flex: 1;
+  min-width: 0;
   height: 38px;
-  padding: 0 $space-6;
-  border: 1px solid var(--c-border);
-  border-radius: $radius-full;
-  background: var(--c-bg-subtle);
+  padding: 0 $space-2;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--c-text);
   font-size: $fs-14;
   outline: none;
-  transition: border-color $dur-fast $ease-out;
-
-  &:focus {
-    border-color: $purple;
-  }
 
   &::placeholder {
     color: var(--c-text-faint);
   }
+
+  @media (max-width: $bp-md) {
+    font-size: $fs-13;
+  }
 }
 
 .alesyaSendBtn {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   @include flex-center;
   border-radius: $radius-full;
   border: none;
@@ -561,6 +599,11 @@ $purple-soft: #F2E5ED;
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+
+  @media (max-width: $bp-md) {
+    width: 40px;
+    height: 40px;
   }
 }
 

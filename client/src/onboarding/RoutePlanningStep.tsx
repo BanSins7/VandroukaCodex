@@ -19,9 +19,8 @@ import {
   Sparkles,
   Clock,
   Banknote,
-  ChevronUp,
-  ChevronDown,
-  Eye,
+  Bot,
+  User,
 } from "lucide-react";
 import {
   DndContext,
@@ -66,6 +65,132 @@ const LEAFLET_CSS_HREF =
 const MINSK_LAT = 53.9006;
 const MINSK_LNG = 27.559;
 
+type RouteCommandMode = "append" | "replace" | "remove" | "reorder" | "none";
+
+interface RouteCommand {
+  mode: RouteCommandMode;
+  placeIds: string[];
+}
+
+const ROUTE_COMMAND_RE = /ROUTE_COMMAND\s*:\s*(\{[\s\S]*?\})/i;
+const ROUTE_ID_RE = /\b[a-z0-9]+-[a-z0-9-]+\b/g;
+
+function uniqueValidPlaceIds(ids: string[]) {
+  const seen = new Set<string>();
+  return ids.filter((id) => {
+    if (!isValidPlaceId(id) || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function stripRouteCommand(text: string) {
+  return text.replace(/ROUTE_COMMAND[\s\S]*$/i, "").trim();
+}
+
+function getMentionedPlaceIds(text: string) {
+  const lower = text.toLowerCase();
+  const byId = text.match(ROUTE_ID_RE) ?? [];
+  const byName = TOP_BELARUS_ATTRACTIONS.filter((place) => {
+    const names = [place.name, place.nameEn]
+      .filter(Boolean)
+      .map((name) => String(name).toLowerCase());
+    return names.some((name) => name.length > 3 && lower.includes(name));
+  }).map((place) => place.id);
+  return uniqueValidPlaceIds([...byId, ...byName]);
+}
+
+function getAlesyaAvailableAttractions(
+  userText: string,
+  currentRouteIds: string[],
+  recommendedIds: string[],
+) {
+  const lower = userText.toLowerCase();
+  const words = lower
+    .split(/[^\p{L}\p{N}-]+/u)
+    .filter((word) => word.length > 3);
+  const routeSet = new Set(currentRouteIds);
+  const recommendedSet = new Set(recommendedIds);
+  const categoryHints: Array<[string[], string[]]> = [
+    [
+      ["castle", "palace", "fortress", "estate"],
+      ["castle", "замок", "дворец", "крепост", "усадь", "истор"],
+    ],
+    [["nature"], ["nature", "озеро", "лес", "парк", "природ", "lake"]],
+    [["museum"], ["museum", "музей", "культура"]],
+    [["church"], ["church", "церк", "костел", "храм", "монастыр"]],
+    [["industrial"], ["industrial", "завод", "фабрик", "техно"]],
+  ];
+  const hintedCategories = categoryHints
+    .filter(([, hints]) => hints.some((hint) => lower.includes(hint)))
+    .flatMap(([categories]) => categories);
+
+  const ranked = TOP_BELARUS_ATTRACTIONS.map((place, index) => {
+    const name = `${place.name} ${place.nameEn ?? ""}`.toLowerCase();
+    const city = String(place.city ?? "").toLowerCase();
+    const category = String(place.category ?? "").toLowerCase();
+    let score = 0;
+
+    if (routeSet.has(place.id)) score += 100;
+    if (recommendedSet.has(place.id)) score += 70;
+    if (words.some((word) => name.includes(word))) score += 60;
+    if (city && lower.includes(city)) score += 45;
+    if (
+      hintedCategories.some((hint) => category.includes(hint))
+    ) {
+      score += 35;
+    }
+
+    return { place, score, index };
+  }).sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const relevant = ranked.filter(({ score }) => score > 0);
+  return (relevant.length > 0 ? relevant : ranked)
+    .slice(0, 70)
+    .map(({ place }) => place);
+}
+
+function parseRouteCommand(responseText: string, userText: string): RouteCommand {
+  const commandMatch = responseText.match(ROUTE_COMMAND_RE);
+
+  if (commandMatch) {
+    try {
+      const parsed = JSON.parse(commandMatch[1]) as Partial<RouteCommand>;
+      const mode = parsed.mode;
+      if (
+        mode === "append" ||
+        mode === "replace" ||
+        mode === "remove" ||
+        mode === "reorder" ||
+        mode === "none"
+      ) {
+        return {
+          mode,
+          placeIds: uniqueValidPlaceIds(parsed.placeIds ?? []),
+        };
+      }
+    } catch {
+      // Fall back to text-based parsing below.
+    }
+  }
+
+  const mentioned = getMentionedPlaceIds(`${userText}\n${responseText}`);
+  if (mentioned.length === 0) return { mode: "none", placeIds: [] };
+
+  const intentText = `${userText}\n${responseText}`.toLowerCase();
+  if (/(удали|убери|убрать|remove|delete|without|без)/i.test(intentText)) {
+    return { mode: "remove", placeIds: mentioned };
+  }
+  if (/(замени|поменяй|измени|пересобери|replace|change|rebuild)/i.test(intentText)) {
+    return { mode: "replace", placeIds: mentioned };
+  }
+  if (/(переставь|порядок|сначала|после|до |reorder|move|order)/i.test(intentText)) {
+    return { mode: "reorder", placeIds: mentioned };
+  }
+
+  return { mode: "append", placeIds: mentioned };
+}
+
 interface RoutePlanningStepProps {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
@@ -79,9 +204,6 @@ function SortableStop({
   attraction,
   locale,
   isFirst,
-  isLast,
-  onMoveUp,
-  onMoveDown,
   onRemove,
   onOpenDetails,
 }: {
@@ -89,9 +211,6 @@ function SortableStop({
   attraction: Attraction | null;
   locale: string;
   isFirst: boolean;
-  isLast: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
   onRemove: () => void;
   onOpenDetails: () => void;
 }) {
@@ -124,25 +243,24 @@ function SortableStop({
     <div ref={setNodeRef} style={style} className={styles.stopCard}>
       <div className={styles.stopTimeline}>
         <div className={styles.stopDot} />
-        {!isLast && <div className={styles.stopLine} />}
       </div>
 
-      <div className={styles.stopBody}>
+      <div
+        className={styles.stopBody}
+        role="button"
+        tabIndex={0}
+        onClick={onOpenDetails}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpenDetails();
+          }
+        }}
+        aria-label={`${t("onboarding.editStop")}: ${name}`}
+      >
         <div className={styles.stopLeft}>
           <span className={styles.stopIndex}>{stop.order + 1}</span>
-          {attraction?.image ? (
-            <img
-              src={attraction.image}
-              alt={name}
-              className={styles.stopThumb}
-              loading="lazy"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          ) : (
-            <div className={styles.stopThumbFallback} />
-          )}
         </div>
         <div className={styles.stopInfo}>
           <span className={styles.stopName}>{name}</span>
@@ -154,57 +272,26 @@ function SortableStop({
           <button
             type="button"
             className={styles.stopIconBtn}
-            onClick={onOpenDetails}
-            aria-label={t("onboarding.editStop")}
-            title={t("onboarding.editStop")}
-          >
-            <Eye size={14} />
-          </button>
-          {!isFirst && !isLast && (
-            <button
-              type="button"
-              className={styles.stopIconBtn}
-              onClick={onMoveUp}
-              disabled={isFirst}
-              aria-label="Move up"
-              title="Move up"
-            >
-              <ChevronUp size={14} />
-            </button>
-          )}
-          {!isLast && (
-            <button
-              type="button"
-              className={styles.stopIconBtn}
-              onClick={onMoveDown}
-              disabled={isLast}
-              aria-label="Move down"
-              title="Move down"
-            >
-              <ChevronDown size={14} />
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.stopIconBtn}
             {...attributes}
             {...listeners}
+            onClick={(e) => e.stopPropagation()}
             aria-label={t("onboarding.reorderStop")}
             title={t("onboarding.reorderStop")}
           >
             <GripVertical size={14} />
           </button>
-          {!isFirst && (
-            <button
-              type="button"
-              className={styles.stopIconBtn}
-              onClick={onRemove}
-              aria-label={t("onboarding.removeFromRoute")}
-              title={t("onboarding.removeFromRoute")}
-            >
-              <X size={14} />
-            </button>
-          )}
+          <button
+            type="button"
+            className={styles.stopIconBtn}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove();
+            }}
+            aria-label={t("onboarding.removeFromRoute")}
+            title={t("onboarding.removeFromRoute")}
+          >
+            <X size={15} />
+          </button>
         </div>
       </div>
     </div>
@@ -341,6 +428,7 @@ export function RoutePlanningStep({
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<unknown>(null);
   const markersRef = useRef<unknown[]>([]);
+  const alesyaMessagesRef = useRef<HTMLDivElement>(null);
 
   const routeStops = routePlanning.selectedRouteStops;
   const routePlaceIds = useMemo(
@@ -354,6 +442,13 @@ export function RoutePlanningStep({
       .filter((a): a is Attraction => a !== undefined)
       .slice(0, 4);
   }, [routePlanning.recommendedPlaceIds]);
+
+  useEffect(() => {
+    if (alesyaMessagesRef.current) {
+      alesyaMessagesRef.current.scrollTop =
+        alesyaMessagesRef.current.scrollHeight;
+    }
+  }, [alesyaMessages, alesyaLoading]);
 
   const initializedRef = useRef(false);
   useEffect(() => {
@@ -555,20 +650,70 @@ export function RoutePlanningStep({
     [routeStops, routePlanning, onRoutePlanningChange],
   );
 
-  const moveStopUp = useCallback(
-    (index: number) => {
-      if (index <= 0) return;
-      reorderStops(index, index - 1);
-    },
-    [reorderStops],
-  );
+  const applyAlesyaRouteCommand = useCallback(
+    (responseText: string, userText: string) => {
+      const command = parseRouteCommand(responseText, userText);
+      const currentIds = routeStops.map((stop) => stop.placeId);
+      let nextIds = [...currentIds];
 
-  const moveStopDown = useCallback(
-    (index: number) => {
-      if (index >= routeStops.length - 1) return;
-      reorderStops(index, index + 1);
+      if (command.mode === "append") {
+        nextIds = uniqueValidPlaceIds([
+          ...currentIds,
+          ...command.placeIds,
+        ]);
+      } else if (command.mode === "replace") {
+        nextIds = command.placeIds;
+      } else if (command.mode === "remove") {
+        const toRemove = new Set(command.placeIds);
+        nextIds = currentIds.filter((id) => !toRemove.has(id));
+      } else if (command.mode === "reorder") {
+        const requested = command.placeIds.filter((id) =>
+          currentIds.includes(id),
+        );
+        nextIds = uniqueValidPlaceIds([
+          ...requested,
+          ...currentIds.filter((id) => !requested.includes(id)),
+        ]);
+      }
+
+      const changed =
+        nextIds.length !== currentIds.length ||
+        nextIds.some((id, idx) => id !== currentIds[idx]);
+
+      if (!changed) return "";
+
+      onRoutePlanningChange({
+        ...routePlanning,
+        lastAlesyaQuery: userText,
+        selectedRouteStops: nextIds.map((placeId, order) => ({
+          placeId,
+          order,
+        })),
+      });
+
+      if (command.mode === "remove") {
+        return locale === "en"
+          ? "Removed matching stops from the route."
+          : "Убрала подходящие точки из маршрута.";
+      }
+
+      if (command.mode === "replace") {
+        return locale === "en"
+          ? "Rebuilt the route from matching database places."
+          : "Пересобрала маршрут из подходящих точек базы.";
+      }
+
+      if (command.mode === "reorder") {
+        return locale === "en"
+          ? "Updated the stop order."
+          : "Обновила порядок точек.";
+      }
+
+      return locale === "en"
+        ? "Added matching places from the database."
+        : "Добавила подходящие точки из базы.";
     },
-    [reorderStops, routeStops.length],
+    [locale, onRoutePlanningChange, routePlanning, routeStops],
   );
 
   const openDetails = useCallback(
@@ -629,18 +774,27 @@ export function RoutePlanningStep({
     setAlesyaInput("");
     setAlesyaLoading(true);
 
-    onRoutePlanningChange({
-      ...routePlanning,
-      lastAlesyaQuery: text,
-    });
-
-    const availablePlaces = TOP_BELARUS_ATTRACTIONS.map(
+    const availableAttractions = getAlesyaAvailableAttractions(
+      text,
+      routePlaceIds,
+      routePlanning.recommendedPlaceIds,
+    );
+    const availablePlaces = availableAttractions.map(
       (a) =>
         `id: ${a.id}, name: ${a.nameEn || a.name}, category: ${a.category}, city: ${a.city}`,
     ).join("\n");
+    const currentRoute = routePlaceIds
+      .map((id, idx) => {
+        const place = getAttractionById(id);
+        return `${idx + 1}. id: ${id}, name: ${
+          place ? getAttractionDisplayName(place, i18n.language) : id
+        }`;
+      })
+      .join("\n");
 
     const history = alesyaMessages
       .filter((m) => m.id !== "welcome")
+      .slice(-6)
       .map((m) => ({ role: m.role, content: m.content }));
 
     try {
@@ -648,7 +802,26 @@ export function RoutePlanningStep({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: `[ROUTE PLANNING] ${text}\n\nCurrent route: ${routePlaceIds.join(", ")}\nAvailable places:\n${availablePlaces}\n\nIMPORTANT: Return only existing place IDs from the list above. Never invent places.`,
+          message: `[ROUTE PLANNING] ${text}
+
+Current route:
+${currentRoute || "No stops yet"}
+
+Available database places:
+${availablePlaces}
+
+You are Alesya inside the route map step. Help conversationally, but if the user asks to add, remove, replace, rebuild, or reorder route stops, append exactly one final machine-readable line:
+ROUTE_COMMAND:{"mode":"append|replace|remove|reorder|none","placeIds":["existing-place-id"]}
+
+Rules:
+- Use only ids from Available database places.
+- Never invent place ids or places.
+- "append" adds listed places to the current route.
+- "remove" removes listed places from the current route.
+- "replace" rebuilds the route to exactly the listed places.
+- "reorder" puts listed existing route ids first, then keeps the rest.
+- If no route change is needed, use mode "none" and an empty placeIds array.
+- Keep the visible answer short and friendly.`,
           conversationHistory: history,
           context: {
             step: "Route Planning",
@@ -697,7 +870,12 @@ export function RoutePlanningStep({
               setAlesyaMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
-                    ? { ...m, content: fullText }
+                    ? {
+                        ...m,
+                        content:
+                          stripRouteCommand(fullText) ||
+                          fullText,
+                      }
                     : m,
                 ),
               );
@@ -708,17 +886,26 @@ export function RoutePlanningStep({
         }
       }
 
-      const suggestedIds =
-        fullText.match(/\b[a-z0-9]+-[a-z0-9-]+/g) ?? [];
-      for (const sid of suggestedIds) {
-        if (
-          isValidPlaceId(sid) &&
-          !routePlaceIds.includes(sid)
-        ) {
-          addToRoute(sid);
-          break;
-        }
-      }
+      const displayText = stripRouteCommand(fullText);
+      const actionNote = applyAlesyaRouteCommand(fullText, text);
+      const finalText = [displayText, actionNote]
+        .filter(Boolean)
+        .join("\n\n");
+
+      setAlesyaMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantId
+            ? {
+                ...m,
+                content:
+                  finalText ||
+                  (locale === "en"
+                    ? "Done."
+                    : "Готово."),
+              }
+            : m,
+        ),
+      );
     } catch {
       setAlesyaMessages((prev) => [
         ...prev,
@@ -735,15 +922,15 @@ export function RoutePlanningStep({
     alesyaInput,
     alesyaLoading,
     alesyaMessages,
-    routePlanning,
     routePlaceIds,
+    routePlanning.recommendedPlaceIds,
     selectedTripGoal,
     departureLocation,
     travelDates,
     i18n.language,
     t,
-    onRoutePlanningChange,
-    addToRoute,
+    locale,
+    applyAlesyaRouteCommand,
   ]);
 
   const alesyaPlaceholder = t(
@@ -817,9 +1004,6 @@ export function RoutePlanningStep({
                         attraction={attraction ?? null}
                         locale={locale}
                         isFirst={idx === 0}
-                        isLast={idx === routeStops.length - 1}
-                        onMoveUp={() => moveStopUp(idx)}
-                        onMoveDown={() => moveStopDown(idx)}
                         onRemove={() =>
                           removeFromRoute(stop.placeId)
                         }
@@ -867,7 +1051,10 @@ export function RoutePlanningStep({
 
         <div className={styles.alesyaBar}>
           {alesyaMessages.length > 0 && (
-            <div className={styles.alesyaMessages}>
+            <div
+              className={styles.alesyaMessages}
+              ref={alesyaMessagesRef}
+            >
               {alesyaMessages.slice(-3).map((msg) => (
                 <div
                   key={msg.id}
@@ -877,11 +1064,13 @@ export function RoutePlanningStep({
                       : ""
                   }`}
                 >
-                  {msg.role === "assistant" && (
-                    <span className={styles.alesyaMsgAvatar}>
-                      A
-                    </span>
-                  )}
+                  <span className={styles.alesyaMsgAvatar}>
+                    {msg.role === "assistant" ? (
+                      <Bot size={14} />
+                    ) : (
+                      <User size={14} />
+                    )}
+                  </span>
                   <span className={styles.alesyaMsgBubble}>
                     {msg.content ||
                       (alesyaLoading &&
@@ -897,6 +1086,11 @@ export function RoutePlanningStep({
             </div>
           )}
           <div className={styles.alesyaInputRow}>
+            <Sparkles
+              size={17}
+              className={styles.alesyaInputIcon}
+              aria-hidden="true"
+            />
             <input
               type="text"
               className={styles.alesyaInput}
