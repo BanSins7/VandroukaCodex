@@ -135,8 +135,9 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .card {
-    flex-direction: row;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: start;
     gap: $space-5;
     min-height: auto;
     padding: $space-5 $space-6;
@@ -150,10 +151,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .cardTitle {
+    grid-column: 2;
     font-size: $fs-13;
   }
 
   .cardDesc {
+    grid-column: 2;
     font-size: $fs-11;
   }
 }

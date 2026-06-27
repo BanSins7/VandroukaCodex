@@ -371,7 +371,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
   .modeCards {
     grid-template-columns: 1fr;
-    max-width: 300px;
+    width: 100%;
+    max-width: none;
   }
 
   .modeCard {
@@ -390,7 +391,17 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .allocName {
-    width: 64px;
+    width: 92px;
+    min-width: 0;
+    line-height: $lh-snug;
+  }
+
+  .allocBarWrap {
+    flex: 0 0 82px;
+  }
+
+  .allocPercent {
+    width: 26px;
   }
 }
 
@@ -456,7 +467,11 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .allocName {
-    width: 56px;
+    width: 86px;
     font-size: $fs-11;
+  }
+
+  .allocBarWrap {
+    flex-basis: 64px;
   }
 }

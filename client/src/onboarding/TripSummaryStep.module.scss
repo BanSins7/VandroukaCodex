@@ -203,16 +203,31 @@ $purple-soft: #F2E5ED;
 
 @media (max-width: 430px) {
   .root {
-    gap: $space-4;
+    gap: $space-6;
+    padding: $space-5 0 $space-8;
   }
 
   .checkCircle {
-    width: 64px;
-    height: 64px;
+    width: 68px;
+    height: 68px;
+  }
+
+  .heroText {
+    padding: 0 $space-2;
+
+    h1 {
+      margin-bottom: $space-3;
+    }
   }
 
   .detailsCard {
     border-radius: $radius-md;
+    padding: $space-6;
+  }
+
+  .detailList {
+    gap: $space-5;
+    padding-top: $space-5;
   }
 
   .cta {

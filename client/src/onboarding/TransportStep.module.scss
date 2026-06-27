@@ -377,44 +377,107 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 
   .transportGrid {
-    grid-template-columns: 1fr;
-    gap: $space-3;
-  }
-
-  .transportCard {
-    min-height: 92px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: $space-2;
   }
 
+  .transportCard {
+    min-height: 62px;
+    gap: $space-2;
+    padding: $space-2;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    span {
+      font-size: $fs-12;
+    }
+  }
+
   .routeMain {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: $space-3;
-  }
-
-  .routeIcon {
-    width: 42px;
-    height: 42px;
-  }
-
-  .routePath {
-    font-size: $fs-18;
-  }
-
-  .segmentRow {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr);
     gap: $space-3;
   }
 
-  .segmentIcon {
+  .routeIcon {
     width: 34px;
     height: 34px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .routePath {
+    font-size: $fs-16;
+  }
+
+  .routePoint {
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: $space-2;
+  }
+
+  .routeMiddle {
+    grid-template-columns: 12px minmax(0, max-content);
+    gap: $space-2;
+  }
+
+  .ellipsisButton {
+    min-height: 28px;
+    padding: 0 $space-4;
+    font-size: $fs-11;
+  }
+
+  .routeMeta {
+    gap: $space-3;
+    font-size: $fs-12;
+  }
+
+  .routeCard {
+    gap: $space-3;
+    padding: $space-4;
+  }
+
+  .segmentList {
+    max-height: 176px;
+    gap: $space-2;
+    padding: $space-1 0 0;
+  }
+
+  .segmentRow {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: $space-2;
+    min-height: 0;
+    padding: $space-3;
+  }
+
+  .segmentIcon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .segmentTitle {
+    font-size: $fs-13;
+  }
+
+  .segmentMeta {
+    gap: $space-2;
+    font-size: $fs-11;
   }
 
   .actionButton {
-    grid-column: 1 / -1;
-    width: 100%;
+    grid-column: 2;
+    justify-self: start;
+    width: auto;
+    min-width: 0;
+    min-height: 28px;
+    padding: 0 $space-3;
+    font-size: $fs-11;
   }
 
   .totalsCard {

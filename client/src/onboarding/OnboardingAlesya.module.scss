@@ -245,21 +245,36 @@ $purple-soft:   #F2E5ED;
 
 @media (max-width: 500px) {
   .panel {
-    width: 100vw;
-    right: 0;
-    bottom: 0;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-    animation: none;
+    width: calc(100vw - 24px);
+    right: 12px;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    height: min(70dvh, 520px);
+    max-height: calc(100dvh - 108px);
+    border-radius: $radius-lg;
+    animation: panelIn 0.2s $ease-out;
   }
 
   .backdrop {
-    display: none;
+    background: rgba(0, 0, 0, 0.28);
+  }
+
+  .panelHeader {
+    min-height: 44px;
+    padding: $space-3 $space-4;
+  }
+
+  .messages {
+    padding: $space-4;
+    gap: $space-3;
+  }
+
+  .inputRow {
+    padding: $space-3;
+    padding-bottom: calc(#{$space-3} + env(safe-area-inset-bottom, 0px));
   }
 
   .msgBubble {
-    max-width: 220px;
+    max-width: min(240px, calc(100vw - 112px));
   }
 }
 
