@@ -3,7 +3,7 @@
 import { ReactNode, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Sparkles } from "lucide-react";
-import { IconButton, Button } from "@/components/ui";
+import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
 import { OnboardingAlesya } from "./OnboardingAlesya";
 import styles from "./OnboardingLayout.module.scss";
@@ -63,6 +63,7 @@ export function OnboardingLayout({
         </div>
 
         <div className={styles.headerRight}>
+          <ThemeToggle />
           <Button variant="ghost" size="sm" onClick={onSaveExit}>
             {t("onboarding.saveExit")}
           </Button>
@@ -71,11 +72,13 @@ export function OnboardingLayout({
 
       <main className={styles.content}>
         <div className={styles.contentInner}>
-          <OnboardingProgress
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-            stepLabel={stepLabel}
-          />
+          <div className={styles.progressWrap}>
+            <OnboardingProgress
+              currentStep={currentStep}
+              totalSteps={totalSteps}
+              stepLabel={stepLabel}
+            />
+          </div>
           <div className={styles.stepContent}>{children}</div>
         </div>
       </main>

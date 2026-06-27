@@ -8,7 +8,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
 .wrap {
   width: 100%;
-  max-width: 520px;
+  max-width: 600px;
   margin: 0 auto;
 }
 
@@ -62,6 +62,10 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     border-color: $purple;
     box-shadow: 0 0 0 3px $purple-ring;
   }
+
+  [data-theme="dark"] & {
+    background: rgba(138, 90, 120, 0.18);
+  }
 }
 
 .modeIconWrap {
@@ -92,6 +96,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   font-size: $fs-14;
   font-weight: $fw-semibold;
   color: var(--c-text);
+
+  .modeCardActive & {
+    [data-theme="dark"] & {
+      color: var(--c-text);
+    }
+  }
 }
 
 .budgetCard {
@@ -248,21 +258,21 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .allocationRow {
   display: flex;
   align-items: center;
-  gap: $space-2;
-  height: 24px;
+  gap: $space-3;
+  height: 28px;
 }
 
 .allocIcon {
   @include flex-center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
 .allocName {
-  font-size: $fs-11;
+  font-size: $fs-12;
   color: var(--c-text);
-  width: 52px;
+  width: 72px;
   flex-shrink: 0;
 }
 
@@ -344,7 +354,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .allocName {
-    width: 52px;
+    width: 64px;
   }
 }
 
@@ -402,7 +412,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   .allocName {
-    width: 44px;
+    width: 56px;
     font-size: $fs-11;
   }
 }

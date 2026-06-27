@@ -21,15 +21,15 @@ $purple-chip-t: #ffffff;
   font-weight: $fw-bold;
   letter-spacing: $letter-title;
   text-align: center;
-  margin: 0 0 $space-1;
+  margin: 0 0 $space-2;
   line-height: $lh-tight;
 }
 
 .subtitle {
-  font-size: $fs-13;
+  font-size: $fs-14;
   color: var(--c-text-muted);
   text-align: center;
-  margin: 0 0 $space-8;
+  margin: 0 0 $space-10;
   line-height: $lh-relaxed;
 }
 
@@ -40,7 +40,7 @@ $purple-chip-t: #ffffff;
 .section {
   display: flex;
   flex-direction: column;
-  margin-top: $space-8;
+  margin-top: $space-10;
 }
 
 .sectionLabel {
@@ -62,8 +62,8 @@ $purple-chip-t: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 $space-8;
-  height: 56px;
+  padding: $space-4 $space-10;
+  height: 64px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
