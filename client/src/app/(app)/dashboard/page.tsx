@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { PersonalSessionPage } from "@/screens/PersonalSessionPage";
 
 export default function DashboardPage() {
-  redirect("/dashboard/chat");
+  return <PersonalSessionPage />;
 }

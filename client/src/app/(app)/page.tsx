@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { RootGate } from "@/components/RootGate";
+import { redirect } from "next/navigation";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = createPageMetadata(
@@ -9,5 +9,5 @@ export const metadata: Metadata = createPageMetadata(
 );
 
 export default function RootPage() {
-  return <RootGate />;
+  redirect("/auth");
 }

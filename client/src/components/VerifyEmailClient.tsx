@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle, AlertCircle, Loader } from "lucide-react";
 import { Button } from "./ui/Button";
-import { api, ApiError } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import styles from "./AuthScreen.module.scss";
 
@@ -14,7 +13,7 @@ export function VerifyEmailClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const { refreshUser } = useAuthStore();
+  const { loginWithOAuth } = useAuthStore();
 
   const [state, setState] = useState<State>("loading");
   const [errorMsg, setErrorMsg] = useState("");
@@ -22,16 +21,18 @@ export function VerifyEmailClient() {
   useEffect(() => {
     if (!token) { setState("error"); setErrorMsg("Токен не найден"); return; }
 
-    api.get(`/auth/verify-email?token=${encodeURIComponent(token)}`, { skipAuth: true })
-      .then(async () => {
-        await refreshUser(); // обновляем isVerified в store
+    fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error ?? "Ошибка подтверждения");
+        loginWithOAuth(data);
         setState("success");
       })
       .catch((err) => {
-        setErrorMsg(err instanceof ApiError ? err.message : "Ошибка подтверждения");
+        setErrorMsg(err instanceof Error ? err.message : "Ошибка подтверждения");
         setState("error");
       });
-  }, [token, refreshUser]);
+  }, [token, loginWithOAuth]);
 
   return (
     <div className={styles.screen}>

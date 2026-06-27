@@ -1,12 +1,27 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { stripLocaleFromPath } from "@/i18n/locales";
 import { AppShellNext } from "./AppShellNext";
 import { Providers } from "./Providers";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const rawPathname = (pathname || "/").replace(/\/$/, "") || "/";
+  const normalizedPathname = stripLocaleFromPath(rawPathname).replace(/\/$/, "") || "/";
+  const personalDashboardPrefixes = [
+    "/dashboard/trips",
+    "/dashboard/news",
+    "/dashboard/friends",
+    "/dashboard/profile",
+  ];
+  const matchesPersonalDashboard = (value: string) =>
+    value === "/dashboard" ||
+    personalDashboardPrefixes.some((prefix) => value === prefix || value.startsWith(`${prefix}/`));
+  const isPersonalDashboard = matchesPersonalDashboard(normalizedPathname);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isGuest = useAuthStore((s) => s.isGuest);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -42,6 +57,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // Показываем null пока не восстановили состояние авторизации
   if (!isHydrated) return null;
   if (!isAuthenticated) return null;
+
+  if (isPersonalDashboard) {
+    return <Providers>{children}</Providers>;
+  }
 
   return (
     <Providers>
