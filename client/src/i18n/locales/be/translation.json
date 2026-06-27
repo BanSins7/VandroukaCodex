@@ -1238,6 +1238,21 @@
     "geoDenied": "Доступ да месцазнаходжання адхілены. Увядзіце пункт адпраўлення ўручную.",
     "geoUnavailable": "Геалакацыя недаступная ў гэтым браўзеры.",
     "currentLocation": "Бягучая лакацыя",
-    "selectedLocation": "Выбранае месца"
+    "selectedLocation": "Выбранае месца",
+    "stepLabelTripGoal": "Мэта паездкі",
+    "tripGoalTitle": "Выберыце мэту паездкі",
+    "tripGoalSubtitle": "Алеся падбярэ лепшыя месцы і маршруты зыходзячы з вашых інтарэсаў",
+    "tripGoalGastro": "Гастра-тур",
+    "tripGoalGastroDesc": "Пошук лепшых дранікаў і аўтэнтычных рэстаранаў",
+    "tripGoalCastles": "Па замках",
+    "tripGoalCastlesDesc": "Даследаванне сярэднявечнай архітэктуры і легенд",
+    "tripGoalNature": "Прырода і рэлакс",
+    "tripGoalNatureDesc": "Запаведнікі, азёры і ўзнікнуты адпачынак",
+    "tripGoalActive": "Актыўны адпачынак",
+    "tripGoalActiveDesc": "Веламаршруты, байдаркі і пешыя паходы",
+    "tripGoalCulture": "Культура і гісторыя",
+    "tripGoalCultureDesc": "Музеі, тэатры і гістарычныя помнікі",
+    "tripGoalFamily": "Сямейны адпачынак",
+    "tripGoalFamilyDesc": "Месцы, цікавыя і дарослым, і дзецям"
   }
 }

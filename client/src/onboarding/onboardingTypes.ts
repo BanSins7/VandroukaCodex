@@ -2,6 +2,8 @@ export type TripType = "solo" | "friends";
 
 export type BudgetMode = "use-budget" | "no-limit";
 
+export type TripGoal = "gastro" | "castles" | "nature" | "active" | "culture" | "family";
+
 export interface BudgetAllocation {
   transport: number;
   stay: number;
@@ -44,6 +46,7 @@ export type OnboardingStep =
   | "inviteFriends"
   | "budget"
   | "departure"
+  | "tripGoal"
   | "placeholder";
 
 export interface OnboardingState {
@@ -55,4 +58,5 @@ export interface OnboardingState {
   budgetAmount: number;
   budgetAllocation: BudgetAllocation;
   departureLocation: DepartureLocation;
+  selectedTripGoal: TripGoal;
 }

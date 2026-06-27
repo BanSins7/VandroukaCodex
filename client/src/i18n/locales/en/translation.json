@@ -1238,6 +1238,21 @@
     "geoDenied": "Location access denied. Enter your starting point manually.",
     "geoUnavailable": "Geolocation is not available in this browser.",
     "currentLocation": "Current location",
-    "selectedLocation": "Selected location"
+    "selectedLocation": "Selected location",
+    "stepLabelTripGoal": "Trip Goal",
+    "tripGoalTitle": "Choose the goal of your trip",
+    "tripGoalSubtitle": "Alesya will find the best places and routes based on your interests",
+    "tripGoalGastro": "Gastro tour",
+    "tripGoalGastroDesc": "Hunting for the best draniki and authentic restaurants",
+    "tripGoalCastles": "Castles",
+    "tripGoalCastlesDesc": "Exploring medieval architecture and legends",
+    "tripGoalNature": "Nature & relaxation",
+    "tripGoalNatureDesc": "Nature reserves, lakes, and secluded getaways",
+    "tripGoalActive": "Active recreation",
+    "tripGoalActiveDesc": "Cycling routes, kayaking, and hiking trails",
+    "tripGoalCulture": "Culture & history",
+    "tripGoalCultureDesc": "Museums, theaters, and historical landmarks",
+    "tripGoalFamily": "Family trip",
+    "tripGoalFamilyDesc": "Places that are fun for both adults and kids"
   }
 }

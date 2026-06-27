@@ -1238,6 +1238,21 @@
     "geoDenied": "位置访问被拒绝。请手动输入出发地点。",
     "geoUnavailable": "此浏览器不支持地理定位。",
     "currentLocation": "当前位置",
-    "selectedLocation": "已选位置"
+    "selectedLocation": "已选位置",
+    "stepLabelTripGoal": "旅行目标",
+    "tripGoalTitle": "选择您的旅行目标",
+    "tripGoalSubtitle": "Alesya将根据您的兴趣推荐最佳地点和路线",
+    "tripGoalGastro": "美食之旅",
+    "tripGoalGastroDesc": "寻找最佳土豆饼和地道餐厅",
+    "tripGoalCastles": "城堡之旅",
+    "tripGoalCastlesDesc": "探索中世纪建筑与传说",
+    "tripGoalNature": "自然与放松",
+    "tripGoalNatureDesc": "自然保护区、湖泊和幽静度假",
+    "tripGoalActive": "户外运动",
+    "tripGoalActiveDesc": "骑行路线、皮划艇和徒步旅行",
+    "tripGoalCulture": "文化与历史",
+    "tripGoalCultureDesc": "博物馆、剧院和历史古迹",
+    "tripGoalFamily": "家庭旅行",
+    "tripGoalFamilyDesc": "大人和孩子都喜欢的地方"
   }
 }

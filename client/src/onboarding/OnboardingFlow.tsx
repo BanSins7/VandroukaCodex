@@ -8,6 +8,7 @@ import { TripTypeStep } from "./TripTypeStep";
 import { InviteFriendsStep } from "./InviteFriendsStep";
 import { BudgetStep } from "./BudgetStep";
 import { DepartureStep } from "./DepartureStep";
+import { TripGoalStep } from "./TripGoalStep";
 import type {
   OnboardingStep,
   TripType,
@@ -15,6 +16,7 @@ import type {
   BudgetMode,
   BudgetAllocation,
   DepartureLocation,
+  TripGoal,
   OnboardingState,
 } from "./onboardingTypes";
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
@@ -27,7 +29,8 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   inviteFriends: { num: 2, labelKey: "onboarding.stepLabelInviteFriends" },
   budget:        { num: 3, labelKey: "onboarding.stepLabelBudget" },
   departure:     { num: 4, labelKey: "onboarding.stepLabelDeparture" },
-  placeholder:   { num: 5, labelKey: "onboarding.stepLabelPlaceholder" },
+  tripGoal:      { num: 5, labelKey: "onboarding.stepLabelTripGoal" },
+  placeholder:   { num: 6, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
 const STEP_LABELS: Record<OnboardingStep, string> = {
@@ -35,6 +38,7 @@ const STEP_LABELS: Record<OnboardingStep, string> = {
   inviteFriends: "Invite Friends",
   budget: "Budget",
   departure: "Departure",
+  tripGoal: "Trip Goal",
   placeholder: "Next Step",
 };
 
@@ -58,6 +62,7 @@ export function OnboardingFlow() {
     budgetAmount: 3500,
     budgetAllocation: { ...DEFAULT_ALLOCATION },
     departureLocation: { ...DEFAULT_DEPARTURE },
+    selectedTripGoal: "culture",
   });
 
   const currentStepInfo = STEP_MAP[state.step];
@@ -72,7 +77,8 @@ export function OnboardingFlow() {
     budgetAllocation: state.budgetAllocation,
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
-  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation]);
+    selectedTripGoal: state.selectedTripGoal,
+  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -120,6 +126,10 @@ export function OnboardingFlow() {
     setState((s) => ({ ...s, departureLocation: location }));
   }, []);
 
+  const handleTripGoalChange = useCallback((goal: TripGoal) => {
+    setState((s) => ({ ...s, selectedTripGoal: goal }));
+  }, []);
+
   const handleBack = useCallback(() => {
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
@@ -131,8 +141,10 @@ export function OnboardingFlow() {
       }
     } else if (state.step === "departure") {
       setState((s) => ({ ...s, step: "budget" }));
-    } else if (state.step === "placeholder") {
+    } else if (state.step === "tripGoal") {
       setState((s) => ({ ...s, step: "departure" }));
+    } else if (state.step === "placeholder") {
+      setState((s) => ({ ...s, step: "tripGoal" }));
     }
   }, [state.step, state.tripType]);
 
@@ -143,6 +155,9 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "departure") {
       console.log("[onboarding] Departure complete. State:", state);
+      setState((s) => ({ ...s, step: "tripGoal" }));
+    } else if (state.step === "tripGoal") {
+      console.log("[onboarding] Trip Goal complete. State:", state);
       setState((s) => ({ ...s, step: "placeholder" }));
     } else if (state.step === "placeholder") {
       console.log("[onboarding] Continue from placeholder");
@@ -183,7 +198,7 @@ export function OnboardingFlow() {
       onSkip={handleSkip}
       skipLabel={state.step === "budget" ? t("onboarding.skipStep") : undefined}
       nextLabel={
-        state.step === "inviteFriends" || state.step === "departure"
+        state.step === "inviteFriends" || state.step === "departure" || state.step === "tripGoal"
           ? t("onboarding.continue")
           : undefined
       }
@@ -221,6 +236,13 @@ export function OnboardingFlow() {
         <DepartureStep
           departureLocation={state.departureLocation}
           onDepartureLocationChange={handleDepartureLocationChange}
+        />
+      )}
+
+      {state.step === "tripGoal" && (
+        <TripGoalStep
+          selectedTripGoal={state.selectedTripGoal}
+          onSelectTripGoal={handleTripGoalChange}
         />
       )}
 
