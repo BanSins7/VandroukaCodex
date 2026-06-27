@@ -60,7 +60,20 @@ export type OnboardingStep =
   | "departure"
   | "tripGoal"
   | "dates"
+  | "routePlanning"
   | "placeholder";
+
+export interface RouteStop {
+  placeId: string;
+  order: number;
+}
+
+export interface RoutePlanningState {
+  selectedRouteStops: RouteStop[];
+  recommendedPlaceIds: string[];
+  selectedPlaceModalId: string | null;
+  lastAlesyaQuery: string;
+}
 
 export interface OnboardingState {
   step: OnboardingStep;
@@ -73,4 +86,5 @@ export interface OnboardingState {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
   travelDates: TravelDates;
+  routePlanning: RoutePlanningState;
 }

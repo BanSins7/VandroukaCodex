@@ -91,6 +91,19 @@ $purple-soft: #F2E5ED;
   justify-content: center;
 }
 
+.contentFullscreen {
+  padding: 0;
+
+  .stepContent {
+    position: relative;
+    justify-content: stretch;
+  }
+}
+
+.footerFullscreen {
+  z-index: $z-sticky;
+}
+
 // ---- Footer ----------------------------------------------------------------
 
 .footer {

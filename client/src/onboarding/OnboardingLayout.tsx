@@ -25,6 +25,7 @@ interface OnboardingLayoutProps {
   skipLabel?: string;
   alesyaContext?: Record<string, unknown>;
   wide?: boolean;
+  fullscreen?: boolean;
 }
 
 export function OnboardingLayout({
@@ -44,6 +45,7 @@ export function OnboardingLayout({
   skipLabel,
   alesyaContext,
   wide,
+  fullscreen,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
   const [alesyaOpen, setAlesyaOpen] = useState(false);
@@ -66,6 +68,11 @@ export function OnboardingLayout({
         </div>
 
         <div className={styles.headerRight}>
+          <OnboardingProgress
+            currentStep={currentStep}
+            totalSteps={totalSteps}
+            stepLabel={stepLabel}
+          />
           <ThemeToggle />
           <Button variant="ghost" size="sm" onClick={onSaveExit}>
             {t("onboarding.saveExit")}
@@ -73,21 +80,27 @@ export function OnboardingLayout({
         </div>
       </header>
 
-      <main className={styles.content}>
-        <div className={styles.progressWrap}>
-          <OnboardingProgress
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-            stepLabel={stepLabel}
-          />
-        </div>
-        <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""}`}>
+      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""}`}>
+        {!fullscreen && (
+          <div className={styles.progressWrap}>
+            <OnboardingProgress
+              currentStep={currentStep}
+              totalSteps={totalSteps}
+              stepLabel={stepLabel}
+            />
+          </div>
+        )}
+        {!fullscreen ? (
+          <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""}`}>
+            <div className={styles.stepContent}>{children}</div>
+          </div>
+        ) : (
           <div className={styles.stepContent}>{children}</div>
-        </div>
+        )}
       </main>
 
       {!hideNext && (
-        <footer className={styles.footer}>
+        <footer className={`${styles.footer} ${fullscreen ? styles.footerFullscreen : ""}`}>
           <div className={styles.footerLeft}>
             <Button
               variant="secondary"
