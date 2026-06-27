@@ -1228,6 +1228,16 @@
     "alesyaError": "Something went wrong. Please try again.",
     "alesyaWelcome": "Hi! I'm Alesya, your AI travel guide. Ask me anything about your trip setup — budget, destinations, or travel tips for Belarus!",
     "alesyaSend": "Send",
-    "alesyaLoading": "Alesya is thinking..."
+    "alesyaLoading": "Alesya is thinking...",
+    "stepLabelDeparture": "Departure",
+    "departureTitle": "Where are you starting your trip from?",
+    "useCurrentLocation": "Use current location",
+    "detectingLocation": "Detecting location...",
+    "departurePlaceholder": "Enter city or address",
+    "departureDefault": "Minsk, Belarus",
+    "geoDenied": "Location access denied. Enter your starting point manually.",
+    "geoUnavailable": "Geolocation is not available in this browser.",
+    "currentLocation": "Current location",
+    "selectedLocation": "Selected location"
   }
 }

@@ -2,7 +2,7 @@
 
 import { ReactNode, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { X, Sparkles } from "lucide-react";
+import { ChevronLeft, Sparkles } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
 import { OnboardingAlesya } from "./OnboardingAlesya";
@@ -24,6 +24,7 @@ interface OnboardingLayoutProps {
   onSkip?: () => void;
   skipLabel?: string;
   alesyaContext?: Record<string, unknown>;
+  wide?: boolean;
 }
 
 export function OnboardingLayout({
@@ -42,6 +43,7 @@ export function OnboardingLayout({
   onSkip,
   skipLabel,
   alesyaContext,
+  wide,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
   const [alesyaOpen, setAlesyaOpen] = useState(false);
@@ -53,11 +55,12 @@ export function OnboardingLayout({
       <header className={styles.header}>
         <div className={styles.headerLeft}>
           <IconButton
-            icon={<X size={18} />}
+            icon={<ChevronLeft size={18} />}
             variant="ghost"
             size="md"
-            label={t("onboarding.close")}
-            onClick={onSaveExit}
+            label={t("onboarding.back")}
+            onClick={onBack}
+            disabled={backDisabled}
           />
           <span className={styles.brand}>Vandrouka</span>
         </div>
@@ -71,7 +74,7 @@ export function OnboardingLayout({
       </header>
 
       <main className={styles.content}>
-        <div className={styles.contentInner}>
+        <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""}`}>
           <div className={styles.progressWrap}>
             <OnboardingProgress
               currentStep={currentStep}

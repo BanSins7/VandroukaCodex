@@ -1228,6 +1228,16 @@
     "alesyaError": "出了点问题，请重试。",
     "alesyaWelcome": "你好！我是Alesya，你的AI旅行向导。问我关于预算、目的地或白俄罗斯旅行建议的任何问题！",
     "alesyaSend": "发送",
-    "alesyaLoading": "Alesya 正在思考..."
+    "alesyaLoading": "Alesya 正在思考...",
+    "stepLabelDeparture": "出发地",
+    "departureTitle": "您从哪里开始旅程？",
+    "useCurrentLocation": "使用当前位置",
+    "detectingLocation": "正在定位...",
+    "departurePlaceholder": "输入城市或地址",
+    "departureDefault": "明斯克，白俄罗斯",
+    "geoDenied": "位置访问被拒绝。请手动输入出发地点。",
+    "geoUnavailable": "此浏览器不支持地理定位。",
+    "currentLocation": "当前位置",
+    "selectedLocation": "已选位置"
   }
 }

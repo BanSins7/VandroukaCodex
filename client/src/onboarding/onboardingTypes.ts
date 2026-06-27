@@ -23,7 +23,28 @@ export interface OnboardingEmailInvite {
   email: string;
 }
 
-export type OnboardingStep = "tripType" | "inviteFriends" | "budget" | "placeholder";
+export interface DepartureLocation {
+  label: string;
+  city?: string;
+  country?: string;
+  lat?: number;
+  lng?: number;
+  source: "default" | "manual" | "browser-geolocation" | "geocode";
+}
+
+export const DEFAULT_DEPARTURE: DepartureLocation = {
+  label: "Minsk, Belarus",
+  city: "Minsk",
+  country: "Belarus",
+  source: "default",
+};
+
+export type OnboardingStep =
+  | "tripType"
+  | "inviteFriends"
+  | "budget"
+  | "departure"
+  | "placeholder";
 
 export interface OnboardingState {
   step: OnboardingStep;
@@ -33,4 +54,5 @@ export interface OnboardingState {
   budgetMode: BudgetMode;
   budgetAmount: number;
   budgetAllocation: BudgetAllocation;
+  departureLocation: DepartureLocation;
 }
