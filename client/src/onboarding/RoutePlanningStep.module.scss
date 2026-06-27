@@ -82,15 +82,15 @@ $purple-soft: #F2E5ED;
   @include scrollbar-thin;
 
   @media (max-width: $bp-md) {
-    padding: $space-7 $space-6 138px;
+    padding: $space-7 $space-6 96px;
   }
 
   @media (min-width: $bp-md) {
-    padding: $space-10 $space-8 150px;
+    padding: $space-10 $space-8 104px;
   }
 
   @media (max-width: 400px) {
-    padding: $space-5 $space-5 132px;
+    padding: $space-5 $space-5 88px;
   }
 }
 
@@ -126,28 +126,8 @@ $purple-soft: #F2E5ED;
 .stopCard {
   display: flex;
   align-items: stretch;
-  gap: $space-3;
   padding: $space-3 0;
   cursor: default;
-}
-
-.stopTimeline {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 22px;
-  flex-shrink: 0;
-  padding-top: 26px;
-}
-
-.stopDot {
-  width: 12px;
-  height: 12px;
-  border-radius: $radius-full;
-  background: $purple;
-  border: 2px solid var(--c-surface);
-  box-shadow: 0 0 0 2px $purple;
-  flex-shrink: 0;
 }
 
 .stopBody {
@@ -460,82 +440,6 @@ $purple-soft: #F2E5ED;
   }
 }
 
-.alesyaMessages {
-  max-height: min(260px, 34dvh);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
-  padding: $space-3;
-  border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
-  background: var(--c-surface);
-  box-shadow: var(--shadow-lg);
-  pointer-events: auto;
-  @include scrollbar-thin;
-
-  @media (max-width: $bp-md) {
-    max-height: min(220px, 28dvh);
-  }
-}
-
-.alesyaMsg {
-  display: flex;
-  align-items: flex-start;
-  gap: $space-2;
-
-  &.alesyaMsgUser {
-    flex-direction: row-reverse;
-  }
-}
-
-.alesyaMsgAvatar {
-  width: 26px;
-  height: 26px;
-  border-radius: $radius-full;
-  background: linear-gradient(
-    135deg,
-    $purple 0%,
-    #b07a98 100%
-  );
-  color: #fff;
-  @include flex-center;
-  flex-shrink: 0;
-
-  .alesyaMsgUser & {
-    background: var(--c-bg-subtle);
-    color: var(--c-text-subtle);
-    border: 1px solid var(--c-border);
-  }
-}
-
-.alesyaMsgBubble {
-  max-width: min(78%, 330px);
-  padding: $space-3 $space-4;
-  border: 1px solid var(--c-border);
-  border-radius: 16px;
-  border-top-left-radius: $radius-xs;
-  background: var(--c-bg-subtle);
-  color: var(--c-text);
-  font-size: $fs-13;
-  line-height: $lh-normal;
-  white-space: pre-wrap;
-  word-break: break-word;
-  box-shadow: var(--shadow-xs);
-
-  .alesyaMsgUser & {
-    border-color: transparent;
-    border-top-left-radius: 16px;
-    border-top-right-radius: $radius-xs;
-    background: linear-gradient(
-      135deg,
-      $purple 0%,
-      #a66f8e 100%
-    );
-    color: #fff;
-  }
-}
-
 .alesyaInputRow {
   display: flex;
   align-items: center;
@@ -573,6 +477,12 @@ $purple-soft: #F2E5ED;
 
   @media (max-width: $bp-md) {
     font-size: $fs-13;
+  }
+}
+
+.alesyaInputLoading {
+  &::placeholder {
+    animation: routePromptPulse 1.15s ease-in-out infinite;
   }
 }
 
@@ -617,6 +527,15 @@ $purple-soft: #F2E5ED;
   }
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes routePromptPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
   }
 }
 
