@@ -74,14 +74,14 @@ export function OnboardingLayout({
       </header>
 
       <main className={styles.content}>
+        <div className={styles.progressWrap}>
+          <OnboardingProgress
+            currentStep={currentStep}
+            totalSteps={totalSteps}
+            stepLabel={stepLabel}
+          />
+        </div>
         <div className={`${styles.contentInner} ${wide ? styles.contentInnerWide : ""}`}>
-          <div className={styles.progressWrap}>
-            <OnboardingProgress
-              currentStep={currentStep}
-              totalSteps={totalSteps}
-              stepLabel={stepLabel}
-            />
-          </div>
           <div className={styles.stepContent}>{children}</div>
         </div>
       </main>

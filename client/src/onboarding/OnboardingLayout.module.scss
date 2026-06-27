@@ -76,8 +76,10 @@ $purple-soft: #F2E5ED;
 
 .progressWrap {
   width: 100%;
+  max-width: 560px;
   flex-shrink: 0;
   padding-bottom: $space-6;
+  margin: 0 auto;
 }
 
 .stepContent {
