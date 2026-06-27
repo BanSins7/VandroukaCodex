@@ -60,7 +60,7 @@ export function TripSummaryStep({
           : place?.name,
       )
       .filter(Boolean)
-      .join(" → ");
+      .join(" -> ");
   }, [state.routePlanning.selectedRouteStops, i18n.language, t]);
 
   const tripDays = getTripDays(

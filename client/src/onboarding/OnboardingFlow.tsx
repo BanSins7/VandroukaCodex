@@ -289,7 +289,7 @@ export function OnboardingFlow() {
       wide={isDeparture || isDates}
       extraWide={isTransport}
       fullscreen={isRoutePlanning}
-      minimal={isPlaceholder}
+      hideAlesyaFab={isRoutePlanning}
     >
       {isStep1 && (
         <TripTypeStep

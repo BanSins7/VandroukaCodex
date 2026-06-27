@@ -2,7 +2,7 @@
 
 import { ReactNode, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Sparkles, X } from "lucide-react";
+import { ChevronLeft, Sparkles } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
 import { OnboardingAlesya } from "./OnboardingAlesya";
@@ -27,7 +27,7 @@ interface OnboardingLayoutProps {
   wide?: boolean;
   extraWide?: boolean;
   fullscreen?: boolean;
-  minimal?: boolean;
+  hideAlesyaFab?: boolean;
 }
 
 export function OnboardingLayout({
@@ -49,7 +49,7 @@ export function OnboardingLayout({
   wide,
   extraWide,
   fullscreen,
-  minimal,
+  hideAlesyaFab,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
   const [alesyaOpen, setAlesyaOpen] = useState(false);
@@ -58,31 +58,34 @@ export function OnboardingLayout({
 
   return (
     <div className={styles.root}>
-      {!minimal && (
-        <header className={styles.header}>
-          <div className={styles.headerLeft}>
-            <IconButton
-              icon={<X size={18} />}
-              variant="ghost"
-              size="md"
-              label={t("onboarding.back")}
-              onClick={onBack}
-              disabled={backDisabled}
-            />
-            <span className={styles.brand}>Vandrouka</span>
-          </div>
+      <header className={styles.header}>
+        <div className={styles.headerLeft}>
+          <IconButton
+            icon={<ChevronLeft size={18} />}
+            variant="ghost"
+            size="md"
+            label={t("onboarding.back")}
+            onClick={onBack}
+            disabled={backDisabled}
+          />
+          <span className={styles.brand}>Vandrouka</span>
+        </div>
 
-          <div className={styles.headerRight}>
-            <ThemeToggle />
-            <Button variant="ghost" size="sm" onClick={onSaveExit}>
-              {t("onboarding.saveExit")}
-            </Button>
-          </div>
-        </header>
-      )}
+        <div className={styles.headerRight}>
+          <OnboardingProgress
+            currentStep={currentStep}
+            totalSteps={totalSteps}
+            stepLabel={stepLabel}
+          />
+          <ThemeToggle />
+          <Button variant="ghost" size="sm" onClick={onSaveExit}>
+            {t("onboarding.saveExit")}
+          </Button>
+        </div>
+      </header>
 
       <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""}`}>
-        {!fullscreen && !minimal && (
+        {!fullscreen && (
           <div className={styles.progressWrap}>
             <OnboardingProgress
               currentStep={currentStep}
@@ -100,7 +103,7 @@ export function OnboardingLayout({
         )}
       </main>
 
-      {!hideNext && !minimal && (
+      {!hideNext && (
         <footer className={`${styles.footer} ${fullscreen ? styles.footerFullscreen : ""}`}>
           <div className={styles.footerLeft}>
             <Button
@@ -144,23 +147,25 @@ export function OnboardingLayout({
         </footer>
       )}
 
-      {!minimal && (
-        <button
-          type="button"
-          className={styles.fab}
-          aria-label={t("onboarding.alesyaOpen")}
-          onClick={() => setAlesyaOpen(true)}
-        >
-          <Sparkles size={20} />
-          <span className={styles.fabDot} aria-hidden />
-        </button>
-      )}
+      {!hideAlesyaFab && (
+        <>
+          <button
+            type="button"
+            className={styles.fab}
+            aria-label={t("onboarding.alesyaOpen")}
+            onClick={() => setAlesyaOpen(true)}
+          >
+            <Sparkles size={20} />
+            <span className={styles.fabDot} aria-hidden />
+          </button>
 
-      <OnboardingAlesya
-        open={alesyaOpen}
-        onClose={() => setAlesyaOpen(false)}
-        onboardingContext={context}
-      />
+          <OnboardingAlesya
+            open={alesyaOpen}
+            onClose={() => setAlesyaOpen(false)}
+            onboardingContext={context}
+          />
+        </>
+      )}
     </div>
   );
 }

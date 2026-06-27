@@ -227,7 +227,7 @@ export function TransportStep({
                 </div>
                 <div className={styles.segmentBody}>
                   <h3 className={styles.segmentTitle}>
-                    {segment.fromLabel} <span>→</span> {segment.toLabel}
+                    {segment.fromLabel} <span>-&gt;</span> {segment.toLabel}
                   </h3>
                   <div className={styles.segmentMeta}>
                     {segment.durationMinutes && (
