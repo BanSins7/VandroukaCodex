@@ -1,5 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
+@use 'sass:color';
 
 $purple:        #8A5A78;
 $purple-hover:  #724863;
@@ -56,7 +57,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     box-shadow $dur-fast $ease-out;
 
   &:hover:not(:disabled) {
-    background: darken(#F2E5ED, 3%);
+    background: color.adjust(#F2E5ED, $lightness: -3%);
     box-shadow: var(--shadow-sm);
   }
 
@@ -72,7 +73,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
   [data-theme="dark"] & {
     background: rgba(138, 90, 120, 0.2);
-    color: lighten(#724863, 15%);
+    color: color.adjust(#724863, $lightness: 15%);
   }
 }
 
