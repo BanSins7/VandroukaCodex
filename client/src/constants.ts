@@ -9,7 +9,7 @@ export const BELARUS_CITIES = [
 
 // Map category from attractions DB to Activity categories
 function mapCategory(cat: string): Activity["category"] {
-  if (cat === "castle" || cat === "religious" || cat === "museum" || cat === "memorial" || cat === "city") return "culture";
+  if (["castle", "palace", "church", "museum", "fortress", "religious", "memorial", "city", "estate", "industrial"].includes(cat)) return "culture";
   if (cat === "nature") return "nature";
   return "other";
 }
@@ -45,7 +45,7 @@ export const SAMPLE_GROUPS: TravelGroup[] = [
   }
 ];
 
-// Activities generated from TOP_BELARUS_ATTRACTIONS database (20 real places)
+// Activities generated from verified TOP_BELARUS_ATTRACTIONS dataset.
 export const SAMPLE_ACTIVITIES: Activity[] = TOP_BELARUS_ATTRACTIONS.map((attr) => ({
   id: attr.id,
   name: attr.name,
