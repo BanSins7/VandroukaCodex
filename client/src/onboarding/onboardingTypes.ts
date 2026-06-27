@@ -4,6 +4,18 @@ export type BudgetMode = "use-budget" | "no-limit";
 
 export type TripGoal = "gastro" | "castles" | "nature" | "active" | "culture" | "family";
 
+export interface TravelDates {
+  departureDate: string | null;
+  returnDate: string | null;
+  flexibleDates: boolean;
+}
+
+export const DEFAULT_TRAVEL_DATES: TravelDates = {
+  departureDate: null,
+  returnDate: null,
+  flexibleDates: false,
+};
+
 export interface BudgetAllocation {
   transport: number;
   stay: number;
@@ -47,6 +59,7 @@ export type OnboardingStep =
   | "budget"
   | "departure"
   | "tripGoal"
+  | "dates"
   | "placeholder";
 
 export interface OnboardingState {
@@ -59,4 +72,5 @@ export interface OnboardingState {
   budgetAllocation: BudgetAllocation;
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
+  travelDates: TravelDates;
 }

@@ -9,6 +9,7 @@ import { InviteFriendsStep } from "./InviteFriendsStep";
 import { BudgetStep } from "./BudgetStep";
 import { DepartureStep } from "./DepartureStep";
 import { TripGoalStep } from "./TripGoalStep";
+import { DatesStep } from "./DatesStep";
 import type {
   OnboardingStep,
   TripType,
@@ -17,6 +18,7 @@ import type {
   BudgetAllocation,
   DepartureLocation,
   TripGoal,
+  TravelDates,
   OnboardingState,
 } from "./onboardingTypes";
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
@@ -30,7 +32,8 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   budget:        { num: 3, labelKey: "onboarding.stepLabelBudget" },
   departure:     { num: 4, labelKey: "onboarding.stepLabelDeparture" },
   tripGoal:      { num: 5, labelKey: "onboarding.stepLabelTripGoal" },
-  placeholder:   { num: 6, labelKey: "onboarding.stepLabelPlaceholder" },
+  dates:         { num: 6, labelKey: "onboarding.stepLabelDates" },
+  placeholder:   { num: 7, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
 const STEP_LABELS: Record<OnboardingStep, string> = {
@@ -39,6 +42,7 @@ const STEP_LABELS: Record<OnboardingStep, string> = {
   budget: "Budget",
   departure: "Departure",
   tripGoal: "Trip Goal",
+  dates: "Dates",
   placeholder: "Next Step",
 };
 
@@ -48,6 +52,20 @@ const DEFAULT_ALLOCATION: BudgetAllocation = {
   food: 15,
   fun: 10,
 };
+
+function getDefaultTravelDates(): TravelDates {
+  const now = new Date();
+  const dep = new Date(now);
+  dep.setDate(dep.getDate() + 7);
+  const ret = new Date(now);
+  ret.setDate(ret.getDate() + 14);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    departureDate: `${dep.getFullYear()}-${pad(dep.getMonth() + 1)}-${pad(dep.getDate())}`,
+    returnDate: `${ret.getFullYear()}-${pad(ret.getMonth() + 1)}-${pad(ret.getDate())}`,
+    flexibleDates: false,
+  };
+}
 
 export function OnboardingFlow() {
   const { t } = useTranslation();
@@ -63,6 +81,7 @@ export function OnboardingFlow() {
     budgetAllocation: { ...DEFAULT_ALLOCATION },
     departureLocation: { ...DEFAULT_DEPARTURE },
     selectedTripGoal: "culture",
+    travelDates: getDefaultTravelDates(),
   });
 
   const currentStepInfo = STEP_MAP[state.step];
@@ -78,7 +97,10 @@ export function OnboardingFlow() {
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
     selectedTripGoal: state.selectedTripGoal,
-  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal]);
+    departureDate: state.travelDates.departureDate,
+    returnDate: state.travelDates.returnDate,
+    flexibleDates: state.travelDates.flexibleDates,
+  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -130,6 +152,10 @@ export function OnboardingFlow() {
     setState((s) => ({ ...s, selectedTripGoal: goal }));
   }, []);
 
+  const handleTravelDatesChange = useCallback((dates: TravelDates) => {
+    setState((s) => ({ ...s, travelDates: dates }));
+  }, []);
+
   const handleBack = useCallback(() => {
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
@@ -143,8 +169,10 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "tripGoal") {
       setState((s) => ({ ...s, step: "departure" }));
-    } else if (state.step === "placeholder") {
+    } else if (state.step === "dates") {
       setState((s) => ({ ...s, step: "tripGoal" }));
+    } else if (state.step === "placeholder") {
+      setState((s) => ({ ...s, step: "dates" }));
     }
   }, [state.step, state.tripType]);
 
@@ -154,10 +182,11 @@ export function OnboardingFlow() {
     } else if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "departure") {
-      console.log("[onboarding] Departure complete. State:", state);
       setState((s) => ({ ...s, step: "tripGoal" }));
     } else if (state.step === "tripGoal") {
-      console.log("[onboarding] Trip Goal complete. State:", state);
+      setState((s) => ({ ...s, step: "dates" }));
+    } else if (state.step === "dates") {
+      console.log("[onboarding] Dates complete. State:", state);
       setState((s) => ({ ...s, step: "placeholder" }));
     } else if (state.step === "placeholder") {
       console.log("[onboarding] Continue from placeholder");
@@ -182,6 +211,7 @@ export function OnboardingFlow() {
   const isStep1 = state.step === "tripType";
   const isPlaceholder = state.step === "placeholder";
   const isDeparture = state.step === "departure";
+  const isDates = state.step === "dates";
 
   return (
     <OnboardingLayout
@@ -198,12 +228,12 @@ export function OnboardingFlow() {
       onSkip={handleSkip}
       skipLabel={state.step === "budget" ? t("onboarding.skipStep") : undefined}
       nextLabel={
-        state.step === "inviteFriends" || state.step === "departure" || state.step === "tripGoal"
+        state.step === "inviteFriends" || state.step === "departure" || state.step === "tripGoal" || isDates
           ? t("onboarding.continue")
           : undefined
       }
       alesyaContext={alesyaContext}
-      wide={isDeparture}
+      wide={isDeparture || isDates}
     >
       {isStep1 && (
         <TripTypeStep
@@ -243,6 +273,13 @@ export function OnboardingFlow() {
         <TripGoalStep
           selectedTripGoal={state.selectedTripGoal}
           onSelectTripGoal={handleTripGoalChange}
+        />
+      )}
+
+      {isDates && (
+        <DatesStep
+          travelDates={state.travelDates}
+          onTravelDatesChange={handleTravelDatesChange}
         />
       )}
 
