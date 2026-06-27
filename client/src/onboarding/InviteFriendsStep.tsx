@@ -2,31 +2,41 @@
 
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Link2, Mail, Search, X } from "lucide-react";
+import { CheckCircle2, Link2, Mail, Search, Send, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
-import type { OnboardingParticipant } from "./onboardingTypes";
-import { MOCK_INVITE_LINK, SUGGESTED_FRIENDS } from "./onboardingMockData";
+import type { OnboardingEmailInvite, OnboardingParticipant } from "./onboardingTypes";
+import { createEmailInvite, MOCK_INVITE_LINK, SUGGESTED_FRIENDS } from "./onboardingMockData";
 import styles from "./InviteFriendsStep.module.scss";
 
 interface InviteFriendsStepProps {
   selectedFriends: OnboardingParticipant[];
+  emailInvites: OnboardingEmailInvite[];
   onAddFriend: (friend: OnboardingParticipant) => void;
+  onAddEmailInvite: (invite: OnboardingEmailInvite) => void;
   onRemoveFriend: (id: string) => void;
   onClearAll: () => void;
 }
 
 export function InviteFriendsStep({
   selectedFriends,
+  emailInvites,
   onAddFriend,
+  onAddEmailInvite,
   onRemoveFriend,
   onClearAll,
 }: InviteFriendsStepProps) {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [emailValue, setEmailValue] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [emailSent, setEmailSent] = useState(false);
 
   const selectedIds = useMemo(() => new Set(selectedFriends.map((f) => f.id)), [selectedFriends]);
-  const emailSubject = encodeURIComponent("Join my Vandrouka trip");
-  const emailBody = encodeURIComponent(`${t("onboarding.inviteFriendsSubtitle")}\n\n${MOCK_INVITE_LINK}`);
+  const invitedEmailSet = useMemo(
+    () => new Set(emailInvites.map((invite) => invite.email.toLowerCase())),
+    [emailInvites],
+  );
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -39,6 +49,37 @@ export function InviteFriendsStep({
   }, [searchQuery]);
 
   const totalSelected = selectedFriends.length;
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const openEmailModal = () => {
+    setEmailModalOpen(true);
+    setEmailSent(false);
+    setEmailError("");
+  };
+
+  const closeEmailModal = () => {
+    setEmailModalOpen(false);
+    setEmailValue("");
+    setEmailError("");
+    setEmailSent(false);
+  };
+
+  const submitEmailInvite = () => {
+    const email = emailValue.trim().toLowerCase();
+    if (!emailRe.test(email)) {
+      setEmailError(t("onboarding.invalidEmail"));
+      setEmailSent(false);
+      return;
+    }
+
+    if (!invitedEmailSet.has(email)) {
+      onAddEmailInvite(createEmailInvite(email));
+    }
+
+    setEmailValue(email);
+    setEmailError("");
+    setEmailSent(true);
+  };
 
   return (
     <div className={styles.wrap}>
@@ -54,13 +95,14 @@ export function InviteFriendsStep({
           <Link2 size={16} aria-hidden />
           <span>{t("onboarding.inviteByLink")}</span>
         </button>
-        <a
+        <button
+          type="button"
           className={styles.actionButton}
-          href={`mailto:?subject=${emailSubject}&body=${emailBody}`}
+          onClick={openEmailModal}
         >
           <Mail size={16} aria-hidden />
           <span>{t("onboarding.inviteByEmail")}</span>
-        </a>
+        </button>
       </div>
 
       <div className={styles.searchWrap}>
@@ -133,6 +175,96 @@ export function InviteFriendsStep({
                 </button>
               </span>
             ))}
+          </div>
+        </div>
+      )}
+
+      {emailInvites.length > 0 && (
+        <div className={styles.section}>
+          <span className={styles.sectionLabel}>
+            {t("onboarding.emailInvitesSent", { count: emailInvites.length })}
+          </span>
+          <div className={styles.emailChips}>
+            {emailInvites.map((invite) => (
+              <span key={invite.id} className={styles.emailChip}>
+                <Mail size={13} aria-hidden />
+                <span>{invite.email}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {emailModalOpen && (
+        <div
+          className={styles.modalOverlay}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeEmailModal();
+          }}
+        >
+          <div
+            className={styles.emailModal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="email-invite-title"
+          >
+            <button
+              type="button"
+              className={styles.modalClose}
+              onClick={closeEmailModal}
+              aria-label={t("onboarding.closeEmailInvite")}
+            >
+              <X size={18} aria-hidden />
+            </button>
+
+            <div className={styles.modalIcon}>
+              {emailSent ? <CheckCircle2 size={24} aria-hidden /> : <Mail size={24} aria-hidden />}
+            </div>
+
+            <h2 id="email-invite-title" className={styles.modalTitle}>
+              {t("onboarding.emailInviteTitle")}
+            </h2>
+            <p className={styles.modalText}>
+              {t("onboarding.emailInviteSubtitle")}
+            </p>
+
+            <label className={styles.emailField}>
+              <span>{t("onboarding.emailInviteLabel")}</span>
+              <input
+                type="email"
+                value={emailValue}
+                onChange={(event) => {
+                  setEmailValue(event.target.value);
+                  setEmailError("");
+                  setEmailSent(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") submitEmailInvite();
+                }}
+                placeholder={t("onboarding.emailPlaceholder")}
+                autoFocus
+              />
+            </label>
+
+            {emailError && (
+              <span className={styles.emailError}>{emailError}</span>
+            )}
+
+            {emailSent && (
+              <span className={styles.emailSuccess}>
+                {t("onboarding.emailInviteMockSent", { email: emailValue })}
+              </span>
+            )}
+
+            <button
+              type="button"
+              className={styles.modalSubmit}
+              onClick={submitEmailInvite}
+            >
+              <Send size={16} aria-hidden />
+              <span>{t("onboarding.sendInviteMock")}</span>
+            </button>
           </div>
         </div>
       )}

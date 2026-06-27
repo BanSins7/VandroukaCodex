@@ -15,6 +15,7 @@ import { TripSummaryStep } from "./TripSummaryStep";
 import type {
   OnboardingStep,
   TripType,
+  OnboardingEmailInvite,
   OnboardingParticipant,
   BudgetMode,
   BudgetCurrency,
@@ -152,6 +153,19 @@ export function OnboardingFlow() {
       ...s,
       selectedFriends: [...s.selectedFriends, friend],
     }));
+  }, []);
+
+  const handleAddEmailInvite = useCallback((invite: OnboardingEmailInvite) => {
+    setState((s) => {
+      const exists = s.emailInvites.some(
+        (item) => item.email.toLowerCase() === invite.email.toLowerCase(),
+      );
+      if (exists) return s;
+      return {
+        ...s,
+        emailInvites: [...s.emailInvites, invite],
+      };
+    });
   }, []);
 
   const handleClearAll = useCallback(() => {
@@ -307,7 +321,9 @@ export function OnboardingFlow() {
       {state.step === "inviteFriends" && (
         <InviteFriendsStep
           selectedFriends={state.selectedFriends}
+          emailInvites={state.emailInvites}
           onAddFriend={handleAddFriend}
+          onAddEmailInvite={handleAddEmailInvite}
           onRemoveFriend={handleRemoveFriend}
           onClearAll={handleClearAll}
         />
