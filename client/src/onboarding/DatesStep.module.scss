@@ -132,19 +132,32 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 
 .dateCell {
   @include flex-center;
+  position: relative;
   width: 100%;
   height: 32px;
-  border-radius: $radius-full;
+  border-radius: 0;
   border: none;
   background: transparent;
   color: var(--c-text);
   font-size: $fs-13;
   font-family: inherit;
   cursor: pointer;
-  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+  z-index: 1;
+  transition: color $dur-fast $ease-out;
 
-  &:hover:not(:disabled) {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    background: transparent;
+    z-index: -1;
+    transition: background-color $dur-fast $ease-out, border-radius $dur-fast $ease-out;
+  }
+
+  &:hover:not(:disabled)::before {
     background: var(--c-bg-subtle);
+    border-radius: $radius-full;
   }
 
   @include focus-ring;
@@ -155,34 +168,55 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   cursor: default;
   pointer-events: none;
 
-  &:hover {
+  &:hover::before {
     background: transparent;
+    border-radius: 0;
   }
 }
 
 .dateToday {
   font-weight: $fw-bold;
-  border: 1px solid var(--c-border-strong);
+
+  &::before {
+    border: 1px solid var(--c-border-strong);
+    border-radius: $radius-full;
+  }
 }
 
 .dateSelected {
-  background: $purple !important;
   color: #fff !important;
   font-weight: $fw-semibold;
+  z-index: 2;
 
-  &:hover {
-    background: $purple-hover !important;
+  &::before {
+    background: $purple;
+  }
+}
+
+.dateStartEnd {
+  &::before {
+    border-radius: $radius-full;
+  }
+}
+
+.dateStart {
+  &::before {
+    border-radius: $radius-full 0 0 $radius-full;
+  }
+}
+
+.dateEnd {
+  &::before {
+    border-radius: 0 $radius-full $radius-full 0;
   }
 }
 
 .dateInRange {
-  background: $purple-soft !important;
-  color: $purple-hover !important;
-  border-radius: 0;
+  color: $purple-hover;
 
-  &:first-child,
-  &:last-child {
-    border-radius: $radius-full;
+  &::before {
+    background: $purple-soft;
+    border-radius: 0;
   }
 }
 

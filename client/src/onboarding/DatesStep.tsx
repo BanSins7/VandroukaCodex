@@ -133,7 +133,9 @@ function MonthCalendar({
 
           let cellClass = styles.dateCell;
           if (isPast) cellClass += ` ${styles.datePast}`;
-          else if (isStart || isEnd) cellClass += ` ${styles.dateSelected}`;
+          else if (isStart && isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateStartEnd}`;
+          else if (isStart) cellClass += ` ${styles.dateSelected} ${styles.dateStart}`;
+          else if (isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateEnd}`;
           else if (isInRange) cellClass += ` ${styles.dateInRange}`;
           else if (isToday) cellClass += ` ${styles.dateToday}`;
 
