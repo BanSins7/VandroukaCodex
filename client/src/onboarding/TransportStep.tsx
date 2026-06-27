@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Bus,
@@ -155,7 +155,6 @@ export function TransportStep({
   onTransportChange,
 }: TransportStepProps) {
   const { t, i18n } = useTranslation();
-  const [routeOpen, setRouteOpen] = useState(false);
 
   const segments = useMemo(
     () => makeSegments(transport.preferredTransport, routeStops, i18n.language),
@@ -232,61 +231,49 @@ export function TransportStep({
                 {hasMiddleStops && (
                   <div className={styles.routeMiddle}>
                     <span className={styles.routeLine} aria-hidden />
-                    <div className={styles.routeMiddleContent}>
-                      <button
-                        type="button"
-                        className={`${styles.ellipsisButton} ${routeOpen ? styles.ellipsisButtonActive : ""}`}
-                        onClick={() => setRouteOpen((open) => !open)}
-                        aria-expanded={routeOpen}
-                      >
-                        {routeOpen ? t("onboarding.transportHideRoute") : t("onboarding.transportExpandRoute")}
-                      </button>
-                      {routeOpen && (
-                        <div className={styles.segmentList}>
-                          {segments.map((segment, idx) => {
-                            const Icon = getSegmentIcon(segment.mode);
-                            const actionKey = getActionLabelKey(segment.actionType);
-                            return (
-                              <div
-                                key={`${segment.fromPlaceId}-${segment.toPlaceId}-${idx}`}
-                                className={styles.segmentRow}
-                              >
-                                <div className={styles.segmentIcon}>
-                                  <Icon size={17} aria-hidden />
-                                </div>
-                                <div className={styles.segmentBody}>
-                                  <h3 className={styles.segmentTitle}>
-                                    {segment.fromLabel} <span>-&gt;</span> {segment.toLabel}
-                                  </h3>
-                                  <div className={styles.segmentMeta}>
-                                    {segment.durationMinutes && (
-                                      <span>
-                                        <Clock3 size={12} aria-hidden />
-                                        {formatDuration(segment.durationMinutes)}
-                                      </span>
-                                    )}
-                                    {segment.provider && <span>{segment.provider}</span>}
-                                    {segment.priceByn != null && (
-                                      <span>
-                                        <WalletCards size={12} aria-hidden />
-                                        {segment.priceByn} {t("onboarding.transportByn")}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <button
-                                  type="button"
-                                  className={styles.actionButton}
-                                  disabled={segment.actionType === "help" || segment.actionType === "placeholder"}
-                                  title={t("onboarding.transportPlaceholderNote")}
-                                >
-                                  {t(actionKey)}
-                                </button>
+                    <div className={styles.segmentList}>
+                      {segments.map((segment, idx) => {
+                        const Icon = getSegmentIcon(segment.mode);
+                        const actionKey = getActionLabelKey(segment.actionType);
+                        return (
+                          <div
+                            key={`${segment.fromPlaceId}-${segment.toPlaceId}-${idx}`}
+                            className={styles.segmentRow}
+                          >
+                            <div className={styles.segmentIcon}>
+                              <Icon size={14} aria-hidden />
+                            </div>
+                            <div className={styles.segmentBody}>
+                              <h3 className={styles.segmentTitle}>
+                                {segment.fromLabel} <span>-&gt;</span> {segment.toLabel}
+                              </h3>
+                              <div className={styles.segmentMeta}>
+                                {segment.durationMinutes && (
+                                  <span>
+                                    <Clock3 size={11} aria-hidden />
+                                    {formatDuration(segment.durationMinutes)}
+                                  </span>
+                                )}
+                                {segment.provider && <span>{segment.provider}</span>}
+                                {segment.priceByn != null && (
+                                  <span>
+                                    <WalletCards size={11} aria-hidden />
+                                    {segment.priceByn} {t("onboarding.transportByn")}
+                                  </span>
+                                )}
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
+                            </div>
+                            <button
+                              type="button"
+                              className={styles.actionButton}
+                              disabled={segment.actionType === "help" || segment.actionType === "placeholder"}
+                              title={t("onboarding.transportPlaceholderNote")}
+                            >
+                              {t(actionKey)}
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                     <span className={styles.routeLine} aria-hidden />
                   </div>
