@@ -3,6 +3,12 @@ import { NextRequest } from "next/server";
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
+async function formatDevRagContext(query: string, limit: number, maxChars: number): Promise<string> {
+  if (process.env.NODE_ENV !== "development") return "";
+  const { formatBelarusPlacesRagContextDevOnly } = await import("@/dev/rag/belarusPlacesRag");
+  return formatBelarusPlacesRagContextDevOnly(query, limit, maxChars);
+}
+
 export async function POST(req: NextRequest) {
   if (!GROQ_API_KEY) {
     return Response.json({ error: "GROQ_API_KEY not configured" }, { status: 500 });
@@ -31,6 +37,15 @@ export async function POST(req: NextRequest) {
     }
     if (aiContext?.places?.length) {
       systemPrompt += `\nВыбранные места: ${aiContext.places.join(", ")}`;
+    }
+
+    const devRagContext = await formatDevRagContext(
+      [message, ...(aiContext?.places ?? [])].join(" "),
+      5,
+      3000
+    );
+    if (devRagContext) {
+      systemPrompt += `\n\nDevelopment-only verified Belarus places context:\n${devRagContext}`;
     }
 
     const groqRes = await fetch(GROQ_API_URL, {

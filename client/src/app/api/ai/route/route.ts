@@ -4,6 +4,12 @@ import { normalizeLatLng, validateCoordinates } from "../../../../lib/coordinate
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
+async function formatDevRagContext(query: string, limit: number, maxChars: number): Promise<string> {
+  if (process.env.NODE_ENV !== "development") return "";
+  const { formatBelarusPlacesRagContextDevOnly } = await import("@/dev/rag/belarusPlacesRag");
+  return formatBelarusPlacesRagContextDevOnly(query, limit, maxChars);
+}
+
 function distanceBetween(a: [number, number], b: [number, number]) {
   const toRad = (value: number) => (value * Math.PI) / 180;
   const lat1 = toRad(a[0]);
@@ -68,6 +74,15 @@ export async function POST(req: NextRequest) {
     }
     if (context?.activities?.length) {
       contextBlock += `\nВыбранные активности: ${context.activities.join(", ")}`;
+    }
+
+    const devRagContext = await formatDevRagContext(
+      [userMessage, ...(context?.activities ?? [])].join(" "),
+      5,
+      4500
+    );
+    if (devRagContext) {
+      contextBlock += `\n\nDevelopment-only verified Belarus places context:\n${devRagContext}`;
     }
 
     const messages = [
