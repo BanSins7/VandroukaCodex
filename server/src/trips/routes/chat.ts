@@ -9,6 +9,7 @@ import { assertTripMember, getMemberRole } from "../access.js";
 import { getUser, touchTrip } from "../onboarding.js";
 import { messageToApi, safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
+import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../../constants/aiGuide.js";
 
 export const chatRouter = Router({ mergeParams: true });
 
@@ -256,8 +257,8 @@ export async function insertAiMessage(
   text: string,
   attachments: unknown[] = []
 ): Promise<ReturnType<typeof messageToApi>> {
-  const aiUserId = process.env.INTERNAL_AI_USER_ID ?? "ai-guide";
-  const aiUserName = process.env.INTERNAL_AI_USER_NAME ?? "Алеся";
+  const aiUserId = AI_GUIDE_USER_ID;
+  const aiUserName = AI_GUIDE_USER_NAME;
   const id = uuid();
   const safeAttachments = validateAttachments(attachments);
 

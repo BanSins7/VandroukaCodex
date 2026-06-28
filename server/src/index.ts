@@ -24,6 +24,7 @@ import { isTripMember } from "./trips/access.js";
 import { seedLocationCatalog } from "./seeds/locationCatalog.js";
 import { syncMissingCatalogPhotos } from "./catalog/photos.js";
 import { ensureSerafimDevUser } from "./seeds/devUser.js";
+import { ensureAiGuideUser } from "./seeds/aiGuideUser.js";
 import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
 import { indexKnowledgeBase } from "./rag/indexer.js";
 import { ragRouter } from "./rag/routes.js";
@@ -132,6 +133,7 @@ async function main() {
   await runStartupTask("location catalog seed", seedLocationCatalog);
   await runStartupTask("news seed", seedNewsArticles);
   await runStartupTask("dev user seed", ensureSerafimDevUser);
+  await runStartupTask("AI guide user seed", ensureAiGuideUser);
   await runStartupTask("trip calendar backfill", seedCalendarsForRoutedTrips);
   await runStartupTask("friends shared_count backfill", backfillAllSharedCounts);
 

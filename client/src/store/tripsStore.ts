@@ -113,7 +113,12 @@ export type ChatAttachment =
     }
   | { type: "booking"; title: string; status: string; date: string; amount: string; image?: string }
   | { type: "calendar"; events: Array<{ title: string; date: string; time?: string }> }
-  | { type: "route-update"; points: string[]; summary: string }
+  | {
+      type: "route-update";
+      points: string[];
+      summary: string;
+      stops?: Array<{ name: string; coordinates: [number, number]; description?: string }>;
+    }
   | { type: "sources"; sources: Array<{ title: string; url?: string }> }
   | { type: "trip-summary" };
 

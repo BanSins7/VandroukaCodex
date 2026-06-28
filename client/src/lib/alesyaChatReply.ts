@@ -1,7 +1,7 @@
 import type { GroupMessage, Trip } from "@/store/tripsStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { api } from "@/lib/apiClient";
-import { ALESYA_MENTION, stripAlesyaMention } from "@/lib/alesyaMentions";
+import { ALESYA_ID, ALESYA_MENTION, stripAlesyaMention } from "@/lib/alesyaMentions";
 import {
   createAlesyaMessage,
   type AlesyaReply,
@@ -13,6 +13,7 @@ import {
   detectAlesyaIntent,
   mergeAiReplyWithWidgets,
 } from "@/lib/alesyaDialogue";
+import { attachRouteWidgetIfReady } from "@/lib/alesyaRouteReply";
 
 export function messageMentionsAlesya(text: string): boolean {
   return ALESYA_MENTION.test(text);
@@ -21,7 +22,7 @@ export function messageMentionsAlesya(text: string): boolean {
 function mapApiMessageToGroup(m: Record<string, unknown>): GroupMessage {
   return {
     id: String(m.id),
-    userId: String(m.user_id ?? "ai-guide"),
+    userId: String(m.user_id ?? ALESYA_ID),
     userName: String(m.user_name ?? "Алеся"),
     text: String(m.text ?? ""),
     timestamp: String(m.created_at ?? new Date().toISOString()),
@@ -87,7 +88,12 @@ async function resolveAlesyaResponse(
   const intent = detectAlesyaIntent(question);
 
   if (intent === "greeting" || intent === "smalltalk") {
-    return buildConversationalFallback(question, trip, recentMessages);
+    return finalizeAlesyaReply(
+      buildConversationalFallback(question, trip, recentMessages),
+      question,
+      trip,
+      recentMessages
+    );
   }
 
   if (intent === "summary") {
@@ -97,13 +103,23 @@ async function resolveAlesyaResponse(
     };
     const aiResult = await fetchAiText(question, aiContext);
     if (aiResult) {
-      return {
-        text: aiResult.text,
-        webUsed: aiResult.webUsed,
-        sources: aiResult.sources,
-      };
+      return finalizeAlesyaReply(
+        {
+          text: aiResult.text,
+          webUsed: aiResult.webUsed,
+          sources: aiResult.sources,
+        },
+        question,
+        trip,
+        recentMessages
+      );
     }
-    return buildConversationalFallback(question, trip, recentMessages);
+    return finalizeAlesyaReply(
+      buildConversationalFallback(question, trip, recentMessages),
+      question,
+      trip,
+      recentMessages
+    );
   }
 
   const readiness = checkWidgetReadiness(intent, question, trip, recentMessages);
@@ -117,28 +133,49 @@ async function resolveAlesyaResponse(
       clarifyingHint: readiness.clarifyingQuestion,
     });
     if (aiClarify) {
-      return {
-        text: aiClarify.text,
-        webUsed: aiClarify.webUsed,
-        sources: aiClarify.sources,
-      };
+      return finalizeAlesyaReply(
+        {
+          text: aiClarify.text,
+          webUsed: aiClarify.webUsed,
+          sources: aiClarify.sources,
+        },
+        question,
+        trip,
+        recentMessages
+      );
     }
-    return buildConversationalFallback(question, trip, recentMessages);
+    return finalizeAlesyaReply(
+      buildConversationalFallback(question, trip, recentMessages),
+      question,
+      trip,
+      recentMessages
+    );
   }
 
   const aiResult = await fetchAiText(question, { ...aiContext, mode: "reply" });
   if (aiResult) {
-    const merged = allowWidgetIfReady && readiness.ready
-      ? mergeAiReplyWithWidgets(aiResult.text, question, trip, recentMessages)
-      : { text: aiResult.text };
-    return {
-      ...merged,
-      webUsed: aiResult.webUsed,
-      sources: aiResult.sources,
-    };
+    const merged =
+      allowWidgetIfReady && readiness.ready
+        ? mergeAiReplyWithWidgets(aiResult.text, question, trip, recentMessages)
+        : { text: aiResult.text };
+    return finalizeAlesyaReply(
+      {
+        ...merged,
+        webUsed: aiResult.webUsed,
+        sources: aiResult.sources,
+      },
+      question,
+      trip,
+      recentMessages
+    );
   }
 
-  return buildConversationalFallback(question, trip, recentMessages);
+  return finalizeAlesyaReply(
+    buildConversationalFallback(question, trip, recentMessages),
+    question,
+    trip,
+    recentMessages
+  );
 }
 
 async function persistAlesyaResponse(
@@ -166,6 +203,15 @@ async function persistAlesyaResponse(
     console.warn("[Alesya] persist failed, showing locally:", err);
     addLocalMessage(fallback);
   }
+}
+
+async function finalizeAlesyaReply(
+  reply: AlesyaReply,
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): Promise<AlesyaReply> {
+  return attachRouteWidgetIfReady(reply, question, trip, messages);
 }
 
 export interface TriggerAlesyaReplyOptions {

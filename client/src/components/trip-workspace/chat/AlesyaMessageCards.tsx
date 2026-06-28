@@ -20,6 +20,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { ChatAttachment } from "@/store/tripsStore";
 import { showToast } from "@/lib/toast";
+import { encodeRouteStopsPayload, routeStopsFromAttachment } from "@/lib/alesyaRouteReply";
 import { cn } from "@/lib/utils";
 import { Badge, Button, SafeImage } from "@/components/ui";
 import styles from "./AlesyaMessageCards.module.scss";
@@ -559,7 +560,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
                       </li>
                     ))}
                   </ol>
-                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute", "Применить маршрут")}:${attachment.points.join("|")}`)}>
+                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute", "Применить маршрут")}:${encodeRouteStopsPayload(routeStopsFromAttachment(attachment))}`)}>
                     {t("tripWorkspace.cards.applyRoute", "Применить маршрут")}
                   </Button>
                 </div>

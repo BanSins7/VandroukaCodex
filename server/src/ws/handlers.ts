@@ -1,6 +1,7 @@
 import type { WebSocket, RawData } from "ws";
 import type { WsClient } from "./hub.js";
 import { hub } from "./hub.js";
+import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../constants/aiGuide.js";
 
 export function attachHandlers(ws: WebSocket, client: WsClient) {
   hub.join(client);
@@ -37,8 +38,8 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
           client.tripId,
           {
             type: "ai_typing",
-            userId: process.env.INTERNAL_AI_USER_ID ?? "ai-guide",
-            userName: process.env.INTERNAL_AI_USER_NAME ?? "Алеся",
+            userId: AI_GUIDE_USER_ID,
+            userName: AI_GUIDE_USER_NAME,
           },
           { exceptUser: client.userId }
         );
@@ -48,7 +49,7 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
           client.tripId,
           {
             type: "ai_stop_typing",
-            userId: process.env.INTERNAL_AI_USER_ID ?? "ai-guide",
+            userId: AI_GUIDE_USER_ID,
           },
           { exceptUser: client.userId }
         );

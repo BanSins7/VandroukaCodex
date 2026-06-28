@@ -28,6 +28,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
+  const fetchGroupMessages = useTripsStore((s) => s.fetchGroupMessages);
   const { user, isGuest, isAuthenticated } = useAuthStore();
   const mobile = useTripWorkspaceMobile();
   const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
@@ -37,6 +38,11 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const liveLocations = trip?.liveLocations ?? [];
   const mockMode = isGuest || !isAuthenticated;
   const liveChat = isAuthenticated && !isGuest;
+
+  useEffect(() => {
+    if (!liveChat || !tripId) return;
+    void fetchGroupMessages(tripId);
+  }, [liveChat, tripId, fetchGroupMessages]);
 
   const handleCardAction = useCallback(
     async (label: string) => {

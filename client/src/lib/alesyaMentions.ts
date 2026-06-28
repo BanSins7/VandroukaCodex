@@ -1,4 +1,4 @@
-export const ALESYA_ID = "ai-guide";
+export const ALESYA_ID = "a1e50000-0000-4000-8000-000000000001";
 export const ALESYA_NAME = "Алеся";
 
 /** Matches @Алеся, @Alesya, legacy @AI Гид / @AI Guide */

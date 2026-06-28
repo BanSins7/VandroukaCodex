@@ -137,7 +137,18 @@ export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatA
     case "budget-split":
       return buildBudgetSplitCard();
     case "route-update":
-      return buildRouteUpdateCard(trip.name);
+      return buildRouteUpdateCard(trip.name, {
+        destination: trip.route?.destination ?? trip.name,
+        description: `Маршрут «${trip.name}»`,
+        totalDuration: "",
+        points: (trip.route?.points ?? []).map((p) => ({
+          name: p.name,
+          description: p.description ?? "",
+          coordinates: p.coordinates ?? ([53.9, 27.56] as [number, number]),
+          category: p.category ?? "культура",
+          estimatedTime: p.estimatedTime ?? "1 час",
+        })),
+      });
     case "transport":
       return buildTransportCard();
     case "activity-grid":
@@ -276,7 +287,7 @@ export function buildConversationalFallback(
   }
 
   const widgetKind = widgetForIntent(intent);
-  if (widgetKind && readiness.ready) {
+  if (widgetKind && readiness.ready && widgetKind !== "route-update") {
     const intro: Record<AlesyaIntent, string> = {
       greeting: "",
       smalltalk: "",
@@ -294,6 +305,10 @@ export function buildConversationalFallback(
       text: intro[intent],
       attachments: [buildWidgetAttachment(widgetKind, trip)],
     };
+  }
+
+  if (intent === "route" && readiness.ready) {
+    return { text: `Собрала маршрут «${trip.name}» с учётом ваших пожеланий:` };
   }
 
   if (intent === "unknown") {
@@ -353,7 +368,7 @@ export function mergeAiReplyWithWidgets(
   const readiness = checkWidgetReadiness(intent, question, trip, messages);
   const widgetKind = widgetForIntent(intent);
 
-  if (widgetKind && readiness.ready) {
+  if (widgetKind && readiness.ready && widgetKind !== "route-update") {
     return {
       text: aiText.trim(),
       attachments: [buildWidgetAttachment(widgetKind, trip)],

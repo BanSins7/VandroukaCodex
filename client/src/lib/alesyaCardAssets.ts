@@ -205,11 +205,21 @@ export function buildCalendarCard(): ChatAttachment {
   };
 }
 
-export function buildRouteUpdateCard(tripName: string): ChatAttachment {
+import type { TravelRoute } from "@/lib/groq";
+
+export function buildRouteUpdateCard(tripName: string, route: TravelRoute): ChatAttachment {
+  const points = route.points.map((p) => p.name);
   return {
     type: "route-update",
-    points: ["Минск — Верхний город", "Замок Мира", "Несвиж", "Брестская крепость", "Беловежская пуща"],
-    summary: `Обновлённый маршрут «${tripName}» с учётом пожеланий группы.`,
+    points,
+    summary:
+      route.description?.trim() ||
+      `Маршрут «${tripName}»${route.totalDuration ? ` — ${route.totalDuration}` : ""}`,
+    stops: route.points.map((p) => ({
+      name: p.name,
+      coordinates: p.coordinates,
+      description: p.description,
+    })),
   };
 }
 

@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { api } from "./apiClient";
 import { showToast } from "./toast";
+import { parseRouteStopsPayload } from "./alesyaRouteReply";
 import type { Trip } from "@/store/tripsStore";
 
 function parseActionLabel(label: string): { verb: string; target: string } {
@@ -43,18 +44,21 @@ async function appendRouteStop(tripId: string, name: string, description = "") {
   });
 }
 
-async function replaceRouteStops(tripId: string, pointNames: string[]) {
-  const stops = pointNames.map((name, index) => ({
+async function replaceRouteStops(
+  tripId: string,
+  stops: Array<{ name: string; coordinates: [number, number]; description?: string }>
+) {
+  const routeStops = stops.map((stop, index) => ({
     day: index + 1,
     time: index === 0 ? "10:00" : "12:00",
-    name,
-    description: "",
-    coordinates: [53.9, 27.56] as [number, number],
+    name: stop.name,
+    description: stop.description ?? "",
+    coordinates: stop.coordinates,
     show_start: index === 0,
     position: index,
   }));
 
-  await api.put(`/trips/${tripId}/route`, { stops, legs: [] });
+  await api.put(`/trips/${tripId}/route`, { stops: routeStops, legs: [] });
   window.dispatchEvent(new CustomEvent("trip-route-updated", { detail: { tripId } }));
 }
 
@@ -117,11 +121,9 @@ export async function handleTripChatCardAction(
     }
 
     if (verb === applyRoute || label.startsWith(applyRoute)) {
-      const points = target
-        ? target.split("|").map((name) => name.trim()).filter(Boolean)
-        : [];
-      if (!mockMode && points.length > 0) {
-        await replaceRouteStops(tripId, points);
+      const stops = parseRouteStopsPayload(target);
+      if (!mockMode && stops.length > 0) {
+        await replaceRouteStops(tripId, stops);
         showToast.success(t("tripWorkspace.chat.routeApplied", "Маршрут обновлён"));
       }
       return {
@@ -129,7 +131,7 @@ export async function handleTripChatCardAction(
         alesyaText: t(
           "tripWorkspace.chat.alesyaRouteApplied",
           "Готово — **{{count}}** остановок в маршруте. Загляните в раздел «Маршрут».",
-          { count: points.length || 5 }
+          { count: stops.length || 0 }
         ),
       };
     }
