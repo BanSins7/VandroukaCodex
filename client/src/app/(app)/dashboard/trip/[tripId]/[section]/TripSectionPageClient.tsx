@@ -49,7 +49,7 @@ function TripSectionContent({ tripId, section }: TripSectionPageClientProps) {
 
 export function TripSectionPageClient({ tripId, section }: TripSectionPageClientProps) {
   return (
-    <PageTransition key={section}>
+    <PageTransition key={section} fullscreen>
       <TripSectionContent tripId={tripId} section={section} />
     </PageTransition>
   );
