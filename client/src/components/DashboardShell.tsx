@@ -14,6 +14,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const normalizedPathname = stripLocaleFromPath(rawPathname).replace(/\/$/, "") || "/";
   const personalDashboardPrefixes = [
     "/dashboard/trips",
+    "/dashboard/trip",
     "/dashboard/news",
     "/dashboard/friends",
     "/dashboard/profile",

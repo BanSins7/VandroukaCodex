@@ -2,14 +2,14 @@
 
 .root {
   width: 100%;
-  min-width: min(100%, 220px);
-  padding: 2px 0 0;
+  min-width: min(100%, 260px);
+  padding: 4px 0 2px;
 }
 
 .question {
-  font-size: $fs-14;
+  font-size: $fs-16;
   font-weight: $fw-semibold;
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   line-height: $lh-snug;
   letter-spacing: $letter-tight;
 }
@@ -17,20 +17,20 @@
 .options {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .option {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 8px 12px;
-  border-radius: $radius-sm;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: $radius-md;
   border: 1px solid transparent;
   font: inherit;
-  font-size: $fs-13;
+  font-size: $fs-14;
   font-weight: $fw-medium;
   cursor: pointer;
   overflow: hidden;
@@ -45,7 +45,7 @@
   }
 
   &.withResults {
-    min-height: 40px;
+    min-height: 48px;
   }
 }
 
@@ -75,15 +75,15 @@
 .optionPct {
   position: relative;
   z-index: 1;
-  font-size: $fs-11;
+  font-size: $fs-12;
   font-weight: $fw-semibold;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
 .meta {
-  margin: 8px 0 0;
-  font-size: $fs-11;
+  margin: 10px 0 0;
+  font-size: $fs-12;
   line-height: $lh-normal;
 }
 

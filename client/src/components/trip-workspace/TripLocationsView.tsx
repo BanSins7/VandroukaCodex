@@ -90,7 +90,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
-  const { isGuest } = useAuthStore();
+  const { isGuest, isHydrated } = useAuthStore();
 
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const setRoutePoints = useTripsStore((s) => s.setRoutePoints);
@@ -115,6 +115,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     data: catalogPage,
     isLoading: catalogLoading,
     hasLoaded: catalogLoaded,
+    error: catalogError,
+    refetch: refetchCatalog,
   } = useLocationCatalog({
     category,
     page,
@@ -122,6 +124,15 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     limit: PAGE_SIZE,
   });
   const { data: tripLocations, isLoading: selectedLoading, hasLoaded: selectedLoaded, refetch } = useTripLocations(tripId);
+
+  const catalogRetryRef = useRef(false);
+
+  useEffect(() => {
+    if (!isHydrated || catalogRetryRef.current || catalogLoading) return;
+    if (!catalogLoaded || !catalogError) return;
+    catalogRetryRef.current = true;
+    void refetchCatalog();
+  }, [isHydrated, catalogLoaded, catalogError, catalogLoading, refetchCatalog]);
 
   const catalogLocations = useMemo(() => {
     if (catalogPage?.items?.length) return catalogPage.items as CatalogLocation[];
@@ -594,7 +605,19 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         </nav>
       )}
 
-      {filtered.length === 0 && !pageFetching && (
+      {catalogError && !pageFetching && (
+        <div className={styles.empty}>
+          <p>{t("tripWorkspace.locations.loadError", "Не удалось загрузить каталог локаций.")}</p>
+          <p className={styles.emptyHint}>
+            {t("tripWorkspace.locations.loadErrorHint", "Проверьте, что backend запущен: cd server && npm run dev")}
+          </p>
+          <Button size="sm" variant="primary" onClick={() => void refetchCatalog()}>
+            {t("common.retry", "Повторить")}
+          </Button>
+        </div>
+      )}
+
+      {!catalogError && filtered.length === 0 && !pageFetching && (
         <div className={styles.empty}>
           <p>{t("tripWorkspace.locations.noResults", "Ничего не найдено")}</p>
           <Button size="sm" variant="outline" onClick={clearFilters}>

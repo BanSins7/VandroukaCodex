@@ -1,8 +1,8 @@
 import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { attachAuthCookies, loginEmailViaBackend } from "@/lib/authCookies";
 
 const SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "vandrouka-dev-secret";
-const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
 function sign(payload: string) {
   return createHmac("sha256", SECRET).update(payload).digest("base64url");
@@ -25,26 +25,19 @@ export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token") ?? "";
   const data = parseToken(token);
 
-  if (!data) {
+  if (!data?.email) {
     return NextResponse.json({ error: "Link invalid or expired" }, { status: 400 });
   }
 
-  const res = await fetch(`${BACKEND}/api/auth/oauth`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      provider: "google",
-      providerId: `email:${data.email}`,
-      email: data.email,
-      name: data.email.split("@")[0],
-      avatar: null,
-    }),
-  });
-
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return NextResponse.json({ error: body.error ?? "Could not activate account" }, { status: res.status });
+  try {
+    const auth = await loginEmailViaBackend(data.email);
+    const response = NextResponse.json(auth);
+    return attachAuthCookies(response, {
+      accessToken: auth.accessToken,
+      refreshToken: auth.refreshToken,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Could not activate account";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-
-  return NextResponse.json(body);
 }

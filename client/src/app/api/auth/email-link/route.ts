@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { attachAuthCookies, isInstantEmailLoginEnabled, loginEmailViaBackend } from "@/lib/authCookies";
 
 const SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "vandrouka-dev-secret";
 const FRONTEND = process.env.NEXTAUTH_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000";
@@ -32,6 +33,28 @@ export async function POST(req: NextRequest) {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
+  }
+
+  // Temporary: instant login in dev — no email, issue JWT + httpOnly cookies.
+  if (isInstantEmailLoginEnabled()) {
+    try {
+      const auth = await loginEmailViaBackend(normalized);
+      const response = NextResponse.json({
+        ok: true,
+        instant: true,
+        message: "Signed in.",
+        user: auth.user,
+        accessToken: auth.accessToken,
+        refreshToken: auth.refreshToken,
+      });
+      return attachAuthCookies(response, {
+        accessToken: auth.accessToken,
+        refreshToken: auth.refreshToken,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not sign in";
+      return NextResponse.json({ error: message }, { status: 500 });
+    }
   }
 
   const token = createToken(normalized);

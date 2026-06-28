@@ -1,0 +1,91 @@
+@use 'tokens' as *;
+
+// Shared plum palette — Personal Session, onboarding, trip workspace
+$plum-bg: #fbf8f7;
+$plum-brand: #75496d;
+$plum-brand-strong: #74456d;
+$plum-brand-soft: #f5e8f1;
+$plum-border: #eadfe6;
+$plum-border-input: #d8becf;
+$plum-text: #4a3d48;
+$plum-text-muted: #5b5058;
+$plum-text-strong: #704468;
+$plum-surface: #fffefe;
+$plum-shadow: rgba(78, 45, 70, 0.06);
+
+@mixin dashboard-plum-theme {
+  --c-bg: #{$plum-bg};
+  --c-bg-subtle: #{$plum-brand-soft};
+  --c-surface: #{$plum-surface};
+  --c-surface-raised: #{$plum-surface};
+  --c-border: #{$plum-border};
+  --c-divider: #{$plum-border};
+  --c-text: #2b2529;
+  --c-text-muted: #{$plum-text-muted};
+  --c-text-subtle: #6f646d;
+  --c-text-faint: #776a74;
+  --c-brand: #{$plum-brand-strong};
+  --c-brand-soft: #{$plum-brand-soft};
+  --c-brand-text: #{$plum-text-strong};
+  color: #{$plum-text};
+  background: #{$plum-bg};
+}
+
+@mixin dashboard-sidebar {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(14px, 2.5vh, 28px);
+  padding: clamp(18px, 3vh, 32px) clamp(18px, 2vw, 28px);
+  border-right: 1px solid $plum-border;
+  background: rgba(251, 248, 247, 0.98);
+}
+
+@mixin dashboard-nav-item {
+  min-height: clamp(44px, 6vh, 58px);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+  border-radius: 10px;
+  color: $plum-text-muted;
+  font-size: clamp(15px, 2vh, 17px);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  transition: background 160ms ease, color 160ms ease;
+
+  &:hover {
+    background: rgba(245, 232, 241, 0.55);
+    color: $plum-text-strong;
+  }
+
+  &.active {
+    background: $plum-brand-soft;
+    color: $plum-text-strong;
+    box-shadow: inset 4px 0 0 $plum-brand-strong;
+  }
+}
+
+@mixin dashboard-trip-picker {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border: 1px solid $plum-border-input;
+  border-radius: 10px;
+  background: $plum-surface;
+  color: #4e424b;
+  font-size: 15px;
+  box-shadow: 0 6px 18px rgba(78, 45, 70, 0.04);
+  cursor: pointer;
+  text-align: left;
+
+  &.open {
+    border-color: $plum-brand-strong;
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}

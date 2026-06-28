@@ -365,6 +365,14 @@
   text-align: center;
 }
 
+.emptyHint {
+  margin: 0;
+  max-width: 28rem;
+  font-size: $fs-13;
+  color: var(--c-text-subtle);
+  line-height: $lh-relaxed;
+}
+
 // ── Location detail sheet ─────────────────────────────────────────────────────
 
 .locationModal {

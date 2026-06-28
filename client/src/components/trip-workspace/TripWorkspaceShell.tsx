@@ -13,8 +13,6 @@ import {
 import { resolveActiveTripNavKey } from "./tripWorkspaceNavConfig";
 import { stripLocaleFromPath } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
-import layoutStyles from "@/components/screens/GroupsScreen.module.scss";
-import messengerStyles from "@/components/groups/GroupMessenger.module.scss";
 import styles from "./TripWorkspaceShell.module.scss";
 
 interface TripWorkspaceShellProps {
@@ -39,13 +37,13 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
   if (!mobile) return null;
 
   return (
-    <>
-      <div className={cn(layoutStyles.messengerLayout, styles.tripRoot)} data-trip-root="">
+    <div className={styles.page}>
+      <div className={styles.chrome}>
         <aside className={cn(styles.tripSidebar, mobile.navOpen && styles.tripNavOpen)}>
           <TripWorkspaceNav tripId={tripId} onNavigate={mobile.closeNav} />
         </aside>
 
-        <div className={messengerStyles.messenger}>
+        <div className={styles.content}>
           <TripMobileHeader tripId={tripId} hidden={isChatSection} />
           <div
             className={cn(
@@ -69,7 +67,7 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
 
       <TripMobileTabbar tripId={tripId} />
       <TripMobileMoreSheet tripId={tripId} />
-    </>
+    </div>
   );
 }
 

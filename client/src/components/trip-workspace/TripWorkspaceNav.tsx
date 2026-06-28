@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronDown, Plane, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
@@ -53,102 +52,102 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
     onNavigate?.();
   };
 
-  const handleInviteFriends = () => {
-    router.push(hrefFor(`/dashboard/trip/${tripId}?participants=1`));
-    onNavigate?.();
-  };
 
   return (
     <nav className={cn(styles.nav, className)} aria-label={t("tripWorkspace.nav.label", "Навигация поездки")}>
-      <div className={styles.header}>
-        <h2 className={styles.title}>
-          <Plane size={16} />
-          {t("tripWorkspace.nav.tripTools", "Поездка")}
-        </h2>
-        <button type="button" className={styles.newBtn} onClick={() => void handleNewTrip()} aria-label={t("tripWorkspace.newTrip", "Новая поездка")}>
-          <Plus size={16} />
-        </button>
-      </div>
-
-      <div className={styles.tripPicker}>
+      <div className={styles.sidebarTop}>
         <button
           type="button"
-          className={cn(styles.tripCurrent, tripPickerOpen && styles.open)}
-          onClick={() => setTripPickerOpen((v) => !v)}
-          aria-expanded={tripPickerOpen}
+          className={styles.brand}
+          onClick={() => {
+            router.push(hrefFor("/dashboard/trips"));
+            onNavigate?.();
+          }}
         >
-          <div className={styles.tripCurrentMain}>
-            <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
-            {trip?.startDate && trip?.endDate && (
-              <span className={styles.tripCurrentDates}>
-                {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
-              </span>
-            )}
-          </div>
-          <ChevronDown size={16} />
+          <strong>Vandrouka</strong>
+          <span>{t("tripWorkspace.nav.subtitle", "Travel Planner")}</span>
         </button>
-        {tripPickerOpen && (
-          <ul className={styles.tripList}>
-            {trips.map((tr) => (
-              <li key={tr.id}>
-                <Link
-                  href={hrefFor(`/dashboard/trip/${tr.id}`)}
-                  className={cn(styles.tripItem, tr.id === tripId && styles.tripItemActive)}
-                  onClick={() => {
-                    setActiveTrip(tr.id);
-                    setTripPickerOpen(false);
-                    onNavigate?.();
-                  }}
-                >
-                  <span className={styles.tripItemName}>{tr.name}</span>
-                  {tr.startDate && <span className={styles.tripItemMeta}>{formatDisplayDate(tr.startDate)}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
 
-      <div className={styles.sectionLabel}>{t("tripWorkspace.nav.sections", "Разделы")}</div>
-
-      <div className={styles.links}>
-        {TRIP_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const href = item.section ? tripHref(item.section) : tripHref();
-          const isActive = activeKey === item.key;
-          const unread =
-            item.key === "chat"
-              ? countUnreadMessages(trip?.groupMessages ?? [], trip?.lastReadMessageId, user?.id)
-              : 0;
-          return (
-            <Link
-              key={item.key}
-              href={href}
-              className={cn(styles.link, isActive && styles.active)}
-              onClick={() => onNavigate?.()}
-            >
-              <span className={styles.linkIcon}>
-                <Icon size={18} strokeWidth={2} />
-              </span>
-              <span className={styles.linkLabel}>{t(item.labelKey, item.fallback)}</span>
-              {unread > 0 && !isActive && (
-                <span className={styles.unreadBadge} aria-label={t("tripWorkspace.chat.unread", "{{count}} непрочитанных", { count: unread })}>
-                  {unread > 99 ? "99+" : unread}
+        <div className={styles.tripPickerWrap}>
+          <button
+            type="button"
+            className={cn(styles.tripCurrent, tripPickerOpen && styles.open)}
+            onClick={() => setTripPickerOpen((v) => !v)}
+            aria-expanded={tripPickerOpen}
+          >
+            <div className={styles.tripCurrentMain}>
+              <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
+              {trip?.startDate && trip?.endDate && (
+                <span className={styles.tripCurrentDates}>
+                  {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
                 </span>
               )}
-            </Link>
-          );
-        })}
+            </div>
+            <ChevronDown size={16} />
+          </button>
+          {tripPickerOpen && (
+            <ul className={styles.tripList}>
+              {trips.map((tr) => (
+                <li key={tr.id}>
+                  <Link
+                    href={hrefFor(`/dashboard/trip/${tr.id}`)}
+                    className={cn(styles.tripItem, tr.id === tripId && styles.tripItemActive)}
+                    onClick={() => {
+                      setActiveTrip(tr.id);
+                      setTripPickerOpen(false);
+                      onNavigate?.();
+                    }}
+                  >
+                    <span>{tr.name}</span>
+                    {tr.startDate && <span className={styles.tripItemMeta}>{formatDisplayDate(tr.startDate)}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <button type="button" className={styles.newTripButton} onClick={() => void handleNewTrip()}>
+          <Plus size={18} />
+          {t("tripWorkspace.newTrip", "Новая поездка")}
+        </button>
+
+        <div className={styles.links}>
+          {TRIP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const href = item.section ? tripHref(item.section) : tripHref();
+            const isActive = activeKey === item.key;
+            const unread =
+              item.key === "chat"
+                ? countUnreadMessages(trip?.groupMessages ?? [], trip?.lastReadMessageId, user?.id)
+                : 0;
+            return (
+              <Link
+                key={item.key}
+                href={href}
+                className={cn(styles.link, isActive && styles.active)}
+                onClick={() => onNavigate?.()}
+              >
+                <span className={styles.linkIcon}>
+                  <Icon size={18} strokeWidth={2} />
+                </span>
+                <span className={styles.linkLabel}>{t(item.labelKey, item.fallback)}</span>
+                {unread > 0 && !isActive && (
+                  <span className={styles.unreadBadge} aria-label={t("tripWorkspace.chat.unread", "{{count}} непрочитанных", { count: unread })}>
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
-      <div className={styles.footer}>
-        <Button size="sm" variant="outline" block onClick={handleInviteFriends}>
-          {t("tripWorkspace.inviteFriends", "Пригласить друзей")}
-        </Button>
-        <button type="button" className={styles.alesyaHint} onClick={() => { router.push(tripHref()); onNavigate?.(); }}>
-          <Sparkles size={14} />
-          {t("tripWorkspace.alesyaHint", "Тегайте @Алеся в чате")}
-        </button>
+      <div className={styles.sidebarBottom}>
+        <Link href={hrefFor("/dashboard/trips")} className={styles.backLink} onClick={() => onNavigate?.()}>
+          <ArrowLeft size={16} />
+          {t("tripWorkspace.backToTrips", "Все поездки")}
+        </Link>
       </div>
     </nav>
   );

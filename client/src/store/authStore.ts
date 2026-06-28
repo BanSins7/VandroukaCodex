@@ -156,6 +156,9 @@ export const useAuthStore = create<AuthState>()(
         const { isGuest } = get();
         if (!isGuest) {
           try { await api.post("/auth/logout"); } catch { /* ignore */ }
+          try {
+            await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
+          } catch { /* ignore */ }
         }
         clearTokens();
         set({
@@ -275,7 +278,31 @@ export const useAuthStore = create<AuthState>()(
             set({ isHydrated: true });
             return;
           }
+
+          async function restoreFromSessionCookie(): Promise<boolean> {
+            try {
+              const res = await fetch("/api/auth/session", { credentials: "include" });
+              if (!res.ok) return false;
+              const data = await res.json();
+              if (!data.accessToken || !data.refreshToken || !data.user) return false;
+              initTokens(data.accessToken, data.refreshToken);
+              set({
+                user: data.user,
+                isAuthenticated: true,
+                isGuest: false,
+                sessionExpiresAt: Date.now() + SESSION_TTL_MS,
+              });
+              return true;
+            } catch {
+              return false;
+            }
+          }
+
           if (!isAuthenticated) {
+            if (await restoreFromSessionCookie()) {
+              set({ isHydrated: true });
+              return;
+            }
             set({ isHydrated: true });
             return;
           }
@@ -285,6 +312,10 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
           if (!rt) {
+            if (await restoreFromSessionCookie()) {
+              set({ isHydrated: true });
+              return;
+            }
             set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
             return;
           }

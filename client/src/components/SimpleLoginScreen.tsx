@@ -1,14 +1,17 @@
 "use client";
 
 import { ArrowRight, Globe2, Mail } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { useAuthStore } from "@/store/authStore";
 import styles from "./SimpleLoginScreen.module.scss";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
 export function SimpleLoginScreen() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const loginWithOAuth = useAuthStore((s) => s.loginWithOAuth);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -29,15 +32,27 @@ export function SimpleLoginScreen() {
       const res = await fetch("/api/auth/email-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ email: email.trim() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Email failed");
+
+      if (data.accessToken && data.refreshToken && data.user) {
+        loginWithOAuth({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          user: data.user,
+        });
+        router.push("/dashboard/trips");
+        return;
+      }
+
       setStatus("sent");
       setMessage(data.message ?? "Confirmation link sent. Check your inbox.");
-    } catch {
+    } catch (err) {
       setStatus("error");
-      setMessage("Email was not sent. Check SMTP env: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM.");
+      setMessage(err instanceof Error ? err.message : "Email was not sent. Check SMTP env.");
     }
   }
 
@@ -68,7 +83,7 @@ export function SimpleLoginScreen() {
           </label>
 
           <button type="submit" className={styles.primaryBtn} disabled={status === "sending"}>
-            {status === "sending" ? "Sending..." : "Send confirmation email"}
+            {status === "sending" ? "Входим…" : "Continue with email"}
             <ArrowRight size={20} />
           </button>
         </form>
