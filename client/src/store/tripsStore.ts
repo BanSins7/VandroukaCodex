@@ -5,6 +5,7 @@ import { api } from "../lib/apiClient";
 import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
+import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -323,6 +324,41 @@ const WELCOME_MESSAGE: ChatMessage = {
   at: Date.now(),
 };
 
+function getAuthUserId(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { useAuthStore } = require("./authStore");
+    const { user, isGuest, isAuthenticated } = useAuthStore.getState();
+    if (!isAuthenticated || isGuest) return null;
+    return user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function mapApiMember(m: Record<string, unknown>) {
+  return {
+    id: m.id as string,
+    name: m.name as string,
+    email: m.email as string,
+    avatar: m.avatar as string | undefined,
+    role: m.role as TripMember["role"],
+    joinedAt: (m.joinedAt ?? m.joined_at) as string,
+    status: m.status as TripMember["status"] | undefined,
+  };
+}
+
+async function prunePhantomMembers(tripId: string, ownerId: string | undefined, members: TripMember[]) {
+  const userId = getAuthUserId();
+  if (!userId || ownerId !== userId) return members;
+  const phantoms = members.filter(isPhantomTripMember);
+  if (!phantoms.length) return members;
+  await Promise.all(
+    phantoms.map((m) => api.delete(`/trips/${tripId}/members/${m.id}`).catch(() => undefined))
+  );
+  return members.filter((m) => !isPhantomTripMember(m));
+}
+
 function mapApiMessage(m: Record<string, unknown>): GroupMessage {
   return {
     id: m.id as string,
@@ -341,6 +377,8 @@ function mapApiMessage(m: Record<string, unknown>): GroupMessage {
 }
 
 function mapApiTrip(apiTrip: any): Trip {
+  const rawMembers = (apiTrip.members ?? []).map(mapApiMember);
+  const members = sanitizeTripMembers(rawMembers);
   return {
     id: apiTrip.id,
     ownerId: apiTrip.owner_id,
@@ -357,15 +395,8 @@ function mapApiTrip(apiTrip: any): Trip {
     routePoints: [],
     totalBudget: Number(apiTrip.total_budget ?? 0),
     bookings: [],
-    participantIds: (apiTrip.members ?? []).map((m: { id: string }) => m.id),
-    members: (apiTrip.members ?? []).map((m: any) => ({
-      id: m.id,
-      name: m.name,
-      email: m.email,
-      avatar: m.avatar,
-      role: m.role,
-      joinedAt: m.joinedAt ?? m.joined_at,
-    })),
+    participantIds: members.map((m) => m.id),
+    members,
     pendingInvites: (apiTrip.pending_invites ?? []).map((i: any) => ({
       email: i.email,
       status: i.status,
@@ -424,6 +455,14 @@ export const useTripsStore = create<TripsState>()(
                   : mergedServerTrips[0]?.id ?? null,
             };
           });
+          void Promise.all(
+            apiTrips.map(async (raw) => {
+              const rawMembers = (raw.members ?? []).map(mapApiMember);
+              if (!rawMembers.some(isPhantomTripMember)) return;
+              await prunePhantomMembers(raw.id, raw.owner_id, rawMembers);
+              await get().syncTrip(raw.id);
+            })
+          ).catch((err) => console.warn("[trips] phantom member cleanup failed:", err));
         } catch (err) {
           set((state) => ({
             isLoading: false,
@@ -440,7 +479,13 @@ export const useTripsStore = create<TripsState>()(
       syncTrip: async (tripId) => {
         try {
           const apiTrip = await api.get<any>(`/trips/${tripId}`);
-          const updated = mapApiTrip(apiTrip);
+          const rawMembers = (apiTrip.members ?? []).map(mapApiMember);
+          await prunePhantomMembers(tripId, apiTrip.owner_id, rawMembers);
+          let updated = mapApiTrip(apiTrip);
+          if (rawMembers.some(isPhantomTripMember)) {
+            const refreshed = await api.get<any>(`/trips/${tripId}`);
+            updated = mapApiTrip(refreshed);
+          }
           set((state) => ({
             trips: state.trips.map((t) => {
               if (t.id !== tripId) return t;
@@ -545,23 +590,25 @@ export const useTripsStore = create<TripsState>()(
       setActiveTrip: (tripId) => set({ activeTrip: tripId }),
 
       updateTrip: async (tripId, updates) => {
+        const isGuest = getIsGuest();
+        const { members: _members, participantIds: _participantIds, ...remoteUpdates } = updates;
+        const safeUpdates = isGuest ? updates : remoteUpdates;
         // Optimistic update всегда
         set((state) => ({
           trips: state.trips.map((t) =>
-            t.id === tripId ? { ...t, ...updates, updatedAt: new Date().toISOString() } : t
+            t.id === tripId ? { ...t, ...safeUpdates, updatedAt: new Date().toISOString() } : t
           ),
         }));
-        const isGuest = getIsGuest();
         if (isGuest) return; // гостям не нужен API
         try {
           await api.patch(`/trips/${tripId}`, {
-            name: updates.name,
-            description: updates.description,
-            startDate: updates.startDate,
-            endDate: updates.endDate,
-            route: updates.route,
-            totalBudget: updates.totalBudget,
-            note: updates.note,
+            name: remoteUpdates.name,
+            description: remoteUpdates.description,
+            startDate: remoteUpdates.startDate,
+            endDate: remoteUpdates.endDate,
+            route: remoteUpdates.route,
+            totalBudget: remoteUpdates.totalBudget,
+            note: remoteUpdates.note,
           });
         } catch (err) {
           console.error("[trips] updateTrip error:", err);
@@ -1080,12 +1127,24 @@ export const useTripsStore = create<TripsState>()(
     }),
     {
       name: "vandrouka-trips",
-      version: 2,
+      version: 3,
       migrate: (persistedState, version) => {
-        if (version < 2 && !getIsGuest()) {
+        if (!getIsGuest()) {
           return { trips: [], activeTrip: null };
         }
-        return persistedState as { trips: Trip[]; activeTrip: string | null };
+        const state = persistedState as { trips: Trip[]; activeTrip: string | null };
+        if (version < 3) {
+          const trips = state.trips.map((t) => {
+            const members = sanitizeTripMembers(t.members ?? []);
+            return {
+              ...t,
+              members,
+              participantIds: members.map((m) => m.id),
+            };
+          });
+          return { ...state, trips };
+        }
+        return state;
       },
       partialize: (state) =>
         getIsGuest()
@@ -1093,7 +1152,12 @@ export const useTripsStore = create<TripsState>()(
           : { trips: [], activeTrip: null },
       onRehydrateStorage: () => (state) => {
         if (!state || getIsGuest()) return;
-        const serverTrips = state.trips.filter((t) => Boolean(t.ownerId));
+        const serverTrips = state.trips
+          .filter((t) => Boolean(t.ownerId))
+          .map((t) => {
+            const members = sanitizeTripMembers(t.members ?? []);
+            return { ...t, members, participantIds: members.map((m) => m.id) };
+          });
         state.trips = serverTrips;
         if (state.activeTrip && !serverTrips.some((t) => t.id === state.activeTrip)) {
           state.activeTrip = serverTrips[0]?.id ?? null;

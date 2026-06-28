@@ -33,7 +33,7 @@ import type {
   TransportState,
 } from "./onboardingTypes";
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
-import { INITIAL_PARTICIPANTS } from "./onboardingMockData";
+import { isDemoInviteEmail } from "@/lib/tripMembers";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 
 const TOTAL_STEPS = 9;
@@ -155,7 +155,7 @@ export function OnboardingFlow() {
   const [state, setState] = useState<OnboardingState>({
     step: "tripType",
     tripType: null,
-    selectedFriends: [...INITIAL_PARTICIPANTS],
+    selectedFriends: [],
     emailInvites: [],
     budgetMode: "use-budget",
     budgetAmount: 3500,
@@ -220,13 +220,18 @@ export function OnboardingFlow() {
       endDate: snapshot.travelDates.returnDate ?? undefined,
       totalBudget: snapshot.budgetAmount,
     });
+    if (snapshot.tripType !== "friends") return tripId;
+
     const friendEmails = [
       ...snapshot.selectedFriends.map((friend) => friend.email).filter(Boolean),
       ...snapshot.emailInvites.map((invite) => invite.email),
-    ].map((email) => email!.trim().toLowerCase()).filter(Boolean);
+    ]
+      .map((email) => email!.trim().toLowerCase())
+      .filter((email) => email && !isDemoInviteEmail(email));
     const freshEmails = [...new Set(friendEmails)].filter((email) => !invitedEmailsRef.current.has(email));
     for (const friend of snapshot.selectedFriends) {
       if (!friend.email || invitedEmailsRef.current.has(friend.email.toLowerCase())) continue;
+      if (isDemoInviteEmail(friend.email)) continue;
       addFriend({
         id: friend.id,
         name: friend.name,
@@ -292,7 +297,13 @@ export function OnboardingFlow() {
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
       if (type === "solo") {
-        return { ...s, tripType: "solo", step: "budget" };
+        return {
+          ...s,
+          tripType: "solo",
+          step: "budget",
+          selectedFriends: [],
+          emailInvites: [],
+        };
       }
       return { ...s, tripType: "friends", step: "inviteFriends" };
     });

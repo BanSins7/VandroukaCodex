@@ -5,7 +5,14 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2, Link2, Mail, Search, Send, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
 import type { OnboardingEmailInvite, OnboardingParticipant } from "./onboardingTypes";
-import { createEmailInvite, MOCK_INVITE_LINK, SUGGESTED_FRIENDS } from "./onboardingMockData";
+import {
+  createEmailInvite,
+  INITIAL_PARTICIPANTS,
+  MOCK_INVITE_LINK,
+  SUGGESTED_FRIENDS,
+} from "./onboardingMockData";
+
+const DEMO_SUGGESTIONS = [...INITIAL_PARTICIPANTS, ...SUGGESTED_FRIENDS];
 import styles from "./InviteFriendsStep.module.scss";
 
 interface InviteFriendsStepProps {
@@ -40,8 +47,8 @@ export function InviteFriendsStep({
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return SUGGESTED_FRIENDS;
-    return SUGGESTED_FRIENDS.filter(
+    if (!q) return DEMO_SUGGESTIONS;
+    return DEMO_SUGGESTIONS.filter(
       (f) =>
         f.name.toLowerCase().includes(q) ||
         (f.username && f.username.toLowerCase().includes(q))

@@ -3,6 +3,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import { api } from "@/lib/apiClient";
 import { DEFAULT_TRIP_CREATION_STATE } from "@/types/tripCreationState";
+import { sanitizeTripMembers } from "@/lib/tripMembers";
 
 const promotedLocalTripIds = new Set<string>();
 const promotePromises = new Map<string, Promise<void>>();
@@ -76,8 +77,8 @@ function createLocalTrip(tripId: string, existing?: Trip | null): Trip {
     routePoints: existing?.routePoints ?? [],
     totalBudget: existing?.totalBudget ?? 0,
     bookings: existing?.bookings ?? [],
-    participantIds: existing?.participantIds ?? [],
-    members: existing?.members ?? [],
+    participantIds: existing?.ownerId ? (existing.participantIds ?? []) : [],
+    members: existing?.ownerId ? sanitizeTripMembers(existing.members ?? []) : [],
     pendingInvites: existing?.pendingInvites ?? [],
     tasks: existing?.tasks ?? [],
     liveLocations: existing?.liveLocations ?? [],

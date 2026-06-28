@@ -82,7 +82,8 @@ export function TripChatView({ tripId }: TripChatViewProps) {
     ...(trip?.members ?? []).filter((m) => m.id !== user?.id),
   ];
 
-  const activeCount = trip?.workspaceMode === "solo" ? 1 : (trip?.members?.length ?? 0) + 1;
+  const memberCount = trip?.members?.length ?? 0;
+  const activeCount = trip?.workspaceMode === "solo" || memberCount === 0 ? 1 : memberCount;
   const mockMode = isGuest || !isAuthenticated;
 
   return (
