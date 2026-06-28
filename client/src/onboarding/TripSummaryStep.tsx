@@ -17,6 +17,7 @@ import styles from "./TripSummaryStep.module.scss";
 interface TripSummaryStepProps {
   state: OnboardingState;
   onOpenPlanner: () => void;
+  isOpeningPlanner?: boolean;
 }
 
 function formatDateRange(departureDate: string | null, returnDate: string | null) {
@@ -41,6 +42,7 @@ function getTripDays(departureDate: string | null, returnDate: string | null) {
 export function TripSummaryStep({
   state,
   onOpenPlanner,
+  isOpeningPlanner = false,
 }: TripSummaryStepProps) {
   const { t, i18n } = useTranslation();
 
@@ -139,7 +141,13 @@ export function TripSummaryStep({
         </div>
       </section>
 
-      <button type="button" className={styles.cta} onClick={onOpenPlanner}>
+      <button
+        type="button"
+        className={styles.cta}
+        onClick={onOpenPlanner}
+        disabled={isOpeningPlanner}
+        aria-busy={isOpeningPlanner}
+      >
         {t("onboarding.summaryOpenPlanner")}
         <ArrowRight size={18} />
       </button>

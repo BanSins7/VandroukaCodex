@@ -522,6 +522,21 @@ export const useTripsStore = create<TripsState>()(
       },
 
       patchCreationState: async (tripId, partial) => {
+        const trip = get().trips.find((t) => t.id === tripId);
+        const current = trip?.creationState ?? DEFAULT_TRIP_CREATION_STATE;
+        const merged = { ...current, ...partial };
+
+        if (getIsGuest()) {
+          set((s) => ({
+            trips: s.trips.map((t) =>
+              t.id === tripId
+                ? { ...t, creationState: merged, updatedAt: new Date().toISOString() }
+                : t
+            ),
+          }));
+          return merged;
+        }
+
         const saved = await api.patch<TripCreationState>(`/trips/${tripId}/creation`, partial);
         set((s) => ({
           trips: s.trips.map((t) =>

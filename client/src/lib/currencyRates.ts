@@ -35,6 +35,40 @@ export function convertFromEur(amount: number, currency: string): number {
   return amount * rate;
 }
 
+/** Convert amount to EUR (base). */
+export function convertToEur(amount: number, currency: string): number {
+  const rate = _rates[currency] ?? FALLBACK_RATES[currency] ?? 1;
+  return amount / rate;
+}
+
+/** Convert amount between any two supported currencies. */
+export function convertCurrency(amount: number, from: string, to: string): number {
+  if (from === to) return amount;
+  return convertFromEur(convertToEur(amount, from), to);
+}
+
+/** Onboarding budget slider anchors in BYN (default currency). */
+export const ONBOARDING_BUDGET_SLIDER_MIN_BYN = 500;
+export const ONBOARDING_BUDGET_SLIDER_MAX_BYN = 10000;
+export const ONBOARDING_BUDGET_SLIDER_STEP_BYN = 100;
+
+export function getOnboardingBudgetSliderBounds(currency: string): {
+  min: number;
+  max: number;
+  step: number;
+} {
+  const min = Math.round(convertCurrency(ONBOARDING_BUDGET_SLIDER_MIN_BYN, "BYN", currency));
+  const max = Math.round(convertCurrency(ONBOARDING_BUDGET_SLIDER_MAX_BYN, "BYN", currency));
+  const step = Math.max(1, Math.round(convertCurrency(ONBOARDING_BUDGET_SLIDER_STEP_BYN, "BYN", currency)));
+  return { min, max, step };
+}
+
+export function roundToBudgetStep(amount: number, currency: string): number {
+  const { min, max, step } = getOnboardingBudgetSliderBounds(currency);
+  const rounded = Math.round(amount / step) * step;
+  return Math.min(max, Math.max(min, rounded));
+}
+
 /**
  * Refresh rates in background. Falls back silently to cached/static values.
  * Called once on app mount from Providers.tsx.

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Wallet, Infinity, Plane, Hotel, Utensils, Sparkles } from "lucide-react";
+import { getOnboardingBudgetSliderBounds } from "@/lib/currencyRates";
 import type { BudgetMode, BudgetCurrency, BudgetAllocation } from "./onboardingTypes";
 import styles from "./BudgetStep.module.scss";
 
@@ -17,9 +18,6 @@ interface BudgetStepProps {
   onBudgetAllocationChange: (allocation: BudgetAllocation) => void;
 }
 
-const SLIDER_MIN = 500;
-const SLIDER_MAX = 10000;
-const SLIDER_STEP = 100;
 const CURRENCIES: BudgetCurrency[] = ["BYN", "RUB", "USD", "EUR"];
 
 function formatAmount(n: number, currency?: BudgetCurrency): string {
@@ -41,7 +39,12 @@ export function BudgetStep({
 }: BudgetStepProps) {
   const { t } = useTranslation();
 
-  const sliderProgress = ((budgetAmount - SLIDER_MIN) / (SLIDER_MAX - SLIDER_MIN)) * 100;
+  const { min: sliderMin, max: sliderMax, step: sliderStep } = useMemo(
+    () => getOnboardingBudgetSliderBounds(budgetCurrency),
+    [budgetCurrency],
+  );
+
+  const sliderProgress = ((budgetAmount - sliderMin) / (sliderMax - sliderMin)) * 100;
 
   const handleSliderChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,16 +122,16 @@ export function BudgetStep({
             <input
               type="range"
               className={styles.sliderInput}
-              min={SLIDER_MIN}
-              max={SLIDER_MAX}
-              step={SLIDER_STEP}
+              min={sliderMin}
+              max={sliderMax}
+              step={sliderStep}
               value={budgetAmount}
               onChange={handleSliderChange}
               aria-label={t("onboarding.totalBudget")}
             />
             <div className={styles.sliderLabels}>
-              <span>{t("onboarding.min")} {formatAmount(SLIDER_MIN, budgetCurrency)}</span>
-              <span>{t("onboarding.max")} {formatAmount(SLIDER_MAX, budgetCurrency)}+</span>
+              <span>{t("onboarding.min")} {formatAmount(sliderMin, budgetCurrency)}</span>
+              <span>{t("onboarding.max")} {formatAmount(sliderMax, budgetCurrency)}+</span>
             </div>
           </div>
 

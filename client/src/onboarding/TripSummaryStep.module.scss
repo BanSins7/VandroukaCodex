@@ -188,6 +188,11 @@ $purple-soft: #F2E5ED;
     outline: 2px solid rgba(138, 90, 120, 0.55);
     outline-offset: 3px;
   }
+
+  &:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
 }
 
 @media (max-width: $bp-md) {
