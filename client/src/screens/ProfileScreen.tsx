@@ -32,6 +32,7 @@ import {
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { cn } from "@/lib/utils";
 import styles from "./ProfileScreen.module.scss";
@@ -181,26 +182,29 @@ function ProfileHeader({
 function OverviewSection() {
   const router = useRouter();
   const { profile } = useProfileStore();
-  const { trips, fetchTrips } = useTripsStore();
+  const trips = useTripsStore((state) => state.trips);
+  const fetchTrips = useTripsStore((state) => state.fetchTrips);
+  const listedTrips = useMemo(() => getListedTrips(trips ?? []), [trips]);
+  const safeTrips = listedTrips;
 
   useEffect(() => {
     void fetchTrips();
   }, [fetchTrips]);
 
   const recentTrips = useMemo(() => {
-    return trips.slice(0, 3).map((trip, index) => ({
+    return safeTrips.slice(0, 3).map((trip, index) => ({
       id: trip.id,
       title: trip.name || "Untitled Trip",
       date: formatTripRange(trip.startDate, trip.endDate),
       image: tripCoverImage(index),
     }));
-  }, [trips]);
+  }, [safeTrips]);
 
   return (
     <div className={styles.stack}>
       <div className={styles.statsGrid}>
         {[
-          [String(trips.length), "Trips"],
+          [String(safeTrips.length), "Trips"],
           ["0", "Countries"],
           ["0", "Places"],
           [String(achievements.length), "Badges"],
@@ -286,7 +290,10 @@ function EditProfileSection({ setStatus }: { setStatus: (message: string) => voi
 
 function PreferencesSection({ setStatus }: { setStatus: (message: string) => void }) {
   const { preferences, updatePreferences } = useProfileStore();
-  const [draft, setDraft] = useState(preferences);
+  const [draft, setDraft] = useState({
+    ...preferences,
+    transport: Array.isArray(preferences.transport) ? preferences.transport : [],
+  });
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -341,6 +348,7 @@ function PreferencesSection({ setStatus }: { setStatus: (message: string) => voi
 function SecuritySection({ setStatus }: { setStatus: (message: string) => void }) {
   const { security, updateSecurity, revokeSession } = useProfileStore();
   const logout = useAuthStore((state) => state.logout);
+  const sessions = security.sessions ?? [];
 
   return (
     <div className={styles.stack}>
@@ -359,9 +367,9 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
         </div>
       </section>
       <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>Active sessions</h2><button type="button" onClick={() => { updateSecurity({ sessions: security.sessions.filter((session) => session.current) }); setStatus("Other sessions removed."); }}>Logout all others</button></div>
+        <div className={styles.cardHeader}><h2>Active sessions</h2><button type="button" onClick={() => { updateSecurity({ sessions: sessions.filter((session) => session.current) }); setStatus("Other sessions removed."); }}>Logout all others</button></div>
         <div className={styles.sessionList}>
-          {security.sessions.map((session) => (
+          {sessions.map((session) => (
             <article key={session.id}>
               <span><strong>{session.device}</strong><small>{session.location} · {session.lastSeen}</small></span>
               {!session.current && <button type="button" onClick={() => revokeSession(session.id)}>Revoke</button>}
@@ -374,10 +382,19 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
   );
 }
 
+function normalizeBillingTier(tier: unknown): SubscriptionTier {
+  if (typeof tier === "string") {
+    const normalized = tier.toUpperCase();
+    if (normalized in SubscriptionTier) return normalized as SubscriptionTier;
+  }
+  return SubscriptionTier.FREE;
+}
+
 function BillingSection({ setStatus }: { setStatus: (message: string) => void }) {
   const { billing, updateBilling } = useProfileStore();
   const setTier = useSubscriptionStore((state) => state.setTier);
-  const tierInfo = TIER_FEATURES[billing.tier];
+  const billingTier = normalizeBillingTier(billing.tier);
+  const tierInfo = TIER_FEATURES[billingTier];
 
   function chooseTier(tier: SubscriptionTier) {
     updateBilling({ tier });
@@ -397,7 +414,7 @@ function BillingSection({ setStatus }: { setStatus: (message: string) => void })
         <div className={styles.cardHeader}><h2>Upgrade</h2><span>Pick plan</span></div>
         <div className={styles.planGrid}>
           {Object.values(SubscriptionTier).map((tier) => (
-            <button key={tier} type="button" className={cn(styles.planChoice, billing.tier === tier && styles.planActive)} onClick={() => chooseTier(tier)}>
+            <button key={tier} type="button" className={cn(styles.planChoice, billingTier === tier && styles.planActive)} onClick={() => chooseTier(tier)}>
               <strong>{TIER_FEATURES[tier].name}</strong>
               <span>{TIER_FEATURES[tier].price} €</span>
             </button>

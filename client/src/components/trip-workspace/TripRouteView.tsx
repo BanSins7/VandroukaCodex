@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage } from "@/components/ui";
+import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage, Loader } from "@/components/ui";
 import {
   applyLegModeOption,
   bookingsForLegMode,
@@ -49,7 +49,7 @@ import styles from "./TripRouteView.module.scss";
 
 const TripRouteMap = dynamic(
   () => import("./TripRouteMap").then((m) => ({ default: m.TripRouteMap })),
-  { ssr: false, loading: () => <div className={styles.mapLoading}>Загрузка карты…</div> }
+  { ssr: false, loading: () => <Loader className={styles.mapLoading} ariaLabel="Загрузка карты" /> }
 );
 
 interface TripRouteViewProps {

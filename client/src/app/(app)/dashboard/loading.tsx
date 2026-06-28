@@ -1,83 +1,50 @@
+import { Skeleton } from "@/components/ui/Skeleton";
 import styles from "./loading.module.scss";
 
-function Bone({ w, h, r }: { w?: string; h?: string; r?: string }) {
+export default function PersonalSessionLoading() {
   return (
-    <div
-      className={styles.bone}
-      style={{
-        width: w ?? "100%",
-        height: h ?? "16px",
-        borderRadius: r ?? "6px",
-      }}
-    />
-  );
-}
-
-export default function DashboardLoading() {
-  return (
-    <div className={styles.chatLayout}>
-      {/* Trips sidebar */}
-      <aside className={styles.tripsSidebar}>
-        <div className={styles.sidebarTop}>
-          <Bone w="110px" h="18px" r="8px" />
-          <Bone w="32px" h="32px" r="12px" />
-        </div>
-        <div className={styles.tripsList}>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className={styles.tripItem}>
-              <Bone w="40px" h="40px" r="14px" />
-              <div className={styles.tripItemBody}>
-                <Bone w="75%" h="13px" r="6px" />
-                <Bone w="55%" h="11px" r="5px" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </aside>
-
-      {/* Chat main area */}
-      <div className={styles.chatArea}>
-        <div className={styles.messages}>
-          <div className={styles.aiMsg}>
-            <Bone w="34px" h="34px" r="50%" />
-            <div className={styles.bubble}>
-              <Bone h="13px" />
-              <Bone w="78%" h="13px" />
-              <Bone w="52%" h="13px" />
+    <main className={styles.page}>
+      <div className={styles.chrome}>
+        <aside className={styles.sidebar}>
+          <div className={styles.sidebarTop}>
+            <Skeleton variant="text" width={120} height={22} />
+            <Skeleton variant="block" width="100%" height={50} />
+            <Skeleton variant="block" width="100%" height={44} />
+            <div className={styles.nav}>
+              {Array.from({ length: 3 }, (_, i) => (
+                <Skeleton key={i} variant="block" width="100%" height={48} />
+              ))}
             </div>
           </div>
-
-          <div className={styles.userMsg}>
-            <Bone w="200px" h="44px" r="18px" />
+          <div className={styles.sidebarBottom}>
+            <Skeleton variant="block" width="100%" height={96} />
+            <Skeleton variant="block" width="100%" height={56} />
           </div>
+        </aside>
 
-          <div className={styles.aiMsg}>
-            <Bone w="34px" h="34px" r="50%" />
-            <div className={styles.bubble}>
-              <Bone h="13px" />
-              <Bone w="68%" h="13px" />
-              <Bone w="44%" h="13px" />
-            </div>
+        <section className={styles.content}>
+          <div className={styles.contentHeader}>
+            <Skeleton variant="text" width={180} height={28} />
+            <Skeleton variant="line" width="min(320px, 60%)" />
           </div>
-
-          <div className={styles.userMsg}>
-            <Bone w="148px" h="44px" r="18px" />
+          <div className={styles.tripGrid}>
+            {Array.from({ length: 4 }, (_, i) => (
+              <article key={i} className={styles.tripCard}>
+                <Skeleton variant="block" className={styles.tripImage} />
+                <div className={styles.tripBody}>
+                  <Skeleton variant="text" width="72%" />
+                  <Skeleton variant="line" width="55%" />
+                  <div className={styles.tripMeta}>
+                    <Skeleton variant="circle" width={28} height={28} />
+                    <Skeleton variant="circle" width={28} height={28} />
+                    <Skeleton variant="line" width={64} />
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
-
-          <div className={styles.aiMsg}>
-            <Bone w="34px" h="34px" r="50%" />
-            <div className={styles.bubble}>
-              <Bone h="13px" />
-              <Bone w="85%" h="13px" />
-              <Bone w="36%" h="13px" />
-            </div>
-          </div>
-        </div>
-
-        <div className={styles.chatInput}>
-          <Bone w="100%" h="52px" r="18px" />
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

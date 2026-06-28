@@ -3,9 +3,22 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: var(--c-bg-subtle);
+  background: var(--c-skeleton, var(--c-bg-subtle));
   border-radius: $radius-sm;
-  animation: pulse 1.6s ease-in-out infinite;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--c-skeleton-shine, var(--c-border)) 65%, transparent),
+      transparent
+    );
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
 }
 
 .line { height: 10px; border-radius: $radius-full; }
@@ -13,11 +26,10 @@
 .circle { border-radius: 50%; }
 .block { border-radius: $radius-md; }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.55; }
+@keyframes skeleton-shimmer {
+  100% { transform: translateX(100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; opacity: 0.6; }
+  .skeleton::after { animation: none; opacity: 0.45; }
 }

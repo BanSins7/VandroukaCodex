@@ -144,6 +144,27 @@ function makeId(prefix: string) {
   return `${prefix}-${Date.now()}`;
 }
 
+function normalizeSubscriptionTier(tier: unknown): SubscriptionTier {
+  if (typeof tier === "string") {
+    const normalized = tier.toUpperCase();
+    if (normalized in SubscriptionTier) return normalized as SubscriptionTier;
+  }
+  return SubscriptionTier.FREE;
+}
+
+function normalizeRemotePayload(remote: RemoteProfilePayload): RemoteProfilePayload {
+  const billing = remote.billing
+    ? { ...remote.billing, tier: normalizeSubscriptionTier(remote.billing.tier) }
+    : remote.billing;
+  const preferences = remote.preferences
+    ? { ...remote.preferences, transport: Array.isArray(remote.preferences.transport) ? remote.preferences.transport : [] }
+    : remote.preferences;
+  const security = remote.security
+    ? { ...remote.security, sessions: Array.isArray(remote.security.sessions) ? remote.security.sessions : EMPTY_SECURITY.sessions }
+    : remote.security;
+  return { ...remote, billing, preferences, security };
+}
+
 const defaults = {
   profile: EMPTY_PROFILE,
   preferences: EMPTY_PREFERENCES,
@@ -172,7 +193,7 @@ export const useProfileStore = create<ProfileStoreState>()(
       ...defaults,
       loadRemoteProfile: async () => {
         try {
-          const remote = await api.get<RemoteProfilePayload>("/profile");
+          const remote = normalizeRemotePayload(await api.get<RemoteProfilePayload>("/profile"));
           set((state) => ({
             profile: { ...state.profile, ...(remote.profile ?? {}) },
             preferences: { ...state.preferences, ...(remote.preferences ?? {}) },

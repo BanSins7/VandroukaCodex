@@ -9,7 +9,8 @@ export type TripWorkspaceSection =
   | "budget"
   | "calendar"
   | "booking"
-  | "notes";
+  | "notes"
+  | "settings";
 
 export interface AlesyaSpotlight {
   id: string;
@@ -165,6 +166,24 @@ const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSp
       hintFallback: "Создайте заметку с командами / для Алеи.",
     },
   ],
+  settings: [
+    {
+      id: "settings-save",
+      target: '[data-alesya-target="settings-save"]',
+      labelKey: "tripWorkspace.assistant.spots.settingsSave",
+      fallback: "Сохранить",
+      hintKey: "tripWorkspace.assistant.hints.settingsSave",
+      hintFallback: "Сохраняет название, даты, направление и заметку организатора.",
+    },
+    {
+      id: "settings-members",
+      target: '[data-alesya-target="settings-members"]',
+      labelKey: "tripWorkspace.assistant.spots.settingsMembers",
+      fallback: "Участники",
+      hintKey: "tripWorkspace.assistant.hints.settingsMembers",
+      hintFallback: "Список участников и быстрые приглашения.",
+    },
+  ],
 };
 
 export function getTripSectionFromPath(pathname: string, tripId: string): TripWorkspaceSection {
@@ -178,6 +197,7 @@ export function getTripSectionFromPath(pathname: string, tripId: string): TripWo
   if (path.endsWith("/calendar")) return "calendar";
   if (path.endsWith("/booking")) return "booking";
   if (path.endsWith("/notes")) return "notes";
+  if (path.endsWith("/settings")) return "settings";
   return "chat";
 }
 
@@ -197,6 +217,7 @@ export function getTripAlesyaContext(
     calendar: "Календарь",
     booking: "Бронирование",
     notes: "Заметки",
+    settings: "Настройки",
   };
 
   const welcomeFallbacks: Record<Exclude<TripWorkspaceSection, "chat">, string> = {
@@ -207,6 +228,7 @@ export function getTripAlesyaContext(
     calendar: `Календарь «${tripName}». Расскажу про события, переносы и план на неделю.`,
     booking: `Бронирование для «${tripName}». Помогу найти билеты и использовать уже купленные.`,
     notes: `Заметки «${tripName}». Покажу списки, команды / и совместное редактирование.`,
+    settings: `Настройки «${tripName}». Здесь меняют название, даты, направление и управляют участниками.`,
   };
 
   const quickBySection: Record<Exclude<TripWorkspaceSection, "chat">, TripAlesyaSectionContext["quickPrompts"]> = {
@@ -237,6 +259,10 @@ export function getTripAlesyaContext(
     notes: [
       { key: "tripWorkspace.assistant.prompts.slashCommands", fallback: "Какие команды / ?", spotlightId: "notes-create" },
       { key: "tripWorkspace.assistant.prompts.newNote", fallback: "Создать заметку", spotlightId: "notes-create" },
+    ],
+    settings: [
+      { key: "tripWorkspace.assistant.prompts.editDates", fallback: "Как изменить даты?", spotlightId: "settings-save" },
+      { key: "tripWorkspace.assistant.prompts.inviteFriends", fallback: "Как пригласить друзей?", spotlightId: "settings-members" },
     ],
   };
 

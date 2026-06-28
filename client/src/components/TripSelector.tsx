@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, MapPin, Calendar, Users, Trash2, Edit2, Check, Loader2, AlertTriangle, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTripsStore, Trip } from "../store/tripsStore";
+import { getListedTrips } from "@/lib/tripList";
 import { Button } from "./ui/Button";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
@@ -18,6 +19,7 @@ interface TripSelectorProps {
 export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   const { t } = useTranslation();
   const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip, updateTrip } = useTripsStore();
+  const listedTrips = getListedTrips(trips);
   const [editingTrip, setEditingTrip] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -84,7 +86,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
     <div className={styles.container}>
       <div className={styles.header}>
         <h2>Мои путешествия</h2>
-        {trips.length > 0 && (
+        {listedTrips.length > 0 && (
           <Button
             size="sm"
             leftIcon={creating ? <Loader2 size={14} className={styles.spin} /> : <Plus size={14} />}
@@ -96,7 +98,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
         )}
       </div>
 
-      {trips.length === 0 ? (
+      {listedTrips.length === 0 ? (
         <div className={styles.emptyState}>
           <MapPin size={48} className={styles.emptyIcon} />
           <h3>Нет путешествий</h3>
@@ -107,7 +109,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
         </div>
       ) : (
         <div className={styles.tripsList}>
-          {trips.map((trip) => (
+          {listedTrips.map((trip) => (
             <motion.div
               key={trip.id}
               initial={{ opacity: 0, y: 10 }}

@@ -32,7 +32,7 @@ export const DEFAULT_PRIVACY = {
 } as const;
 
 export const DEFAULT_BILLING = {
-  tier: "free",
+  tier: "FREE",
   paymentMethod: "",
   invoices: [],
 } as const;

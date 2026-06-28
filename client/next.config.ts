@@ -17,7 +17,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      // /remote-api/* is handled by app/remote-api/[...path]/route.ts (clear 502 when backend is down).
+      // Fallback same-origin proxy (legacy /remote-api callers, SSR tools).
+      { source: "/remote-api/:path*", destination: `${BACKEND_URL}/api/:path*` },
       { source: "/uploads/:path*", destination: `${BACKEND_URL}/uploads/:path*` },
     ];
   },

@@ -7,6 +7,7 @@ import {
   NotebookPen,
   Receipt,
   Route,
+  Settings,
 } from "lucide-react";
 import type { TripWorkspaceSection } from "@/lib/tripAlesyaContext";
 
@@ -29,13 +30,14 @@ export const TRIP_NAV_ITEMS: TripNavItem[] = [
   { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", fallback: "Календарь", section: "calendar" },
   { key: "booking", icon: BookOpen, labelKey: "tripWorkspace.nav.booking", fallback: "Бронирование", section: "booking" },
   { key: "notes", icon: NotebookPen, labelKey: "tripWorkspace.nav.notes", fallback: "Заметки", section: "notes" },
+  { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", fallback: "Настройки", section: "settings" },
 ];
 
 /** Primary tabs shown in the mobile bottom bar */
 export const TRIP_MOBILE_TAB_KEYS: TripNavKey[] = ["chat", "route", "locations", "budget"];
 
 /** Sections reachable via the mobile "More" sheet */
-export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "booking", "notes"];
+export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "booking", "notes", "settings"];
 
 export function tripSectionHref(tripId: string, section?: string): string {
   const base = `/dashboard/trip/${tripId}`;

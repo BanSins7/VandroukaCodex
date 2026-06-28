@@ -20,6 +20,8 @@ export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
 export { Skeleton } from "./Skeleton";
 export type { SkeletonProps } from "./Skeleton";
+export { Loader } from "./Loader";
+export type { LoaderProps, LoaderSize } from "./Loader";
 export { Switch } from "./Switch";
 export type { SwitchProps } from "./Switch";
 export { EmptyState } from "./EmptyState";

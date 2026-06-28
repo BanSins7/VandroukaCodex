@@ -20,7 +20,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { QRModal } from "@/components/QRModal";
 import { Avatar, Badge, Button, Input, Modal, ProgressBar } from "@/components/ui";
-import { TripGroupSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import modalStyles from "@/components/ui/Modal.module.scss";
 import { formatDisplayDate, toDateInputValue } from "@/lib/dateUtils";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
@@ -297,7 +296,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   );
 
   if (!trip) {
-    return <TripGroupSkeleton />;
+    return null;
   }
 
   return (

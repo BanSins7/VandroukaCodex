@@ -288,6 +288,27 @@ export function TripGroupSkeleton() {
   );
 }
 
+export function TripSettingsSkeleton() {
+  return (
+    <div className={styles.pageScroll} role="status" aria-label="Загрузка настроек">
+      <PageHeaderSkeleton actions={2} />
+      <div className={styles.groupLayout}>
+        <div className={styles.sideCard}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} variant="block" width="100%" height={i === 2 ? 72 : 40} />
+          ))}
+        </div>
+        <div className={styles.sideCard}>
+          <Skeleton variant="text" width="120px" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} variant="block" width="100%" height={48} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const SECTION_SKELETONS: Record<TripWorkspaceSection, () => ReactElement> = {
   chat: TripChatSkeleton,
   route: TripRouteSkeleton,
@@ -297,6 +318,7 @@ const SECTION_SKELETONS: Record<TripWorkspaceSection, () => ReactElement> = {
   calendar: TripCalendarSkeleton,
   notes: TripNotesSkeleton,
   group: TripGroupSkeleton,
+  settings: TripSettingsSkeleton,
 };
 
 export function TripPageSkeleton({ section }: { section: TripWorkspaceSection }) {

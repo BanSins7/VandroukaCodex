@@ -33,6 +33,8 @@ export interface TripTransportPlanning {
 }
 
 export interface TripCreationState {
+  /** Set true when user finishes the onboarding wizard (opens trip planner). */
+  onboardingCompleted?: boolean;
   step: string;
   tripType: string | null;
   selectedFriends: unknown[];
@@ -49,6 +51,7 @@ export interface TripCreationState {
 }
 
 export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
+  onboardingCompleted: false,
   step: "placeholder",
   tripType: null,
   selectedFriends: [],

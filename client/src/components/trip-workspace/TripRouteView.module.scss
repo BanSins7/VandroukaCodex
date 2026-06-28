@@ -609,10 +609,7 @@
 .mapLoading {
   position: absolute;
   inset: 0;
-  @include flex-center;
-  font-size: $fs-13;
-  color: var(--c-text-muted);
-  background: var(--c-bg-subtle);
+  background: var(--c-skeleton, var(--c-bg-subtle));
 }
 
 .alesyaBubble {

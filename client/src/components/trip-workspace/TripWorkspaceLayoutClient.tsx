@@ -6,7 +6,6 @@ import { GroupChatProvider } from "@/contexts/GroupChatContext";
 import { PageTransition } from "@/components/PageTransition";
 import { TripWorkspaceShell } from "@/components/trip-workspace/TripWorkspaceShell";
 import { TripAlesyaAssistant } from "@/components/trip-workspace/TripAlesyaAssistant";
-import { TripPageSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import { getTripSectionFromPath } from "@/lib/tripAlesyaContext";
 import { ensureTripWorkspaceTripInStore } from "@/lib/ensureTripWorkspaceTrip";
 import { useTripCreationState } from "@/hooks/useTripCreationState";
@@ -23,6 +22,8 @@ export function TripWorkspaceLayoutClient({
   tripId: string;
   children: ReactNode;
 }) {
+  ensureTripWorkspaceTripInStore(tripId);
+
   const pathname = usePathname();
   const { user, isGuest, isAuthenticated, isHydrated } = useAuthStore();
 
@@ -77,16 +78,6 @@ export function TripWorkspaceLayoutClient({
   const section = getTripSectionFromPath(pathname, tripId);
   const showAlesyaAssistant = section !== "chat";
   const liveChat = isHydrated && isAuthenticated && !isGuest;
-
-  if (!trip) {
-    return (
-      <PageTransition>
-        <TripWorkspaceShell tripId={tripId}>
-          <TripPageSkeleton section={section} />
-        </TripWorkspaceShell>
-      </PageTransition>
-    );
-  }
 
   return (
     <PageTransition>

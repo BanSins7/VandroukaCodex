@@ -11,7 +11,7 @@ type FetchState<T> = {
   hasLoaded: boolean;
 };
 
-function useTripSection<T>(path: string | null): FetchState<T> {
+function useTripSection<T>(path: string | null, options?: { skipAuth?: boolean }): FetchState<T> {
   const [data, setData] = useState<T | null>(null);
   const [isLoading, setIsLoading] = useState(!!path);
   const [error, setError] = useState<Error | null>(null);
@@ -43,7 +43,7 @@ function useTripSection<T>(path: string | null): FetchState<T> {
     setIsLoading(true);
     setError(null);
     api
-      .get<T>(path)
+      .get<T>(path, options?.skipAuth ? { skipAuth: true } : undefined)
       .then((res) => {
         if (!cancelled) {
           setData(res);
@@ -65,7 +65,7 @@ function useTripSection<T>(path: string | null): FetchState<T> {
     return () => {
       cancelled = true;
     };
-  }, [path, resolvePendingRefetches, tick]);
+  }, [path, options?.skipAuth, resolvePendingRefetches, tick]);
 
   return { data, isLoading, error, refetch, hasLoaded };
 }
@@ -129,7 +129,9 @@ export function useLocationCatalog(options?: {
   if (category && category !== "all") params.set("category", category);
   if (q) params.set("q", q);
 
-  return useTripSection<LocationCatalogPage>(`/locations/catalog?${params.toString()}`);
+  return useTripSection<LocationCatalogPage>(`/locations/catalog?${params.toString()}`, {
+    skipAuth: true,
+  });
 }
 
 export async function saveTripRoute(

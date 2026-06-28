@@ -27,6 +27,8 @@ $plum-shadow: rgba(78, 45, 70, 0.06);
   --c-brand: #{$plum-brand-strong};
   --c-brand-soft: #{$plum-brand-soft};
   --c-brand-text: #{$plum-text-strong};
+  --c-skeleton: #{$plum-brand-soft};
+  --c-skeleton-shine: #{$plum-border};
   color: #{$plum-text};
   background: #{$plum-bg};
 }

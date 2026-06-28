@@ -6,6 +6,7 @@ import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
+import { getListedTrips } from "../lib/tripList";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -446,13 +447,14 @@ export const useTripsStore = create<TripsState>()(
                   }
                 : t;
             });
+            const listedTrips = getListedTrips(mergedServerTrips);
             return {
               isLoading: false,
               trips: mergedServerTrips,
               activeTrip:
-                state.activeTrip && mergedServerTrips.some((t) => t.id === state.activeTrip)
+                state.activeTrip && listedTrips.some((t) => t.id === state.activeTrip)
                   ? state.activeTrip
-                  : mergedServerTrips[0]?.id ?? null,
+                  : listedTrips[0]?.id ?? null,
             };
           });
           void Promise.all(
@@ -609,6 +611,7 @@ export const useTripsStore = create<TripsState>()(
             route: remoteUpdates.route,
             totalBudget: remoteUpdates.totalBudget,
             note: remoteUpdates.note,
+            workspaceMode: remoteUpdates.workspaceMode,
           });
         } catch (err) {
           console.error("[trips] updateTrip error:", err);
@@ -1132,9 +1135,10 @@ export const useTripsStore = create<TripsState>()(
         if (!getIsGuest()) {
           return { trips: [], activeTrip: null };
         }
-        const state = persistedState as { trips: Trip[]; activeTrip: string | null };
+        const state = persistedState as { trips: Trip[] | null | undefined; activeTrip: string | null };
+        const trips = Array.isArray(state.trips) ? state.trips : [];
         if (version < 3) {
-          const trips = state.trips.map((t) => {
+          const sanitizedTrips = trips.map((t) => {
             const members = sanitizeTripMembers(t.members ?? []);
             return {
               ...t,
@@ -1142,9 +1146,9 @@ export const useTripsStore = create<TripsState>()(
               participantIds: members.map((m) => m.id),
             };
           });
-          return { ...state, trips };
+          return { ...state, trips: sanitizedTrips };
         }
-        return state;
+        return { ...state, trips };
       },
       partialize: (state) =>
         getIsGuest()
@@ -1152,7 +1156,8 @@ export const useTripsStore = create<TripsState>()(
           : { trips: [], activeTrip: null },
       onRehydrateStorage: () => (state) => {
         if (!state || getIsGuest()) return;
-        const serverTrips = state.trips
+        const trips = Array.isArray(state.trips) ? state.trips : [];
+        const serverTrips = trips
           .filter((t) => Boolean(t.ownerId))
           .map((t) => {
             const members = sanitizeTripMembers(t.members ?? []);

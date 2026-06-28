@@ -6,6 +6,7 @@ import { TripCalendarView } from "@/components/trip-workspace/TripCalendarView";
 import { TripLocationsView } from "@/components/trip-workspace/TripLocationsView";
 import { TripNotesView } from "@/components/trip-workspace/TripNotesView";
 import { TripRouteView } from "@/components/trip-workspace/TripRouteView";
+import { TripSettingsView } from "@/components/trip-workspace/TripSettingsView";
 import { TripSectionPlaceholder } from "@/components/trip-workspace/TripSectionPlaceholder";
 
 interface TripSectionPageClientProps {
@@ -36,6 +37,10 @@ export function TripSectionPageClient({ tripId, section }: TripSectionPageClient
 
   if (section === "booking") {
     return <TripBookingView tripId={tripId} />;
+  }
+
+  if (section === "settings") {
+    return <TripSettingsView tripId={tripId} />;
   }
 
   return <TripSectionPlaceholder section={section} />;

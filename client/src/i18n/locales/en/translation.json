@@ -1087,7 +1087,8 @@
       "budget": "Budget",
       "calendar": "Calendar",
       "booking": "Booking",
-      "notes": "Notes"
+      "notes": "Notes",
+      "settings": "Settings"
     },
     "mobile": {
       "tabbar": "Trip sections",
@@ -1146,7 +1147,8 @@
         "budget": "Budget for «{{tripName}}». I'll explain spending, categories, and balances.",
         "calendar": "Calendar for «{{tripName}}». I'll explain events, drag-and-drop, and the week view.",
         "booking": "Booking for «{{tripName}}». I'll help find tickets and use saved ones.",
-        "notes": "Notes for «{{tripName}}». I'll show lists, / commands, and collaborative editing."
+        "notes": "Notes for «{{tripName}}». I'll show lists, / commands, and collaborative editing.",
+        "settings": "Settings for «{{tripName}}». Edit the name, dates, destination, and manage participants here."
       },
       "spots": {
         "groupInvite": "Invite",
@@ -1163,7 +1165,9 @@
         "bookingSearch": "Search tickets",
         "bookingSaved": "Saved",
         "notesList": "Note list",
-        "notesCreate": "New note"
+        "notesCreate": "New note",
+        "settingsSave": "Save",
+        "settingsMembers": "Participants"
       },
       "hints": {
         "groupInvite": "Invite friends by email or share link from here.",
@@ -1180,7 +1184,9 @@
         "bookingSearch": "Search flights, trains, and buses for the group.",
         "bookingSaved": "Purchased tickets — also visible on the route.",
         "notesList": "Shared checklists and group ideas.",
-        "notesCreate": "Create a note with / commands for Alesya."
+        "notesCreate": "Create a note with / commands for Alesya.",
+        "settingsSave": "Saves the name, dates, destination, and organizer note.",
+        "settingsMembers": "Participant list and quick invites."
       },
       "prompts": {
         "howInvite": "How to invite friends?",
@@ -1196,8 +1202,36 @@
         "findTrain": "Find a train",
         "savedTickets": "Where are my tickets?",
         "slashCommands": "What / commands?",
-        "newNote": "Create a note"
+        "newNote": "Create a note",
+        "editDates": "How to change dates?",
+        "inviteFriends": "How to invite friends?"
       }
+    },
+    "settings": {
+      "title": "Trip settings",
+      "subtitle": "Basic info, dates, and participants.",
+      "basicInfo": "General",
+      "name": "Name",
+      "namePlaceholder": "e.g. Weekend in Brest",
+      "nameRequired": "Enter a trip name",
+      "destination": "Destination",
+      "destinationPlaceholder": "Minsk → Brest",
+      "description": "Description",
+      "descriptionPlaceholder": "Briefly describe plans and goals",
+      "organizerNote": "Organizer note",
+      "tripMode": "Trip format",
+      "modeSolo": "Solo",
+      "modeGroup": "Group",
+      "participants": "Participants",
+      "openGroup": "More in Group",
+      "manageGroup": "Manage group and statuses",
+      "noMembers": "No participants yet — invite friends.",
+      "pendingInvites": "Pending invites",
+      "readOnlyHint": "Only the trip organizer can edit settings.",
+      "saved": "Settings saved",
+      "saveError": "Failed to save settings",
+      "removeError": "Failed to remove participant",
+      "dateError": "Start date cannot be after end date"
     },
     "group": {
       "title": "Trip group",

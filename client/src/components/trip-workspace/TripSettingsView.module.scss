@@ -1,0 +1,247 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+@use './tripWorkspaceMobile' as tripMobile;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--c-bg);
+  padding: $space-10 $space-12;
+
+  @media (max-width: $bp-md - 1) {
+    padding: $space-6 $space-6 calc(#{$space-10} + env(safe-area-inset-bottom, 0px));
+  }
+
+  @include tripMobile.trip-section-root-mobile;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-8;
+  margin-bottom: $space-8;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.headerText {
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 $space-3;
+  font-size: $fs-24;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+
+  @include tripMobile.trip-section-title-mobile;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: $fs-14;
+  line-height: $lh-normal;
+  color: var(--c-text-muted);
+  max-width: 48ch;
+
+  @include tripMobile.trip-section-subtitle-hide-mobile;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-4;
+  flex-shrink: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: $space-8;
+  align-items: start;
+
+  @media (max-width: $bp-lg - 1) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  @include surface-raised;
+  padding: $space-10;
+  background: var(--c-surface);
+}
+
+.cardTitle {
+  margin: 0 0 $space-8;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+}
+
+.dateRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-6;
+
+  @media (max-width: $bp-sm - 1) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.readOnlyHint {
+  margin: 0 0 $space-6;
+  padding: $space-4 $space-5;
+  border-radius: $radius-md;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-normal;
+}
+
+.membersCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+}
+
+.membersHead {
+  @include flex-between;
+  gap: $space-4;
+}
+
+.membersList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-4;
+  border-radius: $radius-md;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+}
+
+.memberInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.memberNameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.memberName {
+  display: block;
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  @include truncate;
+}
+
+.memberMeta {
+  display: block;
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  @include truncate;
+}
+
+.memberActions {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  @include flex-center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--c-danger, #c0392b);
+    border-color: var(--c-danger, #c0392b);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.pendingList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.pendingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background: var(--c-bg);
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+}
+
+.groupLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: var(--c-brand);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.inviteWrap {
+  margin-top: $space-2;
+}
+
+.loadingWrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+}

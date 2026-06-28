@@ -20,16 +20,18 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { type FriendModel, useFriendsStore } from "@/store/friendsStore";
 import { type NewsItem, useNewsStore } from "@/store/newsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
-import { TIER_FEATURES } from "@/types/subscription";
+import { getListedTrips } from "@/lib/tripList";
+import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
 import styles from "./PersonalSessionPage.module.scss";
 
@@ -60,6 +62,22 @@ const ENDPOINTS = {
   article: (id: string) => `/dashboard/news/${id}`,
   assistant: "/dashboard/assistant",
 } as const;
+
+function personalViewFromPath(pathname: string, fallback: View = "trips"): View {
+  const path = stripLocaleFromPath(pathname).replace(/\/$/, "") || "/";
+  if (path === "/dashboard/friends" || path.startsWith("/dashboard/friends/")) return "friends";
+  if (path === "/dashboard/news" || path.startsWith("/dashboard/news/")) return "news";
+  if (path === "/dashboard/trips" || path.startsWith("/dashboard/trips/") || path === "/dashboard") {
+    return "trips";
+  }
+  return fallback;
+}
+
+function articleIdFromPath(pathname: string): string | null {
+  const path = stripLocaleFromPath(pathname).replace(/\/$/, "") || "/";
+  const match = path.match(/^\/dashboard\/news\/([^/]+)$/);
+  return match?.[1] ?? null;
+}
 
 function statusForTrip(trip: Trip): TripStatus {
   const now = Date.now();
@@ -105,6 +123,9 @@ function ActionButton({
   onClick?: () => void;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
+  const localizedEndpoint = withLocale(endpoint, locale);
 
   return (
     <button
@@ -112,7 +133,7 @@ function ActionButton({
       className={className}
       data-endpoint={endpoint}
       aria-label={label}
-      onClick={onClick ?? (() => router.push(endpoint))}
+      onClick={onClick ?? (() => router.push(localizedEndpoint))}
     >
       {children}
     </button>
@@ -371,7 +392,7 @@ function NewsView({
           <p><Clock3 size={16} />{activeArticle.time}</p>
         </div>
         <div className={styles.articleBody}>
-          {activeArticle.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {(activeArticle.body ?? []).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </div>
       </article>
     );
@@ -418,15 +439,24 @@ export function PersonalSessionPage({
   initialArticleId?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
+  const hrefFor = useCallback((path: string) => withLocale(path, locale), [locale]);
+  const view = useMemo(
+    () => personalViewFromPath(pathname ?? "/", initialView),
+    [pathname, initialView],
+  );
   const { trips, setActiveTrip } = useTripsStore();
+  const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
   const { user } = useAuthStore();
   const profile = useProfileStore((state) => state.profile);
   const loadRemoteProfile = useProfileStore((state) => state.loadRemoteProfile);
   const { tier } = useSubscriptionStore();
-  const tierInfo = TIER_FEATURES[tier];
-  const [view, setView] = useState<View>(initialView);
+  const tierInfo = TIER_FEATURES[tier] ?? TIER_FEATURES[SubscriptionTier.FREE];
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const dropdownWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileControlsRef = useRef<HTMLDivElement | null>(null);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
   const friends = useFriendsStore((state) => state.friends);
   const addFriend = useFriendsStore((state) => state.addFriend);
@@ -445,7 +475,7 @@ export function PersonalSessionPage({
   );
 
   const tripCards = useMemo<TripCardModel[]>(() => {
-    return trips.slice(0, 6).map((trip, index) => ({
+    return listedTrips.slice(0, 6).map((trip, index) => ({
       id: trip.id,
       name: trip.name || "Untitled Trip",
       startDate: trip.startDate,
@@ -455,7 +485,7 @@ export function PersonalSessionPage({
       members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
       hasTransport: Boolean(trip.route?.points?.length),
     }));
-  }, [trips]);
+  }, [listedTrips]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -471,6 +501,23 @@ export function PersonalSessionPage({
   }, [profileOpen]);
 
   useEffect(() => {
+    if (!dropdownOpen) return;
+
+    function closeOnOutsideClick(event: MouseEvent) {
+      const target = event.target as Node;
+      if (
+        !dropdownWrapRef.current?.contains(target) &&
+        !mobileControlsRef.current?.contains(target)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [dropdownOpen]);
+
+  useEffect(() => {
     void loadRemoteProfile();
   }, [loadRemoteProfile]);
 
@@ -483,16 +530,20 @@ export function PersonalSessionPage({
   }, [loadRemoteNews]);
 
   useEffect(() => {
-    if (!initialArticleId) return;
-    const cached = newsItems.find((article) => article.id === initialArticleId);
+    const articleId = articleIdFromPath(pathname ?? "/") ?? initialArticleId ?? null;
+    if (!articleId) {
+      setActiveArticle(null);
+      return;
+    }
+    const cached = newsItems.find((article) => article.id === articleId);
     if (cached) {
       setActiveArticle(cached);
       return;
     }
-    void fetchArticle(initialArticleId).then((article) => {
+    void fetchArticle(articleId).then((article) => {
       if (article) setActiveArticle(article);
     });
-  }, [initialArticleId, fetchArticle, newsItems]);
+  }, [pathname, initialArticleId, fetchArticle, newsItems]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -501,14 +552,17 @@ export function PersonalSessionPage({
     if (!invite) return;
 
     void acceptInvite(invite).then((result) => {
-      setView("friends");
       setInviteStatus(result.message);
       params.delete("invite");
       const cleanSearch = params.toString();
-      const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
-      window.history.replaceState(null, "", cleanUrl);
+      const cleanPath = stripLocaleFromPath(window.location.pathname).replace(/\/$/, "") || "/";
+      const localizedPath = withLocale(
+        `${cleanPath}${cleanSearch ? `?${cleanSearch}` : ""}`,
+        getLocaleFromPath(window.location.pathname) ?? DEFAULT_LOCALE,
+      );
+      router.replace(localizedPath);
     });
-  }, [acceptInvite]);
+  }, [acceptInvite, router]);
 
   async function makeFriendInviteLink() {
     const invite = await createInviteLink(window.location.origin, {
@@ -521,54 +575,60 @@ export function PersonalSessionPage({
 
   function openTrip(tripId: string) {
     setActiveTrip(tripId);
-    router.push(ENDPOINTS.trip(tripId));
+    router.push(hrefFor(ENDPOINTS.trip(tripId)));
   }
 
   function switchView(next: View) {
-    setView(next);
     setActiveArticle(null);
-    router.push(next === "trips" ? ENDPOINTS.trips : next === "news" ? ENDPOINTS.news : ENDPOINTS.friends);
+    router.push(
+      hrefFor(next === "trips" ? ENDPOINTS.trips : next === "news" ? ENDPOINTS.news : ENDPOINTS.friends),
+    );
   }
 
   function openArticle(article: NewsItem) {
-    setView("news");
     setActiveArticle(article);
-    router.push(ENDPOINTS.article(article.id));
+    router.push(hrefFor(ENDPOINTS.article(article.id)));
   }
 
   function backToNews() {
-    setView("news");
     setActiveArticle(null);
-    router.push(ENDPOINTS.news);
+    router.push(hrefFor(ENDPOINTS.news));
   }
 
   return (
     <main className={styles.page}>
       <div className={styles.chrome}>
         <header className={styles.mobileHeader}>
-          <button type="button" className={styles.mobileBrand} onClick={() => router.push(ENDPOINTS.trips)}>Vandrouka</button>
+          <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>Vandrouka</button>
           <button type="button" aria-label="Notifications" className={styles.mobileIcon}><Bell size={22} /></button>
         </header>
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
-            <button type="button" className={styles.brand} onClick={() => router.push(ENDPOINTS.trips)}>
+            <button type="button" className={styles.brand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>
               <strong>Vandrouka</strong><span>Travel Planner</span>
             </button>
-            <div className={cn(styles.dropdownWrap, dropdownOpen && styles.dropdownWrapOpen)}>
-              <button type="button" data-control="trip-filter" className={cn(styles.filterSelect, dropdownOpen && styles.open)} onClick={() => setDropdownOpen((v) => !v)}>
+            <div className={styles.dropdownWrap} ref={dropdownWrapRef}>
+              <button
+                type="button"
+                data-control="trip-filter"
+                className={cn(styles.filterSelect, dropdownOpen && styles.open)}
+                aria-haspopup="listbox"
+                aria-expanded={dropdownOpen}
+                onClick={() => setDropdownOpen((v) => !v)}
+              >
                 <span>All Trips</span><span className={styles.chevrons}>⌄</span>
               </button>
               {dropdownOpen && (
-                <div className={styles.dropdownMenu}>
+                <div className={styles.dropdownMenu} role="listbox" aria-label="All trips">
                   {tripCards.map((trip) => (
-                    <button key={trip.id} type="button" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
+                    <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
                       {trip.name}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.newTripButton} label="Create new trip" onClick={() => router.push(ENDPOINTS.newTrip)}><Plus size={19} /><span>New Trip</span></ActionButton>
+            <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.newTripButton} label="Create new trip" onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={19} /><span>New Trip</span></ActionButton>
             <nav className={styles.nav}>
               <button type="button" data-view="news" data-endpoint={ENDPOINTS.news} className={cn(styles.navItem, view === "news" && styles.active)} onClick={() => switchView("news")}><Newspaper size={18} /><span>News</span></button>
               <button type="button" data-view="trips" data-endpoint={ENDPOINTS.trips} className={cn(styles.navItem, view === "trips" && styles.active)} onClick={() => switchView("trips")}><Compass size={18} /><span>My Trips</span></button>
@@ -576,7 +636,7 @@ export function PersonalSessionPage({
             </nav>
           </div>
           <div className={styles.sidebarBottom}>
-            <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label="Open plan settings" onClick={() => router.push(ENDPOINTS.plan)}>
+            <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label="Open plan settings" onClick={() => router.push(hrefFor(ENDPOINTS.plan))}>
               <span className={styles.planTop}><span>Your plan</span><strong>{tierInfo.price} €</strong></span>
               <strong className={styles.planName}>{tierInfo.name}</strong>
               <span className={styles.upgradeText}>Upgrade plan {"->"}</span>
@@ -584,11 +644,11 @@ export function PersonalSessionPage({
             <div className={styles.profileWrap} ref={profileWrapRef}>
               {profileOpen && (
                 <div className={styles.profileDropup}>
-                  <button type="button" data-endpoint={ENDPOINTS.profile} onClick={() => router.push(ENDPOINTS.profile)}><UserRound size={16} />View profile</button>
-                  <button type="button" data-endpoint={ENDPOINTS.preferences} onClick={() => router.push(ENDPOINTS.preferences)}><Sparkles size={16} />Preferences</button>
-                  <button type="button" data-endpoint={ENDPOINTS.plan} onClick={() => router.push(ENDPOINTS.plan)}><Globe2 size={16} />Plan & billing</button>
+                  <button type="button" data-endpoint={ENDPOINTS.profile} onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={16} />View profile</button>
+                  <button type="button" data-endpoint={ENDPOINTS.preferences} onClick={() => router.push(hrefFor(ENDPOINTS.preferences))}><Sparkles size={16} />Preferences</button>
+                  <button type="button" data-endpoint={ENDPOINTS.plan} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}><Globe2 size={16} />Plan & billing</button>
                   <button type="button" data-endpoint={ENDPOINTS.friends} onClick={() => switchView("friends")}><UsersRound size={16} />Friends</button>
-                  <button type="button" data-endpoint={ENDPOINTS.support} onClick={() => router.push(ENDPOINTS.support)}><MessageCircle size={16} />Help center</button>
+                  <button type="button" data-endpoint={ENDPOINTS.support} onClick={() => router.push(hrefFor(ENDPOINTS.support))}><MessageCircle size={16} />Help center</button>
                 </div>
               )}
               <button
@@ -605,13 +665,22 @@ export function PersonalSessionPage({
           </div>
         </aside>
         <section className={styles.content}>
-          <div className={styles.mobileControls}>
-            <button type="button" data-control="mobile-trip-filter" className={styles.mobileFilter} onClick={() => setDropdownOpen((value) => !value)}>All Trips <span>⌄</span></button>
-            <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(ENDPOINTS.newTrip)}><Plus size={18} />New Trip</button>
+          <div className={styles.mobileControls} ref={mobileControlsRef}>
+            <button
+              type="button"
+              data-control="mobile-trip-filter"
+              className={styles.mobileFilter}
+              aria-haspopup="listbox"
+              aria-expanded={dropdownOpen}
+              onClick={() => setDropdownOpen((value) => !value)}
+            >
+              All Trips <span>⌄</span>
+            </button>
+            <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={18} />New Trip</button>
             {dropdownOpen && (
-              <div className={styles.mobileDropdown}>
+              <div className={styles.mobileDropdown} role="listbox" aria-label="All trips">
                 {tripCards.map((trip) => (
-                  <button key={trip.id} type="button" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
+                  <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
                     {trip.name}
                   </button>
                 ))}
@@ -649,7 +718,7 @@ export function PersonalSessionPage({
           <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>News</span></button>
           <button type="button" className={view === "trips" ? styles.active : undefined} onClick={() => switchView("trips")}><Compass size={22} /><span>My Trips</span></button>
           <button type="button" className={view === "friends" ? styles.active : undefined} onClick={() => switchView("friends")}><UsersRound size={22} /><span>Friends</span></button>
-          <button type="button" onClick={() => router.push(ENDPOINTS.profile)}><UserRound size={22} /><span>Profile</span></button>
+          <button type="button" onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={22} /><span>Profile</span></button>
         </nav>
       </div>
     </main>

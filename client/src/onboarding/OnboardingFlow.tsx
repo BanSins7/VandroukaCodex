@@ -34,6 +34,7 @@ import type {
 } from "./onboardingTypes";
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
 import { isDemoInviteEmail } from "@/lib/tripMembers";
+import { findIncompleteOnboardingDraft, isOnboardingCreationState } from "@/lib/tripList";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 
 const TOTAL_STEPS = 9;
@@ -138,6 +139,35 @@ function buildTripDescription(state: OnboardingState) {
   return `Created from onboarding: ${state.selectedTripGoal}, ${friends}, ${dates}.`;
 }
 
+function shouldPersistOnboarding(snapshot: OnboardingState) {
+  return snapshot.tripType != null;
+}
+
+function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
+  return {
+    step: (cs.step as OnboardingStep) ?? "tripType",
+    tripType: cs.tripType as TripType | null,
+    selectedFriends: cs.selectedFriends as OnboardingParticipant[],
+    emailInvites: cs.emailInvites as OnboardingEmailInvite[],
+    budgetMode: cs.budgetMode as BudgetMode,
+    budgetAmount: cs.budgetAmount,
+    budgetCurrency: cs.budgetCurrency,
+    budgetAllocation: cs.budgetAllocation,
+    departureLocation: {
+      label: cs.departureLocation.label,
+      city: cs.departureLocation.city || undefined,
+      country: cs.departureLocation.country || undefined,
+      source: cs.departureLocation.source as DepartureLocation["source"],
+      lat: cs.departureLocation.lat,
+      lng: cs.departureLocation.lng,
+    },
+    selectedTripGoal: cs.selectedTripGoal as TripGoal,
+    travelDates: cs.travelDates,
+    routePlanning: cs.routePlanning as RoutePlanningState,
+    transport: cs.transport as TransportState,
+  };
+}
+
 export function OnboardingFlow() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -147,6 +177,9 @@ export function OnboardingFlow() {
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
   const loginAsDevUser = useAuthStore((s) => s.loginAsDevUser);
   const createTrip = useTripsStore((s) => s.createTrip);
+  const fetchTrips = useTripsStore((s) => s.fetchTrips);
+  const deleteTrip = useTripsStore((s) => s.deleteTrip);
+  const trips = useTripsStore((s) => s.trips);
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const patchCreationState = useTripsStore((s) => s.patchCreationState);
   const sendInvites = useTripsStore((s) => s.sendInvites);
@@ -173,10 +206,33 @@ export function OnboardingFlow() {
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const lastSavedStateRef = useRef("");
   const invitedEmailsRef = useRef<Set<string>>(new Set());
+  const resumeAttemptedRef = useRef(false);
+  const tripsLoadedRef = useRef(false);
 
   useEffect(() => {
     draftTripIdRef.current = draftTripId;
   }, [draftTripId]);
+
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated) return;
+    void fetchTrips().finally(() => {
+      tripsLoadedRef.current = true;
+    });
+  }, [fetchTrips, isAuthenticated, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated || !tripsLoadedRef.current || resumeAttemptedRef.current) return;
+    resumeAttemptedRef.current = true;
+
+    const draft = findIncompleteOnboardingDraft(trips);
+    if (!draft?.creationState) return;
+
+    draftTripIdRef.current = draft.id;
+    setDraftTripId(draft.id);
+    const restored = onboardingStateFromCreation(draft.creationState);
+    setState(restored);
+    lastSavedStateRef.current = JSON.stringify(restored);
+  }, [isAuthenticated, isHydrated, trips]);
 
   useEffect(() => {
     checkSessionExpiry();
@@ -195,6 +251,23 @@ export function OnboardingFlow() {
 
   const ensureDraftTrip = useCallback(async (snapshot: OnboardingState) => {
     if (draftTripIdRef.current) return draftTripIdRef.current;
+
+    const existingDraft = findIncompleteOnboardingDraft(useTripsStore.getState().trips);
+    if (existingDraft) {
+      draftTripIdRef.current = existingDraft.id;
+      setDraftTripId(existingDraft.id);
+
+      const staleDrafts = useTripsStore
+        .getState()
+        .trips.filter(
+          (trip) =>
+            trip.id !== existingDraft.id && isOnboardingCreationState(trip.creationState),
+        );
+      await Promise.all(staleDrafts.map((trip) => deleteTrip(trip.id).catch(() => undefined)));
+
+      return existingDraft.id;
+    }
+
     if (!createDraftPromiseRef.current) {
       createDraftPromiseRef.current = createTrip(buildTripName(snapshot), buildTripDescription(snapshot))
         .then((tripId) => {
@@ -207,10 +280,10 @@ export function OnboardingFlow() {
         });
     }
     return createDraftPromiseRef.current;
-  }, [createTrip]);
+  }, [createTrip, deleteTrip]);
 
   const saveSnapshot = useCallback(async (snapshot: OnboardingState) => {
-    if (!isAuthenticated) return null;
+    if (!isAuthenticated || !shouldPersistOnboarding(snapshot)) return null;
     const tripId = await ensureDraftTrip(snapshot);
     await patchCreationState(tripId, toCreationState(snapshot));
     await updateTrip(tripId, {
@@ -254,7 +327,7 @@ export function OnboardingFlow() {
   }, [addFriend, ensureDraftTrip, isAuthenticated, patchCreationState, sendInvites, updateTrip]);
 
   useEffect(() => {
-    if (!isHydrated || !isAuthenticated) return;
+    if (!isHydrated || !isAuthenticated || !shouldPersistOnboarding(state)) return;
     const serialized = JSON.stringify(state);
     if (serialized === lastSavedStateRef.current) return;
 
@@ -441,11 +514,16 @@ export function OnboardingFlow() {
   const handleOpenPlanner = useCallback(() => {
     saveQueueRef.current = saveQueueRef.current
       .then(() => saveSnapshot({ ...state, step: "placeholder" }))
+      .then(async (tripId) => {
+        if (!tripId) return null;
+        await patchCreationState(tripId, { onboardingCompleted: true });
+        return tripId;
+      })
       .then((tripId) => {
         router.push(tripId ? `/dashboard/trip/${tripId}` : "/dashboard/trips");
       })
       .catch(() => router.push("/dashboard/trips"));
-  }, [router, saveSnapshot, state]);
+  }, [router, saveSnapshot, state, patchCreationState]);
 
   const handleSkip = useCallback(() => {
     if (state.step === "inviteFriends") {

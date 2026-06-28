@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { stripLocaleFromPath } from "@/i18n/locales";
+import { Loader } from "@/components/ui";
 import { AppShellNext } from "./AppShellNext";
 import { ProfileGate } from "./ProfileGate";
 import { Providers } from "./Providers";
@@ -60,21 +61,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [isHydrated, isAuthenticated, isGuest, fetchTrips]);
 
   if (!isHydrated) {
-    return (
-      <div
-        role="status"
-        style={{
-          minHeight: "100dvh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          color: "#4f4449",
-          fontSize: 14,
-        }}
-      >
-        Загрузка…
-      </div>
-    );
+    return <Loader fullPage ariaLabel="Загрузка" />;
   }
 
   if (isPersonalDashboard) {

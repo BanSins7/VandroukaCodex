@@ -36,6 +36,7 @@ export const transportSchema = z.object({
 });
 
 export const tripCreationStateSchema = z.object({
+  onboardingCompleted: z.boolean().optional(),
   step: z.string(),
   tripType: z.string().nullable(),
   selectedFriends: z.array(z.unknown()),
@@ -57,6 +58,7 @@ export function defaultTripCreationState(
   overrides: Partial<TripCreationState> = {}
 ): TripCreationState {
   return tripCreationStateSchema.parse({
+    onboardingCompleted: false,
     step: "placeholder",
     tripType: null,
     selectedFriends: [],

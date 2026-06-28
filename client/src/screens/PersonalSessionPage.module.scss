@@ -79,11 +79,6 @@
 .dropdownWrap {
   position: relative;
   margin-bottom: 18px;
-  transition: margin-bottom 220ms ease;
-}
-
-.dropdownWrapOpen {
-  margin-bottom: 20px;
 }
 
 .filterSelect {
@@ -102,23 +97,23 @@
 
   &.open {
     border-color: #74456d;
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
   }
 }
 
 .dropdownMenu {
-  position: static;
-  z-index: 20;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 25;
   display: grid;
   gap: 4px;
   padding: 10px;
   border: 1px solid #d8becf;
-  border-top: 0;
-  border-radius: 0 0 14px 14px;
+  border-radius: 14px;
   background: #fff;
   box-shadow: 0 22px 40px rgba(87, 63, 80, 0.16);
-  animation: dropdownGrow 220ms ease both;
+  animation: dropdownReveal 190ms ease both;
 
   button {
     min-height: 38px;
@@ -134,17 +129,15 @@
   }
 }
 
-@keyframes dropdownGrow {
+@keyframes dropdownReveal {
   from {
     opacity: 0;
-    transform: translateY(-8px);
-    max-height: 0;
+    transform: translateY(-6px);
   }
 
   to {
     opacity: 1;
     transform: translateY(0);
-    max-height: 260px;
   }
 }
 
