@@ -235,14 +235,138 @@
   }
 }
 
-.stopCardStarted {
-  border-color: color-mix(in srgb, var(--c-brand) 35%, var(--c-border));
+.stopImageOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-3;
+  padding: $space-4;
+  pointer-events: none;
+}
+
+.mapsMenuWrap {
+  position: relative;
+  pointer-events: auto;
+}
+
+.mapsMenuTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  max-width: min(100%, 220px);
+  padding: $space-2 $space-4;
+  border: 1px solid color-mix(in srgb, var(--c-border) 80%, transparent);
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-brand-text);
+  font-size: 10px;
+  font-weight: $fw-semibold;
+  line-height: 1.2;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  @include transition-colors;
+
+  span {
+    @include line-clamp(1);
+  }
+
+  &:hover {
+    border-color: var(--c-brand);
+    background: var(--c-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}
+
+.mapsMenuChevron {
+  flex-shrink: 0;
+  transition: transform $dur-fast $ease-out;
+}
+
+.mapsMenuChevronOpen {
+  transform: rotate(180deg);
+}
+
+.mapsMenuDropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: $z-dropdown;
+  min-width: 168px;
+  padding: $space-2;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.mapsMenuItem {
+  display: block;
+  width: 100%;
+  padding: $space-3 $space-4;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--c-text);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  text-align: left;
+  cursor: pointer;
+  @include transition-colors;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    color: var(--c-brand-text);
+  }
 }
 
 .stopCardActive {
   border-color: color-mix(in srgb, var(--c-brand) 45%, var(--c-border));
   background: color-mix(in srgb, var(--c-brand-soft) 36%, var(--c-surface));
   box-shadow: var(--shadow-sm);
+}
+
+.originCard {
+  display: flex;
+  gap: $space-6;
+  padding: $space-8;
+  cursor: default;
+
+  &:hover {
+    border-color: var(--c-border);
+    box-shadow: var(--shadow-xs);
+  }
+}
+
+.originIconWrap {
+  @include flex-center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-brand-soft) 55%, var(--c-surface));
+  color: var(--c-brand);
+}
+
+.originEyebrow {
+  display: block;
+  margin-bottom: $space-2;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-brand);
+}
+
+.timelineDotOrigin {
+  background: var(--c-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-brand-soft) 70%, transparent);
 }
 
 .stopImageWrap,
@@ -266,10 +390,8 @@
 }
 
 .stopIndex {
-  position: absolute;
-  top: $space-4;
-  left: $space-4;
-  z-index: 1;
+  pointer-events: none;
+  flex-shrink: 0;
   padding: 2px $space-3;
   border-radius: $radius-full;
   background: color-mix(in srgb, var(--c-surface) 88%, transparent);
@@ -326,7 +448,6 @@
   color: var(--c-text-muted);
 }
 
-.iconAction,
 .menuBtn {
   @include flex-center;
   width: 28px;

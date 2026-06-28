@@ -855,7 +855,8 @@
     "reply": "回复",
     "reaction": "表情",
     "edited": "已编辑",
-    "searchPlaceholder": "搜索聊天"
+    "searchPlaceholder": "搜索聊天",
+    "systemSender": "系统"
   },
   "mapViewExtra": {
     "onlineNow": "正在线上",
@@ -1078,7 +1079,63 @@
       "hotelVoteQuestion": "投票：{{option}}",
       "otherOption": "其他选项",
       "liveLocations": "{{count}} 人正在共享位置",
-      "unread": "{{count}} 条未读"
+      "unread": "{{count}} 条未读",
+      "tripSummary": {
+        "title": "行程概览",
+        "subtitle": "「{{name}}」的关键信息",
+        "overview": "概览",
+        "departure": "出发地",
+        "route": "路线",
+        "dates": "日期",
+        "transport": "交通",
+        "goal": "旅行目标",
+        "budget": "预算",
+        "notSpecified": "尚未设置",
+        "routeEmpty": "在「路线」中添加站点 — Alesya 会更新摘要",
+        "routeMore": "{{route}} 等 {{count}} 个",
+        "fromDate": "从 {{date}}",
+        "untilDate": "至 {{date}}",
+        "flexibleDates": "灵活日期",
+        "duration": "{{days}} 天 · {{nights}} 晚",
+        "budgetValue": "~{{amount}} {{currency}}",
+        "budgetTracked": "已记录 {{amount}} BYN",
+        "alesyaTitle": "可以向 Alesya 询问",
+        "alesyaHint": "点击主题或在聊天中 @Alesya — 她会推荐酒店、餐厅、路线、交通和预算方案。",
+        "transportModes": {
+          "car": "汽车",
+          "train": "火车",
+          "bus": "巴士",
+          "flight": "飞机",
+          "walking": "步行",
+          "bike": "自行车"
+        },
+        "alesyaItems": [
+          {
+            "label": "优化路线",
+            "prompt": "优化路线，减少换乘"
+          },
+          {
+            "label": "查找酒店",
+            "prompt": "推荐市中心 4–5 星酒店"
+          },
+          {
+            "label": "推荐餐厅",
+            "prompt": "白俄罗斯风味餐厅"
+          },
+          {
+            "label": "比较交通",
+            "prompt": "如何前往城堡"
+          },
+          {
+            "label": "分配预算",
+            "prompt": "为我们团队分配预算"
+          },
+          {
+            "label": "行程摘要",
+            "prompt": "简要行程摘要"
+          }
+        ]
+      }
     },
     "participants": {
       "organizer": "组织者",
@@ -1353,6 +1410,9 @@
       "stopTime": "到达时间",
       "timeSaved": "时间已更新",
       "openInMaps": "在地图中打开",
+      "yandexMaps": "Yandex 地图",
+      "googleMaps": "Google 地图",
+      "appleMaps": "Apple 地图",
       "removeStop": "从路线移除",
       "stopRemoved": "已将 {{name}} 从路线移除（演示）",
       "timeline": "路线站点",

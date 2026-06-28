@@ -38,14 +38,16 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, SafeImage } from "@/components/ui";
+import { Button, Input, Modal, SafeImage } from "@/components/ui";
 import type { CalendarDay, CalendarEvent } from "@/types/tripCalendar";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { normalizeAppLocale, toDateInputValue } from "@/lib/dateUtils";
+import { resolveTripStartDate } from "@/lib/tripTravelDates";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { useAuthGate } from "@/hooks/useAuthGate";
 import { useTripCalendar, saveTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
@@ -80,10 +82,74 @@ function buildEmptyWeek(startDate: string, weekOffset: number): CalendarDay[] {
   }));
 }
 
-function resolveTripWeekStart(tripStart: string | undefined): string {
-  const fromTrip = toDateInputValue(tripStart);
-  if (fromTrip) return fromTrip;
+function resolveTripWeekStart(trip: { startDate?: string; creationState?: { travelDates?: { departureDate?: string | null } } } | undefined): string {
+  const resolved = resolveTripStartDate(trip as Parameters<typeof resolveTripStartDate>[0]);
+  if (resolved) return resolved;
   return format(new Date(), "yyyy-MM-dd");
+}
+
+function createCalendarEventId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return `cal-manual-${crypto.randomUUID()}`;
+  }
+  return `cal-manual-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function parseTimeFromLine(fallback: string | undefined): number | null {
+  const match = fallback?.match(/(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const hours = Number.parseInt(match[1]!, 10);
+  const minutes = Number.parseInt(match[2]!, 10);
+  if (Number.isNaN(hours) || Number.isNaN(minutes)) return null;
+  return hours * 60 + minutes;
+}
+
+function formatTimeMinutes(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, totalMinutes));
+  const hours = Math.floor(clamped / 60);
+  const minutes = clamped % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function suggestDefaultTime(day: CalendarDay | undefined): string {
+  if (!day || day.events.length === 0) return "10:00";
+  const times = day.events
+    .map((event) => parseTimeFromLine(event.lines[0]?.fallback))
+    .filter((value): value is number => value !== null);
+  if (times.length === 0) return "10:00";
+  return formatTimeMinutes(Math.max(...times) + 60);
+}
+
+function buildActivityEvent(
+  date: string,
+  title: string,
+  time: string,
+  notes?: string
+): CalendarEvent {
+  const normalizedTime = /^\d{1,2}:\d{2}$/.test(time) ? time : "10:00";
+  const lineFallback = notes?.trim()
+    ? `${normalizedTime} • ${notes.trim()}`
+    : normalizedTime;
+
+  return {
+    id: createCalendarEventId(),
+    type: "activity",
+    date,
+    tagKey: "tripWorkspace.calendar.tags.activity",
+    tagFallback: "Activity",
+    titleKey: title,
+    titleFallback: title,
+    lines: [{ key: "", fallback: lineFallback }],
+  };
+}
+
+function sortEventsChronologically(events: CalendarEvent[]): CalendarEvent[] {
+  return [...events].sort((a, b) => {
+    const aTime = parseTimeFromLine(a.lines[0]?.fallback) ?? 24 * 60;
+    const bTime = parseTimeFromLine(b.lines[0]?.fallback) ?? 24 * 60;
+    if (aTime !== bTime) return aTime - bTime;
+    return a.id.localeCompare(b.id);
+  });
 }
 
 function mapApiDay(raw: unknown): CalendarDay {
@@ -234,7 +300,7 @@ function moveEventBetweenDays(
     if (day.date === destDate) {
       return {
         ...day,
-        events: [...day.events, { ...event, date: destDate }],
+        events: sortEventsChronologically([...day.events, { ...event, date: destDate }]),
         emptyState: undefined,
       };
     }
@@ -433,6 +499,17 @@ function DayDropZone({
                 )}
               </div>
             )}
+            {day.events.length > 0 && !isDragging && (
+              <button
+                type="button"
+                className={styles.addEventBtn}
+                onClick={() => onAdd(day.date)}
+                aria-label={t("tripWorkspace.calendar.addEvent", "Добавить событие")}
+              >
+                <Plus size={14} aria-hidden />
+                <span>{t("tripWorkspace.calendar.addEvent", "Добавить событие")}</span>
+              </button>
+            )}
           </SortableContext>
         </div>
 
@@ -454,10 +531,13 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const dateLocale = DATE_LOCALES[normalizeAppLocale(i18n.language)];
   const { isGuest } = useAuthStore();
+  const { ensureAuth, gate } = useAuthGate(
+    t("tripWorkspace.calendar.guestCreateHint", "Войдите, чтобы добавлять события в календарь")
+  );
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
 
   const [weekOffset, setWeekOffset] = useState(0);
-  const baseWeekStart = resolveTripWeekStart(trip?.startDate);
+  const baseWeekStart = resolveTripWeekStart(trip);
   const weekStart = useMemo(() => {
     const dateKey = toDateInputValue(baseWeekStart);
     if (!dateKey) return new Date();
@@ -478,6 +558,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [direction, setDirection] = useState(0);
+  const [addEventOpen, setAddEventOpen] = useState(false);
+  const [addEventDate, setAddEventDate] = useState<string | null>(null);
+  const [addEventTitle, setAddEventTitle] = useState("");
+  const [addEventTime, setAddEventTime] = useState("10:00");
+  const [addEventNotes, setAddEventNotes] = useState("");
+  const [savingEvent, setSavingEvent] = useState(false);
   const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
 
   useEffect(() => {
@@ -535,13 +621,71 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   };
 
   const handleAdd = (date: string) => {
-    setSelectedDate(date);
-    showToast.info(
-      t("tripWorkspace.calendar.addForDay", {
-        defaultValue: "Добавление события на {{date}} — скоро",
-        date: format(parseISO(date), "d MMMM", { locale: dateLocale }),
-      })
+    ensureAuth(() => {
+      const day = days.find((d) => d.date === date);
+      setSelectedDate(date);
+      setAddEventDate(date);
+      setAddEventTitle(t("tripWorkspace.calendar.defaultEventTitle", "Новая активность"));
+      setAddEventTime(suggestDefaultTime(day));
+      setAddEventNotes("");
+      setAddEventOpen(true);
+    });
+  };
+
+  const handleCloseAddEvent = () => {
+    if (savingEvent) return;
+    setAddEventOpen(false);
+    setAddEventDate(null);
+  };
+
+  const handleSaveNewEvent = async () => {
+    if (!addEventDate) return;
+    const title = addEventTitle.trim();
+    if (!title) {
+      showToast.error(t("tripWorkspace.calendar.titleRequired", "Укажите название события"));
+      return;
+    }
+
+    const event = buildActivityEvent(addEventDate, title, addEventTime, addEventNotes);
+    const previousDays = days;
+
+    setDays((prev) =>
+      prev.map((day) =>
+        day.date === addEventDate
+          ? {
+              ...day,
+              events: sortEventsChronologically([...day.events, event]),
+              emptyState: undefined,
+            }
+          : day
+      )
     );
+    setAddEventOpen(false);
+    setAddEventDate(null);
+
+    if (isGuest) {
+      showToast.success(t("tripWorkspace.calendar.eventCreated", "Событие добавлено"));
+      return;
+    }
+
+    setSavingEvent(true);
+    try {
+      await ensureTripOnServer(tripId);
+      const sortedDay = sortEventsChronologically([
+        ...(previousDays.find((d) => d.date === addEventDate)?.events ?? []),
+        event,
+      ]);
+      const position = sortedDay.findIndex((item) => item.id === event.id);
+      await saveTripCalendarEvent(tripId, calendarEventPayload(event, addEventDate, position));
+      await syncTripRouteFromCalendar(tripId);
+      dispatchItineraryUpdated(tripId);
+      showToast.success(t("tripWorkspace.calendar.eventCreated", "Событие добавлено"));
+    } catch {
+      setDays(previousDays);
+      showToast.error(t("tripWorkspace.calendar.createEventError", "Не удалось добавить событие"));
+    } finally {
+      setSavingEvent(false);
+    }
   };
 
   const handleAlesya = () => {
@@ -621,12 +765,16 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         if (snapshot?.date) datesToPersist.add(snapshot.date);
         datesToPersist.add(finalDate);
 
-        void persistCalendarDays(tripId, finalDays, datesToPersist).catch(() => {
-          showToast.error(
-            t("tripWorkspace.calendar.saveError", "Не удалось сохранить изменения календаря")
-          );
-          void refetch();
-        });
+        void persistCalendarDays(tripId, finalDays, datesToPersist)
+          .then(() => {
+            showToast.success(t("tripWorkspace.calendar.eventMoved", "Событие перенесено"));
+          })
+          .catch(() => {
+            showToast.error(
+              t("tripWorkspace.calendar.saveError", "Не удалось сохранить изменения календаря")
+            );
+            void refetch();
+          });
       } else {
         showToast.info(
           t("tripWorkspace.calendar.guestDragHint", "Войдите, чтобы сохранять изменения календаря")
@@ -769,6 +917,50 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
           </div>
         )}
       </Modal>
+
+      <Modal
+        open={addEventOpen}
+        onClose={handleCloseAddEvent}
+        title={t("tripWorkspace.calendar.createEventTitle", "Новое событие")}
+        subtitle={
+          addEventDate
+            ? format(parseISO(addEventDate), "EEEE, d MMMM", { locale: dateLocale })
+            : undefined
+        }
+        footer={
+          <div className={styles.modalActions}>
+            <Button variant="outline" onClick={handleCloseAddEvent} disabled={savingEvent}>
+              {t("common.cancel", "Отмена")}
+            </Button>
+            <Button onClick={() => void handleSaveNewEvent()} disabled={savingEvent}>
+              {t("tripWorkspace.calendar.createEventSave", "Добавить")}
+            </Button>
+          </div>
+        }
+      >
+        <div className={styles.createEventForm}>
+          <Input
+            label={t("tripWorkspace.calendar.createEventTitleLabel", "Название")}
+            value={addEventTitle}
+            onChange={(e) => setAddEventTitle(e.target.value)}
+            autoFocus
+          />
+          <Input
+            label={t("tripWorkspace.calendar.createEventTimeLabel", "Время")}
+            type="time"
+            value={addEventTime}
+            onChange={(e) => setAddEventTime(e.target.value || "10:00")}
+          />
+          <Input
+            label={t("tripWorkspace.calendar.createEventNotesLabel", "Заметки (необязательно)")}
+            value={addEventNotes}
+            onChange={(e) => setAddEventNotes(e.target.value)}
+            placeholder={t("tripWorkspace.calendar.createEventNotesPlaceholder", "Место, детали…")}
+          />
+        </div>
+      </Modal>
+
+      {gate}
     </div>
   );
 }

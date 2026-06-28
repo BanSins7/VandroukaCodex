@@ -3,6 +3,11 @@ import { query, withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
 import { rebuildCalendarFromRouteInTx } from "./calendarFromRoute.js";
+import {
+  ensureTripTravelDatesInTx,
+  stopDayAndTime,
+  tripDurationDays,
+} from "../lib/tripTravelDates.js";
 
 type SelectedRow = {
   catalog_location_id: string;
@@ -107,14 +112,17 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
 
     if (selected.length === 0) return;
 
+    const travelDates = await ensureTripTravelDatesInTx(client, tripId);
+    const tripDays = travelDates
+      ? tripDurationDays(travelDates.startDate, travelDates.endDate)
+      : 3;
+
     const stopIds: string[] = [];
 
     for (const [index, row] of selected.entries()) {
       const stopId = uuid();
       stopIds.push(stopId);
-      const day = Math.floor(index / 2) + 1;
-      const hour = 10 + (index % 2) * 4;
-      const time = `${String(hour).padStart(2, "0")}:00`;
+      const { day, time } = stopDayAndTime(index, selected.length, tripDays);
 
       await client.query(
         `INSERT INTO route_stops (
@@ -140,7 +148,7 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
       await client.query(
         `INSERT INTO route_legs (
            id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-         ) VALUES ($1, $2, $3, $4, 'drive', '45 мин', '50 км', NULL, NULL, $5)`,
+         ) VALUES ($1, $2, $3, $4, 'drive', '—', '—', NULL, NULL, $5)`,
         [uuid(), tripId, stopIds[i]!, stopIds[i + 1]!, i]
       );
     }
@@ -178,14 +186,17 @@ export async function rebuildRouteFromLocationSelectionsInTx(
   const rows = selected.rows;
   if (rows.length === 0) return;
 
+  const travelDates = await ensureTripTravelDatesInTx(client, tripId);
+  const tripDays = travelDates
+    ? tripDurationDays(travelDates.startDate, travelDates.endDate)
+    : 3;
+
   const stopIds: string[] = [];
 
   for (const [index, row] of rows.entries()) {
     const stopId = uuid();
     stopIds.push(stopId);
-    const day = Math.floor(index / 2) + 1;
-    const hour = 10 + (index % 2) * 4;
-    const time = `${String(hour).padStart(2, "0")}:00`;
+    const { day, time } = stopDayAndTime(index, rows.length, tripDays);
 
     await client.query(
       `INSERT INTO route_stops (
@@ -211,7 +222,7 @@ export async function rebuildRouteFromLocationSelectionsInTx(
     await client.query(
       `INSERT INTO route_legs (
          id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-       ) VALUES ($1, $2, $3, $4, 'drive', '45 мин', '50 км', NULL, NULL, $5)`,
+       ) VALUES ($1, $2, $3, $4, 'drive', '—', '—', NULL, NULL, $5)`,
       [uuid(), tripId, stopIds[i]!, stopIds[i + 1]!, i]
     );
   }

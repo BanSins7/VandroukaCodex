@@ -3,6 +3,7 @@ import { withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
 import { toDateKey } from "../lib/dates.js";
+import { loadTripTravelDates } from "../lib/tripTravelDates.js";
 import { safeJSON } from "./mapper.js";
 
 type CalendarEventRow = {
@@ -43,14 +44,9 @@ export async function syncRouteFromCalendarInTx(
   tripId: string,
   userId: string
 ): Promise<boolean> {
-  const tripRes = await client.query<{ start_date: string | null }>(
-    "SELECT start_date::text FROM trips WHERE id = $1",
-    [tripId]
-  );
-  const startDateRaw = tripRes.rows[0]?.start_date;
-  if (!startDateRaw) return false;
-  const tripStartDate = toDateKey(startDateRaw);
-  if (!tripStartDate) return false;
+  const travelDates = await loadTripTravelDates(client, tripId);
+  if (!travelDates) return false;
+  const tripStartDate = travelDates.startDate;
 
   const eventsRes = await client.query<CalendarEventRow>(
     `SELECT id, date::text AS date, position, lines_json
@@ -118,8 +114,8 @@ export async function syncRouteFromCalendarInTx(
         fromId,
         toId,
         prev?.mode ?? "drive",
-        prev?.duration ?? "45 мин",
-        prev?.distance ?? "50 км",
+        prev?.duration ?? "—",
+        prev?.distance ?? "—",
         prev?.via ?? null,
         prev?.booked_booking_id ?? null,
         i,

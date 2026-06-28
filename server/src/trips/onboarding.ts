@@ -2,6 +2,8 @@ import { clientQuery, query, queryOne } from "../db.js";
 import type { DbClient } from "../db/pool.js";
 import { uuid } from "../lib/ids.js";
 
+const TRIP_SUMMARY_MARKER = "__trip_summary__";
+
 const DEFAULT_BUDGET_CATEGORIES = [
   "transport",
   "accommodation",
@@ -23,8 +25,8 @@ export async function seedTripWorkspace(
   const msgId = uuid();
   await client.query(
     `INSERT INTO messages (id, trip_id, user_id, user_name, text, type, attachments_json)
-     VALUES ($1, $2, 'system', 'System', $3, 'system', '[]')`,
-    [msgId, tripId, "Поездка создана"]
+     VALUES ($1, $2, 'system', 'System', $3, 'system', $4)`,
+    [msgId, tripId, TRIP_SUMMARY_MARKER, JSON.stringify([{ type: "trip-summary" }])]
   );
 
   for (const categoryId of DEFAULT_BUDGET_CATEGORIES) {

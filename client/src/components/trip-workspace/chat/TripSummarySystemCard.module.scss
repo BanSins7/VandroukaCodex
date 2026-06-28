@@ -1,0 +1,156 @@
+@use '../../../styles/tokens' as *;
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.title {
+  margin: 0;
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  line-height: $lh-snug;
+  color: var(--c-text);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: $fs-13;
+  line-height: $lh-normal;
+  color: var(--c-text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionLabel {
+  margin: 0;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.03em;
+  color: var(--c-text-muted);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.rowIcon {
+  margin-top: 2px;
+  color: var(--c-brand);
+  flex-shrink: 0;
+}
+
+.rowBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rowLabel {
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+  color: var(--c-text-subtle);
+}
+
+.rowValue {
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  line-height: $lh-normal;
+  color: var(--c-text);
+  word-break: break-word;
+}
+
+.rowHint {
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+}
+
+.alesyaSection {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.alesyaHint {
+  margin: 0;
+  font-size: $fs-13;
+  line-height: $lh-normal;
+  color: var(--c-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--c-brand);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--c-brand) 35%, var(--c-border));
+    background: var(--c-brand-soft);
+    color: var(--c-brand);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}

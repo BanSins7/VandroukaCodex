@@ -34,6 +34,4 @@ export function buildGoogleMapsRouteUrl(
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-export function buildGoogleMapsPlaceUrl(coords: [number, number]): string {
-  return `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`;
-}
+export { buildGoogleMapsPlaceUrl } from "./externalMapLinks";

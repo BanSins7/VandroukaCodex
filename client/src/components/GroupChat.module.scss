@@ -786,6 +786,25 @@ $chat-bubble-tail-radius: 14px;
   box-shadow: var(--shadow-xs);
 }
 
+.systemSummaryBubble {
+  padding: 12px 14px;
+  min-width: min(100%, 320px);
+  max-width: min(100%, 420px);
+}
+
+.systemAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--c-border);
+}
+
 .message {
   display: flex;
   gap: 12px;
