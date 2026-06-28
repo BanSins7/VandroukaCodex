@@ -543,7 +543,7 @@ export function OnboardingFlow() {
 
     saveQueueRef.current = saveQueueRef.current
       .then(async () => {
-        let tripId =
+        const tripId =
           (await saveSnapshot(snapshot, { completing: true })) ?? draftTripIdRef.current;
         lastSavedStateRef.current = JSON.stringify(snapshot);
         if (tripId) {
