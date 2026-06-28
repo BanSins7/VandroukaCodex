@@ -1,8 +1,8 @@
 "use client";
 
 import { ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { emitTripSync } from "@/lib/tripSyncBus";
-import { GroupChatProvider } from "@/contexts/GroupChatContext";
 import { PageTransition } from "@/components/PageTransition";
 import { TripWorkspaceShell } from "@/components/trip-workspace/TripWorkspaceShell";
 import { TripAlesyaAssistant } from "@/components/trip-workspace/TripAlesyaAssistant";
@@ -11,6 +11,7 @@ import { ensureTripWorkspaceTripInStore } from "@/lib/ensureTripWorkspaceTrip";
 import { useTripCreationState } from "@/hooks/useTripCreationState";
 import { useTripItinerarySync } from "@/hooks/useTripItinerarySync";
 import { useTripSync } from "@/hooks/useTripSync";
+import { prefetchTripWorkspaceSections } from "@/lib/tripQueryKeys";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import { usePathname } from "next/navigation";
@@ -25,7 +26,8 @@ export function TripWorkspaceLayoutClient({
   ensureTripWorkspaceTripInStore(tripId);
 
   const pathname = usePathname();
-  const { user, isGuest, isAuthenticated, isHydrated } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { isGuest, isAuthenticated, isHydrated } = useAuthStore();
 
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
 
@@ -75,16 +77,18 @@ export function TripWorkspaceLayoutClient({
     }
   }, [tripId, trip?.startDate, trip?.endDate]);
 
+  useEffect(() => {
+    if (!isHydrated || isGuest || !isAuthenticated) return;
+    void prefetchTripWorkspaceSections(queryClient, tripId);
+  }, [tripId, isHydrated, isGuest, isAuthenticated, queryClient]);
+
   const section = getTripSectionFromPath(pathname, tripId);
   const showAlesyaAssistant = section !== "chat";
-  const liveChat = isHydrated && isAuthenticated && !isGuest;
 
   return (
-    <PageTransition key={pathname}>
+    <PageTransition fullscreen>
       <TripWorkspaceShell tripId={tripId}>
-        <GroupChatProvider tripId={tripId} currentUserId={user?.id ?? "me"} live={liveChat}>
-          {children}
-        </GroupChatProvider>
+        {children}
         {showAlesyaAssistant && <TripAlesyaAssistant tripId={tripId} />}
       </TripWorkspaceShell>
     </PageTransition>

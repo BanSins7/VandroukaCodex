@@ -40,19 +40,18 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
   const { user, updateProfile, uploadAvatar, isGuest } = useAuthStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const { trips, activeTrip: activeTripId } = useTripsStore();
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const trips = useTripsStore((s) => s.trips);
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((tr) => tr.id === s.activeTrip) ?? null : null
+  );
+  const currentRoute = activeTrip?.route ?? null;
+  const routePoints = currentRoute?.points ?? [];
 
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(user?.name ?? "");
   const [editEmail, setEditEmail] = useState(user?.email ?? "");
   const [editBio, setEditBio] = useState("");
-
-  const activeTrip = useMemo(
-    () => trips.find((tr) => tr.id === activeTripId) ?? null,
-    [trips, activeTripId]
-  );
-  const currentRoute = activeTrip?.route ?? null;
-  const routePoints = currentRoute?.points ?? [];
   const totalBudget = useMemo(
     () => trips.reduce((s, tr) => s + (tr.totalBudget ?? 0), 0),
     [trips]

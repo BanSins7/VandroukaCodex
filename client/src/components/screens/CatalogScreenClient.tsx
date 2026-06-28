@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Clock, Star, Search, Filter } from "lucide-react";
 import styles from "./CatalogScreenClient.module.scss";
 
@@ -35,6 +35,44 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const ALL_LABEL = "Все";
+const PAGE_SIZE = 24;
+
+const CatalogCard = memo(function CatalogCard({ attraction: a }: { attraction: AttractionDoc }) {
+  return (
+    <article className={styles.card}>
+      {a.image && (
+        <div className={styles.cardImage}>
+          <img src={a.image} alt={a.name} loading="lazy" decoding="async" />
+          <span className={styles.cardBadge}>{CATEGORY_LABELS[a.category] ?? a.category}</span>
+        </div>
+      )}
+      <div className={styles.cardBody}>
+        <h2 className={styles.cardTitle}>{a.name}</h2>
+        <div className={styles.cardMeta}>
+          <span className={styles.metaItem}>
+            <MapPin size={12} />
+            {a.city}, {a.region}
+          </span>
+          <span className={styles.metaItem}>
+            <Clock size={12} />
+            {a.estimatedTime}
+          </span>
+          <span className={styles.metaItem}>
+            <Star size={12} />
+            {a.rating.toFixed(1)}
+          </span>
+        </div>
+        <p className={styles.cardDesc}>{a.description}</p>
+        <div className={styles.cardFooter}>
+          <span className={styles.cardPrice}>
+            {a.entryFee > 0 ? `${a.entryFee} BYN` : "Бесплатно"}
+          </span>
+          {a.bestSeason && <span className={styles.cardSeason}>{a.bestSeason}</span>}
+        </div>
+      </div>
+    </article>
+  );
+});
 
 export function CatalogScreenClient() {
   const [attractions, setAttractions] = useState<AttractionDoc[]>([]);
@@ -42,6 +80,8 @@ export function CatalogScreenClient() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +122,36 @@ export function CatalogScreenClient() {
       return matchesCategory && matchesSearch;
     });
   }, [attractions, category, search]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, search]);
+
+  const visibleItems = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+
+  const loadMore = useCallback(() => {
+    setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+  }, [filtered.length]);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || visibleCount >= filtered.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMore();
+        }
+      },
+      { rootMargin: "240px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [filtered.length, loadMore, visibleCount]);
 
   return (
     <div className={styles.page}>
@@ -142,45 +212,17 @@ export function CatalogScreenClient() {
         </div>
       )}
 
-      {!loading && !error && (
-        <div className={styles.grid}>
-          {filtered.map((a) => (
-            <article key={a.id} className={styles.card}>
-              {a.image && (
-                <div className={styles.cardImage}>
-                  <img src={a.image} alt={a.name} loading="lazy" />
-                  <span className={styles.cardBadge}>{CATEGORY_LABELS[a.category] ?? a.category}</span>
-                </div>
-              )}
-              <div className={styles.cardBody}>
-                <h2 className={styles.cardTitle}>{a.name}</h2>
-                <div className={styles.cardMeta}>
-                  <span className={styles.metaItem}>
-                    <MapPin size={12} />
-                    {a.city}, {a.region}
-                  </span>
-                  <span className={styles.metaItem}>
-                    <Clock size={12} />
-                    {a.estimatedTime}
-                  </span>
-                  <span className={styles.metaItem}>
-                    <Star size={12} />
-                    {a.rating.toFixed(1)}
-                  </span>
-                </div>
-                <p className={styles.cardDesc}>{a.description}</p>
-                <div className={styles.cardFooter}>
-                  <span className={styles.cardPrice}>
-                    {a.entryFee > 0 ? `${a.entryFee} BYN` : "Бесплатно"}
-                  </span>
-                  {a.bestSeason && (
-                    <span className={styles.cardSeason}>{a.bestSeason}</span>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+      {!loading && !error && visibleItems.length > 0 && (
+        <>
+          <div className={styles.grid}>
+            {visibleItems.map((a) => (
+              <CatalogCard key={a.id} attraction={a} />
+            ))}
+          </div>
+          {visibleCount < filtered.length && (
+            <div ref={loadMoreRef} className={styles.loadMoreSentinel} aria-hidden />
+          )}
+        </>
       )}
     </div>
   );

@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/apiClient";
+import { tripQueryKeys } from "@/lib/tripQueryKeys";
 
 type FetchState<T> = {
   data: T | null;
@@ -12,62 +14,38 @@ type FetchState<T> = {
 };
 
 function useTripSection<T>(path: string | null, options?: { skipAuth?: boolean }): FetchState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [isLoading, setIsLoading] = useState(!!path);
-  const [error, setError] = useState<Error | null>(null);
-  const [hasLoaded, setHasLoaded] = useState(false);
-  const [tick, setTick] = useState(0);
-  const pendingRefetchesRef = useRef<Array<() => void>>([]);
+  const query = useQuery({
+    queryKey: path ? tripQueryKeys.api(path) : (["api", "disabled"] as const),
+    queryFn: async ({ signal }) => {
+      if (!path) throw new Error("Missing trip section path");
+      const timeoutController = new AbortController();
+      const timeoutId = window.setTimeout(() => timeoutController.abort(), 25_000);
+      const onAbort = () => timeoutController.abort();
+      signal.addEventListener("abort", onAbort);
+      try {
+        return await api.get<T>(path, {
+          ...(options?.skipAuth ? { skipAuth: true } : undefined),
+          signal: timeoutController.signal,
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+        signal.removeEventListener("abort", onAbort);
+      }
+    },
+    enabled: Boolean(path),
+  });
 
-  const refetch = useCallback((): Promise<void> => {
-    return new Promise((resolve) => {
-      pendingRefetchesRef.current.push(resolve);
-      setTick((n) => n + 1);
-    });
-  }, []);
+  const refetch = useCallback(async () => {
+    await query.refetch();
+  }, [query]);
 
-  const resolvePendingRefetches = useCallback(() => {
-    const pending = pendingRefetchesRef.current.splice(0);
-    for (const resolve of pending) resolve();
-  }, []);
-
-  useEffect(() => {
-    if (!path) {
-      setData(null);
-      setIsLoading(false);
-      setHasLoaded(false);
-      resolvePendingRefetches();
-      return;
-    }
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-    api
-      .get<T>(path, options?.skipAuth ? { skipAuth: true } : undefined)
-      .then((res) => {
-        if (!cancelled) {
-          setData(res);
-          setHasLoaded(true);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err : new Error(String(err)));
-          setHasLoaded(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-          resolvePendingRefetches();
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path, options?.skipAuth, resolvePendingRefetches, tick]);
-
-  return { data, isLoading, error, refetch, hasLoaded };
+  return {
+    data: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error instanceof Error ? query.error : query.error ? new Error(String(query.error)) : null,
+    refetch,
+    hasLoaded: query.isFetched,
+  };
 }
 
 export function useTripRoute(tripId: string) {
@@ -129,9 +107,26 @@ export function useLocationCatalog(options?: {
   if (category && category !== "all") params.set("category", category);
   if (q) params.set("q", q);
 
-  return useTripSection<LocationCatalogPage>(`/locations/catalog?${params.toString()}`, {
-    skipAuth: true,
+  const path = `/locations/catalog?${params.toString()}`;
+
+  const query = useQuery({
+    queryKey: tripQueryKeys.catalog(params.toString()),
+    queryFn: ({ signal }) =>
+      api.get<LocationCatalogPage>(path, { skipAuth: true, signal }),
+    placeholderData: (previous) => previous,
   });
+
+  const refetch = useCallback(async () => {
+    await query.refetch();
+  }, [query]);
+
+  return {
+    data: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error instanceof Error ? query.error : query.error ? new Error(String(query.error)) : null,
+    refetch,
+    hasLoaded: query.isFetched,
+  };
 }
 
 export async function saveTripRoute(

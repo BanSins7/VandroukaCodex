@@ -65,8 +65,7 @@ export function GroupContextPanel({
   variant = "sidebar",
 }: GroupContextPanelProps) {
   const { t } = useTranslation();
-  const { trips } = useTripsStore();
-  const trip = trips.find((tr) => tr.id === tripId) ?? null;
+  const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId) ?? null);
   const estimate = useTripEstimateSummary(trip);
   const progress = useMemo(() => getTripProgress(trip), [trip]);
   const smartTips = useSmartTips(trip, progress, estimate);

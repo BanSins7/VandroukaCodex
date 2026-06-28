@@ -190,6 +190,38 @@ $chat-bubble-tail-radius: 14px;
     max-width: $chat-bubble-max;
   }
 
+  .messageBlockSummary {
+    align-self: stretch;
+    align-items: stretch;
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .systemSummaryBubble {
+    max-width: 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .tripSummaryPinned {
+    position: relative;
+  }
+
+  .tripSummaryLoadingOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--c-bg) 72%, transparent);
+    color: var(--c-text-muted);
+    font-size: $fs-12;
+    font-weight: $fw-medium;
+    z-index: 1;
+  }
+
   .messageBlockOwn .messageContent.own {
     max-width: $chat-bubble-max;
   }

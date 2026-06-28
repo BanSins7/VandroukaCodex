@@ -5,6 +5,7 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { safeJSON } from "../mapper.js";
+import { loadBookingsSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
@@ -54,38 +55,7 @@ bookingsRouter.get("/", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const saved = await query<{
-    id: string;
-    type: string;
-    category: string;
-    title: string;
-    description: string | null;
-    amount: string;
-    currency: string;
-    paid_by: string;
-    split_with: string[];
-    status: string;
-    details_json: unknown;
-    transport_mode: string | null;
-    offer_id: string | null;
-    created_at: string;
-    updated_at: string;
-  }>(`SELECT * FROM trip_bookings WHERE trip_id = $1 ORDER BY created_at DESC`, [tripId]);
-
-  const offers = await query<{ payload_json: unknown }>(
-    `SELECT payload_json FROM transport_offers_cache
-     WHERE (trip_id = $1 OR trip_id IS NULL) AND expires_at > now()
-     ORDER BY expires_at DESC LIMIT 50`,
-    [tripId]
-  );
-
-  res.json({
-    saved: saved.map(bookingToApi),
-    offers: offers.flatMap((o) => {
-      const payload = safeJSON<unknown[]>(o.payload_json, []);
-      return Array.isArray(payload) ? payload : [];
-    }),
-  });
+  res.json(await loadBookingsSection(tripId));
 });
 
 const bookingCreateSchema = z.object({

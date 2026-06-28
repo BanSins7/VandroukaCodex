@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDown,
   AtSign,
@@ -34,6 +35,7 @@ import { format, isToday, isYesterday } from "date-fns";
 import { be, enUS, ru, zhCN } from "date-fns/locale";
 import { useTranslation } from "react-i18next";
 import { useTripsStore, type GroupMessage } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../store/authStore";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useGroupChat } from "../hooks/useGroupChat";
@@ -109,7 +111,18 @@ const AI_GUIDE_NAME = ALESYA_NAME;
 
 export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, variant = "panel", hideHeader = false, messengerMode = false, onRegisterSend, mockMode = false, alesyaBranding = false, toolbarPortal = null, composePrefill = null, onCardAction }: GroupChatProps) {
   const { t, i18n } = useTranslation();
-  const { trips, activeTrip: activeTripId, addGroupMessage, updateGroupMessage, loadMoreGroupMessages, markChatRead } = useTripsStore();
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const activeTrip = useTripsStore((s) =>
+    s.trips.find((t) => t.id === (s.activeTrip ?? groupId)) ?? null
+  );
+  const { addGroupMessage, updateGroupMessage, loadMoreGroupMessages, markChatRead } = useTripsStore(
+    useShallow((s) => ({
+      addGroupMessage: s.addGroupMessage,
+      updateGroupMessage: s.updateGroupMessage,
+      loadMoreGroupMessages: s.loadMoreGroupMessages,
+      markChatRead: s.markChatRead,
+    }))
+  );
   const { user, isGuest } = useAuthStore();
   const { canUse } = useSubscriptionStore();
   const allowGuestChat = mockMode || alesyaBranding;
@@ -118,7 +131,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const notifyGuestAuthRequired = () => {
     toast.error(t("groupChatExtra.authRequired"), { id: "group-chat-auth-required" });
   };
-  const activeTrip = trips.find((t) => t.id === (activeTripId ?? groupId)) ?? null;
   const storedMessages = useMemo(() => activeTrip?.groupMessages ?? [], [activeTrip?.groupMessages]);
 
   const allParticipants = useMemo(() => {
@@ -219,8 +231,25 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   );
 
   const onlineCount = Math.max(onlineUsers.length, connected ? 1 : 0);
-  const hasMessages = storedMessages.length > 0;
+  const groupMessagesLoading = activeTrip?.groupMessagesLoading ?? false;
+  const showPinnedTripSummary = Boolean(alesyaBranding && activeTrip);
+  const chatMessages = useMemo(
+    () =>
+      showPinnedTripSummary
+        ? filteredMessages.filter((message) => !isTripSummarySystemMessage(message))
+        : filteredMessages,
+    [filteredMessages, showPinnedTripSummary]
+  );
+  const hasMessages = storedMessages.length > 0 || showPinnedTripSummary;
+  const hasChatMessages = chatMessages.length > 0;
   const isSearching = query.trim().length > 0;
+  const useVirtualMessages = chatMessages.length > 40 && !isSearching;
+  const messageVirtualizer = useVirtualizer({
+    count: chatMessages.length,
+    getScrollElement: () => messagesContainerRef.current,
+    estimateSize: () => 96,
+    overscan: 12,
+  });
   const quickMessages = t("groupChatExtra.quickMessages", { returnObjects: true });
   const quickMessageItems = Array.isArray(quickMessages) ? quickMessages as string[] : [];
   const aiQuickActions = t("groupsMessenger.aiQuickActions", { returnObjects: true });
@@ -874,6 +903,41 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     showToast.success(t("tripWorkspace.chat.actionSaved", "{{label}}", { label }));
   };
 
+  const renderPinnedTripSummary = () => {
+    if (!showPinnedTripSummary || !activeTrip) return null;
+
+    return (
+      <div className={cn(styles.messageBlock, styles.messageBlockOther, styles.messageBlockSummary, styles.tripSummaryPinned)}>
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={styles.message}
+        >
+          <div className={styles.systemAvatar} aria-hidden>
+            <Info size={16} />
+          </div>
+          <div className={styles.messageContent}>
+            <span className={styles.userName}>{t("groupChatExtra.systemSender", "System")}</span>
+            <div className={styles.messageWrapper}>
+              <div className={cn(styles.bubble, styles.otherBubble, styles.systemSummaryBubble)}>
+                <TripSummarySystemCard
+                  trip={activeTrip}
+                  onPrompt={canTriggerAlesya ? handleAlesyaQuickPick : undefined}
+                />
+                {groupMessagesLoading && (
+                  <div className={styles.tripSummaryLoadingOverlay} role="status" aria-live="polite">
+                    <Loader2 size={16} className={styles.spin} aria-hidden />
+                    <span>{t("groupChatExtra.loadingMore", "Загрузка…")}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  };
+
   const renderMessageText = (text: string) =>
     text.split(/(@[\p{L}\p{N}_-]+)/gu).map((part, index) =>
       part.startsWith("@") ? (
@@ -888,7 +952,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const renderMessage = (message: GroupMessage, index: number) => {
     const isDeleted = message.deleted || (message.type === "system" && !message.text && !isTripSummarySystemMessage(message));
     if (isDeleted) {
-      const previousMessage = filteredMessages[index - 1];
+      const previousMessage = chatMessages[index - 1];
       const showDay = !previousMessage || formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !== formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
       return (
         <div key={message.id} className={styles.messageBlock}>
@@ -899,7 +963,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     }
 
     if (isTripSummarySystemMessage(message) && activeTrip) {
-      const previousMessage = filteredMessages[index - 1];
+      const previousMessage = chatMessages[index - 1];
       const showDay =
         !previousMessage ||
         formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !==
@@ -908,17 +972,13 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       const systemName = message.userName ?? t("groupChatExtra.systemSender", "System");
 
       return (
-        <div key={message.id} className={cn(styles.messageBlock, styles.messageBlockOther)}>
+        <div key={message.id} className={cn(styles.messageBlock, styles.messageBlockOther, styles.messageBlockSummary)}>
           {showDay && (
             <div className={styles.dayDivider}>
               {formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}
             </div>
           )}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={styles.message}
-          >
+          <div className={styles.message}>
             <div className={styles.systemAvatar} aria-hidden>
               <Info size={16} />
             </div>
@@ -943,7 +1003,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       );
     }
@@ -951,7 +1011,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     const isAI = (message.type as string) === "ai";
     const participant = isAI ? null : getUser(message.userId);
     const isOwn = !isAI && message.userId === currentUserId;
-    const previousMessage = filteredMessages[index - 1];
+    const previousMessage = chatMessages[index - 1];
     const showDay = !previousMessage || formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !== formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
     const replyMessage = message.replyTo ? getReplyMessage(message.replyTo) : null;
     const replyParticipant = replyMessage ? getUser(replyMessage.userId) : null;
@@ -964,11 +1024,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     return (
       <div key={message.id} className={cn(styles.messageBlock, isOwn ? styles.messageBlockOwn : styles.messageBlockOther)}>
         {showDay && <div className={styles.dayDivider}>{formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}</div>}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={cn(styles.message, isOwn && styles.own)}
-        >
+        <div className={cn(styles.message, isOwn && styles.own)}>
           {!isOwn && (
             isAI ? (
               <div className={styles.aiAvatar}>
@@ -1158,7 +1214,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               className={styles.avatar}
             />
           )}
-        </motion.div>
+        </div>
         {hasRichAttachments && message.attachments && (
           <div className={cn(styles.messageAttachmentsRow, isOwn && styles.messageAttachmentsOwn)}>
             {!isOwn && <div className={styles.messageAttachmentsGutter} aria-hidden />}
@@ -1297,7 +1353,9 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 </div>
               )}
 
-              {hasMessages && filteredMessages.length === 0 && (
+              {showPinnedTripSummary && renderPinnedTripSummary()}
+
+              {hasMessages && !hasChatMessages && filteredMessages.length === 0 && (
                 <div className={styles.emptyState}>
                   <div className={styles.emptyIcon}>
                     <Search size={24} />
@@ -1307,7 +1365,31 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 </div>
               )}
 
-              {filteredMessages.map(renderMessage)}
+              {useVirtualMessages ? (
+                <div
+                  className={styles.virtualList}
+                  style={{ height: messageVirtualizer.getTotalSize(), position: "relative", width: "100%" }}
+                >
+                  {messageVirtualizer.getVirtualItems().map((virtualItem) => (
+                    <div
+                      key={chatMessages[virtualItem.index].id}
+                      data-index={virtualItem.index}
+                      ref={messageVirtualizer.measureElement}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        transform: `translateY(${virtualItem.start}px)`,
+                      }}
+                    >
+                      {renderMessage(chatMessages[virtualItem.index], virtualItem.index)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                chatMessages.map(renderMessage)
+              )}
 
               {aiGuideTyping && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>

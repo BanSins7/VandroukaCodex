@@ -1,6 +1,7 @@
 import { clientQuery, query, queryOne } from "../db.js";
 import type { DbClient } from "../db/pool.js";
 import { uuid } from "../lib/ids.js";
+import { onTripMembershipChanged } from "../friends/sharedCount.js";
 
 const TRIP_SUMMARY_MARKER = "__trip_summary__";
 
@@ -53,12 +54,18 @@ export async function ensureMember(
   role: string,
   status: string | null
 ): Promise<void> {
-  await query(
+  const inserted = await query<{ user_id: string }>(
     `INSERT INTO trip_members (trip_id, user_id, role, joined_at, status)
      VALUES ($1, $2, $3, now(), $4)
-     ON CONFLICT (trip_id, user_id) DO NOTHING`,
+     ON CONFLICT (trip_id, user_id) DO NOTHING
+     RETURNING user_id`,
     [tripId, userId, role, status]
   );
+  if (inserted.length > 0) {
+    void onTripMembershipChanged(tripId, userId).catch((err) => {
+      console.warn("[sharedCount] recompute after ensureMember failed:", err);
+    });
+  }
 }
 
 export async function touchTrip(tripId: string): Promise<void> {

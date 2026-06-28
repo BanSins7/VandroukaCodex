@@ -37,27 +37,7 @@ function friendToApi(row: FriendRow) {
 }
 
 const FRIENDS_SELECT = `
-  SELECT u.id, u.name, u.email, u.avatar, f.note,
-         (
-           SELECT COUNT(*)::int
-           FROM (
-             SELECT tm1.trip_id
-             FROM trip_members tm1
-             INNER JOIN trip_members tm2
-               ON tm2.trip_id = tm1.trip_id AND tm2.user_id = f.friend_id
-             WHERE tm1.user_id = f.user_id
-             UNION
-             SELECT t.id AS trip_id
-             FROM trips t
-             INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = f.friend_id
-             WHERE t.owner_id = f.user_id
-             UNION
-             SELECT t.id AS trip_id
-             FROM trips t
-             INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = f.user_id
-             WHERE t.owner_id = f.friend_id
-           ) shared_trips
-         ) AS shared_count
+  SELECT u.id, u.name, u.email, u.avatar, f.note, f.shared_count
   FROM friendships f
   JOIN users u ON u.id = f.friend_id
 `;

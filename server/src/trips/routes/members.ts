@@ -4,6 +4,7 @@ import { query } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { ensureMember } from "../onboarding.js";
+import { onTripMembershipChanged } from "../../friends/sharedCount.js";
 import { hub } from "../../ws/hub.js";
 
 export const membersRouter = Router({ mergeParams: true });
@@ -20,11 +21,15 @@ membersRouter.delete("/members/:memberId", async (req: AuthedRequest, res: Respo
     return res.status(400).json({ error: "Cannot remove owner" });
   }
 
+  const memberId = req.params.memberId!;
   await query("DELETE FROM trip_members WHERE trip_id = $1 AND user_id = $2", [
     tripId,
-    req.params.memberId,
+    memberId,
   ]);
-  hub.broadcast(tripId, { type: "member_removed", userId: req.params.memberId });
+  void onTripMembershipChanged(tripId, memberId).catch((err) => {
+    console.warn("[sharedCount] recompute after member remove failed:", err);
+  });
+  hub.broadcast(tripId, { type: "member_removed", userId: memberId });
   res.status(204).end();
 });
 

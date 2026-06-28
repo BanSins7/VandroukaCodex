@@ -24,7 +24,6 @@ import { useAuthStore } from "@/store/authStore";
 import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { countUnreadMessages } from "@/lib/tripChatCardActions";
 import { TIER_FEATURES } from "@/types/subscription";
 import { cn } from "@/lib/utils";
 import { useHotkey } from "@/hooks/useHotkey";
@@ -47,15 +46,11 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const { user } = useAuthStore();
   const { isGuest } = useAuthStore();
   const { tier } = useSubscriptionStore();
-  const { trips, activeTrip: activeTripId } = useTripsStore();
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
+  const userId = useAuthStore((s) => s.user?.id);
+  const unreadCount = useTripsStore((s) => s.selectUnreadCount(userId));
   const tierInfo = TIER_FEATURES[tier];
-  const activeTrip = trips.find((tr) => tr.id === activeTripId) ?? null;
-
-
-
-  const unreadCount = trips.reduce((count, trip) => {
-    return count + countUnreadMessages(trip.groupMessages, trip.lastReadMessageId, user?.id);
-  }, 0);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -170,7 +165,9 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         </main>
 
         <CommandPaletteNext isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
-        <NotificationCenter isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
+        {notificationsOpen && (
+          <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} />
+        )}
         <UserProfile isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
       </div>
     );
@@ -495,10 +492,9 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         onClose={() => setCommandOpen(false)}
       />
 
-      <NotificationCenter
-        isOpen={notificationsOpen}
-        onClose={() => setNotificationsOpen(false)}
-      />
+      {notificationsOpen && (
+        <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} />
+      )}
 
       <UserProfile
         isOpen={profileOpen}

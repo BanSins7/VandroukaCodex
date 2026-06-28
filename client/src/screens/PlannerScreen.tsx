@@ -14,6 +14,7 @@ import type { Activity } from "../types";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useRouteStore } from "../store/routeStore";
 import { useTripsStore, TripMember } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../store/authStore";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
@@ -53,10 +54,19 @@ export function PlannerScreen() {
   const router = useRouter();
   const { features } = useSubscriptionStore();
   const { selectedActivities, addActivity, removeActivity } = useRouteStore();
-  const { trips, activeTrip: activeTripId, voteActivity, unvoteActivity, setMemberActivitySelection } = useTripsStore();
-  const { user } = useAuthStore();
-  const activeTrip = trips.find(t => t.id === activeTripId) ?? null;
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
+  );
+  const { voteActivity, unvoteActivity, setMemberActivitySelection } = useTripsStore(
+    useShallow((s) => ({
+      voteActivity: s.voteActivity,
+      unvoteActivity: s.unvoteActivity,
+      setMemberActivitySelection: s.setMemberActivitySelection,
+    }))
+  );
 
+  const { user } = useAuthStore();
   const { activities: allActivities, fetch: fetchActivities } = useActivitiesStore();
 
   const [tab, setTab] = useState<Tab>("activities");

@@ -27,6 +27,7 @@ import {
 import { showToast } from "../lib/toast";
 import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import styles from "./MapView.module.scss";
@@ -225,8 +226,12 @@ export function MapView() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const router = useRouter();
-  const { trips, activeTrip: activeTripId, setMemberTransportCost, setRoute } = useTripsStore();
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
+  );
+  const activeTripId = activeTrip?.id ?? null;
+  const setMemberTransportCost = useTripsStore((s) => s.setMemberTransportCost);
+  const setRoute = useTripsStore((s) => s.setRoute);
   const isMobile = useIsMobile();
 
   // Route points — единственный источник из tripsStore

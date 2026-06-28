@@ -5,6 +5,7 @@ import { Calendar, MapPin, Plus, Receipt, Trash2, Users, Wallet } from "lucide-r
 import { useTranslation } from "react-i18next";
 import { Avatar, AvatarGroup } from "@/components/ui";
 import { useTripsStore } from "@/store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { getListedTrips } from "@/lib/tripList";
 import { useAuthStore } from "@/store/authStore";
 import { showToast } from "@/lib/toast";
@@ -20,7 +21,15 @@ interface GroupTripListProps {
 
 export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListProps) {
   const { t } = useTranslation();
-  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore();
+  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore(
+    useShallow((s) => ({
+      trips: s.trips,
+      activeTrip: s.activeTrip,
+      setActiveTrip: s.setActiveTrip,
+      createTrip: s.createTrip,
+      deleteTrip: s.deleteTrip,
+    }))
+  );
   const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
   const { user } = useAuthStore();
   const [creating, setCreating] = useState(false);

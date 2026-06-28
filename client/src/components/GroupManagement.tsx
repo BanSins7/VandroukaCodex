@@ -12,6 +12,7 @@ import { Button, Avatar } from "./ui";
 import { cn } from "../lib/utils";
 import { showToast } from "../lib/toast";
 import { useTripsStore, type TripMember, type PendingInvite, type MemberPreferences } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../store/authStore";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { formatDisplayDate, toDateInputValue } from "../lib/dateUtils";
@@ -47,7 +48,17 @@ export function GroupManagement({
     updateTrip, removeMember,
     removePendingInvite, sendInvites,
     updateMemberPreferences,
-  } = useTripsStore();
+  } = useTripsStore(
+    useShallow((s) => ({
+      trips: s.trips,
+      activeTrip: s.activeTrip,
+      updateTrip: s.updateTrip,
+      removeMember: s.removeMember,
+      removePendingInvite: s.removePendingInvite,
+      sendInvites: s.sendInvites,
+      updateMemberPreferences: s.updateMemberPreferences,
+    }))
+  );
   const { user } = useAuthStore();
   const { ensureAuth, gate } = useAuthGate(
     t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")

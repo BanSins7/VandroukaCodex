@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { MapPin, Menu } from "lucide-react";
 import { AvatarGroup, Avatar } from "@/components/ui";
+import { GroupChatProvider } from "@/contexts/GroupChatContext";
 import { GroupChat } from "@/components/GroupChat";
 import { TripChatParticipantsPanel } from "@/components/trip-workspace/TripChatParticipantsPanel";
 import panelStyles from "@/components/trip-workspace/TripChatParticipantsPanel.module.scss";
@@ -25,9 +26,8 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { trips } = useTripsStore();
+  const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const { user, isGuest, isAuthenticated } = useAuthStore();
-  const trip = trips.find((tr) => tr.id === tripId);
   const mobile = useTripWorkspaceMobile();
   const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
   const [participantsOpen, setParticipantsOpen] = useState(false);
@@ -86,7 +86,10 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const activeCount = trip?.workspaceMode === "solo" || memberCount === 0 ? 1 : memberCount;
   const mockMode = isGuest || !isAuthenticated;
 
+  const liveChat = isAuthenticated && !isGuest;
+
   return (
+    <GroupChatProvider tripId={tripId} currentUserId={user?.id ?? "me"} live={liveChat}>
     <div className={styles.root}>
       <header className={cn(messengerStyles.header, styles.chatHeader)}>
         <div className={messengerStyles.headerMain}>
@@ -193,5 +196,6 @@ export function TripChatView({ tripId }: TripChatViewProps) {
         </>
       )}
     </div>
+    </GroupChatProvider>
   );
 }

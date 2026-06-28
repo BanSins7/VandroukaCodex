@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { query, queryOne } from "../db.js";
+import { sendCachedJson } from "../lib/httpCache.js";
 
 export const newsRouter = Router();
 
@@ -44,7 +45,8 @@ newsRouter.get("/", async (_req, res) => {
      WHERE is_published = true
      ORDER BY position DESC, published_at DESC`
   );
-  res.json(rows.map(articleToApi));
+  const articles = rows.map(articleToApi);
+  sendCachedJson(_req, res, articles, { maxAgeSec: 300, sMaxAgeSec: 600 });
 });
 
 newsRouter.get("/:articleId", async (req, res) => {
@@ -55,5 +57,5 @@ newsRouter.get("/:articleId", async (req, res) => {
     [req.params.articleId]
   );
   if (!row) return res.status(404).json({ error: "Article not found" });
-  res.json(articleToApi(row));
+  sendCachedJson(req, res, articleToApi(row), { maxAgeSec: 300, sMaxAgeSec: 600 });
 });

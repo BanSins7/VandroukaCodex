@@ -9,7 +9,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useOptionalGroupChatContext } from "@/contexts/GroupChatContext";
+import { useOptionalGroupChatState } from "@/contexts/GroupChatContext";
 import { useTripEstimateSummary } from "@/hooks/useTripEstimateSummary";
 import { getTripProgress } from "@/lib/groupTripProgress";
 import { formatDisplayDate } from "@/lib/dateUtils";
@@ -59,16 +59,14 @@ function MessengerConnected({
   onRegisterAlisa,
 }: GroupMessengerProps & { tripId: string }) {
   const { t, i18n } = useTranslation();
-  const { trips } = useTripsStore();
+  const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId)!);
   const { user } = useAuthStore();
   const { ensureAuth } = useAuthGate(
     t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
   );
-  const chatCtx = useOptionalGroupChatContext();
+  const chatCtx = useOptionalGroupChatState();
   const connected = chatCtx?.connected ?? false;
   const onlineUsers = chatCtx?.onlineUsers ?? [];
-
-  const activeTrip = trips.find((tr) => tr.id === tripId)!;
   const estimate = useTripEstimateSummary(activeTrip);
   const progress = useMemo(() => getTripProgress(activeTrip), [activeTrip]);
   const pointCount = activeTrip.route?.points?.length ?? activeTrip.routePoints?.length ?? 0;

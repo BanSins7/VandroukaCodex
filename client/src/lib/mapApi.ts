@@ -282,6 +282,17 @@ async function calculateDrivingRoute(
 
 const osrmRouteCache = new Map<string, RouteResult>();
 const legSegmentRouteCache = new Map<string, RouteResult>();
+const ROUTE_CACHE_MAX = 500;
+
+function setBoundedCache<K, V>(cache: Map<K, V>, key: K, value: V) {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  while (cache.size > ROUTE_CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
 
 function osrmRouteCacheKey(profile: OsrmProfile, start: Coordinates, end: Coordinates): string {
   return `${profile}:${start.lat.toFixed(5)},${start.lon.toFixed(5)}->${end.lat.toFixed(5)},${end.lon.toFixed(5)}`;
@@ -321,11 +332,11 @@ function cacheLegSegmentRoute(
   end: Coordinates,
   route: RouteResult
 ): void {
-  legSegmentRouteCache.set(legSegmentRouteCacheKey(mode, start, end), route);
+  setBoundedCache(legSegmentRouteCache, legSegmentRouteCacheKey(mode, start, end), route);
   if (mode === "drive" || mode === "bus") {
-    osrmRouteCache.set(osrmRouteCacheKey("driving", start, end), route);
+    setBoundedCache(osrmRouteCache, osrmRouteCacheKey("driving", start, end), route);
   } else if (mode === "walk") {
-    osrmRouteCache.set(osrmRouteCacheKey("foot", start, end), route);
+    setBoundedCache(osrmRouteCache, osrmRouteCacheKey("foot", start, end), route);
   }
 }
 
@@ -396,7 +407,7 @@ async function calculateOsrmRouteAlternatives(
         fallbackReason,
       };
       if (!fallback) {
-        osrmRouteCache.set(cacheKey, result);
+        setBoundedCache(osrmRouteCache, cacheKey, result);
       }
       return [result];
     });

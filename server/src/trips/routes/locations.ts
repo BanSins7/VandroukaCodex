@@ -5,8 +5,10 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { optionalAuth, requireAuth } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
+import { loadLocationsSection } from "../sectionLoaders.js";
 import { rebuildRouteFromLocationSelectionsInTx } from "../routeFromSelections.js";
 import { hub } from "../../ws/hub.js";
+import { sendCachedJson } from "../../lib/httpCache.js";
 
 export const catalogRouter = Router();
 
@@ -101,13 +103,15 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const total = Number(rows[0]?.total_count ?? 0);
   const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
 
-  res.json({
+  const payload = {
     items: rows.map(mapCatalogRow),
     total,
     page,
     limit,
     totalPages,
-  });
+  };
+
+  sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
 });
 
 export const locationsRouter = Router({ mergeParams: true });
@@ -118,29 +122,7 @@ locationsRouter.get("/", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const selected = await query<{
-    catalog_location_id: string;
-    lat: string;
-    lng: string;
-    name: string;
-    description: string;
-    estimated_time: string | null;
-  }>(
-    `SELECT catalog_location_id, lat, lng, name, description, estimated_time
-     FROM trip_location_selections WHERE trip_id = $1 ORDER BY created_at ASC`,
-    [tripId]
-  );
-
-  res.json({
-    selected: selected.map((s) => ({
-      id: s.catalog_location_id,
-      name: s.name,
-      description: s.description,
-      coordinates: [Number(s.lat), Number(s.lng)] as [number, number],
-      estimatedTime: s.estimated_time ?? undefined,
-    })),
-    catalog_version: "2024-06",
-  });
+  res.json(await loadLocationsSection(tripId));
 });
 
 const selectionsSchema = z.object({

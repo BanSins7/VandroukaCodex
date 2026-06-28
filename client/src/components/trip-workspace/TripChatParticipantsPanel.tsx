@@ -4,7 +4,7 @@ import { Crown, Users, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar, Badge, ProgressBar } from "@/components/ui";
-import { useOptionalGroupChatContext } from "@/contexts/GroupChatContext";
+import { useOptionalGroupChatState } from "@/contexts/GroupChatContext";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function TripChatParticipantsPanel({
   const { t } = useTranslation();
   const { user } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
-  const groupChat = useOptionalGroupChatContext();
+  const groupChat = useOptionalGroupChatState();
   const [selectedMember, setSelectedMember] = useState<TripMember | null>(null);
 
   const members = useMemo(() => {

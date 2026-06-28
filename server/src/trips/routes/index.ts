@@ -6,7 +6,15 @@ import { uuid } from "../../lib/ids.js";
 import { requireAuth, type AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, tripPermissions } from "../access.js";
 import { ensureMember, seedTripWorkspace, touchTrip } from "../onboarding.js";
-import { tripInvites, tripLocationPreviewsByTripIds, tripMembers, tripToApi } from "../mapper.js";
+import {
+  tripInvites,
+  tripInvitesByTripIds,
+  tripLocationPreviewsByTripIds,
+  tripMembers,
+  tripMembersByTripIds,
+  tripRolesByTripIds,
+  tripToApi,
+} from "../mapper.js";
 import { hub } from "../../ws/hub.js";
 import { chatRouter } from "./chat.js";
 import { pollsRouter } from "./polls.js";
@@ -19,6 +27,7 @@ import { locationsRouter } from "./locations.js";
 import { tasksRouter } from "./tasks.js";
 import { membersRouter } from "./members.js";
 import { creationRouter } from "./creation.js";
+import { workspaceRouter } from "./workspace.js";
 import {
   defaultTripCreationState,
   ensureTripCreationState,
@@ -108,19 +117,23 @@ tripsRouter.get("/", async (req: AuthedRequest, res) => {
      ORDER BY t.updated_at DESC`,
     [userId]
   );
-  const locationPreviews = await tripLocationPreviewsByTripIds(rows.map((trip) => trip.id));
-  const enriched = await Promise.all(
-    rows.map(async (t) => {
-      const access = await assertTripMember(t.id, userId);
-      const base = tripToApi(t, access ? tripPermissions(t, userId, access.role) : undefined);
-      return {
-        ...base,
-        members: await tripMembers(t.id),
-        pending_invites: await tripInvites(t.id),
-        locationPreviews: locationPreviews.get(t.id) ?? [],
-      };
-    })
-  );
+  const tripIds = rows.map((trip) => trip.id);
+  const [locationPreviews, rolesByTrip, membersByTrip, invitesByTrip] = await Promise.all([
+    tripLocationPreviewsByTripIds(tripIds),
+    tripRolesByTripIds(tripIds, userId),
+    tripMembersByTripIds(tripIds),
+    tripInvitesByTripIds(tripIds),
+  ]);
+
+  const enriched = rows.map((t) => {
+    const role = rolesByTrip.get(t.id) ?? "member";
+    return {
+      ...tripToApi(t, tripPermissions(t, userId, role)),
+      members: membersByTrip.get(t.id) ?? [],
+      pending_invites: invitesByTrip.get(t.id) ?? [],
+      locationPreviews: locationPreviews.get(t.id) ?? [],
+    };
+  });
   res.json(enriched);
 });
 
@@ -197,10 +210,8 @@ tripsRouter.get("/:tripId", async (req: AuthedRequest, res) => {
   if (!access) return res.status(404).json({ error: "Trip not found" });
   const { trip, role } = access;
   const creationState = await ensureTripCreationState(trip.id);
-  const refreshed = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [trip.id]);
-  if (!refreshed) return res.status(404).json({ error: "Trip not found" });
   res.json({
-    ...tripToApi(refreshed, tripPermissions(refreshed, req.user!.sub, role)),
+    ...tripToApi(trip, tripPermissions(trip, req.user!.sub, role)),
     creationState,
     members: await tripMembers(trip.id),
     pending_invites: await tripInvites(trip.id),
@@ -276,6 +287,9 @@ tripsRouter.delete("/:tripId", async (req: AuthedRequest, res: Response) => {
   await query("DELETE FROM trips WHERE id = $1", [access.trip.id]);
   res.status(204).end();
 });
+
+// Aggregate workspace (single assertTripMember + parallel section loads)
+tripsRouter.use("/:tripId/workspace", workspaceRouter);
 
 // Section routers (mergeParams for :tripId)
 tripsRouter.use("/:tripId/creation", creationRouter);

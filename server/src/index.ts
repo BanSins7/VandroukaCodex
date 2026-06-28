@@ -26,6 +26,7 @@ import { ensureSerafimDevUser } from "./seeds/devUser.js";
 import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
 import { indexKnowledgeBase } from "./rag/indexer.js";
 import { ragRouter } from "./rag/routes.js";
+import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
@@ -118,13 +119,16 @@ async function main() {
   await seedNewsArticles();
   await ensureSerafimDevUser();
   await seedCalendarsForRoutedTrips();
-  await indexKnowledgeBase().catch((err) => {
-    console.warn("[rag] initial index skipped:", err instanceof Error ? err.message : err);
+  await backfillAllSharedCounts().catch((err) => {
+    console.warn("[friends] shared_count backfill skipped:", err instanceof Error ? err.message : err);
   });
 
   server.listen(PORT, () => {
     console.log(`[server] listening on :${PORT}`);
     console.log(`[server] REST /api/*  WS /ws  CORS ${CORS_ORIGIN.join(", ")}`);
+    void indexKnowledgeBase().catch((err) => {
+      console.warn("[rag] initial index skipped:", err instanceof Error ? err.message : err);
+    });
   });
 }
 

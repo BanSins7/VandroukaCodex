@@ -32,8 +32,10 @@ function openUrl(url: string | null): boolean {
 export function BookingHub() {
   const { t } = useTranslation();
   const { canUse } = useSubscriptionStore();
-  const { trips, activeTrip: activeTripId } = useTripsStore();
-  const activeTrip = trips.find(t => t.id === activeTripId) ?? null;
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
+  );
   const destination = activeTrip?.route?.destination;
   const { ensureAuth, gate } = useAuthGate(
     t("authGate.descBooking", "Бронирование билетов и отелей доступно только в аккаунте.")

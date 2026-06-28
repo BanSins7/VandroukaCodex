@@ -60,8 +60,8 @@ const getNotificationIconStyle = (
 
 export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps) {
   const { t, i18n } = useTranslation();
-  const { trips } = useTripsStore();
-  const { user } = useAuthStore();
+  const trips = useTripsStore((s) => s.trips);
+  const user = useAuthStore((s) => s.user);
   const { tier, subscription } = useSubscriptionStore();
 
   const dateLocale =

@@ -7,9 +7,11 @@ import { PageTransition } from "@/components/PageTransition";
 
 export function ChatScreenClient() {
   const router = useRouter();
-  const { trips, activeTrip: activeTripId } = useTripsStore();
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
-  const travelRoute = activeTrip?.route ?? null;
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const travelRoute = useTripsStore((s) => {
+    const trip = s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) : null;
+    return trip?.route ?? null;
+  });
 
   return (
     <PageTransition fullscreen>

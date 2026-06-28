@@ -29,7 +29,8 @@ function JoinTripInner() {
     locale
   );
   const { isAuthenticated, isGuest } = useAuthStore();
-  const { fetchTrips, setActiveTrip } = useTripsStore();
+  const fetchTrips = useTripsStore((s) => s.fetchTrips);
+  const setActiveTrip = useTripsStore((s) => s.setActiveTrip);
 
   const [state, setState] = useState<State>("loading");
   const [tripId, setTripId] = useState<string | null>(null);

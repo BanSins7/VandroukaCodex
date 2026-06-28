@@ -27,6 +27,7 @@ import { useRouteStore } from "../store/routeStore";
 import type { Activity } from "../types";
 import { useTranslation } from "react-i18next";
 import { useTripsStore } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { downloadICS } from "../lib/calendarExport";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
@@ -130,12 +131,12 @@ function DayColumn({
 
 export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities?: Activity[] }) {
   const { t } = useTranslation();
-  const { trips, activeTrip: activeTripId, updateItinerary } = useTripsStore();
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
+  );
+  const updateItinerary = useTripsStore((s) => s.updateItinerary);
   const { selectedActivities } = useRouteStore();
   const { findById } = useActivitiesStore();
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
-
-  // Local itinerary state for guests (no activeTrip) — persists via React state for session
   const [guestItinerary, setGuestItinerary] = useState<Record<string, string[]>>({});
 
   const updateEffectiveItinerary = (dayKey: string, activityIds: string[]) => {

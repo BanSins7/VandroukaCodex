@@ -1,106 +1,22 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query, queryOne } from "../../db.js";
+import type { TripRow } from "../../db/types.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
-import { tripMembers } from "../mapper.js";
+import { loadBudgetSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 
 export const budgetRouter = Router({ mergeParams: true });
-
-function computeBalances(
-  expenses: Array<{ paid_by: string; amount: string; split_with: string[] }>,
-  members: Array<{ id: string; name: string; avatar?: string }>,
-  currentUserId: string
-) {
-  const net: Record<string, number> = {};
-  for (const m of members) net[m.id] = 0;
-
-  for (const exp of expenses) {
-    const amount = Number(exp.amount);
-    const splitWith = exp.split_with.length > 0 ? exp.split_with : [exp.paid_by];
-    const share = amount / splitWith.length;
-    for (const uid of splitWith) {
-      if (net[uid] !== undefined) net[uid] -= share;
-    }
-    if (net[exp.paid_by] !== undefined) net[exp.paid_by] += amount;
-  }
-
-  return members
-    .filter((m) => m.id !== currentUserId)
-    .map((m) => {
-      const diff = net[currentUserId] - net[m.id];
-      let status: "owes_you" | "you_owe" | "settled" = "settled";
-      if (diff > 0.01) status = "owes_you";
-      else if (diff < -0.01) status = "you_owe";
-      return {
-        id: m.id,
-        name: m.name,
-        avatar: m.avatar,
-        status,
-        amount: Math.abs(diff),
-      };
-    });
-}
 
 budgetRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const trip = access.trip;
-  const categories = await query<{
-    id: string;
-    limit_amount: string;
-    spent_amount: string;
-  }>("SELECT id, limit_amount, spent_amount FROM budget_categories WHERE trip_id = $1", [tripId]);
-
-  const expenses = await query<{
-    id: string;
-    category_id: string;
-    title: string;
-    paid_by: string;
-    amount: string;
-    currency: string;
-    split_with: string[];
-    created_at: string;
-  }>(
-    `SELECT id, category_id, title, paid_by, amount, currency, split_with, created_at
-     FROM budget_expenses WHERE trip_id = $1 ORDER BY created_at DESC`,
-    [tripId]
-  );
-
-  const members = await tripMembers(tripId);
-  const totalSpent = categories.reduce((s, c) => s + Number(c.spent_amount), 0);
-
-  res.json({
-    currency: trip.currency ?? "USD",
-    total_budget: Number(trip.total_budget),
-    total_spent: totalSpent,
-    traveler_count: members.length,
-    categories: categories.map((c) => ({
-      id: c.id,
-      spent: Number(c.spent_amount),
-      limit: Number(c.limit_amount),
-    })),
-    balances: computeBalances(expenses, members, req.user!.sub),
-    expenses: expenses.map((e) => ({
-      id: e.id,
-      category_id: e.category_id,
-      categoryId: e.category_id,
-      title: e.title,
-      paid_by: e.paid_by,
-      paidBy: e.paid_by,
-      amount: Number(e.amount),
-      currency: e.currency,
-      split_with: e.split_with,
-      splitWith: e.split_with,
-      created_at: e.created_at,
-      createdAt: e.created_at,
-    })),
-  });
+  res.json(await loadBudgetSection(tripId, req.user!.sub, access.trip));
 });
 
 const budgetPatchSchema = z.object({
@@ -150,58 +66,9 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
   await touchTrip(tripId);
   hub.broadcast(tripId, { type: "budget_updated" });
 
-  const trip = await queryOne<{ total_budget: string; currency: string }>(
-    "SELECT total_budget, currency FROM trips WHERE id = $1",
-    [tripId]
-  );
-  const categories = await query<{
-    id: string;
-    limit_amount: string;
-    spent_amount: string;
-  }>("SELECT id, limit_amount, spent_amount FROM budget_categories WHERE trip_id = $1", [tripId]);
-  const expenses = await query<{
-    id: string;
-    category_id: string;
-    title: string;
-    paid_by: string;
-    amount: string;
-    currency: string;
-    split_with: string[];
-    created_at: string;
-  }>(
-    `SELECT id, category_id, title, paid_by, amount, currency, split_with, created_at
-     FROM budget_expenses WHERE trip_id = $1 ORDER BY created_at DESC`,
-    [tripId]
-  );
-  const members = await tripMembers(tripId);
-  const totalSpent = categories.reduce((s, c) => s + Number(c.spent_amount), 0);
-
-  res.json({
-    currency: trip?.currency ?? "USD",
-    total_budget: Number(trip?.total_budget ?? 0),
-    total_spent: totalSpent,
-    traveler_count: members.length,
-    categories: categories.map((c) => ({
-      id: c.id,
-      spent: Number(c.spent_amount),
-      limit: Number(c.limit_amount),
-    })),
-    balances: computeBalances(expenses, members, req.user!.sub),
-    expenses: expenses.map((e) => ({
-      id: e.id,
-      category_id: e.category_id,
-      categoryId: e.category_id,
-      title: e.title,
-      paid_by: e.paid_by,
-      paidBy: e.paid_by,
-      amount: Number(e.amount),
-      currency: e.currency,
-      split_with: e.split_with,
-      splitWith: e.split_with,
-      created_at: e.created_at,
-      createdAt: e.created_at,
-    })),
-  });
+  const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]);
+  if (!trip) return res.status(404).json({ error: "Trip not found" });
+  res.json(await loadBudgetSection(tripId, req.user!.sub, trip));
 });
 
 const expenseSchema = z.object({

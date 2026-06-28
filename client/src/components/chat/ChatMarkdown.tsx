@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ interface ChatMarkdownProps {
   className?: string;
 }
 
-export function ChatMarkdown({ children, className }: ChatMarkdownProps) {
+export const ChatMarkdown = memo(function ChatMarkdown({ children, className }: ChatMarkdownProps) {
   if (!children.trim()) return null;
 
   return (
@@ -36,4 +37,4 @@ export function ChatMarkdown({ children, className }: ChatMarkdownProps) {
       </ReactMarkdown>
     </div>
   );
-}
+});

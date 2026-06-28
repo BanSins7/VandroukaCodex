@@ -11,7 +11,6 @@ import {
   tripSectionHref,
 } from "@/components/trip-workspace/tripWorkspaceNavConfig";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
-import { countUnreadMessages } from "@/lib/tripChatCardActions";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { cn } from "@/lib/utils";
@@ -29,8 +28,8 @@ export function TripMobileTabbar({ tripId }: TripMobileTabbarProps) {
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const normalizedPath = stripLocaleFromPath(pathname);
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
-  const { user } = useAuthStore();
-  const chatUnread = countUnreadMessages(trip?.groupMessages ?? [], trip?.lastReadMessageId, user?.id);
+  const userId = useAuthStore((s) => s.user?.id);
+  const chatUnread = useTripsStore((s) => s.selectTripUnreadCount(tripId, userId));
 
   if (!mobile?.isMobile || mobile.keyboardOpen) return null;
 

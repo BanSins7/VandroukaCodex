@@ -45,6 +45,7 @@ import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useRouteStore } from "../store/routeStore";
 import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useActivitiesStore } from "../store/activitiesStore";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { showToast } from "../lib/toast";
@@ -76,7 +77,16 @@ export function ChatScreen({
   const { canUse } = useSubscriptionStore();
   const { selectedActivities } = useRouteStore();
   const { user } = useAuthStore();
-  const { trips, activeTrip: activeTripId, addAIMessage, setRoute: setTripRoute, createTrip, setActiveTrip } = useTripsStore();
+  const { trips, activeTrip: activeTripId, addAIMessage, setRoute: setTripRoute, createTrip, setActiveTrip } = useTripsStore(
+    useShallow((s) => ({
+      trips: s.trips,
+      activeTrip: s.activeTrip,
+      addAIMessage: s.addAIMessage,
+      setRoute: s.setRoute,
+      createTrip: s.createTrip,
+      setActiveTrip: s.setActiveTrip,
+    }))
+  );
   const { ensureAuth, gate } = useAuthGate();
   const onboarding = useOnboardingControls();
   const router = useRouter();

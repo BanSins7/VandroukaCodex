@@ -191,7 +191,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const { data: apiRoute, isLoading, hasLoaded, refetch } = useTripRoute(tripId);
   const { data: apiBookings } = useTripBookings(isGuest ? "" : tripId);
-  const { data: tripLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
+  const {
+    data: tripLocations,
+    isLoading: locationsLoading,
+    hasLoaded: locationsLoaded,
+    refetch: refetchLocations,
+  } = useTripLocations(isGuest ? "" : tripId);
 
   const resolveRouteBooking = useCallback(
     (id: string | undefined): SavedTransportBooking | undefined => {
@@ -287,11 +292,38 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       return;
     }
 
+    if (apiStops.length === 0) {
+      const selected = (tripLocations?.selected ?? []) as Array<{
+        id: string;
+        name: string;
+        description?: string;
+        coordinates: [number, number];
+        image?: string;
+      }>;
+      if (selected.length > 0) {
+        const plan = buildRoutePlanFromPlaces(
+          selected.map((place) => ({
+            id: place.id,
+            name: place.name,
+            description: place.description ?? "",
+            coordinates: place.coordinates,
+            image: place.image,
+          })),
+          tripDurationDaysFromTrip(trip)
+        );
+        setStops(plan.stops);
+        setLegs(plan.legs);
+        setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
+        setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
+        return;
+      }
+    }
+
     setStops(apiStops);
     setLegs(apiLegs);
     setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
     setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
-  }, [apiRoute, isGuest, trip?.routePoints]);
+  }, [apiRoute, isGuest, trip, trip?.routePoints, tripLocations?.selected]);
 
   useEffect(() => {
     if (stops.length === 0 || legs.length === 0) {
@@ -573,7 +605,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
   };
 
-  if (!isGuest && isLoading && !hasLoaded) {
+  const apiStopsCount = (apiRoute?.stops as RouteStop[] | undefined)?.length ?? 0;
+  const selectedLocationsCount = ((tripLocations?.selected ?? []) as unknown[]).length;
+  const waitingForLocationsFallback =
+    !isGuest && hasLoaded && apiStopsCount === 0 && selectedLocationsCount === 0 && locationsLoading && !locationsLoaded;
+
+  if (!isGuest && ((isLoading && !hasLoaded) || waitingForLocationsFallback)) {
     return <TripRouteSkeleton />;
   }
 

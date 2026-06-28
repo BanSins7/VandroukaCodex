@@ -5,6 +5,7 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { safeJSON } from "../mapper.js";
+import { loadRouteSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
@@ -50,67 +51,7 @@ routeRouter.get("/", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const stops = await query<{
-    id: string;
-    day: number;
-    time: string;
-    name: string;
-    description: string;
-    lat: string;
-    lng: string;
-    image: string | null;
-    tags_json: unknown;
-    show_start: boolean;
-    position: number;
-  }>(
-    `SELECT id, day, time, name, description, lat, lng, image, tags_json, show_start, position
-     FROM route_stops WHERE trip_id = $1 ORDER BY position ASC, day ASC, time ASC`,
-    [tripId]
-  );
-
-  const legs = await query<{
-    id: string;
-    from_stop_id: string;
-    to_stop_id: string;
-    mode: string;
-    duration: string;
-    distance: string;
-    via: string | null;
-    booked_booking_id: string | null;
-    position: number;
-  }>(
-    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-     FROM route_legs WHERE trip_id = $1 ORDER BY position ASC`,
-    [tripId]
-  );
-
-  res.json({
-    stops: stops.map((s) => ({
-      id: s.id,
-      day: s.day,
-      time: s.time,
-      name: s.name,
-      description: s.description,
-      coordinates: [Number(s.lat), Number(s.lng)] as [number, number],
-      image: s.image ?? undefined,
-      tags: safeJSON(s.tags_json, []),
-      show_start: s.show_start,
-      showStart: s.show_start,
-    })),
-    legs: legs.map((l) => ({
-      id: l.id,
-      from_stop_id: l.from_stop_id,
-      fromStopId: l.from_stop_id,
-      to_stop_id: l.to_stop_id,
-      toStopId: l.to_stop_id,
-      mode: l.mode,
-      duration: l.duration,
-      distance: l.distance,
-      via: l.via ?? undefined,
-      booked_booking_id: l.booked_booking_id,
-      bookedBookingId: l.booked_booking_id,
-    })),
-  });
+  res.json(await loadRouteSection(tripId));
 });
 
 routeRouter.put("/", async (req: AuthedRequest, res) => {

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import { useTripsStore, TripBooking, TripMember } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency } from "../lib/utils";
 import { cn } from "../lib/utils";
@@ -69,7 +70,7 @@ interface AddPaymentFormProps {
 
 function AddPaymentForm({ tripId, currentUserId, members, onClose }: AddPaymentFormProps) {
   const { t } = useTranslation();
-  const { addBooking } = useTripsStore();
+  const addBooking = useTripsStore((s) => s.addBooking);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState<TripBooking["currency"]>("BYN");
@@ -379,10 +380,15 @@ interface PaymentHistoryProps {
 
 export function PaymentHistory({ tripId }: PaymentHistoryProps) {
   const { t } = useTranslation();
-  const { trips, addBooking, updateBooking, removeBooking } = useTripsStore();
+  const trip = useTripsStore((s) => s.trips.find((t) => t.id === tripId));
+  const { addBooking, updateBooking, removeBooking } = useTripsStore(
+    useShallow((s) => ({
+      addBooking: s.addBooking,
+      updateBooking: s.updateBooking,
+      removeBooking: s.removeBooking,
+    }))
+  );
   const { user } = useAuthStore();
-
-  const trip = trips.find((t) => t.id === tripId);
   const bookings = trip?.bookings ?? [];
   const members = trip?.members ?? [];
 

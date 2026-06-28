@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { FileText, Plus, Sparkles } from "lucide-react";
 import { useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";

@@ -9,8 +9,8 @@ import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } fr
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
-import { countUnreadMessages } from "@/lib/tripChatCardActions";
 import { useTripsStore } from "@/store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import {
   TRIP_NAV_ITEMS,
   tripSectionHref,
@@ -33,8 +33,11 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const hrefFor = (path: string) => withLocale(path, locale);
 
-  const { trips, setActiveTrip } = useTripsStore();
-  const { user } = useAuthStore();
+  const { trips, setActiveTrip } = useTripsStore(
+    useShallow((s) => ({ trips: s.trips, setActiveTrip: s.setActiveTrip }))
+  );
+  const userId = useAuthStore((s) => s.user?.id);
+  const chatUnread = useTripsStore((s) => s.selectTripUnreadCount(tripId, userId));
   const trip = trips.find((tr) => tr.id === tripId);
   const [tripPickerOpen, setTripPickerOpen] = useState(false);
 
@@ -115,10 +118,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
             const Icon = item.icon;
             const href = item.section ? tripHref(item.section) : tripHref();
             const isActive = activeKey === item.key;
-            const unread =
-              item.key === "chat"
-                ? countUnreadMessages(trip?.groupMessages ?? [], trip?.lastReadMessageId, user?.id)
-                : 0;
+            const unread = item.key === "chat" ? chatUnread : 0;
             return (
               <Link
                 key={item.key}

@@ -9,6 +9,7 @@ import { GroupContextPanel, type ContextTab } from "@/components/groups/GroupCon
 import { GroupChatProvider } from "@/contexts/GroupChatContext";
 import { PageTransition } from "@/components/PageTransition";
 import { useTripsStore } from "@/store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "@/store/authStore";
 import { Modal } from "@/components/ui/Modal";
 import styles from "./GroupsScreen.module.scss";
@@ -18,7 +19,9 @@ export function GroupsScreenClient() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { trips, activeTrip: activeTripId, setActiveTrip } = useTripsStore();
+  const { trips, activeTrip: activeTripId, setActiveTrip } = useTripsStore(
+    useShallow((s) => ({ trips: s.trips, activeTrip: s.activeTrip, setActiveTrip: s.setActiveTrip }))
+  );
   const { user } = useAuthStore();
 
   const [contextTab, setContextTab] = useState<ContextTab>("plan");

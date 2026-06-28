@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Plus, Trash2, User, X } from "lucide-react";
 import { useTripsStore, type TripTask, type TripMember } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
 import { showToast } from "../lib/toast";
@@ -34,9 +35,15 @@ function mapTaskRow(row: any): TripTask {
 }
 
 export function TripChecklist({ tripId, members }: Props) {
-  const { trips, addTask, updateTask, removeTask } = useTripsStore();
+  const trip = useTripsStore((s) => s.trips.find((t) => t.id === tripId));
+  const { addTask, updateTask, removeTask } = useTripsStore(
+    useShallow((s) => ({
+      addTask: s.addTask,
+      updateTask: s.updateTask,
+      removeTask: s.removeTask,
+    }))
+  );
   const { user } = useAuthStore();
-  const trip = trips.find((t) => t.id === tripId);
   const tasks = trip?.tasks ?? [];
 
   const [newTitle, setNewTitle] = useState("");

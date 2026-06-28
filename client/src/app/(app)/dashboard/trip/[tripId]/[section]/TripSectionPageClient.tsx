@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTransition } from "@/components/PageTransition";
 import { TripBookingView } from "@/components/trip-workspace/TripBookingView";
 import { TripBudgetView } from "@/components/trip-workspace/TripBudgetView";
 import { TripCalendarView } from "@/components/trip-workspace/TripCalendarView";
@@ -14,7 +15,7 @@ interface TripSectionPageClientProps {
   section: string;
 }
 
-export function TripSectionPageClient({ tripId, section }: TripSectionPageClientProps) {
+function TripSectionContent({ tripId, section }: TripSectionPageClientProps) {
   if (section === "locations") {
     return <TripLocationsView tripId={tripId} />;
   }
@@ -44,4 +45,12 @@ export function TripSectionPageClient({ tripId, section }: TripSectionPageClient
   }
 
   return <TripSectionPlaceholder section={section} />;
+}
+
+export function TripSectionPageClient({ tripId, section }: TripSectionPageClientProps) {
+  return (
+    <PageTransition key={section}>
+      <TripSectionContent tripId={tripId} section={section} />
+    </PageTransition>
+  );
 }

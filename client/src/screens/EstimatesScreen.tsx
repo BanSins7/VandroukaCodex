@@ -62,7 +62,11 @@ export function EstimatesScreen() {
   const { activities: allActivities, fetch: fetchActivities } = useActivitiesStore();
   // Ensure activities are loaded (no-op if already loaded)
   useMemo(() => { if (typeof window !== "undefined") fetchActivities(); }, [fetchActivities]);
-  const { trips, activeTrip: activeTripId } = useTripsStore();
+  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const trips = useTripsStore((s) => s.trips);
+  const activeTrip = useTripsStore((s) =>
+    s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
+  );
   const { user } = useAuthStore();
   const router = useRouter();
 
@@ -70,8 +74,6 @@ export function EstimatesScreen() {
   const [chartType, setChartType] = useState<"pie" | "bar">("pie");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
   const hasTrip = trips.length > 0;
 
   // ── Empty screen ─────────────────────────────────────────────────────────────

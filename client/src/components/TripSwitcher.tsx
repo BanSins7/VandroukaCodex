@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Plane, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTripsStore } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { getListedTrips } from "@/lib/tripList";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
@@ -11,7 +12,15 @@ import styles from "./TripSwitcher.module.scss";
 
 export function TripSwitcher() {
   const { t } = useTranslation();
-  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore();
+  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore(
+    useShallow((s) => ({
+      trips: s.trips,
+      activeTrip: s.activeTrip,
+      setActiveTrip: s.setActiveTrip,
+      createTrip: s.createTrip,
+      deleteTrip: s.deleteTrip,
+    }))
+  );
   const listedTrips = getListedTrips(trips);
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);

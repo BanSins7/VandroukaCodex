@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { query, queryOne } from "../db.js";
@@ -11,6 +12,14 @@ import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt
 import { requireAuth, type AuthedRequest } from "./middleware.js";
 
 export const authRouter = Router();
+
+const authAttemptLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many attempts, try again later" },
+});
 
 function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "onboarding_step" | "profile_json">>) {
   const profileRow = {
@@ -60,7 +69,7 @@ const registerSchema = z.object({
   name: z.string().min(1).optional(),
 });
 
-authRouter.post("/register", async (req, res) => {
+authRouter.post("/register", authAttemptLimit, async (req, res) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -108,7 +117,7 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", authAttemptLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
   const { email, password } = parsed.data;

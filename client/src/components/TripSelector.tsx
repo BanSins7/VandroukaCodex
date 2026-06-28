@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, MapPin, Calendar, Users, Trash2, Edit2, Check, Loader2, AlertTriangle, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTripsStore, Trip } from "../store/tripsStore";
+import { useShallow } from "zustand/react/shallow";
 import { getListedTrips } from "@/lib/tripList";
 import { Button } from "./ui/Button";
 import { useTranslation } from "react-i18next";
@@ -18,7 +19,16 @@ interface TripSelectorProps {
 
 export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   const { t } = useTranslation();
-  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip, updateTrip } = useTripsStore();
+  const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip, updateTrip } = useTripsStore(
+    useShallow((s) => ({
+      trips: s.trips,
+      activeTrip: s.activeTrip,
+      setActiveTrip: s.setActiveTrip,
+      createTrip: s.createTrip,
+      deleteTrip: s.deleteTrip,
+      updateTrip: s.updateTrip,
+    }))
+  );
   const listedTrips = getListedTrips(trips);
   const [editingTrip, setEditingTrip] = useState<string | null>(null);
   const [editName, setEditName] = useState("");

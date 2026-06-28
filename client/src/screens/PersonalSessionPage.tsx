@@ -461,7 +461,8 @@ export function PersonalSessionPage({
     () => personalViewFromPath(pathname ?? "/", initialView),
     [pathname, initialView],
   );
-  const { trips, setActiveTrip } = useTripsStore();
+  const trips = useTripsStore((s) => s.trips);
+  const setActiveTrip = useTripsStore((s) => s.setActiveTrip);
   const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
   const { user } = useAuthStore();
   const profile = useProfileStore((state) => state.profile);

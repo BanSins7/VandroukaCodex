@@ -5,6 +5,7 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { safeJSON } from "../mapper.js";
+import { loadNotesSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 
@@ -59,22 +60,7 @@ notesRouter.get("/", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const rows = await query<{
-    id: string;
-    title: string;
-    preview: string;
-    intro: string;
-    todo_section: string;
-    places_section: string;
-    todos_json: unknown;
-    places_json: unknown;
-    alesya_blocks_json: unknown;
-    show_alesya_bubble: boolean;
-    active_editor_id: string | null;
-    active_editor_color: string | null;
-    updated_at: string;
-  }>("SELECT * FROM trip_notes WHERE trip_id = $1 ORDER BY updated_at DESC", [tripId]);
-  res.json(rows.map(noteToApi));
+  res.json(await loadNotesSection(tripId));
 });
 
 const noteCreateSchema = z.object({

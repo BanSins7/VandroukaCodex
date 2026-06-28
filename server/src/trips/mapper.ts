@@ -17,18 +17,16 @@ export function safeJSON<T>(raw: unknown, fallback: T): T {
 }
 
 export async function tripMembers(tripId: string) {
-  const rows = await query<
-    TripMemberRow & { email: string; name: string; avatar: string | null }
-  >(
-    `SELECT tm.trip_id, tm.user_id, tm.role, tm.joined_at, tm.preferences_json, tm.status, tm.location,
-            u.email, u.name, u.avatar
-     FROM trip_members tm
-     JOIN users u ON u.id = tm.user_id
-     WHERE tm.trip_id = $1
-     ORDER BY tm.joined_at ASC`,
-    [tripId]
-  );
-  return rows.map((r) => ({
+  const map = await tripMembersByTripIds([tripId]);
+  return map.get(tripId) ?? [];
+}
+
+type MemberApiRow = Awaited<ReturnType<typeof mapMemberRow>>;
+
+function mapMemberRow(
+  r: TripMemberRow & { email: string; name: string; avatar: string | null }
+) {
+  return {
     id: r.user_id,
     name: r.name,
     email: r.email,
@@ -39,20 +37,98 @@ export async function tripMembers(tripId: string) {
     status: r.status ?? undefined,
     location: r.location ?? undefined,
     preferences: safeJSON(r.preferences_json, null),
-  }));
+  };
+}
+
+export async function tripMembersByTripIds(tripIds: string[]): Promise<Map<string, MemberApiRow[]>> {
+  const result = new Map<string, MemberApiRow[]>();
+  if (tripIds.length === 0) return result;
+
+  const rows = await query<
+    TripMemberRow & { email: string; name: string; avatar: string | null }
+  >(
+    `SELECT tm.trip_id, tm.user_id, tm.role, tm.joined_at, tm.preferences_json, tm.status, tm.location,
+            u.email, u.name, u.avatar
+     FROM trip_members tm
+     JOIN users u ON u.id = tm.user_id
+     WHERE tm.trip_id = ANY($1)
+     ORDER BY tm.trip_id ASC, tm.joined_at ASC`,
+    [tripIds]
+  );
+
+  for (const row of rows) {
+    const bucket = result.get(row.trip_id) ?? [];
+    bucket.push(mapMemberRow(row));
+    result.set(row.trip_id, bucket);
+  }
+
+  return result;
 }
 
 export async function tripInvites(tripId: string) {
-  const rows = await query<TripInviteRow>(
-    "SELECT trip_id, email, status, sent_at FROM trip_invites WHERE trip_id = $1",
-    [tripId]
-  );
-  return rows.map((r) => ({
+  const map = await tripInvitesByTripIds([tripId]);
+  return map.get(tripId) ?? [];
+}
+
+type InviteApiRow = {
+  email: string;
+  status: string;
+  sentAt: string;
+  sent_at: string;
+};
+
+function mapInviteRow(r: TripInviteRow): InviteApiRow {
+  return {
     email: r.email,
     status: r.status,
     sentAt: r.sent_at,
     sent_at: r.sent_at,
-  }));
+  };
+}
+
+export async function tripInvitesByTripIds(tripIds: string[]): Promise<Map<string, InviteApiRow[]>> {
+  const result = new Map<string, InviteApiRow[]>();
+  if (tripIds.length === 0) return result;
+
+  const rows = await query<TripInviteRow>(
+    "SELECT trip_id, email, status, sent_at FROM trip_invites WHERE trip_id = ANY($1)",
+    [tripIds]
+  );
+
+  for (const row of rows) {
+    const bucket = result.get(row.trip_id) ?? [];
+    bucket.push(mapInviteRow(row));
+    result.set(row.trip_id, bucket);
+  }
+
+  return result;
+}
+
+export async function tripRolesByTripIds(
+  tripIds: string[],
+  userId: string
+): Promise<Map<string, "organizer" | "member">> {
+  const result = new Map<string, "organizer" | "member">();
+  if (tripIds.length === 0) return result;
+
+  const rows = await query<{ trip_id: string; role: string }>(
+    `SELECT t.id AS trip_id,
+            CASE
+              WHEN t.owner_id = $2 THEN 'organizer'
+              WHEN tm.role = 'organizer' THEN 'organizer'
+              ELSE 'member'
+            END AS role
+     FROM trips t
+     LEFT JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = $2
+     WHERE t.id = ANY($1) AND (t.owner_id = $2 OR tm.user_id IS NOT NULL)`,
+    [tripIds, userId]
+  );
+
+  for (const row of rows) {
+    result.set(row.trip_id, row.role === "organizer" ? "organizer" : "member");
+  }
+
+  return result;
 }
 
 export type TripLocationPreview = {

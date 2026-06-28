@@ -8,6 +8,7 @@ import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
 import { getListedTrips } from "../lib/tripList";
 import { buildGuestTripSummaryMessage } from "../lib/tripSummarySystemMessage";
+import { countUnreadMessages } from "../lib/tripChatCardActions";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -232,6 +233,8 @@ export interface Trip {
   chatNextCursor?: string | null;
   chatHasMore?: boolean;
   lastReadMessageId?: string;
+  /** True while the initial chat history fetch is in flight */
+  groupMessagesLoading?: boolean;
   /** Trip creation wizard JSON (server-persisted) */
   creationState?: TripCreationState;
   /** Route stop previews from GET /trips (name + image for dashboard cards) */
@@ -317,6 +320,8 @@ interface TripsState {
   // Getters
   getActiveTrip: () => Trip | null;
   getTripById: (tripId: string) => Trip | null;
+  selectUnreadCount: (userId: string | undefined) => number;
+  selectTripUnreadCount: (tripId: string, userId: string | undefined) => number;
 
   /** Drop stale local/mock trips after auth — server is source of truth. */
   clearAuthTrips: () => void;
@@ -703,6 +708,11 @@ export const useTripsStore = create<TripsState>()(
       fetchGroupMessages: async (tripId) => {
         const isGuest = getIsGuest();
         if (isGuest) return;
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, groupMessagesLoading: true } : t
+          ),
+        }));
         try {
           const [res, readRes] = await Promise.all([
             api.get<{ items?: Record<string, unknown>[]; next_cursor?: string | null } | Record<string, unknown>[]>(
@@ -730,6 +740,12 @@ export const useTripsStore = create<TripsState>()(
           }));
         } catch (err) {
           console.error("[trips] fetchGroupMessages error:", err);
+        } finally {
+          set((state) => ({
+            trips: state.trips.map((t) =>
+              t.id === tripId ? { ...t, groupMessagesLoading: false } : t
+            ),
+          }));
         }
       },
 
@@ -1166,6 +1182,20 @@ export const useTripsStore = create<TripsState>()(
 
       getTripById: (tripId) => {
         return get().trips.find((t) => t.id === tripId) ?? null;
+      },
+
+      selectUnreadCount: (userId) => {
+        return get().trips.reduce(
+          (count, trip) =>
+            count + countUnreadMessages(trip.groupMessages, trip.lastReadMessageId, userId),
+          0
+        );
+      },
+
+      selectTripUnreadCount: (tripId, userId) => {
+        const trip = get().trips.find((t) => t.id === tripId);
+        if (!trip) return 0;
+        return countUnreadMessages(trip.groupMessages, trip.lastReadMessageId, userId);
       },
 
       clearAuthTrips: () => {
