@@ -1036,7 +1036,8 @@
       "budget": "Бюджэт",
       "calendar": "Каляндар",
       "booking": "Браніраванне",
-      "notes": "Нататкі"
+      "notes": "Нататкі",
+      "settings": "Settings"
     },
     "mobile": {
       "tabbar": "Раздзелы паездкі",
@@ -1138,7 +1139,8 @@
         "budget": "Бюджэт для «{{tripName}}». Я растлумачу выдаткі, катэгорыі і балансы.",
         "calendar": "Каляндар для «{{tripName}}». Я растлумачу падзеі, перацягванне і прагляд тыдня.",
         "booking": "Браніраванне на «{{tripName}}». Дапамагу знайсці квіткі і скарыстацца захаванымі.",
-        "notes": "Нататкі для «{{tripName}}». Я пакажу спісы, / каманды і сумеснае рэдагаванне."
+        "notes": "Нататкі для «{{tripName}}». Я пакажу спісы, / каманды і сумеснае рэдагаванне.",
+        "settings": "Settings for «{{tripName}}». Edit the name, dates, destination, and manage participants here."
       },
       "spots": {
         "groupInvite": "Запрасіць",
@@ -1155,7 +1157,9 @@
         "bookingSearch": "Пошук білетаў",
         "bookingSaved": "Захаваныя",
         "notesList": "Спіс нататак",
-        "notesCreate": "Новая нататка"
+        "notesCreate": "Новая нататка",
+        "settingsSave": "Save",
+        "settingsMembers": "Participants"
       },
       "hints": {
         "groupInvite": "Адсюль дадаеце сяброў па email ці спасылцы.",
@@ -1172,7 +1176,9 @@
         "bookingSearch": "Шукайце рэйсы, цягнікі і аўтобусы для групы.",
         "bookingSaved": "Ужо набытыя білеты - іх відаць і ў маршруце.",
         "notesList": "Агульныя чэк-лісты і ідэі групы.",
-        "notesCreate": "Стварыце нататку з камандамі / для Алеі."
+        "notesCreate": "Стварыце нататку з камандамі / для Алеі.",
+        "settingsSave": "Saves the name, dates, destination, and organizer note.",
+        "settingsMembers": "Participant list and quick invites."
       },
       "prompts": {
         "howInvite": "Як запрасіць сяброў?",
@@ -1188,7 +1194,9 @@
         "findTrain": "Знайсці цягнік",
         "savedTickets": "Дзе мае білеты?",
         "slashCommands": "Якія каманды /?",
-        "newNote": "Стварыць нататку"
+        "newNote": "Стварыць нататку",
+        "editDates": "How to change dates?",
+        "inviteFriends": "How to invite friends?"
       }
     },
     "group": {
@@ -1682,6 +1690,32 @@
       },
       "resultsFound": "Знойдзена {{count}} варыянтаў для групы",
       "saveError": "Не атрымалася захаваць квіток"
+    },
+    "settings": {
+      "title": "Trip settings",
+      "subtitle": "Basic info, dates, and participants.",
+      "basicInfo": "General",
+      "name": "Name",
+      "namePlaceholder": "e.g. Weekend in Brest",
+      "nameRequired": "Enter a trip name",
+      "destination": "Destination",
+      "destinationPlaceholder": "Minsk → Brest",
+      "description": "Description",
+      "descriptionPlaceholder": "Briefly describe plans and goals",
+      "organizerNote": "Organizer note",
+      "tripMode": "Trip format",
+      "modeSolo": "Solo",
+      "modeGroup": "Group",
+      "participants": "Participants",
+      "openGroup": "More in Group",
+      "manageGroup": "Manage group and statuses",
+      "noMembers": "No participants yet — invite friends.",
+      "pendingInvites": "Pending invites",
+      "readOnlyHint": "Only the trip organizer can edit settings.",
+      "saved": "Settings saved",
+      "saveError": "Failed to save settings",
+      "removeError": "Failed to remove participant",
+      "dateError": "Start date cannot be after end date"
     }
   },
   "calendar": {
@@ -2089,5 +2123,56 @@
     "summaryAdults": "{{count}} дарослых",
     "summaryOpenPlanner": "Перайсці ў планіроўшчык",
     "cancel": "Адмена"
+  },
+  "registration": {
+    "stepAccount": "Account",
+    "stepIdentity": "Profile",
+    "stepPreferences": "Travel style",
+    "stepPrivacy": "Notifications",
+    "stepWelcome": "Welcome",
+    "accountTitle": "Create your account",
+    "accountSub": "Email and password — then we'll set up your traveler profile.",
+    "identityTitle": "Tell us about you",
+    "identitySub": "Add a photo, name, city, and timezone so Alesya can personalize your trips.",
+    "preferencesTitle": "How do you like to travel?",
+    "preferencesSub": "Pace, budget, and transport — you can change these anytime.",
+    "privacyTitle": "Notifications & privacy",
+    "privacySub": "Choose what Vandrouka can send and who can see your profile.",
+    "welcomeTitle": "Welcome, {{name}}!",
+    "welcomeSub": "Your profile is ready. Start your first trip or explore the dashboard.",
+    "welcomeHint": "You can edit profile details anytime in Settings.",
+    "welcomeDone": "Profile complete — welcome to Vandrouka!",
+    "createAccount": "Create account & continue",
+    "creating": "Creating account…",
+    "finish": "Go to dashboard",
+    "passwordMismatch": "Passwords do not match",
+    "nameRequired": "Enter your name",
+    "homeCityRequired": "Enter your home city",
+    "languageRequired": "Choose a language",
+    "timezoneRequired": "Choose a timezone",
+    "homeCity": "Home city",
+    "homeCityPlaceholder": "Minsk, BY",
+    "avatarLabel": "Profile photo",
+    "avatarHint": "Tap to upload a profile photo",
+    "language": "Language",
+    "timezone": "Timezone",
+    "bio": "Short bio",
+    "food": "Food preferences",
+    "activityLevel": "Activity level",
+    "pace": "Trip pace",
+    "budgetStyle": "Budget style",
+    "transport": "Preferred transport",
+    "notifyEmail": "Email notifications",
+    "notifyEmailDesc": "Trip summaries and account updates.",
+    "notifyPush": "Push notifications",
+    "notifyPushDesc": "Fast reminders on active trips.",
+    "notifyTrips": "Trip reminders",
+    "notifyTripsDesc": "Dates, transfers, and checklists.",
+    "notifyFriends": "Friend invites",
+    "notifyFriendsDesc": "Social planning activity.",
+    "notifyAlesya": "Alesya suggestions",
+    "notifyAlesyaDesc": "AI route nudges and tips.",
+    "profileVisibility": "Profile visibility",
+    "tripsVisibility": "Shared trips visibility"
   }
 }
