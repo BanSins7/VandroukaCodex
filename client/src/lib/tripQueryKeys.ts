@@ -23,6 +23,7 @@ type WorkspacePrefetchResponse = {
   bookings?: { saved: unknown[]; offers: unknown[] };
   notes?: unknown[];
   locations?: { selected: unknown[]; catalog_version?: string };
+  _errors?: Record<string, string>;
 };
 
 const DEFAULT_WORKSPACE_SECTIONS = "route,budget,bookings,notes,locations";

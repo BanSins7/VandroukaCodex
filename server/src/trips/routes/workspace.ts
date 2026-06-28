@@ -34,12 +34,35 @@ workspaceRouter.get("/", async (req: AuthedRequest, res) => {
     typeof req.query.sections === "string" ? req.query.sections : undefined
   );
 
-  const entries = await Promise.all(
+  const results = await Promise.allSettled(
     sections.map(async (section) => {
       const data = await sectionLoaders[section](tripId, userId, access.trip);
       return [section, data] as const;
     })
   );
 
-  res.json(Object.fromEntries(entries));
+  const payload: Record<string, unknown> = {};
+  const errors: Record<string, string> = {};
+
+  results.forEach((result, index) => {
+    const section = sections[index]!;
+    if (result.status === "fulfilled") {
+      payload[result.value[0]] = result.value[1];
+      return;
+    }
+    const message =
+      result.reason instanceof Error ? result.reason.message : String(result.reason);
+    errors[section] = message;
+    console.error(`[workspace] section ${section} failed for trip ${tripId}:`, result.reason);
+  });
+
+  if (Object.keys(payload).length === 0) {
+    return res.status(500).json({ error: "Failed to load workspace", details: errors });
+  }
+
+  if (Object.keys(errors).length > 0) {
+    payload._errors = errors;
+  }
+
+  res.json(payload);
 });

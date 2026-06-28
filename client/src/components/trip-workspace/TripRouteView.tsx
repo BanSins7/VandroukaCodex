@@ -195,6 +195,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     data: tripLocations,
     isLoading: locationsLoading,
     hasLoaded: locationsLoaded,
+    error: locationsError,
     refetch: refetchLocations,
   } = useTripLocations(isGuest ? "" : tripId);
 
@@ -608,7 +609,13 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const apiStopsCount = (apiRoute?.stops as RouteStop[] | undefined)?.length ?? 0;
   const selectedLocationsCount = ((tripLocations?.selected ?? []) as unknown[]).length;
   const waitingForLocationsFallback =
-    !isGuest && hasLoaded && apiStopsCount === 0 && selectedLocationsCount === 0 && locationsLoading && !locationsLoaded;
+    !isGuest &&
+    hasLoaded &&
+    apiStopsCount === 0 &&
+    selectedLocationsCount === 0 &&
+    locationsLoading &&
+    !locationsLoaded &&
+    !locationsError;
 
   if (!isGuest && ((isLoading && !hasLoaded) || waitingForLocationsFallback)) {
     return <TripRouteSkeleton />;

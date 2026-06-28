@@ -431,7 +431,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     setCategoryFilter("all");
   };
 
-  if ((catalogLoading || selectedLoading) && (!catalogLoaded || !selectedLoaded)) {
+  if (!isGuest && !catalogLoaded && !selectedLoaded && (catalogLoading || selectedLoading)) {
     return <TripLocationsSkeleton />;
   }
 

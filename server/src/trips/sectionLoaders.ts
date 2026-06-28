@@ -295,20 +295,26 @@ export async function loadLocationsSection(tripId: string) {
     catalog_location_id: string;
     lat: string;
     lng: string;
-    name: string;
-    description: string;
+    name: string | null;
+    description: string | null;
     estimated_time: string | null;
   }>(
-    `SELECT catalog_location_id, lat, lng, name, description, estimated_time
-     FROM trip_location_selections WHERE trip_id = $1 ORDER BY created_at ASC`,
+    `SELECT tls.catalog_location_id, tls.lat, tls.lng,
+            COALESCE(tls.name, lc.name, '') AS name,
+            COALESCE(tls.description, lc.description, '') AS description,
+            tls.estimated_time
+     FROM trip_location_selections tls
+     LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
+     WHERE tls.trip_id = $1
+     ORDER BY tls.position ASC NULLS LAST, tls.catalog_location_id ASC`,
     [tripId]
   );
 
   return {
     selected: selected.map((s) => ({
       id: s.catalog_location_id,
-      name: s.name,
-      description: s.description,
+      name: s.name ?? "",
+      description: s.description ?? "",
       coordinates: [Number(s.lat), Number(s.lng)] as [number, number],
       estimatedTime: s.estimated_time ?? undefined,
     })),
