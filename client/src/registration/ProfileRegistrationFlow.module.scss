@@ -28,7 +28,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 
   h1 {
     margin: 0;
-    font-size: clamp(#{$fs-22}, 2.8vw, #{$fs-28});
+    font-size: clamp(#{$fs-20}, 2.8vw, #{$fs-28});
     font-weight: $fw-bold;
     letter-spacing: $letter-title;
     line-height: $lh-tight;
