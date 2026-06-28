@@ -70,7 +70,11 @@ export function buildRoutePlanFromPlaces(
   return { stops, legs };
 }
 
-export async function syncLocationSelectionsToRoute(tripId: string, places: RoutePlaceInput[]) {
-  const plan = buildRoutePlanFromPlaces(places);
+export async function syncLocationSelectionsToRoute(
+  tripId: string,
+  places: RoutePlaceInput[],
+  tripDays = 3
+) {
+  const plan = buildRoutePlanFromPlaces(places, tripDays);
   return saveTripRoute(tripId, plan);
 }

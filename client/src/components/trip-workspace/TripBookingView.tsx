@@ -27,6 +27,7 @@ import {
   type TransportOffer,
 } from "@/types/tripTransportBooking";
 import { generateTransportBookingUrl, transportBookingProviderLabel, transportBookingProviderShortLabel, transportModeLabel } from "@/lib/bookingUrls";
+import { formatTransportRouteHint } from "@/lib/tripTransportRoute";
 import { findTransportOfferById, searchTransportOffers } from "@/lib/transportOffers";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -224,9 +225,9 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const { data: apiBookings, isLoading, hasLoaded, refetch } = useTripBookings(tripId);
 
   const [mode, setMode] = useState<TransportMode>("flight");
-  const [search, setSearch] = useState(() => getDefaultSearch("flight", trip?.startDate, trip?.endDate));
+  const [search, setSearch] = useState(() => getDefaultSearch("flight", trip?.startDate, trip?.endDate, trip));
   const [searchOffers, setSearchOffers] = useState<TransportOffer[]>(() => {
-    const defaults = getDefaultSearch("flight", trip?.startDate, trip?.endDate);
+    const defaults = getDefaultSearch("flight", trip?.startDate, trip?.endDate, trip);
     return searchTransportOffers("flight", defaults.from, defaults.to);
   });
   const [hasSearched, setHasSearched] = useState(true);
@@ -277,6 +278,28 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     setSelectedIds(new Set(nextSaved.map((item) => item.offerId)));
   }, [apiBookings, isGuest]);
 
+  useEffect(() => {
+    if (!trip) return;
+    const defaults = getDefaultSearch(mode, trip.startDate, trip.endDate, trip);
+    setSearch(defaults);
+    setSearchOffers(
+      defaults.from.trim() && defaults.to.trim()
+        ? searchTransportOffers(mode, defaults.from, defaults.to)
+        : []
+    );
+    setHasSearched(true);
+  }, [
+    mode,
+    trip?.id,
+    trip?.startDate,
+    trip?.endDate,
+    trip?.creationState?.departureLocation?.city,
+    trip?.creationState?.departureLocation?.label,
+    trip?.route?.destination,
+  ]);
+
+  const routeHint = formatTransportRouteHint(search.from, search.to);
+
   const allOffers = useMemo(() => {
     const byId = new Map<string, TransportOffer>();
     for (const offer of [...searchOffers, ...apiOffers]) {
@@ -303,11 +326,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   };
 
   const switchMode = (next: TransportMode) => {
-    const nextSearch = getDefaultSearch(next, trip?.startDate, trip?.endDate);
     setMode(next);
-    setSearch(nextSearch);
-    setSearchOffers(runSearch(next, nextSearch));
-    setHasSearched(true);
   };
 
   const swapRoute = () => {
@@ -512,17 +531,15 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   };
 
   const handleEmptyResults = () => {
-    const demo =
-      mode === "flight"
-        ? { from: "MSQ", to: "WAW" }
-        : mode === "train"
-          ? { from: "Minsk", to: "Brest" }
-          : { from: "Minsk", to: "Grodno" };
-    const nextSearch = { ...search, ...demo };
+    const nextSearch = getDefaultSearch(mode, trip?.startDate, trip?.endDate, trip);
     setSearch(nextSearch);
     setSearchOffers(runSearch(mode, nextSearch));
     setHasSearched(true);
-    showToast.info(t("tripWorkspace.booking.emptySuggest", "Подобрали пример маршрута — измените города при необходимости"));
+    showToast.info(
+      t("tripWorkspace.booking.emptySuggest", "Подобрали маршрут {{route}} — измените города при необходимости", {
+        route: formatTransportRouteHint(nextSearch.from, nextSearch.to),
+      })
+    );
   };
 
   const handleAlesya = () => {
@@ -727,7 +744,8 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           <p>
             {t(
               "tripWorkspace.booking.alesyaHint",
-              "Могу сравнить рейсы MSQ → WAW и предложить оптимальное время для всей группы."
+              "Могу сравнить рейсы {{route}} и предложить оптимальное время для всей группы.",
+              { route: routeHint }
             )}
           </p>
           <span className={styles.alesyaAction}>

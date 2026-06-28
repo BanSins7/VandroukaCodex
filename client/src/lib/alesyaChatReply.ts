@@ -213,6 +213,24 @@ export interface InvokeAlesyaWidgetOptions {
   addLocalMessage: (message: GroupMessage) => void;
 }
 
+/** Short confirmation after a widget tap (hotel vote, restaurant pick, etc.). */
+export async function postAlesyaQuickReply({
+  tripId,
+  text,
+  livePersist,
+}: {
+  tripId: string;
+  text: string;
+  livePersist: boolean;
+}): Promise<void> {
+  await persistAlesyaResponse(
+    tripId,
+    { text },
+    livePersist,
+    (message) => useTripsStore.getState().addGroupMessage(tripId, message)
+  );
+}
+
 export async function invokeAlesyaWidget({
   prompt,
   trip,

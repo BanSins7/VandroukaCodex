@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Footprints,
   ImagePlus,
+  Map,
   MoreHorizontal,
   Plane,
   Plus,
@@ -48,6 +49,7 @@ import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
 import {
   buildExternalMapPlaceUrl,
+  buildExternalMapRouteUrl,
   type ExternalMapProvider,
 } from "@/lib/externalMapLinks";
 import {
@@ -127,16 +129,35 @@ const MAP_PROVIDER_OPTIONS: Array<{
   { provider: "apple", labelKey: "tripWorkspace.route.appleMaps", fallback: "Apple Maps" },
 ];
 
-interface StopMapsMenuProps {
+interface ExternalMapsMenuProps {
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
   onSelect: (provider: ExternalMapProvider) => void;
   t: TFunction;
+  label?: string;
+  ariaLabel?: string;
+  className?: string;
+  triggerClassName?: string;
+  icon?: "external" | "map";
 }
 
-function StopMapsMenu({ isOpen, onToggle, onClose, onSelect, t }: StopMapsMenuProps) {
+function ExternalMapsMenu({
+  isOpen,
+  onToggle,
+  onClose,
+  onSelect,
+  t,
+  label,
+  ariaLabel,
+  className,
+  triggerClassName,
+  icon = "external",
+}: ExternalMapsMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const TriggerIcon = icon === "map" ? Map : ExternalLink;
+  const resolvedLabel = label ?? t("tripWorkspace.route.openInMaps", "Открыть в картах");
+  const resolvedAriaLabel = ariaLabel ?? resolvedLabel;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -150,17 +171,17 @@ function StopMapsMenu({ isOpen, onToggle, onClose, onSelect, t }: StopMapsMenuPr
   }, [isOpen, onClose]);
 
   return (
-    <div className={styles.mapsMenuWrap} ref={ref} onClick={(e) => e.stopPropagation()}>
+    <div className={cn(styles.mapsMenuWrap, className)} ref={ref} onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
-        className={styles.mapsMenuTrigger}
-        aria-label={t("tripWorkspace.route.openInMaps", "Открыть в картах")}
+        className={cn(styles.mapsMenuTrigger, triggerClassName)}
+        aria-label={resolvedAriaLabel}
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={onToggle}
       >
-        <ExternalLink size={12} aria-hidden />
-        <span>{t("tripWorkspace.route.openInMaps", "Открыть в картах")}</span>
+        <TriggerIcon size={icon === "map" ? 15 : 12} aria-hidden />
+        <span>{resolvedLabel}</span>
         <ChevronDown size={12} className={cn(styles.mapsMenuChevron, isOpen && styles.mapsMenuChevronOpen)} aria-hidden />
       </button>
       {isOpen && (
@@ -374,6 +395,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
   const [mapsMenuStopId, setMapsMenuStopId] = useState<string | null>(null);
+  const [routeMapsMenuOpen, setRouteMapsMenuOpen] = useState(false);
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
   const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
@@ -455,11 +477,31 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
   };
 
+  const routeMapStops = useMemo(
+    () => (originStop ? [originStop, ...stops] : stops),
+    [originStop, stops]
+  );
+
   const openStopInExternalMap = useCallback((stop: RouteStop, provider: ExternalMapProvider) => {
     const url = buildExternalMapPlaceUrl(provider, stop.coordinates);
     window.open(url, "_blank", "noopener,noreferrer");
     setMapsMenuStopId(null);
   }, []);
+
+  const openRouteInExternalMap = useCallback(
+    (provider: ExternalMapProvider) => {
+      const url = buildExternalMapRouteUrl(provider, routeMapStops);
+      if (!url) {
+        showToast.error(
+          t("tripWorkspace.route.openRouteError", "Не удалось построить маршрут — добавьте остановки")
+        );
+        return;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+      setRouteMapsMenuOpen(false);
+    },
+    [routeMapStops, t]
+  );
 
   const alesyaHint = useMemo(() => {
     if (stops.length >= 2 && displayLegs.length > 0) {
@@ -716,7 +758,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               loading="eager"
             />
             <div className={styles.stopImageOverlay}>
-              <StopMapsMenu
+              <ExternalMapsMenu
                 isOpen={mapsMenuStopId === stop.id}
                 onToggle={() =>
                   setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
@@ -731,7 +773,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         ) : (
           <div className={styles.stopImageFallback}>
             <div className={styles.stopImageOverlay}>
-              <StopMapsMenu
+              <ExternalMapsMenu
                 isOpen={mapsMenuStopId === stop.id}
                 onToggle={() =>
                   setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
@@ -850,6 +892,26 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           >
             {t("tripWorkspace.route.exportPdf", "PDF")}
           </Button>
+          {routeMapStops.length > 0 && (
+            <ExternalMapsMenu
+              isOpen={routeMapsMenuOpen}
+              onToggle={() => {
+                setRouteMapsMenuOpen((open) => !open);
+                setMapsMenuStopId(null);
+              }}
+              onClose={() => setRouteMapsMenuOpen(false)}
+              onSelect={openRouteInExternalMap}
+              t={t}
+              className={styles.headerMapsMenu}
+              triggerClassName={styles.headerMapsTrigger}
+              icon="map"
+              label={t("tripWorkspace.route.openRouteInMaps", "Маршрут в картах")}
+              ariaLabel={t(
+                "tripWorkspace.route.openRouteInMapsAria",
+                "Открыть весь маршрут в Яндекс, Google или Apple Картах"
+              )}
+            />
+          )}
           <Button
             size="sm"
             variant="primary"

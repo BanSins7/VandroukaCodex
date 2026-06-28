@@ -43,64 +43,92 @@ async function appendRouteStop(tripId: string, name: string, description = "") {
   });
 }
 
+export interface CardActionResult {
+  ok: boolean;
+  alesyaText?: string;
+}
+
+export interface TripChatCardActionOptions {
+  mockMode?: boolean;
+}
+
 export async function handleTripChatCardAction(
   tripId: string,
   trip: Trip | null,
   label: string,
-  t: TFunction
-): Promise<boolean> {
+  t: TFunction,
+  options?: TripChatCardActionOptions
+): Promise<CardActionResult> {
   const { verb, target } = parseActionLabel(label);
   const addToRoute = t("tripWorkspace.cards.addToRoute", "В маршрут");
   const vote = t("tripWorkspace.cards.vote", "Голос");
   const pick = t("tripWorkspace.cards.pick", "Выбрать");
   const apply = t("tripWorkspace.cards.apply", "Применить");
   const book = t("tripWorkspace.cards.book", "Забронировать");
+  const mockMode = options?.mockMode ?? false;
+
+  const alesyaAdded = (name: string) =>
+    t("tripWorkspace.chat.alesyaAddedToRoute", "Ок, **{{name}}** добавила в маршрут.", { name });
 
   try {
     if (verb === addToRoute || label.startsWith(addToRoute)) {
       const placeName = target || verb;
-      await appendRouteStop(tripId, placeName);
-      showToast.success(t("tripWorkspace.chat.addedToRoute", "{{name}} добавлено в маршрут", { name: placeName }));
-      return true;
+      if (!mockMode) {
+        await appendRouteStop(tripId, placeName);
+      }
+      return { ok: true, alesyaText: alesyaAdded(placeName) };
     }
 
     if (verb === vote || label.startsWith(vote)) {
-      const option = target || "вариант";
-      await api.post(`/trips/${tripId}/polls`, {
-        question: t("tripWorkspace.chat.hotelVoteQuestion", "Голосование: {{option}}", { option }),
-        options: [option, t("tripWorkspace.chat.otherOption", "Другой вариант")],
-      });
-      showToast.success(t("tripWorkspace.chat.voteRecorded", "Голос учтён"));
-      return true;
+      const option = target || t("tripWorkspace.chat.hotelOptionFallback", "отель");
+      if (!mockMode && target) {
+        await appendRouteStop(
+          tripId,
+          target,
+          t("tripWorkspace.chat.hotelStopNote", "Проживание — выбор группы")
+        );
+      }
+      return { ok: true, alesyaText: alesyaAdded(option) };
     }
 
     if (verb === pick || label.startsWith(pick)) {
-      if (target) await appendRouteStop(tripId, target);
-      showToast.success(t("tripWorkspace.chat.pickSaved", "{{name}} сохранено", { name: target || pick }));
-      return true;
+      const name = target || pick;
+      if (!mockMode && target) {
+        await appendRouteStop(tripId, target);
+      }
+      return { ok: true, alesyaText: alesyaAdded(name) };
     }
 
     if (verb === apply || label.startsWith(apply)) {
-      showToast.success(t("tripWorkspace.chat.budgetApplied", "Бюджет обновлён"));
-      return true;
+      return {
+        ok: true,
+        alesyaText: t(
+          "tripWorkspace.chat.alesyaBudgetApplied",
+          "Готово, обновила разбивку бюджета под ваш выбор."
+        ),
+      };
     }
 
     if (verb === book || label.startsWith(book)) {
       const section = trip?.startDate ? "booking" : "calendar";
-      showToast.success(
-        t("tripWorkspace.chat.openSection", "Откройте раздел «{{section}}» для бронирования", {
-          section: t(`tripWorkspace.nav.${section}`, section),
-        })
-      );
-      return true;
+      return {
+        ok: true,
+        alesyaText: t(
+          "tripWorkspace.chat.alesyaOpenSection",
+          "Принято. Загляните в раздел «{{section}}», там можно оформить бронь.",
+          { section: t(`tripWorkspace.nav.${section}`, section) }
+        ),
+      };
     }
 
-    showToast.success(t("tripWorkspace.chat.actionSaved", "{{label}}", { label }));
-    return true;
+    return {
+      ok: true,
+      alesyaText: t("tripWorkspace.chat.alesyaActionAck", "Ок, учла: {{label}}", { label }),
+    };
   } catch (err) {
     console.error("[tripChatCardActions]", err);
     showToast.error(t("tripWorkspace.chat.actionFailed", "Не удалось выполнить действие"));
-    return false;
+    return { ok: false };
   }
 }
 

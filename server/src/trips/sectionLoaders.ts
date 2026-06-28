@@ -1,5 +1,6 @@
 import { query } from "../db.js";
 import type { TripRow } from "../db/types.js";
+import { backfillConfirmedBookingsToBudget } from "./bookingBudgetSync.js";
 import { safeJSON, tripMembers } from "./mapper.js";
 
 function computeBalances(
@@ -184,6 +185,8 @@ export async function loadRouteSection(tripId: string) {
 }
 
 export async function loadBudgetSection(tripId: string, userId: string, trip: TripRow) {
+  await backfillConfirmedBookingsToBudget(tripId);
+
   const categories = await query<{
     id: string;
     limit_amount: string;

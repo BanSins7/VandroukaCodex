@@ -2,10 +2,11 @@
 
 import { ArrowUpRight, ClipboardList, Crown, MapPin, Settings2, Trash2, Users } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { Avatar, Badge, Button, Input, Loader, Select, Textarea } from "@/components/ui";
+import { Avatar, Badge, Button, Input, Loader, Modal, Select, Textarea } from "@/components/ui";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
@@ -91,10 +92,12 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
-  const { user } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
+  const router = useRouter();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const removeMember = useTripsStore((s) => s.removeMember);
+  const deleteTrip = useTripsStore((s) => s.deleteTrip);
 
   const [activeSection, setActiveSection] = useState<SettingsSection>("general");
   const [form, setForm] = useState<TripSettingsForm | null>(() =>
@@ -105,6 +108,8 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   );
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!trip) return;
@@ -135,6 +140,10 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
   const isOrganizer =
     trip?.ownerId === user?.id || members.find((m) => m.id === user?.id)?.role === "organizer";
+
+  const canDeleteTrip = Boolean(
+    trip && (isGuest || !trip.ownerId || trip.ownerId === user?.id)
+  );
 
   const isDirty = form && baseline ? !formsEqual(form, baseline) : false;
 
@@ -206,6 +215,21 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       showToast.error(t("tripWorkspace.settings.removeError", "Не удалось удалить участника"));
     } finally {
       setRemovingId(null);
+    }
+  };
+
+  const handleDeleteTrip = async () => {
+    if (!trip || !canDeleteTrip || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteTrip(trip.id);
+      showToast.success(t("trips.deleted", "Поездка удалена"));
+      setDeleteOpen(false);
+      router.push(withLocale("/dashboard/trips", locale));
+    } catch {
+      showToast.error(t("tripWorkspace.settings.deleteTripError", "Не удалось удалить поездку"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -426,6 +450,37 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   aria-label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
                 />
               </SettingsRow>
+
+              {canDeleteTrip && (
+                <>
+                  <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
+                    {t("tripWorkspace.settings.dangerZone", "Опасная зона")}
+                  </h2>
+                  <div className={styles.sectionDivider} />
+                  <div className={styles.dangerZone}>
+                    <div className={styles.dangerCopy}>
+                      <p className={styles.dangerTitle}>
+                        {t("tripWorkspace.settings.deleteTripTitle", "Удалить поездку")}
+                      </p>
+                      <p className={styles.dangerDesc}>
+                        {t(
+                          "tripWorkspace.settings.deleteTripDesc",
+                          "Маршрут, бронирования, бюджет и все данные поездки будут удалены без возможности восстановления."
+                        )}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className={styles.dangerBtn}
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 size={15} aria-hidden />
+                      {t("tripWorkspace.settings.deleteTripAction", "Удалить поездку")}
+                    </Button>
+                  </div>
+                </>
+              )}
             </section>
           )}
 
@@ -516,6 +571,34 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
           )}
         </main>
       </div>
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => !deleting && setDeleteOpen(false)}
+        title={t("tripWorkspace.settings.deleteTripConfirmTitle", "Удалить поездку?")}
+        subtitle={t(
+          "tripWorkspace.settings.deleteTripConfirmMessage",
+          "«{{name}}» и все связанные данные будут удалены навсегда.",
+          { name: trip.name }
+        )}
+        size="sm"
+        footer={
+          <div className={styles.modalFooter}>
+            <Button type="button" variant="outline" disabled={deleting} onClick={() => setDeleteOpen(false)}>
+              {t("common.cancel", "Отмена")}
+            </Button>
+            <Button type="button" variant="danger" disabled={deleting} onClick={() => void handleDeleteTrip()}>
+              {deleting
+                ? t("common.loading", "Загрузка…")
+                : t("tripWorkspace.settings.deleteTripConfirm", "Удалить навсегда")}
+            </Button>
+          </div>
+        }
+      >
+        <span className={styles.dangerDesc}>
+          {t("tripWorkspace.settings.deleteTripDesc", "Маршрут, бронирования, бюджет и все данные поездки будут удалены без возможности восстановления.")}
+        </span>
+      </Modal>
     </div>
   );
 }

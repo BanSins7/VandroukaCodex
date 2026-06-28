@@ -106,7 +106,7 @@ function HotelVoteCard({
   const voteLabel = t("tripWorkspace.cards.vote", "Голос");
 
   return (
-    <motion.article className={styles.widget} {...cardMotion}>
+    <motion.article className={cn(styles.widget, styles.hotelWidget)} {...cardMotion}>
       <WidgetLabel
         label={t("tripWorkspace.cards.hotelVote", "Выбор отеля")}
         icon={<BedDouble size={12} aria-hidden />}
@@ -159,7 +159,7 @@ function HotelVoteCard({
                 {isVoted ? (
                   <>
                     <Check size={14} aria-hidden />
-                    {t("tripWorkspace.cards.voted", "Ваш голос")}
+                    {t("tripWorkspace.cards.inRoute", "В маршруте")}
                   </>
                 ) : (
                   voteLabel

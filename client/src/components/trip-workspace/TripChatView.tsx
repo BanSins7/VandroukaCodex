@@ -13,6 +13,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTranslation } from "react-i18next";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
 import { cn } from "@/lib/utils";
+import { postAlesyaQuickReply } from "@/lib/alesyaChatReply";
 import { handleTripChatCardAction } from "@/lib/tripChatCardActions";
 import messengerStyles from "@/components/groups/GroupMessenger.module.scss";
 import styles from "./TripChatView.module.scss";
@@ -34,12 +35,21 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const [composePrefill, setComposePrefill] = useState<string | null>(null);
 
   const liveLocations = trip?.liveLocations ?? [];
+  const mockMode = isGuest || !isAuthenticated;
+  const liveChat = isAuthenticated && !isGuest;
 
   const handleCardAction = useCallback(
     async (label: string) => {
-      await handleTripChatCardAction(tripId, trip ?? null, label, t);
+      const result = await handleTripChatCardAction(tripId, trip ?? null, label, t, { mockMode });
+      if (result.ok && result.alesyaText) {
+        await postAlesyaQuickReply({
+          tripId,
+          text: result.alesyaText,
+          livePersist: liveChat,
+        });
+      }
     },
-    [tripId, trip, t]
+    [tripId, trip, t, mockMode, liveChat]
   );
 
   const toggleParticipantsPanel = useCallback(() => {
@@ -84,9 +94,6 @@ export function TripChatView({ tripId }: TripChatViewProps) {
 
   const memberCount = trip?.members?.length ?? 0;
   const activeCount = trip?.workspaceMode === "solo" || memberCount === 0 ? 1 : memberCount;
-  const mockMode = isGuest || !isAuthenticated;
-
-  const liveChat = isAuthenticated && !isGuest;
 
   return (
     <GroupChatProvider tripId={tripId} currentUserId={user?.id ?? "me"} live={liveChat}>
@@ -164,7 +171,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
               alesyaBranding
               toolbarPortal={toolbarPortal}
               composePrefill={composePrefill}
-              onCardAction={mockMode ? undefined : handleCardAction}
+              onCardAction={handleCardAction}
             />
           </div>
         </div>

@@ -44,22 +44,23 @@ export const TRANSPORT_MODES: { id: TransportMode; labelKey: string; fallback: s
   { id: "bus", labelKey: "tripWorkspace.booking.tabs.bus", fallback: "Автобус" },
 ];
 
+import { getTripTransportEndpoints } from "@/lib/tripTransportRoute";
+import type { Trip } from "@/store/tripsStore";
+
 export function getDefaultSearch(
   mode: TransportMode,
   tripStart?: string,
-  tripEnd?: string
+  tripEnd?: string,
+  trip?: Trip
 ): TransportSearchDefaults {
-  const defaults: Record<TransportMode, Omit<TransportSearchDefaults, "passengers">> = {
-    flight: {
-      from: "MSQ",
-      to: "WAW",
-      departDate: tripStart ?? "",
-      returnDate: tripEnd ?? "",
-    },
-    train: { from: "Minsk", to: "Brest", departDate: tripStart ?? "", returnDate: "" },
-    bus: { from: "Minsk", to: "Grodno", departDate: tripStart ?? "", returnDate: "" },
+  const { from, to } = getTripTransportEndpoints(trip, mode);
+  return {
+    from,
+    to,
+    departDate: tripStart ?? "",
+    returnDate: mode === "flight" ? (tripEnd ?? "") : "",
+    passengers: 1,
   };
-  return { ...defaults[mode], passengers: 1 };
 }
 
 export function formatOfferPrice(price: number, currency: TransportOffer["currency"]): string {

@@ -1,6 +1,7 @@
 @use '../styles/tokens' as *;
 
 $chat-bubble-max: min(62%, 32rem);
+$chat-widget-max: min(50cqw, 36rem);
 $chat-bubble-radius: $radius-2xl;
 $chat-bubble-tail-radius: 14px;
 
@@ -188,6 +189,11 @@ $chat-bubble-tail-radius: 14px;
 
   .messageBlockOther {
     max-width: $chat-bubble-max;
+
+    &:has(.messageAttachmentsRow) {
+      max-width: $chat-widget-max;
+      width: min(100%, $chat-widget-max);
+    }
   }
 
   .messageBlockSummary {
@@ -228,11 +234,17 @@ $chat-bubble-tail-radius: 14px;
 
   .messageAttachments {
     flex: 1 1 auto;
-    max-width: min(calc(100% - 41px), 22rem);
+    max-width: $chat-widget-max;
+    width: 100%;
   }
 
   .messageAttachmentsOwn .messageAttachments {
-    max-width: min(calc(100% - 41px), 22rem);
+    max-width: $chat-widget-max;
+  }
+
+  .messageBlockOther:has(.messageAttachmentsRow) {
+    max-width: $chat-widget-max;
+    width: min(100%, $chat-widget-max);
   }
 
   .inputArea {
@@ -271,10 +283,11 @@ $chat-bubble-tail-radius: 14px;
 .messageAttachments {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: min(calc(100% - 41px), 22rem);
+  max-width: $chat-widget-max;
+  width: 100%;
 
   @media (max-width: 640px) {
-    max-width: min(calc(100% - 41px), 22rem);
+    max-width: min(100%, $chat-widget-max);
   }
 }
 
@@ -777,6 +790,8 @@ $chat-bubble-tail-radius: 14px;
 }
 
 .messages {
+  container-type: inline-size;
+  container-name: chat-messages;
   flex: 1;
   overflow-y: auto;
   padding: 16px 16px 20px;
@@ -799,6 +814,16 @@ $chat-bubble-tail-radius: 14px;
   align-self: flex-end;
   align-items: flex-end;
   max-width: 100%;
+}
+
+.messageBlockOwn:has(.messageAttachmentsRow) {
+  max-width: $chat-widget-max;
+  width: min(100%, $chat-widget-max);
+}
+
+.messageBlockOther:has(.messageAttachmentsRow) {
+  max-width: $chat-widget-max;
+  width: min(100%, $chat-widget-max);
 }
 
 .messageBlockOther {

@@ -103,8 +103,13 @@
 
 // —— Hotel vote grid ————————————————————————————————————————————————————————————
 
+.hotelWidget {
+  width: 100%;
+  max-width: 100%;
+}
+
 .hotelGridWrap {
-  padding: 12px;
+  padding: 14px 16px 16px;
   overflow: hidden;
 }
 
@@ -130,11 +135,12 @@
 .hotelCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 0 0 min(248px, calc(100% - 8px));
-  width: min(248px, calc(100% - 8px));
-  min-height: 168px;
-  padding: 14px;
+  gap: 10px;
+  flex: 0 0 calc(50% - 6px);
+  width: calc(50% - 6px);
+  min-width: 200px;
+  min-height: 184px;
+  padding: 16px;
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
   background: var(--c-surface);
@@ -167,10 +173,10 @@
   }
 
   @media (max-width: 420px) {
-    flex: 0 0 min(85%, 220px);
-    width: min(85%, 220px);
-    min-height: 152px;
-    padding: 12px;
+    flex: 0 0 min(88%, 280px);
+    width: min(88%, 280px);
+    min-height: 168px;
+    padding: 14px;
   }
 }
 

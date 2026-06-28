@@ -9,6 +9,11 @@ import { loadBookingsSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
+import {
+  backfillConfirmedBookingsToBudget,
+  removeBookingBudgetExpense,
+  syncConfirmedBookingToBudget,
+} from "../bookingBudgetSync.js";
 
 export const bookingsRouter = Router({ mergeParams: true });
 
@@ -130,7 +135,9 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   await touchTrip(tripId);
   const createdStatus = parsed.data.status ?? "pending";
   if (createdStatus === "confirmed") {
+    await syncConfirmedBookingToBudget(tripId, row!);
     await rebuildCalendarFromRoute(tripId);
+    hub.broadcast(tripId, { type: "budget_updated" });
   } else {
     hub.broadcast(tripId, { type: "booking_updated" });
   }
@@ -174,7 +181,12 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
 
   await touchTrip(tripId);
   if (status === "confirmed") {
+    await syncConfirmedBookingToBudget(tripId, row);
     await rebuildCalendarFromRoute(tripId);
+    hub.broadcast(tripId, { type: "budget_updated" });
+  } else if (status === "cancelled") {
+    await removeBookingBudgetExpense(tripId, row.id);
+    hub.broadcast(tripId, { type: "budget_updated" });
   } else {
     hub.broadcast(tripId, { type: "booking_updated" });
   }

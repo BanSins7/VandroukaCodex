@@ -44,15 +44,27 @@ export function tripDurationDaysFromTrip(trip: Trip | undefined): number {
   return tripDurationDays(start, end);
 }
 
-/** Morning / afternoon slots (10:00, 14:00) spread across trip days. */
+/** Morning / afternoon slots on consecutive trip days from onboarding start. */
 export function stopDayAndTime(
   index: number,
   total: number,
   tripDays: number
 ): { day: number; time: string } {
   const days = Math.max(1, tripDays);
-  const day =
-    total <= 1 ? 1 : Math.min(Math.floor((index * days) / total) + 1, days);
-  const hour = 10 + (index % 2) * 4;
-  return { day, time: `${String(hour).padStart(2, "0")}:00` };
+  const slotsPerDay = 2;
+
+  if (total <= days) {
+    return {
+      day: Math.min(index + 1, days),
+      time: `${String(10 + (index % 2) * 4).padStart(2, "0")}:00`,
+    };
+  }
+
+  const clampedIndex = Math.min(index, days * slotsPerDay - 1);
+  const day = Math.min(Math.floor(clampedIndex / slotsPerDay) + 1, days);
+  const slotInDay = clampedIndex % slotsPerDay;
+  return {
+    day,
+    time: `${String(10 + slotInDay * 4).padStart(2, "0")}:00`,
+  };
 }

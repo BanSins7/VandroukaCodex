@@ -121,7 +121,7 @@ const CITY_TO_YANDEX_SLUG: Record<string, string> = {
   "Киев": "kiev", "Київ": "kiev", "Kyiv": "kiev", "Kiev": "kiev",
 };
 
-function resolveIATA(input: string | undefined, fallback = "MSQ"): string {
+export function resolveIATA(input: string | undefined, fallback = "MSQ"): string {
   if (!input?.trim()) return fallback;
   const trimmed = input.trim();
   if (IATA_RE.test(trimmed)) return trimmed;

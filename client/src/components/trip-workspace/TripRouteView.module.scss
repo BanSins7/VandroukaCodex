@@ -64,6 +64,37 @@
   }
 }
 
+.headerMapsMenu {
+  position: relative;
+}
+
+.headerMapsTrigger {
+  max-width: none;
+  min-height: 32px;
+  padding: $space-2 $space-6;
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  backdrop-filter: none;
+
+  span {
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    border-color: color-mix(in srgb, var(--c-brand) 35%, var(--c-border));
+  }
+}
+
+.headerMapsMenu .mapsMenuDropdown {
+  right: 0;
+  left: auto;
+}
+
 .participantsBtn {
   border: none;
   background: transparent;
