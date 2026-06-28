@@ -45,6 +45,16 @@ export async function POST(req: NextRequest) {
           context.budgetMode;
         parts.push(`Режим бюджета: ${modeLabel}`);
       }
+      const budgetAmount = context.budgetAmount;
+      if (budgetAmount) {
+        const currency = context.budgetCurrency || "BYN";
+        const normalized =
+          typeof context.budgetAmountEur === "number"
+            ? ` (~${Math.round(context.budgetAmountEur)} EUR base)`
+            : "";
+        parts.push(`Бюджет: ${budgetAmount} ${currency}${normalized}`);
+        context.budgetAmount = 0;
+      }
       if (context.budgetAmount) {
         parts.push(`Бюджет: ${context.budgetAmount} BYN`);
       }

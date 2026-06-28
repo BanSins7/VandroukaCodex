@@ -15,6 +15,7 @@ import {
 } from "@/types/tripBudget";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { convertCurrency } from "@/lib/currencyRates";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { createTripBudgetExpense, saveTripBudget, useTripBudget } from "@/hooks/useTripWorkspaceSections";
@@ -25,8 +26,13 @@ interface TripBudgetViewProps {
   tripId: string;
 }
 
-const CURRENCIES = ["USD", "EUR", "BYN"] as const;
+const CURRENCIES = ["BYN", "RUB", "USD", "EUR"] as const;
+type BudgetCurrency = (typeof CURRENCIES)[number];
 const BUDGET_STEPS = [100, 500, 1000] as const;
+
+function normalizeBudgetCurrency(currency: string): BudgetCurrency {
+  return CURRENCIES.includes(currency as BudgetCurrency) ? (currency as BudgetCurrency) : "BYN";
+}
 
 type BudgetExpense = {
   id: string;
@@ -94,6 +100,11 @@ function distributeLimitsEvenly(total: number, categories: BudgetCategory[]) {
   return next;
 }
 
+function convertBudgetValue(value: number, from: string, to: string) {
+  if (from === to) return value;
+  return Math.round(convertCurrency(value, from, to) * 100) / 100;
+}
+
 function CategoryRow({
   category,
   currency,
@@ -143,6 +154,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const updateBudget = useTripsStore((s) => s.updateBudget);
+  const updateTrip = useTripsStore((s) => s.updateTrip);
   const { data: apiBudget, isLoading, hasLoaded, refetch } = useTripBudget(tripId);
 
   const [budget, setBudget] = useState<TripBudgetSnapshot>(() => createEmptyBudgetState());
@@ -158,7 +170,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [expenseCategory, setExpenseCategory] = useState<BudgetCategoryId>("food");
-  const [draftCurrency, setDraftCurrency] = useState(budget.currency);
+  const [draftCurrency, setDraftCurrency] = useState<BudgetCurrency>(() => normalizeBudgetCurrency(budget.currency));
   const [draftTotalBudget, setDraftTotalBudget] = useState("");
   const [draftCategoryLimits, setDraftCategoryLimits] = useState<Record<string, string>>({});
   const [draftCategoryLimit, setDraftCategoryLimit] = useState("");
@@ -378,6 +390,52 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   };
 
   const handleSaveCurrency = async () => {
+    if (draftCurrency !== budget.currency) {
+      const previous = budget;
+      const nextBudget: TripBudgetSnapshot = {
+        ...budget,
+        currency: draftCurrency,
+        totalBudget: convertBudgetValue(budget.totalBudget, budget.currency, draftCurrency),
+        totalSpent: convertBudgetValue(budget.totalSpent, budget.currency, draftCurrency),
+        categories: budget.categories.map((category) => ({
+          ...category,
+          limit: convertBudgetValue(category.limit, budget.currency, draftCurrency),
+          spent: convertBudgetValue(category.spent, budget.currency, draftCurrency),
+        })),
+        balances: budget.balances.map((balance) => ({
+          ...balance,
+          amount: convertBudgetValue(balance.amount, budget.currency, draftCurrency),
+        })),
+      };
+
+      setBudget(nextBudget);
+      updateBudget(tripId, nextBudget.totalBudget);
+
+      if (!isGuest) {
+        try {
+          await saveTripBudget(tripId, {
+            total_budget: nextBudget.totalBudget,
+            currency: draftCurrency,
+            categories: nextBudget.categories.map((category) => ({
+              id: category.id,
+              limit: category.limit,
+              spent: category.spent,
+            })),
+          });
+          await updateTrip(tripId, { totalBudget: nextBudget.totalBudget, currency: draftCurrency });
+          await refetch();
+        } catch {
+          setBudget(previous);
+          updateBudget(tripId, previous.totalBudget);
+          showToast.error(t("tripWorkspace.budget.budgetSaveError", "Could not save budget"));
+          return;
+        }
+      }
+
+      setCurrencyOpen(false);
+      showToast.success(t("tripWorkspace.budget.currencyChanged", "Currency: {{currency}}", { currency: draftCurrency }));
+      return;
+    }
     if (!isGuest) {
       await saveTripBudget(tripId, { total_budget: budget.totalBudget }).catch(() => undefined);
     }
@@ -426,7 +484,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             variant="outline"
             leftIcon={<RefreshCw size={15} />}
             onClick={() => {
-              setDraftCurrency(budget.currency);
+              setDraftCurrency(normalizeBudgetCurrency(budget.currency));
               setCurrencyOpen(true);
             }}
           >
@@ -740,7 +798,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         <Select
           label={t("tripWorkspace.budget.currencyLabel", "Валюта отображения")}
           value={draftCurrency}
-          onChange={(e) => setDraftCurrency(e.target.value)}
+          onChange={(e) => setDraftCurrency(normalizeBudgetCurrency(e.target.value))}
         >
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>

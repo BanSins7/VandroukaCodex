@@ -1219,12 +1219,30 @@
           "bike": "Bike"
         },
         "alesyaItems": [
-          { "label": "Optimize route", "prompt": "optimize the route for fewer transfers" },
-          { "label": "Find hotels", "prompt": "suggest 4–5 star hotels in the city center" },
-          { "label": "Pick restaurants", "prompt": "restaurants with Belarusian cuisine" },
-          { "label": "Compare transport", "prompt": "how to get to the castles" },
-          { "label": "Split budget", "prompt": "split the budget for our group" },
-          { "label": "Trip summary", "prompt": "give me a short trip summary" }
+          {
+            "label": "Optimize route",
+            "prompt": "optimize the route for fewer transfers"
+          },
+          {
+            "label": "Find hotels",
+            "prompt": "suggest 4–5 star hotels in the city center"
+          },
+          {
+            "label": "Pick restaurants",
+            "prompt": "restaurants with Belarusian cuisine"
+          },
+          {
+            "label": "Compare transport",
+            "prompt": "how to get to the castles"
+          },
+          {
+            "label": "Split budget",
+            "prompt": "split the budget for our group"
+          },
+          {
+            "label": "Trip summary",
+            "prompt": "give me a short trip summary"
+          }
         ]
       }
     },
@@ -1807,7 +1825,9 @@
           "time": "2:20 PM – 2:55 PM",
           "details": "LO 708 • Seat 14C"
         }
-      }
+      },
+      "addSoon": "Add event ? soon",
+      "addForDay": "Add event for {{date}} ? soon"
     },
     "booking": {
       "title": "Transport Booking",
@@ -2159,6 +2179,8 @@
     "invite": "Invite",
     "invited": "Invited",
     "inviteByEmail": "Invite by email",
+    "inviteLinkCopied": "Invite link copied.",
+    "inviteLinkCopyFailed": "Could not create invite link.",
     "emailPlaceholder": "Enter email address",
     "addEmail": "Add email",
     "invalidEmail": "Please enter a valid email address",
@@ -2166,12 +2188,17 @@
     "emailInviteSubtitle": "Enter an email address and Vandrouka will send a trip invitation. Sending is mocked for now.",
     "emailInviteLabel": "Friend email",
     "sendInviteMock": "Send invitation",
+    "sendInvite": "Send invitation",
     "emailInviteMockSent": "Mock invitation queued for {{email}}",
+    "emailInvitePending": "Invitation queued for {{email}}.",
     "emailInvitesSent": "Email invitations ({{count}})",
     "closeEmailInvite": "Close email invite",
     "inviteByLink": "Invite by link",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
+    "yourFriends": "Your friends",
+    "noFriendsYet": "No friends yet",
+    "noFriendsYetHint": "Invite by email or copy a trip link.",
     "moreInviteOptions": "More invite options",
     "nextStepPlaceholder": "Next steps coming soon...",
     "skipStep": "Skip Step",
@@ -2256,6 +2283,9 @@
     "stepLabelRoutePlanning": "Route Planning",
     "planYourRoute": "Plan your route",
     "planYourRouteSubtitle": "Drag to reorder stops. Ask Alesya for recommendations along the way.",
+    "currentRouteStops": "Current route stops",
+    "routeEmptyTitle": "Route is empty",
+    "routeEmptyHint": "Add Alesya picks or discover places to build the route.",
     "discoverPlaces": "Discover places",
     "alesyaPicks": "Alesya's Picks",
     "startingPoint": "Starting point",
@@ -2299,6 +2329,20 @@
     "transportPlaceholderNote": "Prototype action. No real booking is connected.",
     "transportExpandRoute": "Show stops",
     "transportHideRoute": "Hide stops",
+    "transportActionBook": "Book",
+    "transportActionSchedule": "Open schedule",
+    "transportActionOpenApp": "Open App",
+    "transportActionHelp": "Available with our help",
+    "transportActionUnavailable": "Not available yet",
+    "transportBookingAvailable": "Booking available",
+    "transportScheduleAvailable": "Schedule available",
+    "transportOpenExternal": "Use provider app",
+    "transportHelpAvailable": "We can help arrange it",
+    "transportNeedsRoute": "Add at least two route stops to see transport segments.",
+    "transportModecar": "Car",
+    "transportModetrain": "Train",
+    "transportModebus": "Bus",
+    "transportModetaxi": "Taxi",
     "summaryTitle": "Your trip is almost ready!",
     "summarySubtitle": "Everything went well. Alesya is ready to build the ideal route with your preferences.",
     "summaryDetailsTitle": "Trip details",

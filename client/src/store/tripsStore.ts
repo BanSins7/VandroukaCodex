@@ -224,6 +224,7 @@ export interface Trip {
     estimatedTime: string;
   }>;
   totalBudget: number;
+  currency?: "BYN" | "EUR" | "USD" | "RUB";
   bookings: TripBooking[];
   participantIds: string[];
   members: TripMember[];
@@ -438,6 +439,7 @@ function mapApiTrip(apiTrip: any): Trip {
     groupMessages: [],
     routePoints: [],
     totalBudget: Number(apiTrip.total_budget ?? 0),
+    currency: apiTrip.currency ?? undefined,
     bookings: [],
     participantIds: members.map((m) => m.id),
     members,
@@ -976,10 +978,13 @@ export const useTripsStore = create<TripsState>()(
         // Добавляем pending invites локально
         const now = new Date().toISOString().split("T")[0];
         results.results
-          .filter((r) => r.status === "sent")
+          .filter((r) => r.status === "pending" || r.status === "sent")
           .forEach((r) => {
             get().addPendingInvite(tripId, { email: r.email, status: "pending", sentAt: now });
           });
+        if (results.results.some((r) => r.status === "member_added" || r.status === "already_member")) {
+          await get().fetchTrips();
+        }
         return;
       },
 

@@ -1,18 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Link2, Mail, Search, Send, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
 import type { OnboardingEmailInvite, OnboardingParticipant } from "./onboardingTypes";
-import {
-  createEmailInvite,
-  INITIAL_PARTICIPANTS,
-  MOCK_INVITE_LINK,
-  SUGGESTED_FRIENDS,
-} from "./onboardingMockData";
-
-const DEMO_SUGGESTIONS = [...INITIAL_PARTICIPANTS, ...SUGGESTED_FRIENDS];
+import { useFriendsStore, type FriendModel } from "@/store/friendsStore";
 import styles from "./InviteFriendsStep.module.scss";
 
 interface InviteFriendsStepProps {
@@ -22,6 +15,7 @@ interface InviteFriendsStepProps {
   onAddEmailInvite: (invite: OnboardingEmailInvite) => void;
   onRemoveFriend: (id: string) => void;
   onClearAll: () => void;
+  onCreateInviteLink: () => Promise<string>;
 }
 
 export function InviteFriendsStep({
@@ -31,13 +25,34 @@ export function InviteFriendsStep({
   onAddEmailInvite,
   onRemoveFriend,
   onClearAll,
+  onCreateInviteLink,
 }: InviteFriendsStepProps) {
   const { t } = useTranslation();
+  const friends = useFriendsStore((state) => state.friends);
+  const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
   const [searchQuery, setSearchQuery] = useState("");
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [emailValue, setEmailValue] = useState("");
   const [emailError, setEmailError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [linkStatus, setLinkStatus] = useState("");
+
+  useEffect(() => {
+    void loadRemoteFriends();
+  }, [loadRemoteFriends]);
+
+  const friendSuggestions = useMemo<OnboardingParticipant[]>(
+    () =>
+      friends.map((friend: FriendModel) => ({
+        id: friend.id,
+        name: friend.name,
+        email: friend.email,
+        username: friend.email,
+        avatar: friend.avatar,
+        presence: friend.online ? "online" : friend.away ? "offline" : undefined,
+      })),
+    [friends],
+  );
 
   const selectedIds = useMemo(() => new Set(selectedFriends.map((f) => f.id)), [selectedFriends]);
   const invitedEmailSet = useMemo(
@@ -47,13 +62,14 @@ export function InviteFriendsStep({
 
   const filteredSuggestions = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return DEMO_SUGGESTIONS;
-    return DEMO_SUGGESTIONS.filter(
+    if (!q) return friendSuggestions;
+    return friendSuggestions.filter(
       (f) =>
         f.name.toLowerCase().includes(q) ||
-        (f.username && f.username.toLowerCase().includes(q))
+        (f.username && f.username.toLowerCase().includes(q)) ||
+        (f.email && f.email.toLowerCase().includes(q))
     );
-  }, [searchQuery]);
+  }, [friendSuggestions, searchQuery]);
 
   const totalSelected = selectedFriends.length;
   const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -71,6 +87,16 @@ export function InviteFriendsStep({
     setEmailSent(false);
   };
 
+  const copyInviteLink = useCallback(async () => {
+    try {
+      const url = await onCreateInviteLink();
+      await navigator.clipboard?.writeText(url);
+      setLinkStatus(t("onboarding.inviteLinkCopied", "Invite link copied."));
+    } catch {
+      setLinkStatus(t("onboarding.inviteLinkCopyFailed", "Could not create invite link."));
+    }
+  }, [onCreateInviteLink, t]);
+
   const submitEmailInvite = () => {
     const email = emailValue.trim().toLowerCase();
     if (!emailRe.test(email)) {
@@ -80,7 +106,10 @@ export function InviteFriendsStep({
     }
 
     if (!invitedEmailSet.has(email)) {
-      onAddEmailInvite(createEmailInvite(email));
+      onAddEmailInvite({
+        id: `email-${email}`,
+        email,
+      });
     }
 
     setEmailValue(email);
@@ -97,7 +126,7 @@ export function InviteFriendsStep({
         <button
           type="button"
           className={styles.actionButton}
-          onClick={() => navigator.clipboard?.writeText(MOCK_INVITE_LINK)}
+          onClick={() => void copyInviteLink()}
         >
           <Link2 size={16} aria-hidden />
           <span>{t("onboarding.inviteByLink")}</span>
@@ -111,6 +140,7 @@ export function InviteFriendsStep({
           <span>{t("onboarding.inviteByEmail")}</span>
         </button>
       </div>
+      {linkStatus && <span className={styles.inlineStatus}>{linkStatus}</span>}
 
       <div className={styles.searchWrap}>
         <Input
@@ -125,14 +155,16 @@ export function InviteFriendsStep({
       </div>
 
       <div className={styles.section}>
-        <span className={styles.sectionLabel}>{t("onboarding.suggestedFriends")}</span>
+        <span className={styles.sectionLabel}>
+          {t("onboarding.yourFriends", "Your friends")}
+        </span>
         <div className={styles.friendList}>
-          {filteredSuggestions.map((friend) => {
+          {filteredSuggestions.length ? filteredSuggestions.map((friend) => {
             const alreadySelected = selectedIds.has(friend.id);
             return (
               <div key={friend.id} className={styles.friendRow}>
                 <div className={styles.friendRowLeft}>
-                  <Avatar name={friend.name} size="md" presence={friend.presence ?? null} />
+                  <Avatar src={friend.avatar} name={friend.name} size="md" presence={friend.presence ?? null} />
                   <div className={styles.friendIdentity}>
                     <span className={styles.friendName}>{friend.name}</span>
                     {friend.username && <span className={styles.friendHandle}>{friend.username}</span>}
@@ -149,7 +181,13 @@ export function InviteFriendsStep({
                 </button>
               </div>
             );
-          })}
+          }) : (
+            <div className={styles.emptyFriends}>
+              <Mail size={26} aria-hidden />
+              <strong>{t("onboarding.noFriendsYet", "No friends yet")}</strong>
+              <span>{t("onboarding.noFriendsYetHint", "Invite by email or copy a trip link.")}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -260,7 +298,7 @@ export function InviteFriendsStep({
 
             {emailSent && (
               <span className={styles.emailSuccess}>
-                {t("onboarding.emailInviteMockSent", { email: emailValue })}
+                {t("onboarding.emailInvitePending", "Invitation queued for {{email}}.", { email: emailValue })}
               </span>
             )}
 
@@ -270,7 +308,7 @@ export function InviteFriendsStep({
               onClick={submitEmailInvite}
             >
               <Send size={16} aria-hidden />
-              <span>{t("onboarding.sendInviteMock")}</span>
+              <span>{t("onboarding.sendInvite", "Send invitation")}</span>
             </button>
           </div>
         </div>

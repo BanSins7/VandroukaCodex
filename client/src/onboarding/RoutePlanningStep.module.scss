@@ -117,10 +117,68 @@ $purple-soft: #F2E5ED;
   margin-bottom: $space-10;
 }
 
+.routeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-3;
+  margin-bottom: $space-4;
+}
+
+.sectionLabel {
+  color: var(--c-text-faint);
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.routeCount {
+  min-width: 28px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+  font-weight: $fw-bold;
+}
+
 .stopsList {
   display: flex;
   flex-direction: column;
   gap: $space-1;
+}
+
+.emptyStops {
+  min-height: 136px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: $space-2;
+  padding: $space-6;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  text-align: center;
+
+  svg {
+    color: $purple;
+  }
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-15;
+  }
+
+  span {
+    max-width: 280px;
+    font-size: $fs-12;
+    line-height: $lh-snug;
+  }
 }
 
 .stopCard {

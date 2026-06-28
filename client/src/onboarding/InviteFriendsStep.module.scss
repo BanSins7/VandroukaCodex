@@ -75,6 +75,15 @@ $purple-chip-t: #ffffff;
   width: 100%;
 }
 
+.inlineStatus {
+  display: block;
+  margin: -$space-3 0 $space-4;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  text-align: center;
+}
+
 .section {
   display: flex;
   flex-direction: column;
@@ -94,6 +103,35 @@ $purple-chip-t: #ffffff;
   display: flex;
   flex-direction: column;
   gap: $space-3;
+}
+
+.emptyFriends {
+  min-height: 132px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: $space-2;
+  padding: $space-6;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  text-align: center;
+
+  svg {
+    color: $purple;
+  }
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-15;
+  }
+
+  span {
+    max-width: 280px;
+    font-size: $fs-12;
+    line-height: $lh-snug;
+  }
 }
 
 .friendRow {

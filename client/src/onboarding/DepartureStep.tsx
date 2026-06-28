@@ -3,7 +3,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  MapPin,
   Crosshair,
   Search,
   Loader2,
@@ -107,9 +106,9 @@ export function DepartureStep({
 
       const customIcon = L.divIcon({
         className: styles.markerIcon,
-        html: `<div class="${styles.markerPin}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A5A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
+        html: `<div class="${styles.markerPin}"><span></span></div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 17],
       });
 
       const marker = L.marker(mapCenter, { icon: customIcon }).addTo(map);
@@ -338,7 +337,7 @@ export function DepartureStep({
             </div>
 
             <div className={styles.locationCard}>
-              <MapPin size={14} className={styles.locationPin} />
+              <Crosshair size={14} className={styles.locationPin} />
               <div className={styles.locationInfo}>
                 <span className={styles.locationCity}>
                   {displayedCity || t("onboarding.currentLocation")}

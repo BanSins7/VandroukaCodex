@@ -3,6 +3,7 @@ import { z } from "zod";
 import { query, queryOne } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import { uuid } from "../lib/ids.js";
+import { ensureFriendship } from "./service.js";
 
 export const friendsRouter = Router();
 friendsRouter.use(requireAuth);
@@ -62,35 +63,18 @@ friendsRouter.post("/", async (req: AuthedRequest, res) => {
   const parsed = addFriendSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
-  let friend = await queryOne<FriendRow>(
+  const friend = await queryOne<FriendRow>(
     "SELECT id, name, email, avatar, NULL::text AS note, 0::int AS shared_count FROM users WHERE lower(email) = lower($1)",
     [parsed.data.email]
   );
 
   if (!friend) {
-    const id = uuid();
-    const name = parsed.data.name?.trim() || parsed.data.email.split("@")[0];
-    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(parsed.data.email)}`;
-    await query(
-      `INSERT INTO users (id, email, password_hash, name, avatar, is_verified, created_at, updated_at)
-       VALUES ($1, $2, '', $3, $4, false, now(), now())`,
-      [id, parsed.data.email, name, avatar]
-    );
-    friend = await queryOne<FriendRow>(
-      "SELECT id, name, email, avatar, NULL::text AS note, 0::int AS shared_count FROM users WHERE id = $1",
-      [id]
-    );
+    return res.status(404).json({ error: "User with this email was not found" });
   }
 
-  if (!friend) return res.status(500).json({ error: "Could not create friend" });
   if (friend.id === req.user!.sub) return res.status(400).json({ error: "Cannot add yourself" });
 
-  await query(
-    `INSERT INTO friendships (user_id, friend_id, note)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (user_id, friend_id) DO UPDATE SET note = EXCLUDED.note`,
-    [req.user!.sub, friend.id, parsed.data.note ?? "Travel buddy"]
-  );
+  await ensureFriendship(req.user!.sub, friend.id, parsed.data.note ?? "Travel buddy");
 
   const enriched = await queryOne<FriendRow>(
     `${FRIENDS_SELECT}
@@ -230,12 +214,7 @@ friendsRouter.post("/invites/:token/accept", async (req: AuthedRequest, res) => 
     return res.status(400).json({ error: "Cannot accept your own invite." });
   }
 
-  await query(
-    `INSERT INTO friendships (user_id, friend_id, note)
-     VALUES ($1, $2, 'Added by invite link'), ($2, $1, 'Added by invite link')
-     ON CONFLICT (user_id, friend_id) DO NOTHING`,
-    [req.user!.sub, invite.inviter_id]
-  );
+  await ensureFriendship(req.user!.sub, invite.inviter_id, "Added by invite link");
   await query(
     "UPDATE friend_invites SET status = 'accepted', accepted_by = $1, accepted_at = now() WHERE token = $2",
     [req.user!.sub, invite.token]

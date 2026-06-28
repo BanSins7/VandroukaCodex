@@ -16,6 +16,7 @@ import {
   tripToApi,
 } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
+import { ensureFriendship } from "../../friends/service.js";
 import { chatRouter } from "./chat.js";
 import { pollsRouter } from "./polls.js";
 import { routeRouter } from "./route.js";
@@ -54,6 +55,7 @@ tripsRouter.post("/join", async (req: AuthedRequest, res) => {
     [tripId, userId]
   );
   if (!existing && trip.owner_id !== userId) {
+    await ensureFriendship(userId, trip.owner_id, "Added by trip invite");
     await ensureMember(tripId, userId, "member", "planning");
     hub.broadcast(tripId, { type: "member_joined", userId });
   }
@@ -98,6 +100,7 @@ tripsRouter.post("/join-by-trip", async (req: AuthedRequest, res) => {
     return res.json({ ok: true, tripId, alreadyMember: true });
   }
 
+  await ensureFriendship(userId, trip.owner_id, "Added by trip invite");
   await ensureMember(tripId, userId, "member", "planning");
   await query(
     "UPDATE trips SET workspace_mode = 'group', updated_at = now() WHERE id = $1",

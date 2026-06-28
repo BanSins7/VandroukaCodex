@@ -55,12 +55,13 @@ function JoinTripInner() {
         await fetchTrips();
         setActiveTrip(data.tripId);
         setState("success");
+        router.replace(withLocale(`/dashboard/trip/${data.tripId}`, locale));
       })
       .catch((err) => {
         setErrorMsg(err instanceof ApiError ? err.message : t("join.joinError"));
         setState("error");
       });
-  }, [token, isAuthenticated, isGuest, fetchTrips, setActiveTrip, t]);
+  }, [token, isAuthenticated, isGuest, fetchTrips, setActiveTrip, t, router, locale]);
 
   return (
     <AuthPageShell>

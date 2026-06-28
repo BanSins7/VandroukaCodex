@@ -44,6 +44,11 @@ export async function POST(req: NextRequest) {
     if (aiContext?.tripGoal) {
       systemPrompt += `\nЦель поездки: ${aiContext.tripGoal}`;
     }
+    const plannedBudget = aiContext?.budgetPlanned;
+    if (plannedBudget) {
+      systemPrompt += `\nПлановый бюджет: ${plannedBudget} ${aiContext.budgetCurrency || "BYN"}`;
+      aiContext.budgetPlanned = 0;
+    }
     if (aiContext?.budgetPlanned) {
       systemPrompt += `\nПлановый бюджет: ${aiContext.budgetPlanned} BYN`;
     }

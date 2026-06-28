@@ -3,10 +3,8 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { api } from "@/lib/apiClient";
-import { convertCurrency, roundToBudgetStep } from "@/lib/currencyRates";
+import { convertCurrency, convertToEur, roundToBudgetStep } from "@/lib/currencyRates";
 import { useAuthStore } from "@/store/authStore";
-import { useFriendsStore } from "@/store/friendsStore";
 import { useTripsStore } from "@/store/tripsStore";
 import type { TripCreationState } from "@/types/tripCreationState";
 import { OnboardingLayout } from "./OnboardingLayout";
@@ -172,7 +170,6 @@ export function OnboardingFlow() {
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const patchCreationState = useTripsStore((s) => s.patchCreationState);
   const sendInvites = useTripsStore((s) => s.sendInvites);
-  const addFriend = useFriendsStore((s) => s.addFriend);
 
   const [state, setState] = useState<OnboardingState>({
     step: "tripType",
@@ -284,28 +281,11 @@ export function OnboardingFlow() {
       .map((email) => email!.trim().toLowerCase())
       .filter((email) => email && !isDemoInviteEmail(email));
     const freshEmails = [...new Set(friendEmails)].filter((email) => !invitedEmailsRef.current.has(email));
-    for (const friend of snapshot.selectedFriends) {
-      if (!friend.email || invitedEmailsRef.current.has(friend.email.toLowerCase())) continue;
-      if (isDemoInviteEmail(friend.email)) continue;
-      addFriend({
-        id: friend.id,
-        name: friend.name,
-        email: friend.email,
-        note: "Added from trip onboarding",
-        shared: 0,
-        avatar: friend.avatar || friend.name.split(/\s+/).map((part) => part[0]?.toUpperCase()).join("").slice(0, 2) || "VT",
-      });
-      await api.post("/friends", {
-        name: friend.name,
-        email: friend.email,
-        note: "Added from trip onboarding",
-      }).catch(() => undefined);
-    }
     if (freshEmails.length) {
       await sendInvites(tripId, freshEmails);
       freshEmails.forEach((email) => invitedEmailsRef.current.add(email));
     }
-  }, [addFriend, sendInvites]);
+  }, [sendInvites]);
 
   const saveSnapshot = useCallback(async (snapshot: OnboardingState, options?: { completing?: boolean }) => {
     if (!isAuthenticated || !shouldPersistOnboarding(snapshot)) return null;
@@ -320,6 +300,7 @@ export function OnboardingFlow() {
       startDate: snapshot.travelDates.departureDate ?? undefined,
       endDate: snapshot.travelDates.returnDate ?? undefined,
       totalBudget: snapshot.budgetAmount,
+      currency: snapshot.budgetCurrency,
     });
     if (!options?.completing) {
       void syncFriendInvites(snapshot, tripId).catch((error) => {
@@ -358,6 +339,7 @@ export function OnboardingFlow() {
     budgetMode: state.budgetMode,
     budgetAmount: state.budgetAmount,
     budgetCurrency: state.budgetCurrency,
+    budgetAmountEur: convertToEur(state.budgetAmount, state.budgetCurrency),
     budgetAllocation: state.budgetAllocation,
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
@@ -519,6 +501,12 @@ export function OnboardingFlow() {
       .finally(() => router.push("/dashboard/trips"));
   }, [router, saveSnapshot, state]);
 
+  const handleCreateInviteLink = useCallback(async () => {
+    const tripId = await ensureDraftTrip(state);
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    return `${origin}/join?token=${encodeURIComponent(tripId)}`;
+  }, [ensureDraftTrip, state]);
+
   const handleOpenPlanner = useCallback(async () => {
     if (isOpeningPlanner || isCompletingRef.current) return;
 
@@ -642,6 +630,7 @@ export function OnboardingFlow() {
           onAddEmailInvite={handleAddEmailInvite}
           onRemoveFriend={handleRemoveFriend}
           onClearAll={handleClearAll}
+          onCreateInviteLink={handleCreateInviteLink}
         />
       )}
 

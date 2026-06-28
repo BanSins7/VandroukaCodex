@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   Bus,
   Car,
   Clock3,
+  ExternalLink,
   Route,
   Split,
   Train,
@@ -37,12 +39,6 @@ const TRANSPORT_OPTIONS: {
   { key: "mixed", labelKey: "onboarding.transportMixed", icon: Split },
 ];
 
-const FALLBACK_STOPS = [
-  { placeId: "minsk", label: "Minsk" },
-  { placeId: "mir-castle", label: "Mir" },
-  { placeId: "nesvizh-palace", label: "Nesvizh" },
-];
-
 function formatDuration(minutes?: number) {
   if (!minutes) return "";
   const hours = Math.floor(minutes / 60);
@@ -57,8 +53,9 @@ function makeSegments(
   routeStops: RouteStop[],
   locale: string,
 ): TransportSegment[] {
-  const stops = routeStops.length >= 2
-    ? routeStops.map((stop) => {
+  if (routeStops.length < 2) return [];
+
+  const stops = routeStops.map((stop) => {
         const attraction = getAttractionById(stop.placeId);
         return {
           placeId: stop.placeId,
@@ -68,8 +65,7 @@ function makeSegments(
               : attraction.name
             : stop.placeId,
         };
-      })
-    : FALLBACK_STOPS;
+      });
 
   const pairs = stops.slice(0, -1).map((stop, idx) => ({
     from: stop,
@@ -88,7 +84,7 @@ function makeSegments(
         durationMinutes: idx === 0 ? 80 : 55,
         priceByn: idx === 0 ? 12 : 9,
         provider: "Belarusian Railway",
-        actionType: "placeholder",
+        actionType: "schedule",
       };
     }
 
@@ -117,7 +113,7 @@ function makeSegments(
         durationMinutes: idx === 0 ? 70 : 45,
         priceByn: idx === 0 ? 14 : 30,
         provider: idx === 0 ? "Regional train" : "Yandex Taxi",
-        actionType: idx === 0 ? "placeholder" : "open-app",
+        actionType: idx === 0 ? "schedule" : "open-app",
       };
     }
 
@@ -130,9 +126,25 @@ function makeSegments(
       durationMinutes: idx === 0 ? 60 : 45,
       priceByn: idx === 0 ? 15 : 30,
       provider: idx === 0 ? undefined : "Yandex Taxi",
-      actionType: idx === 0 ? "book" : "open-app",
+      actionType: idx === 0 ? "help" : "open-app",
     };
   });
+}
+
+function transportActionLabel(actionType: TransportSegment["actionType"], t: TFunction) {
+  if (actionType === "book") return t("onboarding.transportActionBook", "Book");
+  if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
+  if (actionType === "open-app") return t("onboarding.transportActionOpenApp", "Open App");
+  if (actionType === "help") return t("onboarding.transportActionHelp", "Available with our help");
+  return t("onboarding.transportActionUnavailable", "Not available yet");
+}
+
+function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunction) {
+  if (actionType === "book") return t("onboarding.transportBookingAvailable", "Booking available");
+  if (actionType === "schedule") return t("onboarding.transportScheduleAvailable", "Schedule available");
+  if (actionType === "open-app") return t("onboarding.transportOpenExternal", "Use provider app");
+  if (actionType === "help") return t("onboarding.transportHelpAvailable", "We can help arrange it");
+  return t("onboarding.transportNotAvailable", "Not available yet");
 }
 
 export function TransportStep({
@@ -164,20 +176,23 @@ export function TransportStep({
     );
   }, [segments]);
 
-  const routeStart = segments[0]?.fromLabel ?? FALLBACK_STOPS[0].label;
+  const routeStart = segments[0]?.fromLabel ?? routeStops[0]?.placeId ?? "";
   const routePoints = useMemo(
-    () => [
-      {
-        key: segments[0]?.fromPlaceId ?? "route-start",
-        label: routeStart,
-        segment: null,
-      },
-      ...segments.map((segment, idx) => ({
-        key: `${segment.toPlaceId ?? segment.toLabel}-${idx}`,
-        label: segment.toLabel,
-        segment,
-      })),
-    ],
+    () => {
+      if (!routeStart) return [];
+      return [
+        {
+          key: segments[0]?.fromPlaceId ?? "route-start",
+          label: routeStart,
+          segment: null,
+        },
+        ...segments.map((segment, idx) => ({
+          key: `${segment.toPlaceId ?? segment.toLabel}-${idx}`,
+          label: segment.toLabel,
+          segment,
+        })),
+      ];
+    },
     [routeStart, segments],
   );
 
@@ -238,13 +253,13 @@ export function TransportStep({
                             <>
                               {segment.durationMinutes && (
                                 <span className={styles.routePointDetail}>
-                                  <span aria-hidden>·</span>
+                                  <span aria-hidden>{" · "}</span>
                                   {formatDuration(segment.durationMinutes)}
                                 </span>
                               )}
                               {segment.priceByn != null && (
                                 <span className={styles.routePointDetail}>
-                                  <span aria-hidden>·</span>
+                                  <span aria-hidden>{" · "}</span>
                                   {segment.priceByn} {t("onboarding.transportByn")}
                                 </span>
                               )}
@@ -269,6 +284,30 @@ export function TransportStep({
             </div>
           </div>
         </article>
+
+        {segments.length > 0 ? (
+          <div className={styles.segmentList}>
+            {segments.map((segment, index) => (
+              <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
+                <div className={styles.segmentMain}>
+                  <span className={styles.segmentMode}>{t(`onboarding.transportMode${segment.mode}`, segment.mode)}</span>
+                  <strong>{segment.fromLabel} {"->"} {segment.toLabel}</strong>
+                  <small>{bookingStatusLabel(segment.actionType, t)}</small>
+                </div>
+                <button type="button" className={styles.segmentAction}>
+                  <ExternalLink size={14} aria-hidden />
+                  {transportActionLabel(segment.actionType, t)}
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.emptySegments}>
+            <Route size={26} aria-hidden />
+            <strong>{t("onboarding.transportNotAvailable", "Not available yet")}</strong>
+            <span>{t("onboarding.transportNeedsRoute", "Add at least two route stops to see transport segments.")}</span>
+          </div>
+        )}
       </section>
 
       <section className={styles.totalsCard}>
