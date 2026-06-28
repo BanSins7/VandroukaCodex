@@ -80,7 +80,7 @@ export function TripWorkspaceLayoutClient({
   const liveChat = isHydrated && isAuthenticated && !isGuest;
 
   return (
-    <PageTransition>
+    <PageTransition key={pathname}>
       <TripWorkspaceShell tripId={tripId}>
         <GroupChatProvider tripId={tripId} currentUserId={user?.id ?? "me"} live={liveChat}>
           {children}

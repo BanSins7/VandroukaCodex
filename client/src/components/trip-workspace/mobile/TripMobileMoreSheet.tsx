@@ -66,8 +66,13 @@ export function TripMobileMoreSheet({ tripId }: TripMobileMoreSheetProps) {
                 <li key={item.key}>
                   <Link
                     href={href}
+                    prefetch
                     className={cn(styles.navItem, isActive && styles.navItemActive)}
-                    onClick={close}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (!isActive) router.push(href);
+                      close();
+                    }}
                   >
                     <Icon size={18} />
                     {t(item.labelKey, item.fallback)}

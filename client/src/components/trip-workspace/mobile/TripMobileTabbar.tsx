@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import {
@@ -23,6 +23,7 @@ interface TripMobileTabbarProps {
 
 export function TripMobileTabbar({ tripId }: TripMobileTabbarProps) {
   const { t } = useTranslation();
+  const router = useRouter();
   const pathname = usePathname();
   const mobile = useTripWorkspaceMobile();
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
@@ -54,10 +55,15 @@ export function TripMobileTabbar({ tripId }: TripMobileTabbarProps) {
           <Link
             key={item.key}
             href={href}
+            prefetch
             className={cn(styles.tabBtn, isActive && styles.active)}
             aria-label={t(item.labelKey, item.fallback)}
             aria-current={isActive ? "page" : undefined}
-            onClick={() => mobile.setMoreOpen(false)}
+            onClick={(event) => {
+              event.preventDefault();
+              if (!isActive) router.push(href);
+              mobile.setMoreOpen(false);
+            }}
           >
             <Icon />
             <span className={styles.tabLabel}>{t(item.labelKey, item.fallback)}</span>
