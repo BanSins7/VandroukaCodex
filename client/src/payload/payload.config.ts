@@ -13,12 +13,16 @@ import { BlogPosts } from "./collections/BlogPosts";
 import { Attractions } from "./collections/Attractions";
 import { Pages } from "./collections/Pages";
 import { FaqItems } from "./collections/FaqItems";
-import { requireServerEnv } from "@/lib/env";
+import { getOptionalEnv } from "@/lib/env";
+
+const payloadSecret = getOptionalEnv("PAYLOAD_SECRET") ?? "vandrouka-build-only-payload-secret";
+const payloadDatabaseUrl =
+  getOptionalEnv("DATABASE_URL") ?? "postgres://payload:payload@127.0.0.1:5432/vandrouka_payload_missing";
 
 export default buildConfig({
   // ── Основные настройки ────────────────────────────────────────────────────
   serverURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-  secret: requireServerEnv("PAYLOAD_SECRET"),
+  secret: payloadSecret,
 
   // ── Локализация ───────────────────────────────────────────────────────────
   i18n: {
@@ -36,7 +40,7 @@ export default buildConfig({
   // Синхронизация данных происходит через хуки afterRead/afterChange.
   db: postgresAdapter({
     pool: {
-      connectionString: requireServerEnv("DATABASE_URL"),
+      connectionString: payloadDatabaseUrl,
     },
     schemaName: "cms",
     // push: true — автоматически применяет изменения схемы в dev-режиме

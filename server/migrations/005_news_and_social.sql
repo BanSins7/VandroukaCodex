@@ -25,8 +25,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS support_tickets_json JSONB NOT NULL D
 ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS friendships (
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL,
+  friend_id TEXT NOT NULL,
   note TEXT,
   shared_count INT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -37,12 +37,12 @@ CREATE INDEX IF NOT EXISTS friendships_friend_idx ON friendships(friend_id);
 
 CREATE TABLE IF NOT EXISTS friend_invites (
   token TEXT PRIMARY KEY,
-  inviter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  inviter_id TEXT NOT NULL,
   inviter_email TEXT NOT NULL,
   inviter_name TEXT NOT NULL,
   inviter_avatar TEXT,
   status TEXT NOT NULL DEFAULT 'pending',
-  accepted_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+  accepted_by TEXT,
   accepted_at TIMESTAMPTZ,
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()

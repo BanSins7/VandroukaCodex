@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
-import { requireServerEnv } from "@/lib/env";
+import { getOptionalEnv } from "@/lib/env";
 
 const BACKEND_API_URL = getBackendApiUrl();
-const DATABASE_URL = requireServerEnv("DATABASE_URL");
+const DATABASE_URL = getOptionalEnv("DATABASE_URL");
 
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);
 
-const pool = new Pool({ connectionString: DATABASE_URL });
+const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL }) : null;
 
 type BackendUser = {
   id: string;
@@ -47,6 +47,10 @@ async function getRegisteredUser(req: NextRequest): Promise<BackendUser | null> 
 }
 
 async function ensureBlogTable() {
+  if (!pool) {
+    throw new Error("DATABASE_URL is not configured");
+  }
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS blog_posts (
       id SERIAL PRIMARY KEY,
@@ -110,6 +114,10 @@ function toPost(row: Record<string, any>) {
 
 export async function GET() {
   try {
+    if (!pool) {
+      return NextResponse.json({ posts: [] }, { status: 200 });
+    }
+
     await ensureBlogTable();
     const result = await pool.query(
       `SELECT *
@@ -147,6 +155,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Добавьте заголовок, короткое описание и текст статьи минимум на пару абзацев." },
         { status: 400 }
+      );
+    }
+
+    if (!pool) {
+      return NextResponse.json(
+        { error: "База данных блога не настроена." },
+        { status: 503 }
       );
     }
 
