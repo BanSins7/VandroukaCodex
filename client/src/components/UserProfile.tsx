@@ -19,7 +19,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Card, Button } from "./UILegacy";
+import { Card, Button, SafeImage } from "./ui";
 import { Badge } from "./ui";
 import { showToast } from "../lib/toast";
 import { useAuthStore, type User } from "../store/authStore";
@@ -154,10 +154,12 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
             {/* Avatar */}
             <div className={styles.avatarSection}>
               <div className={styles.avatarWrapper}>
-                <img
+                <SafeImage
+                  variant="avatar"
                   src={user?.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email ?? "user"}`}
-                  className={styles.avatar}
+                  name={user?.name}
                   alt={user?.name ?? t("auth.profile", "Профиль")}
+                  className={styles.avatar}
                 />
                 <button
                   type="button"
@@ -218,7 +220,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   </p>
                   <div className={styles.guestActions}>
                     <Button
-                      onClick={() => { onClose(); router.push(withLocale("/auth/register", locale)); }}
+                      onClick={() => { onClose(); router.push(withLocale("/register", locale)); }}
                     >
                       <UserPlus size={16} />
                       {t("auth.register", "Создать аккаунт")}
@@ -374,7 +376,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                           key={trip.id}
                           type="button"
                           className={styles.groupItem}
-                          onClick={() => navigate("/dashboard/groups")}
+                          onClick={() => navigate(`/dashboard/groups?trip=${trip.id}`)}
                         >
                           <span className={styles.groupItemIcon}>
                             {hasRoute ? <MapIcon size={14} /> : <Users size={14} />}

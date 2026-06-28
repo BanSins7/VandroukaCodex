@@ -1,0 +1,256 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 300px;
+  min-height: 0;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-surface);
+  overflow: hidden;
+  transition:
+    width $dur-base $ease-out,
+    opacity $dur-base $ease-out,
+    transform $dur-base $ease-out;
+
+  @media (max-width: $bp-lg - 1) {
+    display: none;
+  }
+}
+
+.sheet {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: min(85dvh, 560px);
+  border-left: none;
+  border-top: 1px solid var(--c-border);
+  border-radius: $radius-xl $radius-xl 0 0;
+  box-shadow: var(--shadow-xl);
+  z-index: 1100;
+  animation: sheet-up 240ms $ease-out both;
+
+  @media (min-width: $bp-lg) {
+    display: none;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.header {
+  @include flex-between;
+  padding: $space-7 $space-8 $space-6;
+  border-bottom: 1px solid var(--c-border);
+  flex-shrink: 0;
+
+  h2 {
+    margin: 0;
+    font-size: $fs-14;
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+  }
+}
+
+.closeBtn {
+  @include flex-center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--c-bg-subtle);
+  border-radius: $radius-md;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  @include transition-colors;
+
+  &:hover {
+    background: var(--c-border);
+    color: var(--c-text);
+  }
+
+  @include focus-ring;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  @include scrollbar-thin;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-8;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.summaryStat {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.summaryLabel {
+  @include label-meta;
+}
+
+.summaryValue {
+  font-size: $fs-18;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  line-height: $lh-tight;
+}
+
+.summaryBar {
+  margin-top: $space-1;
+}
+
+.solo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: $space-4;
+  padding: $space-16 $space-10;
+}
+
+.soloIcon {
+  @include flex-center;
+  width: 48px;
+  height: 48px;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+}
+
+.soloTitle {
+  margin: 0;
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+.soloHint {
+  margin: 0;
+  font-size: $fs-13;
+  line-height: $lh-relaxed;
+  color: var(--c-text-muted);
+}
+
+.memberList {
+  list-style: none;
+  margin: 0;
+  padding: $space-4 0;
+}
+
+.memberRow {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-6;
+  width: 100%;
+  padding: $space-6 $space-8;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  @include transition-colors;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+
+  @include focus-ring;
+}
+
+.memberMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.memberNameRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-3;
+}
+
+.memberName {
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  @include truncate;
+}
+
+.organizer {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+  color: var(--c-brand);
+}
+
+.memberMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-3;
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+}
+
+.online {
+  color: var(--c-success);
+  font-weight: $fw-medium;
+}
+
+.location {
+  @include truncate;
+}
+
+.footer {
+  flex-shrink: 0;
+  padding: $space-6 $space-8 $space-8;
+  border-top: 1px solid var(--c-border);
+}
+
+.inviteActions {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.soloInvite {
+  margin-top: $space-4;
+  width: 100%;
+}
+
+.sheetBackdrop {
+  position: fixed;
+  inset: 0;
+  border: none;
+  padding: 0;
+  background: var(--c-overlay);
+  z-index: 1099;
+  cursor: pointer;
+
+  @media (min-width: $bp-lg) {
+    display: none;
+  }
+}

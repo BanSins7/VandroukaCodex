@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Plane, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTripsStore } from "../store/tripsStore";
+import { getListedTrips } from "@/lib/tripList";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
 import styles from "./TripSwitcher.module.scss";
@@ -11,12 +12,13 @@ import styles from "./TripSwitcher.module.scss";
 export function TripSwitcher() {
   const { t } = useTranslation();
   const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore();
+  const listedTrips = getListedTrips(trips);
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const active = trips.find((tr) => tr.id === activeTrip) ?? null;
+  const active = listedTrips.find((tr) => tr.id === activeTrip) ?? trips.find((tr) => tr.id === activeTrip) ?? null;
   const activeLabel = active?.name ?? t("trips.newTrip", "Новая поездка");
 
   useEffect(() => {
@@ -106,11 +108,11 @@ export function TripSwitcher() {
                 </button>
               </div>
             </div>
-          ) : trips.length === 0 ? (
+          ) : listedTrips.length === 0 ? (
             <div className={styles.empty}>{t("trips.noTrips", "Нет поездок")}</div>
           ) : (
             <div className={styles.tripList} role="listbox">
-              {trips.map((trip) => (
+              {listedTrips.map((trip) => (
                 <div
                   key={trip.id}
                   className={cn(styles.tripItem, trip.id === activeTrip && styles.active)}

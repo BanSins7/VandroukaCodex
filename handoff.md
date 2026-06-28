@@ -1,5 +1,63 @@
 # Onboarding Handoff
 
+## 2026-06-28 Integration Merge Update
+
+This branch is now the integration branch created from `origin/main`, then merged in:
+
+- `origin/feature/major-update-personal-session`
+- `origin/feature/major-update-trip`
+- latest `origin/feature/major-update-trip-creation` (`bff1607` at merge time)
+
+Team decisions applied:
+
+- `server` is now a normal tracked folder in this repo, not a gitlink/submodule.
+- New trip entry is `/onboarding`; compatibility route `/dashboard/trip/new` redirects there.
+- Onboarding final CTA saves and opens `/dashboard/trip/:tripId` overview.
+- Onboarding autosaves after state changes; it creates one draft trip, writes `/trips/:id/creation`, updates trip meta/dates/budget, and sends selected friends into friends + trip invite/member flow.
+- Old `/dashboard/chat`, `/dashboard/planner`, `/dashboard/map` routes now redirect instead of showing legacy primary surfaces.
+- Personal-session visual system remains source for trips/news/friends/profile shell.
+- Trip workspace remains source for `/dashboard/trip/:id/*`, group chat, budget, route, calendar, bookings, notes, tasks.
+- OpenRouter is shared AI provider. Default model is `google/gemini-2.0-flash-001`; `GROQ_API_KEY` stays fallback through `aiProvider`.
+- Google login button is mock-safe for now; email magic-link is real path.
+- Profile settings now have backend route `/api/profile` with local fallback.
+- Friends now have backend routes `/api/friends`, `/api/friends/invites`, `/api/friends/invites/:token/accept` with local fallback.
+- Initial DB migration added: `server/migrations/001_initial_schema.sql`.
+
+Conflict resolutions that matter:
+
+- `DashboardShell.tsx`: merged personal route bypass + trip backend/dev auth flow.
+- `GroupChat.tsx`, `GroupManagement.tsx`, `GroupChatContext.tsx`, `useTripEstimateSummary.ts`: trip branch won; these contain newer WS/RAG/trip workspace logic.
+- `AuthScreenClient.tsx`: personal simple login UI won, wrapped in `Suspense`.
+- `next.config.ts`: trip backend proxy/env won, strict `ignoreBuildErrors: false` kept, creation branch `ignoreBuildErrors: true` rejected.
+- Locale files were deep-union merged; `npm run check:i18n` passes.
+
+Validation already run on integration branch:
+
+- `cd client && npm run type-check` passes.
+- `cd client && npm run check:i18n` passes.
+- `cd client && npm run build` passes with existing lint warnings only.
+- `cd server && npm run type-check` passes.
+
+Important reading rule for merger:
+
+- This top `2026-06-28 Integration Merge Update` section is authoritative.
+- Older sections below are preserved as branch history/context. If they say onboarding is local-only, logs to console, or goes to `/dashboard/planner`, that is superseded by the integration work above.
+- Do not reintroduce legacy `/dashboard/planner`, `/dashboard/chat`, or `/dashboard/map` as primary navigation during merge. Keep redirects unless product explicitly changes route policy.
+- If another branch re-adds `ignoreBuildErrors: true`, reject it. Current integration build succeeds with strict TypeScript validity.
+
+Still check manually before final release:
+
+- Run DB migration against real Postgres: `cd server && npm run migrate`.
+- Start backend with real env and confirm migrations, seed catalog, RAG index do not fail.
+- Test `/onboarding` authenticated flow against backend: draft trip creation, autosave, selected friends added, final redirect to `/dashboard/trip/:id`.
+- Test `/dashboard/friends?invite=<token>` from another account/browser.
+- Test `/dashboard/profile/*` saves to backend and survives refresh/logout/login.
+- Verify OpenRouter env: `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`.
+- Verify SMTP env for magic-link email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `AUTH_SECRET`, `FRONTEND_URL`.
+- Decide whether password `/api/auth/register` should remain legacy or become strict email-verification-only. Current primary UX uses magic link.
+- Review migration against production DB before deploy. It is additive/idempotent but large.
+- Visual QA still needed after starting app: desktop + 390px mobile for `/dashboard/trips`, `/dashboard/news`, article pages, `/dashboard/friends`, `/dashboard/profile/*`, `/onboarding`, `/dashboard/trip/:id`.
+
 Дата ревью: 2026-06-27.
 
 Этот документ описывает новый модуль trip-onboarding, который сейчас лежит отдельно внутри `client/src/onboarding` и подключен на странице `/onboarding`. В проекте также есть старый `OnboardingTour` для тура по интерфейсу чата. Это разные сущности, их важно не смешивать.
@@ -28,9 +86,9 @@ Onboarding собирает параметры будущей поездки п�
 6. Даты.
 7. Маршрут по достопримечательностям.
 8. Предпочтительный транспорт.
-9. Финальное резюме и переход в planner.
+9. Финальное резюме и переход в trip overview.
 
-Сейчас это прототип с локальным React state. Он не сохраняет onboarding в backend, не создает trip entity и не передает финальный state в planner. В конце `OnboardingFlow` только пишет state в консоль и делает `router.push("/dashboard/planner")`.
+Текущее состояние после integration merge: это уже не local-only прототип. `OnboardingFlow` создает draft trip через backend, autosave-ит state после изменений, сохраняет meta/dates/budget, добавляет выбранных друзей в friend graph и отправляет/применяет trip invites. Финальный переход идет на `/dashboard/trip/:tripId`; `/dashboard/planner` теперь только compatibility redirect.
 
 ## User Flow
 

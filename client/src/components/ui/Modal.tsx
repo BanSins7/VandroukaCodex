@@ -18,6 +18,9 @@ export interface ModalProps {
   children: ReactNode;
   hideCloseButton?: boolean;
   className?: string;
+  bodyClassName?: string;
+  headerClassName?: string;
+  footerClassName?: string;
 }
 
 /**
@@ -36,8 +39,17 @@ export function Modal({
   children,
   hideCloseButton,
   className,
+  bodyClassName,
+  headerClassName,
+  footerClassName,
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+
+  // Focus trap entry — only when the modal opens, not on every parent re-render.
+  useEffect(() => {
+    if (!open) return;
+    modalRef.current?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,9 +64,6 @@ export function Modal({
       }
     };
     document.addEventListener("keydown", onKey);
-
-    // Focus the modal container
-    modalRef.current?.focus();
 
     return () => {
       document.body.style.overflow = prevOverflow;
@@ -78,7 +87,7 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         {(title || !hideCloseButton) && (
-          <div className={styles.header}>
+          <div className={cn(styles.header, headerClassName)}>
             <div className={styles.titleBlock}>
               {title && <div className={styles.title}>{title}</div>}
               {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
@@ -95,8 +104,8 @@ export function Modal({
             )}
           </div>
         )}
-        <div className={styles.body}>{children}</div>
-        {footer && <div className={styles.footer}>{footer}</div>}
+        <div className={cn(styles.body, bodyClassName)}>{children}</div>
+        {footer && <div className={cn(styles.footer, footerClassName)}>{footer}</div>}
       </div>
     </div>,
     document.body

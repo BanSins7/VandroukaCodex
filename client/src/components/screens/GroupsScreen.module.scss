@@ -1,223 +1,29 @@
 @use '../../styles/variables' as *;
 
-.tabBar {
+.messengerLayout {
   display: flex;
-  gap: 2px;
-  padding: 0 2rem;
-  max-width: 80rem;
-  margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
+  height: calc(100dvh - var(--app-topbar-height, 56px) - var(--app-content-pad-y, 0px));
+  min-height: 0;
+  margin: 0 -2rem;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-bg);
 
   @media (max-width: $breakpoint-md) {
-    padding: 0 1rem;
+    margin: 0 -1rem;
+    height: calc(100dvh - var(--app-topbar-height, 56px));
   }
 
   @media (max-width: $breakpoint-sm) {
-    padding: 0 0.75rem;
+    margin: 0 -0.75rem;
   }
 }
 
-.tab {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border: 1px solid var(--c-border);
-  border-bottom: 0;
-  border-radius: $radius-xl $radius-xl 0 0;
-  background: var(--c-bg-subtle);
-  color: var(--c-text-muted);
-  font: inherit;
-  font-size: $fs-14;
-  font-weight: $fw-medium;
-  cursor: pointer;
-  transition: background $dur-fast $ease-out, color $dur-fast $ease-out, border-color $dur-fast $ease-out;
-
-  &:hover {
-    background: var(--c-surface);
-    color: var(--c-text);
+.mobileTripPicker {
+  :global(aside) {
+    display: flex !important;
+    width: 100%;
+    border: none;
+    height: auto;
+    max-height: 60vh;
   }
-
-  &.tabActive {
-    background: var(--c-surface);
-    color: var(--c-brand);
-    border-color: var(--c-border);
-    border-bottom-color: var(--c-surface);
-    font-weight: $fw-semibold;
-    margin-bottom: -1px;
-    position: relative;
-    z-index: 1;
-
-    svg {
-      color: var(--c-brand);
-    }
-  }
-
-  svg {
-    flex-shrink: 0;
-    transition: color $dur-fast $ease-out;
-  }
-
-  span {
-    @media (max-width: $breakpoint-sm) {
-      font-size: $fs-13;
-    }
-  }
-}
-
-.tabContent {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0 2rem 2rem;
-  width: 100%;
-  box-sizing: border-box;
-
-  @media (max-width: $breakpoint-md) {
-    padding: 0 1rem 1rem;
-  }
-
-  @media (max-width: $breakpoint-sm) {
-    padding: 0 0.75rem 0.75rem;
-  }
-}
-
-.tabInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-// ── Members tab ──────────────────────────────────────────────────────────────
-
-.membersList {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.memberRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: $radius-md;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  transition: background $dur-fast $ease-out;
-
-  &:hover {
-    background: var(--c-bg-subtle);
-  }
-}
-
-.memberInfo {
-  flex: 1;
-  min-width: 0;
-}
-
-.memberName {
-  font-size: $fs-14;
-  font-weight: $fw-medium;
-  color: var(--c-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.memberEmail {
-  font-size: $fs-12;
-  color: var(--c-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.memberBadge {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: $radius-full;
-  font-size: $fs-11;
-  font-weight: $fw-medium;
-  letter-spacing: $letter-meta;
-
-  &.badgeOrganizer {
-    background: rgba(77, 120, 149, 0.12);
-    color: var(--c-brand);
-  }
-
-  &.badgeMember {
-    background: var(--c-bg-subtle);
-    color: var(--c-text-muted);
-  }
-}
-
-.pendingSection {
-  margin-top: 1.5rem;
-}
-
-.pendingTitle {
-  font-size: $fs-12;
-  font-weight: $fw-semibold;
-  color: var(--c-text-muted);
-  letter-spacing: $letter-meta;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.pendingRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: $radius-md;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  gap: 8px;
-  margin-bottom: 2px;
-}
-
-.pendingEmail {
-  font-size: $fs-13;
-  color: var(--c-text);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pendingStatus {
-  flex-shrink: 0;
-  font-size: $fs-11;
-  color: var(--c-text-muted);
-  font-style: italic;
-}
-
-.emptyMembers {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem 1rem;
-  gap: 12px;
-  color: var(--c-text-muted);
-  text-align: center;
-
-  svg {
-    opacity: 0.35;
-  }
-}
-
-.emptyMembersTitle {
-  font-size: $fs-14;
-  font-weight: $fw-medium;
-  color: var(--c-text-muted);
-}
-
-.emptyMembersText {
-  font-size: $fs-13;
-  color: var(--c-text-faint);
-  max-width: 24rem;
 }

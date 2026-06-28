@@ -1,18 +1,10 @@
 import { NextRequest } from "next/server";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
-
-async function formatDevRagContext(query: string, limit: number, maxChars: number): Promise<string> {
-  if (process.env.NODE_ENV !== "development") return "";
-  const { formatBelarusPlacesRagContextDevOnly } = await import("@/dev/rag/belarusPlacesRag");
-  return formatBelarusPlacesRagContextDevOnly(query, limit, maxChars);
-}
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return new Response(
-      JSON.stringify({ error: "GROQ_API_KEY is not configured" }),
+      JSON.stringify({ error: "OPENROUTER_API_KEY is not configured" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
@@ -69,35 +61,22 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const devRagContext = await formatDevRagContext(message, 5, 3000);
-    if (devRagContext) {
-      systemPrompt += `\n\nDevelopment-only verified Belarus places context:\n${devRagContext}`;
-    }
-
-    const groqRes = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...(conversationHistory || []),
-          { role: "user", content: message },
-        ],
-        temperature: 0.7,
-        max_tokens: 400,
-        stream: true,
-      }),
+    const aiRes = await createChatCompletion({
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...(conversationHistory || []),
+        { role: "user", content: message },
+      ],
+      temperature: 0.7,
+      max_tokens: 400,
+      stream: true,
     });
 
-    if (!groqRes.ok) {
-      throw new Error(`Groq API error: ${groqRes.statusText}`);
+    if (!aiRes.ok) {
+      throw new Error(`AI API error: ${aiRes.statusText}`);
     }
 
-    return new Response(groqRes.body, {
+    return new Response(aiRes.body, {
       headers: {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",

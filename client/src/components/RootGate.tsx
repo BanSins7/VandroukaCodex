@@ -12,7 +12,7 @@ export function RootGate() {
 
   const handleGetStarted = () => {
     loginAsGuest();
-    router.push("/dashboard/chat");
+    router.push("/dashboard/trips");
   };
 
   return (

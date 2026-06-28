@@ -46,6 +46,8 @@ uploads/
 
 # ── Database & backups ────────────────────────────────────────────────────────
 *.sql
+!server/migrations/
+!server/migrations/*.sql
 *.dump
 *.backup
 *.db

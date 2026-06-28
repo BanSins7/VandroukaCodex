@@ -5,6 +5,7 @@ import { Calendar, MapPin, Plus, Receipt, Trash2, Users, Wallet } from "lucide-r
 import { useTranslation } from "react-i18next";
 import { Avatar, AvatarGroup } from "@/components/ui";
 import { useTripsStore } from "@/store/tripsStore";
+import { getListedTrips } from "@/lib/tripList";
 import { useAuthStore } from "@/store/authStore";
 import { showToast } from "@/lib/toast";
 import { getLastChatPreview, getTripProgress } from "@/lib/groupTripProgress";
@@ -20,6 +21,7 @@ interface GroupTripListProps {
 export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListProps) {
   const { t } = useTranslation();
   const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip } = useTripsStore();
+  const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
   const { user } = useAuthStore();
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
   // Сортируем: сначала активные (с датами в будущем или текущие), потом завершенные
   const sortedTrips = useMemo(() => {
     const now = new Date();
-    const tripsWithStatus = trips.map(trip => {
+    const tripsWithStatus = listedTrips.map(trip => {
       const endDate = trip.endDate ? new Date(trip.endDate) : null;
       const isActive = !endDate || endDate >= now;
       const lastActivity = trip.groupMessages?.at(-1)?.timestamp ?? trip.updatedAt ?? "";
@@ -40,7 +42,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
       // Потом по последней активности
       return String(b.lastActivity).localeCompare(String(a.lastActivity));
     }).map(({ trip }) => trip);
-  }, [trips]);
+  }, [listedTrips]);
 
   // Разделяем на активные и завершенные
   const { activeTrips, pastTrips } = useMemo(() => {

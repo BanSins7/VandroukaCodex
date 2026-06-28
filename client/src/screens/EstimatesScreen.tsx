@@ -8,7 +8,7 @@ import {
   MapPin, Sparkles, ArrowUpDown, ArrowUp, ArrowDown,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
-import { Button, Badge } from "../components/ui";
+import { Button, Badge, Avatar } from "../components/ui";
 import { PDFPreview } from "../components/PDFPreview";
 import { useActivitiesStore } from "../store/activitiesStore";
 import { useRouteStore } from "../store/routeStore";
@@ -407,7 +407,7 @@ export function EstimatesScreen() {
                 <div key={p.id} className={styles.userRow}>
                   <div className={styles.userTop}>
                     <div className={styles.userAvatar}>
-                      <img src={p.avatar} alt={p.name} />
+                      <Avatar src={p.avatar} name={p.name} alt={p.name} size="md" />
                     </div>
                     <div className={styles.userName}>
                       {p.name}

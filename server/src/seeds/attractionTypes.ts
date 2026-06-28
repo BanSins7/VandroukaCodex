@@ -1,0 +1,24 @@
+export interface Attraction {
+  id: string;
+  sourceIndex?: number;
+  name: string;
+  nameEn: string;
+  description: string;
+  descriptionEn: string;
+  coordinates: [number, number]; // [lat, lng]
+  category: "castle" | "palace" | "church" | "nature" | "museum" | "fortress" | "industrial" | "estate";
+  city: string;
+  region: string;
+  country?: string;
+  rating: number;
+  estimatedTime: string;
+  entryFee: number | null;
+  image: string;
+  sourceImageUrl?: string;
+  imageTitle?: string;
+  imageSource?: string;
+  imageSearchQuery?: string;
+  workingHours?: string;
+  bestSeason?: string;
+  verified?: boolean;
+}

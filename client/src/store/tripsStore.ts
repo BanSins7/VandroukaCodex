@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TravelRoute } from "../lib/groq";
 import { api } from "../lib/apiClient";
+import { toDateInputValue } from "../lib/dateUtils";
+import type { TripCreationState } from "../types/tripCreationState";
+import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
+import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
+import { getListedTrips } from "../lib/tripList";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -32,6 +37,83 @@ export interface Poll {
   options: PollOption[];
 }
 
+export type ChatAttachment =
+  | { type: "excursion"; title: string; image: string; duration: string; price: string; description: string }
+  | {
+      type: "hotel-vote";
+      hotels: Array<{
+        id: string;
+        name: string;
+        stars: number;
+        price: string;
+        badge?: string;
+        image: string;
+        location?: string;
+        rating?: number;
+        nights?: number;
+      }>;
+    }
+  | {
+      type: "restaurant-pick";
+      restaurants: Array<{
+        id: string;
+        name: string;
+        cuisine: string;
+        price: string;
+        rating: number;
+        image: string;
+        tag?: string;
+      }>;
+    }
+  | {
+      type: "activity-grid";
+      title?: string;
+      items: Array<{
+        id: string;
+        title: string;
+        image: string;
+        duration: string;
+        price: string;
+        tag?: string;
+      }>;
+    }
+  | {
+      type: "budget-split";
+      currency: string;
+      total: string;
+      perPerson: string;
+      lines: Array<{ id: string; label: string; amount: string; share: string }>;
+    }
+  | {
+      type: "transport";
+      options: Array<{
+        id: string;
+        mode: string;
+        from: string;
+        to: string;
+        duration: string;
+        price: string;
+        image: string;
+      }>;
+    }
+  | {
+      type: "place-spotlight";
+      title: string;
+      subtitle: string;
+      image: string;
+      rating: number;
+      tips: string[];
+      cta: string;
+    }
+  | {
+      type: "quick-picks";
+      items: Array<{ id: string; label: string; prompt: string; image: string }>;
+    }
+  | { type: "booking"; title: string; status: string; date: string; amount: string; image?: string }
+  | { type: "calendar"; events: Array<{ title: string; date: string; time?: string }> }
+  | { type: "route-update"; points: string[]; summary: string }
+  | { type: "sources"; sources: Array<{ title: string; url?: string }> };
+
 export interface GroupMessage {
   id: string;
   userId: string;
@@ -43,6 +125,9 @@ export interface GroupMessage {
   poll?: Poll;
   userName?: string;
   userAvatar?: string;
+  attachments?: ChatAttachment[];
+  editedAt?: string;
+  deleted?: boolean;
 }
 
 export interface TripTask {
@@ -84,6 +169,8 @@ export interface TripMember {
   role: "organizer" | "member";
   joinedAt: string;
   preferences?: MemberPreferences;
+  status?: "ready" | "adding_stops" | "pending_bookings" | "planning";
+  location?: string;
 }
 
 export interface PendingInvite {
@@ -138,6 +225,13 @@ export interface Trip {
   activityVotes: Record<string, string[]>;          // activityId → userId[]
   itinerary: Record<string, string[]>;              // "day-0" | "day-1" | ... → activityIds[]
   memberTransportCosts?: Record<string, number>;    // userId → transport cost in BYN (from MapView)
+  workspaceMode?: "solo" | "group";
+  /** Cursor for loading older chat messages (created_at of oldest loaded page) */
+  chatNextCursor?: string | null;
+  chatHasMore?: boolean;
+  lastReadMessageId?: string;
+  /** Trip creation wizard JSON (server-persisted) */
+  creationState?: TripCreationState;
 }
 
 interface TripsState {
@@ -148,6 +242,9 @@ interface TripsState {
   // Sync with backend
   fetchTrips: () => Promise<void>;
   syncTrip: (tripId: string) => Promise<void>;
+
+  setCreationState: (tripId: string, state: TripCreationState) => void;
+  patchCreationState: (tripId: string, partial: Partial<TripCreationState>) => Promise<TripCreationState>;
 
   // Local + remote actions
   createTrip: (name: string, description?: string) => Promise<string>;
@@ -164,6 +261,11 @@ interface TripsState {
   addGroupMessage: (tripId: string, message: GroupMessage) => void;
   updateGroupMessage: (tripId: string, messageId: string, updates: Partial<GroupMessage>) => void;
   fetchGroupMessages: (tripId: string) => Promise<void>;
+  loadMoreGroupMessages: (tripId: string) => Promise<boolean>;
+  markChatRead: (tripId: string, lastReadMessageId: string) => Promise<void>;
+  fetchChatReadState: (tripId: string) => Promise<void>;
+  removeGroupMessage: (tripId: string, messageId: string) => void;
+  prependGroupMessages: (tripId: string, messages: GroupMessage[], nextCursor: string | null) => void;
 
   // Members
   addMember: (tripId: string, member: TripMember) => void;
@@ -211,6 +313,9 @@ interface TripsState {
   // Getters
   getActiveTrip: () => Trip | null;
   getTripById: (tripId: string) => Trip | null;
+
+  /** Drop stale local/mock trips after auth — server is source of truth. */
+  clearAuthTrips: () => void;
 }
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -220,15 +325,69 @@ const WELCOME_MESSAGE: ChatMessage = {
   at: Date.now(),
 };
 
+function getAuthUserId(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { useAuthStore } = require("./authStore");
+    const { user, isGuest, isAuthenticated } = useAuthStore.getState();
+    if (!isAuthenticated || isGuest) return null;
+    return user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function mapApiMember(m: Record<string, unknown>) {
+  return {
+    id: m.id as string,
+    name: m.name as string,
+    email: m.email as string,
+    avatar: m.avatar as string | undefined,
+    role: m.role as TripMember["role"],
+    joinedAt: (m.joinedAt ?? m.joined_at) as string,
+    status: m.status as TripMember["status"] | undefined,
+  };
+}
+
+async function prunePhantomMembers(tripId: string, ownerId: string | undefined, members: TripMember[]) {
+  const userId = getAuthUserId();
+  if (!userId || ownerId !== userId) return members;
+  const phantoms = members.filter(isPhantomTripMember);
+  if (!phantoms.length) return members;
+  await Promise.all(
+    phantoms.map((m) => api.delete(`/trips/${tripId}/members/${m.id}`).catch(() => undefined))
+  );
+  return members.filter((m) => !isPhantomTripMember(m));
+}
+
+function mapApiMessage(m: Record<string, unknown>): GroupMessage {
+  return {
+    id: m.id as string,
+    userId: m.user_id as string,
+    text: m.text as string,
+    timestamp: m.created_at as string,
+    type: (m.type as GroupMessage["type"]) ?? "user",
+    replyTo: (m.reply_to as string | null) ?? undefined,
+    reactions: (m.reactions as GroupMessage["reactions"]) ?? [],
+    poll: (m.poll as Poll | null) ?? undefined,
+    userName: m.user_name as string | undefined,
+    userAvatar: m.user_avatar as string | undefined,
+    attachments: (m.attachments as ChatAttachment[] | undefined) ?? undefined,
+    editedAt: (m.edited_at as string | null) ?? undefined,
+  };
+}
+
 function mapApiTrip(apiTrip: any): Trip {
+  const rawMembers = (apiTrip.members ?? []).map(mapApiMember);
+  const members = sanitizeTripMembers(rawMembers);
   return {
     id: apiTrip.id,
     ownerId: apiTrip.owner_id,
     name: apiTrip.name,
     description: apiTrip.description ?? "",
     note: apiTrip.note ?? "",
-    startDate: apiTrip.start_date ?? undefined,
-    endDate: apiTrip.end_date ?? undefined,
+    startDate: toDateInputValue(apiTrip.start_date) || undefined,
+    endDate: toDateInputValue(apiTrip.end_date) || undefined,
     createdAt: apiTrip.created_at,
     updatedAt: apiTrip.updated_at,
     aiMessages: [WELCOME_MESSAGE],
@@ -237,15 +396,8 @@ function mapApiTrip(apiTrip: any): Trip {
     routePoints: [],
     totalBudget: Number(apiTrip.total_budget ?? 0),
     bookings: [],
-    participantIds: [],
-    members: (apiTrip.members ?? []).map((m: any) => ({
-      id: m.id,
-      name: m.name,
-      email: m.email,
-      avatar: m.avatar,
-      role: m.role,
-      joinedAt: m.joinedAt ?? m.joined_at,
-    })),
+    participantIds: members.map((m) => m.id),
+    members,
     pendingInvites: (apiTrip.pending_invites ?? []).map((i: any) => ({
       email: i.email,
       status: i.status,
@@ -255,6 +407,8 @@ function mapApiTrip(apiTrip: any): Trip {
     liveLocations: [],
     activityVotes: {},
     itinerary: {},
+    workspaceMode: apiTrip.workspace_mode ?? undefined,
+    creationState: apiTrip.creationState ?? apiTrip.creation_state ?? undefined,
   };
 }
 
@@ -275,9 +429,8 @@ export const useTripsStore = create<TripsState>()(
           const apiTrips = await api.get<any[]>("/trips");
           const trips = apiTrips.map(mapApiTrip);
           // Сохраняем локальные AI-сообщения и маршруты
-          set((state) => ({
-            isLoading: false,
-            trips: trips.map((t) => {
+          set((state) => {
+            const mergedServerTrips = trips.map((t) => {
               const existing = state.trips.find((e) => e.id === t.id);
               // Prefer server route (has latest memberSelections from other participants),
               // but fall back to local if server has none yet.
@@ -293,10 +446,34 @@ export const useTripsStore = create<TripsState>()(
                     itinerary: existing.itinerary ?? {},
                   }
                 : t;
-            }),
-          }));
+            });
+            const listedTrips = getListedTrips(mergedServerTrips);
+            return {
+              isLoading: false,
+              trips: mergedServerTrips,
+              activeTrip:
+                state.activeTrip && listedTrips.some((t) => t.id === state.activeTrip)
+                  ? state.activeTrip
+                  : listedTrips[0]?.id ?? null,
+            };
+          });
+          void Promise.all(
+            apiTrips.map(async (raw) => {
+              const rawMembers = (raw.members ?? []).map(mapApiMember);
+              if (!rawMembers.some(isPhantomTripMember)) return;
+              await prunePhantomMembers(raw.id, raw.owner_id, rawMembers);
+              await get().syncTrip(raw.id);
+            })
+          ).catch((err) => console.warn("[trips] phantom member cleanup failed:", err));
         } catch (err) {
-          set({ isLoading: false });
+          set((state) => ({
+            isLoading: false,
+            trips: state.trips.filter((t) => Boolean(t.ownerId)),
+            activeTrip:
+              state.activeTrip && state.trips.some((t) => t.id === state.activeTrip && t.ownerId)
+                ? state.activeTrip
+                : null,
+          }));
           console.error("[trips] fetchTrips error:", err);
         }
       },
@@ -304,7 +481,13 @@ export const useTripsStore = create<TripsState>()(
       syncTrip: async (tripId) => {
         try {
           const apiTrip = await api.get<any>(`/trips/${tripId}`);
-          const updated = mapApiTrip(apiTrip);
+          const rawMembers = (apiTrip.members ?? []).map(mapApiMember);
+          await prunePhantomMembers(tripId, apiTrip.owner_id, rawMembers);
+          let updated = mapApiTrip(apiTrip);
+          if (rawMembers.some(isPhantomTripMember)) {
+            const refreshed = await api.get<any>(`/trips/${tripId}`);
+            updated = mapApiTrip(refreshed);
+          }
           set((state) => ({
             trips: state.trips.map((t) => {
               if (t.id !== tripId) return t;
@@ -316,12 +499,36 @@ export const useTripsStore = create<TripsState>()(
                 groupMessages: t.groupMessages,
                 activityVotes: t.activityVotes ?? {},
                 itinerary: t.itinerary ?? {},
+                creationState: updated.creationState ?? t.creationState,
+                bookings: t.bookings?.length ? t.bookings : updated.bookings,
+                tasks: t.tasks?.length ? t.tasks : updated.tasks,
+                routePoints: t.routePoints?.length ? t.routePoints : updated.routePoints,
               };
             }),
           }));
         } catch (err) {
           console.error("[trips] syncTrip error:", err);
         }
+      },
+
+      setCreationState: (tripId, state) => {
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId ? { ...t, creationState: state, updatedAt: new Date().toISOString() } : t
+          ),
+        }));
+      },
+
+      patchCreationState: async (tripId, partial) => {
+        const saved = await api.patch<TripCreationState>(`/trips/${tripId}/creation`, partial);
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, creationState: saved, updatedAt: new Date().toISOString() }
+              : t
+          ),
+        }));
+        return saved;
       },
 
       // ── CRUD ────────────────────────────────────────────────────────────────
@@ -351,6 +558,7 @@ export const useTripsStore = create<TripsState>()(
             liveLocations: [],
             activityVotes: {},
             itinerary: {},
+            creationState: { ...DEFAULT_TRIP_CREATION_STATE },
           };
           set((state) => ({
             trips: [...state.trips, newTrip],
@@ -384,23 +592,26 @@ export const useTripsStore = create<TripsState>()(
       setActiveTrip: (tripId) => set({ activeTrip: tripId }),
 
       updateTrip: async (tripId, updates) => {
+        const isGuest = getIsGuest();
+        const { members: _members, participantIds: _participantIds, ...remoteUpdates } = updates;
+        const safeUpdates = isGuest ? updates : remoteUpdates;
         // Optimistic update всегда
         set((state) => ({
           trips: state.trips.map((t) =>
-            t.id === tripId ? { ...t, ...updates, updatedAt: new Date().toISOString() } : t
+            t.id === tripId ? { ...t, ...safeUpdates, updatedAt: new Date().toISOString() } : t
           ),
         }));
-        const isGuest = getIsGuest();
         if (isGuest) return; // гостям не нужен API
         try {
           await api.patch(`/trips/${tripId}`, {
-            name: updates.name,
-            description: updates.description,
-            startDate: updates.startDate,
-            endDate: updates.endDate,
-            route: updates.route,
-            totalBudget: updates.totalBudget,
-            note: updates.note,
+            name: remoteUpdates.name,
+            description: remoteUpdates.description,
+            startDate: remoteUpdates.startDate,
+            endDate: remoteUpdates.endDate,
+            route: remoteUpdates.route,
+            totalBudget: remoteUpdates.totalBudget,
+            note: remoteUpdates.note,
+            workspaceMode: remoteUpdates.workspaceMode,
           });
         } catch (err) {
           console.error("[trips] updateTrip error:", err);
@@ -446,29 +657,123 @@ export const useTripsStore = create<TripsState>()(
 
       fetchGroupMessages: async (tripId) => {
         const isGuest = getIsGuest();
-        if (isGuest) return; // гостям нечего загружать с сервера
+        if (isGuest) return;
         try {
-          const msgs = await api.get<any[]>(`/trips/${tripId}/messages`);
-          const mapped: GroupMessage[] = msgs.map((m) => ({
-            id: m.id,
-            userId: m.user_id,
-            text: m.text,
-            timestamp: m.created_at,
-            type: m.type ?? "user",
-            replyTo: m.reply_to ?? undefined,
-            reactions: m.reactions ?? [],
-            poll: m.poll ?? undefined,
-            userName: m.user_name,
-            userAvatar: m.user_avatar,
-          }));
+          const [res, readRes] = await Promise.all([
+            api.get<{ items?: Record<string, unknown>[]; next_cursor?: string | null } | Record<string, unknown>[]>(
+              `/trips/${tripId}/messages?limit=50`
+            ),
+            api.get<{ last_read_message_id?: string | null }>(`/trips/${tripId}/messages/read`).catch(() => ({
+              last_read_message_id: null,
+            })),
+          ]);
+          const msgs = Array.isArray(res) ? res : (res.items ?? []);
+          const mapped = msgs.map((m) => mapApiMessage(m as Record<string, unknown>));
+          const nextCursor = Array.isArray(res) ? null : (res.next_cursor ?? null);
           set((state) => ({
             trips: state.trips.map((t) =>
-              t.id === tripId ? { ...t, groupMessages: mapped } : t
+              t.id === tripId
+                ? {
+                    ...t,
+                    groupMessages: mapped,
+                    chatNextCursor: nextCursor,
+                    chatHasMore: Boolean(nextCursor),
+                    lastReadMessageId: readRes.last_read_message_id ?? t.lastReadMessageId,
+                  }
+                : t
             ),
           }));
         } catch (err) {
           console.error("[trips] fetchGroupMessages error:", err);
         }
+      },
+
+      loadMoreGroupMessages: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return false;
+        const trip = get().trips.find((t) => t.id === tripId);
+        if (!trip?.chatHasMore || !trip.chatNextCursor) return false;
+        try {
+          const res = await api.get<{ items?: Record<string, unknown>[]; next_cursor?: string | null }>(
+            `/trips/${tripId}/messages?limit=50&cursor=${encodeURIComponent(trip.chatNextCursor)}`
+          );
+          const msgs = res.items ?? [];
+          const mapped = msgs.map((m) => mapApiMessage(m as Record<string, unknown>));
+          get().prependGroupMessages(tripId, mapped, res.next_cursor ?? null);
+          return mapped.length > 0;
+        } catch (err) {
+          console.error("[trips] loadMoreGroupMessages error:", err);
+          return false;
+        }
+      },
+
+      prependGroupMessages: (tripId, messages, nextCursor) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const existingIds = new Set(t.groupMessages.map((m) => m.id));
+            const fresh = messages.filter((m) => !existingIds.has(m.id));
+            return {
+              ...t,
+              groupMessages: [...fresh, ...t.groupMessages],
+              chatNextCursor: nextCursor,
+              chatHasMore: Boolean(nextCursor),
+            };
+          }),
+        }));
+      },
+
+      markChatRead: async (tripId, lastReadMessageId) => {
+        const isGuest = getIsGuest();
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, lastReadMessageId } : t
+          ),
+        }));
+        if (isGuest) return;
+        try {
+          await api.post(`/trips/${tripId}/messages/read`, {
+            last_read_message_id: lastReadMessageId,
+          });
+        } catch (err) {
+          console.error("[trips] markChatRead error:", err);
+        }
+      },
+
+      fetchChatReadState: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return;
+        try {
+          const res = await api.get<{ last_read_message_id?: string | null }>(
+            `/trips/${tripId}/messages/read`
+          );
+          set((state) => ({
+            trips: state.trips.map((t) =>
+              t.id === tripId
+                ? { ...t, lastReadMessageId: res.last_read_message_id ?? undefined }
+                : t
+            ),
+          }));
+        } catch (err) {
+          console.error("[trips] fetchChatReadState error:", err);
+        }
+      },
+
+      removeGroupMessage: (tripId, messageId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  groupMessages: t.groupMessages.map((m) =>
+                    m.id === messageId
+                      ? { ...m, text: "", type: "system" as const, deleted: true }
+                      : m
+                  ),
+                }
+              : t
+          ),
+        }));
       },
 
       addGroupMessage: (tripId, message) => {
@@ -817,13 +1122,52 @@ export const useTripsStore = create<TripsState>()(
       getTripById: (tripId) => {
         return get().trips.find((t) => t.id === tripId) ?? null;
       },
+
+      clearAuthTrips: () => {
+        if (getIsGuest()) return;
+        set({ trips: [], activeTrip: null });
+      },
     }),
     {
       name: "vandrouka-trips",
-      partialize: (state) => ({
-        trips: state.trips,
-        activeTrip: state.activeTrip,
-      }),
+      version: 3,
+      migrate: (persistedState, version) => {
+        if (!getIsGuest()) {
+          return { trips: [], activeTrip: null };
+        }
+        const state = persistedState as { trips: Trip[] | null | undefined; activeTrip: string | null };
+        const trips = Array.isArray(state.trips) ? state.trips : [];
+        if (version < 3) {
+          const sanitizedTrips = trips.map((t) => {
+            const members = sanitizeTripMembers(t.members ?? []);
+            return {
+              ...t,
+              members,
+              participantIds: members.map((m) => m.id),
+            };
+          });
+          return { ...state, trips: sanitizedTrips };
+        }
+        return { ...state, trips };
+      },
+      partialize: (state) =>
+        getIsGuest()
+          ? { trips: state.trips, activeTrip: state.activeTrip }
+          : { trips: [], activeTrip: null },
+      onRehydrateStorage: () => (state) => {
+        if (!state || getIsGuest()) return;
+        const trips = Array.isArray(state.trips) ? state.trips : [];
+        const serverTrips = trips
+          .filter((t) => Boolean(t.ownerId))
+          .map((t) => {
+            const members = sanitizeTripMembers(t.members ?? []);
+            return { ...t, members, participantIds: members.map((m) => m.id) };
+          });
+        state.trips = serverTrips;
+        if (state.activeTrip && !serverTrips.some((t) => t.id === state.activeTrip)) {
+          state.activeTrip = serverTrips[0]?.id ?? null;
+        }
+      },
     }
   )
 );

@@ -14,14 +14,14 @@
 }
 
 .icon {
-  width: 40px;
-  height: 40px;
-  border-radius: $radius-md;
+  width: 44px;
+  height: 44px;
+  border-radius: $radius-full;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--c-bg-subtle);
-  color: var(--c-text-muted);
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
   margin-bottom: $space-4;
 }
 

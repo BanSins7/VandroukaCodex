@@ -3,8 +3,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
+  background: var(--c-overlay);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -14,12 +13,13 @@
 
 .modal {
   background: var(--c-surface);
-  border-radius: $radius-xl;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
   max-width: 520px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-xl);
   position: relative;
 }
 
@@ -31,16 +31,17 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border: none;
+  border: 1px solid var(--c-border);
   border-radius: $radius-full;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
+  background: var(--c-surface);
+  color: var(--c-text);
   cursor: pointer;
   z-index: 2;
-  transition: background $dur-fast $ease-out;
+  transition: background-color $dur-fast $ease-out, border-color $dur-fast $ease-out;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.7);
+    background: var(--c-bg-subtle);
+    border-color: var(--c-border-strong);
   }
 }
 
@@ -72,12 +73,12 @@
   bottom: 12px;
   left: 12px;
   padding: 4px 10px;
-  border-radius: $radius-full;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
+  border-radius: $radius-control;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
   font-size: 12px;
   font-weight: $fw-semibold;
-  backdrop-filter: blur(4px);
 }
 
 .body {
@@ -130,7 +131,7 @@
   gap: 10px;
   padding: 12px;
   background: var(--c-bg-subtle);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   border: 1px solid var(--c-border);
 }
 
@@ -167,7 +168,7 @@
   justify-content: center;
   gap: 6px;
   padding: 10px 16px;
-  border-radius: $radius-md;
+  border-radius: $radius-control;
   border: none;
   font: inherit;
   font-size: 13px;

@@ -46,7 +46,7 @@
 
 .tabActive {
   background: var(--c-surface);
-  color: #8b5cf6;
+  color: var(--c-brand);
   box-shadow: var(--shadow-sm);
 }
 
@@ -95,9 +95,9 @@
 
   &:focus {
     outline: none;
-    border-color: #8b5cf6;
+    border-color: var(--c-brand);
     background: var(--c-surface);
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.12);
+    box-shadow: 0 0 0 3px var(--c-brand-ring);
   }
 
   &::placeholder { color: var(--c-text-faint); }
@@ -139,7 +139,7 @@
   gap: 8px;
   width: 100%;
   padding: 13px;
-  background: #8b5cf6;
+  background: var(--c-brand);
   color: #fff;
   border: none;
   border-radius: $radius-lg;
@@ -148,12 +148,12 @@
   font-weight: $fw-semibold;
   cursor: pointer;
   transition: all $dur-fast $ease-out;
-  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+  box-shadow: var(--shadow-sm);
 
   &:hover:not(:disabled) {
-    background: #7c3aed;
+    background: var(--c-brand-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.4);
+    box-shadow: var(--shadow-md);
   }
 
   &:active:not(:disabled) { transform: translateY(0); }

@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { BELARUS_CITIES } from "../constants";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Button } from "./ui/Button";
+import { Button, Avatar } from "./ui";
 import {
   Navigation, MapPin, MessageSquare,
   ChevronUp, ChevronDown, Users, X, Car, Bus, ChevronLeft, TrainFront, Plane, Clock,
@@ -31,7 +31,6 @@ import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useIsMobile } from "../hooks/useMediaQuery";
-import { GroupChat } from "./GroupChat";
 import styles from "./MapView.module.scss";
 
 // ── Marker icons ──────────────────────────────────────────────────────────────
@@ -279,7 +278,6 @@ export function MapView() {
   });
 
   const [showRoutePanel, setShowRoutePanel] = useState(false);
-  const [groupChatOpen, setGroupChatOpen] = useState(false);
   const [isCalculating, setIsCalculating] = useState(false);
   const [routeMenuOpen, setRouteMenuOpen] = useState(false);
   const [transportMode, setTransportMode] = useState<TransportMode>("driving");
@@ -760,7 +758,7 @@ export function MapView() {
                   animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
                   exit={{ opacity: 0, x: isMobile ? "100%" : 0, y: isMobile ? 0 : -8, scale: isMobile ? 1 : 0.98 }}
                   transition={{ type: isMobile ? "spring" : "tween", damping: 25, stiffness: 200, duration: isMobile ? undefined : 0.16 }}
-                  className={cn("glass-card", styles.routesCard)}
+                  className={styles.routesCard}
                 >
                   {/* Кнопка закрытия для мобильных */}
                   <button
@@ -1004,7 +1002,7 @@ export function MapView() {
           {hasGroupMembers && (
             <button
               type="button"
-              className={cn("glass-card", styles.chatButton)}
+              className={styles.chatButton}
               onClick={() => setShowRoutePanel(true)}
               title={t("mapViewExtra.memberRoutesTitle")}
             >
@@ -1017,8 +1015,11 @@ export function MapView() {
           {hasGroupMembers && (
             <button
               type="button"
-              className={cn("glass-card", styles.chatButton)}
-              onClick={() => setGroupChatOpen(true)}
+              className={styles.chatButton}
+              onClick={() => {
+                const q = activeTrip?.id ? `?trip=${activeTrip.id}` : "";
+                router.push(`/dashboard/groups${q}`);
+              }}
               title={t("mapViewExtra.groupChatBtn")}
             >
               <MessageSquare size={18} />
@@ -1027,14 +1028,6 @@ export function MapView() {
           )}
         </div>
       </div>
-
-      {/* Group Chat */}
-      <GroupChat
-        groupId={activeTrip?.id ?? "default-group"}
-        currentUserId={user?.id ?? "user-1"}
-        isOpen={groupChatOpen}
-        onClose={() => setGroupChatOpen(false)}
-      />
 
       {/* ── Route panel (участники) ── */}
       <AnimatePresence>
@@ -1082,9 +1075,11 @@ export function MapView() {
                     <div key={r.userId} className={styles.routeCard}>
                       <div className={styles.routeHeader}>
                         <div className={styles.userInfo}>
-                          <img
+                          <Avatar
                             src={r.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${r.userId}`}
+                            name={r.name}
                             alt={r.name}
+                            size="lg"
                           />
                           <div>
                             <h3>{r.name}</h3>

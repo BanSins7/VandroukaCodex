@@ -1,13 +1,5 @@
-import type { Metadata } from "next";
-import { MapScreenClient } from "@/components/screens/MapScreenClient";
-import { createPageMetadata } from "@/lib/seo";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = createPageMetadata(
-  "/dashboard/map",
-  "Карта маршрута",
-  "Интерактивная карта маршрута по Беларуси с точками интереса и навигацией"
-);
-
-export default function MapPage() {
-  return <MapScreenClient />;
+export default function MapRedirectPage() {
+  redirect("/dashboard/trips");
 }

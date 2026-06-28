@@ -14,7 +14,7 @@ import { useAuthGate } from "../hooks/useAuthGate";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
 import {
-  generateFlightBookingUrl,
+  generateTransportBookingUrl,
   generateHotelBookingUrl,
   generateTransferBookingUrl,
 } from "../lib/bookingUrls";
@@ -143,7 +143,7 @@ export function BookingHub() {
 
 function TicketsSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defaultTo?: string }) {
   const { t } = useTranslation();
-  const [from, setFrom] = useState("Минск");
+  const [from, setFrom] = useState("MSQ");
   const [to, setTo] = useState(defaultTo || "");
   const [departDate, setDepartDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
@@ -171,12 +171,13 @@ function TicketsSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defau
       <SearchButton onClick={() => {
         if (!onSearch()) return;
         if (!to.trim()) { showToast.error(t("booking.fillDestination")); return; }
-        const url = generateFlightBookingUrl({
-          origin: from || "Минск",
-          destination: to,
+        const url = generateTransportBookingUrl({
+          mode: "flight",
+          from: from || "Минск",
+          to,
           departDate: departDate || undefined,
           returnDate: returnDate || undefined,
-          adults,
+          passengers: adults,
         });
         if (!openUrl(url)) showToast.error(t("booking.urlError"));
       }}>

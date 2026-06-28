@@ -1,5 +1,9 @@
-// Centralized booking URL generators — Aviasales, Booking.com, Kiwitaxi
+// Centralized booking URL generators — Yandex Travel, Aviasales, Booking.com, Kiwitaxi
 // All URL construction happens here; components only call these functions.
+
+const YANDEX_TRAVEL_ORIGIN = "https://travel.yandex.ru";
+/** Belarus-facing schedule host (bus intercity; Travel stopped bus sales in 2025). */
+const YANDEX_RASP_ORIGIN = "https://rasp.yandex.by";
 
 // ── IATA city code map ────────────────────────────────────────────────────────
 // Keys are city names as they may appear from TravelRoute.destination or user input.
@@ -85,6 +89,37 @@ export const CITY_TO_IATA: Record<string, string> = {
 };
 
 const IATA_RE = /^[A-Z]{3}$/;
+const YANDEX_SLUG_RE = /^[a-z][a-z0-9-]*$/;
+
+/** Slugs used in travel.yandex.ru/trains/{from}--{to}/ and rasp.yandex.by/bus/... */
+const CITY_TO_YANDEX_SLUG: Record<string, string> = {
+  // Belarus
+  "Минск": "minsk", "Minsk": "minsk", "мінск": "minsk",
+  "Брест": "brest", "Brest": "brest", "брэст": "brest",
+  "Гродно": "grodno", "Grodno": "grodno", "гродна": "grodno",
+  "Витебск": "vitebsk", "Vitebsk": "vitebsk", "віцебск": "vitebsk",
+  "Гомель": "gomel", "Gomel": "gomel", "гомель": "gomel",
+  "Могилев": "mogilev", "Mogilev": "mogilev", "магілёў": "mogilev",
+  "Могилёв": "mogilev", "Мир": "mir", "Mir": "mir",
+  "Несвиж": "nesvizh", "Nesvizh": "nesvizh",
+  "Барановичи": "baranovichi", "Baranovichi": "baranovichi",
+  "Орша": "orsha", "Orsha": "orsha",
+  "Молодечно": "molodechno", "Molodechno": "molodechno",
+  "Заславль": "zaslavl", "Zaslavl": "zaslavl",
+  "Слуцк": "slutsk", "Slutsk": "slutsk",
+  "Солигорск": "salihorsk", "Salihorsk": "salihorsk",
+  // Russia & neighbours
+  "Москва": "moscow", "Moscow": "moscow",
+  "Санкт-Петербург": "saint-petersburg", "Петербург": "saint-petersburg",
+  "Saint Petersburg": "saint-petersburg", "St Petersburg": "saint-petersburg",
+  "Калининград": "kaliningrad", "Kaliningrad": "kaliningrad",
+  "Смоленск": "smolensk", "Smolensk": "smolensk",
+  // Europe
+  "Варшава": "warsaw", "Warsaw": "warsaw",
+  "Вильнюс": "vilnius", "Vilnius": "vilnius",
+  "Рига": "riga", "Riga": "riga",
+  "Киев": "kiev", "Київ": "kiev", "Kyiv": "kiev", "Kiev": "kiev",
+};
 
 function resolveIATA(input: string | undefined, fallback = "MSQ"): string {
   if (!input?.trim()) return fallback;
@@ -145,6 +180,208 @@ export interface TransferBookingParams {
   to: string;
   /** i18n locale code ("ru" | "en" | "be" | "zh") */
   locale?: string;
+}
+
+export type TransportBookingMode = "flight" | "train" | "bus";
+
+export interface TransportBookingParams {
+  mode: TransportBookingMode;
+  from: string;
+  to: string;
+  departDate?: string;
+  returnDate?: string;
+  passengers?: number;
+}
+
+/** Preferred English display name for booking-site URLs (Google Flights, Rome2rio, etc.). */
+const IATA_TO_DISPLAY: Record<string, string> = {
+  MSQ: "Minsk", BQT: "Brest", GNA: "Grodno", VTB: "Vitebsk", GME: "Gomel", MVQ: "Mogilev",
+  WAW: "Warsaw", MOW: "Moscow", LED: "Saint Petersburg", BER: "Berlin", VNO: "Vilnius",
+  RIX: "Riga", TLL: "Tallinn", PRG: "Prague", VIE: "Vienna", LON: "London", PAR: "Paris",
+};
+
+function resolveCityDisplayName(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return "";
+
+  if (IATA_RE.test(trimmed)) {
+    const upper = trimmed.toUpperCase();
+    if (IATA_TO_DISPLAY[upper]) return IATA_TO_DISPLAY[upper];
+    const english = Object.entries(CITY_TO_IATA).find(
+      ([key, code]) => code === upper && /^[A-Za-z]/.test(key)
+    );
+    if (english) return english[0];
+    return upper;
+  }
+
+  const lower = trimmed.toLowerCase();
+  const alias: Record<string, string> = {
+    минск: "Minsk", minsk: "Minsk",
+    брест: "Brest", brest: "Brest",
+    гродно: "Grodno", grodno: "Grodno",
+    варшава: "Warsaw", warsaw: "Warsaw",
+    москва: "Moscow", moscow: "Moscow",
+  };
+  if (alias[lower]) return alias[lower];
+
+  return trimmed;
+}
+
+/** Skip past/invalid dates — search sites ignore stale dates. */
+function coerceBookableDate(date: string | undefined): string | undefined {
+  if (!isValidDate(date)) return undefined;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const parsed = new Date(`${date}T00:00:00`);
+  if (parsed < today) return undefined;
+  return date;
+}
+
+function resolveYandexSlug(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (YANDEX_SLUG_RE.test(trimmed)) return trimmed;
+
+  const direct = CITY_TO_YANDEX_SLUG[trimmed];
+  if (direct) return direct;
+
+  const lower = trimmed.toLowerCase();
+  const match = Object.entries(CITY_TO_YANDEX_SLUG).find(
+    ([key]) => key.toLowerCase() === lower
+  );
+  if (match) return match[1];
+
+  if (IATA_RE.test(trimmed)) {
+    const iata = trimmed.toUpperCase();
+    const cityEntry = Object.entries(CITY_TO_IATA).find(([, code]) => code === iata);
+    if (cityEntry) {
+      const slug = CITY_TO_YANDEX_SLUG[cityEntry[0]];
+      if (slug) return slug;
+    }
+  }
+
+  return null;
+}
+
+/** Yandex Travel avia — route landing pages ( /avia/search/ returns 404 ). */
+function generateYandexAviaUrl(
+  from: string,
+  to: string,
+  departDate?: string,
+  returnDate?: string,
+  passengers = 1
+): string | null {
+  const originIata = resolveIATA(from, "");
+  const destIata = resolveIATA(to, "");
+  if (!originIata || !destIata || originIata === destIata) return null;
+
+  const fromSlug = resolveYandexSlug(from);
+  const toSlug = resolveYandexSlug(to);
+
+  const p = new URLSearchParams();
+  const when = coerceBookableDate(departDate);
+  const bookableReturn = coerceBookableDate(returnDate);
+  const pax = clamp(passengers, 1, 9);
+  if (when) p.set("when", when);
+  if (bookableReturn) p.set("return_date", bookableReturn);
+  if (pax > 1) p.set("adult_seats", String(pax));
+
+  const qs = p.toString();
+  const suffix = qs ? `?${qs}` : "";
+
+  if (fromSlug && toSlug) {
+    return `${YANDEX_TRAVEL_ORIGIN}/avia/routes/${fromSlug}--${toSlug}/${suffix}`;
+  }
+
+  // Fallback: main avia form with IATA codes
+  const fallback = new URLSearchParams({
+    from: originIata,
+    to: destIata,
+    adult_seats: String(pax),
+  });
+  if (when) fallback.set("departure", when);
+  if (bookableReturn) fallback.set("return_date", bookableReturn);
+
+  return `${YANDEX_TRAVEL_ORIGIN}/avia/?${fallback.toString()}`;
+}
+
+/** Yandex Travel trains — route page when slugs known, otherwise search form prefill. */
+function generateYandexTrainUrl(
+  from: string,
+  to: string,
+  departDate?: string,
+  returnDate?: string,
+  passengers = 1
+): string | null {
+  const fromSlug = resolveYandexSlug(from);
+  const toSlug = resolveYandexSlug(to);
+  const when = coerceBookableDate(departDate);
+  const bookableReturn = coerceBookableDate(returnDate);
+  const pax = clamp(passengers, 1, 9);
+
+  if (fromSlug && toSlug && fromSlug !== toSlug) {
+    const p = new URLSearchParams();
+    if (when) p.set("when", when);
+    if (bookableReturn) p.set("return_date", bookableReturn);
+    if (pax > 1) p.set("adult_seats", String(pax));
+    const qs = p.toString();
+    return `${YANDEX_TRAVEL_ORIGIN}/trains/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
+  }
+
+  const p = new URLSearchParams({ adult_seats: String(pax) });
+  if (fromSlug) p.set("fromSlug", fromSlug);
+  else p.set("fromName", from.trim());
+  if (toSlug) p.set("toSlug", toSlug);
+  else p.set("toName", to.trim());
+  if (when) p.set("departure", when);
+  if (bookableReturn) p.set("return_date", bookableReturn);
+
+  return `${YANDEX_TRAVEL_ORIGIN}/trains/search/?${p.toString()}`;
+}
+
+/**
+ * Yandex Rasp buses (BY). Travel stopped intercity bus sales; schedule + purchase links live on Rasp.
+ */
+function generateYandexBusUrl(from: string, to: string, departDate?: string): string | null {
+  const fromSlug = resolveYandexSlug(from);
+  const toSlug = resolveYandexSlug(to);
+  if (!fromSlug || !toSlug || fromSlug === toSlug) return null;
+
+  const p = new URLSearchParams();
+  const when = coerceBookableDate(departDate);
+  if (when) p.set("when", when);
+
+  const qs = p.toString();
+  return `${YANDEX_RASP_ORIGIN}/bus/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
+}
+
+/** Google Flights — fallback when Yandex avia URL cannot be built. */
+function generateGoogleFlightsUrl(
+  from: string,
+  to: string,
+  departDate?: string,
+  returnDate?: string,
+  passengers = 1
+): string | null {
+  const origin = resolveIATA(from, "") || resolveCityDisplayName(from);
+  const dest = resolveIATA(to, "") || resolveCityDisplayName(to);
+  if (!origin || !dest || origin === dest) return null;
+
+  const parts = [`Flights from ${origin} to ${dest}`];
+  const when = coerceBookableDate(departDate);
+  const bookableReturn = coerceBookableDate(returnDate);
+
+  if (when) {
+    parts.push(`on ${when}`);
+    if (bookableReturn) parts.push(`returning ${bookableReturn}`);
+  } else if (!bookableReturn) {
+    parts.push("one way");
+  }
+
+  const pax = clamp(passengers, 1, 9);
+  if (pax > 1) parts.push(`${pax} passengers`);
+
+  return `https://www.google.com/travel/flights?q=${encodeURIComponent(parts.join(" "))}`;
 }
 
 // ── Generators ────────────────────────────────────────────────────────────────
@@ -249,4 +486,180 @@ export function generateTransferBookingUrl(params: TransferBookingParams): strin
   });
 
   return `https://kiwitaxi.com${langSegment}/search?${p.toString()}`;
+}
+
+/**
+ * Browser-reliable booking search URLs by transport mode (Belarus-first):
+ * - Flights / trains → Яндекс Путешествия
+ * - Buses → Яндекс Расписания (расписание и покупка; Travel закрыл автобусы)
+ */
+export function generateTransportBookingUrl(params: TransportBookingParams): string | null {
+  const { mode, from, to, departDate, returnDate, passengers = 1 } = params;
+
+  if (!from?.trim() || !to?.trim()) {
+    console.warn("[booking] generateTransportBookingUrl: from and to are required");
+    return null;
+  }
+
+  if (mode === "flight") {
+    const yandex = generateYandexAviaUrl(from, to, departDate, returnDate, passengers);
+    if (yandex) return yandex;
+    const google = generateGoogleFlightsUrl(from, to, departDate, returnDate, passengers);
+    if (google) return google;
+    return generateFlightBookingUrl({
+      origin: from,
+      destination: to,
+      departDate,
+      returnDate,
+      adults: passengers,
+    });
+  }
+
+  if (mode === "train") {
+    return generateYandexTrainUrl(from, to, departDate, returnDate, passengers);
+  }
+
+  return generateYandexBusUrl(from, to, departDate);
+}
+
+export type TransportBookingProvider = "yandex-travel" | "yandex-rasp" | "google-flights" | "aviasales";
+
+export function transportBookingProvider(mode: TransportBookingMode): TransportBookingProvider {
+  if (mode === "bus") return "yandex-rasp";
+  return "yandex-travel";
+}
+
+type LocaleBucket = "en" | "zh" | "be" | "ru";
+
+function resolveLocaleBucket(locale: string): LocaleBucket {
+  if (locale.startsWith("en")) return "en";
+  if (locale.startsWith("zh")) return "zh";
+  if (locale.startsWith("be")) return "be";
+  return "ru";
+}
+
+export function transportBookingProviderLabel(mode: TransportBookingMode, locale = "ru"): string {
+  const bucket = resolveLocaleBucket(locale);
+  const provider = transportBookingProvider(mode);
+  const labels: Record<TransportBookingProvider, Record<LocaleBucket, string>> = {
+    "yandex-travel": {
+      ru: "Яндекс Путешествия",
+      en: "Yandex Travel",
+      zh: "Yandex 旅行",
+      be: "Яндекс Падарожжы",
+    },
+    "yandex-rasp": {
+      ru: "Яндекс Расписания",
+      en: "Yandex Schedules",
+      zh: "Yandex 时刻表",
+      be: "Яндекс Расклад",
+    },
+    "google-flights": {
+      ru: "Google Flights",
+      en: "Google Flights",
+      zh: "Google Flights",
+      be: "Google Flights",
+    },
+    aviasales: {
+      ru: "Aviasales",
+      en: "Aviasales",
+      zh: "Aviasales",
+      be: "Aviasales",
+    },
+  };
+  return labels[provider][bucket];
+}
+
+/** Shorter label for modal buttons and tight layouts. */
+export function transportBookingProviderShortLabel(mode: TransportBookingMode, locale = "ru"): string {
+  const bucket = resolveLocaleBucket(locale);
+  const provider = transportBookingProvider(mode);
+  const labels: Record<TransportBookingProvider, Record<LocaleBucket, string>> = {
+    "yandex-travel": {
+      ru: "Яндекс",
+      en: "Yandex",
+      zh: "Yandex",
+      be: "Яндекс",
+    },
+    "yandex-rasp": {
+      ru: "Расписания",
+      en: "Schedules",
+      zh: "时刻表",
+      be: "Расклад",
+    },
+    "google-flights": {
+      ru: "Google Flights",
+      en: "Google Flights",
+      zh: "Google Flights",
+      be: "Google Flights",
+    },
+    aviasales: {
+      ru: "Aviasales",
+      en: "Aviasales",
+      zh: "Aviasales",
+      be: "Aviasales",
+    },
+  };
+  return labels[provider][bucket];
+}
+
+/** Dev helper — logs and validates demo-route URL shapes. */
+export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string, string | null> } {
+  const cases: Record<string, TransportBookingParams> = {
+    "flight-waw-msq-oneway": {
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", passengers: 1,
+    },
+    "flight-waw-msq-round": {
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", returnDate: "2026-07-24", passengers: 1,
+    },
+    "train-minsk-brest": {
+      mode: "train", from: "Minsk", to: "Brest", departDate: "2026-07-17", passengers: 1,
+    },
+    "bus-minsk-grodno": {
+      mode: "bus", from: "Minsk", to: "Grodno", departDate: "2026-07-18", passengers: 1,
+    },
+  };
+
+  const urls = Object.fromEntries(
+    Object.entries(cases).map(([key, params]) => [key, generateTransportBookingUrl(params)])
+  );
+
+  const ok = Object.entries(urls).every(([key, url]) => {
+    if (!url) return false;
+    try {
+      const parsed = new URL(url);
+      if (key.startsWith("flight")) {
+        return parsed.hostname === "travel.yandex.ru" && parsed.pathname.startsWith("/avia/");
+      }
+      if (key.startsWith("train")) {
+        return parsed.hostname === "travel.yandex.ru" && parsed.pathname.startsWith("/trains/");
+      }
+      if (key.startsWith("bus")) {
+        return parsed.hostname === "rasp.yandex.by" && parsed.pathname.startsWith("/bus/");
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  })
+    && urls["flight-waw-msq-oneway"]?.includes("warsaw--minsk")
+    && urls["flight-waw-msq-oneway"]?.includes("when=2026-07-08")
+    && urls["flight-waw-msq-round"]?.includes("return_date=2026-07-24")
+    && urls["train-minsk-brest"]?.includes("minsk--brest")
+    && urls["bus-minsk-grodno"]?.includes("minsk--grodno");
+
+  if (typeof console !== "undefined") {
+    console.info("[booking] verifyTransportBookingUrls:", ok ? "OK" : "FAIL", urls);
+  }
+
+  return { ok, urls };
+}
+
+export function transportModeLabel(mode: TransportBookingMode, locale = "ru"): string {
+  const labels: Record<TransportBookingMode, Record<string, string>> = {
+    flight: { ru: "Самолёт", en: "Flight" },
+    train: { ru: "Поезд", en: "Train" },
+    bus: { ru: "Автобус", en: "Bus" },
+  };
+  return labels[mode][locale.startsWith("en") ? "en" : "ru"] ?? labels[mode].ru;
 }

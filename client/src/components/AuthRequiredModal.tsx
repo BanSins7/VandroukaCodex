@@ -1,10 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { LogIn, UserPlus } from "lucide-react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 
 interface AuthRequiredModalProps {
   open: boolean;
@@ -19,7 +20,9 @@ interface AuthRequiredModalProps {
  */
 export function AuthRequiredModal({ open, onClose, description }: AuthRequiredModalProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t } = useTranslation();
+  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
 
   return (
     <Modal
@@ -38,7 +41,7 @@ export function AuthRequiredModal({ open, onClose, description }: AuthRequiredMo
           leftIcon={<LogIn size={16} />}
           onClick={() => {
             onClose();
-            router.push("/auth");
+            router.push(withLocale("/auth", locale));
           }}
         >
           {t("authGate.login", "Войти / Зарегистрироваться")}

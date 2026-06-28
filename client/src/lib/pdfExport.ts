@@ -6,6 +6,26 @@ import { TravelRoute } from "./groq";
 import { showToast } from "./toast";
 import i18n from "../i18n/config";
 import { normalizeAppLocale, type SupportedDateLocale } from "./dateUtils";
+import { buildTripJoinLink } from "./tripInviteLink";
+
+/** Workspace route plan — matches TripRouteView timeline. */
+export interface TripRoutePlanExport {
+  tripName: string;
+  dateRange?: string;
+  stops: {
+    day: number;
+    time: string;
+    name: string;
+    description: string;
+    tags?: string[];
+  }[];
+  legs: {
+    mode: "drive" | "bus" | "train" | "flight" | "walk";
+    duration: string;
+    distance: string;
+    via?: string;
+  }[];
+}
 
 type TDocumentDefinitions = Record<string, unknown>;
 type PdfExportLocale = SupportedDateLocale | string;
@@ -135,6 +155,61 @@ async function getPdfMake() {
   return pdfMakePromise;
 }
 
+function buildStopRow(
+  index: number,
+  bodyStack: Record<string, unknown>[],
+  marginBottom = 12
+): Record<string, unknown> {
+  return {
+    table: {
+      widths: [26, "*"],
+      body: [
+        [
+          {
+            text: String(index + 1),
+            fillColor: "#6366f1",
+            color: "#ffffff",
+            bold: true,
+            alignment: "center",
+            margin: [0, 6, 0, 6],
+            fontSize: 11,
+          },
+          { stack: bodyStack, margin: [8, 0, 0, 0] },
+        ],
+      ],
+    },
+    layout: "noBorders",
+    margin: [0, 0, 0, marginBottom],
+  };
+}
+
+async function captureMapImage(mapEl?: HTMLElement | null): Promise<string | undefined> {
+  if (!mapEl) return undefined;
+  const target =
+    (mapEl.querySelector(".leaflet-container") as HTMLElement | null) ??
+    (mapEl.querySelector(".leaflet-map-pane") as HTMLElement | null) ??
+    mapEl;
+
+  try {
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(target, {
+      useCORS: true,
+      allowTaint: true,
+      scale: 1.5,
+      logging: false,
+      backgroundColor: "#e8eef4",
+      ignoreElements: (el) =>
+        el.hasAttribute("data-export-ignore") ||
+        el.classList?.contains("leaflet-control-container") ||
+        Boolean(el.closest?.("[data-export-ignore]")),
+    });
+    return canvas.toDataURL("image/png");
+  } catch (e) {
+    console.warn("Map screenshot failed, continuing without it:", e);
+    return undefined;
+  }
+}
+
 // ── Route PDF definition ──────────────────────────────────────────────────────
 
 function generateRoutePDFDefinition(
@@ -188,31 +263,31 @@ function generateRoutePDFDefinition(
         margin: [0, 0, 0, 20],
       }] : []),
       { text: tr("route", locale), style: "sectionHeader", margin: [0, 0, 0, 15] },
-      ...route.points.flatMap((point, i) => [{
-        columns: [
+      ...route.points.flatMap((point, i) => [
+        buildStopRow(i, [
+          { text: point.name, style: "pointName", margin: [0, 0, 0, 4] },
+          { text: point.description, style: "pointDescription", margin: [0, 0, 0, 4] },
           {
-            width: 30,
-            canvas: [
-              { type: "ellipse", x: 12, y: 8, r1: 12, r2: 12, color: "#0ea5e9" },
-              { type: "text", x: 12, y: 8, text: `${i + 1}`, color: "white", fontSize: 12, alignment: "center" },
+            text: [
+              { text: `${tr("time", locale)}: `, bold: true },
+              { text: point.estimatedTime || "—" },
             ],
+            style: "pointMeta",
           },
-          {
-            width: "*",
-            stack: [
-              { text: point.name, style: "pointName", margin: [0, 0, 0, 5] },
-              { text: point.description, style: "pointDescription", margin: [0, 0, 0, 5] },
-              {
-                columns: [
-                  { width: "auto", text: [{ text: "⏱ ", fontSize: 10 }, { text: point.estimatedTime, style: "pointMeta" }] },
-                  ...(point.estimatedCost ? [{ width: "auto", text: [{ text: "💰 ", fontSize: 10 }, { text: `${point.estimatedCost} BYN`, style: "pointMeta" }], margin: [15, 0, 0, 0] }] : []),
-                ],
-              },
-            ],
-          },
-        ],
-        margin: [0, 0, 0, 15],
-      }]),
+          ...(point.estimatedCost
+            ? [
+                {
+                  text: [
+                    { text: `${tr("cost", locale)}: `, bold: true },
+                    { text: `${point.estimatedCost} BYN` },
+                  ],
+                  style: "pointMeta",
+                  margin: [0, 2, 0, 0],
+                },
+              ]
+            : []),
+        ]),
+      ]),
       { text: [`${tr("createdWith", locale)}\n`, currentDate], fontSize: 9, color: "#9ca3af", margin: [0, 30, 0, 0], alignment: "center" },
     ],
     styles: {
@@ -225,6 +300,100 @@ function generateRoutePDFDefinition(
       pointName: { fontSize: 13, bold: true },
       pointDescription: { fontSize: 10, color: "#4b5563" },
       pointMeta: { fontSize: 9, color: "#6b7280" },
+      tableCell: { fontSize: 10, margin: [5, 5, 5, 5] },
+    },
+    defaultStyle: { font: "Roboto" },
+    pageMargins: [40, 40, 40, 40],
+  };
+}
+
+function generateTripRoutePlanPDFDefinition(
+  plan: TripRoutePlanExport,
+  mapImageDataUrl?: string,
+  locale?: PdfExportLocale
+): TDocumentDefinitions {
+  const currentDate = localizedDate(locale);
+
+  const mapSection = mapImageDataUrl
+    ? [
+        { text: tr("routeMap", locale), style: "sectionHeader", margin: [0, 0, 0, 10] },
+        { image: mapImageDataUrl, width: 480, margin: [0, 0, 0, 20] },
+      ]
+    : [];
+
+  const stopBlocks: Record<string, unknown>[] = [];
+
+  plan.stops.forEach((stop, i) => {
+    const dayTime = tr("dayTime", locale, { day: stop.day, time: stop.time });
+    const stack: Record<string, unknown>[] = [
+      { text: dayTime, style: "pointMeta", margin: [0, 0, 0, 4] },
+      { text: stop.name, style: "pointName", margin: [0, 0, 0, 4] },
+      { text: stop.description, style: "pointDescription", margin: [0, 0, 0, 4] },
+    ];
+    if (stop.tags?.length) {
+      stack.push({
+        text: stop.tags.join(" · "),
+        style: "pointTags",
+        margin: [0, 0, 0, 0],
+      });
+    }
+    stopBlocks.push(buildStopRow(i, stack));
+
+    const leg = plan.legs[i];
+    if (leg) {
+      const modeLabel =
+        leg.mode === "bus"
+          ? tr("legBus", locale)
+          : leg.mode === "train"
+            ? tr("legTrain", locale)
+            : leg.mode === "flight"
+              ? tr("legFlight", locale)
+              : tr("legDrive", locale);
+      const viaPart = leg.via ? ` ${tr("via", locale)} ${leg.via}` : "";
+      stopBlocks.push({
+        text: `${modeLabel} · ${leg.duration} · ${leg.distance}${viaPart}`,
+        style: "legMeta",
+        margin: [34, 0, 0, 10],
+      });
+    }
+  });
+
+  return {
+    content: [
+      { text: "Vandrouka", style: "header", color: "#6366f1", margin: [0, 0, 0, 5] },
+      { text: tr("subheader", locale), style: "subheader", color: "#6b7280", margin: [0, 0, 0, 16] },
+      { text: plan.tripName, style: "title", margin: [0, 0, 0, 6] },
+      ...(plan.dateRange
+        ? [{ text: plan.dateRange, style: "info", margin: [0, 0, 0, 6] }]
+        : []),
+      {
+        text: tr("stopsCount", locale, { count: plan.stops.length }),
+        style: "info",
+        margin: [0, 0, 0, 16],
+      },
+      ...mapSection,
+      { text: tr("route", locale), style: "sectionHeader", margin: [0, 0, 0, 12] },
+      ...stopBlocks,
+      {
+        text: [`${tr("createdWith", locale)}\n`, currentDate],
+        fontSize: 9,
+        color: "#9ca3af",
+        margin: [0, 24, 0, 0],
+        alignment: "center",
+      },
+    ],
+    styles: {
+      header: { fontSize: 22, bold: true },
+      subheader: { fontSize: 10 },
+      title: { fontSize: 18, bold: true },
+      description: { fontSize: 11, color: "#4b5563" },
+      info: { fontSize: 10, color: "#6b7280" },
+      sectionHeader: { fontSize: 15, bold: true, color: "#1f2937" },
+      pointName: { fontSize: 13, bold: true },
+      pointDescription: { fontSize: 10, color: "#4b5563" },
+      pointMeta: { fontSize: 9, color: "#6b7280" },
+      pointTags: { fontSize: 9, color: "#6366f1" },
+      legMeta: { fontSize: 9, color: "#6b7280", italics: true },
       tableCell: { fontSize: 10, margin: [5, 5, 5, 5] },
     },
     defaultStyle: { font: "Roboto" },
@@ -305,20 +474,33 @@ function generateActivitiesPDFDefinition(
 export async function exportRouteToPDF(route: TravelRoute, mapEl?: HTMLElement | null, locale?: PdfExportLocale): Promise<void> {
   const toastId = showToast.loading(tr("generatingPdf", locale));
   try {
-    let mapImageDataUrl: string | undefined;
-    if (mapEl) {
-      try {
-        const { default: html2canvas } = await import("html2canvas");
-        const canvas = await html2canvas(mapEl, { useCORS: true, scale: 1.5, logging: false });
-        mapImageDataUrl = canvas.toDataURL("image/png");
-      } catch (e) {
-        console.warn("Map screenshot failed, continuing without it:", e);
-      }
-    }
+    const mapImageDataUrl = await captureMapImage(mapEl);
     const pdfMake = await getPdfMake();
     const docDefinition = generateRoutePDFDefinition(route, mapImageDataUrl, locale);
     pdfMake.createPdf(docDefinition as any).download(
       `${localizedFilenamePart(route.destination, tr("route", locale))}_${tr("routeFilename", locale)}.pdf`
+    );
+    showToast.dismiss(toastId);
+    showToast.success(tr("pdfDownloaded", locale));
+  } catch (error) {
+    console.error("PDF export error:", error);
+    showToast.dismiss(toastId);
+    showToast.error(tr("pdfCreateError", locale));
+  }
+}
+
+export async function exportTripRoutePlanToPDF(
+  plan: TripRoutePlanExport,
+  mapEl?: HTMLElement | null,
+  locale?: PdfExportLocale
+): Promise<void> {
+  const toastId = showToast.loading(tr("generatingPdf", locale));
+  try {
+    const mapImageDataUrl = await captureMapImage(mapEl);
+    const pdfMake = await getPdfMake();
+    const docDefinition = generateTripRoutePlanPDFDefinition(plan, mapImageDataUrl, locale);
+    pdfMake.createPdf(docDefinition as any).download(
+      `${localizedFilenamePart(plan.tripName, tr("route", locale))}_${tr("routeFilename", locale)}.pdf`
     );
     showToast.dismiss(toastId);
     showToast.success(tr("pdfDownloaded", locale));
@@ -477,8 +659,7 @@ export async function exportActivitiesToExcel(
 // ── Share link ────────────────────────────────────────────────────────────────
 
 export function generateShareLink(tripId: string): string {
-  const base = typeof window !== "undefined" ? window.location.origin : "https://vandrouka.by";
-  return `${base}/join?trip=${tripId}`;
+  return buildTripJoinLink(tripId);
 }
 
 export async function copyShareLink(tripId: string): Promise<void> {

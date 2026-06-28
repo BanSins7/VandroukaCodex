@@ -1,51 +1,82 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { stripLocaleFromPath } from "@/i18n/locales";
+import { Loader } from "@/components/ui";
 import { AppShellNext } from "./AppShellNext";
+import { ProfileGate } from "./ProfileGate";
 import { Providers } from "./Providers";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const rawPathname = (pathname || "/").replace(/\/$/, "") || "/";
+  const normalizedPathname = stripLocaleFromPath(rawPathname).replace(/\/$/, "") || "/";
+  const personalDashboardPrefixes = [
+    "/dashboard/trips",
+    "/dashboard/trip",
+    "/dashboard/news",
+    "/dashboard/friends",
+    "/dashboard/profile",
+  ];
+  const matchesPersonalDashboard = (value: string) =>
+    value === "/dashboard" ||
+    personalDashboardPrefixes.some((prefix) => value === prefix || value.startsWith(`${prefix}/`));
+  const isPersonalDashboard = matchesPersonalDashboard(normalizedPathname);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isGuest = useAuthStore((s) => s.isGuest);
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const checkSessionExpiry = useAuthStore((s) => s.checkSessionExpiry);
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
-  const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
+  const loginAsDevUser = useAuthStore((s) => s.loginAsDevUser);
   const fetchTrips = useTripsStore((s) => s.fetchTrips);
 
-  // Шаг 1: при монтировании восстанавливаем токен и проверяем сессию
-  useEffect(() => {
+  useLayoutEffect(() => {
     checkSessionExpiry();
-    initializeAuth();
+    void initializeAuth();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Шаг 2: после hydration — гость по умолчанию или загрузка данных
-  useEffect(() => {
-    if (!isHydrated) return; // ждём пока токен восстановится
-
-    // Конструктор маршрута доступен без регистрации: если пользователь не вошёл,
-    // создаём гостевую сессию вместо редиректа на /auth.
-    if (!isAuthenticated) {
-      loginAsGuest();
+  useLayoutEffect(() => {
+    if (!isHydrated) return;
+    const normalized = stripLocaleFromPath(pathname || "/").replace(/\/$/, "") || "/";
+    const isRegisterRoute = normalized === "/register" || normalized.startsWith("/register/");
+    if (process.env.NODE_ENV === "development") {
+      if (!isAuthenticated && !isRegisterRoute) {
+        void loginAsDevUser();
+      }
       return;
     }
-
-    // Гостям не нужен API
-    if (!isGuest) {
-      fetchTrips();
+    if (!isAuthenticated && !isRegisterRoute && normalized.startsWith("/dashboard")) {
+      router.replace("/auth");
     }
-  }, [isHydrated, isAuthenticated, isGuest, loginAsGuest, fetchTrips]);
+  }, [isHydrated, isAuthenticated, isGuest, loginAsDevUser, pathname, router]);
 
-  // Показываем null пока не восстановили состояние авторизации
-  if (!isHydrated) return null;
-  if (!isAuthenticated) return null;
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated || isGuest) return;
+    void fetchTrips();
+  }, [isHydrated, isAuthenticated, isGuest, fetchTrips]);
+
+  if (!isHydrated) {
+    return <Loader fullPage ariaLabel="Загрузка" />;
+  }
+
+  if (isPersonalDashboard) {
+    return (
+      <Providers>
+        <ProfileGate>{children}</ProfileGate>
+      </Providers>
+    );
+  }
 
   return (
     <Providers>
-      <AppShellNext>{children}</AppShellNext>
+      <ProfileGate>
+        <AppShellNext>{children}</AppShellNext>
+      </ProfileGate>
     </Providers>
   );
 }

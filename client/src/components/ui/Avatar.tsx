@@ -1,4 +1,4 @@
-import { HTMLAttributes, ReactNode } from "react";
+import { HTMLAttributes, ReactNode, useEffect, useState } from "react";
 import { cn } from "../../lib/utils";
 import styles from "./Avatar.module.scss";
 
@@ -30,13 +30,31 @@ export function Avatar({
   className,
   ...rest
 }: AvatarProps) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  const label = alt ?? name;
+  const showImage = Boolean(src) && !failed;
+
   return (
     <span
       className={cn(styles.avatar, styles[size], squared && styles.squared, className)}
+      role={label ? "img" : undefined}
+      aria-label={label}
       {...rest}
     >
-      {src ? (
-        <img src={src} alt={alt ?? name ?? ""} loading="lazy" />
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
       ) : (
         <span aria-hidden>{initials(name)}</span>
       )}

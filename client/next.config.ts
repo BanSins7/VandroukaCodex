@@ -3,18 +3,36 @@ import path from "path";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { default: withPayload } = require("@payloadcms/next/withPayload");
 
-const nextConfig: NextConfig = {
-  outputFileTracingRoot: path.join(process.cwd(), ".."),
+const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
+const WS_URL =
+  process.env.NEXT_PUBLIC_WS_URL ??
+  BACKEND_URL.replace(/^http/, "ws") + "/ws";
 
+const nextConfig: NextConfig = {
+  // Monorepo: keep chunk tracing scoped to the Next app (avoids stale vendor-chunks after .next wipe).
+  outputFileTracingRoot: path.join(process.cwd()),
+  env: {
+    NEXT_PUBLIC_API_URL: "/remote-api",
+    NEXT_PUBLIC_WS_URL: WS_URL,
+  },
+  async rewrites() {
+    return [
+      // Fallback same-origin proxy (legacy /remote-api callers, SSR tools).
+      { source: "/remote-api/:path*", destination: `${BACKEND_URL}/api/:path*` },
+      { source: "/uploads/:path*", destination: `${BACKEND_URL}/uploads/:path*` },
+    ];
+  },
+  // Исключаем папку server/ из компиляции Next.js
+  // (это отдельный Express-сервер со своим tsconfig)
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 
   // Monaco editor не должен бандлиться на сервере
   serverExternalPackages: ["@monaco-editor/react", "monaco-editor"],
 
   // Leaflet и pdfmake требуют отключения SSR — обрабатываем через dynamic imports
-  transpilePackages: ["leaflet", "react-leaflet"],
+  transpilePackages: ["leaflet", "react-leaflet", "@emoji-mart/react", "emoji-mart"],
 
   // Разрешаем внешние изображения
   images: {

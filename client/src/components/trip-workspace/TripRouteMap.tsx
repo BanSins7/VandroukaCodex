@@ -1,0 +1,347 @@
+"use client";
+
+import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import {
+  calculateLegSegmentRoute,
+  getCachedLegSegmentRoute,
+  isLegSegmentGeometryResolved,
+  type LegSegmentMode,
+} from "@/lib/mapApi";
+import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
+import styles from "./TripRouteMap.module.scss";
+
+const BRAND = "#4D7895";
+const ROUTE_FETCH_MAX_ATTEMPTS = 2;
+
+function createLabelIcon(name: string, active: boolean, index: number) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""}">
+      <div class="route-map-marker__dot">${index + 1}</div>
+      <div class="route-map-marker__label">${name.replace(/"/g, "&quot;")}</div>
+    </div>`,
+    iconSize: [128, 48],
+    iconAnchor: [64, 48],
+  });
+}
+
+function toCoords(stop: RouteStop) {
+  return { lat: stop.coordinates[0], lon: stop.coordinates[1] };
+}
+
+function segmentCacheKey(leg: RouteLeg, from: RouteStop, to: RouteStop): string {
+  return `${leg.id}:${leg.mode}:${from.coordinates.join(",")}:${to.coordinates.join(",")}`;
+}
+
+function buildGeometryRequestKey(stops: RouteStop[], legs: RouteLeg[]): string {
+  const stopsKey = stops.map((s) => `${s.id}:${s.coordinates.join(",")}`).join(";");
+  const legsKey = legs
+    .map((leg) => {
+      const from = stops.find((s) => s.id === leg.fromStopId);
+      const to = stops.find((s) => s.id === leg.toStopId);
+      if (!from || !to) return leg.id;
+      return segmentCacheKey(leg, from, to);
+    })
+    .join("|");
+  return `${stopsKey}::${legsKey}`;
+}
+
+function resolveSegmentPoints(
+  leg: RouteLeg,
+  from: RouteStop,
+  to: RouteStop
+): [number, number][] | null {
+  const start = toCoords(from);
+  const end = toCoords(to);
+  const cached = getCachedLegSegmentRoute(leg.mode as LegSegmentMode, start, end);
+  if (cached?.geometry?.length && isLegSegmentGeometryResolved(leg.mode as LegSegmentMode, cached.geometry)) {
+    return cached.geometry;
+  }
+
+  if (leg.mode === "flight") {
+    return [from.coordinates, to.coordinates];
+  }
+
+  return null;
+}
+
+function buildSegmentsFromCache(
+  stops: RouteStop[],
+  legs: RouteLeg[],
+  markUnresolvedAsError = false
+): SegmentGeometry[] {
+  const next: SegmentGeometry[] = [];
+
+  for (const leg of legs) {
+    const from = stops.find((s) => s.id === leg.fromStopId);
+    const to = stops.find((s) => s.id === leg.toStopId);
+    if (!from || !to) continue;
+
+    const points = resolveSegmentPoints(leg, from, to);
+    next.push({
+      legId: leg.id,
+      mode: leg.mode,
+      points,
+      status: points ? "ready" : markUnresolvedAsError ? "error" : "loading",
+    });
+  }
+
+  return next;
+}
+
+function MapResize() {
+  const map = useMap();
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      map.invalidateSize();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [map]);
+
+  return null;
+}
+
+function FitBounds({ stopsKey, stops }: { stopsKey: string; stops: RouteStop[] }) {
+  const map = useMap();
+  const prevStopsKeyRef = useRef("");
+
+  useEffect(() => {
+    if (stops.length === 0 || prevStopsKeyRef.current === stopsKey) return;
+    const shouldAnimate = prevStopsKeyRef.current !== "";
+    prevStopsKeyRef.current = stopsKey;
+    const bounds = L.latLngBounds(stops.map((s) => s.coordinates));
+    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 10, animate: shouldAnimate });
+  }, [map, stops, stopsKey]);
+
+  return null;
+}
+
+function FlyToStop({ stop }: { stop: RouteStop | null }) {
+  const map = useMap();
+  const lastStopId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!stop || lastStopId.current === stop.id) return;
+    lastStopId.current = stop.id;
+    map.flyTo(stop.coordinates, 11, { duration: 0.6 });
+  }, [map, stop]);
+
+  return null;
+}
+
+type SegmentStatus = "loading" | "ready" | "error";
+
+interface SegmentGeometry {
+  legId: string;
+  mode: RouteLegMode;
+  points: [number, number][] | null;
+  status: SegmentStatus;
+}
+
+interface TripRouteMapProps {
+  stops: RouteStop[];
+  legs: RouteLeg[];
+  activeStopId: string | null;
+  onStopSelect?: (stopId: string) => void;
+}
+
+export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRouteMapProps) {
+  const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
+  const stopsKey = useMemo(() => stops.map((s) => s.id).join(","), [stops]);
+  const lastResolvedKey = useRef("");
+
+  const [segments, setSegments] = useState<SegmentGeometry[]>(() => buildSegmentsFromCache(stops, legs));
+  const [routeError, setRouteError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    lastResolvedKey.current = "";
+  }, [stopsKey]);
+
+  const activeStop = useMemo(
+    () => stops.find((s) => s.id === activeStopId) ?? null,
+    [stops, activeStopId]
+  );
+
+  const center = useMemo<[number, number]>(() => {
+    if (stops.length === 0) return [53.7098, 27.9534];
+    const lat = stops.reduce((sum, s) => sum + s.coordinates[0], 0) / stops.length;
+    const lng = stops.reduce((sum, s) => sum + s.coordinates[1], 0) / stops.length;
+    return [lat, lng];
+  }, [stops]);
+
+  const isGeometryLoading = segments.some((segment) => segment.status === "loading");
+
+  const fetchLegGeometry = useCallback(async (leg: RouteLeg, from: RouteStop, to: RouteStop) => {
+    if (leg.mode === "flight") {
+      return [from.coordinates, to.coordinates] as [number, number][];
+    }
+
+    const start = toCoords(from);
+    const end = toCoords(to);
+
+    for (let attempt = 1; attempt <= ROUTE_FETCH_MAX_ATTEMPTS; attempt += 1) {
+      const result = await calculateLegSegmentRoute(start, end, leg.mode as LegSegmentMode);
+      if (result?.geometry?.length && isLegSegmentGeometryResolved(leg.mode as LegSegmentMode, result.geometry)) {
+        return result.geometry;
+      }
+      if (attempt < ROUTE_FETCH_MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+      }
+    }
+
+    return null;
+  }, []);
+
+  useEffect(() => {
+    if (geometryRequestKey === lastResolvedKey.current) return;
+
+    const cachedSegments = buildSegmentsFromCache(stops, legs);
+    setSegments(cachedSegments);
+    setRouteError(false);
+
+    const pendingLegs = legs.filter((leg) => {
+      if (leg.mode === "flight") return false;
+      const from = stops.find((s) => s.id === leg.fromStopId);
+      const to = stops.find((s) => s.id === leg.toStopId);
+      if (!from || !to) return false;
+
+      const cached = getCachedLegSegmentRoute(leg.mode as LegSegmentMode, toCoords(from), toCoords(to));
+      return !(
+        cached?.geometry?.length &&
+        isLegSegmentGeometryResolved(leg.mode as LegSegmentMode, cached.geometry)
+      );
+    });
+
+    if (pendingLegs.length === 0) {
+      lastResolvedKey.current = geometryRequestKey;
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      let hadError = false;
+
+      for (const leg of pendingLegs) {
+        const from = stops.find((s) => s.id === leg.fromStopId);
+        const to = stops.find((s) => s.id === leg.toStopId);
+        if (!from || !to) continue;
+
+        const points = await fetchLegGeometry(leg, from, to);
+        if (cancelled) return;
+
+        if (!points) {
+          hadError = true;
+        }
+      }
+
+      if (cancelled) return;
+
+      lastResolvedKey.current = geometryRequestKey;
+      setRouteError(hadError);
+      setSegments(buildSegmentsFromCache(stops, legs, hadError));
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [geometryRequestKey, stops, legs, fetchLegGeometry, retryTick]);
+
+  const handleRetryRouting = () => {
+    lastResolvedKey.current = "";
+    setRouteError(false);
+    setSegments(buildSegmentsFromCache(stops, legs));
+    setRetryTick((tick) => tick + 1);
+  };
+
+  return (
+    <div className={styles.wrap}>
+      <MapContainer center={center} zoom={8} scrollWheelZoom className={styles.map}>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          maxZoom={19}
+          detectRetina
+        />
+        <MapResize />
+        <FitBounds stopsKey={stopsKey} stops={stops} />
+        <FlyToStop stop={activeStop} />
+
+        {segments.flatMap((segment) => {
+          if (!segment.points || segment.status !== "ready") return [];
+
+          const color = legMapColor(segment.mode);
+          const isDashed = segment.mode !== "drive";
+          const layers = [];
+
+          if (segment.mode === "drive") {
+            layers.push(
+              <Polyline
+                key={`${segment.legId}-shadow`}
+                positions={segment.points}
+                pathOptions={{
+                  color: BRAND,
+                  weight: 9,
+                  opacity: 0.12,
+                  lineCap: "round",
+                  lineJoin: "round",
+                }}
+              />
+            );
+          }
+
+          layers.push(
+            <Polyline
+              key={segment.legId}
+              positions={segment.points}
+              pathOptions={{
+                color,
+                weight: segment.mode === "drive" ? 5 : 4,
+                opacity: 0.92,
+                dashArray: isDashed ? "10 8" : undefined,
+                lineCap: "round",
+                lineJoin: "round",
+              }}
+            />
+          );
+
+          return layers;
+        })}
+
+        {stops.map((stop, index) => (
+          <Marker
+            key={stop.id}
+            position={stop.coordinates}
+            icon={createLabelIcon(stop.name, stop.id === activeStopId, index)}
+            eventHandlers={{
+              click: () => onStopSelect?.(stop.id),
+            }}
+          />
+        ))}
+      </MapContainer>
+
+      {isGeometryLoading && (
+        <div className={styles.routeStatus} role="status" aria-live="polite">
+          <span className={styles.routeStatusSpinner} aria-hidden />
+          Building route…
+        </div>
+      )}
+
+      {!isGeometryLoading && routeError && (
+        <div className={styles.routeStatus} role="alert">
+          <span>Could not load route geometry.</span>
+          <button type="button" className={styles.routeStatusRetry} onClick={handleRetryRouting}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className={styles.vignette} aria-hidden />
+    </div>
+  );
+}

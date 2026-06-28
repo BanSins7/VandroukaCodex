@@ -1,0 +1,57 @@
+@use '../../styles/tokens' as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.p {
+  margin: 0;
+  font-size: inherit;
+  line-height: $lh-relaxed;
+
+  & + & {
+    margin-top: $space-2;
+  }
+}
+
+.h3 {
+  margin: 0 0 $space-2;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  line-height: $lh-snug;
+  color: inherit;
+}
+
+.h4 {
+  margin: $space-2 0 $space-1;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  line-height: $lh-snug;
+  color: inherit;
+}
+
+.strong {
+  font-weight: $fw-semibold;
+}
+
+.ul,
+.ol {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.li {
+  line-height: $lh-relaxed;
+}
+
+.link {
+  color: var(--c-brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

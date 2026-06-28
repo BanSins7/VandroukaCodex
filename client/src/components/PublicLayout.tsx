@@ -75,20 +75,32 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <div className={styles.footerBrand}>
-            <Sparkles size={18} />
-            <span>Vandrouka - Belarus Travel Planner</span>
+          <div className={styles.footerCol}>
+            <div className={styles.footerBrand}>
+              <Sparkles size={18} />
+              <span>Vandrouka</span>
+            </div>
+            <p className={styles.footerColText}>Belarus Travel Planner</p>
           </div>
-          <nav className={styles.footerLinks}>
-            <Link href={href("/tariffs")}>Тарифы</Link>
-            <Link href={href("/faq")}>FAQ</Link>
-            <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
-            <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>
-            <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>
-            <Link href={href("/about")}>{t("landing.footerAbout")}</Link>
-          </nav>
+          <div className={styles.footerCol}>
+            <p className={styles.footerColTitle}>Продукт</p>
+            <nav className={styles.footerLinks}>
+              <Link href={href("/tariffs")}>Тарифы</Link>
+              <Link href={href("/faq")}>FAQ</Link>
+              <Link href={href("/catalog")}>Каталог</Link>
+            </nav>
+          </div>
+          <div className={styles.footerCol}>
+            <p className={styles.footerColTitle}>Компания</p>
+            <nav className={styles.footerLinks}>
+              <Link href={href("/about")}>{t("landing.footerAbout")}</Link>
+              <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>
+              <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
+              <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>
+            </nav>
+          </div>
           <p className={styles.footerCopy}>
-            {t("landing.footerCopy", { year: 2026 })}
+            {t("landing.footerCopy", { year: new Date().getFullYear() })}
           </p>
         </div>
       </footer>

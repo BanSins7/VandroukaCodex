@@ -1,11 +1,11 @@
 "use client";
 
-import { ReactNode, useState, useMemo } from "react";
+import { ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
-import { OnboardingAlesya } from "./OnboardingAlesya";
+import { OnboardingAlesyaWidget } from "@/components/alesya/OnboardingAlesyaWidget";
 import styles from "./OnboardingLayout.module.scss";
 
 interface OnboardingLayoutProps {
@@ -51,7 +51,6 @@ export function OnboardingLayout({
   hideAlesyaFab,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
-  const [alesyaOpen, setAlesyaOpen] = useState(false);
 
   const context = useMemo(() => alesyaContext ?? {}, [alesyaContext]);
 
@@ -120,23 +119,7 @@ export function OnboardingLayout({
       </main>
 
       {!hideAlesyaFab && (
-        <>
-          <button
-            type="button"
-            className={styles.fab}
-            aria-label={t("onboarding.alesyaOpen")}
-            onClick={() => setAlesyaOpen(true)}
-          >
-            <Sparkles size={20} />
-            <span className={styles.fabDot} aria-hidden />
-          </button>
-
-          <OnboardingAlesya
-            open={alesyaOpen}
-            onClose={() => setAlesyaOpen(false)}
-            onboardingContext={context}
-          />
-        </>
+        <OnboardingAlesyaWidget onboardingContext={context} />
       )}
     </div>
   );

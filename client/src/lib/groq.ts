@@ -38,6 +38,7 @@ export interface TravelRoute {
 }
 
 export interface AIContext {
+  tripId?: string;
   group?: {
     memberCount: number;
     startDate?: string;

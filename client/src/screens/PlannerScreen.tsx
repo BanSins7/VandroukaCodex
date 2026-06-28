@@ -8,7 +8,7 @@ import {
   ArrowUpDown, MapPin, Clock, ThumbsUp, Calendar, X as XIcon,
   Route,
 } from "lucide-react";
-import { Badge } from "../components/ui";
+import { Badge, Loader } from "../components/ui";
 import { useActivitiesStore } from "../store/activitiesStore";
 import type { Activity } from "../types";
 import { useSubscriptionStore } from "../store/subscriptionStore";
@@ -320,7 +320,7 @@ export function PlannerScreen() {
         </div>
 
         {tab === "itinerary" ? (
-          <Suspense fallback={<div className={styles.emptyState}>Загрузка…</div>}>
+          <Suspense fallback={<Loader className={styles.emptyState} ariaLabel="Загрузка" />}>
             <ItineraryScreen activities={allActivities} />
           </Suspense>
         ) : (

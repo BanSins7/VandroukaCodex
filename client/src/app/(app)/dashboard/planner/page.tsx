@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { PlannerScreenClient } from "@/components/screens/PlannerScreenClient";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Планировщик" };
-
-export default function PlannerPage() {
-  return <PlannerScreenClient />;
+export default function PlannerRedirectPage() {
+  redirect("/onboarding");
 }

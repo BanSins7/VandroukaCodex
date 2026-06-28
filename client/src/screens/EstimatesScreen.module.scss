@@ -73,7 +73,7 @@
   padding: 14px 16px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -122,7 +122,7 @@
   padding: 16px 18px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -166,7 +166,7 @@
   align-items: center;
   justify-content: center;
   background: var(--c-bg-subtle);
-  border-radius: $radius-md;
+  border-radius: $radius-control;
   color: var(--c-text-subtle);
   font-size: $fs-13;
 }
@@ -236,7 +236,7 @@
   padding: 12px 14px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-md;
+  border-radius: $radius-card;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -332,7 +332,7 @@
   width: 100%;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   overflow: hidden;
 }
 
@@ -399,7 +399,7 @@
   padding: 12px 16px;
   background: var(--c-warning-soft);
   border: 1px solid var(--c-warning);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   font-size: $fs-13;
   color: var(--c-warning);
 
@@ -469,14 +469,13 @@
 .emptyScreenIcon {
   width: 72px;
   height: 72px;
-  border-radius: $radius-2xl;
-  background: linear-gradient(135deg, var(--c-brand-soft) 0%, var(--c-bg-subtle) 100%);
+  border-radius: $radius-card;
+  background: var(--c-brand-soft);
   border: 1px solid var(--c-brand);
   color: var(--c-brand);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 16px var(--c-brand-ring);
 }
 
 .emptyScreenTitle {
@@ -504,7 +503,7 @@
   padding: 10px 14px;
   background: var(--c-bg-subtle);
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   font-size: $fs-13;
   color: var(--c-text-muted);
 
@@ -569,7 +568,7 @@
 .tableWrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   min-width: 0;
 }
 

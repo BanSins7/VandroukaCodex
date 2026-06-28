@@ -1,0 +1,85 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/dashboard-plum' as dp;
+
+.page {
+  @include dp.dashboard-plum-theme;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.chrome {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(230px, 18vw, 300px) minmax(0, 1fr);
+  overflow: hidden;
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tripSidebar {
+  @include dp.dashboard-sidebar;
+
+  @media (max-width: $bp-md) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1100;
+    width: min(300px, 88vw);
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 22px 45px rgba(78, 45, 70, 0.18);
+    padding-top: env(safe-area-inset-top, 0);
+  }
+}
+
+.tripNavOpen {
+  @media (max-width: $bp-md) {
+    transform: translateX(0);
+  }
+}
+
+.content {
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: dp.$plum-bg;
+
+  @media (max-width: $bp-md) {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.centerBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.centerBodyKeyboard {
+  @media (max-width: $bp-md) {
+    padding-bottom: 0;
+  }
+}
+
+.backdrop {
+  display: none;
+
+  @media (max-width: $bp-md) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: none;
+    background: rgba(56, 45, 53, 0.32);
+    z-index: 1050;
+    cursor: pointer;
+  }
+}

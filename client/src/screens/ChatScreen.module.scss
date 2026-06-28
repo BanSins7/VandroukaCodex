@@ -205,7 +205,7 @@
   &:hover {
     background: var(--c-brand-hover);
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+    box-shadow: var(--shadow-md);
   }
 
   &:active {
@@ -417,12 +417,12 @@
   justify-content: center;
   transition: all $dur-fast $ease-out;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(14, 165, 233, 0.35);
+  box-shadow: var(--shadow-sm);
 
   &:hover:not(:disabled) {
     background: var(--c-brand-hover);
     transform: scale(1.06);
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.45);
+    box-shadow: var(--shadow-md);
   }
 
   &:active:not(:disabled) { transform: scale(0.97); }
@@ -885,12 +885,13 @@
   width: 36px;
   height: 36px;
   border-radius: $radius-full;
-  background: linear-gradient(135deg, var(--c-brand) 0%, #6366f1 100%);
+  background: var(--c-brand);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .alesyaAvatarInner {

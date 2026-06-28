@@ -1,0 +1,180 @@
+import { Router } from "express";
+import { z } from "zod";
+import { query } from "../../db.js";
+import type { AuthedRequest } from "../../auth/middleware.js";
+import { assertTripMember } from "../access.js";
+import { touchTrip } from "../onboarding.js";
+import { safeJSON } from "../mapper.js";
+import { hub } from "../../ws/hub.js";
+import { uuid } from "../../lib/ids.js";
+import { toDateKey } from "../../lib/dates.js";
+import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
+import { syncRouteFromCalendar } from "../routeFromCalendar.js";
+
+export const calendarRouter = Router({ mergeParams: true });
+
+calendarRouter.get("/", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const from = typeof req.query.from === "string" ? req.query.from : null;
+  const to = typeof req.query.to === "string" ? req.query.to : null;
+
+  let eventsQuery = `SELECT * FROM calendar_events WHERE trip_id = $1`;
+  const params: unknown[] = [tripId];
+  if (from && to) {
+    eventsQuery += ` AND date >= $2 AND date <= $3`;
+    params.push(from, to);
+  }
+  eventsQuery += ` ORDER BY date ASC, position ASC`;
+
+  let events = await query<{
+    id: string;
+    date: string;
+    type: string;
+    title_key: string | null;
+    title: string;
+    tag_key: string | null;
+    tag: string | null;
+    lines_json: unknown;
+    image: string | null;
+    booking_id: string | null;
+  }>(eventsQuery, params);
+
+  const hasInvalidDates = events.some((e) => !/^\d{4}-\d{2}-\d{2}$/.test(toDateKey(e.date)));
+  if (hasInvalidDates) {
+    await rebuildCalendarFromRoute(tripId);
+    events = await query<typeof events[0]>(eventsQuery, params);
+  }
+
+  const meta = await query<{
+    date: string;
+    is_highlighted: boolean;
+    empty_state: string | null;
+    alesya_hint_json: unknown;
+  }>("SELECT date, is_highlighted, empty_state, alesya_hint_json FROM calendar_day_meta WHERE trip_id = $1", [
+    tripId,
+  ]);
+
+  const dayMap = new Map<string, {
+    date: string;
+    is_highlighted?: boolean;
+    empty_state?: string;
+    events: unknown[];
+    alesya_hint?: unknown;
+  }>();
+
+  for (const m of meta) {
+    const dateKey = toDateKey(m.date);
+    dayMap.set(dateKey, {
+      date: dateKey,
+      is_highlighted: m.is_highlighted,
+      empty_state: m.empty_state ?? undefined,
+      events: [],
+      alesya_hint: safeJSON(m.alesya_hint_json, undefined),
+    });
+  }
+
+  for (const e of events) {
+    const dateKey = toDateKey(e.date);
+    if (!dayMap.has(dateKey)) {
+      dayMap.set(dateKey, { date: dateKey, events: [] });
+    }
+    dayMap.get(dateKey)!.events.push({
+      id: e.id,
+      type: e.type,
+      date: dateKey,
+      title_key: e.title_key,
+      title: e.title,
+      tag_key: e.tag_key,
+      tag: e.tag,
+      lines: safeJSON(e.lines_json, []),
+      image: e.image ?? undefined,
+      booking_id: e.booking_id,
+    });
+  }
+
+  res.json({
+    days: Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
+  });
+});
+
+const eventSchema = z.object({
+  id: z.string().optional(),
+  date: z.string(),
+  type: z.enum(["flight", "hotel", "activity"]),
+  title: z.string(),
+  title_key: z.string().optional(),
+  tag: z.string().optional(),
+  tag_key: z.string().optional(),
+  lines: z.array(z.any()).optional(),
+  image: z.string().optional(),
+  booking_id: z.string().optional().nullable(),
+  position: z.number().optional(),
+});
+
+calendarRouter.put("/events", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const parsed = eventSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const id = parsed.data.id ?? uuid();
+  await query(
+    `INSERT INTO calendar_events (id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)
+     ON CONFLICT (id) DO UPDATE SET
+       date = EXCLUDED.date,
+       type = EXCLUDED.type,
+       title = EXCLUDED.title,
+       tag = EXCLUDED.tag,
+       lines_json = EXCLUDED.lines_json,
+       image = EXCLUDED.image,
+       booking_id = EXCLUDED.booking_id,
+       position = EXCLUDED.position`,
+    [
+      id,
+      tripId,
+      parsed.data.date,
+      parsed.data.type,
+      parsed.data.title_key ?? null,
+      parsed.data.title,
+      parsed.data.tag_key ?? null,
+      parsed.data.tag ?? null,
+      JSON.stringify(parsed.data.lines ?? []),
+      parsed.data.image ?? null,
+      parsed.data.booking_id ?? null,
+      parsed.data.position ?? 0,
+    ]
+  );
+
+  await touchTrip(tripId);
+  hub.broadcast(tripId, { type: "calendar_updated" });
+  res.json({ id });
+});
+
+calendarRouter.post("/sync-route", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const updated = await syncRouteFromCalendar(tripId, req.user!.sub);
+  res.json({ synced: updated });
+});
+
+calendarRouter.delete("/events/:eventId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  await query("DELETE FROM calendar_events WHERE id = $1 AND trip_id = $2", [
+    req.params.eventId,
+    tripId,
+  ]);
+  await touchTrip(tripId);
+  hub.broadcast(tripId, { type: "calendar_updated" });
+  res.status(204).end();
+});

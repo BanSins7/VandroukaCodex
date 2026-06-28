@@ -214,44 +214,6 @@ input, textarea, select {
 }
 
 // ============================================================================
-// Skeleton
-// ============================================================================
-.skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: var(--c-bg-subtle);
-  border-radius: $radius-md;
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.05),
-      transparent
-    );
-    animation: shimmer 1.4s infinite;
-  }
-
-  [data-theme="dark"] &::after,
-  :root.dark &::after {
-    background-image: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.04),
-      transparent
-    );
-  }
-}
-
-@keyframes shimmer {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-// ============================================================================
 // Utility classes — minimal, used only where inline styles would be awkward.
 // Most styling lives in component CSS modules.
 // ============================================================================
@@ -288,22 +250,42 @@ html.theme-switching *::after {
   transition: none !important;
 }
 
-// Legacy helpers used in a few places — kept for back-compat, will be removed
-// as components migrate off them.
-.glass-card {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
-  box-shadow: var(--shadow-sm);
-}
-.input-floating-label { position: relative; margin-bottom: $space-12; }
-
-// Map loading placeholder
+// Map loading placeholder — centers Loader from MapScreenClient
 .map-loading-placeholder {
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--c-text-subtle);
-  font-size: 0.875rem;
+  background: var(--c-bg);
+}
+
+.page-container {
+  @include page-container;
+}
+
+// Alesya contextual assistant — UI spotlight
+[data-alesya-active] {
+  position: relative;
+  z-index: 12;
+  outline: 2px solid var(--c-brand);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--c-brand) 22%, transparent),
+    0 8px 24px color-mix(in srgb, var(--c-brand) 18%, transparent);
+  animation: alesyaSpotlightPulse 1.6s ease-in-out infinite;
+  scroll-margin: 80px;
+}
+
+@keyframes alesyaSpotlightPulse {
+  0%,
+  100% {
+    outline-color: var(--c-brand);
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--c-brand) 22%, transparent),
+      0 8px 24px color-mix(in srgb, var(--c-brand) 18%, transparent);
+  }
+
+  50% {
+    outline-color: color-mix(in srgb, var(--c-brand) 70%, #fff);
+    box-shadow:
+      0 0 0 7px color-mix(in srgb, var(--c-brand) 30%, transparent),
+      0 10px 28px color-mix(in srgb, var(--c-brand) 24%, transparent);
+  }
 }

@@ -1,0 +1,143 @@
+@use '../../styles/tokens' as *;
+
+.wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  background: #e8eef3;
+  font-family: inherit;
+
+  :global(.leaflet-container) {
+    width: 100%;
+    height: 100%;
+    font-family: inherit;
+  }
+
+  :global(.leaflet-control-zoom) {
+    border: none;
+    box-shadow: 0 2px 10px rgb(15 23 42 / 10%);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  :global(.leaflet-control-zoom a) {
+    width: 34px;
+    height: 34px;
+    line-height: 34px;
+    color: #274b60;
+    background: rgb(255 255 255 / 94%);
+    border-bottom-color: rgb(15 23 42 / 8%);
+
+    &:hover {
+      background: #e9f3fa;
+      color: #4d7895;
+    }
+  }
+
+  :global(.route-map-marker) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  :global(.route-map-marker__dot) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: #4d7895;
+    border: 3px solid #fff;
+    box-shadow: 0 4px 14px rgb(77 120 149 / 38%);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  :global(.route-map-marker--active .route-map-marker__dot) {
+    background: #274b60;
+    transform: scale(1.08);
+  }
+
+  :global(.route-map-marker__label) {
+    max-width: 120px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 96%);
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 3px 10px rgb(15 23 42 / 12%);
+    backdrop-filter: blur(6px);
+  }
+}
+
+.vignette {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 401;
+  box-shadow: inset 0 0 80px rgb(15 23 42 / 6%);
+}
+
+.routeStatus {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 94%);
+  color: #274b60;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(15 23 42 / 12%);
+  backdrop-filter: blur(8px);
+}
+
+.routeStatusSpinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgb(77 120 149 / 25%);
+  border-top-color: #4d7895;
+  border-radius: 50%;
+  animation: route-map-spin 0.8s linear infinite;
+}
+
+.routeStatusRetry {
+  border: none;
+  background: transparent;
+  color: #4d7895;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@keyframes route-map-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

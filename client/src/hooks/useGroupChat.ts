@@ -6,17 +6,10 @@ import { useTripsStore, type TripTask } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
 
-const DEFAULT_WS_URL = "ws://localhost:4000/ws";
+import { getPublicWsUrl } from "../lib/backendUrl";
 
 function getWsUrl(): string {
-  if (process.env.NEXT_PUBLIC_WS_URL) return process.env.NEXT_PUBLIC_WS_URL;
-  if (typeof window !== "undefined") {
-    const { hostname, host, protocol } = window.location;
-    if (hostname !== "localhost" && hostname !== "127.0.0.1") {
-      return `${protocol === "https:" ? "wss" : "ws"}://${host}/ws`;
-    }
-  }
-  return DEFAULT_WS_URL;
+  return getPublicWsUrl();
 }
 
 interface OnlineUser {
@@ -27,6 +20,21 @@ interface OnlineUser {
 interface TypingUser {
   userId: string;
   userName: string;
+}
+
+export type ConnectionState =
+  | "idle"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "offline";
+
+const BACKOFF_SCHEDULE_MS = [1500, 3000, 5000, 8000, 12000, 15000];
+
+function nextBackoffDelay(attempt: number): number {
+  const base = BACKOFF_SCHEDULE_MS[Math.min(attempt, BACKOFF_SCHEDULE_MS.length - 1)];
+  // small jitter so multiple tabs don't sync up
+  return base + Math.round((Math.random() - 0.5) * 400);
 }
 
 function mapTaskRow(r: any): TripTask {
@@ -52,36 +60,78 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tripIdRef = useRef(tripId);
   const currentUserIdRef = useRef(currentUserId);
+  const attemptsRef = useRef(0);
+  const cancelledRef = useRef(false);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
-  const [connected, setConnected] = useState(false);
+  const [connectionState, setConnectionState] = useState<ConnectionState>("idle");
 
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const isGuest = useAuthStore((s) => s.isGuest);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   useEffect(() => { tripIdRef.current = tripId; }, [tripId]);
   useEffect(() => { currentUserIdRef.current = currentUserId; }, [currentUserId]);
 
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimer.current) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+  }, []);
+
+  const scheduleReconnect = useCallback(() => {
+    if (cancelledRef.current) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setConnectionState("offline");
+      return;
+    }
+    clearReconnectTimer();
+    const delay = nextBackoffDelay(attemptsRef.current);
+    attemptsRef.current += 1;
+    setConnectionState("reconnecting");
+    reconnectTimer.current = setTimeout(() => {
+      reconnectTimer.current = null;
+      connect();
+    }, delay);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clearReconnectTimer]);
+
   const connect = useCallback(() => {
     const currentTripId = tripIdRef.current;
-    if (!currentTripId) return;
+    if (!currentTripId || cancelledRef.current) return;
     const token = getAccessToken();
     if (!token) {
       console.info("[WS] No token — running in local-only mode");
+      setConnectionState("idle");
       return;
     }
 
     if (ws.current && ws.current.readyState !== WebSocket.CLOSED) {
-      ws.current.close(1000, "Reconnecting");
+      try { ws.current.close(1000, "Reconnecting"); } catch {}
     }
 
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setConnectionState("offline");
+      return;
+    }
+
+    setConnectionState((prev) => (prev === "connected" ? "connecting" : prev === "idle" ? "connecting" : prev));
+
     const url = `${getWsUrl()}?token=${encodeURIComponent(token)}&tripId=${encodeURIComponent(currentTripId)}`;
-    const socket = new WebSocket(url);
+    let socket: WebSocket;
+    try {
+      socket = new WebSocket(url);
+    } catch (err) {
+      console.warn("[WS] constructor threw:", err);
+      scheduleReconnect();
+      return;
+    }
     ws.current = socket;
 
     socket.onopen = () => {
-      setConnected(true);
-      console.log("[WS] Connected to trip", currentTripId);
+      attemptsRef.current = 0;
+      setConnectionState("connected");
     };
 
     socket.onmessage = (event) => {
@@ -129,6 +179,20 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
                 poll: msg.message.poll ?? undefined,
                 userName: msg.message.user_name,
                 userAvatar: msg.message.user_avatar,
+                attachments: msg.message.attachments ?? undefined,
+              });
+            }
+            break;
+          case "message_deleted":
+            if (tid && msg.messageId) {
+              store.removeGroupMessage(tid, msg.messageId);
+            }
+            break;
+          case "message_updated":
+            if (tid && msg.message) {
+              store.updateGroupMessage(tid, msg.message.id, {
+                text: msg.message.text,
+                editedAt: msg.message.edited_at ?? undefined,
               });
             }
             break;
@@ -172,14 +236,29 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
           case "task_deleted":
             if (tid && msg.taskId) store.removeTask(tid, msg.taskId);
             break;
+          case "creation_state_updated":
+            if (tid && msg.creationState) {
+              store.setCreationState(tid, msg.creationState);
+            }
+            break;
           case "member_joined":
           case "member_removed":
           case "route_updated":
-            // Sync the latest trip data from server so all clients see updated
-            // member roster and shared route/memberSelections without page reload.
+            if (msg.type === "route_updated" && tid && typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("trip-route-updated", { detail: { tripId: tid } })
+              );
+            }
             if (tid) {
               store.syncTrip(tid).catch((err) =>
                 console.error("[WS] syncTrip after member/route event:", err)
+              );
+            }
+            break;
+          case "calendar_updated":
+            if (tid && typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("trip-calendar-updated", { detail: { tripId: tid } })
               );
             }
             break;
@@ -192,25 +271,49 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     };
 
     socket.onclose = (event) => {
-      setConnected(false);
       ws.current = null;
-      if (event.code !== 1000 && event.code !== 4001 && event.code !== 4003) {
-        reconnectTimer.current = setTimeout(connect, 3000);
+      if (cancelledRef.current) {
+        setConnectionState("idle");
+        return;
       }
+      // 1000 = normal closure (we initiated), 4001 = auth, 4003 = forbidden — do not retry
+      if (event.code === 1000 || event.code === 4001 || event.code === 4003) {
+        setConnectionState("idle");
+        return;
+      }
+      scheduleReconnect();
     };
 
     socket.onerror = () => {
-      socket.close();
+      try { socket.close(); } catch {}
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [scheduleReconnect]);
 
   useEffect(() => {
-    if (!isHydrated || !tripId || isGuest) return;
+    if (!isHydrated || !tripId || isGuest || !isAuthenticated) {
+      setConnectionState("idle");
+      return;
+    }
 
-    useTripsStore.getState().fetchGroupMessages(tripId);
-    useTripsStore.getState().fetchTasks(tripId);
-    connect();
+    cancelledRef.current = false;
+    attemptsRef.current = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const startChat = (attempt = 0) => {
+      if (cancelledRef.current) return;
+      const token = getAccessToken();
+      if (!token) {
+        if (attempt < 30) {
+          retryTimer = setTimeout(() => startChat(attempt + 1), 300);
+        }
+        return;
+      }
+      void useTripsStore.getState().fetchGroupMessages(tripId);
+      void useTripsStore.getState().fetchTasks(tripId);
+      connect();
+    };
+
+    startChat();
 
     const pingInterval = setInterval(() => {
       if (ws.current?.readyState === WebSocket.OPEN) {
@@ -218,13 +321,47 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
       }
     }, 30000);
 
+    const wakeUp = () => {
+      if (cancelledRef.current) return;
+      if (ws.current?.readyState === WebSocket.OPEN) return;
+      // Force immediate retry — bypass current backoff timer
+      clearReconnectTimer();
+      attemptsRef.current = 0;
+      connect();
+    };
+
+    const handleOnline = () => wakeUp();
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") wakeUp();
+    };
+    const handleOffline = () => {
+      clearReconnectTimer();
+      setConnectionState("offline");
+    };
+    const handleFocus = () => wakeUp();
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", handleOnline);
+      window.addEventListener("offline", handleOffline);
+      window.addEventListener("focus", handleFocus);
+      document.addEventListener("visibilitychange", handleVisibility);
+    }
+
     return () => {
+      cancelledRef.current = true;
+      if (retryTimer) clearTimeout(retryTimer);
       clearInterval(pingInterval);
-      if (reconnectTimer.current) clearTimeout(reconnectTimer.current);
-      ws.current?.close(1000, "Component unmounted");
+      clearReconnectTimer();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", handleOnline);
+        window.removeEventListener("offline", handleOffline);
+        window.removeEventListener("focus", handleFocus);
+        document.removeEventListener("visibilitychange", handleVisibility);
+      }
+      try { ws.current?.close(1000, "Component unmounted"); } catch {}
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tripId, isHydrated, isGuest]);
+  }, [tripId, isHydrated, isGuest, isAuthenticated]);
 
   const sendTyping = useCallback(() => {
     if (ws.current?.readyState === WebSocket.OPEN) {
@@ -268,7 +405,6 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     if (!tid) return;
     try {
       await api.patch<any>(`/trips/${tid}/messages/${messageId}/reactions`, { emoji });
-      // Оптимистичное обновление не нужно — сервер сам broadcast через WS
     } catch (err) {
       console.error("[chat] addReaction error:", err);
       throw err;
@@ -322,8 +458,54 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     }
   }, []);
 
+  const deleteMessage = useCallback(async (messageId: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    try {
+      await api.delete(`/trips/${tid}/messages/${messageId}`);
+      useTripsStore.getState().removeGroupMessage(tid, messageId);
+    } catch (err) {
+      console.error("[chat] deleteMessage error:", err);
+      throw err;
+    }
+  }, []);
+
+  const editMessage = useCallback(async (messageId: string, text: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    try {
+      const updated = await api.patch<{
+        id: string;
+        text: string;
+        edited_at?: string;
+      }>(`/trips/${tid}/messages/${messageId}`, { text });
+      useTripsStore.getState().updateGroupMessage(tid, messageId, {
+        text: updated.text,
+        editedAt: updated.edited_at ?? new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error("[chat] editMessage error:", err);
+      throw err;
+    }
+  }, []);
+
+  const loadMoreMessages = useCallback(async () => {
+    const tid = tripIdRef.current;
+    if (!tid) return false;
+    return useTripsStore.getState().loadMoreGroupMessages(tid);
+  }, []);
+
+  const markAsRead = useCallback(async (lastReadMessageId: string) => {
+    const tid = tripIdRef.current;
+    if (!tid) return;
+    await useTripsStore.getState().markChatRead(tid, lastReadMessageId);
+  }, []);
+
+  const connected = connectionState === "connected";
+
   return {
     connected,
+    connectionState,
     onlineUsers,
     typingUsers,
     sendMessage,
@@ -334,5 +516,9 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     votePoll,
     sendLocationShare,
     sendLocationOff,
+    deleteMessage,
+    editMessage,
+    loadMoreMessages,
+    markAsRead,
   };
 }

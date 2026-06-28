@@ -20,9 +20,9 @@
 .emptyState {
   text-align: center;
   padding: 3rem 1.5rem;
-  background: var(--c-bg-subtle);
-  border-radius: $radius-2xl;
-  border: 2px dashed var(--c-border);
+  background: var(--c-surface);
+  border-radius: $radius-card;
+  border: 1px dashed var(--c-border);
 
   .emptyIcon {
     color: var(--c-text-faint);
@@ -50,21 +50,20 @@
 
 .tripCard {
   padding: 1rem;
-  background: var(--c-bg-subtle);
-  border: 2px solid transparent;
-  border-radius: $radius-xl;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 
   &:hover {
+    border-color: var(--c-border-strong);
     background: var(--c-bg-subtle);
-    border-color: var(--c-border);
   }
 
   &.active {
     background: var(--c-brand-soft);
     border-color: var(--c-brand);
-    box-shadow: 0 0 0 3px var(--c-brand-ring);
   }
 }
 
@@ -190,8 +189,6 @@
   position: fixed;
   inset: 0;
   background: var(--c-overlay);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
   z-index: 1000;
 }
 
@@ -203,7 +200,8 @@
   width: 90%;
   max-width: 500px;
   background: var(--c-surface);
-  border-radius: $radius-2xl;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
   box-shadow: var(--shadow-xl);
   z-index: 1001;
   overflow: hidden;
@@ -215,7 +213,7 @@
     top: auto;
     left: 0;
     transform: none;
-    border-radius: $radius-2xl $radius-2xl 0 0;
+    border-radius: $radius-card $radius-card 0 0;
   }
 }
 
@@ -254,10 +252,11 @@
     width: 100%;
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--c-border);
-    border-radius: $radius-lg;
+    border-radius: $radius-control;
     font-size: 0.875rem;
     font-family: inherit;
-    transition: all 0.2s;
+    background: var(--c-surface);
+    transition: border-color $dur-fast $ease-out;
 
     &:focus {
       outline: none;
@@ -306,7 +305,7 @@
   padding: 8px 10px;
   background: var(--c-danger-soft);
   border: 1px solid var(--c-danger);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   margin-bottom: 10px;
   font-size: 13px;
   color: var(--c-danger);
