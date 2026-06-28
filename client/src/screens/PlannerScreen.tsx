@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { Badge } from "../components/ui";
 import { useActivitiesStore } from "../store/activitiesStore";
-import { SAMPLE_ACTIVITIES } from "../constants";
 import type { Activity } from "../types";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useRouteStore } from "../store/routeStore";
@@ -20,7 +19,6 @@ import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
 import { ExportMenu } from "../components/ExportMenu";
 import { PlaceDetailsModal } from "../components/PlaceDetailsModal";
-import { normalizeLatLngFromObject } from "../lib/coordinates";
 import styles from "./PlannerScreen.module.scss";
 
 const ItineraryScreen = lazy(() =>
@@ -49,30 +47,6 @@ const SORT_LABELS: Record<SortKey, string> = {
   "name-asc":    "Название А–Я",
   "votes-desc":  "По голосам ↓",
 };
-
-function mapAttractionCategory(cat: string): Activity["category"] {
-  if (["castle", "palace", "church", "museum", "fortress", "religious", "memorial", "city", "estate"].includes(cat)) return "culture";
-  if (cat === "nature") return "nature";
-  if (cat === "food") return "food";
-  if (cat === "entertainment") return "entertainment";
-  return "other";
-}
-
-function attractionToActivity(a: Record<string, unknown>): Activity {
-  return {
-    id: String(a.id),
-    name: String(a.name ?? ""),
-    category: mapAttractionCategory(String(a.category ?? "")),
-    price: Number(a.entryFee ?? 0),
-    rating: Number(a.rating ?? 0),
-    image: typeof a.image === "string" ? a.image : (a.image as any)?.url ?? "",
-    description: String(a.description ?? ""),
-    coordinates: normalizeLatLngFromObject(a),
-    duration: String(a.estimatedTime ?? ""),
-    city: String(a.city ?? ""),
-    region: String(a.region ?? ""),
-  };
-}
 
 export function PlannerScreen() {
   const { t } = useTranslation();
@@ -430,7 +404,20 @@ export function PlannerScreen() {
                   aria-label={activity.name}
                 >
                   <div className={styles.cardImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" />
+                    {activity.image ? (
+                      <img
+                        src={activity.image}
+                        alt={activity.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.currentTarget.style.display = "none");
+                        }}
+                      />
+                    ) : (
+                      <div className={styles.imagePlaceholder}>
+                        <MapPin size={28} />
+                      </div>
+                    )}
                     <span className={styles.cardBadge}>
                       {CATEGORY_LABELS[activity.category as Category] ?? activity.category}
                     </span>
@@ -548,7 +535,20 @@ export function PlannerScreen() {
                   aria-pressed={isSelected}
                 >
                   <div className={styles.rowImage}>
-                    <img src={activity.image} alt={activity.name} loading="lazy" />
+                    {activity.image ? (
+                      <img
+                        src={activity.image}
+                        alt={activity.name}
+                        loading="lazy"
+                        onError={(e) => {
+                          (e.currentTarget.style.display = "none");
+                        }}
+                      />
+                    ) : (
+                      <div className={styles.imagePlaceholder}>
+                        <MapPin size={16} />
+                      </div>
+                    )}
                   </div>
                   <div className={styles.rowBody}>
                     <div className={styles.rowTitle}>{activity.name}</div>

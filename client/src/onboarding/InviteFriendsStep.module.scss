@@ -1,0 +1,513 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple:        #8A5A78;
+$purple-hover:  #724863;
+$purple-soft:   #F2E5ED;
+$purple-ring:   rgba(138, 90, 120, 0.28);
+$purple-chip:   #8A5A78;
+$purple-chip-t: #ffffff;
+
+.wrap {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: $fs-24;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  text-align: center;
+  margin: 0 0 $space-2;
+  line-height: $lh-tight;
+}
+
+.subtitle {
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  text-align: center;
+  margin: 0 0 $space-6;
+  line-height: $lh-relaxed;
+}
+
+.inviteActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3;
+  margin-bottom: $space-6;
+}
+
+.actionButton {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  padding: 0 $space-5;
+  border: 1px solid rgba(138, 90, 120, 0.2);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  color: $purple;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(54, 38, 50, 0.04);
+  transition:
+    background-color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: rgba(138, 90, 120, 0.36);
+    background: $purple-soft;
+    box-shadow: 0 10px 22px rgba(54, 38, 50, 0.07);
+  }
+
+  @include focus-ring;
+}
+
+.searchWrap {
+  width: 100%;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  margin-top: $space-10;
+}
+
+.sectionLabel {
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c-text-subtle);
+  margin-bottom: $space-3;
+}
+
+.friendList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.friendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $space-4 $space-10;
+  height: 64px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  transition: border-color $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+  }
+}
+
+.friendRowLeft {
+  display: flex;
+  align-items: center;
+  gap: $space-8;
+  flex: 1;
+  min-width: 0;
+}
+
+.friendIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.friendName {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  @include truncate;
+}
+
+.friendHandle {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+  @include truncate;
+}
+
+.invitePill {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: $radius-full;
+  border: 1.5px solid $purple;
+  background: transparent;
+  color: $purple;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background: $purple-soft;
+  }
+
+  &:disabled {
+    border-color: var(--c-border);
+    background: var(--c-bg-subtle);
+    color: var(--c-text-subtle);
+    cursor: default;
+    opacity: 1;
+  }
+
+  @include focus-ring;
+}
+
+.invitePillDone {
+  border-color: var(--c-border);
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+}
+
+.selectedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-3;
+}
+
+.clearBtn {
+  background: none;
+  border: none;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 0;
+  @include transition-colors;
+
+  &:hover { color: $purple-hover; }
+
+  @include focus-ring;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px 0 14px;
+  border-radius: $radius-full;
+  background: $purple-chip;
+  color: $purple-chip-t;
+  max-width: 220px;
+}
+
+.chipText {
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  color: $purple-chip-t;
+  @include truncate;
+  max-width: 160px;
+}
+
+.chipX {
+  @include flex-center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.2);
+  color: $purple-chip-t;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color $dur-fast $ease-out;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  @include focus-ring;
+}
+
+.emailChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.emailChip {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 $space-4;
+  border: 1px solid rgba(138, 90, 120, 0.18);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+
+  span {
+    @include truncate;
+  }
+
+  svg {
+    flex-shrink: 0;
+    color: $purple;
+  }
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-6;
+  background: rgba(18, 16, 18, 0.46);
+  backdrop-filter: blur(10px);
+}
+
+.emailModal {
+  position: relative;
+  width: min(100%, 430px);
+  padding: $space-8;
+  border: 1px solid rgba(138, 90, 120, 0.14);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: 0 28px 80px rgba(20, 14, 19, 0.28);
+  animation: inviteModalIn 180ms $ease-out;
+}
+
+.modalClose {
+  position: absolute;
+  top: $space-4;
+  right: $space-4;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  @include flex-center;
+  @include transition-colors;
+
+  &:hover {
+    color: var(--c-text);
+    border-color: var(--c-border-strong);
+  }
+
+  @include focus-ring;
+}
+
+.modalIcon {
+  width: 54px;
+  height: 54px;
+  margin-bottom: $space-5;
+  border-radius: $radius-full;
+  background: $purple-soft;
+  color: $purple;
+  @include flex-center;
+
+  [data-theme="dark"] & {
+    background: rgba(138, 90, 120, 0.2);
+  }
+}
+
+.modalTitle {
+  margin: 0 42px $space-2 0;
+  color: var(--c-text);
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+}
+
+.modalText {
+  margin: 0 0 $space-6;
+  color: var(--c-text-muted);
+  font-size: $fs-14;
+  line-height: $lh-relaxed;
+}
+
+.emailField {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  margin-bottom: $space-3;
+
+  span {
+    color: var(--c-text-subtle);
+    font-size: $fs-12;
+    font-weight: $fw-semibold;
+    text-transform: uppercase;
+    letter-spacing: $letter-meta;
+  }
+
+  input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 $space-4;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-sm;
+    background: var(--c-bg);
+    color: var(--c-text);
+    font: inherit;
+    font-size: $fs-14;
+    outline: none;
+    transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+
+    &:focus {
+      border-color: $purple;
+      box-shadow: 0 0 0 3px $purple-ring;
+    }
+  }
+}
+
+.emailError,
+.emailSuccess {
+  display: block;
+  margin-bottom: $space-4;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  line-height: $lh-snug;
+}
+
+.emailError {
+  color: #b33a3a;
+}
+
+.emailSuccess {
+  color: $purple;
+}
+
+.modalSubmit {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  border: none;
+  border-radius: $radius-full;
+  background: $purple;
+  color: #fff;
+  font-family: inherit;
+  font-size: $fs-14;
+  font-weight: $fw-bold;
+  cursor: pointer;
+  box-shadow: 0 12px 24px rgba(138, 90, 120, 0.25);
+  transition: background-color $dur-fast $ease-out, transform $dur-fast $ease-out;
+
+  &:hover {
+    background: $purple-hover;
+    transform: translateY(-1px);
+  }
+
+  @include focus-ring;
+}
+
+@keyframes inviteModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: $bp-md) {
+  .wrap {
+    max-width: 100%;
+    padding: 0 $space-5;
+  }
+}
+
+@media (max-width: 400px) {
+  .title { font-size: $fs-20; }
+  .subtitle { font-size: $fs-12; }
+
+  .inviteActions {
+    grid-template-columns: 1fr;
+  }
+
+  .modalOverlay {
+    align-items: flex-end;
+    padding: $space-3;
+  }
+
+  .emailModal {
+    width: 100%;
+    padding: $space-6;
+    border-radius: $radius-lg $radius-lg $radius-md $radius-md;
+  }
+
+  .modalTitle {
+    font-size: $fs-20;
+  }
+
+  .friendRow {
+    padding: 0 $space-6;
+    height: 52px;
+  }
+
+  .chip {
+    max-width: 170px;
+  }
+
+  .chipText {
+    max-width: 110px;
+  }
+}
+
+@media (max-height: 580px) {
+  .title {
+    font-size: $fs-20;
+    margin-bottom: 0;
+  }
+
+  .subtitle {
+    margin-bottom: $space-4;
+    font-size: $fs-12;
+  }
+
+  .inviteActions {
+    margin-bottom: $space-4;
+  }
+
+  .section {
+    margin-top: $space-5;
+  }
+
+  .friendRow {
+    height: 48px;
+  }
+
+  .invitePill {
+    height: 30px;
+    padding: 0 14px;
+    font-size: $fs-12;
+  }
+}

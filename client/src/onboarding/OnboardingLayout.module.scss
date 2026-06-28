@@ -1,0 +1,246 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-soft: #F2E5ED;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--c-bg);
+  color: var(--c-text);
+  overflow: hidden;
+}
+
+// ---- Header ----------------------------------------------------------------
+
+.header {
+  @include flex-between;
+  padding: $space-5 $space-16;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  min-height: 48px;
+  flex-shrink: 0;
+}
+
+.headerLeft {
+  @include flex-start;
+  gap: $space-6;
+  flex: 1;
+  min-width: 0;
+}
+
+.brand {
+  font-weight: $fw-bold;
+  font-size: $fs-15;
+  letter-spacing: $letter-title;
+  color: $purple;
+  user-select: none;
+}
+
+.headerRight {
+  @include flex-center;
+  gap: $space-2;
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.headerCenter {
+  flex: 0 1 560px;
+  min-width: 220px;
+  max-width: 560px;
+  @include flex-center;
+}
+
+// ---- Content ---------------------------------------------------------------
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: $space-6 $space-16;
+  min-height: 0;
+}
+
+.contentInner {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  gap: 0;
+  margin: 0 auto;
+}
+
+.contentInnerWide {
+  max-width: 880px;
+}
+
+.contentInnerExtraWide {
+  max-width: 1288px;
+}
+
+.progressWrap {
+  width: 100%;
+  max-width: 560px;
+  flex-shrink: 0;
+  padding-bottom: $space-6;
+  margin: 0 auto;
+}
+
+.contentExtraWide {
+  justify-content: flex-start;
+
+  .progressWrap {
+    max-width: 1288px;
+  }
+
+  .stepContent {
+    justify-content: flex-start;
+  }
+}
+
+.stepContent {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  justify-content: center;
+}
+
+.contentFullscreen {
+  padding: 0;
+
+  .stepContent {
+    position: relative;
+    justify-content: stretch;
+  }
+}
+
+// ---- FAB -------------------------------------------------------------------
+
+.fab {
+  position: fixed;
+  bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
+  right: $space-16;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, $purple 0%, #B07A98 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+  z-index: $z-sticky;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $purple;
+    outline-offset: 2px;
+  }
+}
+
+.fabDot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid var(--c-surface);
+}
+
+// ---- Responsive ------------------------------------------------------------
+
+@media (max-width: $bp-md) {
+  .header {
+    padding: $space-4 $space-10;
+  }
+
+  .brand {
+    font-size: $fs-13;
+  }
+
+  .headerCenter {
+    flex-basis: 320px;
+    min-width: 160px;
+  }
+
+  .content {
+    padding: $space-5 $space-10;
+  }
+
+  .fab {
+    right: $space-10;
+    bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
+    width: 40px;
+    height: 40px;
+
+    svg { width: 18px; height: 18px; }
+  }
+}
+
+@media (max-width: 400px) {
+  .headerLeft .brand {
+    display: none;
+  }
+
+  .headerCenter {
+    flex-basis: 180px;
+    min-width: 120px;
+  }
+
+  .content {
+    padding: $space-4 $space-5;
+  }
+
+  .header {
+    min-height: 40px;
+    padding: $space-3 $space-5;
+  }
+
+  .fab {
+    right: $space-5;
+    bottom: calc(#{$space-5} + env(safe-area-inset-bottom, 0px));
+    width: 36px;
+    height: 36px;
+
+    svg { width: 16px; height: 16px; }
+  }
+
+  .fabDot {
+    width: 8px;
+    height: 8px;
+    top: 4px;
+    right: 4px;
+  }
+}
+
+@media (max-height: 580px) {
+  .header {
+    min-height: 40px;
+    padding: $space-3 $space-10;
+  }
+
+  .content {
+    padding: $space-3 $space-10;
+  }
+
+}

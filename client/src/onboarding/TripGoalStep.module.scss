@@ -1,0 +1,204 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sass:color';
+
+$purple:        #8A5A78;
+$purple-hover:  #724863;
+$purple-soft:   #F2E5ED;
+$purple-ring:   rgba(138, 90, 120, 0.28);
+
+.wrap {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.title {
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  text-align: center;
+  margin: 0 0 $space-3;
+  line-height: $lh-tight;
+  color: var(--c-text);
+}
+
+.subtitle {
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  text-align: center;
+  margin: 0 0 $space-8;
+  max-width: 480px;
+  line-height: $lh-relaxed;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $space-6;
+  width: 100%;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-3;
+  padding: $space-6;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: $radius-lg;
+  cursor: pointer;
+  min-height: 150px;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  @include focus-ring;
+}
+
+.cardActive {
+  border-color: $purple;
+  background: $purple-soft;
+  box-shadow: 0 0 0 3px $purple-ring;
+
+  &:hover {
+    border-color: $purple;
+    box-shadow: 0 0 0 3px $purple-ring;
+  }
+
+  [data-theme="dark"] & {
+    background: rgba(138, 90, 120, 0.18);
+  }
+}
+
+.cardIconWrap {
+  @include flex-center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  flex-shrink: 0;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  .cardActive & {
+    background: $purple;
+    color: #fff;
+  }
+}
+
+.cardTitle {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  text-align: left;
+}
+
+.cardDesc {
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  line-height: $lh-snug;
+  text-align: left;
+}
+
+@media (max-width: $bp-md) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: $space-5;
+  }
+
+  .title {
+    font-size: $fs-20;
+  }
+
+  .card {
+    min-height: 130px;
+    padding: $space-5;
+  }
+}
+
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    column-gap: $space-4;
+    row-gap: $space-1;
+    min-height: auto;
+    padding: $space-4 $space-5;
+  }
+
+  .cardIconWrap {
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 36px;
+    height: 36px;
+
+    svg { width: 18px; height: 18px; }
+  }
+
+  .cardTitle {
+    grid-column: 2;
+    font-size: $fs-13;
+  }
+
+  .cardDesc {
+    grid-column: 2;
+    font-size: $fs-11;
+  }
+}
+
+@media (max-width: 400px) {
+  .title {
+    font-size: $fs-18;
+  }
+
+  .subtitle {
+    font-size: $fs-13;
+  }
+}
+
+@media (max-height: 580px) {
+  .title {
+    font-size: $fs-20;
+    margin-bottom: $space-2;
+  }
+
+  .subtitle {
+    margin-bottom: $space-5;
+    font-size: $fs-13;
+  }
+
+  .grid {
+    gap: $space-4;
+  }
+
+  .card {
+    min-height: 120px;
+    padding: $space-4;
+    gap: $space-2;
+  }
+
+  .cardIconWrap {
+    width: 34px;
+    height: 34px;
+
+    svg { width: 16px; height: 16px; }
+  }
+}

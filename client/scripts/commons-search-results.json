@@ -1,0 +1,894 @@
+{
+  "results": [
+    {
+      "id": "zhilichi-palace",
+      "name": "Дворец Булгаков в Жиличах",
+      "city": "Жиличи",
+      "query": "Bulgak Palace in Zhilichi Жиличи Belarus",
+      "title": "File:Жиличи. Дворец Булгаков, вид с воздуха DJI 0520-HDR (51396543014).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/%D0%96%D0%B8%D0%BB%D0%B8%D1%87%D0%B8._%D0%94%D0%B2%D0%BE%D1%80%D0%B5%D1%86_%D0%91%D1%83%D0%BB%D0%B3%D0%B0%D0%BA%D0%BE%D0%B2%2C_%D0%B2%D0%B8%D0%B4_%D1%81_%D0%B2%D0%BE%D0%B7%D0%B4%D1%83%D1%85%D0%B0_DJI_0520-HDR_%2851396543014%29.jpg",
+      "width": 4898,
+      "height": 3265
+    },
+    {
+      "id": "gervyaty-church",
+      "name": "Костёл Святой Троицы в Гервятах",
+      "city": "Гервяты",
+      "query": "Holy Trinity Church in Gervyaty Гервяты Belarus",
+      "title": "File:Church of the Holy Trinity, Hyervyaty.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Church_of_the_Holy_Trinity%2C_Hyervyaty.jpg",
+      "width": 4000,
+      "height": 3000
+    },
+    {
+      "id": "kossovo-palace",
+      "name": "Дворец Пусловских в Коссово",
+      "city": "Коссово",
+      "query": "Kossovo Palace Коссово Belarus",
+      "title": "File:Дворец Пусловских 2020.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/eb/%D0%94%D0%B2%D0%BE%D1%80%D0%B5%D1%86_%D0%9F%D1%83%D1%81%D0%BB%D0%BE%D0%B2%D1%81%D0%BA%D0%B8%D1%85_2020.jpg",
+      "width": 2500,
+      "height": 1875
+    },
+    {
+      "id": "ruzhany-palace",
+      "name": "Ружанский дворец",
+      "city": "Ружаны",
+      "query": "Ruzhany Palace Ружаны Belarus",
+      "title": "File:Palace of Sapieha (Ruzhany) 3.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Palace_of_Sapieha_%28Ruzhany%29_3.jpg",
+      "width": 980,
+      "height": 735
+    },
+    {
+      "id": "halshany-castle",
+      "name": "Гольшанский замок",
+      "city": "Гольшаны",
+      "query": "Halshany Castle Гольшаны Belarus",
+      "title": "File:Фото путешествия по Беларуси 518.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/bc/%D0%A4%D0%BE%D1%82%D0%BE_%D0%BF%D1%83%D1%82%D0%B5%D1%88%D0%B5%D1%81%D1%82%D0%B2%D0%B8%D1%8F_%D0%BF%D0%BE_%D0%91%D0%B5%D0%BB%D0%B0%D1%80%D1%83%D1%81%D0%B8_518.jpg",
+      "width": 480,
+      "height": 640
+    },
+    {
+      "id": "kreva-castle",
+      "name": "Кревский замок",
+      "city": "Крево",
+      "query": "Kreva Castle Крево Belarus",
+      "title": "File:Kreva Castle.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/09/Kreva_Castle.jpg",
+      "width": 4000,
+      "height": 3000
+    },
+    {
+      "id": "navahrudak-castle",
+      "name": "Новогрудский замок",
+      "city": "Новогрудок",
+      "query": "Navahrudak Castle Новогрудок Belarus",
+      "title": "File:Belarus Navahrudak Navahrudak Castle IMG 1800 2175.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Belarus_Navahrudak_Navahrudak_Castle_IMG_1800_2175.jpg",
+      "width": 3262,
+      "height": 2175
+    },
+    {
+      "id": "yelnya-swamp",
+      "name": "Болото Ельня",
+      "city": "Миорский район",
+      "query": "Yelnya Swamp Миорский район Belarus",
+      "title": "File:Окраина болота Ельня. (Outskirts swamp Elnya) - panoramio.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7c/%D0%9E%D0%BA%D1%80%D0%B0%D0%B8%D0%BD%D0%B0_%D0%B1%D0%BE%D0%BB%D0%BE%D1%82%D0%B0_%D0%95%D0%BB%D1%8C%D0%BD%D1%8F._%28Outskirts_swamp_Elnya%29_-_panoramio.jpg",
+      "width": 1200,
+      "height": 900
+    },
+    {
+      "id": "chagall-museum",
+      "name": "Музей Марка Шагала в Витебске",
+      "city": "Витебск",
+      "query": "Marc Chagall Museum in Vitebsk Витебск Belarus",
+      "title": "File:ВІЦЕБСК. Музей Марка Шагала - VICIEBSK. Marc Chagall Museum..jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/%D0%92%D0%86%D0%A6%D0%95%D0%91%D0%A1%D0%9A._%D0%9C%D1%83%D0%B7%D0%B5%D0%B9_%D0%9C%D0%B0%D1%80%D0%BA%D0%B0_%D0%A8%D0%B0%D0%B3%D0%B0%D0%BB%D0%B0_-_VICIEBSK._Marc_Chagall_Museum..jpg",
+      "width": 1528,
+      "height": 1195
+    },
+    {
+      "id": "braslav-lakes",
+      "name": "Браславские озёра",
+      "city": "Браслав",
+      "query": "Braslav Lakes Браслав Belarus",
+      "title": "File:Braslav lakes NP path1 sign2.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Braslav_lakes_NP_path1_sign2.jpg",
+      "width": 576,
+      "height": 768
+    },
+    {
+      "id": "vitebsk-assumption-church",
+      "name": "Успенский собор в Витебске",
+      "city": "Витебск",
+      "query": "Assumption Cathedral in Vitebsk Витебск Belarus",
+      "title": "File:Church of the Assumption (Viciebsk, Bielarus) 1911v02.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Church_of_the_Assumption_%28Viciebsk%2C_Bielarus%29_1911v02.jpg",
+      "width": 3308,
+      "height": 2896
+    },
+    {
+      "id": "minsk-botanical-garden",
+      "name": "Центральный ботанический сад Минска",
+      "city": "Минск",
+      "query": "Central Botanical Garden of Minsk Минск Belarus",
+      "title": "File:Minsk Botanical Garden.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/19/Minsk_Botanical_Garden.jpg",
+      "width": 1600,
+      "height": 1200
+    },
+    {
+      "id": "minsk-zoo",
+      "name": "Минский зоопарк",
+      "city": "Минск",
+      "query": "Minsk Zoo Минск Belarus",
+      "title": "File:Minsk-zoo-2009.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Minsk-zoo-2009.jpg",
+      "width": 2742,
+      "height": 1734
+    },
+    {
+      "id": "minsk-gates",
+      "name": "Минские ворота",
+      "city": "Минск",
+      "query": "Minsk Gates (Stalinist Towers) Минск Belarus",
+      "title": "File:Belarus-Minsk-Railway Station Square-4.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Belarus-Minsk-Railway_Station_Square-4.jpg",
+      "width": 2138,
+      "height": 1649
+    },
+    {
+      "id": "minsk-old-town-zybickaja",
+      "name": "Улица Зыбицкая в Минске",
+      "city": "Минск",
+      "query": "Zybickaja Street in Minsk Минск Belarus",
+      "title": "File:Zybickaja street (Minsk) p09.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Zybickaja_street_%28Minsk%29_p09.jpg",
+      "width": 5472,
+      "height": 3648
+    },
+    {
+      "id": "minsk-underground-walkways",
+      "name": "Проспект Независимости — сталинская архитектура",
+      "city": "Минск",
+      "query": "Independence Avenue — Stalinist Architecture Минск Belarus",
+      "title": "File:Independence-Lenin Minsk 3.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2b/Independence-Lenin_Minsk_3.jpg",
+      "width": 3072,
+      "height": 2304
+    },
+    {
+      "id": "minsk-history-museum",
+      "name": "Музей истории Минска",
+      "city": "Минск",
+      "query": "Minsk History Museum Минск Belarus",
+      "title": "File:Belarus-Minsk-National museum of history and culture of Belarus-Minsk City Scales.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Belarus-Minsk-National_museum_of_history_and_culture_of_Belarus-Minsk_City_Scales.jpg",
+      "width": 2056,
+      "height": 1599
+    },
+    {
+      "id": "minsk-circus",
+      "name": "Белорусский государственный цирк",
+      "city": "Минск",
+      "query": "Belarusian State Circus Минск Belarus",
+      "title": "File:Belarusian State Circus praspiekt Niezaliežnasci Minsk.JPG",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Belarusian_State_Circus_praspiekt_Niezalie%C5%BEnasci_Minsk.JPG",
+      "width": 2592,
+      "height": 1944
+    },
+    {
+      "id": "kupala-park-minsk",
+      "name": "Парк Янки Купалы в Минске",
+      "city": "Минск",
+      "query": "Yanka Kupala Park in Minsk Минск Belarus",
+      "title": "File:Yanka Kupala park - panoramio.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Yanka_Kupala_park_-_panoramio.jpg",
+      "width": 3264,
+      "height": 2448
+    },
+    {
+      "id": "logoisk-ski",
+      "name": "Горнолыжный комплекс Логойск",
+      "city": "Логойск",
+      "query": "Logoisk Ski Complex Логойск Belarus",
+      "title": "File:Sport Complex Lahoisk, Belarus.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Sport_Complex_Lahoisk%2C_Belarus.jpg",
+      "width": 2048,
+      "height": 1536
+    },
+    {
+      "id": "silichi-ski",
+      "name": "Горнолыжный центр Силичи",
+      "city": "Логойский район",
+      "query": "Silichi Ski Centre Логойский район Belarus",
+      "title": "File:Silichi (silver) av.gif",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Silichi_%28silver%29_av.gif",
+      "width": 370,
+      "height": 370
+    },
+    {
+      "id": "volozhin-yeshiva",
+      "name": "Воложинская иешива",
+      "city": "Воложин",
+      "query": "Volozhin Yeshiva Воложин Belarus",
+      "title": "File:Volozhin - ieshiva 1967 Anatoly Nalivaev.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Volozhin_-_ieshiva_1967_Anatoly_Nalivaev.jpg",
+      "width": 2180,
+      "height": 1633
+    },
+    {
+      "id": "ivyanets-museum",
+      "name": "Музей традиционной культуры Ивенец",
+      "city": "Ивенец",
+      "query": "Ivenets Culture Museum Ивенец Belarus",
+      "title": "File:Photocopy Benedykt Tyszkiewicz's work \"Peasant Girl\" Vyaloye 1897 From Ivenets Museum of Traditional Culture.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/4a/Photocopy_Benedykt_Tyszkiewicz%27s_work_%22Peasant_Girl%22_Vyaloye_1897_From_Ivenets_Museum_of_Traditional_Culture.jpg",
+      "width": 2890,
+      "height": 3890
+    },
+    {
+      "id": "ivanovo-folk-museum",
+      "name": "Музей народного творчества в Иваново",
+      "city": "Иваново",
+      "query": "Ivanava Folk Museum Иваново Belarus",
+      "title": "File:2024.11.03 Wooden Chest with Painting 1970 Kufar Ahova Ivanava District Brest Region in Museum of Belarusian Folk Art.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/2024.11.03_Wooden_Chest_with_Painting_1970_Kufar_Ahova_Ivanava_District_Brest_Region_in_Museum_of_Belarusian_Folk_Art.jpg",
+      "width": 4000,
+      "height": 3000
+    }
+  ],
+  "failed": [
+    {
+      "id": "synkovichi-church",
+      "name": "Церковь-крепость в Сынковичах",
+      "city": "Сынковичи",
+      "queries": [
+        "Synkovichi Fortress Church Сынковичи Belarus"
+      ]
+    },
+    {
+      "id": "murovanka-church",
+      "name": "Церковь-крепость в Мурованке",
+      "city": "Мурованка",
+      "queries": [
+        "Murovanka Fortress Church Мурованка Belarus"
+      ]
+    },
+    {
+      "id": "turov-meadows",
+      "name": "Туровские луга",
+      "city": "Туров",
+      "queries": [
+        "Turov Meadows Туров Belarus"
+      ]
+    },
+    {
+      "id": "soligorsk-heaps",
+      "name": "Солигорские терриконы",
+      "city": "Солигорск",
+      "queries": [
+        "Soligorsk Salt Heaps Солигорск Belarus"
+      ]
+    },
+    {
+      "id": "naliboki-forest",
+      "name": "Налибокская пуща",
+      "city": "Воложинский район",
+      "queries": [
+        "Naliboki Forest Воложинский район Belarus"
+      ]
+    },
+    {
+      "id": "berezinsky-reserve",
+      "name": "Березинский биосферный заповедник",
+      "city": "Домжерицы",
+      "queries": [
+        "Berezinsky Biosphere Reserve Домжерицы Belarus"
+      ]
+    },
+    {
+      "id": "strochitsy",
+      "name": "Строчицы",
+      "city": "Озерцо",
+      "queries": [
+        "Strochitsy Open-Air Museum Озерцо Belarus"
+      ]
+    },
+    {
+      "id": "blue-lakes",
+      "name": "Голубые озёра",
+      "city": "Мядельский район",
+      "queries": [
+        "Blue Lakes Мядельский район Belarus"
+      ]
+    },
+    {
+      "id": "bobruisk-fortress",
+      "name": "Бобруйская крепость",
+      "city": "Бобруйск",
+      "queries": [
+        "Babruysk Fortress Бобруйск Belarus"
+      ]
+    },
+    {
+      "id": "bykhov-castle",
+      "name": "Быховский замок",
+      "city": "Быхов",
+      "queries": [
+        "Bykhov Castle Быхов Belarus"
+      ]
+    },
+    {
+      "id": "lake-narach",
+      "name": "Озеро Нарочь",
+      "city": "Нарочь",
+      "queries": [
+        "Lake Narach Нарочь Belarus"
+      ]
+    },
+    {
+      "id": "krasny-bereg-estate",
+      "name": "Усадьба Красный Берег",
+      "city": "Красный Берег",
+      "queries": [
+        "Krasny Bereg Estate Красный Берег Belarus"
+      ]
+    },
+    {
+      "id": "lida-castle",
+      "name": "Лидский замок",
+      "city": "Лида",
+      "queries": [
+        "Lida Castle Лида Belarus"
+      ]
+    },
+    {
+      "id": "grodno-old-castle",
+      "name": "Старый замок в Гродно",
+      "city": "Гродно",
+      "queries": [
+        "Old Castle in Grodno Гродно Belarus"
+      ]
+    },
+    {
+      "id": "boris-gleb-church",
+      "name": "Борисоглебская (Коложская) церковь",
+      "city": "Гродно",
+      "queries": [
+        "Boris and Gleb (Kolozhskaya) Church Гродно Belarus"
+      ]
+    },
+    {
+      "id": "farny-church-grodno",
+      "name": "Фарный костёл в Гродно",
+      "city": "Гродно",
+      "queries": [
+        "Farny Catholic Church in Grodno Гродно Belarus"
+      ]
+    },
+    {
+      "id": "augustow-canal",
+      "name": "Августовский канал",
+      "city": "Гродненский район",
+      "queries": [
+        "Augustow Canal Гродненский район Belarus"
+      ]
+    },
+    {
+      "id": "mir-castle",
+      "name": "Мирский замок",
+      "city": "Мир",
+      "queries": [
+        "Mir Castle Мир Belarus"
+      ]
+    },
+    {
+      "id": "nesvizh-castle",
+      "name": "Несвижский замок",
+      "city": "Несвиж",
+      "queries": [
+        "Nesvizh Castle Несвиж Belarus"
+      ]
+    },
+    {
+      "id": "brest-fortress",
+      "name": "Брестская крепость",
+      "city": "Брест",
+      "queries": [
+        "Brest Fortress Брест Belarus"
+      ]
+    },
+    {
+      "id": "kamenets-tower",
+      "name": "Каменецкая башня",
+      "city": "Каменец",
+      "queries": [
+        "Kamenets Tower (White Tower) Каменец Belarus"
+      ]
+    },
+    {
+      "id": "belovezhskaya-pushcha",
+      "name": "Беловежская пуща",
+      "city": "Каменецкий район",
+      "queries": [
+        "Belovezhskaya Pushcha Каменецкий район Belarus"
+      ]
+    },
+    {
+      "id": "brest-railway-museum",
+      "name": "Брестский железнодорожный музей",
+      "city": "Брест",
+      "queries": [
+        "Brest Railway Museum Брест Belarus"
+      ]
+    },
+    {
+      "id": "pinsk-franciscan-monastery",
+      "name": "Иезуитский коллегиум в Пинске",
+      "city": "Пинск",
+      "queries": [
+        "Jesuit College in Pinsk Пинск Belarus"
+      ]
+    },
+    {
+      "id": "brest-saved-art-museum",
+      "name": "Музей спасённых ценностей в Бресте",
+      "city": "Брест",
+      "queries": [
+        "Museum of Rescued Art Treasures in Brest Брест Belarus"
+      ]
+    },
+    {
+      "id": "kobrin-victory-park",
+      "name": "Парк Победы и суворовский музей в Кобрине",
+      "city": "Кобрин",
+      "queries": [
+        "Victory Park and Suvorov Museum in Kobrin Кобрин Belarus"
+      ]
+    },
+    {
+      "id": "polotsk-sophia",
+      "name": "Собор Святой Софии в Полоцке",
+      "city": "Полоцк",
+      "queries": [
+        "St Sophia Cathedral in Polotsk Полоцк Belarus"
+      ]
+    },
+    {
+      "id": "vitebsk-slavic-bazaar",
+      "name": "Летний амфитеатр и парк в Витебске",
+      "city": "Витебск",
+      "queries": [
+        "Summer Amphitheatre and Park in Vitebsk Витебск Belarus"
+      ]
+    },
+    {
+      "id": "polotsk-spaso-efrosinievsky",
+      "name": "Спасо-Евфросиниевский монастырь в Полоцке",
+      "city": "Полоцк",
+      "queries": [
+        "Spaso-Euphrosyne Monastery in Polotsk Полоцк Belarus"
+      ]
+    },
+    {
+      "id": "lepel-lake",
+      "name": "Озеро Лепельское",
+      "city": "Лепель",
+      "queries": [
+        "Lepel Lake Лепель Belarus"
+      ]
+    },
+    {
+      "id": "gomel-palace",
+      "name": "Дворцово-парковый ансамбль в Гомеле",
+      "city": "Гомель",
+      "queries": [
+        "Gomel Palace and Park Ensemble Гомель Belarus"
+      ]
+    },
+    {
+      "id": "vetka-museum",
+      "name": "Ветковский музей старообрядчества",
+      "city": "Ветка",
+      "queries": [
+        "Vetka Museum of Old Believers Ветка Belarus"
+      ]
+    },
+    {
+      "id": "mozyr-castle",
+      "name": "Мозырский замок",
+      "city": "Мозырь",
+      "queries": [
+        "Mozyr Castle (Reconstruction) Мозырь Belarus"
+      ]
+    },
+    {
+      "id": "pripyatsky-np",
+      "name": "Национальный парк Припятский",
+      "city": "Туровский район",
+      "queries": [
+        "Pripyatsky National Park Туровский район Belarus"
+      ]
+    },
+    {
+      "id": "rechitsa-embankment",
+      "name": "Речицкая набережная",
+      "city": "Речица",
+      "queries": [
+        "Rechitsa Embankment Речица Belarus"
+      ]
+    },
+    {
+      "id": "turov-church-ruins",
+      "name": "Руины Туровского собора",
+      "city": "Туров",
+      "queries": [
+        "Ruins of Turov Cathedral Туров Belarus"
+      ]
+    },
+    {
+      "id": "mogilev-town-hall",
+      "name": "Могилёвская ратуша",
+      "city": "Могилёв",
+      "queries": [
+        "Mogilev Town Hall Могилёв Belarus"
+      ]
+    },
+    {
+      "id": "mstislavl-castle-hill",
+      "name": "Замковая гора в Мстиславле",
+      "city": "Мстиславль",
+      "queries": [
+        "Castle Hill in Mstislavl Мстиславль Belarus"
+      ]
+    },
+    {
+      "id": "buinichi-field",
+      "name": "Мемориал Буйничского поля",
+      "city": "Могилёв",
+      "queries": [
+        "Buinichi Field Memorial Могилёв Belarus"
+      ]
+    },
+    {
+      "id": "mogilev-ethnographic-museum",
+      "name": "Этнографический музей Могилёва",
+      "city": "Могилёв",
+      "queries": [
+        "Mogilev Ethnographic Museum Могилёв Belarus"
+      ]
+    },
+    {
+      "id": "mogilev-nikolsky-convent",
+      "name": "Никольский монастырь в Могилёве",
+      "city": "Могилёв",
+      "queries": [
+        "Nikolsky Convent in Mogilev Могилёв Belarus"
+      ]
+    },
+    {
+      "id": "khatyn-memorial",
+      "name": "Мемориал Хатынь",
+      "city": "Логойский район",
+      "queries": [
+        "Khatyn Memorial Логойский район Belarus"
+      ]
+    },
+    {
+      "id": "lyubcha-castle",
+      "name": "Любчанский замок",
+      "city": "Любча",
+      "queries": [
+        "Lyubcha Castle Любча Belarus"
+      ]
+    },
+    {
+      "id": "dudutki",
+      "name": "Этнографический музей Дудутки",
+      "city": "Птичь",
+      "queries": [
+        "Dudutki Ethnographic Museum Птичь Belarus"
+      ]
+    },
+    {
+      "id": "zaslavl-ruins",
+      "name": "Замчище в Заславле",
+      "city": "Заславль",
+      "queries": [
+        "Zaslavl Zamchishche Заславль Belarus"
+      ]
+    },
+    {
+      "id": "nesvizh-old-park",
+      "name": "Несвижский парк",
+      "city": "Несвиж",
+      "queries": [
+        "Nesvizh Park Несвиж Belarus"
+      ]
+    },
+    {
+      "id": "victory-square-minsk",
+      "name": "Площадь Победы в Минске",
+      "city": "Минск",
+      "queries": [
+        "Victory Square in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "island-of-tears",
+      "name": "Остров слёз в Минске",
+      "city": "Минск",
+      "queries": [
+        "Island of Tears in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "trinity-suburb-minsk",
+      "name": "Троицкое предместье в Минске",
+      "city": "Минск",
+      "queries": [
+        "Trinity Suburb in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "national-art-museum-minsk",
+      "name": "Национальный художественный музей Беларуси",
+      "city": "Минск",
+      "queries": [
+        "National Art Museum of Belarus Минск Belarus"
+      ]
+    },
+    {
+      "id": "national-library-minsk",
+      "name": "Национальная библиотека Беларуси",
+      "city": "Минск",
+      "queries": [
+        "National Library of Belarus Минск Belarus"
+      ]
+    },
+    {
+      "id": "minsk-nemiga",
+      "name": "Набережная реки Свислочь в Минске",
+      "city": "Минск",
+      "queries": [
+        "Svisloch River Embankment in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "red-church-minsk",
+      "name": "Красный костёл в Минске",
+      "city": "Минск",
+      "queries": [
+        "Red Catholic Church in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "minsk-cathedral",
+      "name": "Кафедральный собор Сошествия Святого Духа",
+      "city": "Минск",
+      "queries": [
+        "Holy Spirit Cathedral in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "minsk-upper-town",
+      "name": "Верхний город в Минске",
+      "city": "Минск",
+      "queries": [
+        "Upper Town in Minsk Минск Belarus"
+      ]
+    },
+    {
+      "id": "great-patriotic-war-museum",
+      "name": "Музей Великой Отечественной войны",
+      "city": "Минск",
+      "queries": [
+        "Museum of the Great Patriotic War Минск Belarus"
+      ]
+    },
+    {
+      "id": "sporovsky-reserve",
+      "name": "Споровские луга",
+      "city": "Bereza district",
+      "queries": [
+        "Sporovo Meadows Bereza district Belarus"
+      ]
+    },
+    {
+      "id": "nachal-of-dnieper",
+      "name": "Исток Днепра",
+      "city": "Дубровенский район",
+      "queries": [
+        "Source of the Dnieper River Дубровенский район Belarus"
+      ]
+    },
+    {
+      "id": "kamenyuki-pushcha-visitor",
+      "name": "Музей природы в Беловежской пуще",
+      "city": "Каменюки",
+      "queries": [
+        "Nature Museum in Belovezhskaya Pushcha Каменюки Belarus"
+      ]
+    },
+    {
+      "id": "polotsk-historical-museum",
+      "name": "Полоцкий исторический музей",
+      "city": "Полоцк",
+      "queries": [
+        "Polotsk Historical Museum Полоцк Belarus"
+      ]
+    },
+    {
+      "id": "augustow-canal-locks",
+      "name": "Шлюзы Августовского канала",
+      "city": "Гродненский район",
+      "queries": [
+        "Augustow Canal Locks Гродненский район Belarus"
+      ]
+    },
+    {
+      "id": "minsk-arenal-observation",
+      "name": "Смотровая площадка библиотеки Минска",
+      "city": "Минск",
+      "queries": [
+        "Minsk National Library Observation Deck Минск Belarus"
+      ]
+    },
+    {
+      "id": "vitebsk-historical-museum",
+      "name": "Витебский областной краеведческий музей",
+      "city": "Витебск",
+      "queries": [
+        "Vitebsk Regional Museum Витебск Belarus"
+      ]
+    },
+    {
+      "id": "shershny-reservoir",
+      "name": "Водохранилище Чижовское",
+      "city": "Минск",
+      "queries": [
+        "Chizhovskoe Reservoir Минск Belarus"
+      ]
+    },
+    {
+      "id": "gomel-youth-park",
+      "name": "Молодёжный парк в Гомеле",
+      "city": "Гомель",
+      "queries": [
+        "Youth Park in Gomel Гомель Belarus"
+      ]
+    },
+    {
+      "id": "slutsk-fortress-remnants",
+      "name": "Слуцкий пояс — центр ремёсел",
+      "city": "Слуцк",
+      "queries": [
+        "Slutsk Sash — Craft Centre Слуцк Belarus"
+      ]
+    },
+    {
+      "id": "ushachi-lakes",
+      "name": "Озёра Ушачского района",
+      "city": "Ушачи",
+      "queries": [
+        "Ushachi Lakes Ушачи Belarus"
+      ]
+    },
+    {
+      "id": "orsha-town-hall",
+      "name": "Оршанская ратуша",
+      "city": "Орша",
+      "queries": [
+        "Orsha Town Hall Орша Belarus"
+      ]
+    },
+    {
+      "id": "glubokoye-catholic-church",
+      "name": "Костёл Святой Троицы в Глубоком",
+      "city": "Глубокое",
+      "queries": [
+        "Holy Trinity Church in Glubokoye Глубокое Belarus"
+      ]
+    },
+    {
+      "id": "rogachev-mound",
+      "name": "Курган Славы в Рогачёве",
+      "city": "Рогачёв",
+      "queries": [
+        "Mound of Glory in Rahachow Рогачёв Belarus"
+      ]
+    },
+    {
+      "id": "dobrush-paper-mill",
+      "name": "Добрушская бумажная фабрика",
+      "city": "Добруш",
+      "queries": [
+        "Dobrush Paper Mill Добруш Belarus"
+      ]
+    },
+    {
+      "id": "loyev-museum",
+      "name": "Лоевский музей битвы за Днепр",
+      "city": "Лоев",
+      "queries": [
+        "Loyev Battle Museum Лоев Belarus"
+      ]
+    },
+    {
+      "id": "shklov-town-hall",
+      "name": "Шкловская ратуша",
+      "city": "Шклов",
+      "queries": [
+        "Shklov Town Hall Шклов Belarus"
+      ]
+    },
+    {
+      "id": "dyatlovo-palace",
+      "name": "Дворец в Дятлово",
+      "city": "Дятлово",
+      "queries": [
+        "Dyatlovo Palace Дятлово Belarus"
+      ]
+    },
+    {
+      "id": "slonim-art-museum",
+      "name": "Художественный музей в Слониме",
+      "city": "Слоним",
+      "queries": [
+        "Slonim Art Museum Слоним Belarus"
+      ]
+    },
+    {
+      "id": "gorodok-water-tower",
+      "name": "Водонапорная башня в Городке",
+      "city": "Городок",
+      "queries": [
+        "Haradok Water Tower Городок Belarus"
+      ]
+    },
+    {
+      "id": "postavy-estate",
+      "name": "Усадьба Тизенгауза в Поставах",
+      "city": "Поставы",
+      "queries": [
+        "Tyzenhaus Estate in Pastavy Поставы Belarus"
+      ]
+    },
+    {
+      "id": "beshenkovichi-estate",
+      "name": "Усадьба Хрептовичей",
+      "city": "Бешенковичи",
+      "queries": [
+        "Khreptovich Estate Бешенковичи Belarus"
+      ]
+    },
+    {
+      "id": "luninets-church",
+      "name": "Церковь Святого Креста в Лунинце",
+      "city": "Лунинец",
+      "queries": [
+        "Luninets Holy Cross Church Лунинец Belarus"
+      ]
+    },
+    {
+      "id": "stolin-embankment",
+      "name": "Набережная в Столине",
+      "city": "Столин",
+      "queries": [
+        "Stolin Embankment Столин Belarus"
+      ]
+    },
+    {
+      "id": "korman-church",
+      "name": "Свято-Покровская церковь в Корме",
+      "city": "Корма",
+      "queries": [
+        "Korma Intercession Church Корма Belarus"
+      ]
+    }
+  ]
+}

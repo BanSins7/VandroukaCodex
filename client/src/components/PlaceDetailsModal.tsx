@@ -118,9 +118,6 @@ export function PlaceDetailsModal({
                   loading="lazy"
                   onError={(e) => {
                     (e.target as HTMLImageElement).style.display = "none";
-                    (e.target as HTMLImageElement).parentElement!.querySelector(
-                      ".placeholder-fallback"
-                    )?.classList.remove("placeholder-fallback");
                   }}
                 />
               ) : (

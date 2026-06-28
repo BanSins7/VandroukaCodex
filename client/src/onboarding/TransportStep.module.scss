@@ -1,0 +1,386 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-soft: #F2E5ED;
+$purple-ring: rgba(138, 90, 120, 0.16);
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: $space-7;
+  width: 100%;
+  min-height: 0;
+}
+
+.title {
+  margin: 0;
+  color: var(--c-text);
+  font-size: clamp(24px, 2vw, 30px);
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+}
+
+.transportGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-5;
+}
+
+.transportCard {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-4;
+  border: 1.5px solid rgba(70, 47, 63, 0.12);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(54, 38, 50, 0.05);
+  transition:
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
+
+  span {
+    font-size: $fs-14;
+    font-weight: $fw-semibold;
+    color: var(--c-text);
+  }
+
+  &:hover {
+    border-color: rgba(138, 90, 120, 0.28);
+    box-shadow: 0 14px 28px rgba(54, 38, 50, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline-offset: 2px;
+  }
+}
+
+.transportCardActive {
+  border-color: $purple;
+  background: rgba(242, 229, 237, 0.28);
+  color: $purple;
+  box-shadow: 0 0 0 3px $purple-ring;
+}
+
+.recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.sectionTitle {
+  margin: $space-2 0 0;
+  color: var(--c-text);
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+}
+
+.routeCard {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-6;
+  border: 1px solid rgba(70, 47, 63, 0.07);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: 0 12px 26px rgba(54, 38, 50, 0.05);
+}
+
+.routeMain {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+}
+
+.routeIcon {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: $purple;
+  @include flex-center;
+}
+
+.routeBody {
+  min-width: 0;
+  flex: 1;
+}
+
+.routePath {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: clamp(15px, 1.5vw, 18px);
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+  position: relative;
+
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.routePoint {
+  position: relative;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  gap: $space-3;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0 $space-3;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: 6.5px;
+    top: 14px;
+    bottom: -1px;
+    width: 1px;
+    background: var(--c-border);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+.routeDot {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: $radius-full;
+  background: var(--c-text);
+  box-shadow: 0 0 0 4px var(--c-bg-subtle);
+}
+
+.routePointBody {
+  display: flex;
+  min-width: 0;
+}
+
+.routePointLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  min-width: 0;
+  color: var(--c-text);
+  font-size: inherit;
+  font-weight: $fw-bold;
+  line-height: $lh-tight;
+
+  > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.routePointDetail {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--c-text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.routeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+  color: var(--c-text-subtle);
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+  line-height: $lh-snug;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.routeMeta {
+  margin-top: $space-3;
+}
+
+.totalsCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-5;
+  min-height: 84px;
+  padding: $space-5 $space-7;
+  border: 1px solid rgba(70, 47, 63, 0.06);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: 0 12px 26px rgba(54, 38, 50, 0.04);
+  color: $purple;
+}
+
+.totalsLabel {
+  display: block;
+  margin-bottom: $space-1;
+  color: var(--c-text-faint);
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  text-transform: uppercase;
+  letter-spacing: $letter-meta;
+}
+
+.totalsValues {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+  color: var(--c-text);
+  font-size: $fs-20;
+
+  strong {
+    font-weight: $fw-bold;
+  }
+}
+
+@media (max-width: $bp-md) {
+  .root {
+    gap: $space-6;
+  }
+
+  .transportGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .routeCard {
+    padding: $space-5;
+  }
+}
+
+@media (max-width: 430px) {
+  .title {
+    font-size: $fs-20;
+  }
+
+  .transportGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-2;
+  }
+
+  .transportCard {
+    min-height: 62px;
+    gap: $space-2;
+    padding: $space-2;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    span {
+      font-size: $fs-12;
+    }
+  }
+
+  .routeMain {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: $space-3;
+  }
+
+  .routeIcon {
+    width: 34px;
+    height: 34px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .routePath {
+    font-size: $fs-16;
+  }
+
+  .routePoint {
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: $space-2;
+    padding-bottom: $space-2;
+
+    &::before {
+      left: 5.5px;
+      top: 13px;
+    }
+  }
+
+  .routePointLine {
+    column-gap: 5px;
+    row-gap: 1px;
+  }
+
+  .routePointDetail {
+    gap: 5px;
+  }
+
+  .routeMeta {
+    gap: $space-2;
+    font-size: $fs-11;
+  }
+
+  .routeCard {
+    gap: $space-3;
+    padding: $space-4;
+  }
+
+  .totalsCard {
+    min-height: 78px;
+    padding: $space-5;
+  }
+
+  .totalsValues {
+    flex-wrap: wrap;
+    gap: $space-3;
+    font-size: $fs-18;
+  }
+}
+
+@media (max-height: 760px) and (min-width: $bp-md) {
+  .root {
+    gap: $space-5;
+  }
+
+  .transportCard {
+    min-height: 96px;
+    gap: $space-3;
+  }
+
+  .routeCard {
+    padding: $space-5;
+  }
+
+  .totalsCard {
+    min-height: 76px;
+  }
+}

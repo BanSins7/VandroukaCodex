@@ -1,0 +1,571 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-soft: #F2E5ED;
+
+.root {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.mapSide {
+  flex: 0 0 63%;
+  position: relative;
+  height: 100%;
+
+  @media (max-width: $bp-md) {
+    flex: none;
+    height: 42%;
+    width: 100%;
+  }
+}
+
+.mapContainer {
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+
+.mapControls {
+  position: absolute;
+  top: $space-6;
+  right: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  z-index: $z-sticky;
+}
+
+.mapCtrlBtn {
+  width: 36px;
+  height: 36px;
+  @include flex-center;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  cursor: pointer;
+  color: var(--c-text);
+  box-shadow: var(--shadow-sm);
+  transition: background $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+}
+
+.panelSide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  position: relative;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-surface);
+
+  @media (max-width: $bp-md) {
+    border-left: none;
+    border-top: 1px solid var(--c-border);
+    flex: 1;
+    height: 58%;
+    width: 100%;
+  }
+}
+
+.panelScroll {
+  flex: 1;
+  overflow-y: auto;
+  @include scrollbar-thin;
+
+  @media (max-width: $bp-md) {
+    padding: $space-7 $space-6 96px;
+  }
+
+  @media (min-width: $bp-md) {
+    padding: $space-10 $space-8 104px;
+  }
+
+  @media (max-width: 400px) {
+    padding: $space-5 $space-5 88px;
+  }
+}
+
+.panelHeader {
+  margin-bottom: $space-8;
+}
+
+.panelTitle {
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  color: var(--c-text);
+  margin: 0 0 $space-1;
+  line-height: $lh-tight;
+}
+
+.panelSubtitle {
+  font-size: $fs-13;
+  color: var(--c-text-subtle);
+  margin: 0;
+  line-height: $lh-normal;
+}
+
+.routeSection {
+  margin-bottom: $space-10;
+}
+
+.stopsList {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.stopCard {
+  display: flex;
+  align-items: stretch;
+  padding: $space-3 0;
+  cursor: default;
+}
+
+.stopBody {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  min-height: 64px;
+  padding: $space-4 $space-5;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  min-width: 0;
+  cursor: pointer;
+  transition: box-shadow $dur-fast $ease-out, border-color $dur-fast $ease-out;
+
+  &:hover {
+    box-shadow: var(--shadow-sm);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: $purple;
+    box-shadow: 0 0 0 3px rgba(138, 90, 120, 0.18);
+  }
+}
+
+.stopLeft {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stopIndex {
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  background: $purple;
+  color: #fff;
+  font-size: $fs-13;
+  font-weight: $fw-bold;
+  @include flex-center;
+  flex-shrink: 0;
+}
+
+.stopInfo {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  min-width: 0;
+  flex: 1;
+}
+
+.stopName {
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  @include truncate;
+  line-height: $lh-snug;
+}
+
+.stopSubtitle {
+  font-size: $fs-12;
+  color: var(--c-text-faint);
+  line-height: $lh-snug;
+}
+
+.stopActions {
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity $dur-fast $ease-out;
+
+  .stopBody:hover & {
+    opacity: 1;
+  }
+
+  @media (max-width: $bp-md) {
+    opacity: 1;
+  }
+}
+
+.stopIconBtn {
+  width: 30px;
+  height: 30px;
+  @include flex-center;
+  border: none;
+  border-radius: $radius-xs;
+  background: transparent;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover:not(:disabled) {
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+}
+
+.discoverSection {
+  margin-bottom: $space-10;
+}
+
+.discoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-5;
+}
+
+.discoverHeaderLeft {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.discoverLabel {
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  color: var(--c-text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.discoverTag {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  color: $purple;
+  padding: $space-1 $space-3;
+  border-radius: $radius-full;
+  background: $purple-soft;
+
+  [data-theme="dark"] & {
+    background: rgba(138, 90, 120, 0.18);
+    color: #c9a0b4;
+  }
+}
+
+.discoverGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $space-6;
+
+  @media (max-width: 500px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.discoverCard {
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  overflow: hidden;
+  background: var(--c-surface);
+  transition: box-shadow $dur-fast $ease-out, transform $dur-fast $ease-out;
+
+  &:hover {
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+  }
+}
+
+.discoverImgWrap {
+  position: relative;
+  width: 100%;
+  height: 112px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.discoverImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform $dur-base $ease-out;
+
+  .discoverCard:hover & {
+    transform: scale(1.03);
+  }
+}
+
+.discoverImageFallback {
+  width: 100%;
+  height: 112px;
+  background: var(--c-bg-subtle);
+}
+
+.discoverCategory {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: inline-block;
+  padding: 2px $space-3;
+  border-radius: $radius-full;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(4px);
+  line-height: 1.4;
+}
+
+.discoverBody {
+  padding: $space-3 $space-4 $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.discoverTitle {
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  cursor: pointer;
+  @include truncate;
+
+  &:hover {
+    color: $purple;
+  }
+}
+
+.discoverReason {
+  font-size: $fs-11;
+  color: var(--c-text-subtle);
+  margin: 0;
+  @include line-clamp(2);
+  line-height: 1.45;
+}
+
+.discoverMeta {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  flex-wrap: wrap;
+}
+
+.discoverMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: $fs-11;
+  color: var(--c-text-faint);
+
+  svg {
+    color: $purple;
+    opacity: 0.7;
+  }
+}
+
+.discoverAddBtn {
+  width: fit-content;
+  padding: $space-2 $space-4;
+  border: 1px solid $purple;
+  border-radius: $radius-full;
+  background: transparent;
+  color: $purple;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+  margin-top: $space-1;
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover:not(:disabled) {
+    background: $purple;
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    border-color: var(--c-border);
+    color: var(--c-text-subtle);
+    background: var(--c-bg-subtle);
+  }
+}
+
+.alesyaBar {
+  position: absolute;
+  left: $space-8;
+  right: $space-8;
+  bottom: $space-6;
+  z-index: $z-sticky;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  pointer-events: none;
+
+  @media (max-width: $bp-md) {
+    left: $space-6;
+    right: $space-6;
+    bottom: $space-4;
+  }
+
+  @media (max-width: 400px) {
+    left: $space-4;
+    right: $space-4;
+    bottom: $space-3;
+  }
+}
+
+.alesyaInputRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  min-height: 54px;
+  padding: $space-2;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-lg);
+  pointer-events: auto;
+}
+
+.alesyaInputIcon {
+  margin-left: $space-3;
+  color: $purple;
+  flex-shrink: 0;
+}
+
+.alesyaInput {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 $space-2;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-text);
+  font-size: $fs-14;
+  outline: none;
+
+  &::placeholder {
+    color: var(--c-text-faint);
+  }
+
+  @media (max-width: $bp-md) {
+    font-size: $fs-13;
+  }
+}
+
+.alesyaInputLoading {
+  &::placeholder {
+    animation: routePromptPulse 1.15s ease-in-out infinite;
+  }
+}
+
+.alesyaSendBtn {
+  width: 42px;
+  height: 42px;
+  @include flex-center;
+  border-radius: $radius-full;
+  border: none;
+  background: linear-gradient(
+    135deg,
+    $purple 0%,
+    #b07a98 100%
+  );
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity $dur-fast $ease-out;
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: $bp-md) {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes routePromptPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.markerWrap {
+  background: none !important;
+  border: none !important;
+}
+
+.markerDot {
+  width: 26px;
+  height: 26px;
+  border-radius: $radius-full;
+  background: $purple;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  @include flex-center;
+  color: #fff;
+  font-size: 11px;
+  font-weight: $fw-bold;
+  line-height: 1;
+}
+
+.markerNum {
+  display: inline-block;
+  text-align: center;
+  line-height: 1;
+}
+
+@media (max-width: $bp-md) {
+  .root {
+    flex-direction: column;
+  }
+}

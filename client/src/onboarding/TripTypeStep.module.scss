@@ -1,0 +1,143 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple: #8A5A78;
+$purple-hover: #724863;
+$purple-soft: #F2E5ED;
+$purple-soft-alpha: rgba(138, 90, 120, 0.14);
+$purple-ring: rgba(138, 90, 120, 0.28);
+
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-12;
+  width: 100%;
+  text-align: center;
+}
+
+.title {
+  font-size: $fs-24;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  text-align: center;
+  margin: 0;
+  line-height: $lh-tight;
+}
+
+.subtitle {
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  text-align: center;
+  margin: 0;
+  max-width: 440px;
+  line-height: $lh-relaxed;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-10;
+  width: 100%;
+  max-width: 420px;
+}
+
+.typeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-8;
+  padding: $space-14 $space-10;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: $radius-lg;
+  cursor: pointer;
+  min-height: 120px;
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  @include focus-ring;
+}
+
+.typeCardActive {
+  border-color: $purple;
+  background: $purple-soft;
+  box-shadow: 0 0 0 3px $purple-ring;
+
+  &:hover {
+    border-color: $purple;
+    box-shadow: 0 0 0 3px $purple-ring;
+  }
+}
+
+.typeCardIcon {
+  @include flex-center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
+
+  .typeCardActive & {
+    background: $purple;
+    color: #fff;
+  }
+}
+
+.typeCardLabel {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+@media (max-width: $bp-md) {
+  .cards {
+    grid-template-columns: 1fr;
+    max-width: 300px;
+  }
+
+  .typeCard {
+    flex-direction: row;
+    gap: $space-12;
+    padding: $space-12 $space-16;
+    min-height: auto;
+  }
+
+  .typeCardIcon {
+    width: 44px;
+    height: 44px;
+
+    svg { width: 22px; height: 22px; }
+  }
+}
+
+@media (max-width: 400px) {
+  .title { font-size: $fs-20; }
+  .subtitle { font-size: $fs-13; }
+}
+
+@media (max-height: 580px) {
+  .root { gap: $space-8; }
+
+  .typeCard {
+    min-height: 96px;
+    padding: $space-10 $space-8;
+    gap: $space-6;
+  }
+
+  .typeCardIcon {
+    width: 40px;
+    height: 40px;
+
+    svg { width: 22px; height: 22px; }
+  }
+}

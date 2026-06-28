@@ -1,0 +1,477 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+$purple:        #8A5A78;
+$purple-hover:  #724863;
+$purple-soft:   #F2E5ED;
+$purple-ring:   rgba(138, 90, 120, 0.28);
+
+.wrap {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  text-align: left;
+  margin: 0 0 $space-8;
+  line-height: $lh-tight;
+  color: var(--c-text);
+}
+
+.modeCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-8;
+  margin-bottom: $space-8;
+}
+
+.modeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-8 $space-8;
+  background: var(--c-surface);
+  border: 2px solid var(--c-border);
+  border-radius: $radius-lg;
+  cursor: pointer;
+  min-height: 76px;
+  transition:
+    border-color $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
+  }
+
+  @include focus-ring;
+}
+
+.modeCardActive {
+  border-color: $purple;
+  background: $purple-soft;
+  box-shadow: 0 0 0 3px $purple-ring;
+
+  &:hover {
+    border-color: $purple;
+    box-shadow: 0 0 0 3px $purple-ring;
+  }
+
+  [data-theme="dark"] & {
+    background: rgba(138, 90, 120, 0.18);
+  }
+}
+
+.modeIconWrap {
+  @include flex-center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
+
+  .modeCardActive & {
+    background: $purple;
+    color: #fff;
+  }
+}
+
+.modeIconGray {
+  background: var(--c-bg-subtle);
+
+  .modeCardActive & {
+    background: $purple;
+    color: #fff;
+  }
+}
+
+.modeLabel {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+
+  .modeCardActive & {
+    [data-theme="dark"] & {
+      color: var(--c-text);
+    }
+  }
+}
+
+.budgetCard {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  padding: $space-8 $space-8;
+  box-shadow: var(--shadow-sm);
+}
+
+.budgetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-4;
+}
+
+.budgetLabel {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+}
+
+.budgetRight {
+  display: flex;
+  align-items: baseline;
+  gap: $space-3;
+}
+
+.budgetAmount {
+  font-size: $fs-24;
+  font-weight: $fw-bold;
+  color: var(--c-text);
+  letter-spacing: $letter-title;
+  line-height: 1;
+}
+
+.currencyToggle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $space-2;
+  margin-bottom: $space-6;
+  padding: $space-1;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+}
+
+.currencyOption {
+  min-height: 32px;
+  border: none;
+  border-radius: $radius-full;
+  background: transparent;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+  font-weight: $fw-bold;
+  cursor: pointer;
+  transition:
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    color: var(--c-text);
+  }
+
+  @include focus-ring;
+}
+
+.currencyOptionActive {
+  background: $purple;
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(138, 90, 120, 0.18);
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.sliderWrap {
+  position: relative;
+  margin-bottom: $space-8;
+}
+
+.sliderTrack {
+  position: relative;
+  height: 6px;
+  border-radius: $radius-full;
+  background: var(--c-border);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sliderFill {
+  height: 100%;
+  border-radius: $radius-full;
+  background: $purple;
+  transition: width $dur-fast $ease-out;
+}
+
+.sliderInput {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: transparent;
+  cursor: pointer;
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: 1;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: $purple;
+    border: 3px solid var(--c-surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    margin-top: -8px;
+    transition: box-shadow $dur-fast $ease-out;
+
+    &:hover {
+      box-shadow: 0 0 0 6px rgba(138, 90, 120, 0.18);
+    }
+  }
+
+  &::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: $purple;
+    border: 3px solid var(--c-surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    background: transparent;
+  }
+
+  &::-moz-range-track {
+    height: 6px;
+    background: transparent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $purple;
+    outline-offset: 4px;
+    border-radius: $radius-full;
+  }
+}
+
+.sliderLabels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: $space-2;
+
+  span {
+    font-size: $fs-11;
+    color: var(--c-text-faint);
+  }
+}
+
+.allocationSection {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+}
+
+.allocationLabel {
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-subtle);
+}
+
+.allocationRows {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+}
+
+.allocationRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  height: 28px;
+}
+
+.allocIcon {
+  @include flex-center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.allocName {
+  font-size: $fs-12;
+  color: var(--c-text);
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.allocBarWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.allocBarTrack {
+  height: 5px;
+  border-radius: $radius-full;
+  background: var(--c-border);
+  overflow: hidden;
+}
+
+.allocBarFill {
+  height: 100%;
+  border-radius: $radius-full;
+  transition: width $dur-fast $ease-out;
+}
+
+.allocPercent {
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  color: var(--c-text-subtle);
+  width: 30px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.noLimitCard {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  padding: $space-10;
+  box-shadow: var(--shadow-sm);
+}
+
+.noLimitText {
+  font-size: $fs-14;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin: 0;
+}
+
+@media (max-width: $bp-md) {
+  .title {
+    font-size: $fs-18;
+  }
+
+  .modeCards {
+    gap: $space-6;
+  }
+}
+
+@media (max-width: 480px) {
+  .wrap {
+    padding: 0 $space-5;
+  }
+
+  .modeCards {
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-width: none;
+  }
+
+  .modeCard {
+    flex-direction: row;
+    gap: $space-8;
+    min-height: auto;
+    padding: $space-8 $space-10;
+  }
+
+  .budgetCard {
+    padding: $space-8 $space-6;
+  }
+
+  .budgetAmount {
+    font-size: $fs-24;
+  }
+
+  .allocName {
+    width: 92px;
+    min-width: 0;
+    line-height: $lh-snug;
+  }
+
+  .allocBarWrap {
+    flex: 0 0 82px;
+  }
+
+  .allocPercent {
+    width: 26px;
+  }
+}
+
+@media (max-width: 400px) {
+  .title {
+    font-size: $fs-18;
+  }
+}
+
+@media (max-height: 580px) {
+  .title {
+    font-size: $fs-18;
+    margin-bottom: $space-5;
+  }
+
+  .modeCards {
+    gap: $space-5;
+    margin-bottom: $space-5;
+  }
+
+  .modeCard {
+    min-height: 64px;
+    padding: $space-5 $space-6;
+    gap: $space-3;
+  }
+
+  .modeIconWrap {
+    width: 32px;
+    height: 32px;
+  }
+
+  .budgetCard {
+    padding: $space-6 $space-6;
+  }
+
+  .budgetTop {
+    margin-bottom: $space-3;
+  }
+
+  .budgetAmount {
+    font-size: $fs-20;
+  }
+
+  .currencyToggle {
+    margin-bottom: $space-4;
+  }
+
+  .currencyOption {
+    min-height: 28px;
+  }
+
+  .sliderWrap {
+    margin-bottom: $space-5;
+  }
+
+  .allocationRow {
+    height: 20px;
+  }
+
+  .allocIcon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .allocName {
+    width: 86px;
+    font-size: $fs-11;
+  }
+
+  .allocBarWrap {
+    flex-basis: 64px;
+  }
+}
