@@ -5,10 +5,12 @@ export const REFRESH_COOKIE = "vandrouka.refreshToken";
 
 const secure = process.env.NODE_ENV === "production";
 
-/** Temporary dev flow: skip magic-link email and issue JWT immediately. */
+/** Temporary bypass: skip magic-link email and issue JWT immediately. */
 export function isInstantEmailLoginEnabled(): boolean {
+  if (process.env.EMAIL_DEV_BYPASS === "true") return true;
   if (process.env.EMAIL_INSTANT_LOGIN === "true") return true;
   if (process.env.EMAIL_INSTANT_LOGIN === "false") return false;
+  if (process.env.EMAIL_DEV_BYPASS === "false") return false;
   return process.env.NODE_ENV === "development";
 }
 

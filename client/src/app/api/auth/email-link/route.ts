@@ -35,8 +35,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Valid email required" }, { status: 400 });
   }
 
-  // Temporary: instant login in dev — no email, issue JWT + httpOnly cookies.
+  // Temporary bypass: no SMTP — instant JWT + httpOnly cookies (see EMAIL_DEV_BYPASS).
   if (isInstantEmailLoginEnabled()) {
+    console.log("[auth/email-link] email bypass active, instant login for:", normalized);
     try {
       const auth = await loginEmailViaBackend(normalized);
       const response = NextResponse.json({
