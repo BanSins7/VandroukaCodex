@@ -24,6 +24,10 @@ interface GroupManagementProps {
   onUpdateGroup?: (name: string) => void;
   onOpenChat?: () => void;
   activeTab?: 'chat' | 'members' | 'info';
+  layout?: "default" | "embedded";
+  showHeader?: boolean;
+  showInvitePanel?: boolean;
+  onInvitePanelChange?: (open: boolean) => void;
 }
 
 export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTab }: GroupManagementProps) {

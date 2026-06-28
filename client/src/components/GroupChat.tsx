@@ -47,6 +47,9 @@ interface GroupChatProps {
   onClose: () => void;
   onOpen?: () => void;
   variant?: "panel" | "inline";
+  hideHeader?: boolean;
+  messengerMode?: boolean;
+  onRegisterSend?: (send: (text: string) => void) => void;
 }
 
 const REACTION_EMOJIS = ["👍", "❤️", "😊", "🎉", "🔥", "👏"];
@@ -67,7 +70,17 @@ const AI_GUIDE_MENTION = /@AI[\s ]?[Гг]ид|@AI[\s ]?[Gg]uide/u;
 const AI_GUIDE_ID = "ai-guide";
 const AI_GUIDE_NAME = "AI Гид";
 
-export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, variant = "panel" }: GroupChatProps) {
+export function GroupChat({
+  groupId,
+  currentUserId,
+  isOpen,
+  onClose,
+  onOpen,
+  variant = "panel",
+  hideHeader = false,
+  messengerMode = false,
+  onRegisterSend,
+}: GroupChatProps) {
   const { t, i18n } = useTranslation();
   const { trips, activeTrip: activeTripId } = useTripsStore();
   const { user, isGuest } = useAuthStore();
@@ -277,6 +290,12 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       setIsSending(false);
     }
   };
+
+  useEffect(() => {
+    onRegisterSend?.((text: string) => {
+      void handleSend(text);
+    });
+  }, [onRegisterSend, handleSend]);
 
   const handleAddReaction = async (messageId: string, emoji: string) => {
     if (isGuest) {
