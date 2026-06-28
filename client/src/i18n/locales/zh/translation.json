@@ -2182,6 +2182,9 @@
     "summaryDuration": "{{days}} 天，{{nights}} 晚",
     "summaryAdults": "{{count}} 位成人",
     "summaryOpenPlanner": "前往规划器",
+    "summaryOpeningPlanner": "正在打开规划器…",
+    "summaryCompleteFailed": "无法保存行程。请检查网络连接后重试。",
+    "summaryCompleteNoTrip": "行程未创建。请重试。",
     "cancel": "取消"
   },
   "registration": {

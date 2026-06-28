@@ -25,8 +25,8 @@ export async function seedTripWorkspace(
   const msgId = uuid();
   await client.query(
     `INSERT INTO messages (id, trip_id, user_id, user_name, text, type, attachments_json)
-     VALUES ($1, $2, 'system', 'System', $3, 'system', $4)`,
-    [msgId, tripId, TRIP_SUMMARY_MARKER, JSON.stringify([{ type: "trip-summary" }])]
+     VALUES ($1, $2, $3, 'System', $4, 'system', $5)`,
+    [msgId, tripId, ownerId, TRIP_SUMMARY_MARKER, JSON.stringify([{ type: "trip-summary" }])]
   );
 
   for (const categoryId of DEFAULT_BUDGET_CATEGORIES) {

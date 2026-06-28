@@ -211,6 +211,7 @@ export function OnboardingFlow() {
   const tripsLoadedRef = useRef(false);
   const isCompletingRef = useRef(false);
   const [isOpeningPlanner, setIsOpeningPlanner] = useState(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
 
   useEffect(() => {
     draftTripIdRef.current = draftTripId;
@@ -533,53 +534,73 @@ export function OnboardingFlow() {
       .finally(() => router.push("/dashboard/trips"));
   }, [router, saveSnapshot, state]);
 
-  const handleOpenPlanner = useCallback(() => {
+  const handleOpenPlanner = useCallback(async () => {
     if (isOpeningPlanner || isCompletingRef.current) return;
 
     isCompletingRef.current = true;
     setIsOpeningPlanner(true);
+    setCompletionError(null);
 
     const snapshot = { ...state, step: "placeholder" as const };
 
-    saveQueueRef.current = saveQueueRef.current
-      .then(async () => {
-        const tripId =
-          (await saveSnapshot(snapshot, { completing: true })) ?? draftTripIdRef.current;
-        lastSavedStateRef.current = JSON.stringify(snapshot);
-        if (tripId) {
-          const { setActiveTrip, syncTrip } = useTripsStore.getState();
-          setActiveTrip(tripId);
-          await syncTrip(tripId).catch((error) => {
-            console.warn("[onboarding] post-complete sync failed", error);
-          });
-          void syncFriendInvites(snapshot, tripId).catch((error) => {
-            console.warn("[onboarding] friend invite sync failed", error);
-          });
-        }
-        return tripId;
-      })
-      .catch(async (error) => {
-        console.warn("[onboarding] complete onboarding failed", error);
-        const tripId = draftTripIdRef.current;
-        if (!tripId) return null;
+    // Do not chain onto autosave queue — a hung POST /trips would block completion forever.
+    saveQueueRef.current = Promise.resolve();
+
+    let tripId: string | null = null;
+    try {
+      tripId = (await saveSnapshot(snapshot, { completing: true })) ?? draftTripIdRef.current;
+      lastSavedStateRef.current = JSON.stringify(snapshot);
+
+      if (tripId) {
+        const { setActiveTrip, syncTrip } = useTripsStore.getState();
+        setActiveTrip(tripId);
+        await syncTrip(tripId).catch((error) => {
+          console.warn("[onboarding] post-complete sync failed", error);
+        });
+        void syncFriendInvites(snapshot, tripId).catch((error) => {
+          console.warn("[onboarding] friend invite sync failed", error);
+        });
+      } else {
+        throw new Error(t("onboarding.summaryCompleteNoTrip"));
+      }
+
+      router.push(`/dashboard/trip/${tripId}`);
+    } catch (error) {
+      console.warn("[onboarding] complete onboarding failed", error);
+      const fallbackTripId = draftTripIdRef.current;
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : t("onboarding.summaryCompleteFailed");
+
+      if (fallbackTripId) {
         try {
-          await patchCreationState(tripId, {
+          await patchCreationState(fallbackTripId, {
             ...toCreationState(snapshot),
             onboardingCompleted: true,
           });
-          useTripsStore.getState().setActiveTrip(tripId);
+          useTripsStore.getState().setActiveTrip(fallbackTripId);
+          router.push(`/dashboard/trip/${fallbackTripId}`);
+          return;
         } catch (patchError) {
           console.warn("[onboarding] local completion patch failed", patchError);
         }
-        return tripId;
-      })
-      .finally(() => {
-        setIsOpeningPlanner(false);
-      })
-      .then((tripId) => {
-        router.push(tripId ? `/dashboard/trip/${tripId}` : "/dashboard/trips");
-      });
-  }, [isOpeningPlanner, patchCreationState, router, saveSnapshot, state, syncFriendInvites]);
+      }
+
+      setCompletionError(message);
+    } finally {
+      isCompletingRef.current = false;
+      setIsOpeningPlanner(false);
+    }
+  }, [
+    isOpeningPlanner,
+    patchCreationState,
+    router,
+    saveSnapshot,
+    state,
+    syncFriendInvites,
+    t,
+  ]);
 
   const handleSkip = useCallback(() => {
     if (state.step === "inviteFriends") {
@@ -698,6 +719,7 @@ export function OnboardingFlow() {
           state={state}
           onOpenPlanner={handleOpenPlanner}
           isOpeningPlanner={isOpeningPlanner}
+          completionError={completionError}
         />
       )}
     </OnboardingLayout>

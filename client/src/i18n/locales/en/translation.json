@@ -2287,6 +2287,9 @@
     "summaryDuration": "{{days}} days, {{nights}} nights",
     "summaryAdults": "{{count}} adults",
     "summaryOpenPlanner": "Go to planner",
+    "summaryOpeningPlanner": "Opening planner…",
+    "summaryCompleteFailed": "Could not save the trip. Check your connection and try again.",
+    "summaryCompleteNoTrip": "Trip was not created. Please try again.",
     "cancel": "Cancel"
   }
 }

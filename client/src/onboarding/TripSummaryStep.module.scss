@@ -195,6 +195,18 @@ $purple-soft: #F2E5ED;
   }
 }
 
+.error {
+  width: min(100%, 456px);
+  margin: 0;
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+  font-size: $fs-14;
+  line-height: 1.45;
+  text-align: center;
+}
+
 @media (max-width: $bp-md) {
   .root {
     justify-content: flex-start;

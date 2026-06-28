@@ -2182,6 +2182,9 @@
     "summaryDuration": "{{days}} дзён, {{nights}} начэй",
     "summaryAdults": "{{count}} дарослых",
     "summaryOpenPlanner": "Перайсці ў планіроўшчык",
+    "summaryOpeningPlanner": "Адкрываем планіроўшчык…",
+    "summaryCompleteFailed": "Не атрымалася захаваць паездку. Праверце інтэрнет і паспрабуйце зноў.",
+    "summaryCompleteNoTrip": "Паездка не створана. Паспрабуйце яшчэ раз.",
     "cancel": "Адмена"
   },
   "registration": {

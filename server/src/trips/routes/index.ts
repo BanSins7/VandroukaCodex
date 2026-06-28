@@ -130,53 +130,63 @@ const createSchema = z.object({
 
 // ── POST /trips ────────────────────────────────────────────────────────────────
 tripsRouter.post("/", async (req: AuthedRequest, res) => {
-  const parsed = createSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-  const { name, description = "" } = parsed.data;
-  const userId = req.user!.sub;
+  try {
+    const parsed = createSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+    const { name, description = "" } = parsed.data;
+    const userId = req.user!.sub;
 
-  let id = parsed.data.id?.trim() || uuid();
-  const taken = await queryOne<{ owner_id: string }>(
-    "SELECT owner_id FROM trips WHERE id = $1",
-    [id]
-  );
-  if (taken && taken.owner_id !== userId) id = uuid();
+    let id = parsed.data.id?.trim() || uuid();
+    const taken = await queryOne<{ owner_id: string }>(
+      "SELECT owner_id FROM trips WHERE id = $1",
+      [id]
+    );
+    if (taken && taken.owner_id !== userId) id = uuid();
 
-  if (taken && taken.owner_id === userId) {
+    if (taken && taken.owner_id === userId) {
+      const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [id]);
+      if (!trip) return res.status(404).json({ error: "Trip not found" });
+      const access = await assertTripMember(trip.id, userId);
+      return res.json({
+        ...tripToApi(trip, access ? tripPermissions(trip, userId, access.role) : undefined),
+        members: await tripMembers(trip.id),
+        pending_invites: await tripInvites(trip.id),
+      });
+    }
+
+    await withTransaction(async (client) => {
+      const creationState = defaultTripCreationState();
+      await client.query(
+        `INSERT INTO trips (id, owner_id, name, description, note, total_budget, created_at, updated_at, creation_state_json)
+         VALUES ($1, $2, $3, $4, '', 0, now(), now(), $5::jsonb)`,
+        [id, userId, name, description, JSON.stringify(creationState)]
+      );
+      await client.query(
+        `INSERT INTO trip_members (trip_id, user_id, role, joined_at, status)
+         VALUES ($1, $2, 'organizer', now(), 'ready')
+         ON CONFLICT (trip_id, user_id) DO NOTHING`,
+        [id, userId]
+      );
+      try {
+        await seedTripWorkspace(client, id, userId, name);
+      } catch (seedErr) {
+        console.warn("[trips] workspace seed failed for", id, seedErr);
+      }
+    });
+
     const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [id]);
-    if (!trip) return res.status(404).json({ error: "Trip not found" });
+    if (!trip) return res.status(500).json({ error: "Failed to create trip" });
     const access = await assertTripMember(trip.id, userId);
-    return res.json({
+    res.json({
       ...tripToApi(trip, access ? tripPermissions(trip, userId, access.role) : undefined),
       members: await tripMembers(trip.id),
-      pending_invites: await tripInvites(trip.id),
+      pending_invites: [],
     });
+  } catch (err) {
+    console.error("[trips] POST / failed", err);
+    const message = err instanceof Error ? err.message : "Failed to create trip";
+    res.status(500).json({ error: message });
   }
-
-  await withTransaction(async (client) => {
-    const creationState = defaultTripCreationState();
-    await client.query(
-      `INSERT INTO trips (id, owner_id, name, description, note, total_budget, created_at, updated_at, creation_state_json)
-       VALUES ($1, $2, $3, $4, '', 0, now(), now(), $5::jsonb)`,
-      [id, userId, name, description, JSON.stringify(creationState)]
-    );
-    await client.query(
-      `INSERT INTO trip_members (trip_id, user_id, role, joined_at, status)
-       VALUES ($1, $2, 'organizer', now(), 'ready')
-       ON CONFLICT DO NOTHING`,
-      [id, userId]
-    );
-    await seedTripWorkspace(client, id, userId, name);
-  });
-
-  const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [id]);
-  if (!trip) return res.status(500).json({ error: "Failed to create trip" });
-  const access = await assertTripMember(trip.id, userId);
-  res.json({
-    ...tripToApi(trip, access ? tripPermissions(trip, userId, access.role) : undefined),
-    members: await tripMembers(trip.id),
-    pending_invites: [],
-  });
 });
 
 // ── GET /trips/:id ─────────────────────────────────────────────────────────────

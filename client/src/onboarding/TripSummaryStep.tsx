@@ -18,6 +18,7 @@ interface TripSummaryStepProps {
   state: OnboardingState;
   onOpenPlanner: () => void;
   isOpeningPlanner?: boolean;
+  completionError?: string | null;
 }
 
 function formatDateRange(departureDate: string | null, returnDate: string | null) {
@@ -43,6 +44,7 @@ export function TripSummaryStep({
   state,
   onOpenPlanner,
   isOpeningPlanner = false,
+  completionError = null,
 }: TripSummaryStepProps) {
   const { t, i18n } = useTranslation();
 
@@ -148,9 +150,17 @@ export function TripSummaryStep({
         disabled={isOpeningPlanner}
         aria-busy={isOpeningPlanner}
       >
-        {t("onboarding.summaryOpenPlanner")}
-        <ArrowRight size={18} />
+        {isOpeningPlanner
+          ? t("onboarding.summaryOpeningPlanner")
+          : t("onboarding.summaryOpenPlanner")}
+        {!isOpeningPlanner && <ArrowRight size={18} />}
       </button>
+
+      {completionError && (
+        <p className={styles.error} role="alert">
+          {completionError}
+        </p>
+      )}
     </div>
   );
 }

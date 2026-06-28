@@ -2287,6 +2287,9 @@
     "summaryDuration": "{{days}} дн., {{nights}} ночи",
     "summaryAdults": "{{count}} взрослых",
     "summaryOpenPlanner": "Перейти в планировщик",
+    "summaryOpeningPlanner": "Открываем планировщик…",
+    "summaryCompleteFailed": "Не удалось сохранить поездку. Проверьте интернет и попробуйте снова.",
+    "summaryCompleteNoTrip": "Поездка не создана. Попробуйте ещё раз.",
     "cancel": "Отмена"
   }
 }
