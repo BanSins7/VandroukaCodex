@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { api } from "./apiClient";
 import { showToast } from "./toast";
-import { parseRouteStopsPayload } from "./alesyaRouteReply";
+import { parseRouteStopsPayload, applyAlesyaRouteToTrip } from "./alesyaRouteReply";
 import type { Trip } from "@/store/tripsStore";
 
 function parseActionLabel(label: string): { verb: string; target: string } {
@@ -48,18 +48,7 @@ async function replaceRouteStops(
   tripId: string,
   stops: Array<{ name: string; coordinates: [number, number]; description?: string }>
 ) {
-  const routeStops = stops.map((stop, index) => ({
-    day: index + 1,
-    time: index === 0 ? "10:00" : "12:00",
-    name: stop.name,
-    description: stop.description ?? "",
-    coordinates: stop.coordinates,
-    show_start: index === 0,
-    position: index,
-  }));
-
-  await api.put(`/trips/${tripId}/route`, { stops: routeStops, legs: [] });
-  window.dispatchEvent(new CustomEvent("trip-route-updated", { detail: { tripId } }));
+  await applyAlesyaRouteToTrip(tripId, stops);
 }
 
 export interface CardActionResult {

@@ -1,5 +1,5 @@
-import type { GroupMessage, Trip } from "@/store/tripsStore";
-import type { ChatAttachment } from "@/store/tripsStore";
+import type { GroupMessage, Trip, ChatAttachment } from "@/store/tripsStore";
+import { useTripsStore } from "@/store/tripsStore";
 import { generateRoute, type AIContext, type TravelRoute } from "@/lib/groq";
 import { buildRouteUpdateCard } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
@@ -7,6 +7,10 @@ import {
   checkWidgetReadiness,
   detectAlesyaIntent,
 } from "@/lib/alesyaDialogue";
+import { api } from "./apiClient";
+import { matchCatalogLocationId, dispatchItineraryUpdated } from "./tripItineraryEvents";
+import { buildRoutePlanFromPlaces } from "./tripLocationRouteSync";
+import { saveLocationSelections, saveTripRoute } from "@/hooks/useTripWorkspaceSections";
 
 function collectPlacesForContext(trip: Trip): string[] {
   const names: string[] = [];
@@ -131,4 +135,63 @@ export function routeStopsFromAttachment(attachment: Extract<ChatAttachment, { t
     name,
     coordinates: [53.9, 27.56] as [number, number],
   }));
+}
+
+async function resolveCatalogIdsForStops(stops: RouteStopPayload[]): Promise<string[]> {
+  const ids: string[] = [];
+  for (const stop of stops) {
+    const candidates = [
+      stop.name.trim(),
+      stop.name.replace(/^замок\s+/i, "").trim(),
+      stop.name.split(/\s+/)[0]?.trim() ?? "",
+    ].filter((q, i, arr) => q.length >= 3 && arr.indexOf(q) === i);
+
+    let matched: string | null = null;
+    for (const query of candidates) {
+      if (matched) break;
+      try {
+        const res = await api.get<{
+          items?: Array<{ id: string; name: string; coordinates: [number, number] }>;
+        }>(`/locations/catalog?q=${encodeURIComponent(query)}&limit=12`, { skipAuth: true });
+        matched = matchCatalogLocationId(stop, res.items ?? []);
+      } catch {
+        // try next query variant
+      }
+    }
+    if (matched && !ids.includes(matched)) ids.push(matched);
+  }
+  return ids;
+}
+
+/** Persist Alesya route card stops to backend + align client store. */
+export async function applyAlesyaRouteToTrip(tripId: string, stops: RouteStopPayload[]): Promise<void> {
+  if (stops.length === 0) return;
+
+  const catalogIds = await resolveCatalogIdsForStops(stops);
+
+  if (catalogIds.length === stops.length) {
+    await saveLocationSelections(tripId, catalogIds);
+  } else {
+    const places = stops.map((stop, index) => ({
+      id: catalogIds[index] ?? `alesya-${index}`,
+      name: stop.name,
+      description: stop.description ?? "",
+      coordinates: stop.coordinates,
+    }));
+    const plan = buildRoutePlanFromPlaces(places, Math.max(places.length, 3));
+    await saveTripRoute(tripId, plan);
+  }
+
+  useTripsStore.getState().setRoutePoints(
+    tripId,
+    stops.map((stop, index) => ({
+      id: catalogIds[index] ?? `alesya-${index}`,
+      name: stop.name,
+      coordinates: stop.coordinates,
+      description: stop.description ?? "",
+      estimatedTime: "",
+    }))
+  );
+
+  dispatchItineraryUpdated(tripId);
 }

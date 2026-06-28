@@ -290,12 +290,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const apiStops = (apiRoute?.stops as RouteStop[] | undefined) ?? [];
     const apiLegs = (apiRoute?.legs as RouteLeg[] | undefined) ?? [];
 
-    // Single source of truth: prefer trip.routePoints from the store when it
-    // diverges from API (e.g., user just toggled a location and API hasn't
-    // returned yet, or API has stale fewer stops than store).
+    // Prefer local store only while optimistic adds are ahead of the server
+    // (user toggled a location; API has not caught up yet).
     const storePoints = trip?.routePoints ?? [];
     const useStoreFallback =
-      storePoints.length > 0 && (apiStops.length === 0 || apiStops.length !== storePoints.length);
+      storePoints.length > 0 &&
+      (apiStops.length === 0 || storePoints.length > apiStops.length);
 
     if (useStoreFallback) {
       const plan = buildRoutePlanFromPlaces(
