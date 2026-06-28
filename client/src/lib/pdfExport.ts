@@ -20,7 +20,7 @@ export interface TripRoutePlanExport {
     tags?: string[];
   }[];
   legs: {
-    mode: "drive" | "bus" | "train" | "flight";
+    mode: "drive" | "bus" | "train" | "flight" | "walk";
     duration: string;
     distance: string;
     via?: string;

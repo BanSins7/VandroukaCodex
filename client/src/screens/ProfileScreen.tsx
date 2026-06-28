@@ -20,7 +20,7 @@ import {
   UserRound,
   WalletCards,
 } from "lucide-react";
-import { type ChangeEvent, type FormEvent, type ReactNode, useMemo, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -548,8 +548,12 @@ function sectionTitle(section: ProfileSection) {
 
 export function ProfileScreen({ section = "overview" }: { section?: ProfileSection }) {
   const router = useRouter();
-  const { profile, updateProfile } = useProfileStore();
+  const { profile, updateProfile, loadRemoteProfile } = useProfileStore();
   const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    void loadRemoteProfile();
+  }, [loadRemoteProfile]);
 
   const body = useMemo(() => {
     switch (section) {

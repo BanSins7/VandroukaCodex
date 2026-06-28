@@ -134,8 +134,8 @@ export const useAuthStore = create<AuthState>()(
         if (!isDevAuthEnabled()) return;
         set({ isLoading: true });
         try {
-          const data = await loginDevUserViaBackend(
-            (path, body, opts) => api.post<{ user: User; accessToken: string; refreshToken: string }>(path, body, opts)
+          const data = await loginDevUserViaBackend(<T,>(path: string, body: unknown, opts?: { skipAuth?: boolean }) =>
+            api.post<T>(path, body, opts)
           );
           initTokens(data.accessToken, data.refreshToken);
           set({
@@ -250,9 +250,8 @@ export const useAuthStore = create<AuthState>()(
 
           if (isDevAuthSession(rt)) {
             try {
-              const data = await loginDevUserViaBackend(
-                (path, body, opts) =>
-                  api.post<{ user: User; accessToken: string; refreshToken: string }>(path, body, opts)
+              const data = await loginDevUserViaBackend(<T,>(path: string, body: unknown, opts?: { skipAuth?: boolean }) =>
+                api.post<T>(path, body, opts)
               );
               initTokens(data.accessToken, data.refreshToken);
               set({

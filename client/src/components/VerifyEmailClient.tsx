@@ -59,7 +59,7 @@ export function VerifyEmailClient() {
                 variant="primary"
                 size="md"
                 block
-                onClick={() => router.push("/dashboard/chat")}
+                onClick={() => router.push("/dashboard/trips")}
               >
                 Перейти в приложение
               </Button>
@@ -76,7 +76,7 @@ export function VerifyEmailClient() {
                 variant="outline"
                 size="md"
                 block
-                onClick={() => router.push("/dashboard/chat")}
+                onClick={() => router.push("/auth")}
               >
                 В приложение
               </Button>

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { api } from "@/lib/apiClient";
 import { SubscriptionTier } from "@/types/subscription";
 
 export type ProfileSection =
@@ -70,6 +71,7 @@ interface ProfileStoreState {
   privacy: PrivacySettings;
   supportTickets: Array<{ id: string; type: string; message: string; createdAt: string; status: "Open" | "Resolved" }>;
   deletedAt: string | null;
+  loadRemoteProfile: () => Promise<void>;
   updateProfile: (profile: Partial<ProfileData>) => void;
   updatePreferences: (preferences: Partial<TravelPreferences>) => void;
   updateSecurity: (security: Partial<SecuritySettings>) => void;
@@ -150,35 +152,91 @@ const defaults = {
   deletedAt: null,
 };
 
+type RemoteProfilePayload = Partial<Pick<
+  ProfileStoreState,
+  "profile" | "preferences" | "security" | "billing" | "notifications" | "privacy" | "supportTickets" | "deletedAt"
+>>;
+
+function syncRemote(payload: RemoteProfilePayload) {
+  void api.patch("/profile", payload).catch(() => undefined);
+}
+
 export const useProfileStore = create<ProfileStoreState>()(
   persist(
     (set, get) => ({
       ...defaults,
-      updateProfile: (profile) => set((state) => ({ profile: { ...state.profile, ...profile }, deletedAt: null })),
-      updatePreferences: (preferences) => set((state) => ({ preferences: { ...state.preferences, ...preferences } })),
-      updateSecurity: (security) => set((state) => ({ security: { ...state.security, ...security } })),
-      updateBilling: (billing) => set((state) => ({ billing: { ...state.billing, ...billing } })),
-      updateNotifications: (notifications) => set((state) => ({ notifications: { ...state.notifications, ...notifications } })),
-      updatePrivacy: (privacy) => set((state) => ({ privacy: { ...state.privacy, ...privacy } })),
+      loadRemoteProfile: async () => {
+        try {
+          const remote = await api.get<RemoteProfilePayload>("/profile");
+          set((state) => ({
+            profile: { ...state.profile, ...(remote.profile ?? {}) },
+            preferences: { ...state.preferences, ...(remote.preferences ?? {}) },
+            security: { ...state.security, ...(remote.security ?? {}) },
+            billing: { ...state.billing, ...(remote.billing ?? {}) },
+            notifications: { ...state.notifications, ...(remote.notifications ?? {}) },
+            privacy: { ...state.privacy, ...(remote.privacy ?? {}) },
+            supportTickets: remote.supportTickets ?? state.supportTickets,
+            deletedAt: remote.deletedAt ?? state.deletedAt,
+          }));
+        } catch {
+          // Local profile remains source when backend is offline.
+        }
+      },
+      updateProfile: (profile) => set((state) => {
+        const next = { profile: { ...state.profile, ...profile }, deletedAt: null };
+        syncRemote(next);
+        return next;
+      }),
+      updatePreferences: (preferences) => set((state) => {
+        const next = { preferences: { ...state.preferences, ...preferences } };
+        syncRemote(next);
+        return next;
+      }),
+      updateSecurity: (security) => set((state) => {
+        const next = { security: { ...state.security, ...security } };
+        syncRemote(next);
+        return next;
+      }),
+      updateBilling: (billing) => set((state) => {
+        const next = { billing: { ...state.billing, ...billing } };
+        syncRemote(next);
+        return next;
+      }),
+      updateNotifications: (notifications) => set((state) => {
+        const next = { notifications: { ...state.notifications, ...notifications } };
+        syncRemote(next);
+        return next;
+      }),
+      updatePrivacy: (privacy) => set((state) => {
+        const next = { privacy: { ...state.privacy, ...privacy } };
+        syncRemote(next);
+        return next;
+      }),
       revokeSession: (sessionId) =>
-        set((state) => ({
-          security: {
+        set((state) => {
+          const security = {
             ...state.security,
             sessions: state.security.sessions.filter((session) => session.id !== sessionId || session.current),
-          },
-        })),
+          };
+          syncRemote({ security });
+          return { security };
+        }),
       submitSupportTicket: (type, message) =>
         set((state) => ({
-          supportTickets: [
-            {
-              id: makeId("ticket"),
-              type,
-              message,
-              createdAt: new Date().toISOString(),
-              status: "Open",
-            },
-            ...state.supportTickets,
-          ],
+          supportTickets: (() => {
+            const tickets: ProfileStoreState["supportTickets"] = [
+              {
+                id: makeId("ticket"),
+                type,
+                message,
+                createdAt: new Date().toISOString(),
+                status: "Open",
+              },
+              ...state.supportTickets,
+            ];
+            syncRemote({ supportTickets: tickets });
+            return tickets;
+          })(),
         })),
       exportData: () => {
         const state = get();
@@ -195,8 +253,15 @@ export const useProfileStore = create<ProfileStoreState>()(
           2,
         );
       },
-      resetLocalProfile: () => set(defaults),
-      markDeleted: () => set({ ...defaults, deletedAt: new Date().toISOString() }),
+      resetLocalProfile: () => {
+        syncRemote(defaults);
+        set(defaults);
+      },
+      markDeleted: () => {
+        const deletedAt = new Date().toISOString();
+        syncRemote({ ...defaults, deletedAt });
+        set({ ...defaults, deletedAt });
+      },
     }),
     {
       name: "vandrouka-profile-v1",

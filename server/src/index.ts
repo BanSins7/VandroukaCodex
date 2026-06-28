@@ -13,6 +13,8 @@ import { internalRouter } from "./internal/routes.js";
 import { geocodeRouter } from "./routes/geocode.js";
 import { uploadsRouter } from "./routes/uploads.js";
 import { contactRouter } from "./routes/contact.js";
+import { friendsRouter } from "./friends/routes.js";
+import { profileRouter } from "./profile/routes.js";
 import { verifyAccess } from "./auth/jwt.js";
 import { attachHandlers } from "./ws/handlers.js";
 import { runMigrations } from "./db/migrate.js";
@@ -46,6 +48,8 @@ app.use("/api/internal", internalRouter);
 app.use("/api", geocodeRouter);
 app.use("/api/uploads", uploadsRouter);
 app.use("/api/contact", contactRouter);
+app.use("/api/friends", friendsRouter);
+app.use("/api/profile", profileRouter);
 app.use("/api/rag", ragRouter);
 
 app.post("/api/escort-requests", (req, res) => {

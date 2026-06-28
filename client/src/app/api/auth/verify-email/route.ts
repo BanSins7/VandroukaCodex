@@ -2,7 +2,7 @@ import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 const SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "vandrouka-dev-secret";
-const BACKEND = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
 function sign(payload: string) {
   return createHmac("sha256", SECRET).update(payload).digest("base64url");
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Link invalid or expired" }, { status: 400 });
   }
 
-  const res = await fetch(`${BACKEND}/auth/oauth`, {
+  const res = await fetch(`${BACKEND}/api/auth/oauth`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

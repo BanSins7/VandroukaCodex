@@ -51,7 +51,7 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
         [tripId]
       );
       hub.broadcast(tripId, { type: "member_joined", userId: existingUser[0].id });
-      results.push({ email, status: "sent" });
+      results.push({ email, status: "member_added" });
       continue;
     }
     await query(

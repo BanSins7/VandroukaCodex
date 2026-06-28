@@ -57,7 +57,7 @@ interface NewsItem {
 }
 
 const ENDPOINTS = {
-  newTrip: "/dashboard/trip/new",
+  newTrip: "/onboarding",
   trips: "/dashboard/trips",
   news: "/dashboard/news",
   friends: "/dashboard/friends",
@@ -65,7 +65,7 @@ const ENDPOINTS = {
   profile: "/dashboard/profile",
   preferences: "/dashboard/profile/preferences",
   support: "/dashboard/profile/support",
-  trip: (id: string) => `/dashboard/trips/${id}`,
+  trip: (id: string) => `/dashboard/trip/${id}`,
   article: (id: string) => `/dashboard/news/${id}`,
   assistant: "/dashboard/assistant",
 } as const;
@@ -309,7 +309,7 @@ function AddFriendModal({
 }: {
   onClose: () => void;
   onAdd: (friend: FriendModel) => void;
-  onCreateInviteLink: () => string;
+  onCreateInviteLink: () => Promise<string>;
   inviter: { name: string; email: string };
 }) {
   const [name, setName] = useState("");
@@ -333,7 +333,7 @@ function AddFriendModal({
   }
 
   async function copyInviteLink() {
-    const link = inviteLink || onCreateInviteLink();
+    const link = inviteLink || await onCreateInviteLink();
     setInviteLink(link);
 
     try {
@@ -550,6 +550,7 @@ export function PersonalSessionPage({
   const removeFriend = useFriendsStore((state) => state.removeFriend);
   const createInviteLink = useFriendsStore((state) => state.createInviteLink);
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
+  const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
   const [friendModalOpen, setFriendModalOpen] = useState(false);
   const [inviteStatus, setInviteStatus] = useState("");
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
@@ -584,26 +585,32 @@ export function PersonalSessionPage({
   }, [profileOpen]);
 
   useEffect(() => {
+    void loadRemoteFriends();
+  }, [loadRemoteFriends]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const invite = params.get("invite");
     if (!invite) return;
 
-    const result = acceptInvite(invite);
-    setView("friends");
-    setInviteStatus(result.message);
-    params.delete("invite");
-    const cleanSearch = params.toString();
-    const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
-    window.history.replaceState(null, "", cleanUrl);
+    void acceptInvite(invite).then((result) => {
+      setView("friends");
+      setInviteStatus(result.message);
+      params.delete("invite");
+      const cleanSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", cleanUrl);
+    });
   }, [acceptInvite]);
 
-  function makeFriendInviteLink() {
-    return createInviteLink(window.location.origin, {
+  async function makeFriendInviteLink() {
+    const invite = await createInviteLink(window.location.origin, {
       name: profile.name || user?.name || "Vandrouka traveler",
       email: profile.email || user?.email || "traveler@vandrouka.local",
       avatar: initials(profile.name || user?.name || "Vandrouka traveler") || "VT",
-    }).url;
+    });
+    return invite.url;
   }
 
   function switchView(next: View) {

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { api } from "@/lib/apiClient";
 
 export interface FriendModel {
   id: string;
@@ -33,10 +34,11 @@ interface InvitePayload {
 interface FriendsStoreState {
   friends: FriendModel[];
   outgoingInvites: FriendInvite[];
+  loadRemoteFriends: () => Promise<void>;
   addFriend: (friend: FriendModel) => void;
   removeFriend: (friendId: string) => void;
-  createInviteLink: (origin: string, inviter: { name: string; email: string; avatar: string }) => FriendInvite;
-  acceptInvite: (encodedInvite: string) => { ok: boolean; message: string; friend?: FriendModel };
+  createInviteLink: (origin: string, inviter: { name: string; email: string; avatar: string }) => Promise<FriendInvite>;
+  acceptInvite: (encodedInvite: string) => Promise<{ ok: boolean; message: string; friend?: FriendModel }>;
 }
 
 const INITIAL_FRIENDS: FriendModel[] = [
@@ -70,17 +72,36 @@ export const useFriendsStore = create<FriendsStoreState>()(
     (set, get) => ({
       friends: INITIAL_FRIENDS,
       outgoingInvites: [],
+      loadRemoteFriends: async () => {
+        try {
+          const remote = await api.get<FriendModel[]>("/friends");
+          set({ friends: remote });
+        } catch {
+          // Local fallback keeps dashboard usable when backend is offline.
+        }
+      },
       addFriend: (friend) =>
         set((state) => {
           const exists = state.friends.some((current) => current.email === friend.email || current.inviteToken === friend.inviteToken);
           if (exists) return state;
+          void api.post<FriendModel>("/friends", friend).catch(() => undefined);
           return { friends: [friend, ...state.friends] };
         }),
       removeFriend: (friendId) =>
-        set((state) => ({
-          friends: state.friends.filter((friend) => friend.id !== friendId),
-        })),
-      createInviteLink: (origin, inviter) => {
+        set((state) => {
+          void api.delete(`/friends/${encodeURIComponent(friendId)}`).catch(() => undefined);
+          return {
+            friends: state.friends.filter((friend) => friend.id !== friendId),
+          };
+        }),
+      createInviteLink: async (origin, inviter) => {
+        try {
+          const remote = await api.post<FriendInvite>("/friends/invites", { origin, inviter });
+          set((state) => ({ outgoingInvites: [remote, ...state.outgoingInvites].slice(0, 10) }));
+          return remote;
+        } catch {
+          // Fall through to offline local invite.
+        }
         const payload: InvitePayload = {
           token: makeId("friend-invite"),
           inviterName: inviter.name.trim() || "Vandrouka traveler",
@@ -94,7 +115,16 @@ export const useFriendsStore = create<FriendsStoreState>()(
         set((state) => ({ outgoingInvites: [invite, ...state.outgoingInvites].slice(0, 10) }));
         return invite;
       },
-      acceptInvite: (encodedInvite) => {
+      acceptInvite: async (encodedInvite) => {
+        try {
+          const remote = await api.post<{ message: string; friend: FriendModel }>(
+            `/friends/invites/${encodeURIComponent(encodedInvite)}/accept`,
+          );
+          get().addFriend(remote.friend);
+          return { ok: true, message: remote.message, friend: remote.friend };
+        } catch {
+          // Fall through to legacy local invite parser.
+        }
         try {
           const payload = decodeInvite(encodedInvite);
           if (!payload.token || !payload.inviterName) return { ok: false, message: "Invite link is invalid." };

@@ -10,11 +10,13 @@ export interface TripDepartureLocation {
   city: string;
   country: string;
   source: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface TripTravelDates {
-  departureDate: string;
-  returnDate: string;
+  departureDate: string | null;
+  returnDate: string | null;
   flexibleDates: boolean;
 }
 
@@ -37,6 +39,7 @@ export interface TripCreationState {
   emailInvites: unknown[];
   budgetMode: string;
   budgetAmount: number;
+  budgetCurrency: "BYN" | "RUB" | "USD" | "EUR";
   budgetAllocation: TripBudgetAllocation;
   departureLocation: TripDepartureLocation;
   selectedTripGoal: string;
@@ -52,6 +55,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
   emailInvites: [],
   budgetMode: "use-budget",
   budgetAmount: 3500,
+  budgetCurrency: "BYN",
   budgetAllocation: {
     transport: 30,
     stay: 45,

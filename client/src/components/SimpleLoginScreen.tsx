@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Globe2, Mail } from "lucide-react";
-import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import styles from "./SimpleLoginScreen.module.scss";
@@ -89,7 +88,10 @@ export function SimpleLoginScreen() {
         <button
           type="button"
           className={styles.googleBtn}
-          onClick={() => signIn("google", { callbackUrl: "/auth/callback" })}
+          onClick={() => {
+            setStatus("error");
+            setMessage("Google login is in mock mode for this merge. Use email confirmation link for real access.");
+          }}
         >
           <Globe2 size={20} />
           Continue with Google

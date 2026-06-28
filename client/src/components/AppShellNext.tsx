@@ -184,7 +184,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className={styles.sidebar} aria-label="Основная навигация">
         <div className={styles.sidebarHeader}>
-          <Link href={hrefFor("/dashboard/chat")} className={styles.brand} aria-label="Vandrouka — на главную">
+          <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label="Vandrouka — на главную">
             <span className={styles.brandMark}>V</span>
             <span className={styles.brandText}>Vandrouka</span>
           </Link>
@@ -370,7 +370,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                   setActiveTrip(id);
                   // Небольшая задержка чтобы store успел обновиться до рендера ChatScreen
                   await new Promise((r) => setTimeout(r, 50));
-                  router.push(hrefFor("/dashboard/chat"));
+                  router.push(hrefFor("/dashboard/trips"));
                 }}
               >
                 <span className={styles.tabFabIcon}>+</span>

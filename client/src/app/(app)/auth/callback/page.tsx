@@ -17,7 +17,7 @@ export default function OAuthCallbackPage() {
 
     if (status === "authenticated" && session?.vandrouka) {
       loginWithOAuth(session.vandrouka);
-      router.replace("/dashboard/chat");
+      router.replace("/dashboard/trips");
     } else if (status === "unauthenticated" || (status === "authenticated" && !session?.vandrouka)) {
       router.replace("/auth?error=oauth");
     }

@@ -13,11 +13,13 @@ export const departureLocationSchema = z.object({
   city: z.string(),
   country: z.string(),
   source: z.string(),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
 });
 
 export const travelDatesSchema = z.object({
-  departureDate: z.string(),
-  returnDate: z.string(),
+  departureDate: z.string().nullable(),
+  returnDate: z.string().nullable(),
   flexibleDates: z.boolean(),
 });
 
@@ -40,6 +42,7 @@ export const tripCreationStateSchema = z.object({
   emailInvites: z.array(z.unknown()),
   budgetMode: z.string(),
   budgetAmount: z.number(),
+  budgetCurrency: z.enum(["BYN", "RUB", "USD", "EUR"]),
   budgetAllocation: budgetAllocationSchema,
   departureLocation: departureLocationSchema,
   selectedTripGoal: z.string(),
@@ -60,6 +63,7 @@ export function defaultTripCreationState(
     emailInvites: [],
     budgetMode: "use-budget",
     budgetAmount: 3500,
+    budgetCurrency: "BYN",
     budgetAllocation: {
       transport: 30,
       stay: 45,
