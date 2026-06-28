@@ -22,6 +22,7 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
 const budgetPatchSchema = z.object({
   total_budget: z.number().optional(),
   totalBudget: z.number().optional(),
+  currency: z.string().optional(),
   categories: z
     .array(
       z.object({
@@ -42,11 +43,15 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
   const totalBudget = parsed.data.total_budget ?? parsed.data.totalBudget;
-  if (typeof totalBudget === "number") {
-    await query("UPDATE trips SET total_budget = $1, updated_at = now() WHERE id = $2", [
-      totalBudget,
-      tripId,
-    ]);
+  if (typeof totalBudget === "number" || parsed.data.currency) {
+    await query(
+      `UPDATE trips
+       SET total_budget = COALESCE($1, total_budget),
+           currency = COALESCE($2, currency),
+           updated_at = now()
+       WHERE id = $3`,
+      [typeof totalBudget === "number" ? totalBudget : null, parsed.data.currency ?? null, tripId]
+    );
   }
 
   if (parsed.data.categories) {

@@ -192,8 +192,9 @@ function formatBudget(trip: Trip, t: TripSummaryT): string | null {
     });
   }
   if (trip.totalBudget > 0) {
-    return t("budgetTracked", "{{amount}} BYN tracked", {
+    return t("budgetTracked", "{{amount}} {{currency}} tracked", {
       amount: trip.totalBudget.toLocaleString(),
+      currency: trip.currency ?? "BYN",
     });
   }
   return null;

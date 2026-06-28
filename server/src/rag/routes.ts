@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { retrieveRagContext } from "./retriever.js";
 import { indexKnowledgeBase } from "./indexer.js";
+import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 
 export const ragRouter = Router();
 
@@ -19,6 +20,12 @@ const contextSchema = z.object({
   tripId: z.string().optional(),
 });
 
+const routePlacesSchema = z.object({
+  query: z.string().max(4000).default(""),
+  limit: z.number().int().min(1).max(80).optional(),
+  includeIds: z.array(z.string()).max(40).optional(),
+});
+
 ragRouter.post("/context", requireServiceAuth, async (req, res) => {
   const parsed = contextSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -33,6 +40,24 @@ ragRouter.post("/context", requireServiceAuth, async (req, res) => {
   } catch (err) {
     console.error("[rag] retrieve error:", err);
     res.status(500).json({ error: "RAG retrieval failed" });
+  }
+});
+
+ragRouter.post("/route-places", requireServiceAuth, async (req, res) => {
+  const parsed = routePlacesSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload" });
+  }
+
+  try {
+    const places = await retrieveRoutePlacesOnly(parsed.data.query, {
+      limit: parsed.data.limit,
+      includeIds: parsed.data.includeIds,
+    });
+    res.json({ places });
+  } catch (err) {
+    console.error("[rag] route places retrieve error:", err);
+    res.status(500).json({ error: "Route places retrieval failed" });
   }
 });
 

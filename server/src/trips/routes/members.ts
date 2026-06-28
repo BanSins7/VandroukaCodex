@@ -5,6 +5,7 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { ensureMember } from "../onboarding.js";
 import { onTripMembershipChanged } from "../../friends/sharedCount.js";
+import { ensureFriendship } from "../../friends/service.js";
 import { hub } from "../../ws/hub.js";
 
 export const membersRouter = Router({ mergeParams: true });
@@ -43,20 +44,27 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
   const parsed = inviteSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
-  const results: Array<{ email: string; status: string }> = [];
-  for (const email of parsed.data.emails) {
+  const results: Array<{ email: string; status: "member_added" | "already_member" | "pending" }> = [];
+  for (const rawEmail of parsed.data.emails) {
+    const email = rawEmail.trim().toLowerCase();
     const existingUser = await query<{ id: string }>(
-      "SELECT id FROM users WHERE email = $1",
+      "SELECT id FROM users WHERE lower(email) = lower($1)",
       [email]
     );
     if (existingUser[0]) {
-      await ensureMember(tripId, existingUser[0].id, "member", "planning");
+      const userId = existingUser[0].id;
+      await ensureFriendship(req.user!.sub, userId, "Added from trip invite");
+      const before = await query<{ ok: number }>(
+        "SELECT 1 AS ok FROM trip_members WHERE trip_id = $1 AND user_id = $2",
+        [tripId, userId]
+      );
+      await ensureMember(tripId, userId, "member", "planning");
       await query(
         "UPDATE trips SET workspace_mode = 'group', updated_at = now() WHERE id = $1",
         [tripId]
       );
-      hub.broadcast(tripId, { type: "member_joined", userId: existingUser[0].id });
-      results.push({ email, status: "member_added" });
+      if (!before[0]) hub.broadcast(tripId, { type: "member_joined", userId });
+      results.push({ email, status: before[0] ? "already_member" : "member_added" });
       continue;
     }
     await query(
@@ -65,7 +73,7 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
        ON CONFLICT (trip_id, email) DO UPDATE SET status = 'pending', sent_at = now()`,
       [tripId, email]
     );
-    results.push({ email, status: "sent" });
+    results.push({ email, status: "pending" });
   }
   res.json({ results });
 });

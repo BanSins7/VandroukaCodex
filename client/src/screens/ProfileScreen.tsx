@@ -32,9 +32,11 @@ import {
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { useFriendsStore } from "@/store/friendsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { cn } from "@/lib/utils";
+import { Avatar } from "@/components/ui";
 import styles from "./ProfileScreen.module.scss";
 
 const SECTION_ROUTES: Array<{ id: ProfileSection; label: string; icon: React.ReactNode; path: string }> = [
@@ -76,6 +78,15 @@ function readFileAsDataUrl(file: File) {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+function initials(name?: string) {
+  return (name || "Traveler")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "VT";
 }
 
 function Field({
@@ -148,10 +159,14 @@ function ProfileHeader({
   onCover: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   const router = useRouter();
+  const avatarStyle = profile.avatar ? { backgroundImage: `url("${profile.avatar}")` } : undefined;
+  const coverStyle = profile.cover
+    ? { backgroundImage: `linear-gradient(0deg, rgba(29,18,27,.45), rgba(29,18,27,.08)), url("${profile.cover}")` }
+    : undefined;
 
   return (
     <section className={styles.profileHero}>
-      <div className={styles.cover} style={{ backgroundImage: `linear-gradient(0deg, rgba(29,18,27,.45), rgba(29,18,27,.08)), url("${profile.cover}")` }}>
+      <div className={styles.cover} style={coverStyle}>
         <label className={styles.coverUpload}>
           <Camera size={18} />
           <span>Change cover</span>
@@ -160,14 +175,16 @@ function ProfileHeader({
       </div>
       <div className={styles.heroBody}>
         <label className={styles.avatarUpload}>
-          <i style={{ backgroundImage: `url("${profile.avatar}")` }} aria-label={`${profile.name} avatar`} />
+          <i className={profile.avatar ? undefined : styles.avatarFallback} style={avatarStyle} aria-label={`${profile.name || "Traveler"} avatar`}>
+            {!profile.avatar && initials(profile.name)}
+          </i>
           <span><Camera size={18} /></span>
           <input type="file" accept="image/*" onChange={onAvatar} />
         </label>
         <div className={styles.heroText}>
-          <h1>{profile.name}</h1>
-          <p><Mail size={17} />{profile.email}</p>
-          <p><MapPin size={17} />{profile.homeCity}</p>
+          <h1>{profile.name || "Traveler"}</h1>
+          <p><Mail size={17} />{profile.email || "Email not set"}</p>
+          <p><MapPin size={17} />{profile.homeCity || "Home city not set"}</p>
         </div>
         {active !== "edit" && (
           <button type="button" className={styles.primaryBtn} onClick={() => router.push("/dashboard/profile/edit")}>
@@ -184,12 +201,15 @@ function OverviewSection() {
   const { profile } = useProfileStore();
   const trips = useTripsStore((state) => state.trips);
   const fetchTrips = useTripsStore((state) => state.fetchTrips);
+  const friends = useFriendsStore((state) => state.friends);
+  const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
   const listedTrips = useMemo(() => getListedTrips(trips ?? []), [trips]);
   const safeTrips = listedTrips;
 
   useEffect(() => {
     void fetchTrips();
-  }, [fetchTrips]);
+    void loadRemoteFriends();
+  }, [fetchTrips, loadRemoteFriends]);
 
   const recentTrips = useMemo(() => {
     return safeTrips.slice(0, 3).map((trip, index) => ({
@@ -245,6 +265,30 @@ function OverviewSection() {
       </section>
       <section className={styles.card}>
         <div className={styles.cardHeader}>
+          <h2>Friends</h2>
+          <span>{friends.length}</span>
+        </div>
+        {friends.length ? (
+          <div className={styles.friendGrid}>
+            {friends.slice(0, 6).map((friend) => (
+              <article key={friend.id} className={styles.friendCard}>
+                <Avatar src={friend.avatar} name={friend.name} size="md" />
+                <span>
+                  <strong>{friend.name}</strong>
+                  <small>{friend.email}</small>
+                </span>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className={styles.emptyState}>
+            <strong>No friends yet</strong>
+            <span>Friends added through invites will appear here.</span>
+          </div>
+        )}
+      </section>
+      <section className={styles.card}>
+        <div className={styles.cardHeader}>
           <h2>Achievements</h2>
           <span>{achievements.length} unlocked</span>
         </div>
@@ -272,6 +316,9 @@ function EditProfileSection({ setStatus }: { setStatus: (message: string) => voi
     if (!draft.name.trim()) return setStatus("Name required.");
     if (!/^\S+@\S+\.\S+$/.test(draft.email)) return setStatus("Valid email required.");
     updateProfile(draft);
+    useAuthStore.setState((state) => ({
+      user: state.user ? { ...state.user, name: draft.name, email: draft.email, avatar: draft.avatar } : state.user,
+    }));
     setStatus("Profile saved.");
   }
 
@@ -605,8 +652,15 @@ function sectionTitle(section: ProfileSection) {
 
 export function ProfileScreen({ section = "overview" }: { section?: ProfileSection }) {
   const router = useRouter();
+  const user = useAuthStore((state) => state.user);
   const { profile, updateProfile, loadRemoteProfile } = useProfileStore();
   const [status, setStatus] = useState("");
+  const displayProfile = {
+    ...profile,
+    name: profile.name || user?.name || "Traveler",
+    email: profile.email || user?.email || "",
+    avatar: profile.avatar || user?.avatar || "",
+  };
 
   useEffect(() => {
     void loadRemoteProfile();
@@ -629,7 +683,11 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
   async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    updateProfile({ avatar: await readFileAsDataUrl(file) });
+    const avatar = await readFileAsDataUrl(file);
+    updateProfile({ avatar });
+    useAuthStore.setState((state) => ({
+      user: state.user ? { ...state.user, avatar } : state.user,
+    }));
     setStatus("Avatar updated.");
   }
 
@@ -644,7 +702,12 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
     <main className={styles.page}>
       <header className={styles.mobileTop}>
         <button type="button" onClick={() => router.push("/dashboard/trips")}>Vandrouka</button>
-        <i style={{ backgroundImage: `url("${profile.avatar}")` }} />
+        <i
+          className={displayProfile.avatar ? undefined : styles.avatarFallback}
+          style={displayProfile.avatar ? { backgroundImage: `url("${displayProfile.avatar}")` } : undefined}
+        >
+          {!displayProfile.avatar && initials(displayProfile.name)}
+        </i>
       </header>
       <section className={styles.canvas}>
         <header className={styles.desktopTop}>
@@ -655,7 +718,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
             Back to dashboard
           </button>
         </header>
-        <ProfileHeader profile={profile} active={section} onAvatar={uploadAvatar} onCover={uploadCover} />
+        <ProfileHeader profile={displayProfile} active={section} onAvatar={uploadAvatar} onCover={uploadCover} />
         <div className={styles.contentGrid}>
           <SectionNav active={section} />
           <div className={styles.content}>

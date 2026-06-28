@@ -41,6 +41,10 @@ function collectRouteStops(trip: Trip): string[] {
   return names;
 }
 
+function tripBudgetCurrency(trip: Trip): string {
+  return trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
+}
+
 /** Structured trip facts for Алеся — wizard, маршрут, брони, группа. */
 export function buildTripBriefForAlesya(trip: Trip): string {
   const lines: string[] = [];
@@ -76,10 +80,11 @@ export function buildTripBriefForAlesya(trip: Trip): string {
       : `Участников в группе: ${groupSize}`
   );
 
+  const budgetCurrency = tripBudgetCurrency(trip);
   if (cs?.budgetAmount) {
-    lines.push(`Бюджет (план): ~${cs.budgetAmount} BYN`);
+    lines.push(`Бюджет (план): ~${cs.budgetAmount} ${budgetCurrency}`);
   } else if (trip.totalBudget > 0) {
-    lines.push(`Бюджет (учёт): ${trip.totalBudget} BYN`);
+    lines.push(`Бюджет (учёт): ${trip.totalBudget} ${budgetCurrency}`);
   }
 
   if (cs?.transport?.preferredTransport) {
@@ -138,7 +143,9 @@ export function buildTripSummaryFallback(trip: Trip): string {
       : `**Группа:** ${groupSize} чел.`
   );
 
-  if (cs?.budgetAmount) lines.push(`**Бюджет:** ~${cs.budgetAmount} BYN`);
+  const summaryBudgetCurrency = tripBudgetCurrency(trip);
+  if (cs?.budgetAmount) lines.push(`**Бюджет:** ~${cs.budgetAmount} ${summaryBudgetCurrency}`);
+  else if (trip.totalBudget > 0) lines.push(`**Бюджет:** ${trip.totalBudget} ${summaryBudgetCurrency}`);
   if (cs?.transport?.preferredTransport) {
     lines.push(`**Транспорт:** ${cs.transport.preferredTransport}`);
   }

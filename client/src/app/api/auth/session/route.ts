@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  ACCESS_COOKIE,
   REFRESH_COOKIE,
   attachAuthCookies,
   clearAuthCookies,
-  loginEmailViaBackend,
 } from "@/lib/authCookies";
 
 const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
@@ -13,7 +11,7 @@ const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/
 export async function GET(req: NextRequest) {
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken) {
-    return NextResponse.json({ error: "No session" }, { status: 401 });
+    return NextResponse.json({ user: null, accessToken: null, refreshToken: null });
   }
 
   const res = await fetch(`${BACKEND}/api/auth/refresh`, {
@@ -23,7 +21,12 @@ export async function GET(req: NextRequest) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const response = NextResponse.json({ error: body.error ?? "Session expired" }, { status: 401 });
+    const response = NextResponse.json({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      error: body.error ?? "Session expired",
+    });
     return clearAuthCookies(response);
   }
 
@@ -32,7 +35,12 @@ export async function GET(req: NextRequest) {
   });
   const user = await meRes.json().catch(() => null);
   if (!meRes.ok || !user) {
-    const response = NextResponse.json({ error: "User not found" }, { status: 401 });
+    const response = NextResponse.json({
+      user: null,
+      accessToken: null,
+      refreshToken: null,
+      error: "User not found",
+    });
     return clearAuthCookies(response);
   }
 

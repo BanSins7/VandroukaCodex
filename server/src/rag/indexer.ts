@@ -11,6 +11,7 @@ type LocationRow = {
   rating: string;
   price: string;
   duration: string;
+  image: string;
   lat: number;
   lng: number;
   city: string | null;
@@ -19,6 +20,7 @@ type LocationRow = {
   working_hours: string | null;
   best_season: string | null;
   entry_fee: string | null;
+  name_en: string | null;
 };
 
 function locationToChunk(loc: LocationRow): IndexableChunk {
@@ -46,7 +48,19 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
     sourceId: loc.id,
     title: loc.name,
     content,
-    metadata: { category: loc.category, lat: loc.lat, lng: loc.lng },
+    metadata: {
+      category: loc.category,
+      sourceCategory: loc.source_category,
+      lat: loc.lat,
+      lng: loc.lng,
+      city: loc.city,
+      region: loc.region,
+      image: loc.image,
+      nameEn: loc.name_en,
+      entryFee: loc.entry_fee,
+      workingHours: loc.working_hours,
+      bestSeason: loc.best_season,
+    },
   };
 }
 
@@ -99,8 +113,8 @@ async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
 
 async function collectLocationChunks(): Promise<IndexableChunk[]> {
   const rows = await query<LocationRow>(
-    `SELECT id, name, description, category, rating::text, price, duration, lat, lng,
-            city, region, source_category, working_hours, best_season, entry_fee::text
+    `SELECT id, name, description, category, rating::text, price, duration, image, lat, lng,
+            city, region, source_category, working_hours, best_season, entry_fee::text, name_en
      FROM location_catalog
      WHERE is_active = true`
   );

@@ -82,7 +82,7 @@ export type PreferredTransport = "car" | "train" | "bus" | "mixed";
 
 export type TransportMode = "car" | "train" | "bus" | "taxi" | "mixed";
 
-export type TransportActionType = "book" | "open-app" | "help" | "placeholder";
+export type TransportActionType = "book" | "schedule" | "open-app" | "help" | "unavailable";
 
 export interface TransportSegment {
   fromPlaceId?: string;

@@ -1219,12 +1219,30 @@
           "bike": "Велосипед"
         },
         "alesyaItems": [
-          { "label": "Оптимизировать маршрут", "prompt": "оптимизируй маршрут с меньшим числом переездов" },
-          { "label": "Подобрать отели", "prompt": "подбери отели 4–5 звёзд в центре" },
-          { "label": "Рестораны", "prompt": "рестораны с белорусской кухней" },
-          { "label": "Сравнить транспорт", "prompt": "как добраться до замков" },
-          { "label": "Разбить бюджет", "prompt": "разбей бюджет на нашу группу" },
-          { "label": "Сводка поездки", "prompt": "краткая сводка по поездке" }
+          {
+            "label": "Оптимизировать маршрут",
+            "prompt": "оптимизируй маршрут с меньшим числом переездов"
+          },
+          {
+            "label": "Подобрать отели",
+            "prompt": "подбери отели 4–5 звёзд в центре"
+          },
+          {
+            "label": "Рестораны",
+            "prompt": "рестораны с белорусской кухней"
+          },
+          {
+            "label": "Сравнить транспорт",
+            "prompt": "как добраться до замков"
+          },
+          {
+            "label": "Разбить бюджет",
+            "prompt": "разбей бюджет на нашу группу"
+          },
+          {
+            "label": "Сводка поездки",
+            "prompt": "краткая сводка по поездке"
+          }
         ]
       }
     },
@@ -1807,7 +1825,9 @@
           "time": "14:20 – 14:55",
           "details": "LO 708 • Место 14C"
         }
-      }
+      },
+      "addSoon": "???????? ??????? ? ?????",
+      "addForDay": "???????? ??????? ?? {{date}} ? ?????"
     },
     "booking": {
       "title": "Бронирование транспорта",
@@ -2159,6 +2179,8 @@
     "invite": "Пригласить",
     "invited": "Приглашён",
     "inviteByEmail": "Пригласить по email",
+    "inviteLinkCopied": "Ссылка-приглашение скопирована.",
+    "inviteLinkCopyFailed": "Не удалось создать ссылку-приглашение.",
     "emailPlaceholder": "Введите email",
     "addEmail": "Добавить email",
     "invalidEmail": "Введите корректный email",
@@ -2166,12 +2188,17 @@
     "emailInviteSubtitle": "Введите email друга, и Vandrouka отправит приглашение в поездку. Отправка пока моковая.",
     "emailInviteLabel": "Email друга",
     "sendInviteMock": "Отправить приглашение",
+    "sendInvite": "Отправить приглашение",
     "emailInviteMockSent": "Мок-приглашение подготовлено для {{email}}",
+    "emailInvitePending": "Приглашение ожидает отправки для {{email}}.",
     "emailInvitesSent": "Email-приглашения ({{count}})",
     "closeEmailInvite": "Закрыть приглашение по email",
     "inviteByLink": "Пригласить по ссылке",
     "copyLink": "Копировать ссылку",
     "linkCopied": "Ссылка скопирована",
+    "yourFriends": "Ваши друзья",
+    "noFriendsYet": "Друзей пока нет",
+    "noFriendsYetHint": "Пригласите по email или скопируйте ссылку на поездку.",
     "moreInviteOptions": "Ещё способы пригласить",
     "nextStepPlaceholder": "Следующие шаги скоро появятся...",
     "skipStep": "Пропустить шаг",
@@ -2256,6 +2283,9 @@
     "stepLabelRoutePlanning": "Планирование маршрута",
     "planYourRoute": "Спланируйте маршрут",
     "planYourRouteSubtitle": "Перетаскивайте остановки для изменения порядка. Спросите Алесю о рекомендациях по пути.",
+    "currentRouteStops": "Текущие остановки маршрута",
+    "routeEmptyTitle": "Маршрут пуст",
+    "routeEmptyHint": "Добавьте рекомендации Алеси или места из поиска, чтобы собрать маршрут.",
     "discoverPlaces": "Откройте для себя",
     "alesyaPicks": "Выбор Алеси",
     "startingPoint": "Точка отправления",
@@ -2299,6 +2329,20 @@
     "transportPlaceholderNote": "Прототип действия. Реальное бронирование не подключено.",
     "transportExpandRoute": "Показать точки",
     "transportHideRoute": "Скрыть точки",
+    "transportActionBook": "Забронировать",
+    "transportActionSchedule": "Открыть расписание",
+    "transportActionOpenApp": "Открыть приложение",
+    "transportActionHelp": "Доступно с нашей помощью",
+    "transportActionUnavailable": "Пока недоступно",
+    "transportBookingAvailable": "Бронирование доступно",
+    "transportScheduleAvailable": "Расписание доступно",
+    "transportOpenExternal": "Используйте приложение перевозчика",
+    "transportHelpAvailable": "Мы поможем организовать",
+    "transportNeedsRoute": "Добавьте минимум две остановки, чтобы увидеть транспортные участки.",
+    "transportModecar": "Авто",
+    "transportModetrain": "Поезд",
+    "transportModebus": "Автобус",
+    "transportModetaxi": "Такси",
     "summaryTitle": "Путешествие почти готово!",
     "summarySubtitle": "Все прошло успешно! Алеся уже составляет ваш идеальный маршрут, учитывая все пожелания.",
     "summaryDetailsTitle": "Детали поездки",
