@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Camera, CheckCircle2, Sparkles } from "lucide-react";
 import { OnboardingLayout } from "@/onboarding/OnboardingLayout";
+import { Button, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/apiClient";
 import { postAuthPath } from "@/lib/postAuthRedirect";
 import { showToast } from "@/lib/toast";
@@ -274,132 +275,155 @@ export function ProfileRegistrationFlow() {
       alesyaContext={{ registrationStep: step }}
     >
       {step === 1 && (
-        <form className={styles.stepCard} onSubmit={handleAccountSubmit}>
-          <div>
+        <form className={styles.stepPanel} onSubmit={handleAccountSubmit}>
+          <div className={styles.stepIntro}>
             <h1>{t("registration.accountTitle")}</h1>
             <p>{t("registration.accountSub")}</p>
           </div>
           <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span>{t("auth.email")}</span>
-              <input
-                type="email"
-                value={account.email}
-                onChange={(event) => setAccount({ ...account, email: event.target.value })}
-                autoComplete="email"
-                required
-              />
-            </label>
-            <label className={styles.field}>
-              <span>{t("auth.password")}</span>
-              <input
-                type="password"
-                value={account.password}
-                onChange={(event) => setAccount({ ...account, password: event.target.value })}
-                autoComplete="new-password"
-                required
-              />
-            </label>
-            <label className={styles.field}>
-              <span>{t("auth.confirmPassword")}</span>
-              <input
-                type="password"
-                value={account.confirm}
-                onChange={(event) => setAccount({ ...account, confirm: event.target.value })}
-                autoComplete="new-password"
-                required
-              />
-            </label>
+            <Input
+              label={t("auth.email")}
+              type="email"
+              value={account.email}
+              onChange={(event) => setAccount({ ...account, email: event.target.value })}
+              autoComplete="email"
+              required
+            />
+            <Input
+              label={t("auth.password")}
+              type="password"
+              value={account.password}
+              onChange={(event) => setAccount({ ...account, password: event.target.value })}
+              autoComplete="new-password"
+              required
+            />
+            <Input
+              label={t("auth.confirmPassword")}
+              type="password"
+              value={account.confirm}
+              onChange={(event) => setAccount({ ...account, confirm: event.target.value })}
+              autoComplete="new-password"
+              required
+            />
           </div>
           {error && <p className={styles.error}>{error}</p>}
-          <button type="submit" className={styles.chip} disabled={isLoading}>
-            {isLoading ? t("registration.creating") : t("registration.createAccount")}
-          </button>
+          <div className={styles.submitRow}>
+            <Button type="submit" variant="primary" disabled={isLoading} isLoading={isLoading}>
+              {isLoading ? t("registration.creating") : t("registration.createAccount")}
+            </Button>
+          </div>
         </form>
       )}
 
       {step === 2 && (
-        <div className={styles.stepCard}>
-          <div>
+        <div className={styles.stepPanel}>
+          <div className={styles.stepIntro}>
             <h1>{t("registration.identityTitle")}</h1>
             <p>{t("registration.identitySub")}</p>
           </div>
-          <label className={styles.avatarPicker}>
-            <i
-              style={{
-                backgroundImage: identity.avatar
-                  ? `url("${identity.avatar}")`
-                  : undefined,
-              }}
-              aria-label={t("registration.avatarLabel")}
+          <div className={styles.avatarSection}>
+            <label className={styles.avatarPicker}>
+              <i
+                style={{
+                  backgroundImage: identity.avatar
+                    ? `url("${identity.avatar}")`
+                    : undefined,
+                }}
+                aria-label={t("registration.avatarLabel")}
+              />
+              <span><Camera size={18} /></span>
+              <input type="file" accept="image/*" onChange={(event) => void handleAvatarChange(event)} />
+              <small>{t("registration.avatarHint")}</small>
+            </label>
+          </div>
+          <div className={cn(styles.formGrid, styles.formGridTwoCol)}>
+            <Input
+              label={t("auth.name")}
+              value={identity.name}
+              onChange={(event) => setIdentity({ ...identity, name: event.target.value })}
             />
-            <span><Camera size={18} /></span>
-            <input type="file" accept="image/*" onChange={(event) => void handleAvatarChange(event)} />
-            <small>{t("registration.avatarHint")}</small>
-          </label>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span>{t("auth.name")}</span>
-              <input value={identity.name} onChange={(event) => setIdentity({ ...identity, name: event.target.value })} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("auth.email")}</span>
-              <input type="email" value={identity.email} onChange={(event) => setIdentity({ ...identity, email: event.target.value })} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.homeCity")}</span>
-              <input value={identity.homeCity} onChange={(event) => setIdentity({ ...identity, homeCity: event.target.value })} placeholder={t("registration.homeCityPlaceholder")} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.language")}</span>
-              <input value={identity.language} onChange={(event) => setIdentity({ ...identity, language: event.target.value })} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.timezone")}</span>
-              <input value={identity.timezone} onChange={(event) => setIdentity({ ...identity, timezone: event.target.value })} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.bio")}</span>
-              <textarea value={identity.bio} onChange={(event) => setIdentity({ ...identity, bio: event.target.value })} />
-            </label>
+            <Input
+              label={t("auth.email")}
+              type="email"
+              value={identity.email}
+              onChange={(event) => setIdentity({ ...identity, email: event.target.value })}
+            />
+            <Input
+              label={t("registration.homeCity")}
+              value={identity.homeCity}
+              onChange={(event) => setIdentity({ ...identity, homeCity: event.target.value })}
+              placeholder={t("registration.homeCityPlaceholder")}
+            />
+            <Input
+              label={t("registration.language")}
+              value={identity.language}
+              onChange={(event) => setIdentity({ ...identity, language: event.target.value })}
+            />
+            <div className={styles.fullWidth}>
+              <Input
+                label={t("registration.timezone")}
+                value={identity.timezone}
+                onChange={(event) => setIdentity({ ...identity, timezone: event.target.value })}
+              />
+            </div>
+            <div className={styles.fullWidth}>
+              <Textarea
+                label={t("registration.bio")}
+                value={identity.bio}
+                onChange={(event) => setIdentity({ ...identity, bio: event.target.value })}
+                rows={3}
+              />
+            </div>
           </div>
           {error && <p className={styles.error}>{error}</p>}
         </div>
       )}
 
       {step === 3 && (
-        <div className={styles.stepCard}>
-          <div>
+        <div className={styles.stepPanel}>
+          <div className={styles.stepIntro}>
             <h1>{t("registration.preferencesTitle")}</h1>
             <p>{t("registration.preferencesSub")}</p>
           </div>
           <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span>{t("registration.food")}</span>
-              <input value={prefs.food} onChange={(event) => setPrefs({ ...prefs, food: event.target.value })} />
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.activityLevel")}</span>
-              <select value={prefs.activityLevel} onChange={(event) => setPrefs({ ...prefs, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}>
-                <option>Low</option><option>Medium</option><option>High</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.pace")}</span>
-              <select value={prefs.pace} onChange={(event) => setPrefs({ ...prefs, pace: event.target.value as TravelPreferences["pace"] })}>
-                <option>Relaxed</option><option>Balanced</option><option>Packed</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.budgetStyle")}</span>
-              <select value={prefs.budgetStyle} onChange={(event) => setPrefs({ ...prefs, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}>
-                <option>Saver</option><option>Balanced</option><option>Premium</option>
-              </select>
-            </label>
-            <div className={styles.field}>
-              <span>{t("registration.transport")}</span>
+            <Input
+              label={t("registration.food")}
+              value={prefs.food}
+              onChange={(event) => setPrefs({ ...prefs, food: event.target.value })}
+            />
+            <div className={cn(styles.formGrid, styles.formGridTwoCol)}>
+              <Select
+                label={t("registration.activityLevel")}
+                value={prefs.activityLevel}
+                onChange={(event) => setPrefs({ ...prefs, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}
+              >
+                <option value="Low">{t("registration.activityLow", "Low")}</option>
+                <option value="Medium">{t("registration.activityMedium", "Medium")}</option>
+                <option value="High">{t("registration.activityHigh", "High")}</option>
+              </Select>
+              <Select
+                label={t("registration.pace")}
+                value={prefs.pace}
+                onChange={(event) => setPrefs({ ...prefs, pace: event.target.value as TravelPreferences["pace"] })}
+              >
+                <option value="Relaxed">{t("registration.paceRelaxed", "Relaxed")}</option>
+                <option value="Balanced">{t("registration.paceBalanced", "Balanced")}</option>
+                <option value="Packed">{t("registration.pacePacked", "Packed")}</option>
+              </Select>
+            </div>
+            <Select
+              label={t("registration.budgetStyle")}
+              value={prefs.budgetStyle}
+              onChange={(event) => setPrefs({ ...prefs, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}
+            >
+              <option value="Saver">{t("registration.budgetSaver", "Saver")}</option>
+              <option value="Balanced">{t("registration.budgetBalanced", "Balanced")}</option>
+              <option value="Premium">{t("registration.budgetPremium", "Premium")}</option>
+            </Select>
+            <div>
+              <span className={styles.transportLabel}>{t("registration.transport")}</span>
               <div className={styles.chipGrid}>
-                {["Train", "Bus", "Walking", "Car", "Flight", "Bike"].map((item) => (
+                {(["Train", "Bus", "Walking", "Car", "Flight", "Bike"] as const).map((item) => (
                   <button
                     key={item}
                     type="button"
@@ -413,7 +437,7 @@ export function ProfileRegistrationFlow() {
                       }))
                     }
                   >
-                    {item}
+                    {t(`registration.transport${item}`, item)}
                   </button>
                 ))}
               </div>
@@ -424,54 +448,58 @@ export function ProfileRegistrationFlow() {
       )}
 
       {step === 4 && (
-        <div className={styles.stepCard}>
-          <div>
+        <div className={styles.stepPanel}>
+          <div className={styles.stepIntro}>
             <h1>{t("registration.privacyTitle")}</h1>
             <p>{t("registration.privacySub")}</p>
           </div>
           <div className={styles.formGrid}>
-            {([
-              ["email", t("registration.notifyEmail"), t("registration.notifyEmailDesc")],
-              ["push", t("registration.notifyPush"), t("registration.notifyPushDesc")],
-              ["tripReminders", t("registration.notifyTrips"), t("registration.notifyTripsDesc")],
-              ["friendInvites", t("registration.notifyFriends"), t("registration.notifyFriendsDesc")],
-              ["alesyaSuggestions", t("registration.notifyAlesya"), t("registration.notifyAlesyaDesc")],
-            ] as const).map(([key, label, desc]) => (
-              <button
-                key={key}
-                type="button"
-                className={styles.toggleRow}
-                onClick={() => setNotify((current) => ({ ...current, [key]: !current[key] }))}
-              >
-                <span><strong>{label}</strong><small>{desc}</small></span>
-                <i className={cn(styles.switch, notify[key] && styles.switchOn)}><b /></i>
-              </button>
-            ))}
-            <label className={styles.field}>
-              <span>{t("registration.profileVisibility")}</span>
-              <select
+            <div className={styles.toggleList}>
+              {([
+                ["email", t("registration.notifyEmail"), t("registration.notifyEmailDesc")],
+                ["push", t("registration.notifyPush"), t("registration.notifyPushDesc")],
+                ["tripReminders", t("registration.notifyTrips"), t("registration.notifyTripsDesc")],
+                ["friendInvites", t("registration.notifyFriends"), t("registration.notifyFriendsDesc")],
+                ["alesyaSuggestions", t("registration.notifyAlesya"), t("registration.notifyAlesyaDesc")],
+              ] as const).map(([key, label, desc]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={styles.toggleRow}
+                  onClick={() => setNotify((current) => ({ ...current, [key]: !current[key] }))}
+                >
+                  <span><strong>{label}</strong><small>{desc}</small></span>
+                  <i className={cn(styles.switch, notify[key] && styles.switchOn)}><b /></i>
+                </button>
+              ))}
+            </div>
+            <div className={cn(styles.formGrid, styles.formGridTwoCol)}>
+              <Select
+                label={t("registration.profileVisibility")}
                 value={privacyDraft.profileVisibility}
                 onChange={(event) => setPrivacyDraft({ ...privacyDraft, profileVisibility: event.target.value as PrivacySettings["profileVisibility"] })}
               >
-                <option>Public</option><option>Friends</option><option>Private</option>
-              </select>
-            </label>
-            <label className={styles.field}>
-              <span>{t("registration.tripsVisibility")}</span>
-              <select
+                <option value="Public">{t("registration.visibilityPublic", "Public")}</option>
+                <option value="Friends">{t("registration.visibilityFriends", "Friends")}</option>
+                <option value="Private">{t("registration.visibilityPrivate", "Private")}</option>
+              </Select>
+              <Select
+                label={t("registration.tripsVisibility")}
                 value={privacyDraft.sharedTripsVisibility}
                 onChange={(event) => setPrivacyDraft({ ...privacyDraft, sharedTripsVisibility: event.target.value as PrivacySettings["sharedTripsVisibility"] })}
               >
-                <option>Friends</option><option>Invite-only</option><option>Private</option>
-              </select>
-            </label>
+                <option value="Friends">{t("registration.visibilityFriends", "Friends")}</option>
+                <option value="Invite-only">{t("registration.visibilityInviteOnly", "Invite-only")}</option>
+                <option value="Private">{t("registration.visibilityPrivate", "Private")}</option>
+              </Select>
+            </div>
           </div>
           {error && <p className={styles.error}>{error}</p>}
         </div>
       )}
 
       {step === 5 && (
-        <div className={styles.welcomeCard}>
+        <div className={styles.welcomePanel}>
           {identity.avatar ? (
             <div
               className={styles.welcomeAvatar}
@@ -481,11 +509,14 @@ export function ProfileRegistrationFlow() {
           ) : (
             <div className={styles.welcomeIcon}><Sparkles size={34} /></div>
           )}
-          <div>
+          <div className={styles.welcomeIntro}>
             <h1>{t("registration.welcomeTitle", { name: identity.name || user?.name || "" })}</h1>
             <p>{t("registration.welcomeSub")}</p>
           </div>
-          <p><CheckCircle2 size={18} style={{ verticalAlign: "middle", marginRight: 8 }} />{t("registration.welcomeHint")}</p>
+          <p className={styles.welcomeHint}>
+            <CheckCircle2 size={18} />
+            {t("registration.welcomeHint")}
+          </p>
           {error && <p className={styles.error}>{error}</p>}
         </div>
       )}

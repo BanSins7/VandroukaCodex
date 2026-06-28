@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowUpRight, Crown, MapPin, Trash2, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Crown, MapPin, Settings2, Trash2, Users } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Avatar, Badge, Button, Input, Loader, Select, Textarea } from "@/components/ui";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import type { TravelRoute } from "@/lib/groq";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
@@ -20,6 +21,8 @@ interface TripSettingsViewProps {
   tripId: string;
 }
 
+type SettingsSection = "general" | "participants";
+
 interface TripSettingsForm {
   name: string;
   description: string;
@@ -28,6 +31,36 @@ interface TripSettingsForm {
   endDate: string;
   note: string;
   workspaceMode: "solo" | "group";
+}
+
+function SettingsRow({
+  label,
+  description,
+  children,
+  stacked,
+  wide,
+}: {
+  label: string;
+  description?: string;
+  children: ReactNode;
+  stacked?: boolean;
+  wide?: boolean;
+}) {
+  return (
+    <div className={stacked ? `${styles.settingRow} ${styles.settingRowStacked}` : styles.settingRow}>
+      <div className={styles.settingInfo}>
+        <span className={styles.settingLabel}>{label}</span>
+        {description && <p className={styles.settingDesc}>{description}</p>}
+      </div>
+      <div
+        className={
+          wide ? styles.settingControlWide : stacked ? styles.settingControlFull : styles.settingControl
+        }
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function buildFormFromTrip(trip: NonNullable<ReturnType<typeof useTripsStore.getState>["trips"][number]>): TripSettingsForm {
@@ -63,6 +96,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const removeMember = useTripsStore((s) => s.removeMember);
 
+  const [activeSection, setActiveSection] = useState<SettingsSection>("general");
   const [form, setForm] = useState<TripSettingsForm | null>(() =>
     trip ? buildFormFromTrip(trip) : null
   );
@@ -177,6 +211,24 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
   const groupHref = withLocale(`/dashboard/trip/${tripId}/group`, locale);
 
+  const navItems: { key: SettingsSection; icon: typeof ClipboardList; label: string }[] = [
+    {
+      key: "general",
+      icon: ClipboardList,
+      label: t("tripWorkspace.settings.basicInfo", "Основное"),
+    },
+    {
+      key: "participants",
+      icon: Users,
+      label: t("tripWorkspace.settings.participants", "Участники"),
+    },
+  ];
+
+  const sectionLabel =
+    activeSection === "general"
+      ? t("tripWorkspace.settings.basicInfo", "Основное")
+      : t("tripWorkspace.settings.participants", "Участники");
+
   if (!trip || !form) {
     return (
       <div className={styles.root}>
@@ -191,182 +243,278 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
   return (
     <div className={styles.root} data-trip-id={tripId}>
-      <header className={styles.header}>
-        <div className={styles.headerText}>
-          <h1 className={styles.title}>{t("tripWorkspace.settings.title", "Настройки поездки")}</h1>
-          <p className={styles.subtitle}>
-            {t("tripWorkspace.settings.subtitle", "Основная информация, даты и участники.")}
-          </p>
-        </div>
-        {isOrganizer && (
-          <div className={styles.headerActions} data-alesya-target="settings-save">
-            <Button type="button" variant="outline" disabled={!isDirty || saving} onClick={handleReset}>
-              {t("common.cancel", "Отмена")}
-            </Button>
-            <Button type="button" variant="primary" disabled={!isDirty || saving} onClick={() => void handleSave()}>
-              {saving ? t("common.loading", "Загрузка…") : t("common.save", "Сохранить")}
-            </Button>
+      <div className={styles.layout}>
+        <aside className={styles.sidebar} aria-label={t("tripWorkspace.settings.title", "Настройки поездки")}>
+          <div className={styles.mobileTabs} role="tablist">
+            {navItems.map(({ key, icon: Icon, label }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={activeSection === key}
+                className={activeSection === key ? `${styles.mobileTab} ${styles.mobileTabActive}` : styles.mobileTab}
+                onClick={() => setActiveSection(key)}
+              >
+                <Icon size={14} aria-hidden />
+                {label}
+              </button>
+            ))}
           </div>
-        )}
-      </header>
 
-      <div className={styles.grid}>
-        <section className={styles.card} aria-labelledby="trip-settings-info">
-          <h2 id="trip-settings-info" className={styles.cardTitle}>
-            {t("tripWorkspace.settings.basicInfo", "Основное")}
-          </h2>
+          <div className={styles.navGroup}>
+            <span className={styles.navGroupLabel}>
+              {t("tripWorkspace.settings.navTrip", "ПОЕЗДКА")}
+            </span>
+            {navItems.map(({ key, icon: Icon, label }) => (
+              <button
+                key={key}
+                type="button"
+                className={activeSection === key ? `${styles.navItem} ${styles.navItemActive}` : styles.navItem}
+                aria-current={activeSection === key ? "page" : undefined}
+                onClick={() => setActiveSection(key)}
+              >
+                <Icon size={16} aria-hidden />
+                {label}
+              </button>
+            ))}
+          </div>
+        </aside>
 
-          {!isOrganizer && (
-            <p className={styles.readOnlyHint}>
-              {t("tripWorkspace.settings.readOnlyHint", "Редактировать может только организатор поездки.")}
-            </p>
-          )}
+        <main className={styles.main}>
+          <nav className={styles.breadcrumbs} aria-label={t("common.breadcrumb", "Breadcrumb")}>
+            <span>{t("tripWorkspace.nav.settings", "Настройки")}</span>
+            <span className={styles.breadcrumbSep} aria-hidden>
+              ›
+            </span>
+            <span>{sectionLabel}</span>
+          </nav>
 
-          <div className={styles.formStack}>
-            <Input
-              label={t("tripWorkspace.settings.name", "Название")}
-              value={form.name}
-              onChange={(e) => patchField("name", e.target.value)}
-              disabled={fieldsDisabled}
-              placeholder={t("tripWorkspace.settings.namePlaceholder", "Например, выходные в Бресте")}
-            />
-
-            <Input
-              label={t("tripWorkspace.settings.destination", "Направление")}
-              value={form.destination}
-              onChange={(e) => patchField("destination", e.target.value)}
-              disabled={fieldsDisabled}
-              iconLeft={<MapPin size={15} />}
-              placeholder={t("tripWorkspace.settings.destinationPlaceholder", "Минск → Брест")}
-            />
-
-            <Textarea
-              label={t("tripWorkspace.settings.description", "Описание")}
-              value={form.description}
-              onChange={(e) => patchField("description", e.target.value)}
-              disabled={fieldsDisabled}
-              rows={3}
-              placeholder={t("tripWorkspace.settings.descriptionPlaceholder", "Кратко о планах и целях поездки")}
-            />
-
-            <div className={styles.dateRow}>
-              <Input
-                type="date"
-                label={t("tripWorkspace.group.startDate", "Начало")}
-                value={form.startDate}
-                onChange={(e) => patchField("startDate", e.target.value)}
-                disabled={fieldsDisabled}
-              />
-              <Input
-                type="date"
-                label={t("tripWorkspace.group.endDate", "Конец")}
-                value={form.endDate}
-                onChange={(e) => patchField("endDate", e.target.value)}
-                disabled={fieldsDisabled}
-              />
+          <div className={styles.contentIntro}>
+            <div className={styles.contentHeader}>
+              <h1 className={styles.contentTitle}>{sectionLabel}</h1>
+              {isOrganizer && activeSection === "general" && (
+                <div className={styles.headerActions} data-alesya-target="settings-save">
+                  <Button type="button" variant="outline" disabled={!isDirty || saving} onClick={handleReset}>
+                    {t("common.cancel", "Отмена")}
+                  </Button>
+                  <Button type="button" variant="primary" disabled={!isDirty || saving} onClick={() => void handleSave()}>
+                    {saving ? t("common.loading", "Загрузка…") : t("common.save", "Сохранить")}
+                  </Button>
+                </div>
+              )}
             </div>
-
-            <Textarea
-              label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
-              value={form.note}
-              onChange={(e) => patchField("note", e.target.value)}
-              disabled={fieldsDisabled}
-              rows={3}
-              placeholder={t("tripWorkspace.group.notePlaceholder", "Напишите важное для участников…")}
-            />
-
-            <Select
-              label={t("tripWorkspace.settings.tripMode", "Формат поездки")}
-              value={form.workspaceMode}
-              onChange={(e) => patchField("workspaceMode", e.target.value as "solo" | "group")}
-              disabled={fieldsDisabled}
-            >
-              <option value="solo">{t("tripWorkspace.settings.modeSolo", "Соло")}</option>
-              <option value="group">{t("tripWorkspace.settings.modeGroup", "Группа")}</option>
-            </Select>
-          </div>
-        </section>
-
-        <section className={styles.card} aria-labelledby="trip-settings-participants">
-          <div className={styles.membersHead}>
-            <h2 id="trip-settings-participants" className={styles.cardTitle}>
-              {t("tripWorkspace.settings.participants", "Участники")}
-            </h2>
-            <Link href={groupHref} className={styles.groupLink}>
-              {t("tripWorkspace.settings.openGroup", "Подробнее в группе")}
-              <ArrowUpRight size={14} />
-            </Link>
           </div>
 
-          {members.length === 0 ? (
-            <p className={styles.readOnlyHint}>
-              {t("tripWorkspace.settings.noMembers", "Пока нет участников — пригласите друзей.")}
-            </p>
-          ) : (
-            <ul className={styles.membersList} data-alesya-target="settings-members">
-              {members.map((member) => (
-                <li key={member.id} className={styles.memberRow}>
-                  <Avatar src={member.avatar} name={member.name} size="sm" />
-                  <div className={styles.memberInfo}>
-                    <div className={styles.memberNameRow}>
-                      <span className={styles.memberName}>{member.name}</span>
-                      {member.role === "organizer" && (
-                        <Badge tone="brand" size="sm">
-                          <Crown size={10} style={{ marginRight: 4, verticalAlign: -1 }} />
-                          {t("tripWorkspace.participants.organizer", "Организатор")}
-                        </Badge>
+          {activeSection === "general" && (
+            <section className={styles.section} aria-labelledby="trip-settings-general">
+              {!isOrganizer && (
+                <p className={styles.readOnlyHint}>
+                  {t("tripWorkspace.settings.readOnlyHint", "Редактировать может только организатор поездки.")}
+                </p>
+              )}
+
+              <h2 id="trip-settings-general" className={styles.sectionTitle}>
+                {t("tripWorkspace.settings.tripDetails", "Trip details")}
+              </h2>
+              <div className={styles.sectionDivider} />
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.name", "Название")}
+                description={t("tripWorkspace.settings.nameDesc", "How this trip appears in your workspace.")}
+              >
+                <Input
+                  className={styles.unlabeledField}
+                  value={form.name}
+                  onChange={(e) => patchField("name", e.target.value)}
+                  disabled={fieldsDisabled}
+                  placeholder={t("tripWorkspace.settings.namePlaceholder", "Например, выходные в Бресте")}
+                  aria-label={t("tripWorkspace.settings.name", "Название")}
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.destination", "Направление")}
+                description={t("tripWorkspace.settings.destinationDesc", "Primary route or destination.")}
+              >
+                <Input
+                  className={styles.unlabeledField}
+                  value={form.destination}
+                  onChange={(e) => patchField("destination", e.target.value)}
+                  disabled={fieldsDisabled}
+                  iconLeft={<MapPin size={15} />}
+                  placeholder={t("tripWorkspace.settings.destinationPlaceholder", "Минск → Брест")}
+                  aria-label={t("tripWorkspace.settings.destination", "Направление")}
+                />
+              </SettingsRow>
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.tripMode", "Формат поездки")}
+                description={t("tripWorkspace.settings.tripModeDesc", "Solo planning or shared group workspace.")}
+              >
+                <Select
+                  className={styles.unlabeledField}
+                  value={form.workspaceMode}
+                  onChange={(e) => patchField("workspaceMode", e.target.value as "solo" | "group")}
+                  disabled={fieldsDisabled}
+                  aria-label={t("tripWorkspace.settings.tripMode", "Формат поездки")}
+                >
+                  <option value="solo">{t("tripWorkspace.settings.modeSolo", "Соло")}</option>
+                  <option value="group">{t("tripWorkspace.settings.modeGroup", "Группа")}</option>
+                </Select>
+              </SettingsRow>
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.description", "Описание")}
+                description={t("tripWorkspace.settings.descriptionDesc", "Brief summary of plans and goals.")}
+                stacked
+                wide
+              >
+                <Textarea
+                  className={styles.unlabeledField}
+                  value={form.description}
+                  onChange={(e) => patchField("description", e.target.value)}
+                  disabled={fieldsDisabled}
+                  rows={3}
+                  placeholder={t("tripWorkspace.settings.descriptionPlaceholder", "Кратко о планах и целях поездки")}
+                  aria-label={t("tripWorkspace.settings.description", "Описание")}
+                />
+              </SettingsRow>
+
+              <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
+                {t("tripWorkspace.settings.scheduleSection", "Schedule")}
+              </h2>
+              <div className={styles.sectionDivider} />
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.dates", "Trip dates")}
+                description={t("tripWorkspace.settings.datesDesc", "Start and end of the trip.")}
+                wide
+              >
+                <div className={styles.datePair}>
+                  <Input
+                    className={styles.unlabeledField}
+                    type="date"
+                    value={form.startDate}
+                    onChange={(e) => patchField("startDate", e.target.value)}
+                    disabled={fieldsDisabled}
+                    aria-label={t("tripWorkspace.group.startDate", "Начало")}
+                  />
+                  <Input
+                    className={styles.unlabeledField}
+                    type="date"
+                    value={form.endDate}
+                    onChange={(e) => patchField("endDate", e.target.value)}
+                    disabled={fieldsDisabled}
+                    aria-label={t("tripWorkspace.group.endDate", "Конец")}
+                  />
+                </div>
+              </SettingsRow>
+
+              <SettingsRow
+                label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
+                description={t("tripWorkspace.settings.noteDesc", "Visible to all trip participants.")}
+                stacked
+                wide
+              >
+                <Textarea
+                  className={styles.unlabeledField}
+                  value={form.note}
+                  onChange={(e) => patchField("note", e.target.value)}
+                  disabled={fieldsDisabled}
+                  rows={3}
+                  placeholder={t("tripWorkspace.group.notePlaceholder", "Напишите важное для участников…")}
+                  aria-label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
+                />
+              </SettingsRow>
+            </section>
+          )}
+
+          {activeSection === "participants" && (
+            <section className={styles.section} aria-labelledby="trip-settings-participants">
+              <div className={styles.contentHeader} style={{ marginBottom: 0 }}>
+                <h2 id="trip-settings-participants" className={styles.sectionTitle} style={{ margin: 0 }}>
+                  {t("tripWorkspace.settings.participants", "Участники")}
+                </h2>
+                <Link href={groupHref} className={styles.groupLink}>
+                  {t("tripWorkspace.settings.openGroup", "Подробнее в группе")}
+                  <ArrowUpRight size={14} />
+                </Link>
+              </div>
+              <div className={styles.sectionDivider} />
+
+              {members.length === 0 ? (
+                <p className={styles.emptyHint}>
+                  {t("tripWorkspace.settings.noMembers", "Пока нет участников — пригласите друзей.")}
+                </p>
+              ) : (
+                <ul className={styles.membersList} data-alesya-target="settings-members">
+                  {members.map((member) => (
+                    <li key={member.id} className={styles.memberRow}>
+                      <Avatar src={member.avatar} name={member.name} size="sm" />
+                      <div className={styles.memberInfo}>
+                        <div className={styles.memberNameRow}>
+                          <span className={styles.memberName}>{member.name}</span>
+                          {member.role === "organizer" && (
+                            <Badge tone="brand" size="sm">
+                              <Crown size={10} style={{ marginRight: 4, verticalAlign: -1 }} />
+                              {t("tripWorkspace.participants.organizer", "Организатор")}
+                            </Badge>
+                          )}
+                        </div>
+                        <span className={styles.memberMeta}>
+                          {member.email}
+                          {member.status ? ` · ${memberStatusLabel(member.status, t)}` : ""}
+                        </span>
+                      </div>
+                      {isOrganizer && member.id !== trip.ownerId && member.id !== user?.id && (
+                        <div className={styles.memberActions}>
+                          <button
+                            type="button"
+                            className={styles.iconBtn}
+                            aria-label={t("tripWorkspace.group.removeMember", "Удалить участника")}
+                            disabled={removingId === member.id}
+                            onClick={() => void handleRemoveMember(member)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       )}
-                    </div>
-                    <span className={styles.memberMeta}>
-                      {member.email}
-                      {member.status ? ` · ${memberStatusLabel(member.status, t)}` : ""}
-                    </span>
-                  </div>
-                  {isOrganizer && member.id !== trip.ownerId && member.id !== user?.id && (
-                    <div className={styles.memberActions}>
-                      <button
-                        type="button"
-                        className={styles.iconBtn}
-                        aria-label={t("tripWorkspace.group.removeMember", "Удалить участника")}
-                        disabled={removingId === member.id}
-                        onClick={() => void handleRemoveMember(member)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-          {pendingInvites.length > 0 && (
-            <>
-              <h3 className={styles.cardTitle}>
-                {t("tripWorkspace.settings.pendingInvites", "Ожидают приглашения")}
+              {pendingInvites.length > 0 && (
+                <>
+                  <h3 className={styles.subsectionTitle}>
+                    {t("tripWorkspace.settings.pendingInvites", "Ожидают приглашения")}
+                  </h3>
+                  <ul className={styles.pendingList}>
+                    {pendingInvites.map((invite) => (
+                      <li key={invite.email} className={styles.pendingRow}>
+                        <span>{invite.email}</span>
+                        <Badge tone="neutral" size="sm">
+                          {t("tripWorkspace.group.statsPending", "Ожидают ответа")}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              <h3 className={styles.subsectionTitle}>
+                {t("tripWorkspace.group.inviteTitle", "Пригласить в поездку")}
               </h3>
-              <ul className={styles.pendingList}>
-                {pendingInvites.map((invite) => (
-                  <li key={invite.email} className={styles.pendingRow}>
-                    <span>{invite.email}</span>
-                    <Badge tone="neutral" size="sm">
-                      {t("tripWorkspace.group.statsPending", "Ожидают ответа")}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </>
+              <TripInviteControls tripId={tripId} variant="inline" />
+
+              <Link href={groupHref} className={styles.groupLink}>
+                <Settings2 size={14} />
+                {t("tripWorkspace.settings.manageGroup", "Управление группой и статусами")}
+                <ArrowUpRight size={14} />
+              </Link>
+            </section>
           )}
-
-          <div className={styles.inviteWrap}>
-            <TripInviteControls tripId={tripId} variant="inline" />
-          </div>
-
-          <Link href={groupHref} className={styles.groupLink}>
-            <Users size={14} />
-            {t("tripWorkspace.settings.manageGroup", "Управление группой и статусами")}
-          </Link>
-        </section>
+        </main>
       </div>
     </div>
   );

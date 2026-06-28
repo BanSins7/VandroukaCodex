@@ -6,7 +6,6 @@ import { optionalAuth, requireAuth } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { rebuildRouteFromLocationSelectionsInTx } from "../routeFromSelections.js";
-import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
 import { hub } from "../../ws/hub.js";
 
 export const catalogRouter = Router();

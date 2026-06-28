@@ -1,6 +1,7 @@
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import { saveTripRoute } from "@/hooks/useTripWorkspaceSections";
+import { stopDayAndTime } from "@/lib/tripTravelDates";
 
 export type RoutePlaceInput = {
   id: string;
@@ -30,21 +31,27 @@ export function resolveCatalogPlaces(
   return places;
 }
 
-export function buildRoutePlanFromPlaces(places: RoutePlaceInput[]): {
+export function buildRoutePlanFromPlaces(
+  places: RoutePlaceInput[],
+  tripDays = 3
+): {
   stops: RouteStop[];
   legs: RouteLeg[];
 } {
-  const stops: RouteStop[] = places.map((place, index) => ({
-    id: place.id,
-    day: Math.floor(index / 2) + 1,
-    time: `${String(10 + (index % 2) * 4).padStart(2, "0")}:00`,
-    name: place.name,
-    description: place.description,
-    coordinates: place.coordinates,
-    image: place.image,
-    tags: [],
-    showStart: index === 0,
-  }));
+  const stops: RouteStop[] = places.map((place, index) => {
+    const { day, time } = stopDayAndTime(index, places.length, tripDays);
+    return {
+      id: place.id,
+      day,
+      time,
+      name: place.name,
+      description: place.description,
+      coordinates: place.coordinates,
+      image: place.image,
+      tags: [],
+      showStart: index === 0,
+    };
+  });
 
   const legs: RouteLeg[] = [];
   for (let i = 0; i < stops.length - 1; i += 1) {
@@ -55,8 +62,8 @@ export function buildRoutePlanFromPlaces(places: RoutePlaceInput[]): {
       fromStopId: from.id,
       toStopId: to.id,
       mode: "drive",
-      duration: "45 мин",
-      distance: "50 км",
+      duration: "…",
+      distance: "…",
     });
   }
 

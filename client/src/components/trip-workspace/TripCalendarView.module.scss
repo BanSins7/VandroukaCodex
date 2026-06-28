@@ -480,6 +480,40 @@
   }
 }
 
+.addEventBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  flex-shrink: 0;
+  margin-top: $space-3;
+  padding: $space-2 $space-3;
+  border: 1px dashed color-mix(in srgb, var(--c-brand) 35%, transparent);
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--c-text-muted);
+  font-size: 11px;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  width: 100%;
+  transition:
+    color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    background-color $dur-fast $ease-out;
+
+  &:hover {
+    color: var(--c-brand);
+    border-color: var(--c-brand);
+    background: color-mix(in srgb, var(--c-brand) 4%, transparent);
+  }
+}
+
+.createEventForm {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+}
+
 .modalEvent {
   display: flex;
   flex-direction: column;

@@ -7,6 +7,7 @@ import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
 import { getListedTrips } from "../lib/tripList";
+import { buildGuestTripSummaryMessage } from "../lib/tripSummarySystemMessage";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -112,7 +113,8 @@ export type ChatAttachment =
   | { type: "booking"; title: string; status: string; date: string; amount: string; image?: string }
   | { type: "calendar"; events: Array<{ title: string; date: string; time?: string }> }
   | { type: "route-update"; points: string[]; summary: string }
-  | { type: "sources"; sources: Array<{ title: string; url?: string }> };
+  | { type: "sources"; sources: Array<{ title: string; url?: string }> }
+  | { type: "trip-summary" };
 
 export interface GroupMessage {
   id: string;
@@ -547,7 +549,7 @@ export const useTripsStore = create<TripsState>()(
             updatedAt: new Date().toISOString(),
             aiMessages: [WELCOME_MESSAGE],
             route: null,
-            groupMessages: [],
+            groupMessages: [buildGuestTripSummaryMessage(tripId)],
             routePoints: [],
             totalBudget: 0,
             bookings: [],

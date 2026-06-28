@@ -7,6 +7,7 @@ import {
   parseTimeMinutes,
   toDateKey,
 } from "../lib/dates.js";
+import { loadTripTravelDates } from "../lib/tripTravelDates.js";
 
 type RouteStopRow = {
   id: string;
@@ -131,15 +132,10 @@ export async function rebuildCalendarFromRouteInTx(
   client: DbClient,
   tripId: string
 ): Promise<void> {
-  const tripRes = await client.query<{ start_date: string | null }>(
-    "SELECT start_date::text FROM trips WHERE id = $1",
-    [tripId]
-  );
-  const startDateRaw = tripRes.rows[0]?.start_date;
-  if (!startDateRaw) return;
+  const travelDates = await loadTripTravelDates(client, tripId);
+  if (!travelDates) return;
 
-  const tripStartDate = toDateKey(startDateRaw);
-  if (!tripStartDate) return;
+  const tripStartDate = travelDates.startDate;
 
   await client.query("DELETE FROM calendar_events WHERE trip_id = $1", [tripId]);
   await client.query("DELETE FROM calendar_day_meta WHERE trip_id = $1", [tripId]);

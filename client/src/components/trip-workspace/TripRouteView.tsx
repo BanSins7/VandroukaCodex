@@ -2,8 +2,10 @@
 
 import dynamic from "next/dynamic";
 import {
+  MapPin,
   Bus,
   Car,
+  ChevronDown,
   Download,
   ExternalLink,
   Footprints,
@@ -43,7 +45,18 @@ import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
 import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
-import { buildGoogleMapsPlaceUrl, buildGoogleMapsRouteUrl } from "@/lib/googleMapsRoute";
+import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
+import {
+  buildExternalMapPlaceUrl,
+  type ExternalMapProvider,
+} from "@/lib/externalMapLinks";
+import {
+  buildOriginLegSegments,
+  buildOriginStop,
+  enrichRouteLegsWithRouting,
+  ORIGIN_STOP_ID,
+  type OriginLegSegment,
+} from "@/lib/routeLegRouting";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripRouteView.module.scss";
 
@@ -102,6 +115,71 @@ function formatDayTime(
     day,
     time,
   });
+}
+
+const MAP_PROVIDER_OPTIONS: Array<{
+  provider: ExternalMapProvider;
+  labelKey: string;
+  fallback: string;
+}> = [
+  { provider: "yandex", labelKey: "tripWorkspace.route.yandexMaps", fallback: "Яндекс Карты" },
+  { provider: "google", labelKey: "tripWorkspace.route.googleMaps", fallback: "Google Maps" },
+  { provider: "apple", labelKey: "tripWorkspace.route.appleMaps", fallback: "Apple Maps" },
+];
+
+interface StopMapsMenuProps {
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onSelect: (provider: ExternalMapProvider) => void;
+  t: TFunction;
+}
+
+function StopMapsMenu({ isOpen, onToggle, onClose, onSelect, t }: StopMapsMenuProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [isOpen, onClose]);
+
+  return (
+    <div className={styles.mapsMenuWrap} ref={ref} onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className={styles.mapsMenuTrigger}
+        aria-label={t("tripWorkspace.route.openInMaps", "Открыть в картах")}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        onClick={onToggle}
+      >
+        <ExternalLink size={12} aria-hidden />
+        <span>{t("tripWorkspace.route.openInMaps", "Открыть в картах")}</span>
+        <ChevronDown size={12} className={cn(styles.mapsMenuChevron, isOpen && styles.mapsMenuChevronOpen)} aria-hidden />
+      </button>
+      {isOpen && (
+        <div className={styles.mapsMenuDropdown} role="menu">
+          {MAP_PROVIDER_OPTIONS.map(({ provider, labelKey, fallback }) => (
+            <button
+              key={provider}
+              type="button"
+              role="menuitem"
+              className={styles.mapsMenuItem}
+              onClick={() => onSelect(provider)}
+            >
+              {t(labelKey, fallback)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function TripRouteView({ tripId }: TripRouteViewProps) {
@@ -177,6 +255,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const [stops, setStops] = useState<RouteStop[]>([]);
   const [legs, setLegs] = useState<RouteLeg[]>([]);
+  const [displayLegs, setDisplayLegs] = useState<RouteLeg[]>([]);
+  const [originLegSegments, setOriginLegSegments] = useState<OriginLegSegment[]>([]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -197,7 +277,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           name: p.name,
           description: p.description ?? "",
           coordinates: p.coordinates,
-        }))
+        })),
+        tripDurationDaysFromTrip(trip)
       );
       setStops(plan.stops);
       setLegs(plan.legs);
@@ -212,9 +293,54 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
   }, [apiRoute, isGuest, trip?.routePoints]);
 
+  useEffect(() => {
+    if (stops.length === 0 || legs.length === 0) {
+      setDisplayLegs(legs);
+      return;
+    }
+
+    let cancelled = false;
+    void enrichRouteLegsWithRouting(stops, legs, i18n.language).then((enriched) => {
+      if (!cancelled) setDisplayLegs(enriched);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [stops, legs, i18n.language]);
+
+  const departure = trip?.creationState?.departureLocation;
+  const originStop = useMemo(() => {
+    if (!departure?.label?.trim() || stops.length === 0) return null;
+    return buildOriginStop(
+      departure,
+      t("tripWorkspace.route.myLocation", "МОЕ МЕСТОПОЛОЖЕНИЕ")
+    );
+  }, [departure, stops.length, t]);
+
+  useEffect(() => {
+    if (!originStop || stops.length === 0) {
+      setOriginLegSegments([]);
+      return;
+    }
+
+    let cancelled = false;
+    const transport = trip?.creationState?.transport;
+
+    void buildOriginLegSegments(originStop, stops[0]!, i18n.language, {
+      preferredTransport: transport?.preferredTransport,
+    }).then((segments) => {
+      if (!cancelled) setOriginLegSegments(segments);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [originStop, stops, trip?.creationState?.transport, i18n.language]);
+
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
-  const [startedStopId, setStartedStopId] = useState<string | null>(null);
+  const [mapsMenuStopId, setMapsMenuStopId] = useState<string | null>(null);
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
   const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
@@ -286,7 +412,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             description: stop.description,
             tags: stop.tags.map((tag) => t(tag.labelKey, tag.fallback)),
           })),
-          legs: legs,
+          legs: displayLegs,
         },
         mapPanelRef.current,
         i18n.language
@@ -296,38 +422,19 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
   };
 
-  const handleStartStop = (stop: RouteStop) => {
-    const stopIndex = stops.findIndex((s) => s.id === stop.id);
-    const url = buildGoogleMapsRouteUrl(stops, stopIndex >= 0 ? stopIndex : 0);
-    if (!url) return;
-
-    setStartedStopId(stop.id);
-    setActiveStopId(stop.id);
-    showToast.success(
-      t("tripWorkspace.route.started", "Маршрут открыт — {{count}} остановок в Google Maps", {
-        count: stops.length - Math.max(stopIndex, 0),
-      })
-    );
+  const openStopInExternalMap = useCallback((stop: RouteStop, provider: ExternalMapProvider) => {
+    const url = buildExternalMapPlaceUrl(provider, stop.coordinates);
     window.open(url, "_blank", "noopener,noreferrer");
-  };
-
-  const openStopInMaps = (stop: RouteStop) => {
-    const stopIndex = stops.findIndex((s) => s.id === stop.id);
-    const url =
-      stops.length > 1 && stopIndex >= 0
-        ? buildGoogleMapsRouteUrl(stops, stopIndex)
-        : buildGoogleMapsPlaceUrl(stop.coordinates);
-    if (!url) return;
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
+    setMapsMenuStopId(null);
+  }, []);
 
   const alesyaHint = useMemo(() => {
-    if (stops.length >= 2 && legs.length > 0) {
+    if (stops.length >= 2 && displayLegs.length > 0) {
       const from = stops[0]?.name ?? "";
       const to = stops[1]?.name ?? "";
-      const leg = legs[0];
+      const leg = displayLegs[0];
       const duration = leg?.duration ?? "";
-      if (from && to && duration) {
+      if (from && to && duration && duration !== "…") {
         return t(
           "tripWorkspace.route.alesyaHintDynamic",
           "От {{from}} до {{to}} около {{duration}}. Найти места для обеда по маршруту?",
@@ -339,7 +446,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       "tripWorkspace.route.alesyaHintGeneric",
       "Подобрать места для обеда рядом с вашими остановками?"
     );
-  }, [legs, stops, t]);
+  }, [displayLegs, stops, t]);
 
   const handleTagClick = (tagId: string, stop: RouteStop) => {
     switch (tagId) {
@@ -366,9 +473,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   };
 
   const applyLegSelection = (mode: RouteLegMode, bookedBookingId?: string) => {
-    if (legPickerIndex == null) return;
-    const leg = legs[legPickerIndex];
-    if (!leg) return;
+    if (legPickerIndex == null || legPickerIndex < 0) return;
+    const leg = displayLegs[legPickerIndex];
+    const sourceLeg = legs[legPickerIndex];
+    if (!leg || !sourceLeg) return;
     const option = getLegModeOptions(leg).find((o) => o.mode === mode);
     if (!option) return;
     setLegs((prev) =>
@@ -469,20 +577,80 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     return <TripRouteSkeleton />;
   }
 
+  const renderLegBlock = (leg: RouteLeg | OriginLegSegment, index: number, interactive = true) => {
+    const LegIcon = legModeIcon(leg.mode);
+    const booking = "bookedBookingId" in leg ? resolveRouteBooking(leg.bookedBookingId) : undefined;
+    const content = (
+      <>
+        <span className={styles.legIcon} aria-hidden>
+          <LegIcon size={15} />
+        </span>
+        <span className={styles.legMain}>
+          <span className={styles.legTitle}>{legModeLabel(leg.mode, t)}</span>
+          <span className={styles.legMeta}>
+            {leg.duration}
+            {leg.distance && leg.distance !== "—" ? ` · ${leg.distance}` : ""}
+            {leg.via ? ` · ${t("tripWorkspace.route.via", "через")} ${leg.via}` : ""}
+          </span>
+        </span>
+        {booking && (
+          <Badge tone="success" size="sm" className={styles.legBookedBadge}>
+            <Ticket size={12} aria-hidden />
+            {t("tripWorkspace.route.booked", "Забронировано")}
+          </Badge>
+        )}
+      </>
+    );
+
+    if (!interactive) {
+      return (
+        <div className={styles.leg} data-mode={leg.mode}>
+          {content}
+        </div>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        className={cn(styles.leg, booking && styles.legBooked)}
+        data-mode={leg.mode}
+        onClick={() => handleLegClick(index)}
+      >
+        {content}
+      </button>
+    );
+  };
+
+  const renderOriginCard = (stop: RouteStop) => (
+    <article className={cn(styles.stopCard, styles.originCard)}>
+      <div className={styles.originIconWrap} aria-hidden>
+        <MapPin size={18} />
+      </div>
+      <div className={styles.stopCardBody}>
+        <span className={styles.originEyebrow}>
+          {t("tripWorkspace.route.fromMyLocation", "От вашего местоположения")}
+        </span>
+        <h3 className={styles.stopName}>{stop.name}</h3>
+        <p className={styles.stopDescription}>{stop.description}</p>
+      </div>
+    </article>
+  );
+
   const renderStopCard = (stop: RouteStop, index: number) => {
+    if (stop.id === ORIGIN_STOP_ID) {
+      return renderOriginCard(stop);
+    }
+
     const isActive = stop.id === activeStopId;
     const displayTime = stopTimes[stop.id] ?? stop.time;
     const photoSrc = stopPhotos[stop.id] ?? stop.image;
-    const stopNumber = String(index + 1).padStart(2, "0");
+    const stopNumber = String(index).padStart(2, "0");
 
     return (
       <article
         key={stop.id}
-        className={cn(
-          styles.stopCard,
-          isActive && styles.stopCardActive,
-          startedStopId === stop.id && styles.stopCardStarted
-        )}
+        className={cn(styles.stopCard, isActive && styles.stopCardActive)}
         onClick={() => setActiveStopId(stop.id)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -503,11 +671,33 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               className={styles.stopImage}
               loading="eager"
             />
-            <span className={styles.stopIndex}>{stopNumber}</span>
+            <div className={styles.stopImageOverlay}>
+              <StopMapsMenu
+                isOpen={mapsMenuStopId === stop.id}
+                onToggle={() =>
+                  setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
+                }
+                onClose={() => setMapsMenuStopId(null)}
+                onSelect={(provider) => openStopInExternalMap(stop, provider)}
+                t={t}
+              />
+              <span className={styles.stopIndex}>{stopNumber}</span>
+            </div>
           </div>
         ) : (
           <div className={styles.stopImageFallback}>
-            <span className={styles.stopIndex}>{stopNumber}</span>
+            <div className={styles.stopImageOverlay}>
+              <StopMapsMenu
+                isOpen={mapsMenuStopId === stop.id}
+                onToggle={() =>
+                  setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
+                }
+                onClose={() => setMapsMenuStopId(null)}
+                onSelect={(provider) => openStopInExternalMap(stop, provider)}
+                t={t}
+              />
+              <span className={styles.stopIndex}>{stopNumber}</span>
+            </div>
             <button
               type="button"
               className={styles.addPhotoInline}
@@ -526,45 +716,17 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           <div className={styles.stopCardTop}>
             <span className={styles.stopMeta}>{formatDayTime(stop.day, displayTime, t)}</span>
             <div className={styles.stopTopActions}>
-              {stop.showStart ? (
-                <Button
-                  size="sm"
-                  variant={startedStopId === stop.id ? "outline" : "primary"}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleStartStop(stop);
-                  }}
-                >
-                  {startedStopId === stop.id
-                    ? t("tripWorkspace.route.startedLabel", "В пути")
-                    : t("tripWorkspace.route.start", "Старт")}
-                </Button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={styles.iconAction}
-                    aria-label={t("tripWorkspace.route.openInMaps", "Открыть в картах")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openStopInMaps(stop);
-                    }}
-                  >
-                    <ExternalLink size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.menuBtn}
-                    aria-label={t("common.more", "Ещё")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setMenuStop(stop);
-                    }}
-                  >
-                    <MoreHorizontal size={16} />
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                className={styles.menuBtn}
+                aria-label={t("common.more", "Ещё")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuStop(stop);
+                }}
+              >
+                <MoreHorizontal size={16} />
+              </button>
             </div>
           </div>
 
@@ -675,6 +837,24 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 </Button>
               </div>
             )}
+            {originStop && (
+              <div key={originStop.id} className={styles.timelineItem}>
+                <div className={styles.timelineRail} aria-hidden>
+                  <span className={cn(styles.timelineDot, styles.timelineDotOrigin)} />
+                  {(stops.length > 0 || originLegSegments.length > 0) && (
+                    <span className={styles.timelineLine} />
+                  )}
+                </div>
+                <div className={styles.timelineContent}>
+                  {renderStopCard(originStop, 0)}
+                  {originLegSegments.map((segment, segmentIndex) => (
+                    <div key={`origin-leg-${segmentIndex}`}>
+                      {renderLegBlock(segment, -1, false)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             {stops.map((stop, index) => (
               <div key={stop.id} className={styles.timelineItem}>
                 <div className={styles.timelineRail} aria-hidden>
@@ -683,45 +863,19 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 </div>
 
                 <div className={styles.timelineContent}>
-                  {renderStopCard(stop, index)}
-                  {legs[index] && (() => {
-                    const leg = legs[index];
-                    const LegIcon = legModeIcon(leg.mode);
+                  {renderStopCard(stop, originStop ? index + 1 : index + 1)}
+                  {displayLegs[index] && (() => {
+                    const leg = displayLegs[index]!;
                     const booking = resolveRouteBooking(leg.bookedBookingId);
                     return (
-                      <button
-                        type="button"
-                        className={cn(styles.leg, booking && styles.legBooked)}
-                        data-mode={leg.mode}
-                        onClick={() => handleLegClick(index)}
-                      >
-                        <span className={styles.legIcon} aria-hidden>
-                          <LegIcon size={15} />
-                        </span>
-                        <span className={styles.legMain}>
-                          <span className={styles.legTitle}>{legModeLabel(leg.mode, t)}</span>
-                          <span className={styles.legMeta}>
-                            {leg.duration}
-                            {leg.distance ? ` · ${leg.distance}` : ""}
-                            {leg.via
-                              ? ` · ${t("tripWorkspace.route.via", "через")} ${leg.via}`
-                              : ""}
-                          </span>
-                        </span>
+                      <>
+                        {renderLegBlock(leg, index)}
                         {booking && (
-                          <Badge tone="success" size="sm" className={styles.legBookedBadge}>
-                            <Ticket size={12} aria-hidden />
-                            {t("tripWorkspace.route.booked", "Забронировано")}
-                          </Badge>
+                          <p className={styles.legBookingDetails}>{booking.details}</p>
                         )}
-                      </button>
+                      </>
                     );
                   })()}
-                  {legs[index] && resolveRouteBooking(legs[index].bookedBookingId) && (
-                    <p className={styles.legBookingDetails}>
-                      {resolveRouteBooking(legs[index].bookedBookingId)?.details}
-                    </p>
-                  )}
                 </div>
               </div>
             ))}
@@ -735,8 +889,22 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           aria-label={t("tripWorkspace.route.map", "Карта маршрута")}
         >
           <TripRouteMap
-            stops={stops}
-            legs={legs}
+            stops={originStop ? [originStop, ...stops] : stops}
+            legs={
+              originStop && stops[0] && originLegSegments[0]
+                ? [
+                    {
+                      id: `leg-${ORIGIN_STOP_ID}-${stops[0].id}`,
+                      fromStopId: ORIGIN_STOP_ID,
+                      toStopId: stops[0].id,
+                      mode: originLegSegments[0].mode,
+                      duration: originLegSegments[0].duration,
+                      distance: originLegSegments[0].distance,
+                    },
+                    ...displayLegs,
+                  ]
+                : displayLegs
+            }
             activeStopId={activeStopId}
             onStopSelect={setActiveStopId}
           />
@@ -777,19 +945,21 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 {t("tripWorkspace.route.editTime", "Изменить время")}
               </button>
             </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveStopId(menuStop.id);
-                  openStopInMaps(menuStop);
-                  setMenuStop(null);
-                }}
-              >
-                <ExternalLink size={14} />
-                {t("tripWorkspace.route.openInMaps", "Открыть в картах")}
-              </button>
-            </li>
+            {MAP_PROVIDER_OPTIONS.map(({ provider, labelKey, fallback }) => (
+              <li key={provider}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStopId(menuStop.id);
+                    openStopInExternalMap(menuStop, provider);
+                    setMenuStop(null);
+                  }}
+                >
+                  <ExternalLink size={14} />
+                  {t(labelKey, fallback)}
+                </button>
+              </li>
+            ))}
             <li>
               <button type="button" onClick={() => openPhotoPicker(menuStop.id)}>
                 <ImagePlus size={14} />
@@ -845,15 +1015,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           </Button>
         }
       >
-        {legPickerIndex != null && legs[legPickerIndex] && (
+        {legPickerIndex != null && legPickerIndex >= 0 && displayLegs[legPickerIndex] && (
           <div className={styles.transportPicker}>
             <p className={styles.transportPickerHint}>
               {t("tripWorkspace.route.selectTransportHint", "Выберите способ передвижения или привяжите уже купленный билет.")}
             </p>
             <div className={styles.transportModes}>
-              {getLegModeOptions(legs[legPickerIndex]).map((option) => {
+              {getLegModeOptions(displayLegs[legPickerIndex]).map((option) => {
                 const Icon = legModeIcon(option.mode);
-                const isActive = legs[legPickerIndex].mode === option.mode;
+                const isActive = legs[legPickerIndex]?.mode === option.mode;
                 return (
                   <button
                     key={option.mode}
@@ -874,7 +1044,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             </div>
 
             {(() => {
-              const mode = legs[legPickerIndex].mode;
+              const mode = legs[legPickerIndex]?.mode;
+              if (!mode) return null;
               const bookings = bookingsForLegMode(mode, savedBookings);
               if (bookings.length === 0) return null;
               return (
@@ -887,7 +1058,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                           type="button"
                           className={cn(
                             styles.transportBookingRow,
-                            legs[legPickerIndex].bookedBookingId === booking.id && styles.transportBookingRowActive
+                            legs[legPickerIndex]?.bookedBookingId === booking.id && styles.transportBookingRowActive
                           )}
                           onClick={() => applyLegSelection(mode, booking.id)}
                         >

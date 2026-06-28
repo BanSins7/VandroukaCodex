@@ -855,7 +855,8 @@
     "reply": "Адказаць",
     "reaction": "Рэакцыя",
     "edited": "змен.",
-    "searchPlaceholder": "Пошук па чаце"
+    "searchPlaceholder": "Пошук па чаце",
+    "systemSender": "Система"
   },
   "mapViewExtra": {
     "onlineNow": "Анлайн зараз",
@@ -1079,7 +1080,63 @@
       "hotelVoteQuestion": "Галасаванне: {{option}}",
       "otherOption": "Іншы варыянт",
       "liveLocations": "{{count}} дзеляцца лакацыяй",
-      "unread": "{{count}} непрачытана"
+      "unread": "{{count}} непрачытана",
+      "tripSummary": {
+        "title": "Зводка паездкі",
+        "subtitle": "Асноўнае па «{{name}}»",
+        "overview": "Агляд",
+        "departure": "Адкуль",
+        "route": "Маршрут",
+        "dates": "Даты",
+        "transport": "Транспарт",
+        "goal": "Мэта паездкі",
+        "budget": "Бюджэт",
+        "notSpecified": "Пакуль не пазначана",
+        "routeEmpty": "Дадайце прыпынкі ў «Маршрут» — Алеся абновіць зводку",
+        "routeMore": "{{route}} і яшчэ {{count}}",
+        "fromDate": "З {{date}}",
+        "untilDate": "Да {{date}}",
+        "flexibleDates": "Гнуткія даты",
+        "duration": "{{days}} дн. · {{nights}} ноч.",
+        "budgetValue": "~{{amount}} {{currency}}",
+        "budgetTracked": "{{amount}} BYN у ўліку",
+        "alesyaTitle": "Што можна зрабіць з Алесей",
+        "alesyaHint": "Націсніце на тэму або напішыце @Алеся ў чаце — падберзе гатэлі, ежу, маршрут, транспарт і бюджэт.",
+        "transportModes": {
+          "car": "Аўто",
+          "train": "Цягнік",
+          "bus": "Аўтобус",
+          "flight": "Самалёт",
+          "walking": "Пешшу",
+          "bike": "Ровар"
+        },
+        "alesyaItems": [
+          {
+            "label": "Аптимізаваць маршрут",
+            "prompt": "аптимізуй маршрут з меншай колькасцю пераездаў"
+          },
+          {
+            "label": "Падобраць гатэлі",
+            "prompt": "падбери гатэлі 4–5 зорак у цэнтры"
+          },
+          {
+            "label": "Рэстараны",
+            "prompt": "рэстараны з беларускай кухняй"
+          },
+          {
+            "label": "Параўнаць транспарт",
+            "prompt": "як дабрацца да замкаў"
+          },
+          {
+            "label": "Падзяліць бюджэт",
+            "prompt": "падзялі бюджэт на нашу групу"
+          },
+          {
+            "label": "Зводка паездкі",
+            "prompt": "кароткая зводка па паездцы"
+          }
+        ]
+      }
     },
     "participants": {
       "organizer": "Арганізатар",
@@ -1361,6 +1418,9 @@
       "stopTime": "Час прыбыцця",
       "timeSaved": "Час абноўлены",
       "openInMaps": "Адкрыць у Картах",
+      "yandexMaps": "Яндекс Карты",
+      "googleMaps": "Google Maps",
+      "appleMaps": "Apple Maps",
       "removeStop": "Прыбраць з маршруту",
       "stopRemoved": "{{name}} выдалены з маршруту (дэма)",
       "timeline": "Прыпынкі маршруту",

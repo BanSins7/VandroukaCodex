@@ -10,6 +10,7 @@ import {
   Bot,
   Check,
   CheckCheck,
+  Info,
   Loader2,
   MapPin,
   MapPinOff,
@@ -46,6 +47,8 @@ import toast from "react-hot-toast";
 import { ALESYA_ID, ALESYA_MENTION, ALESYA_NAME } from "../lib/alesyaMentions";
 import { triggerAlesyaReply, invokeAlesyaWidget } from "../lib/alesyaChatReply";
 import { AlesyaMessageCards } from "./trip-workspace/chat/AlesyaMessageCards";
+import { TripSummarySystemCard } from "./trip-workspace/chat/TripSummarySystemCard";
+import { isTripSummarySystemMessage } from "../lib/tripSummarySystemMessage";
 import { ChatMarkdown } from "./chat/ChatMarkdown";
 import { EmojiPickerClient } from "./EmojiPickerClient";
 import styles from "./GroupChat.module.scss";
@@ -883,7 +886,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     );
 
   const renderMessage = (message: GroupMessage, index: number) => {
-    const isDeleted = message.deleted || (message.type === "system" && !message.text);
+    const isDeleted = message.deleted || (message.type === "system" && !message.text && !isTripSummarySystemMessage(message));
     if (isDeleted) {
       const previousMessage = filteredMessages[index - 1];
       const showDay = !previousMessage || formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !== formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
@@ -891,6 +894,56 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         <div key={message.id} className={styles.messageBlock}>
           {showDay && <div className={styles.dayDivider}>{formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}</div>}
           <p className={styles.deletedMessage}>{t("groupChatExtra.messageDeleted", "Сообщение удалено")}</p>
+        </div>
+      );
+    }
+
+    if (isTripSummarySystemMessage(message) && activeTrip) {
+      const previousMessage = filteredMessages[index - 1];
+      const showDay =
+        !previousMessage ||
+        formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !==
+          formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
+
+      const systemName = message.userName ?? t("groupChatExtra.systemSender", "System");
+
+      return (
+        <div key={message.id} className={cn(styles.messageBlock, styles.messageBlockOther)}>
+          {showDay && (
+            <div className={styles.dayDivider}>
+              {formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}
+            </div>
+          )}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={styles.message}
+          >
+            <div className={styles.systemAvatar} aria-hidden>
+              <Info size={16} />
+            </div>
+            <div className={styles.messageContent}>
+              <span className={styles.userName}>{systemName}</span>
+              <div className={styles.messageWrapper}>
+                <div className={cn(styles.bubble, styles.otherBubble, styles.systemSummaryBubble)}>
+                  <TripSummarySystemCard
+                    trip={activeTrip}
+                    onPrompt={canTriggerAlesya ? handleAlesyaQuickPick : undefined}
+                  />
+                </div>
+                <div className={styles.messageFooter}>
+                  <span
+                    className={styles.time}
+                    title={format(new Date(message.timestamp), "d MMMM yyyy, HH:mm", {
+                      locale: DATE_FNS_LOCALES[normalizeAppLocale(i18n.language)],
+                    })}
+                  >
+                    {formatMessageTime(message.timestamp)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </motion.div>
         </div>
       );
     }
