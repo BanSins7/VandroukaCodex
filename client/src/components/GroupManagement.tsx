@@ -8,7 +8,7 @@ import {
   MessageCircle, Users as UsersIcon, Crown, Shield, UserX,
   Calendar, Link as LinkIcon, Copy, QrCode, Settings2, StickyNote,
 } from "lucide-react";
-import { Button } from "./ui";
+import { Button, Avatar } from "./ui";
 import { cn } from "../lib/utils";
 import { showToast } from "../lib/toast";
 import { useTripsStore, type TripMember, type PendingInvite, type MemberPreferences } from "../store/tripsStore";
@@ -16,6 +16,7 @@ import { useAuthStore } from "../store/authStore";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { formatDisplayDate, toDateInputValue } from "../lib/dateUtils";
 import { QRModal } from "./QRModal";
+import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import styles from "./GroupManagement.module.scss";
 
 interface GroupManagementProps {
@@ -24,13 +25,22 @@ interface GroupManagementProps {
   onUpdateGroup?: (name: string) => void;
   onOpenChat?: () => void;
   activeTab?: 'chat' | 'members' | 'info';
-  layout?: "default" | "embedded";
+  layout?: 'page' | 'embedded';
   showHeader?: boolean;
   showInvitePanel?: boolean;
   onInvitePanelChange?: (open: boolean) => void;
 }
 
-export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTab }: GroupManagementProps) {
+export function GroupManagement({
+  groupName,
+  onUpdateGroup,
+  onOpenChat,
+  activeTab,
+  layout = 'page',
+  showHeader = true,
+  showInvitePanel: controlledInviteOpen,
+  onInvitePanelChange,
+}: GroupManagementProps) {
   const { t, i18n } = useTranslation();
   const {
     trips, activeTrip: activeTripId,
@@ -70,7 +80,14 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   const [noteSaving, setNoteSaving] = useState(false);
 
   // ── Invite state ──────────────────────────────────────────────────────────
-  const [showInvitePanel, setShowInvitePanel] = useState(false);
+  const [internalInviteOpen, setInternalInviteOpen] = useState(false);
+  const showInvitePanel = controlledInviteOpen ?? internalInviteOpen;
+  const setShowInvitePanel = (open: boolean) => {
+    onInvitePanelChange?.(open);
+    if (controlledInviteOpen === undefined) {
+      setInternalInviteOpen(open);
+    }
+  };
   const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [currentEmail, setCurrentEmail] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
@@ -202,7 +219,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   const handleCopyInviteLink = () => {
     if (!ensureAuth()) return;
     if (!activeTrip) return;
-    const link = `${window.location.origin}/join?trip=${activeTrip.id}`;
+    const link = buildTripJoinLink(activeTrip.id);
     navigator.clipboard?.writeText(link).then(() => {
       showToast.success(t("groupsExtra.linkCopied", "Ссылка скопирована"));
     }).catch(() => {
@@ -241,8 +258,9 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className={styles.container}>
+    <div className={cn(styles.container, layout === 'embedded' && styles.embedded)}>
       {/* Header */}
+      {showHeader && (
       <div className={styles.header}>
         <div className={styles.headerContent}>
           <div className={styles.groupIcon}>
@@ -315,6 +333,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
           </Button>
         </div>
       </div>
+      )}
 
       {/* Trip Details */}
       {(activeTab === undefined || activeTab === 'info') && (
@@ -494,10 +513,11 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
             >
               <div className={styles.memberHeader}>
                 <div className={styles.avatarWrapper}>
-                  <img
+                  <Avatar
                     src={member.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${member.email}`}
+                    name={member.name}
                     alt={member.name}
-                    className={styles.avatar}
+                    size="xl"
                   />
                   {member.role === "organizer" && (
                     <div className={styles.roleBadge}>

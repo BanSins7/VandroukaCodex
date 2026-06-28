@@ -31,10 +31,10 @@
     position: absolute;
     inset: 0;
     background: linear-gradient(
-      135deg,
-      rgba(252, 252, 253, 0.88) 0%,
-      rgba(252, 252, 253, 0.74) 48%,
-      rgba(252, 252, 253, 0.58) 100%
+      to bottom,
+      color-mix(in srgb, var(--c-bg) 72%, transparent) 0%,
+      color-mix(in srgb, var(--c-bg) 88%, transparent) 55%,
+      var(--c-surface) 100%
     );
   }
 
@@ -53,10 +53,10 @@
 
     &::after {
       background: linear-gradient(
-        135deg,
-        rgba(11, 13, 16, 0.90) 0%,
-        rgba(11, 13, 16, 0.78) 50%,
-        rgba(11, 13, 16, 0.66) 100%
+        to bottom,
+        color-mix(in srgb, var(--c-bg) 55%, transparent) 0%,
+        color-mix(in srgb, var(--c-bg) 82%, transparent) 55%,
+        var(--c-surface) 100%
       );
     }
   }
@@ -69,13 +69,12 @@
   left: 0;
   right: 0;
   z-index: 100;
-  background: color-mix(in srgb, var(--c-surface) 86%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-divider);
+  transition: box-shadow $dur-fast $ease-out;
 
-  :global([data-theme="dark"]) & {
-    background: color-mix(in srgb, var(--c-bg) 82%, transparent);
+  &.scrolled {
+    box-shadow: var(--shadow-xs);
   }
 }
 
@@ -172,9 +171,10 @@
 }
 
 .heroTitle {
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: $fw-semibold;
+  line-height: $lh-tight;
+  letter-spacing: $letter-title;
   color: var(--c-text);
   margin-bottom: $spacing-6;
 
@@ -240,8 +240,7 @@
 }
 
 .heroVisual {
-  animation: landing-rise 420ms ease-out 80ms both,
-             landing-float 7s ease-in-out 900ms infinite;
+  animation: landing-rise 280ms ease-out 60ms both;
 
   @media (max-width: $breakpoint-lg) {
     order: 1;
@@ -252,8 +251,8 @@
 
 .mockChat {
   background: var(--c-surface);
-  border-radius: $radius-2xl;
-  box-shadow: var(--shadow-xl);
+  border-radius: $radius-card;
+  box-shadow: var(--shadow-md);
   border: 1px solid var(--c-border);
   overflow: hidden;
 }
@@ -334,15 +333,14 @@
 
 .featureCard {
   padding: $spacing-6;
-  border-radius: $radius-2xl;
+  border-radius: $radius-card;
   border: 1px solid var(--c-border);
   background: var(--c-surface);
-  transition: all 0.2s;
+  transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
   &:hover {
-    border-color: var(--c-brand);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
+    border-color: var(--c-border-strong);
+    box-shadow: var(--shadow-sm);
   }
 
   h3 {
@@ -360,14 +358,19 @@
 }
 
 .featureIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: $radius-xl;
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
   background: var(--c-brand-soft);
-  color: var(--c-brand);
+  color: var(--c-brand-text);
   display: flex;
   align-items: center;
   justify-content: center;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 // Places

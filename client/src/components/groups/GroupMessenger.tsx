@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Calendar, CheckCircle2, LayoutGrid, MapPin, Plus, Receipt, Route, Users, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { GroupChat } from "@/components/GroupChat";
@@ -103,6 +103,7 @@ function MessengerConnected({
   }, [progress.percent, daysLeft, t]);
 
   const StatusIcon = tripStatus.icon;
+  const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
 
   return (
     <div className={styles.messenger}>
@@ -164,6 +165,7 @@ function MessengerConnected({
           </div>
         </div>
         <div className={styles.headerActions}>
+          <div className={styles.headerToolbarSlot} ref={setToolbarPortal} />
           <button
             type="button"
             className={styles.actionBtn}
@@ -231,6 +233,7 @@ function MessengerConnected({
           hideHeader
           messengerMode
           onRegisterSend={onRegisterAlisa}
+          toolbarPortal={toolbarPortal}
         />
       </div>
     </div>

@@ -46,8 +46,8 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(14, 165, 233, 0.05));
-  border: 1px solid rgba(139, 92, 246, 0.25);
+  background: var(--c-brand-soft);
+  border: 1px solid var(--c-brand);
   border-radius: $radius-xl;
 
   @media (max-width: $bp-md) {
@@ -61,8 +61,8 @@
   width: 40px;
   height: 40px;
   border-radius: $radius-lg;
-  background: rgba(139, 92, 246, 0.12);
-  color: #8b5cf6;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +92,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: #8b5cf6;
+  background: var(--c-brand);
   color: #fff;
   border: none;
   border-radius: $radius-lg;
@@ -103,7 +103,7 @@
   flex-shrink: 0;
   @include transition-colors;
 
-  &:hover { background: #7c3aed; }
+  &:hover { background: var(--c-brand-hover); }
 
   @media (max-width: $bp-md) {
     width: 100%;
@@ -244,12 +244,12 @@
   font-weight: $fw-semibold;
   cursor: pointer;
   transition: all $dur-fast $ease-out;
-  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+  box-shadow: var(--shadow-sm);
 
   &:hover {
     background: var(--c-brand-hover);
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
+    box-shadow: var(--shadow-md);
   }
 
   &:active { transform: translateY(0); }

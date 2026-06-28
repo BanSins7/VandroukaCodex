@@ -4,8 +4,6 @@
   position: fixed;
   inset: 0;
   background: var(--c-overlay);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   z-index: $z-modal;
   display: flex;
   align-items: center;
@@ -66,7 +64,7 @@
   width: 72px;
   height: 72px;
   border-radius: $radius-full;
-  background: linear-gradient(135deg, #EF4444, #DC2626);
+  background: var(--c-danger);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -155,7 +153,7 @@
         content: "✓";
         position: absolute;
         left: 0;
-        color: #10B981;
+        color: var(--c-success);
         font-weight: bold;
       }
     }
@@ -197,10 +195,10 @@
 
 .error {
   padding: $space-10 $space-12;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: var(--c-danger-soft);
+  border: 1px solid var(--c-danger);
   border-radius: $radius-md;
-  color: #EF4444;
+  color: var(--c-danger);
   font-size: $fs-13;
   margin-bottom: $space-12;
   text-align: center;

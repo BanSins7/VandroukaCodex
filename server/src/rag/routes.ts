@@ -1,0 +1,47 @@
+import { Router, type Request, type Response, type NextFunction } from "express";
+import { z } from "zod";
+import { retrieveRagContext } from "./retriever.js";
+import { indexKnowledgeBase } from "./indexer.js";
+
+export const ragRouter = Router();
+
+function requireServiceAuth(req: Request, res: Response, next: NextFunction) {
+  const token = req.header("x-service-token");
+  const expected = process.env.SERVICE_TOKEN;
+  if (!expected || token !== expected) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+const contextSchema = z.object({
+  query: z.string().min(1).max(4000),
+  tripId: z.string().optional(),
+});
+
+ragRouter.post("/context", requireServiceAuth, async (req, res) => {
+  const parsed = contextSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload" });
+  }
+
+  try {
+    const result = await retrieveRagContext(parsed.data.query, {
+      tripId: parsed.data.tripId,
+    });
+    res.json(result);
+  } catch (err) {
+    console.error("[rag] retrieve error:", err);
+    res.status(500).json({ error: "RAG retrieval failed" });
+  }
+});
+
+ragRouter.post("/reindex", requireServiceAuth, async (_req, res) => {
+  try {
+    const stats = await indexKnowledgeBase();
+    res.json({ ok: true, ...stats });
+  } catch (err) {
+    console.error("[rag] reindex error:", err);
+    res.status(500).json({ error: "Reindex failed" });
+  }
+});

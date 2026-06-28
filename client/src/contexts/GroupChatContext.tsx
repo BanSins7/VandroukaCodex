@@ -1,24 +1,35 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { useGroupChat } from "@/hooks/useGroupChat";
 
-export interface GroupChatContextValue {
-  connected: boolean;
-  onlineUsers: string[];
-}
+type GroupChatContextValue = ReturnType<typeof useGroupChat>;
 
 const GroupChatContext = createContext<GroupChatContextValue | null>(null);
 
-export function GroupChatContextProvider({
-  value,
+export function GroupChatProvider({
+  tripId,
+  currentUserId,
+  live = true,
   children,
 }: {
-  value: GroupChatContextValue;
-  children: React.ReactNode;
+  tripId: string | null;
+  currentUserId: string;
+  live?: boolean;
+  children: ReactNode;
 }) {
+  const value = useGroupChat(live ? tripId : null, currentUserId);
   return <GroupChatContext.Provider value={value}>{children}</GroupChatContext.Provider>;
 }
 
-export function useOptionalGroupChatContext() {
+export function useGroupChatContext(): GroupChatContextValue {
+  const ctx = useContext(GroupChatContext);
+  if (!ctx) {
+    throw new Error("useGroupChatContext must be used within GroupChatProvider");
+  }
+  return ctx;
+}
+
+export function useOptionalGroupChatContext(): GroupChatContextValue | null {
   return useContext(GroupChatContext);
 }

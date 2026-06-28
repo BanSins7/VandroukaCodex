@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { cn } from "../lib/utils";
 import type { Poll } from "../store/tripsStore";
 import styles from "./PollMessage.module.scss";
@@ -7,15 +8,17 @@ import styles from "./PollMessage.module.scss";
 interface Props {
   poll: Poll;
   currentUserId: string;
+  variant?: "own" | "other";
   onVote: (optionId: string) => void;
 }
 
-export function PollMessage({ poll, currentUserId, onVote }: Props) {
+export function PollMessage({ poll, currentUserId, variant = "other", onVote }: Props) {
   const totalVotes = poll.options.reduce((sum, o) => sum + o.voterIds.length, 0);
   const userVotedFor = poll.options.find((o) => o.voterIds.includes(currentUserId))?.id ?? null;
+  const showResults = totalVotes > 0;
 
   return (
-    <div className={styles.root}>
+    <div className={cn(styles.root, variant === "own" ? styles.own : styles.other)}>
       <p className={styles.question}>{poll.question}</p>
       <div className={styles.options}>
         {poll.options.map((opt) => {
@@ -26,12 +29,19 @@ export function PollMessage({ poll, currentUserId, onVote }: Props) {
             <button
               key={opt.id}
               type="button"
-              className={cn(styles.option, isVoted && styles.voted)}
+              className={cn(styles.option, isVoted && styles.voted, showResults && styles.withResults)}
               onClick={() => onVote(opt.id)}
             >
-              <div className={styles.optionBar} style={{ width: `${pct}%` }} />
+              {showResults && (
+                <div className={styles.optionBar} style={{ width: `${pct}%` }} aria-hidden />
+              )}
               <span className={styles.optionText}>{opt.text}</span>
-              <span className={styles.optionPct}>{pct}%</span>
+              {isVoted && (
+                <Check size={14} className={styles.optionCheck} aria-hidden />
+              )}
+              {showResults && (
+                <span className={styles.optionPct}>{pct}%</span>
+              )}
             </button>
           );
         })}

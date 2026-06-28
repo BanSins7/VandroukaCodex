@@ -1,89 +1,153 @@
 "use client";
 
-import { useState } from "react";
-import { MessageCircle, Users, Info } from "lucide-react";
-import { GroupManagement } from "@/components/GroupManagement";
-import { GroupChat } from "@/components/GroupChat";
-import { TripChecklist } from "@/components/TripChecklist";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { GroupTripList } from "@/components/groups/GroupTripList";
+import { GroupMessenger } from "@/components/groups/GroupMessenger";
+import { GroupContextPanel, type ContextTab } from "@/components/groups/GroupContextPanel";
+import { GroupChatProvider } from "@/contexts/GroupChatContext";
+import { PageTransition } from "@/components/PageTransition";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
-import { PageTransition } from "@/components/PageTransition";
-import { useGroupChat } from "@/hooks/useGroupChat";
-import { cn } from "@/lib/utils";
+import { Modal } from "@/components/ui/Modal";
 import styles from "./GroupsScreen.module.scss";
-
-type Tab = "chat" | "members" | "info";
-
-const TABS: { key: Tab; label: string; icon: typeof MessageCircle }[] = [
-  { key: "chat",    label: "Чат",         icon: MessageCircle },
-  { key: "members", label: "Участники",    icon: Users },
-  { key: "info",    label: "Инфо",         icon: Info },
-];
+import sheetStyles from "@/components/groups/GroupContextPanel.module.scss";
 
 export function GroupsScreenClient() {
-  const { trips, activeTrip: activeTripId, updateTrip } = useTripsStore();
+  const { t } = useTranslation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { trips, activeTrip: activeTripId, setActiveTrip } = useTripsStore();
   const { user } = useAuthStore();
-  const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
-  const [activeTab, setActiveTab] = useState<Tab>("chat");
 
-  // Инициализируем WS для чата/tasks даже когда чат закрыт
-  useGroupChat(activeTrip?.id ?? null, user?.id ?? "");
+  const [contextTab, setContextTab] = useState<ContextTab>("plan");
+  const [contextSheetOpen, setContextSheetOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [mobileTripPickerOpen, setMobileTripPickerOpen] = useState(false);
+  const alisaPromptRef = useRef<((prompt: string) => void) | null>(null);
+
+  const activeTrip = trips.find((tr) => tr.id === activeTripId) ?? null;
+
+  useEffect(() => {
+    const tripParam = searchParams.get("trip");
+    if (!tripParam) return;
+    const exists = trips.some((tr) => tr.id === tripParam);
+    if (exists && tripParam !== activeTripId) {
+      setActiveTrip(tripParam);
+    }
+  }, [searchParams, trips, activeTripId, setActiveTrip]);
+
+  const syncTripQuery = useCallback(
+    (tripId: string) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("trip", tripId);
+      router.replace(`/dashboard/groups?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  const handleSelectTrip = useCallback(
+    (tripId: string) => {
+      syncTripQuery(tripId);
+      setMobileTripPickerOpen(false);
+    },
+    [syncTripQuery]
+  );
+
+  const handleOpenContext = useCallback((tab: ContextTab = "plan") => {
+    setContextTab(tab);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setContextSheetOpen(true);
+    }
+  }, []);
+
+  const handleInvite = useCallback(() => {
+    setContextTab("group");
+    setInviteOpen(true);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setContextSheetOpen(true);
+    }
+  }, []);
+
+  const handleAskAlisa = useCallback((prompt: string) => {
+    alisaPromptRef.current?.(`@AI Гид, ${prompt}`);
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setContextSheetOpen(false);
+    }
+  }, []);
+
+  const registerAlisaHandler = useCallback((handler: (prompt: string) => void) => {
+    alisaPromptRef.current = handler;
+  }, []);
 
   return (
     <PageTransition>
-      {/* Header — всегда виден (название, статус, кнопка «Пригласить»).
-          Контентные секции (детали, заметка, участники, приглашения)
-          фильтруются внутри GroupManagement по activeTab. */}
-      <GroupManagement
-        groupId={activeTrip?.id ?? "default-group"}
-        groupName={activeTrip?.name ?? "Моя группа"}
-        onUpdateGroup={(name) => { if (activeTrip) updateTrip(activeTrip.id, { name }); }}
-        activeTab={activeTab}
-      />
+      <div className={styles.messengerLayout}>
+        <GroupTripList onSelectTrip={handleSelectTrip} />
 
-      {/* Таб-навигация */}
-      <div className={styles.tabBar}>
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            className={cn(styles.tab, activeTab === key && styles.tabActive)}
-            onClick={() => setActiveTab(key)}
-            aria-selected={activeTab === key}
-            role="tab"
-          >
-            <Icon size={16} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Контент табов */}
-      <div className={styles.tabContent}>
-        {activeTab === "chat" && (
-          <GroupChat
-            groupId={activeTrip?.id ?? "default-group"}
-            currentUserId={user?.id ?? "user-1"}
-            isOpen={true}
-            onClose={() => {}}
-            variant="inline"
+        {activeTrip ? (
+          <GroupChatProvider tripId={activeTrip.id} currentUserId={user?.id ?? ""}>
+            <GroupMessenger
+              tripId={activeTrip.id}
+              onOpenContext={handleOpenContext}
+              onInvite={handleInvite}
+              onSwitchTrip={() => setMobileTripPickerOpen(true)}
+              showMobileTripSwitcher
+              onRegisterAlisa={registerAlisaHandler}
+            />
+          </GroupChatProvider>
+        ) : (
+          <GroupMessenger
+            tripId={null}
+            onOpenContext={handleOpenContext}
+            onInvite={handleInvite}
+            onSwitchTrip={() => setMobileTripPickerOpen(true)}
+            showMobileTripSwitcher
           />
         )}
 
-        {/* Members — полностью делегирован в GroupManagement (rich cards, prefs, invites). */}
-        {activeTab === "members" && null}
-
-        {/* Info: GroupManagement показывает детали/заметку/ссылку (activeTab === 'info'),
-            TripChecklist дополняет чек-листом. */}
-        {activeTab === "info" && activeTrip && (
-          <div className={styles.tabInfo}>
-            <TripChecklist
-              tripId={activeTrip.id}
-              members={activeTrip.members ?? []}
-            />
-          </div>
-        )}
+        <GroupContextPanel
+          tripId={activeTrip?.id ?? null}
+          activeTab={contextTab}
+          onTabChange={setContextTab}
+          inviteOpen={inviteOpen}
+          onInviteOpenChange={setInviteOpen}
+          onAskAlisa={activeTrip ? handleAskAlisa : undefined}
+          variant="sidebar"
+        />
       </div>
+
+      {contextSheetOpen && (
+        <>
+          <button
+            type="button"
+            className={sheetStyles.sheetBackdrop}
+            aria-label={t("common.close", "Закрыть")}
+            onClick={() => setContextSheetOpen(false)}
+          />
+          <GroupContextPanel
+            tripId={activeTrip?.id ?? null}
+            activeTab={contextTab}
+            onTabChange={setContextTab}
+            inviteOpen={inviteOpen}
+            onInviteOpenChange={setInviteOpen}
+            onAskAlisa={activeTrip ? handleAskAlisa : undefined}
+            onClose={() => setContextSheetOpen(false)}
+            variant="sheet"
+          />
+        </>
+      )}
+
+      <Modal
+        open={mobileTripPickerOpen}
+        onClose={() => setMobileTripPickerOpen(false)}
+        title={t("groupsMessenger.switchTrip", "Сменить группу")}
+      >
+        <div className={styles.mobileTripPicker}>
+          <GroupTripList onSelectTrip={handleSelectTrip} />
+        </div>
+      </Modal>
     </PageTransition>
   );
 }

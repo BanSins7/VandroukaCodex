@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLatLng, validateCoordinates } from "../../../../lib/coordinates";
-
-const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
+import { appendRagToSystemPrompt } from "@/lib/ragContext";
 
 function distanceBetween(a: [number, number], b: [number, number]) {
   const toRad = (value: number) => (value * Math.PI) / 180;
@@ -48,9 +47,9 @@ function normalizeRoutePointOrder<T extends { coordinates?: [number, number] }>(
 }
 
 export async function POST(req: NextRequest) {
-  if (!GROQ_API_KEY) {
+  if (!isAiConfigured()) {
     return NextResponse.json(
-      { error: "GROQ_API_KEY is not configured" },
+      { error: "AI API key not configured" },
       { status: 500 }
     );
   }
@@ -70,10 +69,7 @@ export async function POST(req: NextRequest) {
       contextBlock += `\nВыбранные активности: ${context.activities.join(", ")}`;
     }
 
-    const messages = [
-      {
-        role: "system",
-        content: `Ты - эксперт по путешествиям по Беларуси. Твоя задача - создавать маршруты путешествий на основе запросов пользователя.${contextBlock}
+    let systemContent = `Ты - эксперт по путешествиям по Беларуси. Твоя задача - создавать маршруты путешествий на основе запросов пользователя.${contextBlock}
 
 КРИТИЧЕСКИ ВАЖНО:
 - Твоя ЕДИНСТВЕННАЯ задача - создавать маршруты в формате JSON. НЕ давай информацию о городах, НЕ описывай достопримечательности в свободной форме.
@@ -154,35 +150,35 @@ export async function POST(req: NextRequest) {
 - Замок Новогрудок руины: [53.5963, 25.8199]
 - Августовский канал (Гродненская обл.): [53.6200, 23.5800]
 - Нарочь озеро: [54.8986, 26.6975]
-- Беловежская пуща центр: [52.5750, 23.8040]`,
-      },
+- Беловежская пуща центр: [52.5750, 23.8040]`;
+
+    systemContent = await appendRagToSystemPrompt(
+      systemContent,
+      userMessage,
+      context?.tripId as string | undefined
+    );
+
+    const messages = [
+      { role: "system", content: systemContent },
       ...(conversationHistory || []).slice(-6),
       { role: "user", content: userMessage },
     ];
 
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages,
-        temperature: 0.7,
-        max_tokens: 2000,
-      }),
+    const response = await createChatCompletion({
+      messages,
+      temperature: 0.7,
+      max_tokens: 2000,
     });
 
     if (!response.ok) {
-      throw new Error(`Groq API error: ${response.statusText}`);
+      throw new Error(`AI API error: ${response.statusText}`);
     }
 
     const data = await response.json();
     const content = data.choices[0]?.message?.content;
 
     if (!content) {
-      throw new Error("No response from Groq API");
+      throw new Error("No response from AI API");
     }
 
     const jsonMatch = content.match(/\{[\s\S]*\}/);

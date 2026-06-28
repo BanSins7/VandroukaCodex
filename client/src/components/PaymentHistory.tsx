@@ -12,7 +12,7 @@ import { useTripsStore, TripBooking, TripMember } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { formatCurrency } from "../lib/utils";
 import { cn } from "../lib/utils";
-import { Badge } from "./ui/Badge";
+import { Badge, Avatar } from "./ui";
 import { showToast } from "../lib/toast";
 import { useTranslation } from "react-i18next";
 import styles from "./PaymentHistory.module.scss";
@@ -513,9 +513,11 @@ export function PaymentHistory({ tripId }: PaymentHistoryProps) {
               const isNeutral = Math.abs(balance) < 0.01;
               return (
                 <div key={p.id} className={styles.balanceItem}>
-                  <img
+                  <Avatar
                     src={p.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${p.id}`}
+                    name={p.name}
                     alt={p.name}
+                    size="sm"
                     className={styles.balanceAvatar}
                   />
                   <span className={styles.balanceName}>{p.name}</span>

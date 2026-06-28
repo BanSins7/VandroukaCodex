@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api, initTokens, clearTokens, ApiError, getRefreshToken, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
+import { getPublicApiBase } from "../lib/backendUrl";
+import {
+  DEV_MOCK_USER,
+  DEV_REFRESH_TOKEN,
+  isDevAuthEnabled,
+  isDevAuthSession,
+  loginDevUserViaBackend,
+} from "../lib/devAuth";
 
 export interface User {
   id: string;
@@ -27,6 +35,7 @@ interface AuthState {
   register: (email: string, password: string, name: string) => Promise<void>;
   loginWithOAuth: (vandrouka: { accessToken: string; refreshToken: string; user: User }) => void;
   loginAsGuest: () => void;
+  loginAsDevUser: () => Promise<void>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<Pick<User, "name">>) => Promise<void>;
   uploadAvatar: (file: File) => Promise<string>;
@@ -121,6 +130,28 @@ export const useAuthStore = create<AuthState>()(
         });
       },
 
+      loginAsDevUser: async () => {
+        if (!isDevAuthEnabled()) return;
+        set({ isLoading: true });
+        try {
+          const data = await loginDevUserViaBackend(
+            (path, body, opts) => api.post<{ user: User; accessToken: string; refreshToken: string }>(path, body, opts)
+          );
+          initTokens(data.accessToken, data.refreshToken);
+          set({
+            user: data.user,
+            isAuthenticated: true,
+            isGuest: false,
+            isLoading: false,
+            sessionExpiresAt: Date.now() + SESSION_TTL_MS,
+          });
+        } catch (err) {
+          console.warn("[dev auth] backend login failed, using guest session:", err);
+          get().loginAsGuest();
+          set({ isLoading: false });
+        }
+      },
+
       logout: async () => {
         const { isGuest } = get();
         if (!isGuest) {
@@ -149,9 +180,7 @@ export const useAuthStore = create<AuthState>()(
         const formData = new FormData();
         formData.append("avatar", file);
 
-        const apiBase = typeof window !== "undefined" && window.location.hostname !== "localhost"
-          ? `${window.location.origin}/api`
-          : "http://localhost:4000/api";
+        const apiBase = getPublicApiBase();
 
         const res = await fetch(`${apiBase}/uploads/avatar`, {
           method: "POST",
@@ -210,53 +239,82 @@ export const useAuthStore = create<AuthState>()(
       // Вызывается один раз при старте приложения.
       // Восстанавливает accessToken через refresh, не делает редирект при ошибке сети.
       initializeAuth: async () => {
-        const { isAuthenticated, isGuest, sessionExpiresAt } = get();
-
-        // Гость — сразу помечаем как hydrated
-        if (isGuest) {
-          set({ isHydrated: true });
-          return;
-        }
-
-        // Не авторизован — просто помечаем
-        if (!isAuthenticated) {
-          set({ isHydrated: true });
-          return;
-        }
-
-        // Сессия истекла
-        if (sessionExpiresAt && Date.now() > sessionExpiresAt) {
-          clearTokens();
-          set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
-          return;
-        }
-
-        // Пробуем восстановить accessToken через refresh
-        const rt = typeof window !== "undefined" ? localStorage.getItem("vandrouka.refreshToken") : null;
-        if (!rt) {
-          // Нет refresh токена — разлогиниваем
-          set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
-          return;
-        }
-
+        // Жёсткая страховка: что бы ни случилось — через 1.5с принудительно
+        // помечаем стор как «hydrated», иначе DashboardShell зависает в «Загрузка…».
+        const hardKick = setTimeout(() => {
+          if (!get().isHydrated) set({ isHydrated: true });
+        }, 1500);
         try {
-          const refreshed = await tryRefreshTokens();
-          if (refreshed) {
-            // Токен восстановлен — загружаем актуальные данные пользователя
+          const { isAuthenticated, isGuest, sessionExpiresAt } = get();
+          const rt = typeof window !== "undefined" ? getRefreshToken() : null;
+
+          if (isDevAuthSession(rt)) {
             try {
-              const user = await api.get<User>("/auth/me");
-              set({ user, isHydrated: true });
+              const data = await loginDevUserViaBackend(
+                (path, body, opts) =>
+                  api.post<{ user: User; accessToken: string; refreshToken: string }>(path, body, opts)
+              );
+              initTokens(data.accessToken, data.refreshToken);
+              set({
+                user: data.user,
+                isAuthenticated: true,
+                isGuest: false,
+                isHydrated: true,
+              });
             } catch {
-              // Сервер недоступен, но токен есть — оставляем авторизованным с кэшированными данными
+              set({
+                user: DEV_MOCK_USER,
+                isAuthenticated: true,
+                isGuest: false,
+                isHydrated: true,
+              });
+            }
+            return;
+          }
+
+          if (isGuest) {
+            set({ isHydrated: true });
+            return;
+          }
+          if (!isAuthenticated) {
+            set({ isHydrated: true });
+            return;
+          }
+          if (sessionExpiresAt && Date.now() > sessionExpiresAt) {
+            clearTokens();
+            set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
+            return;
+          }
+          if (!rt) {
+            set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
+            return;
+          }
+
+          // Refresh с таймаутом: если бэк отвечает дольше 1.2с — считаем неуспехом.
+          const refreshed = await Promise.race<boolean>([
+            tryRefreshTokens(),
+            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1200)),
+          ]);
+
+          if (refreshed) {
+            try {
+              const user = await Promise.race<User | null>([
+                api.get<User>("/auth/me"),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+              ]);
+              if (user) set({ user, isHydrated: true });
+              else set({ isHydrated: true });
+            } catch {
               set({ isHydrated: true });
             }
           } else {
-            // Refresh не удался — разлогиниваем
             set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
           }
         } catch {
-          // Сеть недоступна — оставляем авторизованным с кэшированными данными
           set({ isHydrated: true });
+        } finally {
+          clearTimeout(hardKick);
+          if (!get().isHydrated) set({ isHydrated: true });
         }
       },
     }),

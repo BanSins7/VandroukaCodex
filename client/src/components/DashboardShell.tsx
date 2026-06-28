@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
@@ -28,35 +28,52 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const checkSessionExpiry = useAuthStore((s) => s.checkSessionExpiry);
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
   const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
+  const loginAsDevUser = useAuthStore((s) => s.loginAsDevUser);
   const fetchTrips = useTripsStore((s) => s.fetchTrips);
 
-  // Шаг 1: при монтировании восстанавливаем токен и проверяем сессию
-  useEffect(() => {
+  useLayoutEffect(() => {
     checkSessionExpiry();
-    initializeAuth();
+    void initializeAuth();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Шаг 2: после hydration — гость по умолчанию или загрузка данных
-  useEffect(() => {
-    if (!isHydrated) return; // ждём пока токен восстановится
-
-    // Конструктор маршрута доступен без регистрации: если пользователь не вошёл,
-    // создаём гостевую сессию вместо редиректа на /auth.
-    if (!isAuthenticated) {
-      loginAsGuest();
+  useLayoutEffect(() => {
+    if (!isHydrated) return;
+    if (process.env.NODE_ENV === "development") {
+      // Dev convenience: auto-login only when completely unauthenticated.
+      // Do not override guest sessions — users must be able to reach /auth and log in.
+      if (!isAuthenticated) {
+        void loginAsDevUser();
+      }
       return;
     }
-
-    // Гостям не нужен API
-    if (!isGuest) {
-      fetchTrips();
+    if (!isAuthenticated) {
+      loginAsGuest();
     }
-  }, [isHydrated, isAuthenticated, isGuest, loginAsGuest, fetchTrips]);
+  }, [isHydrated, isAuthenticated, isGuest, loginAsGuest, loginAsDevUser]);
 
-  // Показываем null пока не восстановили состояние авторизации
-  if (!isHydrated) return null;
-  if (!isAuthenticated) return null;
+  useEffect(() => {
+    if (!isHydrated || !isAuthenticated || isGuest) return;
+    void fetchTrips();
+  }, [isHydrated, isAuthenticated, isGuest, fetchTrips]);
+
+  if (!isHydrated) {
+    return (
+      <div
+        role="status"
+        style={{
+          minHeight: "100dvh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#4f4449",
+          fontSize: 14,
+        }}
+      >
+        Загрузка…
+      </div>
+    );
+  }
 
   if (isPersonalDashboard) {
     return <Providers>{children}</Providers>;

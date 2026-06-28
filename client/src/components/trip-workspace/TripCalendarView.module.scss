@@ -1,0 +1,501 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+@use './tripWorkspaceMobile' as tripMobile;
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+  padding: $space-8 $space-10 $space-16;
+
+  &[data-dragging] {
+    .alesyaPill {
+      pointer-events: none;
+    }
+  }
+
+  @media (max-width: $bp-md - 1) {
+    padding: $space-6 $space-6 $space-4;
+  }
+
+  @include tripMobile.trip-section-root-mobile;
+}
+
+.header {
+  @include flex-between;
+  gap: $space-8;
+  margin-bottom: $space-8;
+  flex-shrink: 0;
+}
+
+.monthTitle {
+  margin: 0;
+  font-size: $fs-20;
+  font-weight: $fw-bold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+  text-transform: capitalize;
+
+  @include tripMobile.trip-section-title-mobile;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+}
+
+.navBtn {
+  @include flex-center;
+  width: $touch-cmf;
+  height: $touch-cmf;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  transition:
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+    border-color: var(--c-brand-muted, var(--c-border));
+    box-shadow: var(--shadow-sm);
+  }
+}
+
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+
+  @media (max-width: $bp-lg - 1) {
+    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    overflow-x: auto;
+    @include scrollbar-thin;
+  }
+}
+
+.dayColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-right: 1px dashed var(--c-border);
+  transition: background-color $dur-base $ease-out;
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.dayColumnHighlighted .dayHeader {
+  border-top: 2px solid var(--c-brand);
+}
+
+.dayColumnSelected {
+  background: color-mix(in srgb, var(--c-brand) 4%, transparent);
+}
+
+.dayColumnDropTarget {
+  background: color-mix(in srgb, var(--c-brand) 8%, transparent);
+
+  .dayDropArea {
+    outline: 2px dashed color-mix(in srgb, var(--c-brand) 45%, transparent);
+    outline-offset: -4px;
+    border-radius: $radius-sm;
+  }
+}
+
+.dayHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  flex-shrink: 0;
+  padding: $space-6 $space-4;
+  border: none;
+  border-bottom: 1px dashed var(--c-border);
+  background: var(--c-bg-subtle);
+  cursor: pointer;
+  transition:
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-brand) 6%, var(--c-bg-subtle));
+  }
+}
+
+.dayColumnSelected .dayHeader {
+  background: color-mix(in srgb, var(--c-brand) 10%, var(--c-bg-subtle));
+}
+
+.dayName {
+  font-size: 10px;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.06em;
+  color: var(--c-text-muted);
+}
+
+.dayNumber {
+  font-size: $fs-18;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  line-height: 1;
+}
+
+.dayBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: $space-3 $space-2;
+  overflow: hidden;
+}
+
+.dayDropArea {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  @include scrollbar-thin;
+}
+
+.eventList {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: $space-4;
+  width: 100%;
+  min-width: 0;
+}
+
+.eventCardWrap {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  touch-action: none;
+  cursor: grab;
+  box-sizing: border-box;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.eventCard {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border-radius: $radius-sm;
+  overflow: hidden;
+  border: 1px solid transparent;
+  cursor: inherit;
+  transition:
+    box-shadow $dur-base $ease-out,
+    border-color $dur-fast $ease-out;
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.eventCardStatic {
+  cursor: default;
+
+  &:hover {
+    transform: none;
+  }
+}
+
+.eventCardDragging {
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+.eventCardOverlay {
+  width: 220px;
+  max-width: min(220px, 28vw);
+  cursor: grabbing;
+  box-shadow: var(--shadow-lg);
+  opacity: 0.98;
+}
+
+.eventDragHandle {
+  position: absolute;
+  top: $space-3;
+  right: $space-3;
+  z-index: 2;
+  @include flex-center;
+  width: 22px;
+  height: 22px;
+  border-radius: $radius-sm;
+  background: rgb(255 255 255 / 72%);
+  color: var(--c-text-muted);
+  cursor: grab;
+  opacity: 0;
+  transition:
+    opacity $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
+
+  .eventCard:hover &,
+  .eventCardOverlay & {
+    opacity: 1;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:hover {
+    background: #fff;
+    color: var(--c-text);
+  }
+}
+
+.eventFlight {
+  background: #e8f3f3;
+  border-color: #d1e9e9;
+}
+
+.eventHotel {
+  background: #f0ebf8;
+  border-color: #e3d9f2;
+}
+
+.eventActivity {
+  background: var(--c-surface);
+  border-color: var(--c-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.eventImageWrap {
+  position: relative;
+  width: 100%;
+  height: 72px;
+  background: var(--c-bg-subtle);
+}
+
+.eventImage {
+  object-fit: cover;
+}
+
+.eventBody {
+  width: 100%;
+  padding: $space-4 $space-4;
+  box-sizing: border-box;
+}
+
+.eventTagRow {
+  @include flex-between;
+  gap: $space-3;
+  margin-bottom: $space-3;
+}
+
+.eventTag {
+  font-size: 10px;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-muted);
+}
+
+.eventTypeIcon {
+  color: var(--c-text-muted);
+  flex-shrink: 0;
+}
+
+.eventFlight .eventTag {
+  color: #0f766e;
+}
+
+.eventHotel .eventTag {
+  color: #6d28d9;
+}
+
+.eventActivity .eventTag {
+  color: #db2777;
+}
+
+.eventTitle {
+  margin: 0 0 $space-2;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  line-height: $lh-snug;
+  color: var(--c-text);
+  word-break: break-word;
+}
+
+.eventLine {
+  margin: 0;
+  font-size: 11px;
+  line-height: $lh-snug;
+  color: var(--c-text-muted);
+}
+
+.emptyStateHint {
+  font-size: 10px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity $dur-base $ease-out,
+    transform $dur-base $ease-out;
+
+  .dropPlaceholder:hover & {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropPlaceholder {
+  @include flex-center;
+  flex-direction: column;
+  gap: $space-3;
+  flex: 1;
+  min-height: 120px;
+  width: 100%;
+  border: 1px dashed transparent;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--c-text-faint);
+  text-align: center;
+  font-size: $fs-12;
+  cursor: pointer;
+  transition:
+    color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    background-color $dur-fast $ease-out,
+    transform $dur-base $ease-out;
+
+  &:hover {
+    color: var(--c-brand);
+    border-color: color-mix(in srgb, var(--c-brand) 35%, transparent);
+    background: color-mix(in srgb, var(--c-brand) 4%, transparent);
+  }
+}
+
+.dropPlaceholderMuted {
+  color: var(--c-text-faint);
+}
+
+.dropPlaceholderActive {
+  color: var(--c-brand);
+  border-color: color-mix(in srgb, var(--c-brand) 45%, transparent);
+  background: color-mix(in srgb, var(--c-brand) 6%, transparent);
+  cursor: copy;
+
+  .emptyStateHint,
+  .addSlotLabel {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dropHint {
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: var(--c-brand);
+}
+
+.addSlotLabel {
+  font-size: 11px;
+  font-weight: $fw-medium;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity $dur-base $ease-out,
+    transform $dur-base $ease-out;
+
+  .dropPlaceholder:hover & {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.alesyaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-3;
+  flex-shrink: 0;
+  margin-top: $space-3;
+  padding: $space-3 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 11px;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  align-self: stretch;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+  transition:
+    border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out;
+
+  &:hover {
+    border-color: var(--c-brand);
+    color: var(--c-brand);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.modalEvent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+}
+
+.modalHint {
+  margin: 0;
+  font-size: $fs-12;
+  line-height: $lh-snug;
+  color: var(--c-text-muted);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-4;
+  width: 100%;
+}

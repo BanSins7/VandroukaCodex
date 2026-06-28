@@ -55,14 +55,11 @@
   gap: $space-16;
   padding: $space-20;
   border: 1px solid var(--c-border);
-  border-radius: $radius-2xl;
-  background:
-    linear-gradient(135deg, var(--c-surface) 0%, var(--c-bg-subtle) 100%);
-  box-shadow: var(--shadow-sm);
+  border-radius: $radius-card;
+  background: var(--c-surface);
 
   @media (max-width: $bp-sm) {
     padding: $space-14;
-    border-radius: $radius-xl;
   }
 }
 
@@ -200,7 +197,7 @@
   gap: $space-12;
   padding: $space-16 $space-20;
   border: 1px dashed var(--c-border-strong);
-  border-radius: $radius-2xl;
+  border-radius: $radius-card;
   background: var(--c-surface);
 
   @media (max-width: $bp-sm) {
@@ -392,12 +389,12 @@
   flex-direction: column;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-2xl;
+  border-radius: $radius-card;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color $dur-base $ease-out, box-shadow $dur-base $ease-out, transform $dur-base $ease-out;
+  transition: border-color $dur-base $ease-out, box-shadow $dur-base $ease-out;
 
-  &:hover { border-color: var(--c-border-strong); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  &:hover { border-color: var(--c-border-strong); box-shadow: var(--shadow-sm); }
   &:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
 }
 
@@ -414,18 +411,13 @@
 }
 
 .cardImageOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,.35) 100%);
-  pointer-events: none;
+  display: none;
 }
 
 .cardCategory {
   position: absolute;
   top: $space-8;
   left: $space-8;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .cardBody {
@@ -566,9 +558,9 @@
   align-items: center;
   gap: $space-16;
   padding: $space-20;
-  background: var(--c-bg-subtle);
+  background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-2xl;
+  border-radius: $radius-card;
   flex-wrap: wrap;
   @media (max-width: $bp-md) { flex-direction: column; align-items: flex-start; gap: $space-12; padding: $space-16; }
 }
@@ -647,18 +639,17 @@
 .articleHero {
   position: relative;
   height: 380px;
-  border-radius: $radius-2xl;
+  border-radius: $radius-card;
   overflow: hidden;
+  border: 1px solid var(--c-border);
   @media (max-width: $bp-md) { height: 260px; }
-  @media (max-width: $bp-sm) { height: 200px; border-radius: $radius-xl; }
+  @media (max-width: $bp-sm) { height: 200px; }
 
   img { width: 100%; height: 100%; object-fit: cover; }
 }
 
 .articleHeroOverlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(0,0,0,.1) 0%, rgba(0,0,0,.65) 100%);
+  display: none;
 }
 
 .articleHeroContent {
@@ -670,6 +661,8 @@
   display: flex;
   flex-direction: column;
   gap: $space-8;
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-border);
   @media (max-width: $bp-sm) { padding: $space-12 $space-16; }
 }
 
@@ -677,7 +670,7 @@
   font-size: $fs-28;
   font-weight: $fw-bold;
   letter-spacing: $letter-title;
-  color: #fff;
+  color: var(--c-text);
   line-height: $lh-tight;
   margin: 0;
   @media (max-width: $bp-md) { font-size: $fs-20; }
@@ -694,17 +687,17 @@
 .articleAuthorName {
   font-size: $fs-13;
   font-weight: $fw-medium;
-  color: rgba(255,255,255,.9);
+  color: var(--c-text-muted);
 }
 
-.articleMetaDot { color: rgba(255,255,255,.4); font-size: $fs-12; }
+.articleMetaDot { color: var(--c-text-faint); font-size: $fs-12; }
 
 .articleMetaItem {
   display: flex;
   align-items: center;
   gap: $space-2;
   font-size: $fs-12;
-  color: rgba(255,255,255,.75);
+  color: var(--c-text-subtle);
 }
 
 // ── Article layout (body + sidebar) ──────────────────────────────────────────
@@ -793,7 +786,7 @@
 .sidebarCard {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
   padding: $space-16;
   display: flex;
   flex-direction: column;
@@ -820,7 +813,7 @@
 .sidebarRelated {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-xl;
+  border-radius: $radius-card;
   padding: $space-14;
   display: flex;
   flex-direction: column;
@@ -880,8 +873,8 @@
   gap: 4px;
   padding: 8px 16px;
   border: 1px solid var(--c-border);
-  border-radius: $radius-md;
-  background: var(--c-bg-card);
+  border-radius: $radius-control;
+  background: var(--c-surface);
   color: var(--c-text);
   font-size: $fs-13;
   font-weight: $fw-medium;

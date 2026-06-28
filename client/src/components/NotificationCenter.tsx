@@ -9,6 +9,7 @@ import { formatDistanceToNow } from "date-fns";
 import { ru, enUS, be, zhCN } from "date-fns/locale";
 import { useTripsStore } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
+import { countUnreadMessages } from "@/lib/tripChatCardActions";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import styles from "./NotificationCenter.module.scss";
 
@@ -38,14 +39,22 @@ const getNotificationIcon = (type: Notification["type"]) => {
   }
 };
 
-const getNotificationColor = (type: Notification["type"]) => {
+const getNotificationIconStyle = (
+  type: Notification["type"]
+): Record<string, string> => {
   switch (type) {
-    case "reminder": return "#F59E0B";
-    case "group":    return "#8B5CF6";
-    case "payment":  return "#10B981";
-    case "route":    return "#2563EB";
-    case "chat":     return "#0ea5e9";
-    case "system":   return "#6B7280";
+    case "reminder":
+      return { "--icon-bg": "var(--c-warning-soft)", "--icon-color": "var(--c-warning)" };
+    case "group":
+      return { "--icon-bg": "var(--c-brand-soft)", "--icon-color": "var(--c-brand)" };
+    case "payment":
+      return { "--icon-bg": "var(--c-success-soft)", "--icon-color": "var(--c-success)" };
+    case "route":
+      return { "--icon-bg": "var(--c-info-soft)", "--icon-color": "var(--c-brand)" };
+    case "chat":
+      return { "--icon-bg": "var(--c-info-soft)", "--icon-color": "var(--c-brand)" };
+    case "system":
+      return { "--icon-bg": "var(--c-bg-subtle)", "--icon-color": "var(--c-text-muted)" };
   }
 };
 
@@ -101,20 +110,31 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
         });
       }
 
-      // Уведомление о новых сообщениях в групповом чате
-      const unreadMessages = trip.groupMessages.filter(
-        (m) => m.userId !== user?.id && m.type === "user"
+      const unreadCount = countUnreadMessages(
+        trip.groupMessages,
+        trip.lastReadMessageId,
+        user?.id
       );
-      if (unreadMessages.length > 0) {
-        const last = unreadMessages[unreadMessages.length - 1];
-        items.push({
-          id: `chat-${trip.id}-${last.id}`,
-          type: "chat",
-          title: "Новое сообщение в чате",
-          message: `Поездка «${trip.name}»: ${last.text.slice(0, 60)}${last.text.length > 60 ? "…" : ""}`,
-          timestamp: last.timestamp,
-          read: false,
-        });
+      if (unreadCount > 0) {
+        const unreadMessages = trip.groupMessages.filter(
+          (m) => m.userId !== user?.id && m.type !== "system" && !m.deleted
+        );
+        const lastIdx = trip.lastReadMessageId
+          ? trip.groupMessages.findIndex((m) => m.id === trip.lastReadMessageId)
+          : -1;
+        const last = trip.groupMessages.slice(lastIdx + 1).find(
+          (m) => m.userId !== user?.id && m.type !== "system" && !m.deleted
+        ) ?? unreadMessages[unreadMessages.length - 1];
+        if (last) {
+          items.push({
+            id: `chat-${trip.id}-${last.id}`,
+            type: "chat",
+            title: "Новое сообщение в чате",
+            message: `Поездка «${trip.name}»: ${last.text.slice(0, 60)}${last.text.length > 60 ? "…" : ""}`,
+            timestamp: last.timestamp,
+            read: false,
+          });
+        }
       }
     });
 
@@ -231,10 +251,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
                     >
                       <div
                         className={styles.itemIcon}
-                        style={{
-                          ["--icon-bg" as string]: `${getNotificationColor(notification.type)}15`,
-                          ["--icon-color" as string]: getNotificationColor(notification.type),
-                        }}
+                        style={getNotificationIconStyle(notification.type)}
                       >
                         {getNotificationIcon(notification.type)}
                       </div>

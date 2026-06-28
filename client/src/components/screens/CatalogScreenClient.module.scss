@@ -51,7 +51,7 @@
   font-size: $fs-14;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-md;
+  border-radius: $radius-control;
   color: var(--c-text);
 
   &:focus {
@@ -113,14 +113,13 @@
 .card {
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-card;
   overflow: hidden;
-  transition: all $dur-fast $ease-out;
+  transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
   &:hover {
     border-color: var(--c-border-strong);
     box-shadow: var(--shadow-sm);
-    transform: translateY(-2px);
   }
 }
 
@@ -149,10 +148,10 @@
   padding: 3px 10px;
   font-size: 11px;
   font-weight: $fw-medium;
-  background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(6px);
-  color: white;
-  border-radius: $radius-sm;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+  border-radius: $radius-control;
 }
 
 .cardBody {

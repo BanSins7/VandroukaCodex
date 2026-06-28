@@ -1,13 +1,13 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   MapPin, Sparkles, Users, CreditCard, Download, Star,
   ChevronRight, Shield, Clock, Globe, Zap, Crown, Check
 } from "lucide-react";
-import { Button } from "./UILegacy";
+import { Button } from "./ui";
 import { ThemeToggle } from "./ui/ThemeSwitcher";
 import { SubscriptionTier, TIER_FEATURES } from "../types/subscription";
 import { TOP_BELARUS_ATTRACTIONS } from "../constants/attractions";
@@ -22,6 +22,14 @@ interface LandingPageProps {
 export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
   const { t } = useTranslation();
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setHeaderScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const { scrollY } = useScroll();
   const heroBgY = useTransform(scrollY, [0, 700], [0, -90]);
@@ -60,7 +68,7 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
       />
 
       {/* Header */}
-      <header className={styles.header}>
+      <header className={`${styles.header} ${headerScrolled ? styles.scrolled : ""}`}>
         <div className={styles.headerInner}>
           <div className={styles.logo}>
             <Sparkles size={24} />

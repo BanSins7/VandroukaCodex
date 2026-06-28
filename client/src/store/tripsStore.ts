@@ -2,6 +2,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TravelRoute } from "../lib/groq";
 import { api } from "../lib/apiClient";
+import { toDateInputValue } from "../lib/dateUtils";
+import type { TripCreationState } from "../types/tripCreationState";
+import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 
 // Ленивый геттер isGuest — избегаем циклического импорта authStore ↔ tripsStore
 function getIsGuest(): boolean {
@@ -32,6 +35,83 @@ export interface Poll {
   options: PollOption[];
 }
 
+export type ChatAttachment =
+  | { type: "excursion"; title: string; image: string; duration: string; price: string; description: string }
+  | {
+      type: "hotel-vote";
+      hotels: Array<{
+        id: string;
+        name: string;
+        stars: number;
+        price: string;
+        badge?: string;
+        image: string;
+        location?: string;
+        rating?: number;
+        nights?: number;
+      }>;
+    }
+  | {
+      type: "restaurant-pick";
+      restaurants: Array<{
+        id: string;
+        name: string;
+        cuisine: string;
+        price: string;
+        rating: number;
+        image: string;
+        tag?: string;
+      }>;
+    }
+  | {
+      type: "activity-grid";
+      title?: string;
+      items: Array<{
+        id: string;
+        title: string;
+        image: string;
+        duration: string;
+        price: string;
+        tag?: string;
+      }>;
+    }
+  | {
+      type: "budget-split";
+      currency: string;
+      total: string;
+      perPerson: string;
+      lines: Array<{ id: string; label: string; amount: string; share: string }>;
+    }
+  | {
+      type: "transport";
+      options: Array<{
+        id: string;
+        mode: string;
+        from: string;
+        to: string;
+        duration: string;
+        price: string;
+        image: string;
+      }>;
+    }
+  | {
+      type: "place-spotlight";
+      title: string;
+      subtitle: string;
+      image: string;
+      rating: number;
+      tips: string[];
+      cta: string;
+    }
+  | {
+      type: "quick-picks";
+      items: Array<{ id: string; label: string; prompt: string; image: string }>;
+    }
+  | { type: "booking"; title: string; status: string; date: string; amount: string; image?: string }
+  | { type: "calendar"; events: Array<{ title: string; date: string; time?: string }> }
+  | { type: "route-update"; points: string[]; summary: string }
+  | { type: "sources"; sources: Array<{ title: string; url?: string }> };
+
 export interface GroupMessage {
   id: string;
   userId: string;
@@ -43,6 +123,9 @@ export interface GroupMessage {
   poll?: Poll;
   userName?: string;
   userAvatar?: string;
+  attachments?: ChatAttachment[];
+  editedAt?: string;
+  deleted?: boolean;
 }
 
 export interface TripTask {
@@ -84,6 +167,8 @@ export interface TripMember {
   role: "organizer" | "member";
   joinedAt: string;
   preferences?: MemberPreferences;
+  status?: "ready" | "adding_stops" | "pending_bookings" | "planning";
+  location?: string;
 }
 
 export interface PendingInvite {
@@ -138,6 +223,13 @@ export interface Trip {
   activityVotes: Record<string, string[]>;          // activityId → userId[]
   itinerary: Record<string, string[]>;              // "day-0" | "day-1" | ... → activityIds[]
   memberTransportCosts?: Record<string, number>;    // userId → transport cost in BYN (from MapView)
+  workspaceMode?: "solo" | "group";
+  /** Cursor for loading older chat messages (created_at of oldest loaded page) */
+  chatNextCursor?: string | null;
+  chatHasMore?: boolean;
+  lastReadMessageId?: string;
+  /** Trip creation wizard JSON (server-persisted) */
+  creationState?: TripCreationState;
 }
 
 interface TripsState {
@@ -148,6 +240,9 @@ interface TripsState {
   // Sync with backend
   fetchTrips: () => Promise<void>;
   syncTrip: (tripId: string) => Promise<void>;
+
+  setCreationState: (tripId: string, state: TripCreationState) => void;
+  patchCreationState: (tripId: string, partial: Partial<TripCreationState>) => Promise<TripCreationState>;
 
   // Local + remote actions
   createTrip: (name: string, description?: string) => Promise<string>;
@@ -164,6 +259,11 @@ interface TripsState {
   addGroupMessage: (tripId: string, message: GroupMessage) => void;
   updateGroupMessage: (tripId: string, messageId: string, updates: Partial<GroupMessage>) => void;
   fetchGroupMessages: (tripId: string) => Promise<void>;
+  loadMoreGroupMessages: (tripId: string) => Promise<boolean>;
+  markChatRead: (tripId: string, lastReadMessageId: string) => Promise<void>;
+  fetchChatReadState: (tripId: string) => Promise<void>;
+  removeGroupMessage: (tripId: string, messageId: string) => void;
+  prependGroupMessages: (tripId: string, messages: GroupMessage[], nextCursor: string | null) => void;
 
   // Members
   addMember: (tripId: string, member: TripMember) => void;
@@ -220,6 +320,23 @@ const WELCOME_MESSAGE: ChatMessage = {
   at: Date.now(),
 };
 
+function mapApiMessage(m: Record<string, unknown>): GroupMessage {
+  return {
+    id: m.id as string,
+    userId: m.user_id as string,
+    text: m.text as string,
+    timestamp: m.created_at as string,
+    type: (m.type as GroupMessage["type"]) ?? "user",
+    replyTo: (m.reply_to as string | null) ?? undefined,
+    reactions: (m.reactions as GroupMessage["reactions"]) ?? [],
+    poll: (m.poll as Poll | null) ?? undefined,
+    userName: m.user_name as string | undefined,
+    userAvatar: m.user_avatar as string | undefined,
+    attachments: (m.attachments as ChatAttachment[] | undefined) ?? undefined,
+    editedAt: (m.edited_at as string | null) ?? undefined,
+  };
+}
+
 function mapApiTrip(apiTrip: any): Trip {
   return {
     id: apiTrip.id,
@@ -227,8 +344,8 @@ function mapApiTrip(apiTrip: any): Trip {
     name: apiTrip.name,
     description: apiTrip.description ?? "",
     note: apiTrip.note ?? "",
-    startDate: apiTrip.start_date ?? undefined,
-    endDate: apiTrip.end_date ?? undefined,
+    startDate: toDateInputValue(apiTrip.start_date) || undefined,
+    endDate: toDateInputValue(apiTrip.end_date) || undefined,
     createdAt: apiTrip.created_at,
     updatedAt: apiTrip.updated_at,
     aiMessages: [WELCOME_MESSAGE],
@@ -237,7 +354,7 @@ function mapApiTrip(apiTrip: any): Trip {
     routePoints: [],
     totalBudget: Number(apiTrip.total_budget ?? 0),
     bookings: [],
-    participantIds: [],
+    participantIds: (apiTrip.members ?? []).map((m: { id: string }) => m.id),
     members: (apiTrip.members ?? []).map((m: any) => ({
       id: m.id,
       name: m.name,
@@ -255,6 +372,8 @@ function mapApiTrip(apiTrip: any): Trip {
     liveLocations: [],
     activityVotes: {},
     itinerary: {},
+    workspaceMode: apiTrip.workspace_mode ?? undefined,
+    creationState: apiTrip.creationState ?? apiTrip.creation_state ?? undefined,
   };
 }
 
@@ -274,10 +393,10 @@ export const useTripsStore = create<TripsState>()(
         try {
           const apiTrips = await api.get<any[]>("/trips");
           const trips = apiTrips.map(mapApiTrip);
+          const serverTripIds = new Set(trips.map((t) => t.id));
           // Сохраняем локальные AI-сообщения и маршруты
-          set((state) => ({
-            isLoading: false,
-            trips: trips.map((t) => {
+          set((state) => {
+            const mergedServerTrips = trips.map((t) => {
               const existing = state.trips.find((e) => e.id === t.id);
               // Prefer server route (has latest memberSelections from other participants),
               // but fall back to local if server has none yet.
@@ -293,8 +412,16 @@ export const useTripsStore = create<TripsState>()(
                     itinerary: existing.itinerary ?? {},
                   }
                 : t;
-            }),
-          }));
+            });
+            // Keep local-only trips (mock / not yet synced) that the server doesn't know about.
+            const localOnlyTrips = state.trips.filter(
+              (t) => !serverTripIds.has(t.id) && !t.ownerId
+            );
+            return {
+              isLoading: false,
+              trips: [...mergedServerTrips, ...localOnlyTrips],
+            };
+          });
         } catch (err) {
           set({ isLoading: false });
           console.error("[trips] fetchTrips error:", err);
@@ -316,12 +443,36 @@ export const useTripsStore = create<TripsState>()(
                 groupMessages: t.groupMessages,
                 activityVotes: t.activityVotes ?? {},
                 itinerary: t.itinerary ?? {},
+                creationState: updated.creationState ?? t.creationState,
+                bookings: t.bookings?.length ? t.bookings : updated.bookings,
+                tasks: t.tasks?.length ? t.tasks : updated.tasks,
+                routePoints: t.routePoints?.length ? t.routePoints : updated.routePoints,
               };
             }),
           }));
         } catch (err) {
           console.error("[trips] syncTrip error:", err);
         }
+      },
+
+      setCreationState: (tripId, state) => {
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId ? { ...t, creationState: state, updatedAt: new Date().toISOString() } : t
+          ),
+        }));
+      },
+
+      patchCreationState: async (tripId, partial) => {
+        const saved = await api.patch<TripCreationState>(`/trips/${tripId}/creation`, partial);
+        set((s) => ({
+          trips: s.trips.map((t) =>
+            t.id === tripId
+              ? { ...t, creationState: saved, updatedAt: new Date().toISOString() }
+              : t
+          ),
+        }));
+        return saved;
       },
 
       // ── CRUD ────────────────────────────────────────────────────────────────
@@ -351,6 +502,7 @@ export const useTripsStore = create<TripsState>()(
             liveLocations: [],
             activityVotes: {},
             itinerary: {},
+            creationState: { ...DEFAULT_TRIP_CREATION_STATE },
           };
           set((state) => ({
             trips: [...state.trips, newTrip],
@@ -446,29 +598,123 @@ export const useTripsStore = create<TripsState>()(
 
       fetchGroupMessages: async (tripId) => {
         const isGuest = getIsGuest();
-        if (isGuest) return; // гостям нечего загружать с сервера
+        if (isGuest) return;
         try {
-          const msgs = await api.get<any[]>(`/trips/${tripId}/messages`);
-          const mapped: GroupMessage[] = msgs.map((m) => ({
-            id: m.id,
-            userId: m.user_id,
-            text: m.text,
-            timestamp: m.created_at,
-            type: m.type ?? "user",
-            replyTo: m.reply_to ?? undefined,
-            reactions: m.reactions ?? [],
-            poll: m.poll ?? undefined,
-            userName: m.user_name,
-            userAvatar: m.user_avatar,
-          }));
+          const [res, readRes] = await Promise.all([
+            api.get<{ items?: Record<string, unknown>[]; next_cursor?: string | null } | Record<string, unknown>[]>(
+              `/trips/${tripId}/messages?limit=50`
+            ),
+            api.get<{ last_read_message_id?: string | null }>(`/trips/${tripId}/messages/read`).catch(() => ({
+              last_read_message_id: null,
+            })),
+          ]);
+          const msgs = Array.isArray(res) ? res : (res.items ?? []);
+          const mapped = msgs.map((m) => mapApiMessage(m as Record<string, unknown>));
+          const nextCursor = Array.isArray(res) ? null : (res.next_cursor ?? null);
           set((state) => ({
             trips: state.trips.map((t) =>
-              t.id === tripId ? { ...t, groupMessages: mapped } : t
+              t.id === tripId
+                ? {
+                    ...t,
+                    groupMessages: mapped,
+                    chatNextCursor: nextCursor,
+                    chatHasMore: Boolean(nextCursor),
+                    lastReadMessageId: readRes.last_read_message_id ?? t.lastReadMessageId,
+                  }
+                : t
             ),
           }));
         } catch (err) {
           console.error("[trips] fetchGroupMessages error:", err);
         }
+      },
+
+      loadMoreGroupMessages: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return false;
+        const trip = get().trips.find((t) => t.id === tripId);
+        if (!trip?.chatHasMore || !trip.chatNextCursor) return false;
+        try {
+          const res = await api.get<{ items?: Record<string, unknown>[]; next_cursor?: string | null }>(
+            `/trips/${tripId}/messages?limit=50&cursor=${encodeURIComponent(trip.chatNextCursor)}`
+          );
+          const msgs = res.items ?? [];
+          const mapped = msgs.map((m) => mapApiMessage(m as Record<string, unknown>));
+          get().prependGroupMessages(tripId, mapped, res.next_cursor ?? null);
+          return mapped.length > 0;
+        } catch (err) {
+          console.error("[trips] loadMoreGroupMessages error:", err);
+          return false;
+        }
+      },
+
+      prependGroupMessages: (tripId, messages, nextCursor) => {
+        set((state) => ({
+          trips: state.trips.map((t) => {
+            if (t.id !== tripId) return t;
+            const existingIds = new Set(t.groupMessages.map((m) => m.id));
+            const fresh = messages.filter((m) => !existingIds.has(m.id));
+            return {
+              ...t,
+              groupMessages: [...fresh, ...t.groupMessages],
+              chatNextCursor: nextCursor,
+              chatHasMore: Boolean(nextCursor),
+            };
+          }),
+        }));
+      },
+
+      markChatRead: async (tripId, lastReadMessageId) => {
+        const isGuest = getIsGuest();
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId ? { ...t, lastReadMessageId } : t
+          ),
+        }));
+        if (isGuest) return;
+        try {
+          await api.post(`/trips/${tripId}/messages/read`, {
+            last_read_message_id: lastReadMessageId,
+          });
+        } catch (err) {
+          console.error("[trips] markChatRead error:", err);
+        }
+      },
+
+      fetchChatReadState: async (tripId) => {
+        const isGuest = getIsGuest();
+        if (isGuest) return;
+        try {
+          const res = await api.get<{ last_read_message_id?: string | null }>(
+            `/trips/${tripId}/messages/read`
+          );
+          set((state) => ({
+            trips: state.trips.map((t) =>
+              t.id === tripId
+                ? { ...t, lastReadMessageId: res.last_read_message_id ?? undefined }
+                : t
+            ),
+          }));
+        } catch (err) {
+          console.error("[trips] fetchChatReadState error:", err);
+        }
+      },
+
+      removeGroupMessage: (tripId, messageId) => {
+        set((state) => ({
+          trips: state.trips.map((t) =>
+            t.id === tripId
+              ? {
+                  ...t,
+                  groupMessages: t.groupMessages.map((m) =>
+                    m.id === messageId
+                      ? { ...m, text: "", type: "system" as const, deleted: true }
+                      : m
+                  ),
+                }
+              : t
+          ),
+        }));
       },
 
       addGroupMessage: (tripId, message) => {

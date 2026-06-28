@@ -1,0 +1,264 @@
+@use '../../styles/tokens' as *;
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+
+  svg {
+    color: var(--c-brand);
+  }
+}
+
+.newBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  border: none;
+  background: var(--c-brand);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity $dur-fast $ease-out;
+
+  &:hover {
+    opacity: 0.9;
+  }
+}
+
+.tripPicker {
+  position: relative;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--c-border);
+  flex-shrink: 0;
+}
+
+.tripCurrent {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border-radius: $radius-md;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg-subtle);
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--c-text-subtle);
+    transition: transform $dur-fast $ease-out;
+  }
+
+  &.open svg {
+    transform: rotate(180deg);
+  }
+}
+
+.tripCurrentMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tripCurrentName {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tripCurrentDates {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+}
+
+.tripList {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-md);
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 10px;
+  right: 10px;
+  z-index: 20;
+}
+
+.tripItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: $radius-sm;
+  text-decoration: none;
+  color: var(--c-text);
+
+  &:hover {
+    background: var(--c-bg-subtle);
+  }
+}
+
+.tripItemActive {
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+}
+
+.tripItemName {
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+}
+
+.tripItemMeta {
+  font-size: $fs-11;
+  color: var(--c-text-subtle);
+}
+
+.sectionLabel {
+  padding: 12px 14px 6px;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-text-faint);
+  flex-shrink: 0;
+}
+
+.links {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: $radius-md;
+  text-decoration: none;
+  font-size: $fs-14;
+  font-weight: $fw-medium;
+  color: var(--c-text-muted);
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
+
+  &:hover {
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+  }
+}
+
+.linkIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+
+  svg {
+    color: var(--c-text-subtle);
+  }
+}
+
+.linkLabel {
+  min-width: 0;
+  flex: 1;
+}
+
+.unreadBadge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: $radius-full;
+  background: var(--c-brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: $fw-semibold;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.link.active {
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+
+  .linkIcon svg {
+    color: var(--c-brand);
+  }
+}
+
+.footer {
+  padding: 12px;
+  border-top: 1px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.alesyaHint {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--c-brand);
+  }
+
+  svg {
+    color: var(--c-brand);
+    flex-shrink: 0;
+  }
+}

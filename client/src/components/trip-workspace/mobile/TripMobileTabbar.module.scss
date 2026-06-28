@@ -1,0 +1,98 @@
+@use '../../../styles/tokens' as *;
+
+$tabbar-height: 60px;
+
+.tabbar {
+  display: none;
+
+  @media (max-width: $bp-md - 1) {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--keyboard-h, 0px));
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+    height: $tabbar-height;
+    padding: $space-3;
+    padding-bottom: max($space-3, calc(env(safe-area-inset-bottom) - 4px));
+    border: 1px solid var(--c-divider);
+    border-radius: $radius-xl;
+    background: var(--c-surface);
+    box-shadow: var(--shadow-md);
+  }
+
+  @media (max-width: 380px) {
+    left: 8px;
+    right: 8px;
+  }
+}
+
+.tabBtn {
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--c-text-subtle);
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+  transition: background-color $dur-base $ease-out, color $dur-base $ease-out;
+
+  &.active {
+    color: var(--c-brand);
+    background: var(--c-brand-soft);
+  }
+
+  svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 380px) {
+    min-height: 44px;
+    border-radius: 16px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+.tabLabel {
+  font-size: 9px;
+  font-weight: $fw-semibold;
+  line-height: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.tabBadge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 22px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: $radius-full;
+  background: var(--c-brand);
+  color: #fff;
+  font-size: 9px;
+  font-weight: $fw-bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
