@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   X, Plus, Mail, Check, Clock, Edit2,
@@ -24,9 +24,13 @@ interface GroupManagementProps {
   onUpdateGroup?: (name: string) => void;
   onOpenChat?: () => void;
   activeTab?: 'chat' | 'members' | 'info';
+  layout?: 'embedded' | 'panel';
+  showHeader?: boolean;
+  showInvitePanel?: boolean;
+  onInvitePanelChange?: (open: boolean) => void;
 }
 
-export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTab }: GroupManagementProps) {
+export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTab, layout, showHeader: _showHeader, showInvitePanel: showInvitePanelProp, onInvitePanelChange }: GroupManagementProps) {
   const { t, i18n } = useTranslation();
   const {
     trips, activeTrip: activeTripId,
@@ -66,7 +70,16 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
   const [noteSaving, setNoteSaving] = useState(false);
 
   // ── Invite state ──────────────────────────────────────────────────────────
-  const [showInvitePanel, setShowInvitePanel] = useState(false);
+  const [showInvitePanel, setShowInvitePanel] = useState(showInvitePanelProp ?? false);
+
+  useEffect(() => {
+    if (showInvitePanelProp !== undefined) setShowInvitePanel(showInvitePanelProp);
+  }, [showInvitePanelProp]);
+
+  const handleCloseInvite = () => {
+    setShowInvitePanel(false);
+    onInvitePanelChange?.(false);
+  };
   const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [currentEmail, setCurrentEmail] = useState("");
   const [qrOpen, setQrOpen] = useState(false);
@@ -181,7 +194,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
     try {
       await sendInvites(activeTrip.id, inviteEmails);
       setInviteEmails([]);
-      setShowInvitePanel(false);
+      handleCloseInvite();
       showToast.success(t("groupsExtra.invitesSent", "Приглашения отправлены ({{count}})", { count: inviteEmails.length }));
     } catch {
       showToast.error(t("groupsExtra.inviteError", "Ошибка при отправке приглашений"));
@@ -681,7 +694,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className={styles.overlay}
-            onClick={() => setShowInvitePanel(false)}
+            onClick={handleCloseInvite}
           >
             <motion.div
               initial={{ x: "100%" }}
@@ -696,7 +709,7 @@ export function GroupManagement({ groupName, onUpdateGroup, onOpenChat, activeTa
                   <h2>{t("groupsExtra.inviteTitle", "Пригласить участников")}</h2>
                   <p>{t("groupsExtra.inviteSubtitle", "Добавьте email адреса для отправки приглашений")}</p>
                 </div>
-                <button type="button" onClick={() => setShowInvitePanel(false)} className={styles.closeBtn} aria-label={t("common.close", "Закрыть")} title={t("common.close", "Закрыть")}>
+                <button type="button" onClick={handleCloseInvite} className={styles.closeBtn} aria-label={t("common.close", "Закрыть")} title={t("common.close", "Закрыть")}>
                   <X size={24} />
                 </button>
               </div>

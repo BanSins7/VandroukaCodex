@@ -839,6 +839,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: $space-4;
   padding: 6px;
   border-radius: calc(#{$radius-md} - 2px);
   border: none;
@@ -848,6 +849,15 @@
   transition: background $dur-fast $ease-out, color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
   svg { flex-shrink: 0; }
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: $fs-11;
+    font-weight: $fw-semibold;
+  }
 
   &:hover:not(.transportBtnActive) {
     color: var(--c-text);
@@ -1015,6 +1025,127 @@
   padding: $space-4;
   margin-bottom: $space-4;
   animation: pulse 1.5s ease-in-out infinite;
+}
+
+.publicTransportPanel {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-8;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+}
+
+.publicTransportHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-8;
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-12;
+    font-weight: $fw-bold;
+  }
+
+  span {
+    color: var(--c-text-subtle);
+    font-size: $fs-11;
+  }
+}
+
+.publicTransportCard {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: $space-8;
+  padding: $space-8;
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+
+.publicTransportIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #2563eb;
+}
+
+.publicTransportBody {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.publicTransportTitle {
+  color: var(--c-text);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.publicTransportMeta,
+.publicTransportTimes,
+.publicTransportFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-4 $space-8;
+  color: var(--c-text-subtle);
+  font-size: $fs-11;
+}
+
+.publicTransportTimes span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.publicTransportPrice {
+  align-self: flex-start;
+  padding: 2px $space-6;
+  border-radius: $radius-sm;
+  color: var(--c-brand);
+  background: var(--c-brand-soft);
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+}
+
+.publicTransportFooter {
+  justify-content: space-between;
+  padding-top: $space-4;
+  border-top: 1px solid var(--c-border);
+}
+
+.publicTransportAction {
+  padding: $space-4 $space-8;
+  border-radius: $radius-md;
+  border: 1px solid var(--c-border);
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  text-decoration: none;
+
+  &:disabled {
+    color: var(--c-text-subtle);
+    cursor: not-allowed;
+  }
+}
+
+.publicTransportEmpty {
+  padding: $space-10;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+  text-align: center;
 }
 
 @keyframes pulse {

@@ -89,7 +89,7 @@ The deploy script (`/var/www/vandrouka-git/deploy.sh`) automatically:
 
 - `.env` files are **never committed** — only `.env.example`
 - Production `.env` files live on the VPS only
-- OTP binary files (`*.pbf`, `*.obj`, `*.jar`) are excluded from git
+- Public transport schedules use server-side Yandex Rasp via `YANDEX_RASP_API_KEY`
 
 ---
 

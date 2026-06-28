@@ -213,8 +213,24 @@
       "metro": "地铁",
       "rail": "火车"
     },
-    "transitEndpointMissing": "精确的公共交通路线需要 OpenTripPlanner endpoint",
-    "transitFallback": "未找到这些地点之间的公共交通路线，已显示驾车路线"
+    "transitEndpointMissing": "公共交通时刻表暂时不可用。",
+    "transitFallback": "公共交通时刻表暂时不可用。",
+    "car": "汽车",
+    "transportMode": "交通方式",
+    "yandexSchedules": "Yandex 时刻表",
+    "openSchedule": "打开时刻表",
+    "availableWithOurHelp": "可由我们协助",
+    "notAvailableYet": "暂不可用",
+    "publicTransportUnavailable": "公共交通时刻表暂时不可用。",
+    "apiKeyNotConfigured": "API 密钥未配置",
+    "noPublicTransportOptionsFound": "未找到公共交通选项",
+    "departure": "出发",
+    "arrival": "到达",
+    "duration": "时长",
+    "carrier": "承运方",
+    "scheduleBasedRoute": "基于时刻表的路线",
+    "routeGeometryUnavailable": "路线几何不可用",
+    "minutesShort": "分钟"
   },
   "groups": {
     "title": "我的团队",

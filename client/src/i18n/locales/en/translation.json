@@ -213,8 +213,24 @@
       "metro": "Metro",
       "rail": "Train"
     },
-    "transitEndpointMissing": "An OpenTripPlanner endpoint is required for accurate public transport routing",
-    "transitFallback": "No public transport route was found for these points, so a driving route is shown"
+    "transitEndpointMissing": "Public transport schedules are temporarily unavailable.",
+    "transitFallback": "Public transport schedules are temporarily unavailable.",
+    "car": "Car",
+    "transportMode": "Transport mode",
+    "yandexSchedules": "Yandex Schedules",
+    "openSchedule": "Open schedule",
+    "availableWithOurHelp": "Available with our help",
+    "notAvailableYet": "Not available yet",
+    "publicTransportUnavailable": "Public transport schedules are temporarily unavailable.",
+    "apiKeyNotConfigured": "API key is not configured",
+    "noPublicTransportOptionsFound": "No public transport options found",
+    "departure": "Departure",
+    "arrival": "Arrival",
+    "duration": "Duration",
+    "carrier": "Carrier",
+    "scheduleBasedRoute": "Schedule-based route",
+    "routeGeometryUnavailable": "Route geometry unavailable",
+    "minutesShort": "min"
   },
   "groups": {
     "title": "My Groups",
