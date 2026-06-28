@@ -22,6 +22,7 @@ import { QRModal } from "@/components/QRModal";
 import { Avatar, Badge, Button, Input, Modal, ProgressBar } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
 import { formatDisplayDate, toDateInputValue } from "@/lib/dateUtils";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { showToast } from "@/lib/toast";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
@@ -204,11 +205,13 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const handleCopyLink = () => {
     if (!ensureAuth() || !trip) return;
     const link = buildTripJoinLink(trip.id);
-    void navigator.clipboard?.writeText(link).then(() => {
-      showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
-    }).catch(() => {
-      showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
-    });
+    void copyTextToClipboard(link)
+      .then(() => {
+        showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
+      })
+      .catch(() => {
+        showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
+      });
   };
 
   const handleRemoveMember = async (memberId: string) => {

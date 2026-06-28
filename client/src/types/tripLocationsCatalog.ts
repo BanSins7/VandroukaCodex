@@ -13,6 +13,7 @@ export interface CatalogLocation {
   durationKey?: string;
   duration: string;
   image: string;
+  hasStoredPhoto?: boolean;
   coordinates: [number, number];
   city?: string;
   region?: string;

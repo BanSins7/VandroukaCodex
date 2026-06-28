@@ -1,6 +1,7 @@
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import { saveTripRoute } from "@/hooks/useTripWorkspaceSections";
+import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import { stopDayAndTime } from "@/lib/tripTravelDates";
 
 export type RoutePlaceInput = {
@@ -25,7 +26,7 @@ export function resolveCatalogPlaces(
       name: place.name,
       description: place.description,
       coordinates: place.coordinates,
-      image: place.image,
+      image: resolveCatalogImageSrc(place),
     });
   }
   return places;

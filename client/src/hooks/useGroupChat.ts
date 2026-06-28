@@ -5,6 +5,7 @@ import { getAccessToken } from "../lib/apiClient";
 import { useTripsStore, type TripTask } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
+import { ALESYA_ID } from "../lib/alesyaMentions";
 
 import { getPublicWsUrl } from "../lib/backendUrl";
 
@@ -165,6 +166,16 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
             break;
           case "stop_typing":
             setTypingUsers((prev) => prev.filter((u) => u.userId !== msg.userId));
+            break;
+          case "ai_typing":
+            setTypingUsers((prev) => {
+              const aiId = msg.userId ?? ALESYA_ID;
+              if (prev.find((u) => u.userId === aiId)) return prev;
+              return [...prev, { userId: aiId, userName: msg.userName ?? "Алеся" }];
+            });
+            break;
+          case "ai_stop_typing":
+            setTypingUsers((prev) => prev.filter((u) => u.userId !== (msg.userId ?? ALESYA_ID)));
             break;
           case "new_message":
             if (tid && msg.message) {
@@ -375,6 +386,18 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     }
   }, []);
 
+  const sendAiTyping = useCallback(() => {
+    if (ws.current?.readyState === WebSocket.OPEN) {
+      ws.current.send(JSON.stringify({ type: "ai_typing", tripId: tripIdRef.current }));
+    }
+  }, []);
+
+  const sendAiStopTyping = useCallback(() => {
+    if (ws.current?.readyState === WebSocket.OPEN) {
+      ws.current.send(JSON.stringify({ type: "ai_stop_typing", tripId: tripIdRef.current }));
+    }
+  }, []);
+
   const sendMessage = useCallback(
     async (text: string, replyTo?: string) => {
       const tid = tripIdRef.current;
@@ -511,6 +534,8 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     sendMessage,
     sendTyping,
     sendStopTyping,
+    sendAiTyping,
+    sendAiStopTyping,
     addReaction,
     createPoll,
     votePoll,

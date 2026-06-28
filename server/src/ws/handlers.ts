@@ -32,6 +32,27 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
           { exceptUser: client.userId }
         );
         break;
+      case "ai_typing":
+        hub.broadcast(
+          client.tripId,
+          {
+            type: "ai_typing",
+            userId: process.env.INTERNAL_AI_USER_ID ?? "ai-guide",
+            userName: process.env.INTERNAL_AI_USER_NAME ?? "Алеся",
+          },
+          { exceptUser: client.userId }
+        );
+        break;
+      case "ai_stop_typing":
+        hub.broadcast(
+          client.tripId,
+          {
+            type: "ai_stop_typing",
+            userId: process.env.INTERNAL_AI_USER_ID ?? "ai-guide",
+          },
+          { exceptUser: client.userId }
+        );
+        break;
       case "location_share":
         if (typeof msg.lat === "number" && typeof msg.lng === "number") {
           hub.setLocation(client, msg.lat, msg.lng);

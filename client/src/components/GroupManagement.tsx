@@ -17,6 +17,7 @@ import { useAuthStore } from "../store/authStore";
 import { useAuthGate } from "../hooks/useAuthGate";
 import { formatDisplayDate, toDateInputValue } from "../lib/dateUtils";
 import { QRModal } from "./QRModal";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import styles from "./GroupManagement.module.scss";
 
@@ -235,11 +236,13 @@ export function GroupManagement({
     if (!ensureAuth()) return;
     if (!activeTrip) return;
     const link = buildTripJoinLink(activeTrip.id);
-    navigator.clipboard?.writeText(link).then(() => {
-      showToast.success(t("groupsExtra.linkCopied", "Ссылка скопирована"));
-    }).catch(() => {
-      showToast.error(t("groupsExtra.linkCopyError", "Не удалось скопировать ссылку"));
-    });
+    void copyTextToClipboard(link)
+      .then(() => {
+        showToast.success(t("groupsExtra.linkCopied", "Ссылка скопирована"));
+      })
+      .catch(() => {
+        showToast.error(t("groupsExtra.linkCopyError", "Не удалось скопировать ссылку"));
+      });
   };
 
   const togglePrefs = (memberId: string, member: TripMember) => {

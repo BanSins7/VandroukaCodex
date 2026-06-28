@@ -1,3 +1,10 @@
+export type FoodCategory =
+  | "restaurant"
+  | "cafe"
+  | "market"
+  | "food-workshop"
+  | "farm-tasting";
+
 export interface Attraction {
   id: string;
   sourceIndex?: number;
@@ -6,7 +13,16 @@ export interface Attraction {
   description: string;
   descriptionEn: string;
   coordinates: [number, number]; // [lat, lng]
-  category: "castle" | "palace" | "church" | "nature" | "museum" | "fortress" | "industrial" | "estate";
+  category:
+    | "castle"
+    | "palace"
+    | "church"
+    | "nature"
+    | "museum"
+    | "fortress"
+    | "industrial"
+    | "estate"
+    | FoodCategory;
   city: string;
   region: string;
   country?: string;

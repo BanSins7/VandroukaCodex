@@ -10,6 +10,7 @@
     "type-check": "tsc --noEmit",
     "migrate": "tsx -e \"import('./src/db/migrate.js').then(m => m.runMigrations())\"",
     "seed:locations": "tsx -e \"import('./src/seeds/locationCatalog.js').then(m => m.seedLocationCatalog().then(() => process.exit(0)))\"",
+    "seed:catalog-photos": "tsx -e \"import('./src/catalog/photos.js').then(m => m.syncMissingCatalogPhotos({ limit: 200, concurrency: 4 }).then(() => process.exit(0)))\"",
     "rag:index": "tsx -e \"import('./src/rag/indexer.js').then(m => m.indexKnowledgeBase().then(() => process.exit(0)))\""
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "multer": "^2.1.1",
     "nodemailer": "^6.9.14",
     "pg": "^8.13.1",
+    "sharp": "^0.33.5",
     "ws": "^8.18.0",
     "zod": "^3.23.8"
   },

@@ -20,6 +20,8 @@ export type GroupChatActionsContextValue = Pick<
   | "sendMessage"
   | "sendTyping"
   | "sendStopTyping"
+  | "sendAiTyping"
+  | "sendAiStopTyping"
   | "addReaction"
   | "createPoll"
   | "votePoll"
@@ -64,6 +66,8 @@ export function GroupChatProvider({
       sendMessage: chat.sendMessage,
       sendTyping: chat.sendTyping,
       sendStopTyping: chat.sendStopTyping,
+      sendAiTyping: chat.sendAiTyping,
+      sendAiStopTyping: chat.sendAiStopTyping,
       addReaction: chat.addReaction,
       createPoll: chat.createPoll,
       votePoll: chat.votePoll,
@@ -78,6 +82,8 @@ export function GroupChatProvider({
       chat.sendMessage,
       chat.sendTyping,
       chat.sendStopTyping,
+      chat.sendAiTyping,
+      chat.sendAiStopTyping,
       chat.addReaction,
       chat.createPoll,
       chat.votePoll,

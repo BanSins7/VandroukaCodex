@@ -22,6 +22,7 @@ import { attachHandlers } from "./ws/handlers.js";
 import { runMigrations } from "./db/migrate.js";
 import { isTripMember } from "./trips/access.js";
 import { seedLocationCatalog } from "./seeds/locationCatalog.js";
+import { syncMissingCatalogPhotos } from "./catalog/photos.js";
 import { ensureSerafimDevUser } from "./seeds/devUser.js";
 import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
 import { indexKnowledgeBase } from "./rag/indexer.js";
@@ -130,6 +131,16 @@ async function main() {
     console.log(`[server] REST /api/*  WS /ws  CORS ${CORS_ORIGIN.join(", ")}`);
     void indexKnowledgeBase().catch((err) => {
       console.warn("[rag] initial index skipped:", err instanceof Error ? err.message : err);
+    });
+    void (async () => {
+      let rounds = 0;
+      while (rounds < 20) {
+        const { imported } = await syncMissingCatalogPhotos({ limit: 12, concurrency: 3 });
+        if (imported === 0) break;
+        rounds += 1;
+      }
+    })().catch((err) => {
+      console.warn("[catalog-photos] background sync skipped:", err instanceof Error ? err.message : err);
     });
   });
 }

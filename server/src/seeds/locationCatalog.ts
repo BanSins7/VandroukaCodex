@@ -22,6 +22,15 @@ export const CANONICAL_LOCATION_IDS = {
 function mapCategory(category: Attraction["category"]): string {
   if (category === "nature") return "nature";
   if (category === "industrial") return "entertainment";
+  if (
+    category === "restaurant" ||
+    category === "cafe" ||
+    category === "market" ||
+    category === "food-workshop" ||
+    category === "farm-tasting"
+  ) {
+    return "food";
+  }
   return "culture";
 }
 

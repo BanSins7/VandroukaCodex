@@ -7,6 +7,7 @@ import { showToast } from "./toast";
 import i18n from "../i18n/config";
 import { normalizeAppLocale, type SupportedDateLocale } from "./dateUtils";
 import { buildTripJoinLink } from "./tripInviteLink";
+import { copyTextToClipboard } from "./clipboard";
 
 /** Workspace route plan — matches TripRouteView timeline. */
 export interface TripRoutePlanExport {
@@ -665,7 +666,7 @@ export function generateShareLink(tripId: string): string {
 export async function copyShareLink(tripId: string): Promise<void> {
   const link = generateShareLink(tripId);
   try {
-    await navigator.clipboard.writeText(link);
+    await copyTextToClipboard(link);
     showToast.success("Ссылка скопирована в буфер обмена");
   } catch {
     showToast.error("Не удалось скопировать ссылку");

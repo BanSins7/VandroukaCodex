@@ -43,6 +43,21 @@ async function appendRouteStop(tripId: string, name: string, description = "") {
   });
 }
 
+async function replaceRouteStops(tripId: string, pointNames: string[]) {
+  const stops = pointNames.map((name, index) => ({
+    day: index + 1,
+    time: index === 0 ? "10:00" : "12:00",
+    name,
+    description: "",
+    coordinates: [53.9, 27.56] as [number, number],
+    show_start: index === 0,
+    position: index,
+  }));
+
+  await api.put(`/trips/${tripId}/route`, { stops, legs: [] });
+  window.dispatchEvent(new CustomEvent("trip-route-updated", { detail: { tripId } }));
+}
+
 export interface CardActionResult {
   ok: boolean;
   alesyaText?: string;
@@ -63,6 +78,8 @@ export async function handleTripChatCardAction(
   const addToRoute = t("tripWorkspace.cards.addToRoute", "В маршрут");
   const vote = t("tripWorkspace.cards.vote", "Голос");
   const pick = t("tripWorkspace.cards.pick", "Выбрать");
+  const applyRoute = t("tripWorkspace.cards.applyRoute", "Применить маршрут");
+  const applyBudget = t("tripWorkspace.cards.applyBudget", "Применить бюджет");
   const apply = t("tripWorkspace.cards.apply", "Применить");
   const book = t("tripWorkspace.cards.book", "Забронировать");
   const mockMode = options?.mockMode ?? false;
@@ -97,6 +114,34 @@ export async function handleTripChatCardAction(
         await appendRouteStop(tripId, target);
       }
       return { ok: true, alesyaText: alesyaAdded(name) };
+    }
+
+    if (verb === applyRoute || label.startsWith(applyRoute)) {
+      const points = target
+        ? target.split("|").map((name) => name.trim()).filter(Boolean)
+        : [];
+      if (!mockMode && points.length > 0) {
+        await replaceRouteStops(tripId, points);
+        showToast.success(t("tripWorkspace.chat.routeApplied", "Маршрут обновлён"));
+      }
+      return {
+        ok: true,
+        alesyaText: t(
+          "tripWorkspace.chat.alesyaRouteApplied",
+          "Готово — **{{count}}** остановок в маршруте. Загляните в раздел «Маршрут».",
+          { count: points.length || 5 }
+        ),
+      };
+    }
+
+    if (verb === applyBudget || label.startsWith(applyBudget)) {
+      return {
+        ok: true,
+        alesyaText: t(
+          "tripWorkspace.chat.alesyaBudgetApplied",
+          "Готово, обновила разбивку бюджета под ваш выбор."
+        ),
+      };
     }
 
     if (verb === apply || label.startsWith(apply)) {

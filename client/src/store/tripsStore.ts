@@ -6,7 +6,7 @@ import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
 import { isPhantomTripMember, sanitizeTripMembers } from "../lib/tripMembers";
-import { getListedTrips } from "../lib/tripList";
+import { getListedTrips, isUnfinishedTripShell } from "../lib/tripList";
 import { buildGuestTripSummaryMessage } from "../lib/tripSummarySystemMessage";
 import { countUnreadMessages } from "../lib/tripChatCardActions";
 
@@ -386,6 +386,35 @@ function mapApiMessage(m: Record<string, unknown>): GroupMessage {
   };
 }
 
+/** Keep in-flight local messages when a fetch races with a new AI reply. */
+function mergeGroupMessages(server: GroupMessage[], existing: GroupMessage[]): GroupMessage[] {
+  const byId = new Map<string, GroupMessage>();
+  for (const message of server) byId.set(message.id, message);
+  for (const message of existing) {
+    if (!byId.has(message.id)) byId.set(message.id, message);
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
+}
+
+function shellTripIdsToPurge(trips: Trip[], keepTripId: string | null): string[] {
+  return trips
+    .filter((trip) => trip.id !== keepTripId && isUnfinishedTripShell(trip))
+    .map((trip) => trip.id);
+}
+
+async function deleteTripsRemote(tripIds: string[]): Promise<void> {
+  if (getIsGuest() || tripIds.length === 0) return;
+  await Promise.all(
+    tripIds.map((id) =>
+      api.delete(`/trips/${id}`).catch((err) => {
+        console.warn("[trips] delete failed:", id, err);
+      }),
+    ),
+  );
+}
+
 function mapApiTrip(apiTrip: any): Trip {
   const rawMembers = (apiTrip.members ?? []).map(mapApiMember);
   const members = sanitizeTripMembers(rawMembers);
@@ -479,13 +508,19 @@ export const useTripsStore = create<TripsState>()(
               (t) => t.ownerId && !serverIds.has(t.id),
             );
             const allTrips = [...mergedServerTrips, ...pendingLocalTrips];
-            const listedTrips = getListedTrips(allTrips);
+            const keepTripId = state.activeTrip;
+            const shellIds = shellTripIdsToPurge(allTrips, keepTripId);
+            const cleanedTrips = allTrips.filter((trip) => !shellIds.includes(trip.id));
+            const listedTrips = getListedTrips(cleanedTrips);
+            if (shellIds.length > 0) {
+              void deleteTripsRemote(shellIds);
+            }
             return {
               isLoading: false,
-              trips: allTrips,
+              trips: cleanedTrips,
               activeTrip:
-                state.activeTrip && listedTrips.some((t) => t.id === state.activeTrip)
-                  ? state.activeTrip
+                keepTripId && cleanedTrips.some((t) => t.id === keepTripId)
+                  ? keepTripId
                   : listedTrips[0]?.id ?? null,
             };
           });
@@ -629,13 +664,19 @@ export const useTripsStore = create<TripsState>()(
       },
 
       deleteTrip: async (tripId) => {
-        const isGuest = getIsGuest();
-        if (!isGuest) {
-          await api.delete(`/trips/${tripId}`);
+        const { trips, activeTrip } = get();
+        const keepTripId = activeTrip && activeTrip !== tripId ? activeTrip : null;
+        const shellIds = shellTripIdsToPurge(trips, keepTripId).filter((id) => id !== tripId);
+        const removeIds = [tripId, ...shellIds];
+
+        if (!getIsGuest()) {
+          await deleteTripsRemote(removeIds);
         }
+
         set((state) => ({
-          trips: state.trips.filter((t) => t.id !== tripId),
-          activeTrip: state.activeTrip === tripId ? null : state.activeTrip,
+          trips: state.trips.filter((t) => !removeIds.includes(t.id)),
+          activeTrip:
+            state.activeTrip && removeIds.includes(state.activeTrip) ? null : state.activeTrip,
         }));
       },
 
@@ -730,7 +771,7 @@ export const useTripsStore = create<TripsState>()(
               t.id === tripId
                 ? {
                     ...t,
-                    groupMessages: mapped,
+                    groupMessages: mergeGroupMessages(mapped, t.groupMessages),
                     chatNextCursor: nextCursor,
                     chatHasMore: Boolean(nextCursor),
                     lastReadMessageId: readRes.last_read_message_id ?? t.lastReadMessageId,

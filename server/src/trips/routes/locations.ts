@@ -9,6 +9,10 @@ import { loadLocationsSection } from "../sectionLoaders.js";
 import { rebuildRouteFromLocationSelectionsInTx } from "../routeFromSelections.js";
 import { hub } from "../../ws/hub.js";
 import { sendCachedJson } from "../../lib/httpCache.js";
+import {
+  catalogPhotoPublicPath,
+  getStoredCatalogPhoto,
+} from "../../catalog/photos.js";
 
 export const catalogRouter = Router();
 
@@ -34,10 +38,12 @@ type CatalogRow = {
   working_hours: string | null;
   best_season: string | null;
   name_en: string | null;
+  has_stored_photo?: boolean;
   total_count?: string;
 };
 
 function mapCatalogRow(r: CatalogRow) {
+  const hasStoredPhoto = Boolean(r.has_stored_photo);
   return {
     id: r.id,
     nameKey: r.name_key,
@@ -50,7 +56,8 @@ function mapCatalogRow(r: CatalogRow) {
     price: r.price,
     durationKey: r.duration_key ?? undefined,
     duration: r.duration,
-    image: r.image,
+    image: hasStoredPhoto ? catalogPhotoPublicPath(r.id) : r.image,
+    hasStoredPhoto,
     coordinates: [Number(r.lat), Number(r.lng)] as [number, number],
     city: r.city ?? undefined,
     region: r.region ?? undefined,
@@ -70,18 +77,18 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const offset = (page - 1) * limit;
 
   const params: unknown[] = [];
-  const conditions = ["is_active = true"];
+  const conditions = ["lc.is_active = true"];
 
   if (category && category !== "all") {
     params.push(category);
-    conditions.push(`category = $${params.length}`);
+    conditions.push(`lc.category = $${params.length}`);
   }
 
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
     conditions.push(
-      `(name ILIKE $${idx} OR description ILIKE $${idx} OR city ILIKE $${idx} OR region ILIKE $${idx} OR name_en ILIKE $${idx})`
+      `(lc.name ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR lc.name_en ILIKE $${idx})`
     );
   }
 
@@ -89,13 +96,15 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   params.push(limit, offset);
 
   const rows = await query<CatalogRow>(
-    `SELECT id, name_key, name, description_key, description, category, rating,
-            price_key, price, duration_key, duration, image, lat, lng,
-            city, region, source_category, entry_fee, working_hours, best_season, name_en,
+    `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
+            lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
+            lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season, lc.name_en,
+            (lcp.catalog_id IS NOT NULL) AS has_stored_photo,
             COUNT(*) OVER()::text AS total_count
-     FROM location_catalog
+     FROM location_catalog lc
+     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
      WHERE ${where}
-     ORDER BY rating DESC, name ASC
+     ORDER BY lc.rating DESC, lc.name ASC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
   );
@@ -112,6 +121,25 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   };
 
   sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
+});
+
+catalogRouter.get("/:catalogId/photo.webp", optionalAuth, async (req, res) => {
+  const catalogId = req.params.catalogId?.trim();
+  if (!catalogId) return res.status(400).end();
+
+  const photo = await getStoredCatalogPhoto(catalogId);
+  if (!photo) return res.status(404).end();
+
+  const etag = `"${photo.content_hash}"`;
+  if (req.headers["if-none-match"] === etag) {
+    return res.status(304).end();
+  }
+
+  res.setHeader("Content-Type", "image/webp");
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  res.setHeader("ETag", etag);
+  res.setHeader("Content-Length", String(photo.byte_size));
+  res.send(photo.webp);
 });
 
 export const locationsRouter = Router({ mergeParams: true });

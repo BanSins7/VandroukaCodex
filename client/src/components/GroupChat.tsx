@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDown,
@@ -163,6 +163,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     sendMessage: wsSendMessage,
     sendTyping,
     sendStopTyping,
+    sendAiTyping,
+    sendAiStopTyping,
     addReaction: wsAddReaction,
     createPoll,
     votePoll,
@@ -264,6 +266,21 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const aiGuideHint = alesyaBranding
     ? t("tripWorkspace.chat.alesyaHint", "Тегайте @Алеся в чате")
     : t("groupsMessenger.aiGuideHint", "Напишите @AI Гид — распределит места с учётом предпочтений");
+
+  const handleAlesyaTypingChange = useCallback(
+    (typing: boolean) => {
+      setAiGuideTyping(typing);
+      if (!useMockPipeline) {
+        if (typing) sendAiTyping();
+        else sendAiStopTyping();
+      }
+    },
+    [useMockPipeline, sendAiTyping, sendAiStopTyping]
+  );
+
+  const alesyaTypingVisible =
+    aiGuideTyping || wsTypingUsers.some((typingUser) => typingUser.userId === ALESYA_ID);
+  const humanTypingUsers = wsTypingUsers.filter((typingUser) => typingUser.userId !== ALESYA_ID);
 
   useEffect(() => {
     if (isSearching) return;
@@ -462,7 +479,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       trip: activeTrip,
       recentMessages: storedMessages,
       livePersist: !useMockPipeline,
-      onTypingChange: setAiGuideTyping,
+      onTypingChange: handleAlesyaTypingChange,
       addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
     });
   };
@@ -509,7 +526,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             trip: activeTrip,
             recentMessages: storedMessages,
             livePersist: false,
-            onTypingChange: setAiGuideTyping,
+            onTypingChange: handleAlesyaTypingChange,
             addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
           });
         }
@@ -525,7 +542,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             trip: activeTrip,
             recentMessages: storedMessages,
             livePersist: true,
-            onTypingChange: setAiGuideTyping,
+            onTypingChange: handleAlesyaTypingChange,
             addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
           });
         }
@@ -1391,7 +1408,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 chatMessages.map(renderMessage)
               )}
 
-              {aiGuideTyping && !isSearching && (
+              {alesyaTypingVisible && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>
                   <div className={styles.aiAvatar}>
                     {alesyaBranding ? <Sparkles size={15} /> : <Bot size={15} />}
@@ -1411,10 +1428,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 </motion.div>
               )}
 
-              {wsTypingUsers.length > 0 && !isSearching && (
+              {humanTypingUsers.length > 0 && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>
                   <div className={styles.typingBubble}>
-                    <span>{wsTypingUsers.map((typingUser) => typingUser.userName).join(", ")} печатает</span>
+                    <span>{humanTypingUsers.map((typingUser) => typingUser.userName).join(", ")} печатает</span>
                     <div className={styles.dots}>
                       <span className={styles.dot} />
                       <span className={styles.dot} />

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Modal } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -116,11 +117,13 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const handleCopyLink = () => {
     if (!ensureAuth() || !trip) return;
     const link = buildTripJoinLink(trip.id);
-    void navigator.clipboard?.writeText(link).then(() => {
-      showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
-    }).catch(() => {
-      showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
-    });
+    void copyTextToClipboard(link)
+      .then(() => {
+        showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
+      })
+      .catch(() => {
+        showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
+      });
   };
 
   const openInviteModal = () => ensureAuth(() => setInviteOpen(true));
@@ -135,6 +138,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           block={variant === "panel"}
           leftIcon={<UserPlus size={14} />}
           onClick={openInviteModal}
+          data-alesya-target="group-invite"
         >
           {t("tripWorkspace.group.invite", "Пригласить")}
         </Button>

@@ -559,7 +559,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
                       </li>
                     ))}
                   </ol>
-                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(t("tripWorkspace.cards.applyRoute", "Применить маршрут"))}>
+                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute", "Применить маршрут")}:${attachment.points.join("|")}`)}>
                     {t("tripWorkspace.cards.applyRoute", "Применить маршрут")}
                   </Button>
                 </div>

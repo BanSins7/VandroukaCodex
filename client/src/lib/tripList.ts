@@ -1,13 +1,20 @@
 import type { Trip } from "@/store/tripsStore";
 import type { TripCreationState } from "@/types/tripCreationState";
 
+function hasTripDashboardContent(trip: Trip): boolean {
+  if (trip.startDate || trip.endDate) return true;
+  if (trip.locationPreviews?.length) return true;
+  if (trip.route?.points?.length) return true;
+  return false;
+}
+
 /** Trip is visible on My Trips and in trip pickers only after onboarding is finished. */
 export function isTripListedInDashboard(trip: Trip): boolean {
   const cs = trip.creationState;
   if (!cs) return true;
   if (cs.onboardingCompleted === true) return true;
-  // Trips created outside the onboarding wizard (chat, legacy flows).
-  if (cs.tripType == null) return true;
+  // Trips with real content created outside onboarding (chat, quick create).
+  if (hasTripDashboardContent(trip)) return true;
   // Legacy trips that finished the wizard before onboardingCompleted existed.
   if (cs.onboardingCompleted !== false && cs.step === "placeholder") return true;
   // In-progress onboarding (including summary before "Open planner").
@@ -16,6 +23,13 @@ export function isTripListedInDashboard(trip: Trip): boolean {
 
 export function getListedTrips(trips: Trip[]): Trip[] {
   return trips.filter(isTripListedInDashboard);
+}
+
+/** Empty trip shells from TripSwitcher / workspace auto-create — safe to purge. */
+export function isUnfinishedTripShell(trip: Trip): boolean {
+  if (isTripListedInDashboard(trip)) return false;
+  if (isOnboardingCreationState(trip.creationState)) return false;
+  return true;
 }
 
 export function findIncompleteOnboardingDraft(trips: Trip[]): Trip | undefined {

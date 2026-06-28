@@ -19,7 +19,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Input, Modal, SafeImage } from "@/components/ui";
+import { Badge, Button, Input, Modal } from "@/components/ui";
+import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
+import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -68,8 +70,8 @@ function LocationImage({
   variant?: "card" | "hero";
 }) {
   return (
-    <SafeImage
-      src={place.image}
+    <CatalogImage
+      place={place}
       alt={label}
       className={variant === "hero" ? styles.heroImage : styles.cardImage}
       fallbackClassName={cn(
@@ -77,9 +79,9 @@ function LocationImage({
         variant === "hero" && styles.heroImageFallback,
         styles[`fallback_${place.category}`]
       )}
-      fallback={<MapPin size={variant === "hero" ? 36 : 28} aria-hidden />}
+      iconSize={variant === "hero" ? 36 : 28}
       loading={variant === "hero" ? "eager" : "lazy"}
-      referrerPolicy="no-referrer"
+      fallback={<MapPin size={variant === "hero" ? 36 : 28} aria-hidden />}
     />
   );
 }
@@ -147,6 +149,9 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     for (const place of catalogLocations) {
       placeCacheRef.current.set(place.id, place);
     }
+    prefetchCatalogPhotos(
+      catalogLocations.filter((place) => place.hasStoredPhoto).map((place) => place.id)
+    );
   }, [catalogLocations]);
 
   const skipServerSyncRef = useRef(false);
