@@ -311,6 +311,9 @@ interface TripsState {
   // Getters
   getActiveTrip: () => Trip | null;
   getTripById: (tripId: string) => Trip | null;
+
+  /** Drop stale local/mock trips after auth — server is source of truth. */
+  clearAuthTrips: () => void;
 }
 
 const WELCOME_MESSAGE: ChatMessage = {
@@ -393,7 +396,6 @@ export const useTripsStore = create<TripsState>()(
         try {
           const apiTrips = await api.get<any[]>("/trips");
           const trips = apiTrips.map(mapApiTrip);
-          const serverTripIds = new Set(trips.map((t) => t.id));
           // Сохраняем локальные AI-сообщения и маршруты
           set((state) => {
             const mergedServerTrips = trips.map((t) => {
@@ -413,17 +415,24 @@ export const useTripsStore = create<TripsState>()(
                   }
                 : t;
             });
-            // Keep local-only trips (mock / not yet synced) that the server doesn't know about.
-            const localOnlyTrips = state.trips.filter(
-              (t) => !serverTripIds.has(t.id) && !t.ownerId
-            );
             return {
               isLoading: false,
-              trips: [...mergedServerTrips, ...localOnlyTrips],
+              trips: mergedServerTrips,
+              activeTrip:
+                state.activeTrip && mergedServerTrips.some((t) => t.id === state.activeTrip)
+                  ? state.activeTrip
+                  : mergedServerTrips[0]?.id ?? null,
             };
           });
         } catch (err) {
-          set({ isLoading: false });
+          set((state) => ({
+            isLoading: false,
+            trips: state.trips.filter((t) => Boolean(t.ownerId)),
+            activeTrip:
+              state.activeTrip && state.trips.some((t) => t.id === state.activeTrip && t.ownerId)
+                ? state.activeTrip
+                : null,
+          }));
           console.error("[trips] fetchTrips error:", err);
         }
       },
@@ -1063,13 +1072,33 @@ export const useTripsStore = create<TripsState>()(
       getTripById: (tripId) => {
         return get().trips.find((t) => t.id === tripId) ?? null;
       },
+
+      clearAuthTrips: () => {
+        if (getIsGuest()) return;
+        set({ trips: [], activeTrip: null });
+      },
     }),
     {
       name: "vandrouka-trips",
-      partialize: (state) => ({
-        trips: state.trips,
-        activeTrip: state.activeTrip,
-      }),
+      version: 2,
+      migrate: (persistedState, version) => {
+        if (version < 2 && !getIsGuest()) {
+          return { trips: [], activeTrip: null };
+        }
+        return persistedState as { trips: Trip[]; activeTrip: string | null };
+      },
+      partialize: (state) =>
+        getIsGuest()
+          ? { trips: state.trips, activeTrip: state.activeTrip }
+          : { trips: [], activeTrip: null },
+      onRehydrateStorage: () => (state) => {
+        if (!state || getIsGuest()) return;
+        const serverTrips = state.trips.filter((t) => Boolean(t.ownerId));
+        state.trips = serverTrips;
+        if (state.activeTrip && !serverTrips.some((t) => t.id === state.activeTrip)) {
+          state.activeTrip = serverTrips[0]?.id ?? null;
+        }
+      },
     }
   )
 );

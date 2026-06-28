@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle, AlertCircle, Loader } from "lucide-react";
 import { Button } from "./ui/Button";
+import { AuthPageShell, authPageStyles } from "@/components/auth/AuthPageShell";
 import { useAuthStore } from "@/store/authStore";
-import styles from "./AuthScreen.module.scss";
 
 type State = "loading" | "success" | "error";
 
-export function VerifyEmailClient() {
+function VerifyEmailInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -19,7 +19,11 @@ export function VerifyEmailClient() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
-    if (!token) { setState("error"); setErrorMsg("Токен не найден"); return; }
+    if (!token) {
+      setState("error");
+      setErrorMsg("Токен не найден");
+      return;
+    }
 
     fetch(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
       .then(async (res) => {
@@ -35,68 +39,43 @@ export function VerifyEmailClient() {
   }, [token, loginWithOAuth]);
 
   return (
-    <div className={styles.screen}>
-      <section className={styles.formSide}>
-        <div className={styles.topRow}>
-          <div className={styles.brand}><span className={styles.mark}>V</span>Vandrouka</div>
+    <AuthPageShell>
+      {state === "loading" && (
+        <div className={authPageStyles.centered}>
+          <Loader size={48} className={authPageStyles.icon} />
+          <h1 className={authPageStyles.heading}>Подтверждаем email…</h1>
         </div>
+      )}
 
-        <div className={styles.formCenter}>
-          {state === "loading" && (
-            <div className={styles.resetSuccess}>
-              <Loader size={48} className={styles.resetIcon} />
-              <h1 className={styles.heading}>Подтверждаем email…</h1>
-            </div>
-          )}
-
-          {state === "success" && (
-            <div className={styles.resetSuccess}>
-              <CheckCircle size={48} className={styles.resetIcon} />
-              <h1 className={styles.heading}>Email подтверждён!</h1>
-              <p className={styles.sub}>Теперь ваш аккаунт полностью активирован.</p>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                block
-                onClick={() => router.push("/dashboard/trips")}
-              >
-                Перейти в приложение
-              </Button>
-            </div>
-          )}
-
-          {state === "error" && (
-            <div className={styles.resetSuccess}>
-              <AlertCircle size={48} style={{ color: "var(--c-danger)" }} />
-              <h1 className={styles.heading}>Ссылка недействительна</h1>
-              <p className={styles.sub}>{errorMsg}</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                block
-                onClick={() => router.push("/auth")}
-              >
-                В приложение
-              </Button>
-            </div>
-          )}
+      {state === "success" && (
+        <div className={authPageStyles.centered}>
+          <CheckCircle size={48} className={authPageStyles.icon} />
+          <h1 className={authPageStyles.heading}>Email подтверждён!</h1>
+          <p className={authPageStyles.sub}>Теперь ваш аккаунт полностью активирован.</p>
+          <Button type="button" variant="primary" size="md" block onClick={() => router.push("/dashboard/trips")}>
+            Перейти в приложение
+          </Button>
         </div>
+      )}
 
-        <footer className={styles.bottom}>
-          © {new Date().getFullYear()} Vandrouka · TIC Belarus
-        </footer>
-      </section>
-
-      <section className={styles.visualSide} aria-hidden>
-        <div className={styles.visualInner}>
-          <header className={styles.visualHeader}>
-            <span className={styles.visualTag}>Безопасность</span>
-            <h2 className={styles.visualTitle}>Ваш аккаунт под защитой.</h2>
-          </header>
+      {state === "error" && (
+        <div className={authPageStyles.centered}>
+          <AlertCircle size={48} style={{ color: "var(--c-danger)" }} />
+          <h1 className={authPageStyles.heading}>Ссылка недействительна</h1>
+          <p className={authPageStyles.sub}>{errorMsg}</p>
+          <Button type="button" variant="outline" size="md" block onClick={() => router.push("/auth")}>
+            Войти
+          </Button>
         </div>
-      </section>
-    </div>
+      )}
+    </AuthPageShell>
+  );
+}
+
+export function VerifyEmailClient() {
+  return (
+    <Suspense fallback={null}>
+      <VerifyEmailInner />
+    </Suspense>
   );
 }

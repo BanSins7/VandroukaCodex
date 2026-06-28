@@ -33,7 +33,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const hrefFor = (path: string) => withLocale(path, locale);
 
-  const { trips, createTrip, setActiveTrip } = useTripsStore();
+  const { trips, setActiveTrip } = useTripsStore();
   const { user } = useAuthStore();
   const trip = trips.find((tr) => tr.id === tripId);
   const [tripPickerOpen, setTripPickerOpen] = useState(false);
@@ -45,10 +45,8 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
 
   const tripHref = (section?: string) => hrefFor(tripSectionHref(tripId, section));
 
-  const handleNewTrip = async () => {
-    const id = await createTrip(t("tripWorkspace.newTripName", "Новая поездка"));
-    setActiveTrip(id);
-    router.push(hrefFor(`/dashboard/trip/${id}`));
+  const handleNewTrip = () => {
+    router.push(hrefFor("/onboarding"));
     onNavigate?.();
   };
 
@@ -107,7 +105,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
           )}
         </div>
 
-        <button type="button" className={styles.newTripButton} onClick={() => void handleNewTrip()}>
+        <button type="button" className={styles.newTripButton} onClick={handleNewTrip}>
           <Plus size={18} />
           {t("tripWorkspace.newTrip", "Новая поездка")}
         </button>

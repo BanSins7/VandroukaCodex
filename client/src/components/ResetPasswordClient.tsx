@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
-import { ThemeToggle } from "./ui/ThemeSwitcher";
+import { AuthPageShell, authPageStyles } from "@/components/auth/AuthPageShell";
 import { api, ApiError } from "@/lib/apiClient";
 import { showToast } from "@/lib/toast";
-import styles from "./AuthScreen.module.scss";
 
-export function ResetPasswordClient() {
+function ResetPasswordInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -46,103 +45,73 @@ export function ResetPasswordClient() {
   };
 
   return (
-    <div className={styles.screen}>
-      <section className={styles.formSide}>
-        <div className={styles.topRow}>
-          <div className={styles.brand}><span className={styles.mark}>V</span>Vandrouka</div>
-          <ThemeToggle />
+    <AuthPageShell>
+      {!tokenValid && (
+        <div className={authPageStyles.centered}>
+          <AlertCircle size={48} style={{ color: "var(--c-danger)" }} />
+          <h1 className={authPageStyles.heading}>Ссылка недействительна</h1>
+          <p className={authPageStyles.sub}>
+            Ссылка для сброса пароля устарела или уже была использована. Запросите новую.
+          </p>
+          <Button type="button" variant="outline" size="md" block onClick={() => router.push("/auth")}>
+            Вернуться ко входу
+          </Button>
         </div>
+      )}
 
-        <div className={styles.formCenter}>
-          {!tokenValid && (
-            <div className={styles.resetSuccess}>
-              <AlertCircle size={48} style={{ color: "var(--c-danger)" }} />
-              <h1 className={styles.heading}>Ссылка недействительна</h1>
-              <p className={styles.sub}>
-                Ссылка для сброса пароля устарела или уже была использована.
-                Запросите новую.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="md"
-                block
-                onClick={() => router.push("/auth")}
-              >
-                Вернуться ко входу
-              </Button>
-            </div>
-          )}
+      {tokenValid && !done && (
+        <>
+          <h1 className={authPageStyles.heading}>Новый пароль</h1>
+          <p className={authPageStyles.sub}>Придумайте надёжный пароль для вашего аккаунта.</p>
+          <form onSubmit={handleSubmit} noValidate style={{ display: "grid", gap: 12 }}>
+            <Input
+              label="Новый пароль"
+              name="password"
+              type="password"
+              iconLeft={<Lock size={14} />}
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              error={errors.password}
+              hint="Минимум 8 символов, заглавная буква и цифра"
+              autoComplete="new-password"
+            />
+            <Input
+              label="Повторите пароль"
+              name="confirm"
+              type="password"
+              iconLeft={<Lock size={14} />}
+              placeholder="••••••••"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              error={errors.confirm}
+              autoComplete="new-password"
+            />
+            <Button type="submit" variant="primary" size="lg" block isLoading={isLoading}>
+              Сохранить пароль
+            </Button>
+          </form>
+        </>
+      )}
 
-          {tokenValid === true && !done && (
-            <>
-              <h1 className={styles.heading}>Новый пароль</h1>
-              <p className={styles.sub}>Придумайте надёжный пароль для вашего аккаунта.</p>
-              <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                <Input
-                  label="Новый пароль"
-                  name="password"
-                  type="password"
-                  iconLeft={<Lock size={14} />}
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  error={errors.password}
-                  hint="Минимум 8 символов, заглавная буква и цифра"
-                  autoComplete="new-password"
-                />
-                <Input
-                  label="Повторите пароль"
-                  name="confirm"
-                  type="password"
-                  iconLeft={<Lock size={14} />}
-                  placeholder="••••••••"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  error={errors.confirm}
-                  autoComplete="new-password"
-                />
-                <Button type="submit" variant="primary" size="lg" block>
-                  Сохранить пароль
-                </Button>
-              </form>
-            </>
-          )}
-
-          {done && (
-            <div className={styles.resetSuccess}>
-              <CheckCircle size={48} className={styles.resetIcon} />
-              <h1 className={styles.heading}>Пароль изменён</h1>
-              <p className={styles.sub}>Теперь вы можете войти с новым паролем.</p>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                block
-                onClick={() => router.push("/auth")}
-              >
-                Войти
-              </Button>
-            </div>
-          )}
+      {done && (
+        <div className={authPageStyles.centered}>
+          <CheckCircle size={48} className={authPageStyles.icon} />
+          <h1 className={authPageStyles.heading}>Пароль изменён</h1>
+          <p className={authPageStyles.sub}>Теперь вы можете войти с новым паролем.</p>
+          <Button type="button" variant="primary" size="md" block onClick={() => router.push("/auth")}>
+            Войти
+          </Button>
         </div>
+      )}
+    </AuthPageShell>
+  );
+}
 
-        <footer className={styles.bottom}>
-          © {new Date().getFullYear()} Vandrouka · TIC Belarus
-        </footer>
-      </section>
-
-      <section className={styles.visualSide} aria-hidden>
-        <div className={styles.visualInner}>
-          <header className={styles.visualHeader}>
-            <span className={styles.visualTag}>Безопасность</span>
-            <h2 className={styles.visualTitle}>Защитите свой аккаунт надёжным паролем.</h2>
-            <p className={styles.visualSub}>
-              Используйте уникальный пароль, который вы не используете на других сайтах.
-            </p>
-          </header>
-        </div>
-      </section>
-    </div>
+export function ResetPasswordClient() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordInner />
+    </Suspense>
   );
 }

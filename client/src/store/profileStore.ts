@@ -69,6 +69,8 @@ interface ProfileStoreState {
   billing: BillingSettings;
   notifications: NotificationSettings;
   privacy: PrivacySettings;
+  profileComplete: boolean;
+  onboardingStep: number;
   supportTickets: Array<{ id: string; type: string; message: string; createdAt: string; status: "Open" | "Resolved" }>;
   deletedAt: string | null;
   loadRemoteProfile: () => Promise<void>;
@@ -81,37 +83,38 @@ interface ProfileStoreState {
   revokeSession: (sessionId: string) => void;
   submitSupportTicket: (type: string, message: string) => void;
   exportData: () => string;
+  exportRemoteProfile: () => Promise<string>;
   resetLocalProfile: () => void;
+  resetRemoteProfile: () => Promise<void>;
   markDeleted: () => void;
 }
 
-const DEFAULT_PROFILE: ProfileData = {
-  name: "Alex Wander",
-  email: "alex.wander@example.com",
-  avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80",
-  cover: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=85",
-  bio: "Curious traveler building thoughtful routes, slow mornings, and clean group plans.",
-  homeCity: "Saint Petersburg, RU",
-  language: "English",
-  timezone: "Europe/Warsaw",
+const EMPTY_PROFILE: ProfileData = {
+  name: "",
+  email: "",
+  avatar: "",
+  cover: "",
+  bio: "",
+  homeCity: "",
+  language: "",
+  timezone: typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" : "UTC",
 };
 
-const DEFAULT_PREFERENCES: TravelPreferences = {
-  food: "Vegetarian, no gluten",
+const EMPTY_PREFERENCES: TravelPreferences = {
+  food: "",
   activityLevel: "Medium",
   pace: "Balanced",
   budgetStyle: "Balanced",
-  transport: ["Train", "Bus", "Walking"],
-  accessibility: "Avoid long stairs when possible.",
-  packingNotes: "Light rain shell, power bank, small first-aid kit.",
+  transport: [],
+  accessibility: "",
+  packingNotes: "",
 };
 
-const DEFAULT_SECURITY: SecuritySettings = {
-  emailVerified: true,
+const EMPTY_SECURITY: SecuritySettings = {
+  emailVerified: false,
   googleConnected: false,
   sessions: [
-    { id: "session-current", device: "Current browser", location: "Warsaw, PL", lastSeen: "Now", current: true },
-    { id: "session-phone", device: "iPhone", location: "Saint Petersburg, RU", lastSeen: "2 days ago" },
+    { id: "session-current", device: "Current browser", location: "Unknown", lastSeen: "Now", current: true },
   ],
 };
 
@@ -142,19 +145,21 @@ function makeId(prefix: string) {
 }
 
 const defaults = {
-  profile: DEFAULT_PROFILE,
-  preferences: DEFAULT_PREFERENCES,
-  security: DEFAULT_SECURITY,
+  profile: EMPTY_PROFILE,
+  preferences: EMPTY_PREFERENCES,
+  security: EMPTY_SECURITY,
   billing: DEFAULT_BILLING,
   notifications: DEFAULT_NOTIFICATIONS,
   privacy: DEFAULT_PRIVACY,
+  profileComplete: false,
+  onboardingStep: 0,
   supportTickets: [],
   deletedAt: null,
 };
 
 type RemoteProfilePayload = Partial<Pick<
   ProfileStoreState,
-  "profile" | "preferences" | "security" | "billing" | "notifications" | "privacy" | "supportTickets" | "deletedAt"
+  "profile" | "preferences" | "security" | "billing" | "notifications" | "privacy" | "supportTickets" | "deletedAt" | "profileComplete" | "onboardingStep"
 >>;
 
 function syncRemote(payload: RemoteProfilePayload) {
@@ -177,7 +182,20 @@ export const useProfileStore = create<ProfileStoreState>()(
             privacy: { ...state.privacy, ...(remote.privacy ?? {}) },
             supportTickets: remote.supportTickets ?? state.supportTickets,
             deletedAt: remote.deletedAt ?? state.deletedAt,
+            profileComplete: remote.profileComplete ?? state.profileComplete,
+            onboardingStep: remote.onboardingStep ?? state.onboardingStep,
           }));
+          const { useAuthStore } = await import("./authStore");
+          const authState = useAuthStore.getState();
+          if (authState.user && !authState.isGuest) {
+            useAuthStore.setState({
+              user: {
+                ...authState.user,
+                profileComplete: remote.profileComplete ?? authState.user.profileComplete,
+                onboardingStep: remote.onboardingStep ?? authState.user.onboardingStep,
+              },
+            });
+          }
         } catch {
           // Local profile remains source when backend is offline.
         }
@@ -253,9 +271,34 @@ export const useProfileStore = create<ProfileStoreState>()(
           2,
         );
       },
+      exportRemoteProfile: async () => {
+        try {
+          const remote = await api.get<Record<string, unknown>>("/profile/export");
+          return JSON.stringify(remote, null, 2);
+        } catch {
+          return get().exportData();
+        }
+      },
       resetLocalProfile: () => {
         syncRemote(defaults);
         set(defaults);
+      },
+      resetRemoteProfile: async () => {
+        try {
+          const remote = await api.post<RemoteProfilePayload>("/profile/reset");
+          set((state) => ({
+            profile: { ...state.profile, ...(remote.profile ?? {}) },
+            preferences: { ...state.preferences, ...(remote.preferences ?? {}) },
+            security: { ...state.security, ...(remote.security ?? {}) },
+            billing: { ...state.billing, ...(remote.billing ?? {}) },
+            notifications: { ...state.notifications, ...(remote.notifications ?? {}) },
+            privacy: { ...state.privacy, ...(remote.privacy ?? {}) },
+            supportTickets: remote.supportTickets ?? [],
+            deletedAt: remote.deletedAt ?? null,
+          }));
+        } catch {
+          get().resetLocalProfile();
+        }
       },
       markDeleted: () => {
         const deletedAt = new Date().toISOString();

@@ -369,6 +369,10 @@ export function OnboardingFlow() {
   }, []);
 
   const handleBack = useCallback(() => {
+    if (state.step === "tripType") {
+      router.push("/dashboard/trips");
+      return;
+    }
     if (state.step === "inviteFriends") {
       setState((s) => ({ ...s, step: "tripType" }));
     } else if (state.step === "budget") {
@@ -390,7 +394,7 @@ export function OnboardingFlow() {
     } else if (state.step === "placeholder") {
       setState((s) => ({ ...s, step: "transport" }));
     }
-  }, [state.step, state.tripType]);
+  }, [router, state.step, state.tripType]);
 
   const handleNext = useCallback(() => {
     if (state.step === "budget") {
@@ -457,7 +461,6 @@ export function OnboardingFlow() {
       onBack={handleBack}
       onNext={handleNext}
       onSaveExit={handleSaveExit}
-      backDisabled={isStep1}
       nextDisabled={false}
       hideNext={isStep1 || isPlaceholder}
       showSkip={state.step === "inviteFriends" || state.step === "budget"}

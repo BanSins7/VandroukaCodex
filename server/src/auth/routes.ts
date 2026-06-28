@@ -4,12 +4,33 @@ import { z } from "zod";
 import { query, queryOne } from "../db.js";
 import type { UserRow } from "../db/types.js";
 import { uuid } from "../lib/ids.js";
+import { buildRegistrationDefaults } from "../profile/defaults.js";
+import { isProfileSetupComplete } from "../profile/completion.js";
+import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { requireAuth, type AuthedRequest } from "./middleware.js";
 
 export const authRouter = Router();
 
-function publicUser(u: UserRow) {
+function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "onboarding_step" | "profile_json">>) {
+  const profileRow = {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    avatar: u.avatar,
+    is_verified: u.is_verified,
+    profile_complete: u.profile_complete ?? false,
+    onboarding_step: u.onboarding_step ?? 0,
+    profile_json: u.profile_json ?? {},
+    preferences_json: {},
+    notifications_json: {},
+    privacy_json: {},
+    billing_json: {},
+    security_json: {},
+    support_tickets_json: [],
+    deleted_at: null,
+  } satisfies ProfileRow;
+
   return {
     id: u.id,
     email: u.email,
@@ -17,6 +38,8 @@ function publicUser(u: UserRow) {
     avatar: u.avatar ?? undefined,
     isVerified: !!u.is_verified,
     isGuest: false,
+    profileComplete: isProfileSetupComplete(profileRow),
+    onboardingStep: u.onboarding_step ?? 0,
   };
 }
 
@@ -34,7 +57,7 @@ async function issueTokens(u: UserRow) {
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(4),
-  name: z.string().min(1),
+  name: z.string().min(1).optional(),
 });
 
 authRouter.post("/register", async (req, res) => {
@@ -42,14 +65,33 @@ authRouter.post("/register", async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
     const { email, password, name } = parsed.data;
+    const displayName = name?.trim() || email.split("@")[0] || "Traveler";
     const exists = await queryOne<{ id: string }>("SELECT id FROM users WHERE email = $1", [email]);
     if (exists) return res.status(409).json({ error: "Этот email уже зарегистрирован" });
     const id = uuid();
     const hash = bcrypt.hashSync(password, 10);
     const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
+    const defaults = buildRegistrationDefaults(displayName, email, avatar);
     await query(
-      "INSERT INTO users (id, email, password_hash, name, avatar, is_verified, created_at) VALUES ($1,$2,$3,$4,$5,true,now())",
-      [id, email, hash, name, avatar]
+      `INSERT INTO users (
+         id, email, password_hash, name, avatar, is_verified,
+         profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+         profile_complete, onboarding_step,
+         created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,true,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,now(),now())`,
+      [
+        id,
+        email,
+        hash,
+        displayName,
+        avatar,
+        JSON.stringify(defaults.profile_json),
+        JSON.stringify(defaults.preferences_json),
+        JSON.stringify(defaults.notifications_json),
+        JSON.stringify(defaults.privacy_json),
+        JSON.stringify(defaults.billing_json),
+        JSON.stringify(defaults.security_json),
+      ]
     );
     const user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
     if (!user) return res.status(500).json({ error: "Failed to create user" });
@@ -255,10 +297,28 @@ authRouter.post("/oauth", async (req, res) => {
       const id = uuid();
       const seedAvatar =
         avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
+      const defaults = buildRegistrationDefaults(name, email, seedAvatar);
       await query(
-        `INSERT INTO users (id, email, password_hash, name, avatar, is_verified, oauth_provider, oauth_id)
-         VALUES ($1, $2, '', $3, $4, true, $5, $6)`,
-        [id, email, name, seedAvatar, provider, providerId]
+        `INSERT INTO users (
+           id, email, password_hash, name, avatar, is_verified, oauth_provider, oauth_id,
+           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+           profile_complete, onboarding_step,
+           created_at, updated_at
+         ) VALUES ($1, $2, '', $3, $4, true, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, false, 0, now(), now())`,
+        [
+          id,
+          email,
+          name,
+          seedAvatar,
+          provider,
+          providerId,
+          JSON.stringify(defaults.profile_json),
+          JSON.stringify(defaults.preferences_json),
+          JSON.stringify(defaults.notifications_json),
+          JSON.stringify(defaults.privacy_json),
+          JSON.stringify(defaults.billing_json),
+          JSON.stringify(defaults.security_json),
+        ]
       );
       user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
     }

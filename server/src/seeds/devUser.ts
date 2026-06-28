@@ -13,7 +13,7 @@ export async function ensureSerafimDevUser(): Promise<void> {
   );
   if (existing) {
     await query(
-      `UPDATE users SET password_hash = $1, is_verified = true, updated_at = now()
+      `UPDATE users SET password_hash = $1, is_verified = true, profile_complete = true, onboarding_step = 5, updated_at = now()
        WHERE id = $2`,
       [hash, existing.id]
     );

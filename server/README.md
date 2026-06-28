@@ -51,6 +51,7 @@ WS connects to `ws://localhost:4000/ws` in local dev.
 | Notes | `GET/POST/PATCH/DELETE /trips/:id/notes` |
 | Locations | `GET /locations/catalog`, `GET/PUT /trips/:id/locations` |
 | Group | `POST /trips/:id/invite`, members CRUD |
+| Dashboard | `GET /trips`, `GET /news`, `GET /friends`, `GET/PATCH /profile` |
 | Internal | `POST /internal/trips/:id/messages/ai` (service token) |
 
 Demo trip `mock-group` is seeded on first startup (login: `demo-organizer@vandrouka.local` / `demo1234`).
@@ -67,4 +68,19 @@ TOKEN=$(curl -s -X POST http://localhost:4000/api/auth/login \
   -d '{"email":"a@a.com","password":"qwerty"}' | jq -r .accessToken)
 
 curl http://localhost:4000/api/trips/mock-group/route -H "authorization: Bearer $TOKEN"
+
+# News feed (public)
+curl http://localhost:4000/api/news
+
+# Profile settings
+curl http://localhost:4000/api/profile -H "authorization: Bearer $TOKEN"
+curl -X PATCH http://localhost:4000/api/profile -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"preferences":{"pace":"Relaxed"}}'
+
+# Friends
+curl http://localhost:4000/api/friends -H "authorization: Bearer $TOKEN"
+curl -X POST http://localhost:4000/api/friends/invites -H "authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' \
+  -d '{"origin":"http://localhost:3000"}'
 ```

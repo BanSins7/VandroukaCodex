@@ -1,18 +1,33 @@
 .page {
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  place-items: start center;
-  padding: 32px 18px;
-  background: #fbf8f7;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-bg, #fbf8f7);
   color: #2b2529;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #d8becf;
+  background: var(--c-surface, #fff);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: #8a5a78;
 }
 
 .card {
   width: min(100%, 430px);
   display: grid;
   gap: 26px;
-  margin-top: 0;
+  margin: 32px auto 48px;
   padding: 46px 48px;
   border: 1px solid #d8becf;
   border-radius: 10px;
@@ -138,8 +153,26 @@
   }
 }
 
+.registerHint {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: #4d424a;
+
+  a {
+    color: #74456d;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
 @media (max-width: 520px) {
   .card {
+    margin-inline: 18px;
     padding: 34px 22px;
   }
 }

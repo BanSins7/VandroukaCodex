@@ -220,7 +220,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   </p>
                   <div className={styles.guestActions}>
                     <Button
-                      onClick={() => { onClose(); router.push(withLocale("/auth/register", locale)); }}
+                      onClick={() => { onClose(); router.push(withLocale("/register", locale)); }}
                     >
                       <UserPlus size={16} />
                       {t("auth.register", "Создать аккаунт")}

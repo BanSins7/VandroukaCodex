@@ -10,6 +10,16 @@ import {
   loginDevUserViaBackend,
 } from "../lib/devAuth";
 
+function clearPersistedTripsForAuth() {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { useTripsStore } = require("./tripsStore");
+    useTripsStore.getState().clearAuthTrips();
+  } catch {
+    /* trips store unavailable */
+  }
+}
+
 export interface User {
   id: string;
   email: string;
@@ -17,6 +27,8 @@ export interface User {
   avatar?: string;
   isVerified?: boolean;
   isGuest?: boolean;
+  profileComplete?: boolean;
+  onboardingStep?: number;
 }
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -68,6 +80,7 @@ export const useAuthStore = create<AuthState>()(
           }>("/auth/login", { email, password }, { skipAuth: true });
 
           initTokens(data.accessToken, data.refreshToken);
+          clearPersistedTripsForAuth();
           set({
             user: data.user,
             isAuthenticated: true,
@@ -91,6 +104,7 @@ export const useAuthStore = create<AuthState>()(
           }>("/auth/register", { email, password, name }, { skipAuth: true });
 
           initTokens(data.accessToken, data.refreshToken);
+          clearPersistedTripsForAuth();
           set({
             user: data.user,
             isAuthenticated: true,
@@ -106,6 +120,7 @@ export const useAuthStore = create<AuthState>()(
 
       loginWithOAuth: ({ accessToken, refreshToken, user }) => {
         initTokens(accessToken, refreshToken);
+        clearPersistedTripsForAuth();
         set({
           user,
           isAuthenticated: true,
@@ -138,6 +153,7 @@ export const useAuthStore = create<AuthState>()(
             api.post<T>(path, body, opts)
           );
           initTokens(data.accessToken, data.refreshToken);
+          clearPersistedTripsForAuth();
           set({
             user: data.user,
             isAuthenticated: true,
@@ -161,6 +177,7 @@ export const useAuthStore = create<AuthState>()(
           } catch { /* ignore */ }
         }
         clearTokens();
+        clearPersistedTripsForAuth();
         set({
           user: null,
           isAuthenticated: false,
@@ -265,7 +282,7 @@ export const useAuthStore = create<AuthState>()(
               });
             } catch {
               set({
-                user: DEV_MOCK_USER,
+                user: { ...DEV_MOCK_USER, profileComplete: true, onboardingStep: 5 },
                 isAuthenticated: true,
                 isGuest: false,
                 isHydrated: true,

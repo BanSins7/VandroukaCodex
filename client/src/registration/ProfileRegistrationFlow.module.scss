@@ -1,0 +1,207 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.stepCard {
+  display: grid;
+  gap: $space-6;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.stepCard h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+  letter-spacing: $letter-title;
+}
+
+.stepCard p {
+  margin: 0;
+  color: var(--c-text-muted);
+  line-height: 1.6;
+}
+
+.formGrid {
+  display: grid;
+  gap: $space-5;
+}
+
+.field {
+  display: grid;
+  gap: $space-2;
+
+  span {
+    font-size: $fs-13;
+    font-weight: $fw-semibold;
+    color: var(--c-text-muted);
+  }
+
+  input,
+  textarea,
+  select {
+    width: 100%;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    background: var(--c-surface);
+    color: var(--c-text);
+    padding: $space-4 $space-5;
+    font: inherit;
+  }
+
+  textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+}
+
+.chipGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.chip {
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-text);
+  padding: $space-2 $space-4;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipSelected {
+  border-color: var(--c-brand);
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+}
+
+.toggleRow {
+  @include flex-between;
+  gap: $space-4;
+  width: 100%;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  padding: $space-4 $space-5;
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  small {
+    color: var(--c-text-muted);
+    line-height: 1.45;
+  }
+}
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--c-border);
+  flex-shrink: 0;
+
+  b {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .18s ease;
+  }
+}
+
+.switchOn {
+  background: var(--c-brand);
+
+  b {
+    transform: translateX(18px);
+  }
+}
+
+.avatarPicker {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: $space-3;
+  cursor: pointer;
+
+  > i {
+    width: 112px;
+    height: 112px;
+    display: block;
+    border: 4px solid var(--c-surface);
+    border-radius: 50%;
+    background: var(--c-brand-soft) center / cover no-repeat;
+    box-shadow: 0 10px 28px rgba(62, 39, 55, 0.18);
+  }
+
+  span {
+    position: absolute;
+    top: 72px;
+    right: calc(50% - 68px);
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--c-brand);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(62, 39, 55, 0.2);
+  }
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  small {
+    color: var(--c-text-muted);
+    font-size: $fs-13;
+    text-align: center;
+  }
+}
+
+.welcomeAvatar {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--c-brand-soft) center / cover no-repeat;
+  box-shadow: 0 10px 28px rgba(62, 39, 55, 0.18);
+}
+
+.welcomeCard {
+  text-align: center;
+  display: grid;
+  gap: $space-6;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: $space-10 0;
+}
+
+.welcomeIcon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+}
+
+.error {
+  color: var(--c-danger);
+  font-size: $fs-13;
+}

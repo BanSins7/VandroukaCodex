@@ -1,0 +1,377 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+@use '../../styles/dashboard-plum' as dp;
+
+$fab-size: 56px;
+$plum: #74456d;
+$plum-gradient: linear-gradient(135deg, #8a5a78 0%, #b07a98 100%);
+$tabbar-offset: 88px;
+
+.root {
+  position: fixed;
+  right: $space-10;
+  bottom: $space-10;
+  z-index: 1350;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: $space-3;
+  pointer-events: none;
+}
+
+.rootMobile {
+  right: $space-6;
+  bottom: calc(#{$tabbar-offset} + env(safe-area-inset-bottom, 0px) + var(--keyboard-h, 0px));
+}
+
+.rootOnboarding {
+  right: $space-16;
+  bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+
+  @media (max-width: $bp-md) {
+    right: $space-10;
+    bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.fab {
+  @include flex-center;
+  position: relative;
+  flex-shrink: 0;
+  width: $fab-size;
+  height: $fab-size;
+  padding: 0;
+  border: none;
+  border-radius: $radius-full;
+  background: $plum-gradient;
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 18px 36px rgba(116, 69, 109, 0.28);
+  transition:
+    transform $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out,
+    background $dur-fast $ease-out;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 42px rgba(116, 69, 109, 0.34);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $plum;
+    outline-offset: 2px;
+  }
+}
+
+.fabOpen {
+  background: var(--c-surface);
+  color: dp.$plum-text-muted;
+  border: 1px solid dp.$plum-border;
+  box-shadow: var(--shadow-md);
+
+  &:hover {
+    background: dp.$plum-brand-soft;
+    color: dp.$plum-text-strong;
+  }
+}
+
+.fabDot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: $radius-full;
+  background: #22c55e;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  border: none;
+  background: rgba(56, 45, 53, 0.32);
+  z-index: 1340;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: min(400px, calc(100vw - #{$space-12}));
+  height: min(640px, calc(100vh - #{$fab-size} - #{$space-16}));
+  max-height: min(85dvh, 640px);
+  border: 1px solid dp.$plum-border;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 80% 0%, rgba(244, 219, 236, 0.45), transparent 36%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(251, 248, 247, 0.99));
+  box-shadow: 0 26px 70px rgba(67, 43, 61, 0.2);
+  overflow: hidden;
+  pointer-events: auto;
+  transform-origin: bottom right;
+  animation: panelReveal 220ms $ease-out;
+}
+
+.panelMobile {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(85dvh, 560px);
+  border-radius: 24px 24px 0 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  z-index: 1360;
+  transform-origin: bottom center;
+  animation: sheetUp 240ms $ease-out both;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: $space-5 $space-6;
+  border-bottom: 1px solid dp.$plum-border;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.avatar {
+  @include flex-center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: $radius-full;
+  background: dp.$plum-brand-soft;
+  color: $plum;
+
+  .msg & {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.panelHeaderText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    font-size: $fs-15;
+    font-weight: $fw-bold;
+    color: $plum;
+  }
+
+  span {
+    font-size: $fs-12;
+    color: dp.$plum-text-muted;
+    @include truncate;
+  }
+}
+
+.panelCloseBtn {
+  @include flex-center;
+  flex-shrink: 0;
+  width: $touch-cmf;
+  height: $touch-cmf;
+  margin-left: auto;
+  border: none;
+  border-radius: $radius-full;
+  background: rgba(116, 69, 109, 0.1);
+  color: $plum;
+  cursor: pointer;
+
+  &:active {
+    background: dp.$plum-brand-soft;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  padding: $space-4 $space-6;
+  border-bottom: 1px solid dp.$plum-border;
+  background: rgba(245, 232, 241, 0.45);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: $space-6;
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  @include scrollbar-thin;
+}
+
+.msg {
+  display: flex;
+  gap: $space-3;
+  align-items: flex-start;
+  max-width: 92%;
+
+  p {
+    margin: 0;
+    padding: $space-4 $space-5;
+    border-radius: 18px;
+    background: rgba(245, 232, 241, 0.65);
+    font-size: $fs-14;
+    line-height: $lh-snug;
+    color: var(--c-text);
+  }
+}
+
+.msgUser {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+
+  p {
+    background: $plum;
+    color: #fff;
+  }
+}
+
+.msgTyping p {
+  color: dp.$plum-text-muted;
+  font-style: normal;
+}
+
+.quickRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  padding: 0 $space-6 $space-4;
+}
+
+.quickBtn {
+  padding: $space-2 $space-4;
+  border: 1px dashed rgba(116, 69, 109, 0.35);
+  border-radius: $radius-full;
+  background: transparent;
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: $plum;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: dp.$plum-brand-soft;
+  }
+}
+
+.chipBtn {
+  padding: $space-2 $space-4;
+  border: 1px solid dp.$plum-border-input;
+  border-radius: $radius-full;
+  background: #fff;
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  color: dp.$plum-text-muted;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: $plum;
+    color: $plum;
+  }
+}
+
+.chipBtnActive {
+  border-color: $plum;
+  background: dp.$plum-brand-soft;
+  color: $plum;
+}
+
+.inputRow {
+  display: flex;
+  gap: $space-3;
+  padding: $space-4 $space-6 $space-6;
+  border-top: 1px solid dp.$plum-border;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: $space-4 $space-5;
+    border: 1px solid dp.$plum-border-input;
+    border-radius: $radius-full;
+    font-size: $fs-14;
+    color: var(--c-text);
+    background: #fff;
+    outline: none;
+
+    &:focus {
+      border-color: $plum;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+
+  button {
+    @include flex-center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: $radius-full;
+    background: $plum;
+    color: #fff;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.errorMsg {
+  padding: $space-3 $space-4;
+  border-radius: $radius-md;
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  font-size: $fs-12;
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}

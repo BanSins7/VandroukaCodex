@@ -1,0 +1,494 @@
+"use client";
+
+import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { Camera, CheckCircle2, Sparkles } from "lucide-react";
+import { OnboardingLayout } from "@/onboarding/OnboardingLayout";
+import { api } from "@/lib/apiClient";
+import { postAuthPath } from "@/lib/postAuthRedirect";
+import { showToast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/store/authStore";
+import {
+  type NotificationSettings,
+  type PrivacySettings,
+  type ProfileData,
+  type TravelPreferences,
+  useProfileStore,
+} from "@/store/profileStore";
+import styles from "./ProfileRegistrationFlow.module.scss";
+
+const TOTAL_STEPS = 5;
+
+type RemoteProfilePayload = {
+  profileComplete?: boolean;
+  onboardingStep?: number;
+};
+
+function browserTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}
+
+function browserLanguage() {
+  if (typeof navigator === "undefined") return "English";
+  const lang = navigator.language?.split("-")[0];
+  const map: Record<string, string> = { ru: "Russian", be: "Belarusian", en: "English", zh: "Chinese" };
+  return map[lang] ?? "English";
+}
+
+function readFileAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+export function ProfileRegistrationFlow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const {
+    isAuthenticated,
+    isGuest,
+    user,
+    register,
+    isLoading,
+    refreshUser,
+  } = useAuthStore();
+  const {
+    profile,
+    preferences,
+    notifications,
+    privacy,
+    loadRemoteProfile,
+    updateProfile,
+    updatePreferences,
+    updateNotifications,
+    updatePrivacy,
+  } = useProfileStore();
+
+  const initialStep = !isAuthenticated || isGuest
+    ? 1
+    : Math.min(Math.max((user?.onboardingStep && user.onboardingStep > 1 ? user.onboardingStep : 2), 2), TOTAL_STEPS);
+  const [step, setStep] = useState(initialStep);
+  const [error, setError] = useState("");
+
+  const [account, setAccount] = useState({ email: "", password: "", confirm: "" });
+  const [identity, setIdentity] = useState<ProfileData>(() => ({
+    ...profile,
+    name: profile.name || user?.name || "",
+    email: profile.email || user?.email || "",
+    avatar: profile.avatar || user?.avatar || "",
+    timezone: profile.timezone || browserTimezone(),
+    language: profile.language || browserLanguage(),
+  }));
+  const [prefs, setPrefs] = useState<TravelPreferences>(preferences);
+  const [notify, setNotify] = useState<NotificationSettings>(notifications);
+  const [privacyDraft, setPrivacyDraft] = useState<PrivacySettings>(privacy);
+
+  useEffect(() => {
+    if (!isAuthenticated || isGuest) return;
+    void loadRemoteProfile().then(() => {
+      const state = useProfileStore.getState();
+      setIdentity((current) => ({
+        ...current,
+        ...state.profile,
+        name: state.profile.name || user?.name || current.name,
+        email: state.profile.email || user?.email || current.email,
+        avatar: state.profile.avatar || user?.avatar || current.avatar,
+        timezone: state.profile.timezone || browserTimezone(),
+        language: state.profile.language || browserLanguage(),
+      }));
+      setPrefs(state.preferences);
+      setNotify(state.notifications);
+      setPrivacyDraft(state.privacy);
+    });
+  }, [isAuthenticated, isGuest, loadRemoteProfile, user?.avatar, user?.email, user?.name]);
+
+  useEffect(() => {
+    if (!isHydratedRedirect()) return;
+    if (isAuthenticated && !isGuest && user?.profileComplete) {
+      router.replace("/dashboard/trips");
+    }
+  }, [isAuthenticated, isGuest, user?.profileComplete, router]);
+
+  function isHydratedRedirect() {
+    return useAuthStore.getState().isHydrated;
+  }
+
+  const stepLabel = useMemo(() => {
+    const labels = [
+      t("registration.stepAccount"),
+      t("registration.stepIdentity"),
+      t("registration.stepPreferences"),
+      t("registration.stepPrivacy"),
+      t("registration.stepWelcome"),
+    ];
+    return labels[step - 1] ?? "";
+  }, [step, t]);
+
+  async function persistOnboardingStep(nextStep: number) {
+    try {
+      const remote = await api.patch<RemoteProfilePayload>("/profile/onboarding", { step: nextStep });
+      useAuthStore.setState((state) => ({
+        user: state.user ? { ...state.user, onboardingStep: remote.onboardingStep ?? nextStep } : state.user,
+      }));
+    } catch {
+      // Local step progression still works when offline.
+    }
+  }
+
+  async function saveIdentity() {
+    if (!identity.name.trim()) throw new Error(t("registration.nameRequired"));
+    if (!identity.homeCity.trim()) throw new Error(t("registration.homeCityRequired"));
+    if (!identity.language.trim()) throw new Error(t("registration.languageRequired"));
+    if (!identity.timezone.trim()) throw new Error(t("registration.timezoneRequired"));
+    updateProfile(identity);
+    await api.patch("/profile", { profile: identity }).catch(() => undefined);
+    if (identity.avatar) {
+      useAuthStore.setState((state) => ({
+        user: state.user ? { ...state.user, avatar: identity.avatar, name: identity.name } : state.user,
+      }));
+    }
+  }
+
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const avatar = await readFileAsDataUrl(file);
+    setIdentity((current) => ({ ...current, avatar }));
+  }
+
+  async function savePreferences() {
+    updatePreferences(prefs);
+    await api.patch("/profile", { preferences: prefs }).catch(() => undefined);
+  }
+
+  async function savePrivacy() {
+    updateNotifications(notify);
+    updatePrivacy(privacyDraft);
+    await api.patch("/profile", { notifications: notify, privacy: privacyDraft }).catch(() => undefined);
+  }
+
+  async function completeRegistration() {
+    const remote = await api.post<RemoteProfilePayload>("/profile/complete");
+    await refreshUser();
+    useAuthStore.setState((state) => ({
+      user: state.user
+        ? {
+            ...state.user,
+            profileComplete: remote.profileComplete ?? true,
+            onboardingStep: remote.onboardingStep ?? TOTAL_STEPS,
+          }
+        : state.user,
+    }));
+    showToast.success(t("registration.welcomeDone"));
+    router.replace(postAuthPath(useAuthStore.getState().user));
+  }
+
+  async function handleAccountSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email)) {
+      setError(t("auth.validEmail"));
+      return;
+    }
+    if (account.password.length < 8) {
+      setError(t("auth.minChars", { n: 8 }));
+      return;
+    }
+    if (account.password !== account.confirm) {
+      setError(t("registration.passwordMismatch"));
+      return;
+    }
+    try {
+      await register(account.email.trim(), account.password, account.email.split("@")[0] || "Traveler");
+      setIdentity((current) => ({
+        ...current,
+        email: account.email.trim(),
+        name: current.name || account.email.split("@")[0] || "",
+      }));
+      const next = 2;
+      setStep(next);
+      await persistOnboardingStep(next);
+    } catch (err) {
+      setError((err as Error).message || t("auth.errorGeneric"));
+    }
+  }
+
+  async function goNext() {
+    setError("");
+    try {
+      if (step === 1) return;
+      if (step === 2) await saveIdentity();
+      if (step === 3) await savePreferences();
+      if (step === 4) await savePrivacy();
+      if (step === 5) {
+        await completeRegistration();
+        return;
+      }
+      const next = step + 1;
+      setStep(next);
+      await persistOnboardingStep(next);
+    } catch (err) {
+      setError((err as Error).message || t("auth.errorGeneric"));
+    }
+  }
+
+  function goBack() {
+    setError("");
+    if (step <= 1) {
+      router.push("/auth");
+      return;
+    }
+    if (step === 2 && (!isAuthenticated || isGuest)) {
+      setStep(1);
+      return;
+    }
+    setStep((current) => Math.max(isAuthenticated && !isGuest ? 2 : 1, current - 1));
+  }
+
+  const nextDisabled =
+    step === 1 ||
+    (step === 2 && (!identity.name.trim() || !identity.homeCity.trim() || !identity.language.trim() || !identity.timezone.trim()));
+
+  return (
+    <OnboardingLayout
+      currentStep={step}
+      totalSteps={TOTAL_STEPS}
+      stepLabel={stepLabel}
+      onBack={goBack}
+      onNext={() => void goNext()}
+      onSaveExit={() => router.push("/auth")}
+      backDisabled={false}
+      nextDisabled={nextDisabled}
+      nextLabel={step === TOTAL_STEPS ? t("registration.finish") : t("onboarding.next")}
+      hideNext={step === 1}
+      hideAlesyaFab={step === TOTAL_STEPS}
+      alesyaContext={{ registrationStep: step }}
+    >
+      {step === 1 && (
+        <form className={styles.stepCard} onSubmit={handleAccountSubmit}>
+          <div>
+            <h1>{t("registration.accountTitle")}</h1>
+            <p>{t("registration.accountSub")}</p>
+          </div>
+          <div className={styles.formGrid}>
+            <label className={styles.field}>
+              <span>{t("auth.email")}</span>
+              <input
+                type="email"
+                value={account.email}
+                onChange={(event) => setAccount({ ...account, email: event.target.value })}
+                autoComplete="email"
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span>{t("auth.password")}</span>
+              <input
+                type="password"
+                value={account.password}
+                onChange={(event) => setAccount({ ...account, password: event.target.value })}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+            <label className={styles.field}>
+              <span>{t("auth.confirmPassword")}</span>
+              <input
+                type="password"
+                value={account.confirm}
+                onChange={(event) => setAccount({ ...account, confirm: event.target.value })}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+          <button type="submit" className={styles.chip} disabled={isLoading}>
+            {isLoading ? t("registration.creating") : t("registration.createAccount")}
+          </button>
+        </form>
+      )}
+
+      {step === 2 && (
+        <div className={styles.stepCard}>
+          <div>
+            <h1>{t("registration.identityTitle")}</h1>
+            <p>{t("registration.identitySub")}</p>
+          </div>
+          <label className={styles.avatarPicker}>
+            <i
+              style={{
+                backgroundImage: identity.avatar
+                  ? `url("${identity.avatar}")`
+                  : undefined,
+              }}
+              aria-label={t("registration.avatarLabel")}
+            />
+            <span><Camera size={18} /></span>
+            <input type="file" accept="image/*" onChange={(event) => void handleAvatarChange(event)} />
+            <small>{t("registration.avatarHint")}</small>
+          </label>
+          <div className={styles.formGrid}>
+            <label className={styles.field}>
+              <span>{t("auth.name")}</span>
+              <input value={identity.name} onChange={(event) => setIdentity({ ...identity, name: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("auth.email")}</span>
+              <input type="email" value={identity.email} onChange={(event) => setIdentity({ ...identity, email: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.homeCity")}</span>
+              <input value={identity.homeCity} onChange={(event) => setIdentity({ ...identity, homeCity: event.target.value })} placeholder={t("registration.homeCityPlaceholder")} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.language")}</span>
+              <input value={identity.language} onChange={(event) => setIdentity({ ...identity, language: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.timezone")}</span>
+              <input value={identity.timezone} onChange={(event) => setIdentity({ ...identity, timezone: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.bio")}</span>
+              <textarea value={identity.bio} onChange={(event) => setIdentity({ ...identity, bio: event.target.value })} />
+            </label>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className={styles.stepCard}>
+          <div>
+            <h1>{t("registration.preferencesTitle")}</h1>
+            <p>{t("registration.preferencesSub")}</p>
+          </div>
+          <div className={styles.formGrid}>
+            <label className={styles.field}>
+              <span>{t("registration.food")}</span>
+              <input value={prefs.food} onChange={(event) => setPrefs({ ...prefs, food: event.target.value })} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.activityLevel")}</span>
+              <select value={prefs.activityLevel} onChange={(event) => setPrefs({ ...prefs, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}>
+                <option>Low</option><option>Medium</option><option>High</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.pace")}</span>
+              <select value={prefs.pace} onChange={(event) => setPrefs({ ...prefs, pace: event.target.value as TravelPreferences["pace"] })}>
+                <option>Relaxed</option><option>Balanced</option><option>Packed</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.budgetStyle")}</span>
+              <select value={prefs.budgetStyle} onChange={(event) => setPrefs({ ...prefs, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}>
+                <option>Saver</option><option>Balanced</option><option>Premium</option>
+              </select>
+            </label>
+            <div className={styles.field}>
+              <span>{t("registration.transport")}</span>
+              <div className={styles.chipGrid}>
+                {["Train", "Bus", "Walking", "Car", "Flight", "Bike"].map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={cn(styles.chip, prefs.transport.includes(item) && styles.chipSelected)}
+                    onClick={() =>
+                      setPrefs((current) => ({
+                        ...current,
+                        transport: current.transport.includes(item)
+                          ? current.transport.filter((value) => value !== item)
+                          : [...current.transport, item],
+                      }))
+                    }
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className={styles.stepCard}>
+          <div>
+            <h1>{t("registration.privacyTitle")}</h1>
+            <p>{t("registration.privacySub")}</p>
+          </div>
+          <div className={styles.formGrid}>
+            {([
+              ["email", t("registration.notifyEmail"), t("registration.notifyEmailDesc")],
+              ["push", t("registration.notifyPush"), t("registration.notifyPushDesc")],
+              ["tripReminders", t("registration.notifyTrips"), t("registration.notifyTripsDesc")],
+              ["friendInvites", t("registration.notifyFriends"), t("registration.notifyFriendsDesc")],
+              ["alesyaSuggestions", t("registration.notifyAlesya"), t("registration.notifyAlesyaDesc")],
+            ] as const).map(([key, label, desc]) => (
+              <button
+                key={key}
+                type="button"
+                className={styles.toggleRow}
+                onClick={() => setNotify((current) => ({ ...current, [key]: !current[key] }))}
+              >
+                <span><strong>{label}</strong><small>{desc}</small></span>
+                <i className={cn(styles.switch, notify[key] && styles.switchOn)}><b /></i>
+              </button>
+            ))}
+            <label className={styles.field}>
+              <span>{t("registration.profileVisibility")}</span>
+              <select
+                value={privacyDraft.profileVisibility}
+                onChange={(event) => setPrivacyDraft({ ...privacyDraft, profileVisibility: event.target.value as PrivacySettings["profileVisibility"] })}
+              >
+                <option>Public</option><option>Friends</option><option>Private</option>
+              </select>
+            </label>
+            <label className={styles.field}>
+              <span>{t("registration.tripsVisibility")}</span>
+              <select
+                value={privacyDraft.sharedTripsVisibility}
+                onChange={(event) => setPrivacyDraft({ ...privacyDraft, sharedTripsVisibility: event.target.value as PrivacySettings["sharedTripsVisibility"] })}
+              >
+                <option>Friends</option><option>Invite-only</option><option>Private</option>
+              </select>
+            </label>
+          </div>
+          {error && <p className={styles.error}>{error}</p>}
+        </div>
+      )}
+
+      {step === 5 && (
+        <div className={styles.welcomeCard}>
+          {identity.avatar ? (
+            <div
+              className={styles.welcomeAvatar}
+              style={{ backgroundImage: `url("${identity.avatar}")` }}
+              aria-hidden
+            />
+          ) : (
+            <div className={styles.welcomeIcon}><Sparkles size={34} /></div>
+          )}
+          <div>
+            <h1>{t("registration.welcomeTitle", { name: identity.name || user?.name || "" })}</h1>
+            <p>{t("registration.welcomeSub")}</p>
+          </div>
+          <p><CheckCircle2 size={18} style={{ verticalAlign: "middle", marginRight: 8 }} />{t("registration.welcomeHint")}</p>
+          {error && <p className={styles.error}>{error}</p>}
+        </div>
+      )}
+    </OnboardingLayout>
+  );
+}

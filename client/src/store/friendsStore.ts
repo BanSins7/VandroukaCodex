@@ -41,13 +41,6 @@ interface FriendsStoreState {
   acceptInvite: (encodedInvite: string) => Promise<{ ok: boolean; message: string; friend?: FriendModel }>;
 }
 
-const INITIAL_FRIENDS: FriendModel[] = [
-  { id: "mila", name: "Mila Rossi", email: "mila@example.com", note: "Planning a trip to Rome", shared: 4, avatar: "MR", online: true },
-  { id: "david", name: "David Chen", email: "david@example.com", note: "Recently visited Iceland", shared: 1, avatar: "DC" },
-  { id: "sarah", name: "Sarah Jenkins", email: "sarah@example.com", note: "In Tokyo right now", shared: 0, avatar: "SJ", online: true },
-  { id: "marcus", name: "Marcus Reed", email: "marcus@example.com", note: "Looking for travel inspo", shared: 2, avatar: "MR", away: true },
-];
-
 function makeId(prefix: string) {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return `${prefix}-${crypto.randomUUID()}`;
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -70,12 +63,15 @@ function initials(name: string) {
 export const useFriendsStore = create<FriendsStoreState>()(
   persist(
     (set, get) => ({
-      friends: INITIAL_FRIENDS,
+      friends: [],
       outgoingInvites: [],
       loadRemoteFriends: async () => {
         try {
-          const remote = await api.get<FriendModel[]>("/friends");
-          set({ friends: remote });
+          const [remote, invites] = await Promise.all([
+            api.get<FriendModel[]>("/friends"),
+            api.get<FriendInvite[]>("/friends/invites"),
+          ]);
+          set({ friends: remote, outgoingInvites: invites });
         } catch {
           // Local fallback keeps dashboard usable when backend is offline.
         }

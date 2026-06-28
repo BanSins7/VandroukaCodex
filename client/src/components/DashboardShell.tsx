@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useLayoutEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { stripLocaleFromPath } from "@/i18n/locales";
 import { AppShellNext } from "./AppShellNext";
+import { ProfileGate } from "./ProfileGate";
 import { Providers } from "./Providers";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const rawPathname = (pathname || "/").replace(/\/$/, "") || "/";
   const normalizedPathname = stripLocaleFromPath(rawPathname).replace(/\/$/, "") || "/";
   const personalDashboardPrefixes = [
@@ -28,7 +30,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const isHydrated = useAuthStore((s) => s.isHydrated);
   const checkSessionExpiry = useAuthStore((s) => s.checkSessionExpiry);
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
-  const loginAsGuest = useAuthStore((s) => s.loginAsGuest);
   const loginAsDevUser = useAuthStore((s) => s.loginAsDevUser);
   const fetchTrips = useTripsStore((s) => s.fetchTrips);
 
@@ -40,18 +41,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     if (!isHydrated) return;
+    const normalized = stripLocaleFromPath(pathname || "/").replace(/\/$/, "") || "/";
+    const isRegisterRoute = normalized === "/register" || normalized.startsWith("/register/");
     if (process.env.NODE_ENV === "development") {
-      // Dev convenience: auto-login only when completely unauthenticated.
-      // Do not override guest sessions — users must be able to reach /auth and log in.
-      if (!isAuthenticated) {
+      if (!isAuthenticated && !isRegisterRoute) {
         void loginAsDevUser();
       }
       return;
     }
-    if (!isAuthenticated) {
-      loginAsGuest();
+    if (!isAuthenticated && !isRegisterRoute && normalized.startsWith("/dashboard")) {
+      router.replace("/auth");
     }
-  }, [isHydrated, isAuthenticated, isGuest, loginAsGuest, loginAsDevUser]);
+  }, [isHydrated, isAuthenticated, isGuest, loginAsDevUser, pathname, router]);
 
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || isGuest) return;
@@ -77,12 +78,18 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }
 
   if (isPersonalDashboard) {
-    return <Providers>{children}</Providers>;
+    return (
+      <Providers>
+        <ProfileGate>{children}</ProfileGate>
+      </Providers>
+    );
   }
 
   return (
     <Providers>
-      <AppShellNext>{children}</AppShellNext>
+      <ProfileGate>
+        <AppShellNext>{children}</AppShellNext>
+      </ProfileGate>
     </Providers>
   );
 }

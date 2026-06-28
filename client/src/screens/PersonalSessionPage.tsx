@@ -14,7 +14,6 @@ import {
   Newspaper,
   Plus,
   Search,
-  Send,
   Sparkles,
   UserRound,
   Trash2,
@@ -26,10 +25,12 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { type FriendModel, useFriendsStore } from "@/store/friendsStore";
+import { type NewsItem, useNewsStore } from "@/store/newsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { TIER_FEATURES } from "@/types/subscription";
+import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -46,16 +47,6 @@ interface TripCardModel {
   hasTransport?: boolean;
 }
 
-interface NewsItem {
-  id: string;
-  tag: string;
-  title: string;
-  desc: string;
-  time: string;
-  image: string;
-  body: string[];
-}
-
 const ENDPOINTS = {
   newTrip: "/onboarding",
   trips: "/dashboard/trips",
@@ -69,92 +60,6 @@ const ENDPOINTS = {
   article: (id: string) => `/dashboard/news/${id}`,
   assistant: "/dashboard/assistant",
 } as const;
-
-const DEMO_TRIPS = [
-  {
-    id: "demo-swiss-alps",
-    name: "Swiss Alps Hiking",
-    startDate: "2026-07-14",
-    endDate: "2026-07-21",
-    status: "planned",
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=85",
-    members: ["Alex", "Mira", "Noah"],
-  },
-  {
-    id: "demo-tokyo",
-    name: "Tokyo Exploration",
-    startDate: "2026-10-05",
-    endDate: "2026-10-18",
-    status: "in-progress",
-    image: "https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=900&q=85",
-    members: [],
-    hasTransport: true,
-  },
-  {
-    id: "demo-bali",
-    name: "Bali Retreat",
-    startDate: "2023-01-10",
-    endDate: "2023-01-24",
-    status: "completed",
-    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=85",
-    members: [],
-  },
-] satisfies TripCardModel[];
-
-const NEWS: NewsItem[] = [
-  {
-    id: "eco-resorts",
-    tag: "Sustainability",
-    title: "Top 5 Eco-Friendly Resorts for Conscious Travelers",
-    desc: "Experience luxury without the footprint. These sustainable havens offer comfort, local food, and low-impact stays.",
-    time: "2 hours ago",
-    image: "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1000&q=85",
-    body: [
-      "Eco travel works best when comfort and responsibility feel like one decision. Choose places that publish energy, waste, and local hiring practices.",
-      "Look for refill stations, regional menus, walkable locations, and clear transport options. Small details reduce trip friction and keep plans realistic.",
-      "Before booking, ask whether activities support local guides. Best resorts connect you to nearby culture instead of hiding you from it.",
-    ],
-  },
-  {
-    id: "tokyo-cafes",
-    tag: "Food & Drink",
-    title: "Tokyo's Newest Hidden Cafes Worth Planning Around",
-    desc: "From tucked-away alleyways to unmarked doors, discover quiet coffee stops with strong design and better pacing.",
-    time: "5 hours ago",
-    image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1000&q=85",
-    body: [
-      "Hidden cafes are useful anchor points for long city days. They give groups a natural rest, a bathroom stop, and a place to adjust the route.",
-      "Save cafes by neighborhood, not popularity. Tokyo rewards short walks and precise timing more than chasing one viral address across town.",
-      "For group trips, add one flexible cafe slot per day. It keeps energy high without turning food into another stressful reservation.",
-    ],
-  },
-  {
-    id: "northern-lights",
-    tag: "Adventure",
-    title: "Ultimate Guide to Northern Lights Timing",
-    desc: "Everything you need to know to catch aurora: season, skies, backup plans, and warm-route logistics.",
-    time: "1 day ago",
-    image: "https://images.unsplash.com/photo-1483347756197-71ef80e95f73?auto=format&fit=crop&w=1000&q=85",
-    body: [
-      "Aurora trips need patience. Plan three nights minimum, keep evenings open, and avoid packing daytime routes too tightly.",
-      "Cloud cover matters as much as solar activity. Track multiple viewing spots so drivers can move safely when weather shifts.",
-      "Warm layers, snacks, offline maps, and a known return route turn a cold wait into a good story instead of group misery.",
-    ],
-  },
-  {
-    id: "europe-budget",
-    tag: "Tips",
-    title: "How to Travel Europe on a Practical Budget",
-    desc: "Expert tips on cheap flights, affordable stays, regional trains, and avoiding small costs that silently stack.",
-    time: "2 days ago",
-    image: "https://images.unsplash.com/photo-1529154036614-a60975f5c760?auto=format&fit=crop&w=1000&q=85",
-    body: [
-      "Budget travel starts with route shape. Fewer bases and smarter transfers usually save more than one lucky hotel deal.",
-      "Use price alerts, but protect arrival time. A cheap flight that lands after public transport closes can become expensive fast.",
-      "Track shared costs daily. Small balances are easy to settle; forgotten group expenses create tension at trip end.",
-    ],
-  },
-];
 
 function statusForTrip(trip: Trip): TripStatus {
   const now = Date.now();
@@ -315,6 +220,9 @@ function TripsView({
           <span>Start planning your next adventure</span>
         </ActionButton>
         {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)}
+        {!tripCards.length && (
+          <p className={styles.emptyState}>No trips yet. Create your first route to see it here.</p>
+        )}
       </div>
     </>
   );
@@ -432,17 +340,23 @@ function FriendsView({
             <button type="button" className={styles.removeFriend} onClick={() => onRemove(friend.id)}><Trash2 size={14} />Remove</button>
           </article>
         ))}
-        {!filtered.length && <p className={styles.emptyState}>No friends match {query}.</p>}
+        {!filtered.length && (
+          <p className={styles.emptyState}>
+            {friends.length ? `No friends match ${query}.` : "No friends yet. Invite someone to plan together."}
+          </p>
+        )}
       </div>
     </>
   );
 }
 
 function NewsView({
+  articles,
   activeArticle,
   onOpenArticle,
   onBack,
 }: {
+  articles: NewsItem[];
   activeArticle: NewsItem | null;
   onOpenArticle: (article: NewsItem) => void;
   onBack: () => void;
@@ -466,16 +380,20 @@ function NewsView({
   return (
     <>
       <header className={styles.header}><h1>News</h1><ContextPills /></header>
-      <button type="button" className={styles.featuredNews} onClick={() => onOpenArticle(NEWS[0])}>
+      {!articles.length ? (
+        <p className={styles.emptyState}>No news articles yet. Check back soon for travel updates.</p>
+      ) : (
+        <>
+      <button type="button" className={styles.featuredNews} onClick={() => articles[0] && onOpenArticle(articles[0])}>
         <div>
           <span>Featured</span>
-          <h2>10 Hidden Gems in the Swiss Alps for your Next Summer Hike</h2>
-          <p>Discover untouched trails, secret alpine lakes, and quaint mountain villages off the beaten path for an unforgettable adventure.</p>
+          <h2>{articles[0]?.title ?? "Travel updates from Vandrouka"}</h2>
+          <p>{articles[0]?.desc ?? "Fresh routes, tips, and inspiration for your next trip."}</p>
         </div>
       </button>
       <h2 className={styles.latestTitle}>Latest Updates</h2>
       <div className={styles.newsGrid}>
-        {NEWS.map((item) => (
+        {articles.map((item) => (
           <button key={item.id} type="button" className={styles.newsCard} onClick={() => onOpenArticle(item)}>
             <div className={styles.newsImage} style={{ backgroundImage: `linear-gradient(135deg, rgba(116,69,109,.22), rgba(255,255,255,.1)), url("${item.image}")` }}><span>{item.tag}</span></div>
             <div className={styles.newsBody}>
@@ -486,63 +404,9 @@ function NewsView({
           </button>
         ))}
       </div>
+        </>
+      )}
     </>
-  );
-}
-
-function AlesyaOverlay({ onClose }: { onClose: () => void }) {
-  const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hi, I am Alesya. Ask about routes, trip timing, packing, budget, or where to start." },
-  ]);
-  const [draft, setDraft] = useState("");
-
-  function sendMessage(event?: FormEvent<HTMLFormElement>, quick?: string) {
-    event?.preventDefault();
-    const text = (quick ?? draft).trim();
-    if (!text) return;
-    setMessages((current) => [
-      ...current,
-      { role: "user", text },
-      {
-        role: "assistant",
-        text: "Good direction. I would split this into route, transport, stay, and backup plan. Next backend merge can connect this panel to RAG/AI endpoint.",
-      },
-    ]);
-    setDraft("");
-  }
-
-  return (
-    <div className={styles.alesyaLayer}>
-      <button type="button" className={styles.alesyaScrim} onClick={onClose} aria-label="Close Alesya" />
-      <aside className={styles.alesyaPanel} aria-label="Alesya chat">
-        <div className={styles.alesyaHeader}>
-          <span><Sparkles size={18} />Alesya</span>
-          <button type="button" onClick={onClose}><X size={18} /></button>
-        </div>
-        <div className={styles.alesyaBody}>
-          <div className={styles.alesyaIntro}>
-            <h2>Travel co-pilot</h2>
-            <p>Ask Alesya to shape route, compare days, suggest transport, or prepare checklist.</p>
-          </div>
-          <div className={styles.quickPrompts}>
-            {["Plan 3 days", "Optimize route", "Budget ideas"].map((prompt) => (
-              <button key={prompt} type="button" onClick={() => sendMessage(undefined, prompt)}>{prompt}</button>
-            ))}
-          </div>
-          <div className={styles.chatLog}>
-            {messages.map((message, index) => (
-              <div key={`${message.role}-${index}`} className={cn(styles.chatBubble, message.role === "user" && styles.userBubble)}>
-                {message.text}
-              </div>
-            ))}
-          </div>
-          <form className={styles.chatForm} onSubmit={sendMessage}>
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Ask Alesya..." />
-            <button type="submit" data-endpoint={ENDPOINTS.assistant}><Send size={18} /></button>
-          </form>
-        </div>
-      </aside>
-    </div>
   );
 }
 
@@ -557,11 +421,11 @@ export function PersonalSessionPage({
   const { trips, setActiveTrip } = useTripsStore();
   const { user } = useAuthStore();
   const profile = useProfileStore((state) => state.profile);
+  const loadRemoteProfile = useProfileStore((state) => state.loadRemoteProfile);
   const { tier } = useSubscriptionStore();
   const tierInfo = TIER_FEATURES[tier];
   const [view, setView] = useState<View>(initialView);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [alesyaOpen, setAlesyaOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
   const friends = useFriendsStore((state) => state.friends);
@@ -570,14 +434,17 @@ export function PersonalSessionPage({
   const createInviteLink = useFriendsStore((state) => state.createInviteLink);
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
+  const newsArticles = useNewsStore((state) => state.articles);
+  const loadRemoteNews = useNewsStore((state) => state.loadRemoteNews);
+  const fetchArticle = useNewsStore((state) => state.fetchArticle);
   const [friendModalOpen, setFriendModalOpen] = useState(false);
   const [inviteStatus, setInviteStatus] = useState("");
+  const newsItems = newsArticles;
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
-    initialArticleId ? NEWS.find((article) => article.id === initialArticleId) ?? null : null,
+    initialArticleId ? newsItems.find((article) => article.id === initialArticleId) ?? null : null,
   );
 
   const tripCards = useMemo<TripCardModel[]>(() => {
-    if (!trips.length) return DEMO_TRIPS;
     return trips.slice(0, 6).map((trip, index) => ({
       id: trip.id,
       name: trip.name || "Untitled Trip",
@@ -604,8 +471,28 @@ export function PersonalSessionPage({
   }, [profileOpen]);
 
   useEffect(() => {
+    void loadRemoteProfile();
+  }, [loadRemoteProfile]);
+
+  useEffect(() => {
     void loadRemoteFriends();
   }, [loadRemoteFriends]);
+
+  useEffect(() => {
+    void loadRemoteNews();
+  }, [loadRemoteNews]);
+
+  useEffect(() => {
+    if (!initialArticleId) return;
+    const cached = newsItems.find((article) => article.id === initialArticleId);
+    if (cached) {
+      setActiveArticle(cached);
+      return;
+    }
+    void fetchArticle(initialArticleId).then((article) => {
+      if (article) setActiveArticle(article);
+    });
+  }, [initialArticleId, fetchArticle, newsItems]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -711,8 +598,8 @@ export function PersonalSessionPage({
                 aria-haspopup="menu"
                 onClick={() => setProfileOpen((value) => !value)}
               >
-                <span className={styles.profileAvatar}>{initials(profile.name || user?.name || "Alex Wander") || "AW"}</span>
-                <span><strong>{profile.name || user?.name || "Alex Wander"}</strong><small>View Profile</small></span>
+                <span className={styles.profileAvatar}>{initials(profile.name || user?.name || "Traveler") || "T"}</span>
+                <span><strong>{profile.name || user?.name || "Your profile"}</strong><small>View Profile</small></span>
               </button>
             </div>
           </div>
@@ -742,14 +629,14 @@ export function PersonalSessionPage({
           )}
           {view === "news" && (
             <NewsView
+              articles={newsItems}
               activeArticle={activeArticle}
               onOpenArticle={openArticle}
               onBack={backToNews}
             />
           )}
-          <button type="button" aria-label="Open Alesya chat" className={styles.aiFab} onClick={() => setAlesyaOpen(true)}><MessageCircle size={24} /></button>
         </section>
-        {alesyaOpen && <AlesyaOverlay onClose={() => setAlesyaOpen(false)} />}
+        <DashboardAlesyaWidget view={view} />
         {friendModalOpen && (
           <AddFriendModal
             onClose={() => setFriendModalOpen(false)}

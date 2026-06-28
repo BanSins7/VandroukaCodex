@@ -36,11 +36,35 @@ function friendToApi(row: FriendRow) {
   };
 }
 
+const FRIENDS_SELECT = `
+  SELECT u.id, u.name, u.email, u.avatar, f.note,
+         (
+           SELECT COUNT(*)::int
+           FROM (
+             SELECT tm1.trip_id
+             FROM trip_members tm1
+             INNER JOIN trip_members tm2
+               ON tm2.trip_id = tm1.trip_id AND tm2.user_id = f.friend_id
+             WHERE tm1.user_id = f.user_id
+             UNION
+             SELECT t.id AS trip_id
+             FROM trips t
+             INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = f.friend_id
+             WHERE t.owner_id = f.user_id
+             UNION
+             SELECT t.id AS trip_id
+             FROM trips t
+             INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = f.user_id
+             WHERE t.owner_id = f.friend_id
+           ) shared_trips
+         ) AS shared_count
+  FROM friendships f
+  JOIN users u ON u.id = f.friend_id
+`;
+
 friendsRouter.get("/", async (req: AuthedRequest, res) => {
   const rows = await query<FriendRow>(
-    `SELECT u.id, u.name, u.email, u.avatar, f.note, f.shared_count
-     FROM friendships f
-     JOIN users u ON u.id = f.friend_id
+    `${FRIENDS_SELECT}
      WHERE f.user_id = $1
      ORDER BY f.created_at DESC`,
     [req.user!.sub]
@@ -88,7 +112,38 @@ friendsRouter.post("/", async (req: AuthedRequest, res) => {
     [req.user!.sub, friend.id, parsed.data.note ?? "Travel buddy"]
   );
 
-  res.status(201).json(friendToApi({ ...friend, note: parsed.data.note ?? "Travel buddy" }));
+  const enriched = await queryOne<FriendRow>(
+    `${FRIENDS_SELECT}
+     WHERE f.user_id = $1 AND f.friend_id = $2`,
+    [req.user!.sub, friend.id]
+  );
+
+  res.status(201).json(friendToApi(enriched ?? { ...friend, note: parsed.data.note ?? "Travel buddy" }));
+});
+
+const patchFriendSchema = z.object({
+  note: z.string().min(1),
+});
+
+friendsRouter.patch("/:friendId", async (req: AuthedRequest, res) => {
+  const parsed = patchFriendSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const updated = await queryOne<{ friend_id: string }>(
+    `UPDATE friendships SET note = $1
+     WHERE user_id = $2 AND friend_id = $3
+     RETURNING friend_id`,
+    [parsed.data.note, req.user!.sub, req.params.friendId]
+  );
+  if (!updated) return res.status(404).json({ error: "Friend not found" });
+
+  const row = await queryOne<FriendRow>(
+    `${FRIENDS_SELECT}
+     WHERE f.user_id = $1 AND f.friend_id = $2`,
+    [req.user!.sub, req.params.friendId]
+  );
+  if (!row) return res.status(404).json({ error: "Friend not found" });
+  res.json(friendToApi(row));
 });
 
 friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
@@ -101,11 +156,43 @@ friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
 
 const inviteSchema = z.object({
   origin: z.string().optional(),
-  inviter: z.object({
-    name: z.string().optional(),
-    email: z.string().optional(),
-    avatar: z.string().optional(),
-  }).optional(),
+  inviter: z
+    .object({
+      name: z.string().optional(),
+      email: z.string().optional(),
+      avatar: z.string().optional(),
+    })
+    .optional(),
+});
+
+friendsRouter.get("/invites", async (req: AuthedRequest, res) => {
+  const rows = await query<{
+    token: string;
+    inviter_name: string;
+    inviter_email: string;
+    inviter_avatar: string | null;
+    created_at: string;
+    status: string;
+  }>(
+    `SELECT token, inviter_name, inviter_email, inviter_avatar, created_at, status
+     FROM friend_invites
+     WHERE inviter_id = $1 AND status = 'pending' AND expires_at > now()
+     ORDER BY created_at DESC
+     LIMIT 20`,
+    [req.user!.sub]
+  );
+
+  const origin = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+  res.json(
+    rows.map((row) => ({
+      token: row.token,
+      inviterName: row.inviter_name,
+      inviterEmail: row.inviter_email,
+      inviterAvatar: row.inviter_avatar || initials(row.inviter_name) || "VT",
+      createdAt: row.created_at,
+      url: `${origin}/dashboard/friends?invite=${encodeURIComponent(row.token)}`,
+    }))
+  );
 });
 
 friendsRouter.post("/invites", async (req: AuthedRequest, res) => {
@@ -128,7 +215,10 @@ friendsRouter.post("/invites", async (req: AuthedRequest, res) => {
     [token, req.user!.sub, inviterEmail, inviterName, inviterAvatar]
   );
 
-  const origin = (parsed.data.origin || process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+  const origin = (parsed.data.origin || process.env.FRONTEND_URL || "http://localhost:3000").replace(
+    /\/$/,
+    ""
+  );
   res.status(201).json({
     token,
     inviterName,
@@ -171,16 +261,24 @@ friendsRouter.post("/invites/:token/accept", async (req: AuthedRequest, res) => 
     [req.user!.sub, invite.token]
   );
 
+  const row = await queryOne<FriendRow>(
+    `${FRIENDS_SELECT}
+     WHERE f.user_id = $1 AND f.friend_id = $2`,
+    [req.user!.sub, invite.inviter_id]
+  );
+
   res.json({
     message: `${invite.inviter_name} added to friends.`,
-    friend: {
-      id: invite.inviter_id,
-      name: invite.inviter_name,
-      email: invite.inviter_email,
-      note: "Added by invite link",
-      shared: 0,
-      avatar: invite.inviter_avatar || initials(invite.inviter_name) || "VT",
-      inviteToken: invite.token,
-    },
+    friend: row
+      ? { ...friendToApi(row), inviteToken: invite.token }
+      : {
+          id: invite.inviter_id,
+          name: invite.inviter_name,
+          email: invite.inviter_email,
+          note: "Added by invite link",
+          shared: 0,
+          avatar: invite.inviter_avatar || initials(invite.inviter_name) || "VT",
+          inviteToken: invite.token,
+        },
   });
 });

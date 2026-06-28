@@ -31,6 +31,7 @@ import {
   useProfileStore,
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
+import { useTripsStore } from "@/store/tripsStore";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { cn } from "@/lib/utils";
 import styles from "./ProfileScreen.module.scss";
@@ -47,13 +48,25 @@ const SECTION_ROUTES: Array<{ id: ProfileSection; label: string; icon: React.Rea
   { id: "danger", label: "Danger zone", icon: <Trash2 size={18} />, path: "/dashboard/profile/danger" },
 ];
 
-const recentTrips = [
-  { title: "Amalfi Coast Escape", date: "Oct 12 - 18, 2025", image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=85" },
-  { title: "Kyoto Autumn", date: "Nov 5 - 14, 2025", image: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=900&q=85" },
-  { title: "Belarus Castles", date: "May 2 - 6, 2026", image: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=85" },
+const TRIP_COVER_IMAGES = [
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85",
+  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=85",
 ];
 
-const achievements = ["First trip", "Route maker", "Budget keeper", "Group planner"];
+function tripCoverImage(index: number) {
+  return TRIP_COVER_IMAGES[index % TRIP_COVER_IMAGES.length];
+}
+
+function formatTripRange(startDate?: string, endDate?: string) {
+  if (!startDate && !endDate) return "Dates TBD";
+  const fmt = (value: string) =>
+    new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  if (startDate && endDate) return `${fmt(startDate)} - ${fmt(endDate)}`;
+  return fmt(startDate ?? endDate!);
+}
+
+const achievements: string[] = [];
 
 function readFileAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -166,16 +179,31 @@ function ProfileHeader({
 }
 
 function OverviewSection() {
+  const router = useRouter();
   const { profile } = useProfileStore();
+  const { trips, fetchTrips } = useTripsStore();
+
+  useEffect(() => {
+    void fetchTrips();
+  }, [fetchTrips]);
+
+  const recentTrips = useMemo(() => {
+    return trips.slice(0, 3).map((trip, index) => ({
+      id: trip.id,
+      title: trip.name || "Untitled Trip",
+      date: formatTripRange(trip.startDate, trip.endDate),
+      image: tripCoverImage(index),
+    }));
+  }, [trips]);
 
   return (
     <div className={styles.stack}>
       <div className={styles.statsGrid}>
         {[
-          ["12", "Trips"],
-          ["8", "Countries"],
-          ["45", "Places"],
-          ["4", "Badges"],
+          [String(trips.length), "Trips"],
+          ["0", "Countries"],
+          ["0", "Places"],
+          [String(achievements.length), "Badges"],
         ].map(([value, label]) => (
           <article key={label} className={styles.statCard}>
             <strong>{value}</strong>
@@ -193,16 +221,22 @@ function OverviewSection() {
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <h2>Recent trips</h2>
-          <button type="button">View all</button>
+          <button type="button" onClick={() => router.push("/dashboard/trips")}>View all</button>
         </div>
         <div className={styles.tripStrip}>
-          {recentTrips.map((trip) => (
-            <article key={trip.title} className={styles.smallTrip}>
+          {recentTrips.length ? recentTrips.map((trip) => (
+            <article key={trip.id} className={styles.smallTrip}>
               <div style={{ backgroundImage: `url("${trip.image}")` }} />
               <h3>{trip.title}</h3>
               <p><CalendarDays size={15} />{trip.date}</p>
             </article>
-          ))}
+          )) : (
+            <div className={styles.emptyState}>
+              <CalendarDays size={42} />
+              <strong>No trips yet</strong>
+              <span>Create your first trip from the dashboard.</span>
+            </div>
+          )}
         </div>
       </section>
       <section className={styles.card}>
@@ -210,9 +244,16 @@ function OverviewSection() {
           <h2>Achievements</h2>
           <span>{achievements.length} unlocked</span>
         </div>
-        <div className={styles.badgeGrid}>
-          {achievements.map((badge) => <span key={badge}>{badge}</span>)}
-        </div>
+        {achievements.length ? (
+          <div className={styles.badgeGrid}>
+            {achievements.map((badge) => <span key={badge}>{badge}</span>)}
+          </div>
+        ) : (
+          <div className={styles.emptyState}>
+            <strong>No badges yet</strong>
+            <span>Complete trips to unlock achievements.</span>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -404,7 +445,7 @@ function NotificationsSection({ setStatus }: { setStatus: (message: string) => v
 }
 
 function PrivacySection({ setStatus }: { setStatus: (message: string) => void }) {
-  const { privacy, updatePrivacy, exportData } = useProfileStore();
+  const { privacy, updatePrivacy, exportRemoteProfile } = useProfileStore();
   const [draft, setDraft] = useState(privacy);
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -413,8 +454,8 @@ function PrivacySection({ setStatus }: { setStatus: (message: string) => void })
     setStatus("Privacy settings saved.");
   }
 
-  function downloadExport() {
-    const blob = new Blob([exportData()], { type: "application/json" });
+  async function downloadExport() {
+    const blob = new Blob([await exportRemoteProfile()], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -500,12 +541,12 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
 }
 
 function DangerSection({ setStatus }: { setStatus: (message: string) => void }) {
-  const { exportData, markDeleted, resetLocalProfile } = useProfileStore();
+  const { exportRemoteProfile, markDeleted } = useProfileStore();
   const logout = useAuthStore((state) => state.logout);
   const [confirm, setConfirm] = useState("");
 
-  function exportBeforeDelete() {
-    const blob = new Blob([exportData()], { type: "application/json" });
+  async function exportBeforeDelete() {
+    const blob = new Blob([await exportRemoteProfile()], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -536,7 +577,6 @@ function DangerSection({ setStatus }: { setStatus: (message: string) => void }) 
         <div><h2>Delete account</h2><p>Type DELETE. Local persisted profile resets; backend merge should call account deletion API.</p></div>
         <input value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder="DELETE" />
         <button type="button" className={styles.dangerBtn} onClick={deleteLocalAccount}><Trash2 size={18} />Delete local account</button>
-        <button type="button" className={styles.secondaryBtn} onClick={() => { resetLocalProfile(); setStatus("Profile reset."); }}>Reset demo data</button>
       </section>
     </div>
   );
