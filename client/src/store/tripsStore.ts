@@ -437,9 +437,20 @@ export const useTripsStore = create<TripsState>()(
               // Prefer server route (has latest memberSelections from other participants),
               // but fall back to local if server has none yet.
               const mergedRoute = t.route ?? existing?.route ?? null;
+              const mergedCreationState = (() => {
+                const fromServer = t.creationState;
+                const fromLocal = existing?.creationState;
+                if (!fromLocal) return fromServer;
+                if (!fromServer) return fromLocal;
+                if (fromLocal.onboardingCompleted && !fromServer.onboardingCompleted) {
+                  return { ...fromServer, onboardingCompleted: true };
+                }
+                return fromServer;
+              })();
               return existing
                 ? {
                     ...t,
+                    creationState: mergedCreationState,
                     aiMessages: existing.aiMessages,
                     route: mergedRoute,
                     groupMessages: existing.groupMessages,
@@ -447,12 +458,17 @@ export const useTripsStore = create<TripsState>()(
                     activityVotes: existing.activityVotes ?? {},
                     itinerary: existing.itinerary ?? {},
                   }
-                : t;
+                : { ...t, creationState: mergedCreationState };
             });
-            const listedTrips = getListedTrips(mergedServerTrips);
+            const serverIds = new Set(mergedServerTrips.map((t) => t.id));
+            const pendingLocalTrips = state.trips.filter(
+              (t) => t.ownerId && !serverIds.has(t.id),
+            );
+            const allTrips = [...mergedServerTrips, ...pendingLocalTrips];
+            const listedTrips = getListedTrips(allTrips);
             return {
               isLoading: false,
-              trips: mergedServerTrips,
+              trips: allTrips,
               activeTrip:
                 state.activeTrip && listedTrips.some((t) => t.id === state.activeTrip)
                   ? state.activeTrip
@@ -525,6 +541,9 @@ export const useTripsStore = create<TripsState>()(
         const trip = get().trips.find((t) => t.id === tripId);
         const current = trip?.creationState ?? DEFAULT_TRIP_CREATION_STATE;
         const merged = { ...current, ...partial };
+        if (current.onboardingCompleted === true && partial.onboardingCompleted !== false) {
+          merged.onboardingCompleted = true;
+        }
 
         if (getIsGuest()) {
           set((s) => ({

@@ -124,6 +124,9 @@ export function mergeCreationState(
   patch: Record<string, unknown>
 ): TripCreationState {
   const merged = deepMerge(current as unknown as Record<string, unknown>, patch);
+  if (current.onboardingCompleted === true && patch.onboardingCompleted !== false) {
+    merged.onboardingCompleted = true;
+  }
   return tripCreationStateSchema.parse(merged);
 }
 

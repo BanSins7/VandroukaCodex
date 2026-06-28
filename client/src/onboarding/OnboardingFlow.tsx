@@ -540,38 +540,45 @@ export function OnboardingFlow() {
     setIsOpeningPlanner(true);
 
     const snapshot = { ...state, step: "placeholder" as const };
-    const navigate = (tripId: string | null) => {
-      router.push(tripId ? `/dashboard/trip/${tripId}` : "/dashboard/trips");
-    };
 
-    void (async () => {
-      let tripId: string | null = draftTripIdRef.current;
-      try {
-        tripId = await saveSnapshot(snapshot, { completing: true });
+    saveQueueRef.current = saveQueueRef.current
+      .then(async () => {
+        let tripId =
+          (await saveSnapshot(snapshot, { completing: true })) ?? draftTripIdRef.current;
         lastSavedStateRef.current = JSON.stringify(snapshot);
         if (tripId) {
+          const { setActiveTrip, syncTrip } = useTripsStore.getState();
+          setActiveTrip(tripId);
+          await syncTrip(tripId).catch((error) => {
+            console.warn("[onboarding] post-complete sync failed", error);
+          });
           void syncFriendInvites(snapshot, tripId).catch((error) => {
             console.warn("[onboarding] friend invite sync failed", error);
           });
         }
-      } catch (error) {
+        return tripId;
+      })
+      .catch(async (error) => {
         console.warn("[onboarding] complete onboarding failed", error);
-        if (draftTripIdRef.current) {
-          tripId = draftTripIdRef.current;
-          try {
-            await patchCreationState(tripId, {
-              ...toCreationState(snapshot),
-              onboardingCompleted: true,
-            });
-          } catch (patchError) {
-            console.warn("[onboarding] local completion patch failed", patchError);
-          }
+        const tripId = draftTripIdRef.current;
+        if (!tripId) return null;
+        try {
+          await patchCreationState(tripId, {
+            ...toCreationState(snapshot),
+            onboardingCompleted: true,
+          });
+          useTripsStore.getState().setActiveTrip(tripId);
+        } catch (patchError) {
+          console.warn("[onboarding] local completion patch failed", patchError);
         }
-      } finally {
+        return tripId;
+      })
+      .finally(() => {
         setIsOpeningPlanner(false);
-        navigate(tripId);
-      }
-    })();
+      })
+      .then((tripId) => {
+        router.push(tripId ? `/dashboard/trip/${tripId}` : "/dashboard/trips");
+      });
   }, [isOpeningPlanner, patchCreationState, router, saveSnapshot, state, syncFriendInvites]);
 
   const handleSkip = useCallback(() => {
