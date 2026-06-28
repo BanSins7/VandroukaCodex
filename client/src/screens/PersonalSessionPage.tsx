@@ -199,8 +199,16 @@ function ActionButton({
   label: string;
   onClick?: () => void;
 }) {
+  const router = useRouter();
+
   return (
-    <button type="button" className={className} data-endpoint={endpoint} aria-label={label} onClick={onClick}>
+    <button
+      type="button"
+      className={className}
+      data-endpoint={endpoint}
+      aria-label={label}
+      onClick={onClick ?? (() => router.push(endpoint))}
+    >
       {children}
     </button>
   );
@@ -259,10 +267,15 @@ function ContextPills() {
   );
 }
 
-function TripCard({ trip }: { trip: TripCardModel }) {
+function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: string) => void }) {
   return (
     <article className={styles.tripCard}>
-      <ActionButton endpoint={ENDPOINTS.trip(trip.id)} className={styles.tripHitArea} label={`Open ${trip.name}`}>
+      <ActionButton
+        endpoint={ENDPOINTS.trip(trip.id)}
+        className={styles.tripHitArea}
+        label={`Open ${trip.name}`}
+        onClick={() => onOpen(trip.id)}
+      >
         <span className={styles.srOnly}>Open {trip.name}</span>
       </ActionButton>
       <div className={styles.tripImage} style={{ backgroundImage: `url("${trip.image}")` }}>
@@ -285,7 +298,13 @@ function TripCard({ trip }: { trip: TripCardModel }) {
   );
 }
 
-function TripsView({ tripCards }: { tripCards: TripCardModel[] }) {
+function TripsView({
+  tripCards,
+  onOpenTrip,
+}: {
+  tripCards: TripCardModel[];
+  onOpenTrip: (tripId: string) => void;
+}) {
   return (
     <>
       <header className={styles.header}><h1>My Trips</h1><ContextPills /></header>
@@ -295,7 +314,7 @@ function TripsView({ tripCards }: { tripCards: TripCardModel[] }) {
           <strong>Create New Trip</strong>
           <span>Start planning your next adventure</span>
         </ActionButton>
-        {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} />)}
+        {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)}
       </div>
     </>
   );
@@ -535,7 +554,7 @@ export function PersonalSessionPage({
   initialArticleId?: string;
 }) {
   const router = useRouter();
-  const { trips } = useTripsStore();
+  const { trips, setActiveTrip } = useTripsStore();
   const { user } = useAuthStore();
   const profile = useProfileStore((state) => state.profile);
   const { tier } = useSubscriptionStore();
@@ -613,6 +632,11 @@ export function PersonalSessionPage({
     return invite.url;
   }
 
+  function openTrip(tripId: string) {
+    setActiveTrip(tripId);
+    router.push(ENDPOINTS.trip(tripId));
+  }
+
   function switchView(next: View) {
     setView(next);
     setActiveArticle(null);
@@ -649,7 +673,11 @@ export function PersonalSessionPage({
               </button>
               {dropdownOpen && (
                 <div className={styles.dropdownMenu}>
-                  {tripCards.map((trip) => <button key={trip.id} type="button" onClick={() => setDropdownOpen(false)}>{trip.name}</button>)}
+                  {tripCards.map((trip) => (
+                    <button key={trip.id} type="button" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
+                      {trip.name}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -695,11 +723,15 @@ export function PersonalSessionPage({
             <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(ENDPOINTS.newTrip)}><Plus size={18} />New Trip</button>
             {dropdownOpen && (
               <div className={styles.mobileDropdown}>
-                {tripCards.map((trip) => <button key={trip.id} type="button" onClick={() => setDropdownOpen(false)}>{trip.name}</button>)}
+                {tripCards.map((trip) => (
+                  <button key={trip.id} type="button" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
+                    {trip.name}
+                  </button>
+                ))}
               </div>
             )}
           </div>
-          {view === "trips" && <TripsView tripCards={tripCards} />}
+          {view === "trips" && <TripsView tripCards={tripCards} onOpenTrip={openTrip} />}
           {view === "friends" && (
             <FriendsView
               friends={friends}
