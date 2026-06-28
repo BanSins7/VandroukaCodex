@@ -1,6 +1,7 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
+import { requireEnv } from "../env.js";
 
-const SECRET: string = process.env.JWT_SECRET ?? "dev-secret-change-me";
+const SECRET: string = requireEnv("JWT_SECRET");
 const ACCESS_TTL = (process.env.JWT_ACCESS_TTL ?? "15m") as SignOptions["expiresIn"];
 const REFRESH_TTL = (process.env.JWT_REFRESH_TTL ?? "30d") as SignOptions["expiresIn"];
 

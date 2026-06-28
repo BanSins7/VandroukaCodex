@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { Pool } from "pg";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
+import { requireServerEnv } from "@/lib/env";
 
 const BACKEND_API_URL = getBackendApiUrl();
-const DATABASE_URL = process.env.DATABASE_URL ?? "postgresql://vandrouka:vandrouka@localhost:5432/vandrouka";
+const DATABASE_URL = requireServerEnv("DATABASE_URL");
 
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);
 

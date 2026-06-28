@@ -1,8 +1,9 @@
 import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { attachAuthCookies, loginEmailViaBackend } from "@/lib/authCookies";
+import { requireOneOfEnv } from "@/lib/env";
 
-const SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "vandrouka-dev-secret";
+const SECRET = requireOneOfEnv(["AUTH_SECRET", "NEXTAUTH_SECRET"]);
 
 function sign(payload: string) {
   return createHmac("sha256", SECRET).update(payload).digest("base64url");

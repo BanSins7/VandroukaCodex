@@ -207,6 +207,10 @@ export function GroupManagement({
     setInviteEmails(inviteEmails.filter((e) => e !== email));
   };
 
+  const handleCloseInvite = () => {
+    setShowInvitePanel(false);
+  };
+
   const handleSendInvites = async () => {
     if (!ensureAuth()) return;
     if (!activeTrip || inviteEmails.length === 0) return;

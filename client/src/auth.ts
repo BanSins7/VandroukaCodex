@@ -1,31 +1,22 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-// Apple: import Apple from "next-auth/providers/apple";
-// Telegram: import Telegram from "next-auth/providers/telegram";
 import type { DefaultSession } from "next-auth";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
+import { requireServerEnv } from "@/lib/env";
 
 const BACKEND = getBackendApiUrl();
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  // Required when self-hosting behind a reverse proxy (nginx). Without this,
-  // Auth.js v5 refuses to trust the forwarded Host header and the OAuth
-  // sign-in / callback / error routes break. Can also be set via AUTH_TRUST_HOST=true.
+  // Required when self-hosting behind a reverse proxy (nginx).
+  // Auth.js v5 refuses OAuth callback hosts without this.
   trustHost: true,
 
   providers: [
     Google({
-      clientId: process.env.AUTH_GOOGLE_ID!,
-      clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+      clientId: requireServerEnv("AUTH_GOOGLE_ID"),
+      clientSecret: requireServerEnv("AUTH_GOOGLE_SECRET"),
     }),
-    // Apple({
-    //   clientId: process.env.AUTH_APPLE_ID!,
-    //   clientSecret: process.env.AUTH_APPLE_SECRET!,
-    // }),
-    // Telegram({
-    //   botToken: process.env.AUTH_TELEGRAM_BOT_TOKEN!,
-    // }),
   ],
 
   callbacks: {

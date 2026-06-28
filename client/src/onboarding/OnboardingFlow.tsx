@@ -52,18 +52,6 @@ const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   placeholder:   { num: 9, labelKey: "onboarding.stepLabelPlaceholder" },
 };
 
-const STEP_LABELS: Record<OnboardingStep, string> = {
-  tripType: "Trip Type",
-  inviteFriends: "Invite Friends",
-  budget: "Budget",
-  departure: "Departure",
-  tripGoal: "Trip Goal",
-  dates: "Dates",
-  routePlanning: "Route Planning",
-  transport: "Transport",
-  placeholder: "Trip Summary",
-};
-
 const DEFAULT_ALLOCATION: BudgetAllocation = {
   transport: 30,
   stay: 45,
@@ -363,7 +351,7 @@ export function OnboardingFlow() {
   const currentStepInfo = STEP_MAP[state.step];
 
   const alesyaContext = useMemo(() => ({
-    step: STEP_LABELS[state.step],
+    step: t(currentStepInfo.labelKey),
     tripType: state.tripType,
     friendsCount: state.selectedFriends.length,
     friendNames: state.selectedFriends.map((f) => f.name),
@@ -380,7 +368,7 @@ export function OnboardingFlow() {
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
     preferredTransport: state.transport.preferredTransport,
     transportSegments: state.transport.segments,
-  }), [state.step, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport]);
+  }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -513,16 +501,13 @@ export function OnboardingFlow() {
     } else if (state.step === "tripGoal") {
       setState((s) => ({ ...s, step: "dates" }));
     } else if (state.step === "dates") {
-      console.log("[onboarding] Dates complete. State:", state);
       setState((s) => ({ ...s, step: "routePlanning" }));
     } else if (state.step === "routePlanning") {
-      console.log("[onboarding] Route planning complete. Route stops:", state.routePlanning.selectedRouteStops);
       setState((s) => ({ ...s, step: "transport" }));
     } else if (state.step === "transport") {
-      console.log("[onboarding] Transport complete. Segments:", state.transport.segments);
       setState((s) => ({ ...s, step: "placeholder" }));
     } else if (state.step === "placeholder") {
-      console.log("[onboarding] Continue from placeholder");
+      return;
     }
   }, [state]);
 
@@ -604,10 +589,8 @@ export function OnboardingFlow() {
 
   const handleSkip = useCallback(() => {
     if (state.step === "inviteFriends") {
-      console.log("[onboarding] Skipped invite step");
       setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "budget") {
-      console.log("[onboarding] Skipped budget step");
       setState((s) => ({ ...s, step: "departure" }));
     }
   }, [state.step]);

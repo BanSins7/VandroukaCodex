@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./env.js";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -27,6 +27,7 @@ import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
 import { indexKnowledgeBase } from "./rag/indexer.js";
 import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
+import { validateServerEnv } from "./env.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
@@ -114,6 +115,7 @@ server.on("upgrade", async (request, socket, head) => {
 });
 
 async function main() {
+  validateServerEnv();
   await runMigrations();
   await seedLocationCatalog();
   await seedNewsArticles();

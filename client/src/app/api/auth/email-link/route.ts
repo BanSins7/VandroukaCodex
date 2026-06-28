@@ -2,8 +2,9 @@ import { createHmac, randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { attachAuthCookies, isInstantEmailLoginEnabled, loginEmailViaBackend } from "@/lib/authCookies";
+import { requireOneOfEnv } from "@/lib/env";
 
-const SECRET = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? "vandrouka-dev-secret";
+const SECRET = requireOneOfEnv(["AUTH_SECRET", "NEXTAUTH_SECRET"]);
 const FRONTEND = process.env.NEXTAUTH_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000";
 
 function base64url(value: string) {

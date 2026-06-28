@@ -1,50 +1,54 @@
-# ── OS ────────────────────────────────────────────────────────────────────────
+# OS
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# ── Editor ───────────────────────────────────────────────────────────────────
+# Editor
 .idea/
 *.swp
 *.swo
 
-# ── Secrets & credentials ────────────────────────────────────────────────────
-.env
-.env.*
-!.env.example
+# Secrets and credentials
 *.pem
 *.key
 *.crt
 *.p12
 *.pfx
 
-# ── Node ──────────────────────────────────────────────────────────────────────
+# Commit examples only. Real local/production env files stay outside git.
+.env
+.env.*
+!.env.example
+!client/.env.example
+!server/.env.example
+
+# Node
 node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# ── Next.js ───────────────────────────────────────────────────────────────────
+# Next.js
 .next/
 out/
 
-# ── Build outputs ─────────────────────────────────────────────────────────────
+# Build outputs
 dist/
 build/
 coverage/
 
-# ── TypeScript cache ──────────────────────────────────────────────────────────
+# TypeScript cache
 *.tsbuildinfo
 
-# ── Logs ──────────────────────────────────────────────────────────────────────
+# Logs and uploads
 *.log
 logs/
 server/logs/
 server/uploads/
 uploads/
 
-# ── Database & backups ────────────────────────────────────────────────────────
+# Database and backups
 *.sql
 !server/migrations/
 !server/migrations/*.sql
@@ -54,7 +58,7 @@ uploads/
 *.sqlite
 *.sqlite3
 
-# ── Archives & large binary data ─────────────────────────────────────────────
+# Archives and large binary data
 *.tar
 *.tar.gz
 *.zip
@@ -63,15 +67,16 @@ uploads/
 *.osm
 *.osm.pbf
 
-# ── OTP (OpenTripPlanner) — large binary files, never commit ─────────────────
+# OTP / OpenTripPlanner large binary files
 tools/otp-belarus/*.pbf
 tools/otp-belarus/*.obj
 tools/otp-belarus/*.jar
 
-# ── Payload CMS ───────────────────────────────────────────────────────────────
+# Payload CMS media
 media/
 public/media/
 
-# ── Misc ──────────────────────────────────────────────────────────────────────
+# Misc
+.claude/
 nul
 env.new

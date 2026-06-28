@@ -35,12 +35,6 @@ function getFirstDayOfWeek(year: number, month: number): number {
   return new Date(year, month, 1).getDay();
 }
 
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + n);
-  return r;
-}
-
 const WEEKDAY_KEYS = [
   "onboarding.weekdaySun",
   "onboarding.weekdayMon",

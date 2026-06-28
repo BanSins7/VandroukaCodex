@@ -2,8 +2,11 @@ import pg from "pg";
 
 const { Pool } = pg;
 
-const connectionString =
-  process.env.DATABASE_URL ?? "postgresql://vandrouka:vandrouka@localhost:5432/vandrouka";
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error("[env] DATABASE_URL is required");
+}
 
 export const pool = new Pool({
   connectionString,

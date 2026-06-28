@@ -4,6 +4,7 @@ import path from "path";
 const { default: withPayload } = require("@payloadcms/next/withPayload");
 
 const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/remote-api";
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ??
   BACKEND_URL.replace(/^http/, "ws") + "/ws";
@@ -12,7 +13,7 @@ const nextConfig: NextConfig = {
   // Monorepo: keep chunk tracing scoped to the Next app (avoids stale vendor-chunks after .next wipe).
   outputFileTracingRoot: path.join(process.cwd()),
   env: {
-    NEXT_PUBLIC_API_URL: "/remote-api",
+    NEXT_PUBLIC_API_URL: API_URL,
     NEXT_PUBLIC_WS_URL: WS_URL,
   },
   async rewrites() {
