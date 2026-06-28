@@ -10,6 +10,10 @@ import qrcode from "qrcode";
 // The secret is stored but 2FA is NOT enabled until /api/admin/2fa/verify is called.
 export async function POST(req: NextRequest) {
   try {
+    if (!process.env.PAYLOAD_SECRET?.trim() || !process.env.DATABASE_URL?.trim()) {
+      return NextResponse.json({ error: "Payload admin is not configured." }, { status: 503 });
+    }
+
     const payload = await getPayload({ config });
     const { user } = await payload.auth({ headers: req.headers });
 

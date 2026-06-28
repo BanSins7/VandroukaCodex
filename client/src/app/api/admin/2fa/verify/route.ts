@@ -8,6 +8,10 @@ import { verify as totpVerify } from "otplib";
 // Verifies the TOTP token against the stored secret, then enables 2FA for the user.
 export async function POST(req: NextRequest) {
   try {
+    if (!process.env.PAYLOAD_SECRET?.trim() || !process.env.DATABASE_URL?.trim()) {
+      return NextResponse.json({ error: "Payload admin is not configured." }, { status: 503 });
+    }
+
     const payload = await getPayload({ config });
     const { user } = await payload.auth({ headers: req.headers });
 

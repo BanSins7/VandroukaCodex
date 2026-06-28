@@ -9,6 +9,10 @@ import config from "@payload-config";
  */
 export async function GET(req: NextRequest) {
   try {
+    if (!process.env.PAYLOAD_SECRET?.trim() || !process.env.DATABASE_URL?.trim()) {
+      return NextResponse.json({ error: "Payload admin is not configured." }, { status: 503 });
+    }
+
     const payload = await getPayload({ config });
     const { user } = await payload.auth({ headers: req.headers });
     if (!user) {

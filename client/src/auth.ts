@@ -1,23 +1,29 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import type { DefaultSession } from "next-auth";
+import type { Provider } from "next-auth/providers";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
-import { requireServerEnv } from "@/lib/env";
 
 const BACKEND = getBackendApiUrl();
+const googleClientId = process.env.AUTH_GOOGLE_ID?.trim();
+const googleClientSecret = process.env.AUTH_GOOGLE_SECRET?.trim();
+const providers: Provider[] =
+  googleClientId && googleClientSecret
+    ? [
+        Google({
+          clientId: googleClientId,
+          clientSecret: googleClientSecret,
+        }),
+      ]
+    : [];
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // Required when self-hosting behind a reverse proxy (nginx).
   // Auth.js v5 refuses OAuth callback hosts without this.
   trustHost: true,
 
-  providers: [
-    Google({
-      clientId: requireServerEnv("AUTH_GOOGLE_ID"),
-      clientSecret: requireServerEnv("AUTH_GOOGLE_SECRET"),
-    }),
-  ],
+  providers,
 
   callbacks: {
     async jwt({ token, account, profile }) {

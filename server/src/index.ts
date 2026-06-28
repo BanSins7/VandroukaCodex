@@ -114,16 +114,25 @@ server.on("upgrade", async (request, socket, head) => {
   });
 });
 
+async function runStartupTask(label: string, task: () => Promise<void>, options?: { critical?: boolean }) {
+  try {
+    await task();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const prefix = options?.critical ? "failed" : "skipped";
+    console.warn(`[startup] ${label} ${prefix}: ${message}`);
+    if (options?.critical) throw err;
+  }
+}
+
 async function main() {
   validateServerEnv();
-  await runMigrations();
-  await seedLocationCatalog();
-  await seedNewsArticles();
-  await ensureSerafimDevUser();
-  await seedCalendarsForRoutedTrips();
-  await backfillAllSharedCounts().catch((err) => {
-    console.warn("[friends] shared_count backfill skipped:", err instanceof Error ? err.message : err);
-  });
+  await runStartupTask("migrations", runMigrations);
+  await runStartupTask("location catalog seed", seedLocationCatalog);
+  await runStartupTask("news seed", seedNewsArticles);
+  await runStartupTask("dev user seed", ensureSerafimDevUser);
+  await runStartupTask("trip calendar backfill", seedCalendarsForRoutedTrips);
+  await runStartupTask("friends shared_count backfill", backfillAllSharedCounts);
 
   server.listen(PORT, () => {
     console.log(`[server] listening on :${PORT}`);
