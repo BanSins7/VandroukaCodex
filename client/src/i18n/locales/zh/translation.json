@@ -531,7 +531,12 @@
     "deleted": "旅行已删除",
     "updated": "已更新",
     "points": "个景点",
-    "participants": "位参与者"
+    "participants": "位参与者",
+    "tripCard": {
+      "prevLocation": "上一个地点",
+      "nextLocation": "下一个地点",
+      "locationIndicator": "第 {{current}} / {{total}} 个地点"
+    }
   },
   "homeExtra": {
     "trips": "旅行",

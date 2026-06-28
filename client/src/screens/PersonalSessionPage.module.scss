@@ -453,11 +453,13 @@
   box-shadow: 0 12px 28px rgba(56, 45, 53, 0.08);
 }
 
-.tripHitArea {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
+.tripBodyHitArea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -466,12 +468,15 @@
   height: 188px;
   background-position: center;
   background-size: cover;
+  z-index: 1;
+  cursor: pointer;
 }
 
 .avatarStack {
   position: absolute;
   top: 16px;
   right: 16px;
+  z-index: 5;
   display: flex;
 }
 

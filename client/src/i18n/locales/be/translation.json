@@ -473,7 +473,12 @@
     "deleted": "Паездка выдалена",
     "updated": "Абноўлена",
     "points": "кропак",
-    "participants": "удзельнікаў"
+    "participants": "удзельнікаў",
+    "tripCard": {
+      "prevLocation": "Папярэдняя лакацыя",
+      "nextLocation": "Наступная лакацыя",
+      "locationIndicator": "Лакацыя {{current}} з {{total}}"
+    }
   },
   "route": {
     "destination": "Напрамак",

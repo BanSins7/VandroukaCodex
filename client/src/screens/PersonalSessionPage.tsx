@@ -31,8 +31,10 @@ import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
+import { getTripCardLocationSlides } from "@/lib/tripCardLocations";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
+import { TripCardLocationSlider } from "@/components/trips/TripCardLocationSlider";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -45,6 +47,7 @@ interface TripCardModel {
   endDate?: string;
   status: TripStatus;
   image: string;
+  locations: ReturnType<typeof getTripCardLocationSlides>;
   members: string[];
   hasTransport?: boolean;
 }
@@ -196,15 +199,20 @@ function ContextPills() {
 function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: string) => void }) {
   return (
     <article className={styles.tripCard}>
-      <ActionButton
-        endpoint={ENDPOINTS.trip(trip.id)}
-        className={styles.tripHitArea}
-        label={`Open ${trip.name}`}
+      <div
+        className={styles.tripImage}
+        role="button"
+        tabIndex={0}
+        aria-label={`Open ${trip.name}`}
         onClick={() => onOpen(trip.id)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onOpen(trip.id);
+          }
+        }}
       >
-        <span className={styles.srOnly}>Open {trip.name}</span>
-      </ActionButton>
-      <div className={styles.tripImage} style={{ backgroundImage: `url("${trip.image}")` }}>
+        <TripCardLocationSlider locations={trip.locations} fallbackImage={trip.image} />
         {trip.members.length > 0 && (
           <div className={styles.avatarStack}>
             {trip.members.slice(0, 2).map((member) => <span key={member} className={styles.avatarMini}>{initials(member)}</span>)}
@@ -212,14 +220,21 @@ function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: stri
           </div>
         )}
       </div>
-      <div className={styles.tripBody}>
-        <h2>{trip.name}</h2>
-        <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate)}</p>
-        <div className={styles.tripFooter}>
-          <span className={cn(styles.status, styles[trip.status])}>{trip.status.replace("-", " ")}</span>
-          {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
+      <ActionButton
+        endpoint={ENDPOINTS.trip(trip.id)}
+        className={styles.tripBodyHitArea}
+        label={`Open ${trip.name}`}
+        onClick={() => onOpen(trip.id)}
+      >
+        <div className={styles.tripBody}>
+          <h2>{trip.name}</h2>
+          <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate)}</p>
+          <div className={styles.tripFooter}>
+            <span className={cn(styles.status, styles[trip.status])}>{trip.status.replace("-", " ")}</span>
+            {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
+          </div>
         </div>
-      </div>
+      </ActionButton>
     </article>
   );
 }
@@ -475,17 +490,21 @@ export function PersonalSessionPage({
   );
 
   const tripCards = useMemo<TripCardModel[]>(() => {
-    return listedTrips.slice(0, 6).map((trip, index) => ({
-      id: trip.id,
-      name: trip.name || "Untitled Trip",
-      startDate: trip.startDate,
-      endDate: trip.endDate,
-      status: statusForTrip(trip),
-      image: tripImage(index),
-      members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
-      hasTransport: Boolean(trip.route?.points?.length),
-    }));
-  }, [listedTrips]);
+    return listedTrips.slice(0, 6).map((trip, index) => {
+      const locations = getTripCardLocationSlides(trip, locale);
+      return {
+        id: trip.id,
+        name: trip.name || "Untitled Trip",
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        status: statusForTrip(trip),
+        image: tripImage(index),
+        locations,
+        members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
+        hasTransport: Boolean(trip.route?.points?.length),
+      };
+    });
+  }, [listedTrips, locale]);
 
   useEffect(() => {
     if (!profileOpen) return;

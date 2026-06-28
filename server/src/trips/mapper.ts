@@ -55,6 +55,46 @@ export async function tripInvites(tripId: string) {
   }));
 }
 
+export type TripLocationPreview = {
+  id: string;
+  name: string;
+  image?: string;
+};
+
+export async function tripLocationPreviewsByTripIds(
+  tripIds: string[]
+): Promise<Map<string, TripLocationPreview[]>> {
+  const result = new Map<string, TripLocationPreview[]>();
+  if (tripIds.length === 0) return result;
+
+  const rows = await query<{
+    trip_id: string;
+    id: string;
+    name: string;
+    image: string | null;
+    position: number;
+  }>(
+    `SELECT trip_id, id, name, image, position
+     FROM route_stops
+     WHERE trip_id = ANY($1)
+     ORDER BY trip_id ASC, position ASC, day ASC, time ASC`,
+    [tripIds]
+  );
+
+  for (const row of rows) {
+    const bucket = result.get(row.trip_id) ?? [];
+    if (bucket.length >= 8) continue;
+    bucket.push({
+      id: row.id,
+      name: row.name,
+      image: row.image ?? undefined,
+    });
+    result.set(row.trip_id, bucket);
+  }
+
+  return result;
+}
+
 export function tripToApi(row: TripRow, permissions?: TripPermissions) {
   return {
     id: row.id,

@@ -610,7 +610,12 @@
     "deleted": "Поездка удалена",
     "updated": "Обновлена",
     "points": "точек",
-    "participants": "участников"
+    "participants": "участников",
+    "tripCard": {
+      "prevLocation": "Предыдущая локация",
+      "nextLocation": "Следующая локация",
+      "locationIndicator": "Локация {{current}} из {{total}}"
+    }
   },
   "homeExtra": {
     "trips": "Поездок",

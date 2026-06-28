@@ -234,6 +234,8 @@ export interface Trip {
   lastReadMessageId?: string;
   /** Trip creation wizard JSON (server-persisted) */
   creationState?: TripCreationState;
+  /** Route stop previews from GET /trips (name + image for dashboard cards) */
+  locationPreviews?: Array<{ id: string; name: string; image?: string }>;
 }
 
 interface TripsState {
@@ -411,6 +413,13 @@ function mapApiTrip(apiTrip: any): Trip {
     itinerary: {},
     workspaceMode: apiTrip.workspace_mode ?? undefined,
     creationState: apiTrip.creationState ?? apiTrip.creation_state ?? undefined,
+    locationPreviews: (apiTrip.locationPreviews ?? apiTrip.location_previews ?? []).map(
+      (preview: { id?: string; name?: string; image?: string }) => ({
+        id: preview.id ?? preview.name ?? "",
+        name: preview.name ?? "",
+        image: preview.image ?? undefined,
+      }),
+    ),
   };
 }
 

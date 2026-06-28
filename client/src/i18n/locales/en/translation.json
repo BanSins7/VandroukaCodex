@@ -610,7 +610,12 @@
     "deleted": "Trip deleted",
     "updated": "Updated",
     "points": "points",
-    "participants": "participants"
+    "participants": "participants",
+    "tripCard": {
+      "prevLocation": "Previous location",
+      "nextLocation": "Next location",
+      "locationIndicator": "Location {{current}} of {{total}}"
+    }
   },
   "homeExtra": {
     "trips": "Trips",
