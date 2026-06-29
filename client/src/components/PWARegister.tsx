@@ -21,6 +21,17 @@ export function PWARegister() {
 
     navigator.serviceWorker
       .register("/sw.js", { scope: "/" })
+      .then((registration) => {
+        registration.addEventListener("updatefound", () => {
+          const worker = registration.installing;
+          if (!worker) return;
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "activated" && navigator.serviceWorker.controller) {
+              window.location.reload();
+            }
+          });
+        });
+      })
       .catch(() => {
         // SW registration failed — app works normally without offline support
       });

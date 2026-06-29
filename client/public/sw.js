@@ -1,6 +1,6 @@
 // Vandrouka Service Worker
-// Bump CACHE_VERSION after each deploy to invalidate old caches.
-const CACHE_VERSION = 'v11';
+// Bump CACHE_VERSION after deploy to drop stale HTML/image caches.
+const CACHE_VERSION = 'v12';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;
@@ -95,9 +95,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Next.js build artefacts + public assets — cache-first
+  // Next.js hashed build assets — network only (SW cache-first breaks CSS after deploy)
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  // Public images/fonts — cache-first
   if (
-    url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/_next/image') ||
     url.pathname.startsWith('/images/') ||
     /\.(svg|png|ico|webp|jpg|jpeg|woff2|woff|ttf)$/.test(url.pathname)

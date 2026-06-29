@@ -6,7 +6,7 @@ import styles from "./AuthPageShell.module.scss";
 /** Lightweight loading shell — no ThemeToggle / Alesya (avoids provider edge cases). */
 export function AuthFormSkeleton() {
   return (
-    <main className={styles.page} style={{ gridTemplateColumns: "1fr" }}>
+    <main className={`${styles.page} ${styles.skeletonOnly}`}>
       <div className={styles.formPanel}>
         <header className={styles.header}>
           <div className={styles.headerLeft}>

@@ -87,6 +87,10 @@
   max-width: 640px;
 }
 
+.skeletonOnly {
+  grid-template-columns: 1fr !important;
+}
+
 // Legacy utility classes for verify/reset pages
 .heading {
   margin: 0;
