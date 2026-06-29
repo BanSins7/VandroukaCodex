@@ -87,7 +87,10 @@ function toRow(attraction: Attraction) {
     entryFee: attraction.entryFee,
     workingHours: attraction.workingHours ?? null,
     bestSeason: attraction.bestSeason ?? null,
+    nameRu: attraction.name,
     nameEn: attraction.nameEn,
+    nameBe: attraction.name,
+    nameZh: attraction.name,
   };
 }
 
@@ -100,10 +103,11 @@ export async function seedLocationCatalog(): Promise<void> {
       `INSERT INTO location_catalog (
          id, name_key, name, description_key, description, category, rating,
          price, duration, image, lat, lng, is_active,
-         city, region, source_category, entry_fee, working_hours, best_season, name_en
+         city, region, source_category, entry_fee, working_hours, best_season,
+         name_ru, name_en, name_be, name_zh
        ) VALUES (
          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true,
-         $13,$14,$15,$16,$17,$18,$19
+         $13,$14,$15,$16,$17,$18,$19,$20,$21,$22
        )
        ON CONFLICT (id) DO UPDATE SET
          name_key = EXCLUDED.name_key,
@@ -124,7 +128,10 @@ export async function seedLocationCatalog(): Promise<void> {
          entry_fee = EXCLUDED.entry_fee,
          working_hours = EXCLUDED.working_hours,
          best_season = EXCLUDED.best_season,
-         name_en = EXCLUDED.name_en`,
+         name_ru = EXCLUDED.name_ru,
+         name_en = EXCLUDED.name_en,
+         name_be = EXCLUDED.name_be,
+         name_zh = EXCLUDED.name_zh`,
       [
         row.id,
         row.nameKey,
@@ -144,7 +151,10 @@ export async function seedLocationCatalog(): Promise<void> {
         row.entryFee,
         row.workingHours,
         row.bestSeason,
+        row.nameRu,
         row.nameEn,
+        row.nameBe,
+        row.nameZh,
       ]
     );
     upserted += 1;

@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button, Input, Modal } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
+import { catalogDisplayName } from "@/lib/catalogLocations";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -234,7 +235,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         if (cached) {
           places.push({
             id: cached.id,
-            name: label?.name ?? cached.name,
+            name: label?.name ?? catalogDisplayName(cached, locale),
             description: label?.description ?? cached.description,
             coordinates: cached.coordinates,
             image: cached.image,
@@ -252,7 +253,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       }
       return places;
     },
-    [trip?.routePoints, tripLocations?.selected]
+    [locale, trip?.routePoints, tripLocations?.selected]
   );
 
   const applyRoutePoints = useCallback(
@@ -310,7 +311,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     if (savingRoute) return;
     e?.stopPropagation();
     placeCacheRef.current.set(place.id, place);
-    const name = t(place.nameKey, place.name);
+    const name = catalogDisplayName(place, locale);
     const description = t(place.descriptionKey, place.description);
     const previousIds = new Set(routePointIds);
     const next = new Set(routePointIds);
@@ -327,7 +328,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           : null;
       if (p) {
         labels.set(id, {
-          name: t(cached?.nameKey ?? "", p.name),
+          name: cached ? catalogDisplayName(cached, locale) : p.name,
           description: t(cached?.descriptionKey ?? "", p.description),
         });
       }
@@ -493,7 +494,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       <div className={cn(styles.grid, pageFetching && styles.gridLoading)}>
         {filtered.map((place, index) => {
           const isAdded = routePointIds.has(place.id);
-          const name = t(place.nameKey, place.name);
+          const name = catalogDisplayName(place, locale);
           const description = truncateDescription(t(place.descriptionKey, place.description));
           const priceLabel = place.priceKey ? t(place.priceKey, place.price) : place.price;
           const durationLabel = place.durationKey ? t(place.durationKey, place.duration) : place.duration;
@@ -675,7 +676,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             <div className={styles.sheetHero}>
               <LocationImage
                 place={detailPlace}
-                label={t(detailPlace.nameKey, detailPlace.name)}
+                label={catalogDisplayName(detailPlace, locale)}
                 variant="hero"
               />
               <div className={styles.sheetHeroOverlay} aria-hidden />
@@ -699,7 +700,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             </div>
 
             <div className={styles.sheetContent}>
-              <h2 className={styles.sheetTitle}>{t(detailPlace.nameKey, detailPlace.name)}</h2>
+              <h2 className={styles.sheetTitle}>{catalogDisplayName(detailPlace, locale)}</h2>
               <p className={styles.sheetDescription}>
                 {t(detailPlace.descriptionKey, detailPlace.description)}
               </p>

@@ -1,13 +1,15 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { Utensils, Castle, TreePine, Bike, Landmark, Baby } from "lucide-react";
+import { Utensils, Castle, TreePine, Bike, Landmark, Baby, PenLine } from "lucide-react";
 import type { TripGoal } from "./onboardingTypes";
 import styles from "./TripGoalStep.module.scss";
 
 interface TripGoalStepProps {
   selectedTripGoal: TripGoal;
+  customTripGoal: string;
   onSelectTripGoal: (goal: TripGoal) => void;
+  onCustomTripGoalChange: (value: string) => void;
 }
 
 const GOAL_KEYS: TripGoal[] = ["gastro", "castles", "nature", "active", "culture", "family"];
@@ -23,7 +25,9 @@ const GOAL_ICONS: Record<TripGoal, React.ReactNode> = {
 
 export function TripGoalStep({
   selectedTripGoal,
+  customTripGoal,
   onSelectTripGoal,
+  onCustomTripGoalChange,
 }: TripGoalStepProps) {
   const { t } = useTranslation();
 
@@ -56,6 +60,25 @@ export function TripGoalStep({
           );
         })}
       </div>
+
+      <label className={styles.customGoalBox}>
+        <span className={styles.customGoalIcon} aria-hidden>
+          <PenLine size={18} />
+        </span>
+        <span className={styles.customGoalContent}>
+          <span className={styles.customGoalTitle}>
+            {t("onboarding.tripGoalCustomTitle")}
+          </span>
+          <input
+            type="text"
+            className={styles.customGoalInput}
+            value={customTripGoal}
+            onChange={(e) => onCustomTripGoalChange(e.target.value)}
+            placeholder={t("onboarding.tripGoalCustomPlaceholder")}
+            maxLength={180}
+          />
+        </span>
+      </label>
     </div>
   );
 }

@@ -303,7 +303,7 @@ export async function loadLocationsSection(tripId: string) {
     estimated_time: string | null;
   }>(
     `SELECT tls.catalog_location_id, tls.lat, tls.lng,
-            COALESCE(tls.name, lc.name, '') AS name,
+            COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name, '') AS name,
             COALESCE(tls.description, lc.description, '') AS description,
             tls.estimated_time
      FROM trip_location_selections tls

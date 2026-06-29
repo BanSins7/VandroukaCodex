@@ -3,6 +3,8 @@ import { query } from "../db.js";
 export type RoutePlace = {
   id: string;
   name: string;
+  displayName: string;
+  names: { ru: string; en: string; be: string; zh: string };
   nameEn: string | null;
   description: string;
   category: string;
@@ -23,7 +25,10 @@ export type RoutePlace = {
 type RoutePlaceRow = {
   id: string;
   name: string;
+  name_ru: string | null;
   name_en: string | null;
+  name_be: string | null;
+  name_zh: string | null;
   description: string;
   category: string;
   source_category: string | null;
@@ -42,9 +47,15 @@ type RoutePlaceRow = {
 };
 
 function mapRow(row: RoutePlaceRow): RoutePlace {
+  const ru = row.name_ru || row.name;
+  const en = row.name_en || ru;
+  const be = row.name_be || ru;
+  const zh = row.name_zh || ru;
   return {
     id: row.id,
-    name: row.name,
+    name: ru,
+    displayName: ru,
+    names: { ru, en, be, zh },
     nameEn: row.name_en,
     description: row.description,
     category: row.category,
@@ -67,6 +78,143 @@ function sanitizeLike(queryText: string): string {
   return `%${queryText.trim().replace(/[%_\\]/g, "")}%`;
 }
 
+const STOP_WORDS = new Set([
+  "trip",
+  "goal",
+  "custom",
+  "user",
+  "departure",
+  "city",
+  "dates",
+  "date",
+  "budget",
+  "limit",
+  "route",
+  "places",
+  "place",
+  "подбери",
+  "стартовые",
+  "точки",
+  "маршрута",
+  "для",
+  "онбординга",
+  "цель",
+  "поездки",
+  "город",
+  "отправления",
+  "даты",
+  "бюджет",
+]);
+
+const GOAL_SOURCE_CATEGORIES: Record<string, string[]> = {
+  castles: ["castle", "palace", "fortress"],
+  culture: ["museum", "church", "estate", "industrial", "castle", "palace", "fortress"],
+  nature: ["nature", "park", "reserve", "lake", "forest"],
+  gastro: ["restaurant", "cafe", "market", "food", "farm"],
+  active: ["nature", "park", "reserve", "lake", "trail", "entertainment"],
+  family: ["museum", "nature", "park", "castle", "palace", "entertainment"],
+};
+
+const GOAL_TOP_CATEGORIES: Record<string, string[]> = {
+  castles: ["culture"],
+  culture: ["culture"],
+  nature: ["nature"],
+  gastro: ["food"],
+  active: ["nature", "entertainment"],
+  family: ["culture", "nature", "entertainment"],
+};
+
+function extractLineValue(queryText: string, label: string): string {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = queryText.match(new RegExp(`${escaped}\\s*:\\s*([^\\n]+)`, "i"));
+  return match?.[1]?.trim() ?? "";
+}
+
+function extractTripGoal(queryText: string): string {
+  return extractLineValue(queryText, "trip goal").toLowerCase();
+}
+
+function extractDepartureCity(queryText: string): string {
+  return extractLineValue(queryText, "departure city").toLowerCase();
+}
+
+function normalizeText(value: string | null | undefined): string {
+  return (value ?? "").toLowerCase();
+}
+
+function queryTokens(queryText: string): string[] {
+  const tokens = queryText
+    .toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ")
+    .match(/[\p{L}\p{N}-]{3,}/gu) ?? [];
+
+  return [...new Set(tokens)]
+    .filter((token) => !STOP_WORDS.has(token))
+    .filter((token) => !/^\d{4}(-\d{2})?(-\d{2})?$/.test(token))
+    .slice(0, 32);
+}
+
+function scoreRow(row: RoutePlaceRow, queryText: string, includeIds: Set<string>): number {
+  const goal = extractTripGoal(queryText);
+  const departureCity = extractDepartureCity(queryText);
+  const tokens = queryTokens(queryText);
+  const sourceCategory = normalizeText(row.source_category);
+  const category = normalizeText(row.category);
+  const searchable = normalizeText(
+    [
+      row.id,
+      row.name,
+      row.name_ru,
+      row.name_en,
+      row.name_be,
+      row.name_zh,
+      row.description,
+      row.city,
+      row.region,
+      row.source_category,
+      row.category,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  let score = includeIds.has(row.id) ? 4 : 0;
+
+  const goalSources = GOAL_SOURCE_CATEGORIES[goal] ?? [];
+  const goalCategories = GOAL_TOP_CATEGORIES[goal] ?? [];
+  if (goalSources.includes(sourceCategory)) score += 3;
+  if (goalCategories.includes(category)) score += 1.4;
+
+  if (goal && searchable.includes(goal)) score += 1;
+
+  if (departureCity) {
+    if (normalizeText(row.city).includes(departureCity)) score += 0.75;
+    if (normalizeText(row.region).includes(departureCity)) score += 0.35;
+  }
+
+  for (const token of tokens) {
+    if (token === goal || token === departureCity) continue;
+    if (
+      normalizeText(row.name).includes(token) ||
+      normalizeText(row.name_ru).includes(token) ||
+      normalizeText(row.name_en).includes(token) ||
+      normalizeText(row.name_be).includes(token) ||
+      normalizeText(row.name_zh).includes(token)
+    ) {
+      score += 1.1;
+    } else if (sourceCategory.includes(token) || category.includes(token)) {
+      score += 0.9;
+    } else if (normalizeText(row.city).includes(token) || normalizeText(row.region).includes(token)) {
+      score += 0.55;
+    } else if (normalizeText(row.description).includes(token)) {
+      score += 0.28;
+    }
+  }
+
+  score += Math.min(Math.max(Number(row.rating) || 0, 0), 5) / 50;
+  return score;
+}
+
 export async function retrieveRoutePlacesOnly(
   queryText: string,
   options: { limit?: number; includeIds?: string[] } = {}
@@ -74,11 +222,12 @@ export async function retrieveRoutePlacesOnly(
   const limit = Math.min(Math.max(options.limit ?? 24, 1), 80);
   const trimmed = queryText.trim();
   const includeIds = [...new Set(options.includeIds ?? [])].slice(0, 40);
+  const includeIdSet = new Set(includeIds);
   const rowsById = new Map<string, RoutePlaceRow>();
 
   if (includeIds.length) {
     const rows = await query<RoutePlaceRow>(
-      `SELECT id, name, name_en, description, category, source_category,
+      `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
               2.0 AS score
@@ -89,20 +238,36 @@ export async function retrieveRoutePlacesOnly(
     rows.forEach((row) => rowsById.set(row.id, row));
   }
 
-  if (trimmed) {
+  const allRows = await query<RoutePlaceRow>(
+    `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
+            rating::text, price, duration, image, lat::text, lng::text,
+            city, region, entry_fee::text, working_hours, best_season,
+            0 AS score
+     FROM location_catalog
+     WHERE is_active = true`
+  );
+
+  if (trimmed && allRows.length) {
+    allRows
+      .map((row) => ({ row, score: scoreRow(row, trimmed, includeIdSet) }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || Number(b.row.rating) - Number(a.row.rating) || a.row.name.localeCompare(b.row.name))
+      .slice(0, limit)
+      .forEach(({ row, score }) => rowsById.set(row.id, { ...row, score }));
+  } else if (trimmed) {
     const rows = await query<RoutePlaceRow>(
-      `SELECT id, name, name_en, description, category, source_category,
+      `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
               CASE
-                WHEN name ILIKE $1 OR name_en ILIKE $1 THEN 1.0
+                WHEN name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 THEN 1.0
                 WHEN city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1 THEN 0.7
                 WHEN description ILIKE $1 THEN 0.35
                 ELSE 0.1
               END AS score
        FROM location_catalog
        WHERE is_active = true
-         AND (name ILIKE $1 OR name_en ILIKE $1 OR description ILIKE $1 OR city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1)
+         AND (name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 OR description ILIKE $1 OR city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1)
        ORDER BY score DESC, rating DESC, name ASC
        LIMIT $2`,
       [sanitizeLike(trimmed), limit]
@@ -112,7 +277,7 @@ export async function retrieveRoutePlacesOnly(
 
   if (rowsById.size === 0) {
     const rows = await query<RoutePlaceRow>(
-      `SELECT id, name, name_en, description, category, source_category,
+      `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
               0.1 AS score

@@ -3,17 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { Bus, Car, ExternalLink, Route, Split, Train } from "lucide-react";
 import {
-  Bus,
-  Car,
-  Clock3,
-  ExternalLink,
-  Route,
-  Split,
-  Train,
-  WalletCards,
-} from "lucide-react";
-import { catalogDisplayName, fetchCatalogLocationsByIds } from "@/lib/catalogLocations";
+  catalogCleanName,
+  catalogDisplayName,
+  fetchCatalogLocationsByIds,
+} from "@/lib/catalogLocations";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   PreferredTransport,
@@ -58,12 +53,12 @@ function makeSegments(
   if (routeStops.length < 2) return [];
 
   const stops = routeStops.map((stop) => {
-        const place = catalogById.get(stop.placeId);
-        return {
-          placeId: stop.placeId,
-          label: place ? catalogDisplayName(place, locale) : stop.placeId,
-        };
-      });
+    const place = catalogById.get(stop.placeId);
+    return {
+      placeId: stop.placeId,
+      label: place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId),
+    };
+  });
 
   const pairs = stops.slice(0, -1).map((stop, idx) => ({
     from: stop,
@@ -196,26 +191,6 @@ export function TransportStep({
     );
   }, [segments]);
 
-  const routeStart = segments[0]?.fromLabel ?? routeStops[0]?.placeId ?? "";
-  const routePoints = useMemo(
-    () => {
-      if (!routeStart) return [];
-      return [
-        {
-          key: segments[0]?.fromPlaceId ?? "route-start",
-          label: routeStart,
-          segment: null,
-        },
-        ...segments.map((segment, idx) => ({
-          key: `${segment.toPlaceId ?? segment.toLabel}-${idx}`,
-          label: segment.toLabel,
-          segment,
-        })),
-      ];
-    },
-    [routeStart, segments],
-  );
-
   const selectTransport = (preferredTransport: PreferredTransport) => {
     onTransportChange({
       preferredTransport,
@@ -250,60 +225,6 @@ export function TransportStep({
         <h2 className={styles.sectionTitle}>
           {t("onboarding.transportRecommended")}
         </h2>
-
-        <article className={styles.routeCard}>
-          <div className={styles.routeMain}>
-            <div className={styles.routeIcon}>
-              <Route size={22} aria-hidden />
-            </div>
-            <div className={styles.routeBody}>
-              <div className={styles.routePath}>
-                {routePoints.map((point) => {
-                  const segment = point.segment;
-                  return (
-                    <div
-                      key={point.key}
-                      className={styles.routePoint}
-                    >
-                      <span className={styles.routeDot} aria-hidden />
-                      <div className={styles.routePointBody}>
-                        <strong className={styles.routePointLine}>
-                          <span>{point.label}</span>
-                          {segment && (
-                            <>
-                              {segment.durationMinutes && (
-                                <span className={styles.routePointDetail}>
-                                  <span aria-hidden>{" · "}</span>
-                                  {formatDuration(segment.durationMinutes)}
-                                </span>
-                              )}
-                              {segment.priceByn != null && (
-                                <span className={styles.routePointDetail}>
-                                  <span aria-hidden>{" · "}</span>
-                                  {segment.priceByn} {t("onboarding.transportByn")}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </strong>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className={styles.routeMeta}>
-                <span>
-                  <Clock3 size={13} aria-hidden />
-                  {formatDuration(totals.duration)}
-                </span>
-                <span>
-                  <WalletCards size={13} aria-hidden />
-                  ~{totals.price} {t("onboarding.transportByn")}
-                </span>
-              </div>
-            </div>
-          </div>
-        </article>
 
         {segments.length > 0 ? (
           <div className={styles.segmentList}>

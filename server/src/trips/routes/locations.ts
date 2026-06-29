@@ -37,17 +37,31 @@ type CatalogRow = {
   entry_fee: string | null;
   working_hours: string | null;
   best_season: string | null;
+  name_ru: string | null;
   name_en: string | null;
+  name_be: string | null;
+  name_zh: string | null;
   has_stored_photo?: boolean;
   total_count?: string;
 };
 
+function catalogNames(r: CatalogRow) {
+  const ru = r.name_ru || r.name;
+  const en = r.name_en || ru;
+  const be = r.name_be || ru;
+  const zh = r.name_zh || ru;
+  return { ru, en, be, zh };
+}
+
 function mapCatalogRow(r: CatalogRow) {
   const hasStoredPhoto = Boolean(r.has_stored_photo);
+  const names = catalogNames(r);
   return {
     id: r.id,
     nameKey: r.name_key,
-    name: r.name,
+    name: names.ru,
+    displayName: names.ru,
+    names,
     descriptionKey: r.description_key,
     description: r.description,
     category: r.category,
@@ -65,7 +79,10 @@ function mapCatalogRow(r: CatalogRow) {
     entryFee: r.entry_fee != null ? Number(r.entry_fee) : undefined,
     workingHours: r.working_hours ?? undefined,
     bestSeason: r.best_season ?? undefined,
+    nameRu: names.ru,
     nameEn: r.name_en ?? undefined,
+    nameBe: names.be,
+    nameZh: names.zh,
   };
 }
 
@@ -81,7 +98,8 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     const rows = await query<CatalogRow>(
       `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
               lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
-              lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season, lc.name_en,
+              lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
+              lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
               (lcp.catalog_id IS NOT NULL) AS has_stored_photo
        FROM location_catalog lc
        LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
@@ -120,7 +138,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
     conditions.push(
-      `(lc.name ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR lc.name_en ILIKE $${idx})`
+      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx})`
     );
   }
 
@@ -130,7 +148,8 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const rows = await query<CatalogRow>(
     `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
             lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
-            lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season, lc.name_en,
+            lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
+            lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             (lcp.catalog_id IS NOT NULL) AS has_stored_photo,
             COUNT(*) OVER()::text AS total_count
      FROM location_catalog lc
@@ -227,7 +246,7 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
           name: string;
           description: string;
         }>(
-          `SELECT id, lat, lng, name, description
+          `SELECT id, lat, lng, COALESCE(NULLIF(name_ru, ''), NULLIF(name, ''), id) AS name, description
            FROM location_catalog WHERE id = $1 AND is_active = true`,
           [locId]
         );

@@ -4,7 +4,17 @@ import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 type RoutePlace = {
   id: string;
   name: string;
+  displayName?: string | null;
+  names?: {
+    ru?: string;
+    en?: string;
+    be?: string;
+    zh?: string;
+  } | null;
+  nameRu?: string | null;
   nameEn?: string | null;
+  nameBe?: string | null;
+  nameZh?: string | null;
   description: string;
   category: string;
   sourceCategory?: string | null;
@@ -34,6 +44,7 @@ type RequestBody = {
   recommendedPlaceIds?: string[];
   context?: {
     tripGoal?: string;
+    customTripGoal?: string;
     departureCity?: string;
     departureLat?: number;
     departureLng?: number;
@@ -82,6 +93,7 @@ function buildRouteQuery(body: RequestBody): string {
   return [
     body.message,
     body.context?.tripGoal ? `trip goal: ${body.context.tripGoal}` : "",
+    body.context?.customTripGoal ? `custom user goal: ${body.context.customTripGoal}` : "",
     body.context?.departureCity ? `departure city: ${body.context.departureCity}` : "",
     body.context?.dateRange ? `dates: ${body.context.dateRange}` : "",
     budgetLine,
@@ -111,7 +123,12 @@ async function fetchCatalogPlacesFallback(body: RequestBody, limit = 24): Promis
       items?: Array<{
         id: string;
         name: string;
+        displayName?: string | null;
+        names?: RoutePlace["names"];
+        nameRu?: string | null;
         nameEn?: string;
+        nameBe?: string | null;
+        nameZh?: string | null;
         description: string;
         category: string;
         sourceCategory?: string;
@@ -132,7 +149,12 @@ async function fetchCatalogPlacesFallback(body: RequestBody, limit = 24): Promis
     return (data.items ?? []).map((item) => ({
       id: item.id,
       name: item.name,
+      displayName: item.displayName ?? item.name,
+      names: item.names ?? null,
+      nameRu: item.nameRu ?? item.names?.ru ?? null,
       nameEn: item.nameEn ?? null,
+      nameBe: item.nameBe ?? item.names?.be ?? null,
+      nameZh: item.nameZh ?? item.names?.zh ?? null,
       description: item.description,
       category: item.category,
       sourceCategory: item.sourceCategory ?? null,
@@ -178,7 +200,7 @@ async function fetchRoutePlaces(body: RequestBody, limit = 60): Promise<RoutePla
 function routePlacePromptBlock(places: RoutePlace[]): string {
   return places
     .map((place) => {
-      const name = place.nameEn || place.name;
+      const name = place.names?.en || place.nameEn || place.displayName || place.name;
       const category = place.sourceCategory || place.category;
       return [
         `id=${place.id}`,
@@ -298,6 +320,7 @@ ${currentRouteIds.length ? currentRouteIds.join(", ") : "empty"}
 
 Context:
 goal=${body.context?.tripGoal ?? ""}
+customGoal=${body.context?.customTripGoal ?? ""}
 departure=${body.context?.departureCity ?? ""}
 dates=${body.context?.dateRange ?? ""}
 language=${body.context?.language ?? "ru"}

@@ -45,6 +45,7 @@ export interface TripCreationState {
   budgetAllocation: TripBudgetAllocation;
   departureLocation: TripDepartureLocation;
   selectedTripGoal: string;
+  customTripGoal: string;
   travelDates: TripTravelDates;
   routePlanning: TripRoutePlanning;
   transport: TripTransportPlanning;
@@ -72,6 +73,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
     source: "default",
   },
   selectedTripGoal: "culture",
+  customTripGoal: "",
   travelDates: {
     departureDate: "auto +7 days",
     returnDate: "auto +14 days",

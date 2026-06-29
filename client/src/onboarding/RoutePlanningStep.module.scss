@@ -346,11 +346,18 @@
   border-radius: $radius-lg;
   overflow: hidden;
   background: var(--c-surface);
+  cursor: pointer;
   transition: box-shadow $dur-fast $ease-out, transform $dur-fast $ease-out;
 
   &:hover {
     box-shadow: var(--shadow-sm);
     transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 }
 

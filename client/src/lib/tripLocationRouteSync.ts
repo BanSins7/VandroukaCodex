@@ -1,6 +1,7 @@
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import { saveTripRoute } from "@/hooks/useTripWorkspaceSections";
+import { catalogDisplayName } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import { stopDayAndTime } from "@/lib/tripTravelDates";
 
@@ -14,7 +15,8 @@ export type RoutePlaceInput = {
 
 export function resolveCatalogPlaces(
   ids: Iterable<string>,
-  catalog: CatalogLocation[]
+  catalog: CatalogLocation[],
+  locale = "ru",
 ): RoutePlaceInput[] {
   const byId = new Map(catalog.map((p) => [p.id, p]));
   const places: RoutePlaceInput[] = [];
@@ -23,7 +25,7 @@ export function resolveCatalogPlaces(
     if (!place) continue;
     places.push({
       id: place.id,
-      name: place.name,
+      name: catalogDisplayName(place, locale),
       description: place.description,
       coordinates: place.coordinates,
       image: resolveCatalogImageSrc(place),

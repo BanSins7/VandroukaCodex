@@ -67,6 +67,9 @@ export async function generateRouteForTrip(
     trip.creationState?.selectedTripGoal
       ? `Цель: ${trip.creationState.selectedTripGoal}`
       : "",
+    trip.creationState?.customTripGoal?.trim()
+      ? `Пожелание: ${trip.creationState.customTripGoal.trim()}`
+      : "",
   ]
     .filter(Boolean)
     .join(". ");

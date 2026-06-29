@@ -1,9 +1,13 @@
 export type LocationCategory = "all" | "culture" | "food" | "nature" | "entertainment";
+export type CatalogLocale = "ru" | "en" | "be" | "zh";
+export type CatalogNames = Partial<Record<CatalogLocale, string>>;
 
 export interface CatalogLocation {
   id: string;
   nameKey: string;
   name: string;
+  displayName?: string;
+  names?: CatalogNames;
   descriptionKey: string;
   description: string;
   category: Exclude<LocationCategory, "all">;
@@ -21,7 +25,10 @@ export interface CatalogLocation {
   entryFee?: number;
   workingHours?: string;
   bestSeason?: string;
+  nameRu?: string;
   nameEn?: string;
+  nameBe?: string;
+  nameZh?: string;
 }
 
 export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string; fallback: string }[] = [

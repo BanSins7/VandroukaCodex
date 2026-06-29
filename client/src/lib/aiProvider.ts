@@ -26,7 +26,7 @@ export function getAiConfig(): AiConfig | null {
     return {
       apiKey: openRouterKey,
       url: "https://openrouter.ai/api/v1/chat/completions",
-      model: process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.0-flash-001",
+      model: process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash",
       provider: "openrouter",
     };
   }

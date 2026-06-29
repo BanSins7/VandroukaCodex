@@ -91,7 +91,7 @@ async function loadSelectedLocations(tripId: string): Promise<SelectedRow[]> {
     `SELECT tls.catalog_location_id,
             COALESCE(lc.lat, tls.lat) AS lat,
             COALESCE(lc.lng, tls.lng) AS lng,
-            COALESCE(lc.name, tls.name) AS name,
+            COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
             COALESCE(lc.description, tls.description) AS description,
             lc.image
      FROM trip_location_selections tls
@@ -170,7 +170,7 @@ export async function rebuildRouteFromLocationSelectionsInTx(
     `SELECT tls.catalog_location_id,
             COALESCE(lc.lat, tls.lat) AS lat,
             COALESCE(lc.lng, tls.lng) AS lng,
-            COALESCE(lc.name, tls.name) AS name,
+            COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
             COALESCE(lc.description, tls.description) AS description,
             lc.image
      FROM trip_location_selections tls

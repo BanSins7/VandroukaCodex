@@ -3,11 +3,12 @@
 
 .wrap {
   width: 100%;
-  max-width: 780px;
+  max-width: 820px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
+  padding: $space-4 0 $space-8;
 }
 
 .title {
@@ -24,15 +25,15 @@
   font-size: $fs-14;
   color: var(--c-text-muted);
   text-align: center;
-  margin: 0 0 $space-8;
-  max-width: 480px;
+  margin: 0 0 $space-12;
+  max-width: 540px;
   line-height: $lh-relaxed;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: $space-6;
+  gap: $space-8;
   width: 100%;
 }
 
@@ -41,12 +42,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: $space-3;
-  padding: $space-6;
+  padding: $space-8;
   background: var(--c-surface);
   border: 2px solid var(--c-border);
   border-radius: $radius-lg;
   cursor: pointer;
-  min-height: 150px;
+  min-height: 162px;
   box-shadow: var(--shadow-xs);
   transition:
     border-color $dur-fast $ease-out,
@@ -59,6 +60,71 @@
   }
 
   @include focus-ring;
+}
+
+.customGoalBox {
+  display: flex;
+  align-items: center;
+  gap: $space-5;
+  width: min(100%, 640px);
+  margin-top: $space-12;
+  padding: $space-5 $space-6;
+  border: 1px solid var(--c-plum-border);
+  border-radius: $radius-lg;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(251, 248, 247, 0.88)),
+    var(--c-surface);
+  box-shadow: var(--shadow-xs);
+  cursor: text;
+  transition:
+    border-color $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out,
+    background-color $dur-fast $ease-out;
+
+  &:focus-within {
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow), var(--shadow-sm);
+  }
+}
+
+.customGoalIcon {
+  @include flex-center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-full;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
+}
+
+.customGoalContent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  min-width: 0;
+  flex: 1;
+}
+
+.customGoalTitle {
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  color: var(--c-plum-brand-strong);
+}
+
+.customGoalInput {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: $fs-15;
+
+  &::placeholder {
+    color: var(--c-text-muted);
+  }
 }
 
 .cardActive {
@@ -109,7 +175,7 @@
 @media (max-width: $bp-md) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: $space-5;
+    gap: $space-6;
   }
 
   .title {
@@ -117,8 +183,13 @@
   }
 
   .card {
-    min-height: 130px;
-    padding: $space-5;
+    min-height: 140px;
+    padding: $space-6;
+  }
+
+  .customGoalBox {
+    margin-top: $space-10;
+    width: 100%;
   }
 }
 
@@ -126,6 +197,7 @@
   .grid {
     grid-template-columns: 1fr;
     max-width: 340px;
+    gap: $space-5;
   }
 
   .card {
@@ -136,6 +208,12 @@
     row-gap: $space-1;
     min-height: auto;
     padding: $space-4 $space-5;
+  }
+
+  .customGoalBox {
+    align-items: flex-start;
+    max-width: 340px;
+    padding: $space-5;
   }
 
   .cardIconWrap {
@@ -187,6 +265,10 @@
     min-height: 120px;
     padding: $space-4;
     gap: $space-2;
+  }
+
+  .customGoalBox {
+    margin-top: $space-6;
   }
 
   .cardIconWrap {

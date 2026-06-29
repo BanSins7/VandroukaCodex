@@ -10,6 +10,7 @@ import {
   isLegSegmentGeometryResolved,
   type LegSegmentMode,
 } from "@/lib/mapApi";
+import { catalogCleanName } from "@/lib/catalogLocations";
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
 
@@ -20,11 +21,12 @@ function getBrandColor(): string {
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
 function createLabelIcon(name: string, active: boolean, index: number) {
+  const label = catalogCleanName(name);
   return L.divIcon({
     className: "",
     html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""}">
       <div class="route-map-marker__dot">${index + 1}</div>
-      <div class="route-map-marker__label">${name.replace(/"/g, "&quot;")}</div>
+      <div class="route-map-marker__label">${label.replace(/"/g, "&quot;")}</div>
     </div>`,
     iconSize: [128, 48],
     iconAnchor: [64, 48],

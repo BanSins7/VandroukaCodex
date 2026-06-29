@@ -13,6 +13,7 @@ import {
   ChevronUp, ChevronDown, Users, X, Car, Bus, ChevronLeft, TrainFront, Plane, Clock,
 } from "lucide-react";
 import { cn } from "../lib/utils";
+import { catalogCleanName } from "../lib/catalogLocations";
 import {
   geocodeCity,
   calculateRoute,
@@ -257,12 +258,15 @@ export function MapView() {
   const effectiveRoutePoints = useMemo(() => (
     activeTrip?.route?.points?.map((p, idx) => ({
       id: `${activeTrip.id}-${idx}`,
-      name: p.name,
+      name: catalogCleanName(p.name),
       coordinates: p.coordinates,
       description: p.description,
       estimatedTime: p.estimatedTime,
       estimatedCost: p.estimatedCost,
-    })) ?? activeTrip?.routePoints ?? []
+    })) ?? activeTrip?.routePoints?.map((p) => ({
+      ...p,
+      name: catalogCleanName(p.name, p.id),
+    })) ?? []
   ), [activeTrip]);
   const orderedRoutePoints = useMemo(
     () => orderRoutePoints(effectiveRoutePoints),

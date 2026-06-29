@@ -38,6 +38,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   apiRoutePlaceToCatalog,
+  catalogCleanName,
   catalogCategoryLabel,
   catalogDisplayName,
   fetchCatalogLocationsByIds,
@@ -120,6 +121,7 @@ function getBriefRouteAnswer(text: string, locale: string) {
 interface RoutePlanningStepProps {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
+  customTripGoal: string;
   travelDates: TravelDates;
   budgetMode: BudgetMode;
   budgetAmount: number;
@@ -159,7 +161,7 @@ function SortableStop({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const name = place ? catalogDisplayName(place, locale) : stop.placeId;
+  const name = place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId);
 
   const durationLabel = place?.duration || "";
   const subtitle = isFirst
@@ -263,15 +265,23 @@ function DiscoverCard({
         : null;
 
   return (
-    <div className={styles.discoverCard}>
+    <div
+      className={styles.discoverCard}
+      role="button"
+      tabIndex={0}
+      onClick={onOpenDetails}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpenDetails();
+        }
+      }}
+      aria-label={`${t("onboarding.openDetails", "Open details")}: ${name}`}
+    >
       <div
         className={styles.discoverImgWrap}
-        onClick={onOpenDetails}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) =>
-          e.key === "Enter" && onOpenDetails()
-        }
+        aria-hidden="true"
       >
         {imageSrc ? (
           <img
@@ -292,7 +302,7 @@ function DiscoverCard({
         </span>
       </div>
       <div className={styles.discoverBody}>
-        <span className={styles.discoverTitle} onClick={onOpenDetails} role="button" tabIndex={0}>{name}</span>
+        <span className={styles.discoverTitle}>{name}</span>
         {reasonText && (
           <p className={styles.discoverReason}>{reasonText}</p>
         )}
@@ -329,6 +339,7 @@ function DiscoverCard({
 export function RoutePlanningStep({
   departureLocation,
   selectedTripGoal,
+  customTripGoal,
   travelDates,
   budgetMode,
   budgetAmount,
@@ -412,10 +423,8 @@ export function RoutePlanningStep({
     };
   }, []);
 
-  const initializedRef = useRef(false);
   useEffect(() => {
-    if (initializedRef.current || routeStops.length > 0) return;
-    initializedRef.current = true;
+    if (routeStops.length > 0) return;
 
     let cancelled = false;
 
@@ -447,6 +456,7 @@ export function RoutePlanningStep({
             currentRouteIds: [],
             context: {
               tripGoal: selectedTripGoal,
+              customTripGoal: customTripGoal.trim(),
               departureCity: departureLocation.city || "Minsk",
               departureLat: departureLocation.lat,
               departureLng: departureLocation.lng,
@@ -473,7 +483,7 @@ export function RoutePlanningStep({
           }
         }
 
-        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 6);
+        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 10);
         if (cancelled || suggestions.length === 0) return;
         mergeCatalogPlaces(suggestions);
         applyGeneratedRoute(
@@ -481,7 +491,7 @@ export function RoutePlanningStep({
           suggestions.slice(6, 10).map((place) => place.id),
         );
       } catch {
-        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 6);
+        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 10);
         if (cancelled || suggestions.length === 0) return;
         mergeCatalogPlaces(suggestions);
         applyGeneratedRoute(
@@ -496,7 +506,24 @@ export function RoutePlanningStep({
     return () => {
       cancelled = true;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [
+    budgetAmount,
+    budgetCurrency,
+    budgetMode,
+    customTripGoal,
+    departureLocation.city,
+    departureLocation.lat,
+    departureLocation.lng,
+    i18n.language,
+    mergeApiPlaces,
+    mergeCatalogPlaces,
+    onRoutePlanningChange,
+    routePlanning,
+    routeStops.length,
+    selectedTripGoal,
+    travelDates.departureDate,
+    travelDates.returnDate,
+  ]);
 
   useEffect(() => {
     async function initMap() {
@@ -823,6 +850,7 @@ export function RoutePlanningStep({
           recommendedPlaceIds: routePlanning.recommendedPlaceIds,
           context: {
             tripGoal: selectedTripGoal,
+            customTripGoal: customTripGoal.trim(),
             departureCity:
               departureLocation.city || "Minsk",
             dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
@@ -868,11 +896,14 @@ export function RoutePlanningStep({
     routePlaceIds,
     routePlanning.recommendedPlaceIds,
     selectedTripGoal,
+    customTripGoal,
     departureLocation,
     travelDates,
     i18n.language,
     t,
     locale,
+    catalogById,
+    mergeApiPlaces,
     applyAlesyaRouteCommand,
   ]);
 
@@ -1048,6 +1079,7 @@ export function RoutePlanningStep({
       {routePlanning.selectedPlaceModalId && (
         <RoutePlaceModal
           placeId={routePlanning.selectedPlaceModalId}
+          initialPlace={catalogById.get(routePlanning.selectedPlaceModalId) ?? null}
           departure={departureLocation}
           isInRoute={routePlaceIds.includes(
             routePlanning.selectedPlaceModalId,

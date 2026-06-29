@@ -70,7 +70,11 @@ export function buildTripBriefForAlesya(trip: Trip): string {
   if (stops.length) lines.push(`Точки маршрута: ${stops.join(" → ")}`);
 
   const goal = cs?.selectedTripGoal;
-  if (goal) lines.push(`Цель поездки: ${GOAL_LABELS[goal] ?? goal}`);
+  const customGoal = cs?.customTripGoal?.trim();
+  if (goal || customGoal) {
+    const preset = goal ? (GOAL_LABELS[goal] ?? goal) : "";
+    lines.push(`Цель поездки: ${customGoal ? `${preset}: ${customGoal}` : preset}`);
+  }
 
   const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
   const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
@@ -124,7 +128,10 @@ export function buildTripSummaryFallback(trip: Trip): string {
   const dates = formatDates(trip);
   const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
   const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
-  const goal = cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : null;
+  const customGoal = cs?.customTripGoal?.trim();
+  const goal = customGoal
+    ? `${cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : ""}: ${customGoal}`
+    : cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : null;
 
   const lines: string[] = [`### ${trip.name}`, ""];
 

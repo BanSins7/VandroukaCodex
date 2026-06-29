@@ -146,7 +146,13 @@ export function AlesyaWidget({
             {typing && (
               <div className={cn(styles.msg, styles.msgTyping)}>
                 <AlesyaAvatar size={14} />
-                <p>{t("tripWorkspace.chat.alesyaTyping", "Алеся печатает…")}</p>
+                <p>
+                  <span className={styles.typingDots} aria-hidden>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </p>
               </div>
             )}
             {error && <div className={styles.errorMsg}>{error}</div>}

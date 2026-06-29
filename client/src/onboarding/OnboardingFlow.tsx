@@ -104,6 +104,7 @@ function toCreationState(state: OnboardingState): TripCreationState {
       lng: state.departureLocation.lng,
     },
     selectedTripGoal: state.selectedTripGoal,
+    customTripGoal: state.customTripGoal,
     travelDates: state.travelDates,
     routePlanning: state.routePlanning,
     transport: state.transport,
@@ -114,7 +115,7 @@ function buildTripName(state: OnboardingState) {
   const firstStop = state.routePlanning.selectedRouteStops[0]?.placeId;
   if (firstStop) return `${firstStop} trip`;
   const city = state.departureLocation.city || "Belarus";
-  const goal = state.selectedTripGoal ? `${state.selectedTripGoal} ` : "";
+  const goal = state.customTripGoal.trim() || state.selectedTripGoal;
   return `${city} ${goal}trip`.replace(/\s+/g, " ").trim();
 }
 
@@ -125,7 +126,9 @@ function buildTripDescription(state: OnboardingState) {
     : state.tripType === "solo"
       ? "solo"
       : "group";
-  return `Created from onboarding: ${state.selectedTripGoal}, ${friends}, ${dates}.`;
+  const customGoal = state.customTripGoal.trim();
+  const goal = customGoal ? `${state.selectedTripGoal} (${customGoal})` : state.selectedTripGoal;
+  return `Created from onboarding: ${goal}, ${friends}, ${dates}.`;
 }
 
 function shouldPersistOnboarding(snapshot: OnboardingState) {
@@ -151,6 +154,7 @@ function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
       lng: cs.departureLocation.lng,
     },
     selectedTripGoal: cs.selectedTripGoal as TripGoal,
+    customTripGoal: typeof cs.customTripGoal === "string" ? cs.customTripGoal : "",
     travelDates: cs.travelDates,
     routePlanning: cs.routePlanning as RoutePlanningState,
     transport: cs.transport as TransportState,
@@ -184,6 +188,7 @@ export function OnboardingFlow() {
     budgetAllocation: { ...DEFAULT_ALLOCATION },
     departureLocation: { ...DEFAULT_DEPARTURE },
     selectedTripGoal: "culture",
+    customTripGoal: "",
     travelDates: getDefaultTravelDates(),
     routePlanning: { ...DEFAULT_ROUTE_PLANNING },
     transport: { ...DEFAULT_TRANSPORT },
@@ -346,13 +351,14 @@ export function OnboardingFlow() {
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
     selectedTripGoal: state.selectedTripGoal,
+    customTripGoal: state.customTripGoal,
     departureDate: state.travelDates.departureDate,
     returnDate: state.travelDates.returnDate,
     flexibleDates: state.travelDates.flexibleDates,
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
     preferredTransport: state.transport.preferredTransport,
     transportSegments: state.transport.segments,
-  }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
+  }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.customTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -433,6 +439,10 @@ export function OnboardingFlow() {
 
   const handleTripGoalChange = useCallback((goal: TripGoal) => {
     setState((s) => ({ ...s, selectedTripGoal: goal }));
+  }, []);
+
+  const handleCustomTripGoalChange = useCallback((customTripGoal: string) => {
+    setState((s) => ({ ...s, customTripGoal }));
   }, []);
 
   const handleTravelDatesChange = useCallback((dates: TravelDates) => {
@@ -687,7 +697,9 @@ export function OnboardingFlow() {
       {state.step === "tripGoal" && (
         <TripGoalStep
           selectedTripGoal={state.selectedTripGoal}
+          customTripGoal={state.customTripGoal}
           onSelectTripGoal={handleTripGoalChange}
+          onCustomTripGoalChange={handleCustomTripGoalChange}
         />
       )}
 
@@ -702,6 +714,7 @@ export function OnboardingFlow() {
         <RoutePlanningStep
           departureLocation={state.departureLocation}
           selectedTripGoal={state.selectedTripGoal}
+          customTripGoal={state.customTripGoal}
           travelDates={state.travelDates}
           budgetMode={state.budgetMode}
           budgetAmount={state.budgetAmount}

@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { be, enUS, ru, zhCN } from "date-fns/locale";
 import type { TFunction } from "i18next";
 import { getAttractionById } from "@/constants/attractions";
+import { catalogCleanName } from "@/lib/catalogLocations";
 import { normalizeAppLocale } from "@/lib/dateUtils";
 import type { GroupMessage, Trip } from "@/store/tripsStore";
 
@@ -47,7 +48,7 @@ function stopName(stop: unknown): string | null {
     const place = getAttractionById(s.placeId);
     if (place?.name) return place.name;
   }
-  return s.name ?? s.title ?? s.label ?? null;
+  return catalogCleanName(s.name ?? s.title ?? s.label ?? null, s.placeId);
 }
 
 function collectRouteStops(trip: Trip, language: string): string[] {
@@ -55,10 +56,13 @@ function collectRouteStops(trip: Trip, language: string): string[] {
   const useEn = language.startsWith("en");
 
   for (const p of trip.route?.points ?? []) {
-    if (p.name?.trim()) names.push(p.name.trim());
+    if (p.name?.trim()) names.push(catalogCleanName(p.name.trim(), p.id));
   }
   for (const p of trip.routePoints ?? []) {
-    if (p.name?.trim() && !names.includes(p.name.trim())) names.push(p.name.trim());
+    if (p.name?.trim()) {
+      const name = catalogCleanName(p.name.trim(), p.id);
+      if (!names.includes(name)) names.push(name);
+    }
   }
   for (const stop of trip.creationState?.routePlanning?.selectedRouteStops ?? []) {
     if (stop && typeof stop === "object" && "placeId" in stop && typeof stop.placeId === "string") {
@@ -176,10 +180,13 @@ function formatTransport(trip: Trip, t: TripSummaryT): string {
 
 function formatGoal(trip: Trip, tRoot: TFunction): string {
   const goal = trip.creationState?.selectedTripGoal?.trim();
-  if (!goal) return tRoot("tripWorkspace.chat.tripSummary.notSpecified", "Not set yet");
+  const customGoal = trip.creationState?.customTripGoal?.trim();
+  if (!goal && !customGoal) return tRoot("tripWorkspace.chat.tripSummary.notSpecified", "Not set yet");
 
-  const key = goal.charAt(0).toUpperCase() + goal.slice(1);
-  return tRoot(`onboarding.tripGoal${key}`, goal);
+  const preset = goal
+    ? tRoot(`onboarding.tripGoal${goal.charAt(0).toUpperCase() + goal.slice(1)}`, goal)
+    : "";
+  return customGoal ? `${preset}: ${customGoal}` : preset;
 }
 
 function formatBudget(trip: Trip, t: TripSummaryT): string | null {

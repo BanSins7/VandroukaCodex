@@ -1,14 +1,19 @@
 import { api } from "@/lib/apiClient";
 import { catalogPhotoApiUrl, resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
-import type { CatalogLocation, LocationCategory } from "@/types/tripLocationsCatalog";
+import type { CatalogLocation, CatalogLocale, CatalogNames, LocationCategory } from "@/types/tripLocationsCatalog";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
 import type { Trip } from "@/store/tripsStore";
 
 export type ApiRoutePlace = {
   id: string;
   name: string;
+  displayName?: string | null;
+  names?: CatalogNames | null;
+  nameRu?: string | null;
   nameEn?: string | null;
+  nameBe?: string | null;
+  nameZh?: string | null;
   description: string;
   category: string;
   sourceCategory?: string | null;
@@ -34,8 +39,56 @@ const GOAL_TO_CATALOG_CATEGORY: Record<TripGoal, LocationCategory> = {
   family: "entertainment",
 };
 
+function catalogLocale(locale: string): CatalogLocale {
+  if (locale.startsWith("en")) return "en";
+  if (locale.startsWith("be")) return "be";
+  if (locale.startsWith("zh")) return "zh";
+  return "ru";
+}
+
+function isSlugLike(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(value.trim());
+}
+
+export function humanizeCatalogSlug(value: string): string {
+  const clean = value
+    .trim()
+    .replace(/-+(minsk|brest|vitebsk|gomel|grodno|mogilev)(?:skaya)?-oblast$/i, "")
+    .replace(/-+minsk-city$/i, "")
+    .replace(/-+belarus$/i, "");
+
+  const words = clean
+    .split("-")
+    .filter(Boolean)
+    .filter((word) => !["oblast", "city", "rayon", "district"].includes(word.toLowerCase()));
+
+  return words
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ")
+    .trim() || value;
+}
+
+export function catalogCleanName(value: string | null | undefined, fallbackId?: string): string {
+  const candidate = value?.trim();
+  if (candidate && !isSlugLike(candidate)) return candidate;
+  if (fallbackId?.trim()) return humanizeCatalogSlug(fallbackId);
+  return candidate ? humanizeCatalogSlug(candidate) : "";
+}
+
 export function catalogDisplayName(place: CatalogLocation, locale: string): string {
-  return locale.startsWith("en") ? place.nameEn || place.name : place.name;
+  const lang = catalogLocale(locale);
+  const localized =
+    place.names?.[lang] ||
+    (lang === "ru" ? place.nameRu : null) ||
+    (lang === "en" ? place.nameEn : null) ||
+    (lang === "be" ? place.nameBe : null) ||
+    (lang === "zh" ? place.nameZh : null) ||
+    place.displayName ||
+    place.nameEn ||
+    place.nameRu ||
+    place.name;
+
+  return catalogCleanName(localized, place.id);
 }
 
 export function catalogCategoryLabel(place: CatalogLocation): string {
@@ -50,7 +103,9 @@ export function apiRoutePlaceToCatalog(place: ApiRoutePlace): CatalogLocation {
   return {
     id: place.id,
     nameKey: place.id,
-    name: place.name,
+    name: catalogCleanName(place.name, place.id),
+    displayName: place.displayName ?? undefined,
+    names: place.names ?? undefined,
     descriptionKey: place.id,
     description: place.description,
     category: normalizeCatalogCategory(place.category),
@@ -66,7 +121,10 @@ export function apiRoutePlaceToCatalog(place: ApiRoutePlace): CatalogLocation {
     entryFee: place.entryFee ?? undefined,
     workingHours: place.workingHours ?? undefined,
     bestSeason: place.bestSeason ?? undefined,
-    nameEn: place.nameEn ?? undefined,
+    nameRu: place.nameRu ?? place.names?.ru ?? undefined,
+    nameEn: place.nameEn ?? place.names?.en ?? undefined,
+    nameBe: place.nameBe ?? place.names?.be ?? undefined,
+    nameZh: place.nameZh ?? place.names?.zh ?? undefined,
   };
 }
 
@@ -77,10 +135,13 @@ function normalizeCatalogCategory(value: string): Exclude<LocationCategory, "all
   return "culture";
 }
 
-export function catalogToRoutePlaceInput(place: CatalogLocation): RoutePlaceInput {
+export function catalogToRoutePlaceInput(
+  place: CatalogLocation,
+  locale = "ru",
+): RoutePlaceInput {
   return {
     id: place.id,
-    name: place.name,
+    name: catalogDisplayName(place, locale),
     description: place.description,
     coordinates: place.coordinates,
     image: resolveCatalogImageSrc(place),

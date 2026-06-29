@@ -2316,6 +2316,8 @@
     "tripGoalCultureDesc": "博物馆、剧院和历史古迹",
     "tripGoalFamily": "家庭旅行",
     "tripGoalFamilyDesc": "大人和孩子都喜欢的地方",
+    "tripGoalCustomTitle": "Add your own wish",
+    "tripGoalCustomPlaceholder": "Example: quiet places near water, photogenic cafes, Soviet modernism...",
     "stepLabelDates": "日期",
     "datesTitle": "您什么时候旅行？",
     "datesSubtitle": "选择出发和返回日期，帮助我们为您的时间范围制定完美行程。",

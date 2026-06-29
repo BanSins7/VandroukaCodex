@@ -37,6 +37,7 @@ import { exportTripRoutePlanToPDF } from "@/lib/pdfExport";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { catalogCleanName } from "@/lib/catalogLocations";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
@@ -132,6 +133,17 @@ const MAP_PROVIDER_OPTIONS: Array<{
   { provider: "google", labelKey: "tripWorkspace.route.googleMaps", fallback: "Google Maps" },
   { provider: "apple", labelKey: "tripWorkspace.route.appleMaps", fallback: "Apple Maps" },
 ];
+
+function cleanRouteStopName(stop: RouteStop): RouteStop {
+  return {
+    ...stop,
+    name: catalogCleanName(stop.name, stop.id),
+  };
+}
+
+function cleanRouteStops(stops: RouteStop[]): RouteStop[] {
+  return stops.map(cleanRouteStopName);
+}
 
 interface ExternalMapsMenuProps {
   isOpen: boolean;
@@ -335,7 +347,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         })),
         tripDurationDaysFromTrip(trip)
       );
-      setStops(plan.stops);
+      setStops(cleanRouteStops(plan.stops));
       setLegs(plan.legs);
       setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
       setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
@@ -354,14 +366,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         const plan = buildRoutePlanFromPlaces(
           selected.map((place) => ({
             id: place.id,
-            name: place.name,
+            name: catalogCleanName(place.name, place.id),
             description: place.description ?? "",
             coordinates: place.coordinates,
             image: place.image,
           })),
           tripDurationDaysFromTrip(trip)
         );
-        setStops(plan.stops);
+        setStops(cleanRouteStops(plan.stops));
         setLegs(plan.legs);
         setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
         setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
@@ -374,9 +386,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         void buildRoutePlanFromOnboardingStops(
           rawStops,
           tripDurationDaysFromTrip(trip),
+          i18n.language,
         ).then((onboardingPlan) => {
           if (cancelled || !onboardingPlan) return;
-          setStops(onboardingPlan.stops);
+          setStops(cleanRouteStops(onboardingPlan.stops));
           setLegs(onboardingPlan.legs);
           setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
           setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
@@ -387,7 +400,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       }
     }
 
-    setStops(apiStops);
+    setStops(cleanRouteStops(apiStops));
     setLegs(apiLegs);
     setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
     setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
@@ -671,7 +684,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const selected = ((tripLocations?.selected ?? []) as Array<{ id: string }>).map((s) => s.id);
     const catalogId =
       matchCatalogLocationId(stop, catalog) ??
-      selected.find((id) => catalog.some((c) => c.id === id && c.name === stop.name)) ??
+      selected.find((id) =>
+        catalog.some((c) => c.id === id && catalogCleanName(c.name, c.id) === catalogCleanName(stop.name, stop.id))
+      ) ??
       null;
 
     if (!catalogId) {

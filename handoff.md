@@ -17,7 +17,7 @@ Team decisions applied:
 - Old `/dashboard/chat`, `/dashboard/planner`, `/dashboard/map` routes now redirect instead of showing legacy primary surfaces.
 - Personal-session visual system remains source for trips/news/friends/profile shell.
 - Trip workspace remains source for `/dashboard/trip/:id/*`, group chat, budget, route, calendar, bookings, notes, tasks.
-- OpenRouter is shared AI provider. Default model is `google/gemini-2.0-flash-001`; `GROQ_API_KEY` stays fallback through `aiProvider`.
+- OpenRouter is shared AI provider. Default model is `google/gemini-2.5-flash`; `GROQ_API_KEY` stays fallback through `aiProvider`.
 - Google login button is mock-safe for now; email magic-link is real path.
 - Profile settings now have backend route `/api/profile` with local fallback.
 - Friends now have backend routes `/api/friends`, `/api/friends/invites`, `/api/friends/invites/:token/accept` with local fallback.

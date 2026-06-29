@@ -2264,6 +2264,8 @@
     "tripGoalCultureDesc": "Museums, theaters, and historical landmarks",
     "tripGoalFamily": "Family trip",
     "tripGoalFamilyDesc": "Places that are fun for both adults and kids",
+    "tripGoalCustomTitle": "Add your own wish",
+    "tripGoalCustomPlaceholder": "Example: quiet places near water, photogenic cafes, Soviet modernism...",
     "stepLabelDates": "Dates",
     "datesTitle": "When are you traveling?",
     "datesSubtitle": "Select your departure and return dates to help us craft the perfect itinerary for your time frame.",

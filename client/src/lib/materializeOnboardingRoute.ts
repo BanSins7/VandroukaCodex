@@ -45,7 +45,9 @@ export async function materializeOnboardingRoute(
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
   if (catalogPlaces.length === 0) return null;
 
-  const routePlaces = catalogPlaces.map(catalogToRoutePlaceInput);
+  const routePlaces = catalogPlaces.map((place) =>
+    catalogToRoutePlaceInput(place, options?.locale),
+  );
   const tripDays = options?.tripDays ?? 3;
   const locationIds = routePlaces.map((place) => place.id);
 
@@ -58,11 +60,12 @@ export async function materializeOnboardingRoute(
 export async function buildRoutePlanFromOnboardingStops(
   stops: unknown[],
   tripDays = 3,
+  locale = "ru",
 ) {
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
   if (catalogPlaces.length === 0) return null;
   return buildRoutePlanFromPlaces(
-    catalogPlaces.map(catalogToRoutePlaceInput),
+    catalogPlaces.map((place) => catalogToRoutePlaceInput(place, locale)),
     tripDays,
   );
 }
