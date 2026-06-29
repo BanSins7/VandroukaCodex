@@ -2,7 +2,7 @@
 
 import { type ReactElement } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
-import { useTheme, type ThemePreference } from "../../contexts/ThemeContext";
+import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { cn } from "../../lib/utils";
 import styles from "./ThemeSwitcher.module.scss";
 

@@ -1,6 +1,6 @@
 // Vandrouka Service Worker
 // Bump CACHE_VERSION after each deploy to invalidate old caches.
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;

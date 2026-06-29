@@ -195,9 +195,22 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const SSR_THEME_FALLBACK: ThemeContextValue = {
+  preference: "system",
+  theme: "light",
+  isHydrated: false,
+  accent: "blue",
+  setPreference: () => {},
+  setAccent: () => {},
+  toggleTheme: () => {},
+};
+
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
+  if (!ctx) {
+    if (typeof window === "undefined") return SSR_THEME_FALLBACK;
+    throw new Error("useTheme must be used within ThemeProvider");
+  }
   return ctx;
 }
 
