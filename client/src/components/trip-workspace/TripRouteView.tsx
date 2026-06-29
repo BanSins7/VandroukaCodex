@@ -46,6 +46,10 @@ import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
 import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
+import {
+  buildRoutePlanFromOnboardingStops,
+  materializeOnboardingRoute,
+} from "@/lib/materializeOnboardingRoute";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
 import {
   buildExternalMapPlaceUrl,
@@ -284,6 +288,30 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [legs, setLegs] = useState<RouteLeg[]>([]);
   const [displayLegs, setDisplayLegs] = useState<RouteLeg[]>([]);
   const [originLegSegments, setOriginLegSegments] = useState<OriginLegSegment[]>([]);
+  const materializedOnboardingRouteRef = useRef(false);
+
+  useEffect(() => {
+    if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip) return;
+    if (((apiRoute?.stops as RouteStop[] | undefined) ?? []).length > 0) return;
+
+    const rawStops = trip.creationState?.routePlanning?.selectedRouteStops ?? [];
+    if (rawStops.length === 0) return;
+
+    materializedOnboardingRouteRef.current = true;
+    void materializeOnboardingRoute(tripId, rawStops, {
+      tripDays: tripDurationDaysFromTrip(trip),
+      locale: i18n.language,
+    })
+      .then((points) => {
+        if (!points?.length) return;
+        useTripsStore.getState().setRoutePoints(tripId, points);
+        void refetch();
+        void refetchLocations();
+      })
+      .catch((error) => {
+        console.warn("[trip-route] onboarding route materialize failed", error);
+      });
+  }, [apiRoute?.stops, i18n.language, isGuest, refetch, refetchLocations, trip, tripId]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -339,13 +367,26 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
         return;
       }
+
+      const onboardingPlan = buildRoutePlanFromOnboardingStops(
+        trip?.creationState?.routePlanning?.selectedRouteStops ?? [],
+        tripDurationDaysFromTrip(trip),
+        i18n.language,
+      );
+      if (onboardingPlan) {
+        setStops(onboardingPlan.stops);
+        setLegs(onboardingPlan.legs);
+        setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
+        setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
+        return;
+      }
     }
 
     setStops(apiStops);
     setLegs(apiLegs);
     setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
     setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
-  }, [apiRoute, isGuest, trip, trip?.routePoints, tripLocations?.selected]);
+  }, [apiRoute, i18n.language, isGuest, trip, trip?.creationState?.routePlanning?.selectedRouteStops, trip?.routePoints, tripLocations?.selected]);
 
   useEffect(() => {
     if (stops.length === 0 || legs.length === 0) {

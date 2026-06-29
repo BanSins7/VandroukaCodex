@@ -34,6 +34,8 @@ import type {
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
 import { isDemoInviteEmail } from "@/lib/tripMembers";
 import { findIncompleteOnboardingDraft, isOnboardingCreationState } from "@/lib/tripList";
+import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
+import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 
 const TOTAL_STEPS = 9;
@@ -156,7 +158,7 @@ function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
 }
 
 export function OnboardingFlow() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isHydrated = useAuthStore((s) => s.isHydrated);
@@ -525,7 +527,22 @@ export function OnboardingFlow() {
       lastSavedStateRef.current = JSON.stringify(snapshot);
 
       if (tripId) {
-        const { setActiveTrip, syncTrip } = useTripsStore.getState();
+        const { setActiveTrip, syncTrip, setRoutePoints } = useTripsStore.getState();
+        const routeStops = snapshot.routePlanning.selectedRouteStops;
+        if (routeStops.length > 0) {
+          const start = snapshot.travelDates.departureDate?.slice(0, 10) ?? "";
+          const end = snapshot.travelDates.returnDate?.slice(0, 10) ?? "";
+          const routePoints = await materializeOnboardingRoute(tripId, routeStops, {
+            tripDays: tripDurationDays(start, end),
+            locale: i18n.language,
+          }).catch((error) => {
+            console.warn("[onboarding] route materialize failed", error);
+            return null;
+          });
+          if (routePoints?.length) {
+            setRoutePoints(tripId, routePoints);
+          }
+        }
         setActiveTrip(tripId);
         await syncTrip(tripId).catch((error) => {
           console.warn("[onboarding] post-complete sync failed", error);
@@ -552,6 +569,18 @@ export function OnboardingFlow() {
             ...toCreationState(snapshot),
             onboardingCompleted: true,
           });
+          const routeStops = snapshot.routePlanning.selectedRouteStops;
+          if (routeStops.length > 0) {
+            const start = snapshot.travelDates.departureDate?.slice(0, 10) ?? "";
+            const end = snapshot.travelDates.returnDate?.slice(0, 10) ?? "";
+            const routePoints = await materializeOnboardingRoute(fallbackTripId, routeStops, {
+              tripDays: tripDurationDays(start, end),
+              locale: i18n.language,
+            }).catch(() => null);
+            if (routePoints?.length) {
+              useTripsStore.getState().setRoutePoints(fallbackTripId, routePoints);
+            }
+          }
           useTripsStore.getState().setActiveTrip(fallbackTripId);
           router.push(`/dashboard/trip/${fallbackTripId}`);
           return;
@@ -567,6 +596,7 @@ export function OnboardingFlow() {
     }
   }, [
     isOpeningPlanner,
+    i18n.language,
     patchCreationState,
     router,
     saveSnapshot,
