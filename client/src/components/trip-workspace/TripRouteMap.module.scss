@@ -69,6 +69,25 @@
     transform: scale(1.08);
   }
 
+  :global(.route-map-marker--origin .route-map-marker__dot) {
+    position: relative;
+    background: #f97316;
+    box-shadow: 0 4px 14px rgb(249 115 22 / 34%);
+
+    &::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgb(255 255 255 / 32%);
+    }
+  }
+
+  :global(.route-map-marker--origin.route-map-marker--active .route-map-marker__dot) {
+    background: #ea580c;
+  }
+
   :global(.route-map-marker__label) {
     max-width: 120px;
     padding: 4px 9px;

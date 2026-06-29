@@ -71,9 +71,7 @@
   padding: $space-5 $space-6;
   border: 1px solid var(--c-plum-border);
   border-radius: $radius-lg;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(251, 248, 247, 0.88)),
-    var(--c-surface);
+  background: var(--c-plum-surface);
   box-shadow: var(--shadow-xs);
   cursor: text;
   transition:

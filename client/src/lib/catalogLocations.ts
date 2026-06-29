@@ -63,6 +63,13 @@ export function humanizeCatalogSlug(value: string): string {
     .filter(Boolean)
     .filter((word) => !["oblast", "city", "rayon", "district"].includes(word.toLowerCase()));
 
+  while (words.length > 2) {
+    const first = words[0]?.toLowerCase();
+    const last = words[words.length - 1]?.toLowerCase();
+    if (!first || first !== last) break;
+    words.pop();
+  }
+
   return words
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ")

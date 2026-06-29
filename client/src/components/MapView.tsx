@@ -1,7 +1,7 @@
 "use client";
 
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
-import { useState, useEffect, useMemo, useRef, type RefCallback } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { BELARUS_CITIES } from "../constants";
@@ -30,7 +30,6 @@ import {
 import { showToast } from "../lib/toast";
 import { useAuthStore } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
-import { useShallow } from "zustand/react/shallow";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useIsMobile } from "../hooks/useMediaQuery";
 import styles from "./MapView.module.scss";
