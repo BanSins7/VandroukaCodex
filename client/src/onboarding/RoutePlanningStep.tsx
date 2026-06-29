@@ -43,10 +43,13 @@ import {
 } from "@/constants/attractions";
 import {
   getAttractionDisplayName,
+  generateRoute,
   mapAttractionCategoryToLabel,
 } from "./routeGenerator";
 import { RoutePlaceModal } from "./RoutePlaceModal";
 import type {
+  BudgetCurrency,
+  BudgetMode,
   DepartureLocation,
   TravelDates,
   TripGoal,
@@ -116,6 +119,9 @@ interface RoutePlanningStepProps {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
   travelDates: TravelDates;
+  budgetMode: BudgetMode;
+  budgetAmount: number;
+  budgetCurrency: BudgetCurrency;
   routePlanning: RoutePlanningState;
   onRoutePlanningChange: (state: RoutePlanningState) => void;
 }
@@ -326,6 +332,9 @@ export function RoutePlanningStep({
   departureLocation,
   selectedTripGoal,
   travelDates,
+  budgetMode,
+  budgetAmount,
+  budgetCurrency,
   routePlanning,
   onRoutePlanningChange,
 }: RoutePlanningStepProps) {
@@ -369,6 +378,18 @@ export function RoutePlanningStep({
 
     let cancelled = false;
 
+    function applyGeneratedRoute(routePlaceIds: string[], recommendedPlaceIds: string[]) {
+      if (cancelled || routePlaceIds.length === 0) return;
+      onRoutePlanningChange({
+        ...routePlanning,
+        selectedRouteStops: routePlaceIds.map((placeId, order) => ({
+          placeId,
+          order,
+        })),
+        recommendedPlaceIds: uniqueValidPlaceIds(recommendedPlaceIds),
+      });
+    }
+
     async function loadInitialRouteFromRag() {
       try {
         const res = await fetch("/api/ai/onboarding-route", {
@@ -381,25 +402,43 @@ export function RoutePlanningStep({
             context: {
               tripGoal: selectedTripGoal,
               departureCity: departureLocation.city || "Minsk",
+              departureLat: departureLocation.lat,
+              departureLng: departureLocation.lng,
               dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
               language: i18n.language,
+              budgetMode,
+              budgetAmount,
+              budgetCurrency,
             },
           }),
         });
-        if (!res.ok || cancelled) return;
-        const data = (await res.json()) as OnboardingRouteAiResponse;
-        const routePlaceIds = uniqueValidPlaceIds(data.command?.placeIds ?? []);
-        if (data.command?.mode !== "replace" || routePlaceIds.length === 0) return;
-        onRoutePlanningChange({
-          ...routePlanning,
-          selectedRouteStops: routePlaceIds.map((placeId, order) => ({
-            placeId,
-            order,
-          })),
-          recommendedPlaceIds: uniqueValidPlaceIds(data.recommendedPlaceIds ?? []),
-        });
+        if (cancelled) return;
+
+        if (res.ok) {
+          const data = (await res.json()) as OnboardingRouteAiResponse;
+          const routePlaceIds = uniqueValidPlaceIds(data.command?.placeIds ?? []);
+          if (data.command?.mode === "replace" && routePlaceIds.length > 0) {
+            applyGeneratedRoute(
+              routePlaceIds,
+              uniqueValidPlaceIds(data.recommendedPlaceIds ?? []),
+            );
+            return;
+          }
+        }
+
+        const fallback = generateRoute(
+          selectedTripGoal,
+          departureLocation,
+          travelDates,
+        );
+        applyGeneratedRoute(fallback.routePlaceIds, fallback.recommendedIds);
       } catch {
-        setAlesyaStatus("");
+        const fallback = generateRoute(
+          selectedTripGoal,
+          departureLocation,
+          travelDates,
+        );
+        applyGeneratedRoute(fallback.routePlaceIds, fallback.recommendedIds);
       }
     }
 
@@ -507,7 +546,7 @@ export function RoutePlanningStep({
           (a) => a.coordinates as [number, number],
         );
         const polyline = L.polyline(latLngs, {
-          color: "#8A5A78",
+          color: getComputedStyle(document.documentElement).getPropertyValue("--c-plum-brand").trim() || "#8A5A78",
           weight: 3,
           opacity: 0.7,
           dashArray: "8, 6",

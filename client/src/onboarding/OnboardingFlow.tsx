@@ -673,6 +673,9 @@ export function OnboardingFlow() {
           departureLocation={state.departureLocation}
           selectedTripGoal={state.selectedTripGoal}
           travelDates={state.travelDates}
+          budgetMode={state.budgetMode}
+          budgetAmount={state.budgetAmount}
+          budgetCurrency={state.budgetCurrency}
           routePlanning={state.routePlanning}
           onRoutePlanningChange={handleRoutePlanningChange}
         />
