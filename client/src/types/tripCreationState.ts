@@ -15,6 +15,8 @@ export interface TripDepartureLocation {
 }
 
 export interface TripTravelDates {
+  startDate?: string | null;
+  endDate?: string | null;
   departureDate: string | null;
   returnDate: string | null;
   flexibleDates: boolean;
@@ -75,6 +77,8 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
   selectedTripGoal: "culture",
   customTripGoal: "",
   travelDates: {
+    startDate: "auto +7 days",
+    endDate: "auto +14 days",
     departureDate: "auto +7 days",
     returnDate: "auto +14 days",
     flexibleDates: false,

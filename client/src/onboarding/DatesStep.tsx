@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight, Clock, ToggleLeft, ToggleRight } from "lucide-react";
 import type { TravelDates } from "./onboardingTypes";
@@ -10,6 +10,8 @@ interface DatesStepProps {
   travelDates: TravelDates;
   onTravelDatesChange: (dates: TravelDates) => void;
 }
+
+type DragTarget = "start" | "end";
 
 function toISO(d: Date): string {
   const y = d.getFullYear();
@@ -23,8 +25,17 @@ function fromISO(s: string): Date {
   return new Date(y, m - 1, d);
 }
 
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function formatDate(date: Date | null, locale: string): string {
+  if (!date) return "—";
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
 function getDaysInMonth(year: number, month: number): number {
@@ -60,181 +71,65 @@ const MONTH_KEYS = [
   "onboarding.monthDec",
 ];
 
-function MonthCalendar({
-  year,
-  month,
-  startDate,
-  endDate,
-  today,
-  onSelect,
-  label,
-  onPrev,
-  onNext,
-}: {
-  year: number;
-  month: number;
-  startDate: Date | null;
-  endDate: Date | null;
-  today: Date;
-  onSelect: (date: Date) => void;
-  label: string;
-  onPrev?: () => void;
-  onNext?: () => void;
-}) {
-  const { t } = useTranslation();
-  const daysInMonth = getDaysInMonth(year, month);
-  const firstDay = getFirstDayOfWeek(year, month);
-  const monthLabel = `${t(MONTH_KEYS[month])} ${year}`;
-
-  const cells: (number | null)[] = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-
-  return (
-    <div className={styles.monthCol}>
-      <div className={styles.monthNav}>
-        {onPrev && (
-          <button type="button" className={styles.monthChevron} onClick={onPrev} aria-label="Previous month">
-            <ChevronLeft size={14} />
-          </button>
-        )}
-        <div className={styles.monthTitleGroup}>
-          <span className={styles.monthTitle}>{monthLabel}</span>
-          <span className={styles.monthLabel}>{label}</span>
-        </div>
-        {onNext && (
-          <button type="button" className={styles.monthChevron} onClick={onNext} aria-label="Next month">
-            <ChevronRight size={14} />
-          </button>
-        )}
-      </div>
-      <div className={styles.weekdays}>
-        {WEEKDAY_KEYS.map((k) => (
-          <span key={k} className={styles.weekdayCell}>{t(k)}</span>
-        ))}
-      </div>
-      <div className={styles.dateGrid}>
-        {cells.map((day, i) => {
-          if (day === null) {
-            return <span key={`e-${i}`} className={styles.dateCell} />;
-          }
-          const date = new Date(year, month, day);
-          const iso = toISO(date);
-          const isPast = date < new Date(today.getFullYear(), today.getMonth(), today.getDate());
-          const isStart = startDate && isSameDay(date, startDate);
-          const isEnd = endDate && isSameDay(date, endDate);
-          const isInRange =
-            startDate && endDate && date > startDate && date < endDate;
-          const isToday = isSameDay(date, today);
-
-          let cellClass = styles.dateCell;
-          if (isPast) cellClass += ` ${styles.datePast}`;
-          else if (isStart && isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateStartEnd}`;
-          else if (isStart) cellClass += ` ${styles.dateSelected} ${styles.dateStart}`;
-          else if (isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateEnd}`;
-          else if (isInRange) cellClass += ` ${styles.dateInRange}`;
-          else if (isToday) cellClass += ` ${styles.dateToday}`;
-
-          return (
-            <button
-              key={iso}
-              type="button"
-              className={cellClass}
-              onClick={() => !isPast && onSelect(date)}
-              disabled={isPast}
-              aria-label={iso}
-            >
-              {day}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+function isValidRange(start: Date | null, end: Date | null): boolean {
+  return Boolean(start && end && end.getTime() >= start.getTime());
 }
 
 export function DatesStep({
   travelDates,
   onTravelDatesChange,
 }: DatesStepProps) {
-  const { t } = useTranslation();
-  const today = useMemo(() => new Date(), []);
-
-  const departure = travelDates.departureDate ? fromISO(travelDates.departureDate) : null;
-  const returnD = travelDates.returnDate ? fromISO(travelDates.returnDate) : null;
-
-  const [leftMonth, setLeftMonth] = useState(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
+  const { t, i18n } = useTranslation();
+  const today = useMemo(() => startOfDay(new Date()), []);
+  const departureIso = travelDates.departureDate ?? travelDates.startDate;
+  const returnIso = travelDates.returnDate ?? travelDates.endDate;
+  const departure = departureIso ? fromISO(departureIso) : null;
+  const returnD = returnIso ? fromISO(returnIso) : null;
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const base = departure ?? today;
+    return { year: base.getFullYear(), month: base.getMonth() };
   });
-  const [rightMonth, setRightMonth] = useState(() => {
-    const now = new Date();
-    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    return { year: next.getFullYear(), month: next.getMonth() };
-  });
+  const [dragTarget, setDragTarget] = useState<DragTarget | null>(null);
+  const dragChangedRef = useRef(false);
 
-  const handlePrevLeft = useCallback(() => {
-    setLeftMonth((m) => {
-      const d = new Date(m.year, m.month - 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-  }, []);
+  const daysInMonth = getDaysInMonth(visibleMonth.year, visibleMonth.month);
+  const firstDay = getFirstDayOfWeek(visibleMonth.year, visibleMonth.month);
+  const monthLabel = `${t(MONTH_KEYS[visibleMonth.month])} ${visibleMonth.year}`;
 
-  const handleNextLeft = useCallback(() => {
-    setLeftMonth((m) => {
-      const d = new Date(m.year, m.month + 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-    setRightMonth((m) => {
-      const d = new Date(m.year, m.month + 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-  }, []);
+  const cells = useMemo(() => {
+    const next: (number | null)[] = [];
+    for (let i = 0; i < firstDay; i += 1) next.push(null);
+    for (let d = 1; d <= daysInMonth; d += 1) next.push(d);
+    return next;
+  }, [daysInMonth, firstDay]);
 
-  const handlePrevRight = useCallback(() => {
-    setRightMonth((m) => {
-      const d = new Date(m.year, m.month - 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-    setLeftMonth((m) => {
-      const d = new Date(m.year, m.month - 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-  }, []);
-
-  const handleNextRight = useCallback(() => {
-    setRightMonth((m) => {
-      const d = new Date(m.year, m.month + 1, 1);
-      return { year: d.getFullYear(), month: d.getMonth() };
-    });
-  }, []);
-
-  const handleDateSelect = useCallback(
-    (date: Date) => {
-      const iso = toISO(date);
-      if (!travelDates.departureDate || (travelDates.departureDate && travelDates.returnDate)) {
-        onTravelDatesChange({
-          ...travelDates,
-          departureDate: iso,
-          returnDate: null,
-        });
-      } else {
-        const dep = fromISO(travelDates.departureDate);
-        if (date < dep) {
-          onTravelDatesChange({
-            ...travelDates,
-            departureDate: iso,
-            returnDate: null,
-          });
-        } else {
-          onTravelDatesChange({
-            ...travelDates,
-            returnDate: iso,
-          });
-        }
-      }
+  const updateDates = useCallback(
+    (nextStart: Date | null, nextEnd: Date | null) => {
+      onTravelDatesChange({
+        ...travelDates,
+        startDate: nextStart ? toISO(nextStart) : null,
+        endDate: nextEnd ? toISO(nextEnd) : null,
+        departureDate: nextStart ? toISO(nextStart) : null,
+        returnDate: nextEnd ? toISO(nextEnd) : null,
+      });
     },
-    [travelDates, onTravelDatesChange]
+    [onTravelDatesChange, travelDates],
+  );
+
+  const selectDate = useCallback(
+    (date: Date) => {
+      if (date < today) return;
+      if (!departure || returnD) {
+        updateDates(date, null);
+        return;
+      }
+      if (date < departure) {
+        updateDates(date, null);
+        return;
+      }
+      updateDates(departure, date);
+    },
+    [departure, returnD, today, updateDates],
   );
 
   const toggleFlexible = useCallback(() => {
@@ -244,20 +139,64 @@ export function DatesStep({
     });
   }, [travelDates, onTravelDatesChange]);
 
+  const moveMonth = useCallback((delta: number) => {
+    setVisibleMonth((m) => {
+      const d = new Date(m.year, m.month + delta, 1);
+      return { year: d.getFullYear(), month: d.getMonth() };
+    });
+  }, []);
+
+  const applyDragDate = useCallback(
+    (date: Date) => {
+      if (!dragTarget || date < today) return;
+      if (dragTarget === "start") {
+        if (returnD && date > returnD) return;
+        dragChangedRef.current = true;
+        updateDates(date, returnD);
+        return;
+      }
+      if (!departure || date < departure) return;
+      dragChangedRef.current = true;
+      updateDates(departure, date);
+    },
+    [departure, dragTarget, returnD, today, updateDates],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragTarget) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const dateEl = target?.closest<HTMLElement>("[data-date]");
+      const iso = dateEl?.dataset.date;
+      if (!iso) return;
+      applyDragDate(fromISO(iso));
+    },
+    [applyDragDate, dragTarget],
+  );
+
+  const stopDrag = useCallback(() => {
+    setDragTarget(null);
+  }, []);
+
   const tripDays = useMemo(() => {
-    if (!departure || !returnD) return null;
+    if (!isValidRange(departure, returnD) || !departure || !returnD) return null;
     const diffMs = returnD.getTime() - departure.getTime();
     const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
     return { days: diffDays + 1, nights: diffDays };
   }, [departure, returnD]);
 
+  const helperText = useMemo(() => {
+    if (!departure) return t("onboarding.selectDepartureDate");
+    if (!returnD) return t("onboarding.selectTourEndDate");
+    return t("onboarding.dragToAdjustDates");
+  }, [departure, returnD, t]);
+
   const durationText = useMemo(() => {
-    if (!tripDays) return t("onboarding.selectDates");
-    const { days, nights } = tripDays;
-    const dayLabel = days === 1 ? t("onboarding.daySingular") : t("onboarding.daysPlural");
-    const nightLabel = nights === 1 ? t("onboarding.nightSingular") : t("onboarding.nightsPlural");
-    return `${days} ${dayLabel}, ${nights} ${nightLabel}`;
+    if (!tripDays) return t("onboarding.invalidDateRange");
+    return `${tripDays.days} ${t("onboarding.days")}, ${tripDays.nights} ${t("onboarding.nights")}`;
   }, [tripDays, t]);
+
+  const rangeIsValid = isValidRange(departure, returnD);
 
   return (
     <div className={styles.wrap}>
@@ -265,30 +204,103 @@ export function DatesStep({
       <p className={styles.subtitle}>{t("onboarding.datesSubtitle")}</p>
 
       <div className={styles.calendarCard}>
-        <div className={styles.calendarInner}>
-          <MonthCalendar
-            year={leftMonth.year}
-            month={leftMonth.month}
-            startDate={departure}
-            endDate={returnD}
-            today={today}
-            onSelect={handleDateSelect}
-            label={t("onboarding.datesDeparture")}
-            onPrev={handlePrevLeft}
-            onNext={handleNextLeft}
-          />
-          <div className={styles.divider} />
-          <MonthCalendar
-            year={rightMonth.year}
-            month={rightMonth.month}
-            startDate={departure}
-            endDate={returnD}
-            today={today}
-            onSelect={handleDateSelect}
-            label={t("onboarding.datesReturn")}
-            onPrev={handlePrevRight}
-            onNext={handleNextRight}
-          />
+        <div className={styles.helperRow}>
+          <span className={styles.helperText}>{helperText}</span>
+        </div>
+
+        <div className={styles.monthNav}>
+          <button
+            type="button"
+            className={styles.monthChevron}
+            onClick={() => moveMonth(-1)}
+            aria-label="Previous month"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className={styles.monthTitle}>{monthLabel}</span>
+          <button
+            type="button"
+            className={styles.monthChevron}
+            onClick={() => moveMonth(1)}
+            aria-label="Next month"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+
+        <div
+          className={`${styles.dateGridWrap} ${dragTarget ? styles.dragging : ""}`}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopDrag}
+          onPointerCancel={stopDrag}
+          onPointerLeave={stopDrag}
+        >
+          <div className={styles.weekdays}>
+            {WEEKDAY_KEYS.map((k) => (
+              <span key={k} className={styles.weekdayCell}>{t(k)}</span>
+            ))}
+          </div>
+          <div className={styles.dateGrid}>
+            {cells.map((day, i) => {
+              if (day === null) return <span key={`e-${i}`} className={styles.dateCell} />;
+
+              const date = new Date(visibleMonth.year, visibleMonth.month, day);
+              const iso = toISO(date);
+              const isPast = date < today;
+              const isStart = departure && isSameDay(date, departure);
+              const isEnd = returnD && isSameDay(date, returnD);
+              const isInRange = departure && returnD && date > departure && date < returnD;
+              const isToday = isSameDay(date, today);
+              const canDrag = Boolean((isStart || isEnd) && rangeIsValid);
+
+              let cellClass = styles.dateCell;
+              if (isPast) cellClass += ` ${styles.datePast}`;
+              else if (isStart && isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateStartEnd}`;
+              else if (isStart) cellClass += ` ${styles.dateSelected} ${styles.dateStart}`;
+              else if (isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateEnd}`;
+              else if (isInRange) cellClass += ` ${styles.dateInRange}`;
+              else if (isToday) cellClass += ` ${styles.dateToday}`;
+              if (canDrag) cellClass += ` ${styles.dateDraggable}`;
+
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  className={cellClass}
+                  onClick={() => {
+                    if (dragChangedRef.current) {
+                      dragChangedRef.current = false;
+                      return;
+                    }
+                    selectDate(date);
+                  }}
+                  onPointerDown={(event) => {
+                    if (!canDrag) return;
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    dragChangedRef.current = false;
+                    setDragTarget(isStart ? "start" : "end");
+                  }}
+                  disabled={isPast}
+                  data-date={iso}
+                  aria-label={iso}
+                >
+                  <span className={styles.dateNumber}>{day}</span>
+                  {canDrag && <span className={styles.dragHandle} aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className={styles.selectionSummary}>
+          <div className={styles.summaryItem}>
+            <span>{t("onboarding.departureDate")}</span>
+            <strong>{formatDate(departure, i18n.language)}</strong>
+          </div>
+          <div className={styles.summaryItem}>
+            <span>{t("onboarding.endDate")}</span>
+            <strong>{formatDate(returnD, i18n.language)}</strong>
+          </div>
         </div>
       </div>
 

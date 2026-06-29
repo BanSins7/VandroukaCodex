@@ -15,12 +15,14 @@ import type {
   RouteStop,
   TransportSegment,
   TransportState,
+  TravelDates,
 } from "./onboardingTypes";
 import styles from "./TransportStep.module.scss";
 
 interface TransportStepProps {
   transport: TransportState;
   routeStops: RouteStop[];
+  travelDates: TravelDates;
   onTransportChange: (state: TransportState) => void;
 }
 
@@ -143,6 +145,7 @@ function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunc
 export function TransportStep({
   transport,
   routeStops,
+  travelDates,
   onTransportChange,
 }: TransportStepProps) {
   const { t, i18n } = useTranslation();
@@ -198,9 +201,19 @@ export function TransportStep({
     });
   };
 
+  const dateRangeLabel = useMemo(() => {
+    const startDate = travelDates.departureDate ?? travelDates.startDate;
+    const endDate = travelDates.returnDate ?? travelDates.endDate;
+    if (!startDate || !endDate) return "";
+    return `${t("onboarding.departureDate")}: ${startDate} · ${t("onboarding.endDate")}: ${endDate}`;
+  }, [t, travelDates.departureDate, travelDates.endDate, travelDates.returnDate, travelDates.startDate]);
+
   return (
     <div className={styles.root}>
-      <h1 className={styles.title}>{t("onboarding.transportTitle")}</h1>
+      <div className={styles.header}>
+        <h1 className={styles.title}>{t("onboarding.transportTitle")}</h1>
+        {dateRangeLabel && <p className={styles.dateRange}>{dateRangeLabel}</p>}
+      </div>
 
       <div className={styles.transportGrid}>
         {TRANSPORT_OPTIONS.map((option) => {

@@ -3,7 +3,7 @@
 
 .wrap {
   width: 100%;
-  max-width: 780px;
+  max-width: 620px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -29,119 +29,111 @@
   line-height: $lh-relaxed;
 }
 
-// ---- Calendar card ----
-
 .calendarCard {
   width: 100%;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-sm);
-  padding: $space-8;
+  padding: $space-6;
+  overflow: hidden;
 }
 
-.calendarInner {
+.helperRow {
   display: flex;
-  gap: $space-8;
+  justify-content: center;
+  margin-bottom: $space-5;
 }
 
-.divider {
-  width: 1px;
-  background: var(--c-border);
-  flex-shrink: 0;
-  align-self: stretch;
-  margin: 0 $space-2;
-}
-
-// ---- Month column ----
-
-.monthCol {
-  display: flex;
-  flex-direction: column;
-  gap: $space-5;
-  flex: 1;
-  min-width: 0;
-}
-
-.monthTitleGroup {
-  display: flex;
-  flex-direction: column;
+.helperText {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  flex: 1;
-}
-
-.monthLabel {
-  font-size: $fs-11;
+  min-height: 32px;
+  padding: 0 $space-5;
+  border-radius: $radius-full;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-hover);
+  font-size: $fs-13;
   font-weight: $fw-semibold;
-  text-transform: uppercase;
-  letter-spacing: $letter-meta;
-  color: var(--c-text-subtle);
 }
 
 .monthNav {
-  display: flex;
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
   align-items: center;
-  justify-content: space-between;
-  gap: $space-2;
+  gap: $space-3;
+  margin-bottom: $space-4;
 }
 
 .monthTitle {
-  font-size: $fs-14;
+  text-align: center;
+  font-size: $fs-16;
   font-weight: $fw-semibold;
   color: var(--c-text);
 }
 
 .monthChevron {
   @include flex-center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: $radius-xs;
-  background: transparent;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  background: var(--c-surface);
   color: var(--c-text-muted);
   cursor: pointer;
-  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
+  transition:
+    background-color $dur-fast $ease-out,
+    border-color $dur-fast $ease-out,
+    color $dur-fast $ease-out;
 
   &:hover {
     background: var(--c-bg-subtle);
+    border-color: var(--c-border-strong);
     color: var(--c-text);
   }
 
   @include focus-ring;
 }
 
-// ---- Weekdays ----
+.dateGridWrap {
+  width: 100%;
+  touch-action: none;
+}
+
+.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.weekdays,
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: $space-1;
+}
 
 .weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: $space-1;
+  margin-bottom: $space-1;
 }
 
 .weekdayCell {
   @include flex-center;
-  height: 32px;
+  height: 30px;
+  min-width: 0;
   font-size: $fs-11;
   font-weight: $fw-semibold;
   color: var(--c-text-subtle);
   text-align: center;
 }
 
-// ---- Date grid ----
-
-.dateGrid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: $space-1;
-}
-
 .dateCell {
   @include flex-center;
   position: relative;
   width: 100%;
-  height: 36px;
-  border-radius: 0;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  min-height: 38px;
+  border-radius: $radius-sm;
   border: none;
   background: transparent;
   color: var(--c-text);
@@ -154,11 +146,14 @@
   &::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: 4px 0;
     border-radius: 0;
     background: transparent;
     z-index: -1;
-    transition: background-color $dur-fast $ease-out, border-radius $dur-fast $ease-out;
+    transition:
+      background-color $dur-fast $ease-out,
+      border-radius $dur-fast $ease-out,
+      box-shadow $dur-fast $ease-out;
   }
 
   &:hover:not(:disabled)::before {
@@ -169,6 +164,11 @@
   @include focus-ring;
 }
 
+.dateNumber {
+  position: relative;
+  z-index: 2;
+}
+
 .datePast {
   color: var(--c-text-faint);
   cursor: default;
@@ -176,7 +176,6 @@
 
   &:hover::before {
     background: transparent;
-    border-radius: 0;
   }
 }
 
@@ -195,25 +194,18 @@
   z-index: 2;
 
   &::before {
+    inset: 4px;
     background: var(--c-plum-brand);
+    border-radius: $radius-full;
+    box-shadow: 0 8px 18px var(--c-plum-shadow);
   }
 }
 
+.dateStart,
+.dateEnd,
 .dateStartEnd {
   &::before {
     border-radius: $radius-full;
-  }
-}
-
-.dateStart {
-  &::before {
-    border-radius: $radius-full 0 0 $radius-full;
-  }
-}
-
-.dateEnd {
-  &::before {
-    border-radius: 0 $radius-full $radius-full 0;
   }
 }
 
@@ -222,11 +214,62 @@
 
   &::before {
     background: var(--c-plum-brand-soft);
-    border-radius: 0;
   }
 }
 
-// ---- Duration card ----
+.dateDraggable {
+  cursor: grab;
+}
+
+.dragHandle {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: $radius-full;
+  background: rgb(255 255 255 / 90%);
+  box-shadow:
+    -7px 0 0 rgb(255 255 255 / 65%),
+    0 -7px 0 rgb(255 255 255 / 65%),
+    -7px -7px 0 rgb(255 255 255 / 45%);
+}
+
+.selectionSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3;
+  margin-top: $space-5;
+}
+
+.summaryItem {
+  min-width: 0;
+  padding: $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+
+  span {
+    display: block;
+    margin-bottom: $space-1;
+    font-size: $fs-11;
+    font-weight: $fw-semibold;
+    text-transform: uppercase;
+    letter-spacing: $letter-meta;
+    color: var(--c-text-subtle);
+  }
+
+  strong {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--c-text);
+    font-size: $fs-14;
+    font-weight: $fw-semibold;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 
 .durationCard {
   width: 100%;
@@ -239,13 +282,14 @@
   box-shadow: var(--shadow-xs);
   padding: $space-4 $space-6;
   margin-top: $space-5;
-  min-height: 56px;
+  min-height: 60px;
 }
 
 .durationLeft {
   display: flex;
   align-items: center;
   gap: $space-4;
+  min-width: 0;
 }
 
 .durationIcon {
@@ -256,15 +300,12 @@
   background: var(--c-plum-brand-soft);
   color: var(--c-plum-brand);
   flex-shrink: 0;
-
-  [data-theme="dark"] & {
-    background: var(--c-plum-brand-soft);
-  }
 }
 
 .durationInfo {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .durationLabel {
@@ -276,15 +317,19 @@
 }
 
 .durationValue {
+  overflow: hidden;
   font-size: $fs-14;
   font-weight: $fw-semibold;
   color: var(--c-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .durationRight {
   display: flex;
   align-items: center;
   gap: $space-4;
+  flex-shrink: 0;
 }
 
 .flexToggle {
@@ -320,41 +365,40 @@
   }
 }
 
-// ---- Responsive ----
-
 @media (max-width: $bp-md) {
   .calendarCard {
     padding: $space-5;
   }
 
-  .divider {
-    margin: 0 $space-2;
-  }
-
   .dateCell {
-    height: 30px;
+    min-height: 34px;
     font-size: $fs-12;
-  }
-
-  .weekdayCell {
-    height: 26px;
-    font-size: $fs-11;
   }
 }
 
-@media (max-width: 600px) {
-  .calendarInner {
-    flex-direction: column;
-    gap: $space-5;
-  }
-
-  .divider {
-    width: 100%;
-    height: 1px;
+@media (max-width: 520px) {
+  .wrap {
+    max-width: 100%;
   }
 
   .calendarCard {
     padding: $space-4;
+  }
+
+  .helperText {
+    width: 100%;
+    justify-content: center;
+    padding: 0 $space-3;
+    text-align: center;
+  }
+
+  .dateCell {
+    min-height: 32px;
+  }
+
+  .selectionSummary,
+  .durationCard {
+    grid-template-columns: 1fr;
   }
 
   .durationCard {
@@ -374,49 +418,25 @@
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 380px) {
   .title {
     font-size: $fs-18;
   }
 
   .subtitle {
-    font-size: $fs-12;
-  }
-
-  .dateCell {
-    height: 28px;
-    font-size: $fs-11;
-  }
-}
-
-@media (max-height: 580px) {
-  .title {
-    font-size: $fs-18;
-    margin-bottom: $space-2;
-  }
-
-  .subtitle {
-    margin-bottom: $space-4;
     font-size: $fs-12;
   }
 
   .calendarCard {
-    padding: $space-4;
+    padding: $space-3;
   }
 
   .dateCell {
-    height: 26px;
+    min-height: 29px;
     font-size: $fs-11;
   }
 
   .weekdayCell {
-    height: 22px;
-    font-size: $fs-11;
-  }
-
-  .durationCard {
-    margin-top: $space-3;
-    padding: $space-3 $space-4;
-    min-height: 48px;
+    height: 24px;
   }
 }

@@ -9,12 +9,25 @@
   min-height: 0;
 }
 
+.header {
+  display: grid;
+  gap: $space-2;
+}
+
 .title {
   margin: 0;
   color: var(--c-text);
   font-size: clamp(24px, 2vw, 30px);
   font-weight: $fw-bold;
   line-height: $lh-tight;
+}
+
+.dateRange {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: $fs-13;
+  font-weight: $fw-medium;
+  line-height: $lh-snug;
 }
 
 .transportGrid {
