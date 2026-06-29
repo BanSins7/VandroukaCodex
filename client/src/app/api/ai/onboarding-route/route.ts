@@ -1,12 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
-import { getAttractionById } from "@/constants/attractions";
-import { generateRoute } from "@/onboarding/routeGenerator";
-import type {
-  DepartureLocation,
-  TravelDates,
-  TripGoal,
-} from "@/onboarding/onboardingTypes";
 
 type RoutePlace = {
   id: string;
@@ -95,61 +88,68 @@ function buildRouteQuery(body: RequestBody): string {
   ].filter(Boolean).join("\n");
 }
 
-function parseContextDates(dateRange?: string): TravelDates {
-  const dates = (dateRange ?? "").match(/\d{4}-\d{2}-\d{2}/g);
-  return {
-    departureDate: dates?.[0] ?? null,
-    returnDate: dates?.[1] ?? null,
-    flexibleDates: false,
-  };
-}
+const GOAL_TO_CATALOG_CATEGORY: Record<string, string> = {
+  culture: "culture",
+  castles: "culture",
+  nature: "nature",
+  gastro: "food",
+  active: "entertainment",
+  family: "entertainment",
+};
 
-function attractionToRoutePlace(id: string): RoutePlace | null {
-  const attraction = getAttractionById(id);
-  if (!attraction) return null;
+async function fetchCatalogPlacesFallback(body: RequestBody, limit = 24): Promise<RoutePlace[]> {
+  const category = GOAL_TO_CATALOG_CATEGORY[body.context?.tripGoal ?? "culture"] ?? "culture";
+  const url = new URL(`${backendOrigin()}/api/locations/catalog`);
+  url.searchParams.set("category", category);
+  url.searchParams.set("limit", String(Math.min(limit, 48)));
+  url.searchParams.set("page", "1");
 
-  return {
-    id: attraction.id,
-    name: attraction.name,
-    nameEn: attraction.nameEn,
-    description: attraction.description,
-    category: attraction.category,
-    sourceCategory: attraction.category,
-    rating: attraction.rating,
-    price: attraction.entryFee != null ? `${attraction.entryFee} BYN` : "Уточнять",
-    duration: attraction.estimatedTime,
-    image: attraction.image,
-    coordinates: attraction.coordinates,
-    city: attraction.city,
-    region: attraction.region,
-    entryFee: attraction.entryFee,
-    workingHours: attraction.workingHours ?? null,
-    bestSeason: attraction.bestSeason ?? null,
-  };
-}
+  try {
+    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      items?: Array<{
+        id: string;
+        name: string;
+        nameEn?: string;
+        description: string;
+        category: string;
+        sourceCategory?: string;
+        rating: number;
+        price: string;
+        duration: string;
+        image: string;
+        coordinates: [number, number];
+        city?: string;
+        region?: string;
+        entryFee?: number;
+        workingHours?: string;
+        bestSeason?: string;
+        hasStoredPhoto?: boolean;
+      }>;
+    };
 
-function fallbackCatalogPlaces(body: RequestBody): RoutePlace[] {
-  const goal = (body.context?.tripGoal ?? "culture") as TripGoal;
-  const departure: DepartureLocation = {
-    label: body.context?.departureCity ?? "Minsk",
-    city: body.context?.departureCity ?? "Minsk",
-    lat: body.context?.departureLat,
-    lng: body.context?.departureLng,
-    source: "default",
-  };
-  const { routePlaceIds, recommendedIds } = generateRoute(
-    goal,
-    departure,
-    parseContextDates(body.context?.dateRange),
-  );
-
-  const seen = new Set<string>();
-  return [...routePlaceIds, ...recommendedIds].flatMap((id) => {
-    if (seen.has(id)) return [];
-    seen.add(id);
-    const place = attractionToRoutePlace(id);
-    return place ? [place] : [];
-  });
+    return (data.items ?? []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      nameEn: item.nameEn ?? null,
+      description: item.description,
+      category: item.category,
+      sourceCategory: item.sourceCategory ?? null,
+      rating: item.rating,
+      price: item.price,
+      duration: item.duration,
+      image: item.image,
+      coordinates: item.coordinates,
+      city: item.city ?? null,
+      region: item.region ?? null,
+      entryFee: item.entryFee ?? null,
+      workingHours: item.workingHours ?? null,
+      bestSeason: item.bestSeason ?? null,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 async function fetchRoutePlaces(body: RequestBody, limit = 60): Promise<RoutePlace[]> {
@@ -338,7 +338,7 @@ export async function POST(req: NextRequest) {
     const action = body.action === "command" ? "command" : "suggest";
     let places = await fetchRoutePlaces(body, action === "command" ? 60 : 24);
     if (places.length === 0) {
-      places = fallbackCatalogPlaces(body);
+      places = await fetchCatalogPlacesFallback(body, action === "command" ? 60 : 24);
     }
 
     if (action === "suggest") {

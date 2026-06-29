@@ -37,15 +37,15 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  TOP_BELARUS_ATTRACTIONS,
-  getAttractionById,
-  type Attraction,
-} from "@/constants/attractions";
-import {
-  getAttractionDisplayName,
-  generateRoute,
-  mapAttractionCategoryToLabel,
-} from "./routeGenerator";
+  apiRoutePlaceToCatalog,
+  catalogCategoryLabel,
+  catalogDisplayName,
+  fetchCatalogLocationsByIds,
+  fetchCatalogSuggestionsForGoal,
+  type ApiRoutePlace,
+} from "@/lib/catalogLocations";
+import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import { RoutePlaceModal } from "./RoutePlaceModal";
 import type {
   BudgetCurrency,
@@ -75,35 +75,37 @@ interface OnboardingRouteAiResponse {
   reply?: string;
   command?: RouteCommand;
   recommendedPlaceIds?: string[];
+  places?: ApiRoutePlace[];
+}
+
+function uniquePlaceIds(ids: string[]) {
+  const seen = new Set<string>();
+  return ids.filter((id) => {
+    const trimmed = id.trim();
+    if (!trimmed || seen.has(trimmed)) return false;
+    seen.add(trimmed);
+    return true;
+  });
 }
 
 const ROUTE_ID_RE = /\b[a-z0-9]+-[a-z0-9-]+\b/g;
 const ROUTE_RELEVANT_RE =
   /(\u043c\u0430\u0440\u0448\u0440\u0443\u0442|\u0442\u0443\u0440|\u043f\u043e\u0435\u0437\u0434|\u043f\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432|\u0442\u043e\u0447\u043a|\u043c\u0435\u0441\u0442|\u0437\u0430\u043c\u043e\u043a|\u0434\u0432\u043e\u0440\u0435\u0446|\u043c\u0443\u0437\u0435|\u043f\u0430\u0440\u043a|\u043a\u043e\u0441\u0442\u0435\u043b|\u0446\u0435\u0440\u043a|\u043f\u0440\u0438\u0440\u043e\u0434|\u043e\u0437\u0435\u0440|\u0433\u043e\u0440\u043e\u0434|\u0434\u043e\u0431\u0430\u0432|\u0443\u0431\u0435\u0440|\u0443\u0434\u0430\u043b|\u0437\u0430\u043c\u0435\u043d|\u043f\u0435\u0440\u0435\u0441\u0442\u0430\u0432|\u043f\u043e\u043a\u0430\u0436|\u043f\u043e\u0441\u0435\u0442|route|trip|tour|travel|stop|place|castle|palace|museum|park|church|nature|city|add|remove|delete|replace|reorder|visit)/i;
 
-function uniqueValidPlaceIds(ids: string[]) {
-  const seen = new Set<string>();
-  return ids.filter((id) => {
-    if (!getAttractionById(id) || seen.has(id)) return false;
-    seen.add(id);
-    return true;
-  });
-}
-
-function getMentionedPlaceIds(text: string) {
+function getMentionedPlaceIds(text: string, catalogById: Map<string, CatalogLocation>) {
   const lower = text.toLowerCase();
   const byId = text.match(ROUTE_ID_RE) ?? [];
-  const byName = TOP_BELARUS_ATTRACTIONS.filter((place) => {
+  const byName = [...catalogById.values()].filter((place) => {
     const names = [place.name, place.nameEn]
       .filter(Boolean)
       .map((name) => String(name).toLowerCase());
     return names.some((name) => name.length > 3 && lower.includes(name));
   }).map((place) => place.id);
-  return uniqueValidPlaceIds([...byId, ...byName]);
+  return uniquePlaceIds([...byId, ...byName]);
 }
 
-function isRoutePlanningRequest(text: string) {
-  return ROUTE_RELEVANT_RE.test(text) || getMentionedPlaceIds(text).length > 0;
+function isRoutePlanningRequest(text: string, catalogById: Map<string, CatalogLocation>) {
+  return ROUTE_RELEVANT_RE.test(text) || getMentionedPlaceIds(text, catalogById).length > 0;
 }
 
 function getBriefRouteAnswer(text: string, locale: string) {
@@ -128,14 +130,14 @@ interface RoutePlanningStepProps {
 
 function SortableStop({
   stop,
-  attraction,
+  place,
   locale,
   isFirst,
   onRemove,
   onOpenDetails,
 }: {
   stop: RouteStop;
-  attraction: Attraction | null;
+  place: CatalogLocation | null;
   locale: string;
   isFirst: boolean;
   onRemove: () => void;
@@ -157,11 +159,9 @@ function SortableStop({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const name = attraction
-    ? getAttractionDisplayName(attraction, locale)
-    : stop.placeId;
+  const name = place ? catalogDisplayName(place, locale) : stop.placeId;
 
-  const durationLabel = attraction?.estimatedTime || "";
+  const durationLabel = place?.duration || "";
   const subtitle = isFirst
     ? t("onboarding.startingPoint")
     : durationLabel || "";
@@ -222,27 +222,25 @@ function SortableStop({
 }
 
 function DiscoverCard({
-  attraction,
+  place,
   locale,
   isInRoute,
   onAddToRoute,
   onOpenDetails,
 }: {
-  attraction: Attraction;
+  place: CatalogLocation;
   locale: string;
   isInRoute: boolean;
   onAddToRoute: () => void;
   onOpenDetails: () => void;
 }) {
   const { t } = useTranslation();
-  const name = getAttractionDisplayName(attraction, locale);
-  const catLabel = mapAttractionCategoryToLabel(attraction.category);
+  const name = catalogDisplayName(place, locale);
+  const catLabel = catalogCategoryLabel(place);
+  const imageSrc = resolveCatalogImageSrc(place);
 
   const reasonText = useMemo(() => {
-    const desc =
-      locale === "en"
-        ? attraction.descriptionEn
-        : attraction.description;
+    const desc = place.description;
     if (!desc) return "";
     const sentences = desc.split(/[.]/);
     const firstSentence = sentences[0]?.trim() || "";
@@ -254,14 +252,14 @@ function DiscoverCard({
         firstSentence.lastIndexOf(" ", maxLen),
       ) + "..."
     );
-  }, [attraction, locale]);
+  }, [place.description]);
 
-  const estimatedTime = attraction.estimatedTime || "";
+  const estimatedTime = place.duration || "";
   const fee =
-    attraction.entryFee != null && attraction.entryFee > 0
-      ? `${attraction.entryFee} BYN`
-      : attraction.entryFee === 0
-        ? t("onboarding.free")
+    place.entryFee != null && place.entryFee > 0
+      ? `${place.entryFee} BYN`
+      : place.price && place.price !== "Уточнять"
+        ? place.price
         : null;
 
   return (
@@ -275,9 +273,9 @@ function DiscoverCard({
           e.key === "Enter" && onOpenDetails()
         }
       >
-        {attraction.image ? (
+        {imageSrc ? (
           <img
-            src={attraction.image}
+            src={imageSrc}
             alt={name}
             className={styles.discoverImage}
             loading="lazy"
@@ -350,18 +348,61 @@ export function RoutePlanningStep({
   const markersRef = useRef<unknown[]>([]);
   const statusTimerRef = useRef<number | null>(null);
 
+  const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
+    () => new Map(),
+  );
+
   const routeStops = routePlanning.selectedRouteStops;
   const routePlaceIds = useMemo(
     () => routeStops.map((s) => s.placeId),
     [routeStops],
   );
 
-  const recommendedAttractions = useMemo(() => {
+  const mergeCatalogPlaces = useCallback((places: CatalogLocation[]) => {
+    if (places.length === 0) return;
+    setCatalogById((current) => {
+      const next = new Map(current);
+      for (const place of places) {
+        next.set(place.id, place);
+      }
+      return next;
+    });
+  }, []);
+
+  const mergeApiPlaces = useCallback((places: ApiRoutePlace[] = []) => {
+    mergeCatalogPlaces(places.map(apiRoutePlaceToCatalog));
+  }, [mergeCatalogPlaces]);
+
+  useEffect(() => {
+    const missing = routePlaceIds.filter((id) => !catalogById.has(id));
+    const recommendedMissing = routePlanning.recommendedPlaceIds.filter(
+      (id) => !catalogById.has(id),
+    );
+    const ids = uniquePlaceIds([...missing, ...recommendedMissing]);
+    if (ids.length === 0) return;
+
+    let cancelled = false;
+    void fetchCatalogLocationsByIds(ids).then((places) => {
+      if (!cancelled) mergeCatalogPlaces(places);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds]);
+
+  const recommendedPlaces = useMemo(() => {
     return routePlanning.recommendedPlaceIds
-      .map((id) => getAttractionById(id))
-      .filter((a): a is Attraction => a !== undefined)
+      .map((id) => catalogById.get(id))
+      .filter((place): place is CatalogLocation => place != null)
       .slice(0, 4);
-  }, [routePlanning.recommendedPlaceIds]);
+  }, [catalogById, routePlanning.recommendedPlaceIds]);
+
+  const routePlaces = useMemo(() => {
+    return routePlaceIds
+      .map((id) => catalogById.get(id))
+      .filter((place): place is CatalogLocation => place != null);
+  }, [catalogById, routePlaceIds]);
 
   useEffect(() => {
     return () => {
@@ -378,15 +419,20 @@ export function RoutePlanningStep({
 
     let cancelled = false;
 
-    function applyGeneratedRoute(routePlaceIds: string[], recommendedPlaceIds: string[]) {
-      if (cancelled || routePlaceIds.length === 0) return;
+    function applyGeneratedRoute(
+      nextRoutePlaceIds: string[],
+      recommendedPlaceIds: string[],
+      apiPlaces: ApiRoutePlace[] = [],
+    ) {
+      if (cancelled || nextRoutePlaceIds.length === 0) return;
+      mergeApiPlaces(apiPlaces);
       onRoutePlanningChange({
         ...routePlanning,
-        selectedRouteStops: routePlaceIds.map((placeId, order) => ({
+        selectedRouteStops: nextRoutePlaceIds.map((placeId, order) => ({
           placeId,
           order,
         })),
-        recommendedPlaceIds: uniqueValidPlaceIds(recommendedPlaceIds),
+        recommendedPlaceIds: uniquePlaceIds(recommendedPlaceIds),
       });
     }
 
@@ -416,29 +462,32 @@ export function RoutePlanningStep({
 
         if (res.ok) {
           const data = (await res.json()) as OnboardingRouteAiResponse;
-          const routePlaceIds = uniqueValidPlaceIds(data.command?.placeIds ?? []);
-          if (data.command?.mode === "replace" && routePlaceIds.length > 0) {
+          const nextRoutePlaceIds = uniquePlaceIds(data.command?.placeIds ?? []);
+          if (data.command?.mode === "replace" && nextRoutePlaceIds.length > 0) {
             applyGeneratedRoute(
-              routePlaceIds,
-              uniqueValidPlaceIds(data.recommendedPlaceIds ?? []),
+              nextRoutePlaceIds,
+              uniquePlaceIds(data.recommendedPlaceIds ?? []),
+              data.places ?? [],
             );
             return;
           }
         }
 
-        const fallback = generateRoute(
-          selectedTripGoal,
-          departureLocation,
-          travelDates,
+        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 6);
+        if (cancelled || suggestions.length === 0) return;
+        mergeCatalogPlaces(suggestions);
+        applyGeneratedRoute(
+          suggestions.slice(0, Math.min(6, suggestions.length)).map((place) => place.id),
+          suggestions.slice(6, 10).map((place) => place.id),
         );
-        applyGeneratedRoute(fallback.routePlaceIds, fallback.recommendedIds);
       } catch {
-        const fallback = generateRoute(
-          selectedTripGoal,
-          departureLocation,
-          travelDates,
+        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 6);
+        if (cancelled || suggestions.length === 0) return;
+        mergeCatalogPlaces(suggestions);
+        applyGeneratedRoute(
+          suggestions.slice(0, Math.min(6, suggestions.length)).map((place) => place.id),
+          suggestions.slice(6, 10).map((place) => place.id),
         );
-        applyGeneratedRoute(fallback.routePlaceIds, fallback.recommendedIds);
       }
     }
 
@@ -516,34 +565,30 @@ export function RoutePlanningStep({
       );
       markersRef.current = [];
 
-      const attractions = routePlaceIds
-        .map((id) => getAttractionById(id))
-        .filter(
-          (a): a is Attraction => a !== undefined,
-        );
+      const places = routePlaces;
 
-      attractions.forEach((a, idx) => {
+      places.forEach((place, idx) => {
         const numIcon = L.divIcon({
           className: styles.markerWrap,
           html: `<div class="${styles.markerDot}"><span class="${styles.markerNum}">${idx + 1}</span></div>`,
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         });
-        const marker = L.marker(a.coordinates, {
+        const marker = L.marker(place.coordinates, {
           icon: numIcon,
         })
           .addTo(map)
           .bindPopup(
-            `<strong>${getAttractionDisplayName(a, i18n.language)}</strong><br/>${a.estimatedTime || ""}`,
+            `<strong>${catalogDisplayName(place, i18n.language)}</strong><br/>${place.duration || ""}`,
           );
         (markersRef.current as L.Layer[]).push(
           marker,
         );
       });
 
-      if (attractions.length > 1) {
-        const latLngs = attractions.map(
-          (a) => a.coordinates as [number, number],
+      if (places.length > 1) {
+        const latLngs = places.map(
+          (place) => place.coordinates as [number, number],
         );
         const polyline = L.polyline(latLngs, {
           color: getComputedStyle(document.documentElement).getPropertyValue("--c-plum-brand").trim() || "#8A5A78",
@@ -557,11 +602,11 @@ export function RoutePlanningStep({
 
         const bounds = L.latLngBounds(latLngs);
         map.fitBounds(bounds, { padding: [40, 40] });
-      } else if (attractions.length === 1) {
-        map.setView(attractions[0].coordinates, 10);
+      } else if (places.length === 1) {
+        map.setView(places[0].coordinates, 10);
       }
     });
-  }, [routePlaceIds, i18n.language]);
+  }, [routePlaces, i18n.language]);
 
   const handleZoomIn = useCallback(() => {
     const map = mapInstanceRef.current as import("leaflet").Map | null;
@@ -635,7 +680,7 @@ export function RoutePlanningStep({
       let nextIds = [...currentIds];
 
       if (command.mode === "append") {
-        nextIds = uniqueValidPlaceIds([
+        nextIds = uniquePlaceIds([
           ...currentIds,
           ...command.placeIds,
         ]);
@@ -648,7 +693,7 @@ export function RoutePlanningStep({
         const requested = command.placeIds.filter((id) =>
           currentIds.includes(id),
         );
-        nextIds = uniqueValidPlaceIds([
+        nextIds = uniquePlaceIds([
           ...requested,
           ...currentIds.filter((id) => !requested.includes(id)),
         ]);
@@ -664,7 +709,7 @@ export function RoutePlanningStep({
         ...routePlanning,
         lastAlesyaQuery: userText,
         recommendedPlaceIds: recommendedPlaceIds.length
-          ? uniqueValidPlaceIds(recommendedPlaceIds)
+          ? uniquePlaceIds(recommendedPlaceIds)
           : routePlanning.recommendedPlaceIds,
         selectedRouteStops: nextIds.map((placeId, order) => ({
           placeId,
@@ -751,7 +796,7 @@ export function RoutePlanningStep({
 
     setAlesyaInput("");
 
-    if (!isRoutePlanningRequest(text)) {
+    if (!isRoutePlanningRequest(text, catalogById)) {
       const rejected =
         locale === "en"
           ? "I only change trip stops here."
@@ -789,6 +834,7 @@ export function RoutePlanningStep({
       if (!res.ok) throw new Error("API error");
 
       const data = (await res.json()) as OnboardingRouteAiResponse;
+      mergeApiPlaces(data.places ?? []);
       const command = data.command ?? { mode: "none", placeIds: [] };
       const actionNote = applyAlesyaRouteCommand(
         command,
@@ -895,14 +941,12 @@ export function RoutePlanningStep({
               >
                 <div className={styles.stopsList}>
                   {routeStops.length ? routeStops.map((stop, idx) => {
-                    const attraction = getAttractionById(
-                      stop.placeId,
-                    );
+                    const place = catalogById.get(stop.placeId) ?? null;
                     return (
                       <SortableStop
                         key={stop.placeId}
                         stop={stop}
-                        attraction={attraction ?? null}
+                        place={place}
                         locale={locale}
                         isFirst={idx === 0}
                         onRemove={() =>
@@ -925,7 +969,7 @@ export function RoutePlanningStep({
             </DndContext>
           </div>
 
-          {recommendedAttractions.length > 0 && (
+          {recommendedPlaces.length > 0 && (
             <div className={styles.discoverSection}>
               <div className={styles.discoverHeader}>
                 <div className={styles.discoverHeaderLeft}>
@@ -941,14 +985,14 @@ export function RoutePlanningStep({
                 </div>
               </div>
               <div className={styles.discoverGrid}>
-                {recommendedAttractions.map((a) => (
+                {recommendedPlaces.map((place) => (
                   <DiscoverCard
-                    key={a.id}
-                    attraction={a}
+                    key={place.id}
+                    place={place}
                     locale={locale}
-                    isInRoute={routePlaceIds.includes(a.id)}
-                    onAddToRoute={() => addToRoute(a.id)}
-                    onOpenDetails={() => openDetails(a.id)}
+                    isInRoute={routePlaceIds.includes(place.id)}
+                    onAddToRoute={() => addToRoute(place.id)}
+                    onOpenDetails={() => openDetails(place.id)}
                   />
                 ))}
               </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
@@ -13,7 +13,8 @@ import {
   Train,
   WalletCards,
 } from "lucide-react";
-import { getAttractionById } from "@/constants/attractions";
+import { catalogDisplayName, fetchCatalogLocationsByIds } from "@/lib/catalogLocations";
+import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   PreferredTransport,
   RouteStop,
@@ -52,18 +53,15 @@ function makeSegments(
   preferredTransport: PreferredTransport,
   routeStops: RouteStop[],
   locale: string,
+  catalogById: Map<string, CatalogLocation>,
 ): TransportSegment[] {
   if (routeStops.length < 2) return [];
 
   const stops = routeStops.map((stop) => {
-        const attraction = getAttractionById(stop.placeId);
+        const place = catalogById.get(stop.placeId);
         return {
           placeId: stop.placeId,
-          label: attraction
-            ? locale === "en"
-              ? attraction.nameEn || attraction.name
-              : attraction.name
-            : stop.placeId,
+          label: place ? catalogDisplayName(place, locale) : stop.placeId,
         };
       });
 
@@ -153,10 +151,32 @@ export function TransportStep({
   onTransportChange,
 }: TransportStepProps) {
   const { t, i18n } = useTranslation();
+  const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
+    () => new Map(),
+  );
+
+  useEffect(() => {
+    const ids = routeStops.map((stop) => stop.placeId).filter(Boolean);
+    if (ids.length === 0) return;
+
+    let cancelled = false;
+    void fetchCatalogLocationsByIds(ids).then((places) => {
+      if (cancelled) return;
+      setCatalogById((current) => {
+        const next = new Map(current);
+        for (const place of places) next.set(place.id, place);
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routeStops]);
 
   const segments = useMemo(
-    () => makeSegments(transport.preferredTransport, routeStops, i18n.language),
-    [transport.preferredTransport, routeStops, i18n.language],
+    () => makeSegments(transport.preferredTransport, routeStops, i18n.language, catalogById),
+    [catalogById, transport.preferredTransport, routeStops, i18n.language],
   );
 
   useEffect(() => {
@@ -199,7 +219,7 @@ export function TransportStep({
   const selectTransport = (preferredTransport: PreferredTransport) => {
     onTransportChange({
       preferredTransport,
-      segments: makeSegments(preferredTransport, routeStops, i18n.language),
+      segments: makeSegments(preferredTransport, routeStops, i18n.language, catalogById),
     });
   };
 

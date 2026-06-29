@@ -70,6 +70,38 @@ function mapCatalogRow(r: CatalogRow) {
 }
 
 catalogRouter.get("/", optionalAuth, async (req, res) => {
+  const idsRaw = typeof req.query.ids === "string" ? req.query.ids : "";
+  const ids = idsRaw
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .slice(0, 80);
+
+  if (ids.length > 0) {
+    const rows = await query<CatalogRow>(
+      `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
+              lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
+              lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season, lc.name_en,
+              (lcp.catalog_id IS NOT NULL) AS has_stored_photo
+       FROM location_catalog lc
+       LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+       WHERE lc.is_active = true AND lc.id = ANY($1::text[])
+       ORDER BY array_position($1::text[], lc.id)`,
+      [ids]
+    );
+
+    const payload = {
+      items: rows.map(mapCatalogRow),
+      total: rows.length,
+      page: 1,
+      limit: ids.length,
+      totalPages: rows.length > 0 ? 1 : 0,
+    };
+
+    sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
+    return;
+  }
+
   const category = typeof req.query.category === "string" ? req.query.category : null;
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);

@@ -368,17 +368,22 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         return;
       }
 
-      const onboardingPlan = buildRoutePlanFromOnboardingStops(
-        trip?.creationState?.routePlanning?.selectedRouteStops ?? [],
-        tripDurationDaysFromTrip(trip),
-        i18n.language,
-      );
-      if (onboardingPlan) {
-        setStops(onboardingPlan.stops);
-        setLegs(onboardingPlan.legs);
-        setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
-        setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
-        return;
+      const rawStops = trip?.creationState?.routePlanning?.selectedRouteStops ?? [];
+      if (rawStops.length > 0) {
+        let cancelled = false;
+        void buildRoutePlanFromOnboardingStops(
+          rawStops,
+          tripDurationDaysFromTrip(trip),
+        ).then((onboardingPlan) => {
+          if (cancelled || !onboardingPlan) return;
+          setStops(onboardingPlan.stops);
+          setLegs(onboardingPlan.legs);
+          setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
+          setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
+        });
+        return () => {
+          cancelled = true;
+        };
       }
     }
 

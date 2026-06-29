@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Clock, Banknote, MapPin } from "lucide-react";
-import { getAttractionById, type Attraction } from "@/constants/attractions";
 import {
-  getAttractionDisplayName,
-  getAttractionDisplayDescription,
-  computeDistanceFromDeparture,
-  mapAttractionCategoryToLabel,
-} from "./routeGenerator";
+  catalogCategoryLabel,
+  catalogDisplayName,
+  fetchCatalogLocationsByIds,
+} from "@/lib/catalogLocations";
+import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { DepartureLocation } from "./onboardingTypes";
 import { Button } from "@/components/ui/Button";
 import styles from "./RoutePlaceModal.module.scss";
@@ -23,6 +23,21 @@ interface RoutePlaceModalProps {
   onClose: () => void;
 }
 
+function haversineKm(a: [number, number], b: [number, number]): number {
+  const R = 6371;
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLon = ((b[1] - a[1]) * Math.PI) / 180;
+  const sinLat = Math.sin(dLat / 2);
+  const sinLon = Math.sin(dLon / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos((a[0] * Math.PI) / 180) *
+      Math.cos((b[0] * Math.PI) / 180) *
+      sinLon *
+      sinLon;
+  return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
 export function RoutePlaceModal({
   placeId,
   departure,
@@ -33,31 +48,41 @@ export function RoutePlaceModal({
 }: RoutePlaceModalProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const [place, setPlace] = useState<CatalogLocation | null>(null);
 
-  const attraction = useMemo<Attraction | null>(
-    () => (placeId ? getAttractionById(placeId) ?? null : null),
-    [placeId],
-  );
+  useEffect(() => {
+    if (!placeId) {
+      setPlace(null);
+      return;
+    }
+
+    let cancelled = false;
+    void fetchCatalogLocationsByIds([placeId]).then((items) => {
+      if (!cancelled) setPlace(items[0] ?? null);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [placeId]);
 
   const name = useMemo(
-    () => (attraction ? getAttractionDisplayName(attraction, lang) : ""),
-    [attraction, lang],
+    () => (place ? catalogDisplayName(place, lang) : ""),
+    [place, lang],
   );
-  const description = useMemo(
-    () => (attraction ? getAttractionDisplayDescription(attraction, lang) : ""),
-    [attraction, lang],
-  );
-  const categoryLabel = useMemo(
-    () => (attraction ? mapAttractionCategoryToLabel(attraction.category) : ""),
-    [attraction],
-  );
-  const distanceKm = useMemo(
-    () => (attraction ? computeDistanceFromDeparture(attraction, departure) : 0),
-    [attraction, departure],
-  );
+  const description = place?.description ?? "";
+  const categoryLabel = place ? catalogCategoryLabel(place) : "";
+  const imageSrc = place ? resolveCatalogImageSrc(place) : "";
+  const distanceKm = useMemo(() => {
+    if (!place) return 0;
+    const depLat = departure.lat ?? 53.9006;
+    const depLng = departure.lng ?? 27.559;
+    return Math.round(haversineKm([depLat, depLng], place.coordinates));
+  }, [departure.lat, departure.lng, place]);
 
   const alesyaInsight = useMemo(() => {
-    if (!attraction) return "";
+    if (!place) return "";
+    const key = place.sourceCategory || place.category;
     const insights: Record<string, string> = {
       castle: t("onboarding.insightCastle", { name }),
       palace: t("onboarding.insightPalace", { name }),
@@ -67,9 +92,12 @@ export function RoutePlaceModal({
       fortress: t("onboarding.insightFortress", { name }),
       industrial: t("onboarding.insightIndustrial", { name }),
       estate: t("onboarding.insightEstate", { name }),
+      culture: t("onboarding.insightMuseum", { name }),
+      food: t("onboarding.insightDefault", { name }),
+      entertainment: t("onboarding.insightDefault", { name }),
     };
-    return insights[attraction.category] ?? t("onboarding.insightDefault", { name });
-  }, [attraction, name, t]);
+    return insights[key] ?? t("onboarding.insightDefault", { name });
+  }, [name, place, t]);
 
   const handleAdd = useCallback(() => {
     if (placeId) {
@@ -85,13 +113,13 @@ export function RoutePlaceModal({
     }
   }, [placeId, onRemoveFromRoute, onClose]);
 
-  if (!attraction) return null;
+  if (!place) return null;
 
   const fee =
-    attraction.entryFee != null && attraction.entryFee > 0
-      ? `${attraction.entryFee} BYN`
-      : attraction.entryFee === 0
-        ? t("onboarding.free")
+    place.entryFee != null && place.entryFee > 0
+      ? `${place.entryFee} BYN`
+      : place.price && place.price !== "Уточнять"
+        ? place.price
         : t("onboarding.notSpecified");
 
   const dist =
@@ -116,9 +144,9 @@ export function RoutePlaceModal({
 
         <div className={styles.modalBody}>
           <div className={styles.imageCol}>
-            {attraction.image ? (
+            {imageSrc ? (
               <img
-                src={attraction.image}
+                src={imageSrc}
                 alt={name}
                 className={styles.placeImage}
                 loading="lazy"
@@ -145,7 +173,7 @@ export function RoutePlaceModal({
                   {t("onboarding.duration")}
                 </span>
                 <span className={styles.statValue}>
-                  {attraction.estimatedTime || t("onboarding.notSpecified")}
+                  {place.duration || t("onboarding.notSpecified")}
                 </span>
               </div>
               <div className={styles.statItem}>
