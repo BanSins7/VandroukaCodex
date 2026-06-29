@@ -94,11 +94,9 @@ export async function POST(req: NextRequest) {
     const sourcesFooter = formatSourcesFooter(ragResult.sources);
     const encoder = new TextEncoder();
     const reader = aiRes.body!.getReader();
-    const decoder = new TextDecoder();
 
     const stream = new ReadableStream({
       async start(controller) {
-        let buffer = "";
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
