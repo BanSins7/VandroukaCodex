@@ -1,11 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple:        #8A5A78;
-$purple-hover:  #724863;
-$purple-soft:   #F2E5ED;
-$purple-ring:   rgba(138, 90, 120, 0.28);
-
 .wrap {
   width: 100%;
   max-width: 780px;
@@ -200,7 +195,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   z-index: 2;
 
   &::before {
-    background: $purple;
+    background: var(--c-plum-brand);
   }
 }
 
@@ -223,10 +218,10 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .dateInRange {
-  color: $purple-hover;
+  color: var(--c-plum-brand-hover);
 
   &::before {
-    background: $purple-soft;
+    background: var(--c-plum-brand-soft);
     border-radius: 0;
   }
 }
@@ -258,12 +253,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: $purple-soft;
-  color: $purple;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand);
   flex-shrink: 0;
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.2);
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -314,12 +309,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   border: none;
   padding: 0;
   cursor: pointer;
-  color: $purple;
+  color: var(--c-plum-brand);
   display: flex;
   align-items: center;
 
   &:focus-visible {
-    outline: 2px solid $purple;
+    outline: 2px solid var(--c-plum-brand);
     outline-offset: 2px;
     border-radius: $radius-full;
   }

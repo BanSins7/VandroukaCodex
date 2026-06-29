@@ -9,8 +9,8 @@
   position: absolute;
   z-index: $z-tooltip;
   padding: 4px 8px;
-  background: #1a1f25;
-  color: #ebedf0;
+  background: var(--c-tooltip-bg);
+  color: var(--c-tooltip-text);
   font-size: 11px;
   font-weight: $fw-medium;
   border-radius: $radius-sm;
@@ -26,17 +26,9 @@
     position: absolute;
     width: 6px;
     height: 6px;
-    background: #1a1f25;
+    background: var(--c-tooltip-bg);
     transform: rotate(45deg);
   }
-}
-
-[data-theme="dark"] .tip,
-:root.dark .tip {
-  background: #2a2f36;
-  color: #e6e8eb;
-
-  &::after { background: #2a2f36; }
 }
 
 .wrapper:hover .tip,

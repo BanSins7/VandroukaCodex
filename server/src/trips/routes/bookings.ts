@@ -144,20 +144,32 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   res.status(201).json(bookingToApi(row!));
 });
 
+const bookingPatchSchema = z.object({
+  status: z.enum(["pending", "confirmed", "cancelled"]).optional(),
+  type: z.enum(["ticket", "hotel", "transfer", "activity", "food", "other"]).optional(),
+  category: z.string().optional(),
+  title: z.string().min(1).optional(),
+  description: z.string().optional(),
+  amount: z.number().optional(),
+  currency: z.string().optional(),
+  paid_by: z.string().optional(),
+  paidBy: z.string().optional(),
+  split_with: z.array(z.string()).optional(),
+  splitWith: z.array(z.string()).optional(),
+  details: z.record(z.unknown()).optional(),
+  transport_mode: z.string().optional(),
+  offer_id: z.string().optional(),
+});
+
 bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const status = z.enum(["pending", "confirmed", "cancelled"]).optional().parse(req.body?.status);
-  if (!status) return res.status(400).json({ error: "Invalid payload" });
+  const parsed = bookingPatchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
-  await query(
-    "UPDATE trip_bookings SET status = $1, updated_at = now() WHERE id = $2 AND trip_id = $3",
-    [status, req.params.bookingId, tripId]
-  );
-
-  const row = await queryOne<{
+  const booking = await queryOne<{
     id: string;
     type: string;
     category: string;
@@ -177,18 +189,103 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
     req.params.bookingId,
     tripId,
   ]);
-  if (!row) return res.status(404).json({ error: "Booking not found" });
+  if (!booking) return res.status(404).json({ error: "Booking not found" });
+
+  const oldStatus = booking.status;
+  const newStatus = parsed.data.status ?? oldStatus;
+
+  const setClauses: string[] = [];
+  const params: unknown[] = [];
+  let idx = 1;
+
+  if (parsed.data.status !== undefined) { setClauses.push(`status = $${idx++}`); params.push(parsed.data.status); }
+  if (parsed.data.type !== undefined) { setClauses.push(`type = $${idx++}`); params.push(parsed.data.type); }
+  if (parsed.data.category !== undefined) { setClauses.push(`category = $${idx++}`); params.push(parsed.data.category); }
+  if (parsed.data.title !== undefined) { setClauses.push(`title = $${idx++}`); params.push(parsed.data.title); }
+  if (parsed.data.description !== undefined) { setClauses.push(`description = $${idx++}`); params.push(parsed.data.description); }
+  if (parsed.data.amount !== undefined) { setClauses.push(`amount = $${idx++}`); params.push(parsed.data.amount); }
+  if (parsed.data.currency !== undefined) { setClauses.push(`currency = $${idx++}`); params.push(parsed.data.currency); }
+  if (parsed.data.paid_by !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(parsed.data.paid_by); }
+  else if (parsed.data.paidBy !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(parsed.data.paidBy); }
+  if (parsed.data.split_with !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(parsed.data.split_with); }
+  else if (parsed.data.splitWith !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(parsed.data.splitWith); }
+  if (parsed.data.details !== undefined) { setClauses.push(`details_json = $${idx++}::jsonb`); params.push(JSON.stringify(parsed.data.details)); }
+  if (parsed.data.transport_mode !== undefined) { setClauses.push(`transport_mode = $${idx++}`); params.push(parsed.data.transport_mode); }
+  if (parsed.data.offer_id !== undefined) { setClauses.push(`offer_id = $${idx++}`); params.push(parsed.data.offer_id); }
+
+  if (setClauses.length > 0) {
+    setClauses.push(`updated_at = now()`);
+    params.push(req.params.bookingId, tripId);
+    await query(
+      `UPDATE trip_bookings SET ${setClauses.join(", ")} WHERE id = $${idx++} AND trip_id = $${idx++}`,
+      params
+    );
+  }
+
+  const updated = await queryOne<{
+    id: string;
+    type: string;
+    category: string;
+    title: string;
+    description: string | null;
+    amount: string;
+    currency: string;
+    paid_by: string;
+    split_with: string[];
+    status: string;
+    details_json: unknown;
+    transport_mode: string | null;
+    offer_id: string | null;
+    created_at: string;
+    updated_at: string;
+  }>("SELECT * FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
+    req.params.bookingId,
+    tripId,
+  ]);
+  if (!updated) return res.status(404).json({ error: "Booking not found" });
 
   await touchTrip(tripId);
-  if (status === "confirmed") {
-    await syncConfirmedBookingToBudget(tripId, row);
+  if (oldStatus !== "confirmed" && newStatus === "confirmed") {
+    await syncConfirmedBookingToBudget(tripId, updated);
     await rebuildCalendarFromRoute(tripId);
     hub.broadcast(tripId, { type: "budget_updated" });
-  } else if (status === "cancelled") {
-    await removeBookingBudgetExpense(tripId, row.id);
+  } else if (oldStatus !== "cancelled" && newStatus === "cancelled") {
+    await removeBookingBudgetExpense(tripId, updated.id);
     hub.broadcast(tripId, { type: "budget_updated" });
-  } else {
+  } else if (newStatus !== "confirmed" && newStatus !== "cancelled") {
     hub.broadcast(tripId, { type: "booking_updated" });
   }
-  res.json(bookingToApi(row));
+  res.json(bookingToApi(updated));
+});
+
+bookingsRouter.delete("/:bookingId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const booking = await queryOne<{
+    id: string;
+    status: string;
+  }>("SELECT id, status FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
+    req.params.bookingId,
+    tripId,
+  ]);
+  if (!booking) return res.status(404).json({ error: "Booking not found" });
+
+  if (booking.status === "confirmed") {
+    await removeBookingBudgetExpense(tripId, booking.id);
+  }
+
+  await query("DELETE FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
+    req.params.bookingId,
+    tripId,
+  ]);
+
+  await touchTrip(tripId);
+  if (booking.status === "confirmed") {
+    await rebuildCalendarFromRoute(tripId);
+    hub.broadcast(tripId, { type: "budget_updated" });
+  }
+  hub.broadcast(tripId, { type: "booking_updated" });
+  res.status(204).end();
 });

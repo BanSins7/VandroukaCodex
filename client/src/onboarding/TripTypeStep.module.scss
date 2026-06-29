@@ -1,12 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple: #8A5A78;
-$purple-hover: #724863;
-$purple-soft: #F2E5ED;
-$purple-soft-alpha: rgba(138, 90, 120, 0.14);
-$purple-ring: rgba(138, 90, 120, 0.28);
-
 .root {
   display: flex;
   flex-direction: column;
@@ -68,13 +62,13 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 }
 
 .typeCardActive {
-  border-color: $purple;
-  background: $purple-soft;
-  box-shadow: 0 0 0 3px $purple-ring;
+  border-color: var(--c-plum-brand);
+  background: var(--c-plum-brand-soft);
+  box-shadow: 0 0 0 3px var(--c-plum-shadow);
 
   &:hover {
-    border-color: $purple;
-    box-shadow: 0 0 0 3px $purple-ring;
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 }
 
@@ -88,7 +82,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 
   .typeCardActive & {
-    background: $purple;
+    background: var(--c-plum-brand);
     color: #fff;
   }
 }

@@ -31,7 +31,7 @@
     width: min(300px, 88vw);
     transform: translateX(-105%);
     transition: transform 0.22s ease;
-    box-shadow: 0 22px 45px rgba(78, 45, 70, 0.18);
+    box-shadow: var(--shadow-lg);
     padding-top: env(safe-area-inset-top, 0);
   }
 }
@@ -49,7 +49,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: dp.$plum-bg;
+  background: var(--c-plum-bg);
 
   @media (max-width: $bp-md) {
     padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
@@ -88,7 +88,7 @@
     position: fixed;
     inset: 0;
     border: none;
-    background: rgba(56, 45, 53, 0.32);
+    background: var(--c-overlay);
     z-index: 1050;
     cursor: pointer;
   }

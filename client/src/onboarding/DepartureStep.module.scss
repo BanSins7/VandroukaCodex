@@ -1,11 +1,5 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
-@use 'sass:color';
-
-$purple:        #8A5A78;
-$purple-hover:  #724863;
-$purple-soft:   #F2E5ED;
-$purple-ring:   rgba(138, 90, 120, 0.28);
 
 .wrap {
   width: 100%;
@@ -46,8 +40,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   padding: 0 $space-6;
   border: none;
   border-radius: $radius-md;
-  background: $purple-soft;
-  color: $purple-hover;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-hover);
   font-size: $fs-14;
   font-weight: $fw-semibold;
   font-family: inherit;
@@ -57,12 +51,12 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     box-shadow $dur-fast $ease-out;
 
   &:hover:not(:disabled) {
-    background: color.adjust(#F2E5ED, $lightness: -3%);
+    background: var(--c-plum-brand);
     box-shadow: var(--shadow-sm);
   }
 
   &:focus-visible {
-    outline: 2px solid $purple;
+    outline: 2px solid var(--c-plum-brand);
     outline-offset: 2px;
   }
 
@@ -72,8 +66,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.2);
-    color: color.adjust(#724863, $lightness: 15%);
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-brand-hover);
   }
 }
 
@@ -124,8 +118,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   &::placeholder { color: var(--c-text-faint); }
 
   &:focus {
-    border-color: $purple;
-    box-shadow: 0 0 0 3px rgba(138, 90, 120, 0.15);
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 }
 
@@ -181,7 +175,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   &:focus-visible {
-    outline: 2px solid $purple;
+    outline: 2px solid var(--c-plum-brand);
     outline-offset: 1px;
   }
 
@@ -212,8 +206,8 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   height: 30px;
   padding: 7px;
   border-radius: $radius-full;
-  background: $purple-soft;
-  color: $purple;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand);
   flex-shrink: 0;
 }
 
@@ -251,15 +245,15 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   height: 34px;
   border-radius: $radius-full;
   border: 2px solid #fff;
-  background: rgba(138, 90, 120, 0.14);
+  background: var(--c-plum-brand-soft);
   box-shadow: 0 8px 22px rgba(49, 30, 43, 0.22);
 
   span {
     width: 12px;
     height: 12px;
     border-radius: $radius-full;
-    background: $purple;
-    box-shadow: 0 0 0 5px rgba(138, 90, 120, 0.2);
+    background: var(--c-plum-brand);
+    box-shadow: 0 0 0 5px var(--c-plum-shadow);
   }
 }
 

@@ -1,9 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple: #8A5A78;
-$purple-soft: #F2E5ED;
-
 .root {
   display: flex;
   flex-direction: column;
@@ -35,7 +32,7 @@ $purple-soft: #F2E5ED;
   font-weight: $fw-bold;
   font-size: $fs-15;
   letter-spacing: $letter-title;
-  color: $purple;
+  color: var(--c-plum-brand);
   user-select: none;
 }
 
@@ -135,7 +132,7 @@ $purple-soft: #F2E5ED;
   height: 44px;
   border-radius: 50%;
   border: none;
-  background: linear-gradient(135deg, $purple 0%, #B07A98 100%);
+  background: linear-gradient(135deg, var(--c-plum-brand) 0%, var(--c-plum-brand-strong) 100%);
   color: #fff;
   display: flex;
   align-items: center;
@@ -151,7 +148,7 @@ $purple-soft: #F2E5ED;
   }
 
   &:focus-visible {
-    outline: 2px solid $purple;
+    outline: 2px solid var(--c-plum-brand);
     outline-offset: 2px;
   }
 }

@@ -1,11 +1,5 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
-@use 'sass:color';
-
-$purple:        #8A5A78;
-$purple-hover:  #724863;
-$purple-soft:   #F2E5ED;
-$purple-ring:   rgba(138, 90, 120, 0.28);
 
 .wrap {
   width: 100%;
@@ -68,17 +62,17 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .cardActive {
-  border-color: $purple;
-  background: $purple-soft;
-  box-shadow: 0 0 0 3px $purple-ring;
+  border-color: var(--c-plum-brand);
+  background: var(--c-plum-brand-soft);
+  box-shadow: 0 0 0 3px var(--c-plum-shadow);
 
   &:hover {
-    border-color: $purple;
-    box-shadow: 0 0 0 3px $purple-ring;
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.18);
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -93,7 +87,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
 
   .cardActive & {
-    background: $purple;
+    background: var(--c-plum-brand);
     color: #fff;
   }
 }

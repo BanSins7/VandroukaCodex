@@ -2,7 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { query, queryOne } from "../db.js";
+import { query, queryOne, withTransaction } from "../db.js";
 import type { UserRow } from "../db/types.js";
 import { uuid } from "../lib/ids.js";
 import { buildRegistrationDefaults } from "../profile/defaults.js";
@@ -81,27 +81,59 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     const hash = bcrypt.hashSync(password, 10);
     const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
     const defaults = buildRegistrationDefaults(displayName, email, avatar);
-    await query(
-      `INSERT INTO users (
-         id, email, password_hash, name, avatar, is_verified,
-         profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
-         profile_complete, onboarding_step,
-         created_at, updated_at
-       ) VALUES ($1,$2,$3,$4,$5,true,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,now(),now())`,
-      [
-        id,
-        email,
-        hash,
-        displayName,
-        avatar,
-        JSON.stringify(defaults.profile_json),
-        JSON.stringify(defaults.preferences_json),
-        JSON.stringify(defaults.notifications_json),
-        JSON.stringify(defaults.privacy_json),
-        JSON.stringify(defaults.billing_json),
-        JSON.stringify(defaults.security_json),
-      ]
-    );
+    let verificationToken: string | null = null;
+    if (process.env.SMTP_HOST) {
+      verificationToken = uuid();
+      const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      await query(
+        `INSERT INTO users (
+           id, email, password_hash, name, avatar, is_verified,
+           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+           profile_complete, onboarding_step,
+           email_verification_token, email_verification_expires,
+           created_at, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,false,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,$12,$13,now(),now())`,
+        [
+          id,
+          email,
+          hash,
+          displayName,
+          avatar,
+          JSON.stringify(defaults.profile_json),
+          JSON.stringify(defaults.preferences_json),
+          JSON.stringify(defaults.notifications_json),
+          JSON.stringify(defaults.privacy_json),
+          JSON.stringify(defaults.billing_json),
+          JSON.stringify(defaults.security_json),
+          verificationToken,
+          verificationExpires,
+        ]
+      );
+      await sendVerificationEmail(email, verificationToken);
+    } else {
+      await query(
+        `INSERT INTO users (
+           id, email, password_hash, name, avatar, is_verified,
+           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+           profile_complete, onboarding_step,
+           created_at, updated_at
+         ) VALUES ($1,$2,$3,$4,$5,true,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,now(),now())`,
+        [
+          id,
+          email,
+          hash,
+          displayName,
+          avatar,
+          JSON.stringify(defaults.profile_json),
+          JSON.stringify(defaults.preferences_json),
+          JSON.stringify(defaults.notifications_json),
+          JSON.stringify(defaults.privacy_json),
+          JSON.stringify(defaults.billing_json),
+          JSON.stringify(defaults.security_json),
+        ]
+      );
+      console.log("[auth] dev mode: email verification skipped, user auto-verified");
+    }
     const user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
     if (!user) return res.status(500).json({ error: "Failed to create user" });
     const tokens = await issueTokens(user);
@@ -243,8 +275,75 @@ authRouter.post("/reset-password", async (req, res) => {
   res.json({ ok: true, message: "Пароль изменён" });
 });
 
-authRouter.post("/resend-verification", (_req, res) => res.json({ ok: true }));
-authRouter.get("/verify-email", (_req, res) => res.json({ ok: true }));
+async function sendVerificationEmail(email: string, token: string) {
+  const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+  const link = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+  if (process.env.SMTP_HOST) {
+    try {
+      const nodemailer = await import("nodemailer");
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT ?? 587),
+        secure: false,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+      });
+      await transporter.sendMail({
+        from: process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>",
+        to: email,
+        subject: "Подтверждение email — Vandrouka",
+        text: `Перейдите по ссылке для подтверждения email: ${link}`,
+        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #eadfe6;border-radius:18px;background:#fbf8f7;color:#2b2529"><h1 style="margin:0 0 12px;color:#74456d">Подтвердите email</h1><p style="line-height:1.6">Перейдите по ссылке, чтобы активировать аккаунт Vandrouka. Ссылка действительна 24 часа.</p><a href="${link}" style="display:inline-block;margin-top:14px;padding:13px 20px;border-radius:10px;background:#74456d;color:#fff;text-decoration:none;font-weight:700">Подтвердить email</a></div>`,
+      });
+    } catch (err) {
+      console.warn("[auth] verification email failed:", err);
+    }
+  } else {
+    console.log("[auth] verification link (dev):", link);
+  }
+}
+
+authRouter.post("/resend-verification", requireAuth, async (req: AuthedRequest, res) => {
+  const user = await queryOne<UserRow & { is_verified: boolean }>(
+    "SELECT id, email, is_verified FROM users WHERE id = $1",
+    [req.user!.sub]
+  );
+  if (!user) return res.status(404).json({ error: "User not found" });
+  if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
+
+  const token = uuid();
+  const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  await query(
+    "UPDATE users SET email_verification_token = $1, email_verification_expires = $2 WHERE id = $3",
+    [token, expires, user.id]
+  );
+  await sendVerificationEmail(user.email, token);
+  res.json({ ok: true });
+});
+
+authRouter.get("/verify-email", async (req, res) => {
+  const token = String(req.query.token ?? "").trim();
+  if (!token) return res.status(400).json({ error: "Token required" });
+
+  const user = await queryOne<{ id: string; email_verification_expires: string }>(
+    "SELECT id, email_verification_expires FROM users WHERE email_verification_token = $1",
+    [token]
+  );
+  if (!user) return res.status(400).json({ error: "Ссылка недействительна" });
+  if (new Date(user.email_verification_expires).getTime() < Date.now()) {
+    return res.status(400).json({ error: "Ссылка истекла. Запросите новую." });
+  }
+
+  await query(
+    "UPDATE users SET is_verified = true, email_verification_token = NULL, email_verification_expires = NULL WHERE id = $1",
+    [user.id]
+  );
+
+  const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
+  if (!fullUser) return res.status(404).json({ error: "User not found" });
+
+  const tokens = await issueTokens(fullUser);
+  res.json({ user: publicUser(fullUser), ...tokens });
+});
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
@@ -270,9 +369,71 @@ authRouter.post("/change-password", requireAuth, async (req: AuthedRequest, res)
   res.json({ ok: true, message: "Пароль изменён" });
 });
 
+const deleteAccountSchema = z.object({
+  password: z.string().min(1).optional(),
+});
+
 authRouter.delete("/me", requireAuth, async (req: AuthedRequest, res) => {
-  await query("DELETE FROM refresh_tokens WHERE user_id = $1", [req.user!.sub]);
-  await query("DELETE FROM users WHERE id = $1", [req.user!.sub]);
+  const parsed = deleteAccountSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  const user = await queryOne<{ id: string; password_hash: string; oauth_provider: string | null }>(
+    "SELECT id, password_hash, oauth_provider FROM users WHERE id = $1",
+    [req.user!.sub]
+  );
+  if (!user) return res.status(404).json({ error: "User not found" });
+
+  if (user.password_hash && parsed.data.password !== undefined) {
+    if (!bcrypt.compareSync(parsed.data.password, user.password_hash)) {
+      return res.status(400).json({ error: "Неверный пароль" });
+    }
+  }
+
+  const ownedTrips = await query<{ id: string }>(
+    "SELECT id FROM trips WHERE owner_id = $1",
+    [user.id]
+  );
+
+  await withTransaction(async (client) => {
+    for (const trip of ownedTrips) {
+      const otherMembers = await client.query<{ user_id: string }>(
+        "SELECT user_id FROM trip_members WHERE trip_id = $1 AND user_id != $2 ORDER BY joined_at ASC LIMIT 1",
+        [trip.id, user.id]
+      );
+      if (otherMembers.rows[0]) {
+        await client.query(
+          "UPDATE trips SET owner_id = $1, updated_at = now() WHERE id = $2",
+          [otherMembers.rows[0].user_id, trip.id]
+        );
+        await client.query(
+          "UPDATE trip_members SET role = 'organizer' WHERE trip_id = $1 AND user_id = $2",
+          [trip.id, otherMembers.rows[0].user_id]
+        );
+      }
+      await client.query(
+        "DELETE FROM trip_members WHERE trip_id = $1 AND user_id = $2",
+        [trip.id, user.id]
+      );
+    }
+
+    const soloTrips = await client.query<{ id: string }>(
+      `SELECT t.id FROM trips t
+       LEFT JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id != $1
+       WHERE t.owner_id = $1 AND tm.user_id IS NULL`,
+      [user.id]
+    );
+    if (soloTrips.rows.length > 0) {
+      const soloIds = soloTrips.rows.map((r) => r.id);
+      await client.query(
+        `DELETE FROM trips WHERE id = ANY($1::text[])`,
+        [soloIds]
+      );
+    }
+
+    await client.query("DELETE FROM friendships WHERE user_id = $1 OR friend_id = $1", [user.id]);
+    await client.query("DELETE FROM refresh_tokens WHERE user_id = $1", [user.id]);
+    await client.query("DELETE FROM users WHERE id = $1", [user.id]);
+  });
+
   res.json({ ok: true, message: "Аккаунт удалён" });
 });
 

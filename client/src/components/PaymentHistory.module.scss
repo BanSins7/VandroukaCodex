@@ -53,7 +53,7 @@
   padding: $space-4 $space-12;
   border-radius: $radius-lg;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-inverse);
   font-size: $fs-13;
   font-weight: $fw-semibold;
   cursor: pointer;
@@ -248,7 +248,7 @@
   padding: $space-6 $space-16;
   border-radius: $radius-lg;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-inverse);
   font-size: $fs-13;
   font-weight: $fw-semibold;
   cursor: pointer;
@@ -460,17 +460,17 @@
 }
 
 // Category icon colors — используем opacity чтобы работало в обеих темах
-.icon_transport     { background: rgba(74, 144, 226, 0.15); color: #4A90E2; }
-.icon_accommodation { background: rgba(108, 99, 255, 0.15); color: #6C63FF; }
-.icon_food          { background: rgba(245, 166, 35, 0.15);  color: #F5A623; }
-.icon_activities    { background: rgba(80, 200, 120, 0.15);  color: #50C878; }
+.icon_transport     { background: color-mix(in srgb, var(--c-cat-transport) 15%, transparent); color: var(--c-cat-transport); }
+.icon_accommodation { background: color-mix(in srgb, var(--c-cat-stay) 15%, transparent); color: var(--c-cat-stay); }
+.icon_food          { background: color-mix(in srgb, var(--c-cat-food) 15%, transparent);  color: var(--c-cat-food); }
+.icon_activities    { background: color-mix(in srgb, var(--c-cat-fun) 15%, transparent);  color: var(--c-cat-fun); }
 .icon_other         { background: var(--c-bg-subtle);         color: var(--c-text-muted); }
 
 // Same for stat cat icons in stats strip
-.statsStrip .icon_transport     { background: rgba(74, 144, 226, 0.15); color: #4A90E2; }
-.statsStrip .icon_accommodation { background: rgba(108, 99, 255, 0.15); color: #6C63FF; }
-.statsStrip .icon_food          { background: rgba(245, 166, 35, 0.15);  color: #F5A623; }
-.statsStrip .icon_activities    { background: rgba(80, 200, 120, 0.15);  color: #50C878; }
+.statsStrip .icon_transport     { background: color-mix(in srgb, var(--c-cat-transport) 15%, transparent); color: var(--c-cat-transport); }
+.statsStrip .icon_accommodation { background: color-mix(in srgb, var(--c-cat-stay) 15%, transparent); color: var(--c-cat-stay); }
+.statsStrip .icon_food          { background: color-mix(in srgb, var(--c-cat-food) 15%, transparent);  color: var(--c-cat-food); }
+.statsStrip .icon_activities    { background: color-mix(in srgb, var(--c-cat-fun) 15%, transparent);  color: var(--c-cat-fun); }
 
 .itemBody {
   flex: 1;
@@ -647,5 +647,5 @@
   @include transition-colors;
   @include focus-ring;
 
-  &:hover { background: var(--c-brand); color: #fff; }
+  &:hover { background: var(--c-brand); color: var(--c-inverse); }
 }

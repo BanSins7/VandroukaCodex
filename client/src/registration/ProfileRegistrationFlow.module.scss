@@ -1,10 +1,6 @@
 @use '../styles/tokens' as *;
 @use '../styles/mixins' as *;
 
-$purple: #8A5A78;
-$purple-soft: #F2E5ED;
-$purple-ring: rgba(138, 90, 120, 0.28);
-
 .stepPanel {
   @include surface-raised;
   width: 100%;
@@ -72,7 +68,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   padding: $space-8;
   border-radius: $radius-lg;
   background: linear-gradient(180deg, var(--c-brand-soft) 0%, var(--c-surface) 100%);
-  border: 1px solid rgba(116, 69, 109, 0.1);
+  border: 1px solid var(--c-plum-brand-soft);
 }
 
 .avatarPicker {
@@ -89,7 +85,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
     border: 3px solid var(--c-surface);
     border-radius: 50%;
     background: var(--c-brand-soft) center / cover no-repeat;
-    box-shadow: 0 12px 32px rgba(62, 39, 55, 0.16);
+    box-shadow: var(--shadow-lg);
   }
 
   span {
@@ -104,7 +100,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
     border-radius: 50%;
     background: var(--c-brand);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(62, 39, 55, 0.22);
+    box-shadow: var(--shadow-md);
     @include transition-colors;
   }
 
@@ -163,14 +159,14 @@ $purple-ring: rgba(138, 90, 120, 0.28);
 }
 
 .chipSelected {
-  border-color: $purple;
-  background: $purple-soft;
+  border-color: var(--c-plum-brand);
+  background: var(--c-plum-brand-soft);
   color: var(--c-brand-text);
-  box-shadow: 0 0 0 2px $purple-ring;
+  box-shadow: 0 0 0 2px var(--c-plum-shadow);
 
   &:hover {
-    border-color: $purple;
-    background: $purple-soft;
+    border-color: var(--c-plum-brand);
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -269,7 +265,7 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   border-radius: 50%;
   border: 3px solid var(--c-surface);
   background: var(--c-brand-soft) center / cover no-repeat;
-  box-shadow: 0 14px 36px rgba(62, 39, 55, 0.18);
+  box-shadow: var(--shadow-lg);
 }
 
 .welcomeIcon {
@@ -279,9 +275,9 @@ $purple-ring: rgba(138, 90, 120, 0.28);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--c-brand-soft) 0%, $purple-soft 100%);
+  background: linear-gradient(135deg, var(--c-brand-soft) 0%, var(--c-plum-brand-soft) 100%);
   color: var(--c-brand);
-  box-shadow: 0 10px 28px rgba(62, 39, 55, 0.12);
+  box-shadow: var(--shadow-md);
 }
 
 .welcomeIntro {

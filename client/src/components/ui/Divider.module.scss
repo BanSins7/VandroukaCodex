@@ -1,0 +1,35 @@
+@use '../../styles/tokens' as *;
+
+.horizontal {
+  border: 0;
+  height: 1px;
+  background: var(--c-divider);
+  margin: 0;
+}
+
+.vertical {
+  display: inline-block;
+  width: 1px;
+  align-self: stretch;
+  background: var(--c-divider);
+}
+
+.withLabel {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+  width: 100%;
+}
+
+.line {
+  flex: 1;
+  height: 1px;
+  background: var(--c-divider);
+}
+
+.label {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+  white-space: nowrap;
+  letter-spacing: $letter-meta;
+}

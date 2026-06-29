@@ -27,15 +27,15 @@
   transition: width 0.3s ease-out;
 
   .container.sm & {
-    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 100%);
+    background: linear-gradient(90deg, var(--c-brand) 0%, var(--c-brand-gradient-mid) 100%);
   }
 
   .container.md & {
-    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 100%);
+    background: linear-gradient(90deg, var(--c-brand) 0%, var(--c-brand-gradient-mid) 100%);
   }
 
   .container.lg & {
-    background: linear-gradient(90deg, var(--c-brand) 0%, #60a5fa 50%, #818cf8 100%);
+    background: linear-gradient(90deg, var(--c-brand) 0%, var(--c-brand-gradient-mid) 50%, var(--c-brand-gradient-end) 100%);
   }
 }
 

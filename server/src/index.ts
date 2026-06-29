@@ -27,6 +27,7 @@ import { ensureSerafimDevUser } from "./seeds/devUser.js";
 import { ensureAiGuideUser } from "./seeds/aiGuideUser.js";
 import { seedCalendarsForRoutedTrips } from "./trips/calendarFromRoute.js";
 import { indexKnowledgeBase } from "./rag/indexer.js";
+import { escortRouter } from "./routes/escort.js";
 import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
@@ -59,10 +60,7 @@ app.use("/api/profile", profileRouter);
 app.use("/api/news", newsRouter);
 app.use("/api/rag", ragRouter);
 
-app.post("/api/escort-requests", (req, res) => {
-  console.log("[escort-requests]", req.body);
-  res.json({ ok: true });
-});
+app.use("/api/escort-requests", escortRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });

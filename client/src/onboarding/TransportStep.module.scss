@@ -1,10 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple: #8A5A78;
-$purple-soft: #F2E5ED;
-$purple-ring: rgba(138, 90, 120, 0.16);
-
 .root {
   display: flex;
   flex-direction: column;
@@ -53,21 +49,21 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   }
 
   &:hover {
-    border-color: rgba(138, 90, 120, 0.28);
+    border-color: var(--c-plum-brand);
     box-shadow: 0 14px 28px rgba(54, 38, 50, 0.08);
   }
 
   &:focus-visible {
-    outline: 2px solid rgba(138, 90, 120, 0.55);
+    outline: 2px solid var(--c-plum-brand-strong);
     outline-offset: 2px;
   }
 }
 
 .transportCardActive {
-  border-color: $purple;
+  border-color: var(--c-plum-brand);
   background: rgba(242, 229, 237, 0.28);
-  color: $purple;
-  box-shadow: 0 0 0 3px $purple-ring;
+  color: var(--c-plum-brand);
+  box-shadow: 0 0 0 3px var(--c-plum-shadow);
 }
 
 .recommendations {
@@ -107,7 +103,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   flex-shrink: 0;
   border-radius: $radius-full;
   background: var(--c-bg-subtle);
-  color: $purple;
+  color: var(--c-plum-brand);
   @include flex-center;
 }
 
@@ -266,7 +262,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
 }
 
 .segmentMode {
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-11;
   font-weight: $fw-bold;
   text-transform: uppercase;
@@ -280,10 +276,10 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   justify-content: center;
   gap: $space-2;
   padding: 0 $space-4;
-  border: 1px solid rgba(138, 90, 120, 0.24);
+  border: 1px solid var(--c-plum-border);
   border-radius: $radius-full;
   background: var(--c-surface);
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-12;
   font-weight: $fw-semibold;
   white-space: nowrap;
@@ -303,7 +299,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   text-align: center;
 
   svg {
-    color: $purple;
+    color: var(--c-plum-brand);
   }
 
   strong {
@@ -329,7 +325,7 @@ $purple-ring: rgba(138, 90, 120, 0.16);
   border-radius: $radius-md;
   background: var(--c-surface);
   box-shadow: 0 12px 26px rgba(54, 38, 50, 0.04);
-  color: $purple;
+  color: var(--c-plum-brand);
 }
 
 .totalsLabel {

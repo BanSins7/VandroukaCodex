@@ -3,8 +3,6 @@
 @use '../../styles/dashboard-plum' as dp;
 
 $fab-size: 56px;
-$plum: #74456d;
-$plum-gradient: linear-gradient(135deg, #8a5a78 0%, #b07a98 100%);
 $tabbar-offset: 88px;
 
 .root {
@@ -45,11 +43,11 @@ $tabbar-offset: 88px;
   padding: 0;
   border: none;
   border-radius: $radius-full;
-  background: $plum-gradient;
+  background: linear-gradient(135deg, var(--c-plum-brand) 0%, var(--c-plum-brand-strong) 100%);
   color: #fff;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 18px 36px rgba(116, 69, 109, 0.28);
+  box-shadow: var(--shadow-lg);
   transition:
     transform $dur-fast $ease-out,
     box-shadow $dur-fast $ease-out,
@@ -57,24 +55,24 @@ $tabbar-offset: 88px;
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 22px 42px rgba(116, 69, 109, 0.34);
+    box-shadow: var(--shadow-xl);
   }
 
   &:focus-visible {
-    outline: 2px solid $plum;
+    outline: 2px solid var(--c-plum-brand-strong);
     outline-offset: 2px;
   }
 }
 
 .fabOpen {
   background: var(--c-surface);
-  color: dp.$plum-text-muted;
-  border: 1px solid dp.$plum-border;
+  color: var(--c-plum-text-muted);
+  border: 1px solid var(--c-plum-border);
   box-shadow: var(--shadow-md);
 
   &:hover {
-    background: dp.$plum-brand-soft;
-    color: dp.$plum-text-strong;
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-text-strong);
   }
 }
 
@@ -94,7 +92,7 @@ $tabbar-offset: 88px;
   position: fixed;
   inset: 0;
   border: none;
-  background: rgba(56, 45, 53, 0.32);
+  background: var(--c-overlay);
   z-index: 1340;
   pointer-events: auto;
   cursor: pointer;
@@ -107,12 +105,12 @@ $tabbar-offset: 88px;
   width: min(400px, calc(100vw - #{$space-12}));
   height: min(640px, calc(100vh - #{$fab-size} - #{$space-16}));
   max-height: min(85dvh, 640px);
-  border: 1px solid dp.$plum-border;
+  border: 1px solid var(--c-plum-border);
   border-radius: 24px;
   background:
     radial-gradient(circle at 80% 0%, rgba(244, 219, 236, 0.45), transparent 36%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(251, 248, 247, 0.99));
-  box-shadow: 0 26px 70px rgba(67, 43, 61, 0.2);
+  box-shadow: var(--shadow-xl);
   overflow: hidden;
   pointer-events: auto;
   transform-origin: bottom right;
@@ -143,7 +141,7 @@ $tabbar-offset: 88px;
   align-items: center;
   gap: $space-4;
   padding: $space-5 $space-6;
-  border-bottom: 1px solid dp.$plum-border;
+  border-bottom: 1px solid var(--c-plum-border);
   background: rgba(255, 255, 255, 0.92);
 }
 
@@ -153,8 +151,8 @@ $tabbar-offset: 88px;
   width: 32px;
   height: 32px;
   border-radius: $radius-full;
-  background: dp.$plum-brand-soft;
-  color: $plum;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
 
   .msg & {
     width: 28px;
@@ -172,12 +170,12 @@ $tabbar-offset: 88px;
   strong {
     font-size: $fs-15;
     font-weight: $fw-bold;
-    color: $plum;
+    color: var(--c-plum-brand-strong);
   }
 
   span {
     font-size: $fs-12;
-    color: dp.$plum-text-muted;
+  color: var(--c-plum-text-muted);
     @include truncate;
   }
 }
@@ -190,12 +188,12 @@ $tabbar-offset: 88px;
   margin-left: auto;
   border: none;
   border-radius: $radius-full;
-  background: rgba(116, 69, 109, 0.1);
-  color: $plum;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
   cursor: pointer;
 
   &:active {
-    background: dp.$plum-brand-soft;
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -204,9 +202,8 @@ $tabbar-offset: 88px;
   flex-wrap: wrap;
   gap: $space-2;
   padding: $space-4 $space-6;
-  border-bottom: 1px solid dp.$plum-border;
-  background: rgba(245, 232, 241, 0.45);
-  overflow-x: auto;
+  border-bottom: 1px solid var(--c-plum-border);
+  background: rgba(245, 232, 241, 0.45);  overflow-x: auto;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -247,13 +244,13 @@ $tabbar-offset: 88px;
   flex-direction: row-reverse;
 
   p {
-    background: $plum;
+    background: var(--c-plum-brand-strong);
     color: #fff;
   }
 }
 
 .msgTyping p {
-  color: dp.$plum-text-muted;
+  color: var(--c-plum-text-muted);
   font-style: normal;
 }
 
@@ -266,54 +263,54 @@ $tabbar-offset: 88px;
 
 .quickBtn {
   padding: $space-2 $space-4;
-  border: 1px dashed rgba(116, 69, 109, 0.35);
+  border: 1px dashed var(--c-plum-border);
   border-radius: $radius-full;
   background: transparent;
   font-size: $fs-12;
   font-weight: $fw-medium;
-  color: $plum;
+  color: var(--c-plum-brand-strong);
   cursor: pointer;
   white-space: nowrap;
 
   &:hover {
-    background: dp.$plum-brand-soft;
+    background: var(--c-plum-brand-soft);
   }
 }
 
 .chipBtn {
   padding: $space-2 $space-4;
-  border: 1px solid dp.$plum-border-input;
+  border: 1px solid var(--c-plum-border-input);
   border-radius: $radius-full;
   background: #fff;
   font-size: $fs-12;
   font-weight: $fw-semibold;
-  color: dp.$plum-text-muted;
+  color: var(--c-plum-text-muted);
   cursor: pointer;
   white-space: nowrap;
 
   &:hover {
-    border-color: $plum;
-    color: $plum;
+    border-color: var(--c-plum-brand-strong);
+    color: var(--c-plum-brand-strong);
   }
 }
 
 .chipBtnActive {
-  border-color: $plum;
-  background: dp.$plum-brand-soft;
-  color: $plum;
+  border-color: var(--c-plum-brand-strong);
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
 }
 
 .inputRow {
   display: flex;
   gap: $space-3;
   padding: $space-4 $space-6 $space-6;
-  border-top: 1px solid dp.$plum-border;
+  border-top: 1px solid var(--c-plum-border);
 
   input {
     flex: 1;
     min-width: 0;
     padding: $space-4 $space-5;
-    border: 1px solid dp.$plum-border-input;
+    border: 1px solid var(--c-plum-border-input);
     border-radius: $radius-full;
     font-size: $fs-14;
     color: var(--c-text);
@@ -321,7 +318,7 @@ $tabbar-offset: 88px;
     outline: none;
 
     &:focus {
-      border-color: $plum;
+      border-color: var(--c-plum-brand-strong);
     }
 
     &:disabled {
@@ -335,7 +332,7 @@ $tabbar-offset: 88px;
     height: 40px;
     border: none;
     border-radius: $radius-full;
-    background: $plum;
+    background: var(--c-plum-brand-strong);
     color: #fff;
     cursor: pointer;
 

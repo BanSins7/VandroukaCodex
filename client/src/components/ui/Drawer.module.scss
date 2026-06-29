@@ -1,0 +1,140 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: $z-modal;
+  background: var(--c-overlay);
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeIn $dur-base $ease-out;
+
+  &[style*="justify-content: flex-start"] & {
+    justify-content: flex-start;
+  }
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-xl);
+  max-height: 100vh;
+  overflow: hidden;
+  animation: slideIn $dur-base $ease-out;
+}
+
+.right {
+  align-self: flex-end;
+  border-left: 1px solid var(--c-border);
+  animation-name: slideFromRight;
+}
+
+.left {
+  align-self: flex-start;
+  border-right: 1px solid var(--c-border);
+  animation-name: slideFromLeft;
+}
+
+.bottom {
+  align-self: flex-end;
+  margin-top: auto;
+  width: 100%;
+  border-top: 1px solid var(--c-border);
+  border-radius: $radius-xl $radius-xl 0 0;
+  animation-name: slideFromBottom;
+}
+
+.size-sm { width: 320px; }
+.size-md { width: 420px; }
+.size-lg { width: 560px; }
+
+.bottom.size-sm,
+.bottom.size-md,
+.bottom.size-lg {
+  width: 100%;
+  max-height: 85vh;
+}
+
+.header {
+  @include flex-between;
+  padding: $space-8 $space-10;
+  border-bottom: 1px solid var(--c-divider);
+  gap: $space-6;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  @include truncate;
+}
+
+.subtitle {
+  font-size: $fs-12;
+  color: var(--c-text-subtle);
+}
+
+.closeBtn {
+  @include flex-center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: $radius-sm;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  @include transition-colors;
+
+  &:hover { background: var(--c-interactive-hover); color: var(--c-text); }
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: $space-10;
+  @include scrollbar-thin;
+}
+
+.footer {
+  padding: $space-8 $space-10;
+  border-top: 1px solid var(--c-divider);
+  background: var(--c-bg-subtle);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideFromRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes slideFromLeft {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes slideFromBottom {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@media (max-width: $bp-md) {
+  .size-sm, .size-md, .size-lg {
+    width: 100%;
+    max-width: 100%;
+  }
+  .right { border-left: none; }
+  .left  { border-right: none; }
+}

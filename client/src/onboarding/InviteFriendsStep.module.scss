@@ -1,13 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple:        #8A5A78;
-$purple-hover:  #724863;
-$purple-soft:   #F2E5ED;
-$purple-ring:   rgba(138, 90, 120, 0.28);
-$purple-chip:   #8A5A78;
-$purple-chip-t: #ffffff;
-
 .wrap {
   width: 100%;
   max-width: 520px;
@@ -47,10 +40,10 @@ $purple-chip-t: #ffffff;
   justify-content: center;
   gap: $space-3;
   padding: 0 $space-5;
-  border: 1px solid rgba(138, 90, 120, 0.2);
+  border: 1px solid var(--c-plum-border);
   border-radius: $radius-full;
   background: var(--c-surface);
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-13;
   font-weight: $fw-semibold;
   font-family: inherit;
@@ -63,8 +56,8 @@ $purple-chip-t: #ffffff;
     box-shadow $dur-fast $ease-out;
 
   &:hover {
-    border-color: rgba(138, 90, 120, 0.36);
-    background: $purple-soft;
+    border-color: var(--c-plum-border);
+    background: var(--c-plum-brand-soft);
     box-shadow: 0 10px 22px rgba(54, 38, 50, 0.07);
   }
 
@@ -78,7 +71,7 @@ $purple-chip-t: #ffffff;
 .inlineStatus {
   display: block;
   margin: -$space-3 0 $space-4;
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-12;
   font-weight: $fw-semibold;
   text-align: center;
@@ -119,7 +112,7 @@ $purple-chip-t: #ffffff;
   text-align: center;
 
   svg {
-    color: $purple;
+    color: var(--c-plum-brand);
   }
 
   strong {
@@ -183,9 +176,9 @@ $purple-chip-t: #ffffff;
   height: 36px;
   padding: 0 18px;
   border-radius: $radius-full;
-  border: 1.5px solid $purple;
+  border: 1.5px solid var(--c-plum-brand);
   background: transparent;
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-13;
   font-weight: $fw-semibold;
   font-family: inherit;
@@ -194,7 +187,7 @@ $purple-chip-t: #ffffff;
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    background: $purple-soft;
+    background: var(--c-plum-brand-soft);
   }
 
   &:disabled {
@@ -224,7 +217,7 @@ $purple-chip-t: #ffffff;
 .clearBtn {
   background: none;
   border: none;
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-12;
   font-weight: $fw-medium;
   font-family: inherit;
@@ -232,7 +225,7 @@ $purple-chip-t: #ffffff;
   padding: 0;
   @include transition-colors;
 
-  &:hover { color: $purple-hover; }
+  &:hover { color: var(--c-plum-brand-hover); }
 
   @include focus-ring;
 }
@@ -250,15 +243,15 @@ $purple-chip-t: #ffffff;
   height: 34px;
   padding: 0 6px 0 14px;
   border-radius: $radius-full;
-  background: $purple-chip;
-  color: $purple-chip-t;
+  background: var(--c-plum-brand-strong);
+  color: var(--c-text-inverse);
   max-width: 220px;
 }
 
 .chipText {
   font-size: $fs-13;
   font-weight: $fw-medium;
-  color: $purple-chip-t;
+  color: var(--c-text-inverse);
   @include truncate;
   max-width: 160px;
 }
@@ -270,7 +263,7 @@ $purple-chip-t: #ffffff;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.2);
-  color: $purple-chip-t;
+  color: var(--c-text-inverse);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color $dur-fast $ease-out;
@@ -295,7 +288,7 @@ $purple-chip-t: #ffffff;
   max-width: 100%;
   min-height: 34px;
   padding: 0 $space-4;
-  border: 1px solid rgba(138, 90, 120, 0.18);
+  border: 1px solid var(--c-plum-border);
   border-radius: $radius-full;
   background: var(--c-surface);
   color: var(--c-text);
@@ -308,7 +301,7 @@ $purple-chip-t: #ffffff;
 
   svg {
     flex-shrink: 0;
-    color: $purple;
+    color: var(--c-plum-brand);
   }
 }
 
@@ -328,7 +321,7 @@ $purple-chip-t: #ffffff;
   position: relative;
   width: min(100%, 430px);
   padding: $space-8;
-  border: 1px solid rgba(138, 90, 120, 0.14);
+  border: 1px solid var(--c-plum-border);
   border-radius: $radius-lg;
   background: var(--c-surface);
   color: var(--c-text);
@@ -363,12 +356,12 @@ $purple-chip-t: #ffffff;
   height: 54px;
   margin-bottom: $space-5;
   border-radius: $radius-full;
-  background: $purple-soft;
-  color: $purple;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand);
   @include flex-center;
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.2);
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -415,8 +408,8 @@ $purple-chip-t: #ffffff;
     transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
     &:focus {
-      border-color: $purple;
-      box-shadow: 0 0 0 3px $purple-ring;
+      border-color: var(--c-plum-brand);
+      box-shadow: 0 0 0 3px var(--c-plum-shadow);
     }
   }
 }
@@ -435,7 +428,7 @@ $purple-chip-t: #ffffff;
 }
 
 .emailSuccess {
-  color: $purple;
+  color: var(--c-plum-brand);
 }
 
 .modalSubmit {
@@ -447,17 +440,17 @@ $purple-chip-t: #ffffff;
   gap: $space-2;
   border: none;
   border-radius: $radius-full;
-  background: $purple;
+  background: var(--c-plum-brand);
   color: #fff;
   font-family: inherit;
   font-size: $fs-14;
   font-weight: $fw-bold;
   cursor: pointer;
-  box-shadow: 0 12px 24px rgba(138, 90, 120, 0.25);
+  box-shadow: var(--shadow-md);
   transition: background-color $dur-fast $ease-out, transform $dur-fast $ease-out;
 
   &:hover {
-    background: $purple-hover;
+    background: var(--c-plum-brand-hover);
     transform: translateY(-1px);
   }
 

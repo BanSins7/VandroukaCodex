@@ -40,8 +40,8 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
         width: qrSize,
         margin: 2,
         color: {
-          dark: "#111418",
-          light: "#ffffff",
+          dark: getComputedStyle(document.documentElement).getPropertyValue("--c-text").trim() || "#111418",
+          light: getComputedStyle(document.documentElement).getPropertyValue("--c-inverse").trim() || "#ffffff",
         },
         errorCorrectionLevel: "M",
       }, (err) => {

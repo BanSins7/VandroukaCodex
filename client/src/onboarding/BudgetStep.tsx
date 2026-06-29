@@ -54,10 +54,10 @@ export function BudgetStep({
   );
 
   const allocationItems = [
-    { key: "transport", icon: <Plane size={12} />, color: "#7A9CA8", percent: budgetAllocation.transport },
-    { key: "stay", icon: <Hotel size={12} />, color: "#8A5A78", percent: budgetAllocation.stay },
-    { key: "food", icon: <Utensils size={12} />, color: "#B07A5A", percent: budgetAllocation.food },
-    { key: "fun", icon: <Sparkles size={12} />, color: "#A07A98", percent: budgetAllocation.fun },
+    { key: "transport", icon: <Plane size={12} />, color: "var(--c-cat-transport)", percent: budgetAllocation.transport },
+    { key: "stay", icon: <Hotel size={12} />, color: "var(--c-cat-stay)", percent: budgetAllocation.stay },
+    { key: "food", icon: <Utensils size={12} />, color: "var(--c-cat-food)", percent: budgetAllocation.food },
+    { key: "fun", icon: <Sparkles size={12} />, color: "var(--c-cat-fun)", percent: budgetAllocation.fun },
   ] as const;
 
   return (

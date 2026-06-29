@@ -1,8 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple: #8A5A78;
-
 .wrapper {
   display: flex;
   align-items: center;
@@ -31,7 +29,7 @@ $purple: #8A5A78;
 .fill {
   height: 100%;
   border-radius: $radius-full;
-  background: $purple;
+  background: var(--c-plum-brand);
   transition: width $dur-base $ease-out;
 }
 

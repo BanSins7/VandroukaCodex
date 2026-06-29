@@ -1,0 +1,57 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: $z-modal;
+  background: var(--c-overlay);
+  @include flex-center;
+  animation: fadeIn $dur-base $ease-out;
+}
+
+.dialog {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-xl);
+  padding: $space-10;
+  max-width: 400px;
+  width: calc(100% - $space-16 * 2);
+  animation: scaleIn $dur-base $ease-out;
+}
+
+.title {
+  font-size: $fs-15;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  margin-bottom: $space-2;
+}
+
+.description {
+  font-size: $fs-13;
+  color: var(--c-text-muted);
+  line-height: $lh-relaxed;
+  margin-bottom: $space-10;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-4;
+}
+
+.size-md {
+  max-width: 480px;
+  padding: $space-12;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}

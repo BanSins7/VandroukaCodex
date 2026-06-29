@@ -28,14 +28,14 @@
   cursor: pointer;
 
   strong {
-    color: dp.$plum-brand;
+    color: var(--c-plum-brand);
     font-size: clamp(22px, 3vh, 28px);
     line-height: 1;
     letter-spacing: -0.04em;
   }
 
   span {
-    color: #584c55;
+    color: var(--c-plum-text-muted);
     font-size: 14px;
   }
 }
@@ -52,7 +52,7 @@
 
   svg {
     flex-shrink: 0;
-    color: dp.$plum-text-muted;
+    color: var(--c-plum-text-muted);
     transition: transform 160ms ease;
   }
 
@@ -71,7 +71,7 @@
 .tripCurrentName {
   font-size: 15px;
   font-weight: 700;
-  color: #4e424b;
+  color: var(--c-plum-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -79,7 +79,7 @@
 
 .tripCurrentDates {
   font-size: 12px;
-  color: #776a74;
+  color: var(--c-plum-text-muted);
 }
 
 .tripList {
@@ -88,11 +88,11 @@
   padding: 10px;
   display: grid;
   gap: 4px;
-  border: 1px solid dp.$plum-border-input;
+  border: 1px solid var(--c-plum-border-input);
   border-top: 0;
   border-radius: 0 0 14px 14px;
   background: #fff;
-  box-shadow: 0 22px 40px rgba(87, 63, 80, 0.16);
+  box-shadow: var(--shadow-md);
   position: absolute;
   top: 100%;
   left: 0;
@@ -110,23 +110,23 @@
   padding: 8px 14px;
   border-radius: 9px;
   text-decoration: none;
-  color: #4e424b;
+  color: var(--c-plum-text-muted);
   font-size: 14px;
 
   &:hover {
-    background: dp.$plum-brand-soft;
+    background: var(--c-plum-brand-soft);
   }
 }
 
 .tripItemActive {
-  background: dp.$plum-brand-soft;
-  color: dp.$plum-text-strong;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-text-strong);
   font-weight: 700;
 }
 
 .tripItemMeta {
   font-size: 12px;
-  color: #776a74;
+  color: var(--c-plum-text-muted);
 }
 
 .newTripButton {
@@ -138,11 +138,11 @@
   gap: 8px;
   margin-bottom: clamp(18px, 4vh, 28px);
   border-radius: 10px;
-  background: dp.$plum-brand-strong;
+  background: var(--c-plum-brand-strong);
   color: #fff;
   font-size: 15px;
   font-weight: 700;
-  box-shadow: 0 16px 30px rgba(116, 69, 109, 0.18);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
 
   &:hover {
@@ -187,7 +187,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: dp.$plum-brand-strong;
+  background: var(--c-plum-brand-strong);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -209,14 +209,14 @@
   gap: 10px;
   padding: 0 12px;
   border-radius: 10px;
-  color: dp.$plum-text-muted;
+  color: var(--c-plum-text-muted);
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
 
   &:hover {
-    background: dp.$plum-brand-soft;
-    color: dp.$plum-text-strong;
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-text-strong);
   }
 }
 
@@ -227,17 +227,17 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 1px solid dp.$plum-border-input;
+  border: 1px solid var(--c-plum-border-input);
   border-radius: 10px;
-  background: dp.$plum-surface;
-  color: dp.$plum-brand-strong;
+  background: var(--c-plum-surface);
+  color: var(--c-plum-brand-strong);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 24px dp.$plum-shadow;
+  box-shadow: 0 8px 24px var(--c-plum-shadow);
 
   &:hover {
-    background: dp.$plum-brand-soft;
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -248,18 +248,18 @@
   padding: 0 4px;
   border: none;
   background: transparent;
-  color: #776a74;
+  color: var(--c-plum-text-muted);
   font-size: 13px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    color: dp.$plum-brand-strong;
+    color: var(--c-plum-brand-strong);
   }
 
   svg {
-    color: dp.$plum-brand-strong;
+    color: var(--c-plum-brand-strong);
     flex-shrink: 0;
   }
 }

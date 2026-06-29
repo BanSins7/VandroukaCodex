@@ -11,10 +11,10 @@
     min-height: 78px;
     padding: 0 20px;
     padding-top: max(0px, env(safe-area-inset-top));
-    border-bottom: 1px solid rgba(234, 223, 230, 0.9);
-    background: rgba(251, 248, 247, 0.94);
+    border-bottom: 1px solid var(--c-plum-border);
+    background: var(--c-plum-bg);
     backdrop-filter: blur(16px);
-    box-shadow: 0 12px 28px rgba(56, 45, 53, 0.04);
+    box-shadow: var(--shadow-xs);
     flex-shrink: 0;
   }
 }
@@ -29,11 +29,11 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: dp.$plum-brand-strong;
+  color: var(--c-plum-brand-strong);
   cursor: pointer;
 
   &:active {
-    background: dp.$plum-brand-soft;
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -49,7 +49,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: #522c46;
+  color: var(--c-plum-brand-strong);
   letter-spacing: -0.03em;
   white-space: nowrap;
   overflow: hidden;
@@ -60,7 +60,7 @@
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: #776a74;
+  color: var(--c-plum-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

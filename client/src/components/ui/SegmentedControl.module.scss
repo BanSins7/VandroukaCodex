@@ -1,0 +1,81 @@
+@use '../../styles/tokens' as *;
+
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-bg-subtle);
+  border-radius: $radius-md;
+  border: 1px solid var(--c-border);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  padding: 0 $space-8;
+  border: none;
+  border-radius: calc(#{$radius-md} - 4px);
+  background: transparent;
+  color: var(--c-text-muted);
+  font-family: inherit;
+  font-weight: $fw-medium;
+  cursor: pointer;
+  transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
+
+  &:hover:not(:disabled):not(.active) {
+    color: var(--c-text);
+    background: var(--c-interactive-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}
+
+.sm .segment {
+  min-height: 30px;
+  font-size: $fs-12;
+  padding: 0 $space-6;
+}
+
+.md .segment {
+  min-height: 36px;
+  font-size: $fs-13;
+}
+
+.active {
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+
+  svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.fullWidth {
+  width: 100%;
+
+  .segment {
+    flex: 1;
+  }
+}

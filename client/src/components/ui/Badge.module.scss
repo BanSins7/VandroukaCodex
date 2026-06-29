@@ -24,9 +24,9 @@
 .danger    { background: var(--c-danger-soft);   color: var(--c-danger); }
 .info      { background: var(--c-info-soft);     color: var(--c-info); }
 
-.solidBrand   { background: var(--c-brand);   color: #fff; }
-.solidSuccess { background: var(--c-success); color: #fff; }
-.solidDanger  { background: var(--c-danger);  color: #fff; }
+.solidBrand   { background: var(--c-brand);   color: var(--c-inverse); }
+.solidSuccess { background: var(--c-success); color: var(--c-inverse); }
+.solidDanger  { background: var(--c-danger);  color: var(--c-inverse); }
 
 // Dot indicator (for status pills)
 .dot {

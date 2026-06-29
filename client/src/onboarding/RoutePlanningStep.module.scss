@@ -1,9 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple: #8A5A78;
-$purple-soft: #F2E5ED;
-
 .root {
   display: flex;
   width: 100%;
@@ -166,7 +163,7 @@ $purple-soft: #F2E5ED;
   text-align: center;
 
   svg {
-    color: $purple;
+    color: var(--c-plum-brand);
   }
 
   strong {
@@ -208,8 +205,8 @@ $purple-soft: #F2E5ED;
 
   &:focus-visible {
     outline: none;
-    border-color: $purple;
-    box-shadow: 0 0 0 3px rgba(138, 90, 120, 0.18);
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 }
 
@@ -223,7 +220,7 @@ $purple-soft: #F2E5ED;
   width: 28px;
   height: 28px;
   border-radius: $radius-full;
-  background: $purple;
+  background: var(--c-plum-brand);
   color: #fff;
   font-size: $fs-13;
   font-weight: $fw-bold;
@@ -323,14 +320,14 @@ $purple-soft: #F2E5ED;
   gap: $space-1;
   font-size: $fs-11;
   font-weight: $fw-semibold;
-  color: $purple;
+  color: var(--c-plum-brand);
   padding: $space-1 $space-3;
   border-radius: $radius-full;
-  background: $purple-soft;
+  background: var(--c-plum-brand-soft);
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.18);
-    color: #c9a0b4;
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-text-muted);
   }
 }
 
@@ -415,7 +412,7 @@ $purple-soft: #F2E5ED;
   @include truncate;
 
   &:hover {
-    color: $purple;
+    color: var(--c-plum-brand);
   }
 }
 
@@ -442,7 +439,7 @@ $purple-soft: #F2E5ED;
   color: var(--c-text-faint);
 
   svg {
-    color: $purple;
+    color: var(--c-plum-brand);
     opacity: 0.7;
   }
 }
@@ -450,10 +447,10 @@ $purple-soft: #F2E5ED;
 .discoverAddBtn {
   width: fit-content;
   padding: $space-2 $space-4;
-  border: 1px solid $purple;
+  border: 1px solid var(--c-plum-brand);
   border-radius: $radius-full;
   background: transparent;
-  color: $purple;
+  color: var(--c-plum-brand);
   font-size: $fs-12;
   font-weight: $fw-semibold;
   cursor: pointer;
@@ -461,7 +458,7 @@ $purple-soft: #F2E5ED;
   transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
 
   &:hover:not(:disabled) {
-    background: $purple;
+    background: var(--c-plum-brand);
     color: #fff;
   }
 
@@ -513,7 +510,7 @@ $purple-soft: #F2E5ED;
 
 .alesyaInputIcon {
   margin-left: $space-3;
-  color: $purple;
+  color: var(--c-plum-brand);
   flex-shrink: 0;
 }
 
@@ -552,8 +549,8 @@ $purple-soft: #F2E5ED;
   border: none;
   background: linear-gradient(
     135deg,
-    $purple 0%,
-    #b07a98 100%
+    var(--c-plum-brand) 0%,
+    var(--c-plum-brand-strong) 100%
   );
   color: #fff;
   cursor: pointer;
@@ -606,7 +603,7 @@ $purple-soft: #F2E5ED;
   width: 26px;
   height: 26px;
   border-radius: $radius-full;
-  background: $purple;
+  background: var(--c-plum-brand);
   border: 3px solid #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   @include flex-center;

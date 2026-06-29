@@ -22,12 +22,19 @@ import styles from "./EstimatesScreen.module.scss";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const CATEGORY_COLORS: Record<string, string> = {
-  transport:     "#4A90E2",
-  accommodation: "#6C63FF",
-  food:          "#50C878",
-  activities:    "#F5A623",
+const CATEGORY_COLOR_VARS: Record<string, string> = {
+  transport:     "--c-cat-transport",
+  accommodation: "--c-cat-stay",
+  food:          "--c-cat-food",
+  activities:    "--c-cat-fun",
 };
+
+function getCategoryColor(cat: string): string {
+  const varName = CATEGORY_COLOR_VARS[cat];
+  if (!varName) return "#94a3b8";
+  if (typeof window === "undefined") return "#94a3b8";
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || "#94a3b8";
+}
 
 const CATEGORY_LABELS: Record<string, string> = {
   transport:     "estimates.transport",
@@ -96,12 +103,12 @@ export function EstimatesScreen() {
         .map(([key, value]) => ({
           id: key,
           name: t(CATEGORY_LABELS[key] ?? key, key),
-          color: CATEGORY_COLORS[key] ?? "#94a3b8",
+          color: getCategoryColor(key),
           value: value as number,
         }));
     }
     if (activitiesCost > 0) {
-      return [{ id: "activities", name: t("estimatesExtra.activities", "Активности"), color: CATEGORY_COLORS.activities, value: activitiesCost }];
+      return [{ id: "activities", name: t("estimatesExtra.activities", "Активности"), color: getCategoryColor("activities"), value: activitiesCost }];
     }
     return [];
   }, [routeBudget, activitiesCost, t]);
@@ -440,7 +447,7 @@ export function EstimatesScreen() {
                         .filter(([, v]) => v > 0)
                         .map(([cat, v]) => (
                           <span key={cat} className={styles.breakdownItem}>
-                            <span className={styles.breakdownDot} style={{ ["--dot-color" as string]: CATEGORY_COLORS[cat] ?? "#94a3b8" }} />
+                            <span className={styles.breakdownDot} style={{ ["--dot-color" as string]: getCategoryColor(cat) }} />
                             {t(CATEGORY_LABELS[cat] ?? cat, cat)}: {fmt(v)}
                           </span>
                         ))}

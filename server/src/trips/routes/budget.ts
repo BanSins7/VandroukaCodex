@@ -118,3 +118,111 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
   hub.broadcast(tripId, { type: "budget_updated" });
   res.status(201).json({ id });
 });
+
+const expensePatchSchema = z.object({
+  title: z.string().min(1).optional(),
+  amount: z.number().positive().optional(),
+  currency: z.string().optional(),
+  category_id: z.string().optional(),
+  categoryId: z.string().optional(),
+  paid_by: z.string().optional(),
+  paidBy: z.string().optional(),
+  split_with: z.array(z.string()).optional(),
+  splitWith: z.array(z.string()).optional(),
+});
+
+budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const parsed = expensePatchSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const existing = await queryOne<{
+    id: string;
+    category_id: string;
+    amount: string;
+  }>("SELECT id, category_id, amount FROM budget_expenses WHERE id = $1 AND trip_id = $2", [
+    req.params.expenseId,
+    tripId,
+  ]);
+  if (!existing) return res.status(404).json({ error: "Expense not found" });
+
+  const oldAmount = Number(existing.amount);
+  const newCategoryId = parsed.data.category_id ?? parsed.data.categoryId;
+  const paidBy = parsed.data.paid_by ?? parsed.data.paidBy;
+  const splitWith = parsed.data.split_with ?? parsed.data.splitWith;
+
+  const setClauses: string[] = [];
+  const params: unknown[] = [];
+  let idx = 1;
+
+  if (parsed.data.title !== undefined) { setClauses.push(`title = $${idx++}`); params.push(parsed.data.title); }
+  if (parsed.data.amount !== undefined) { setClauses.push(`amount = $${idx++}`); params.push(parsed.data.amount); }
+  if (parsed.data.currency !== undefined) { setClauses.push(`currency = $${idx++}`); params.push(parsed.data.currency); }
+  if (newCategoryId !== undefined) { setClauses.push(`category_id = $${idx++}`); params.push(newCategoryId); }
+  if (paidBy !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(paidBy); }
+  if (splitWith !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(splitWith); }
+
+  if (setClauses.length > 0) {
+    params.push(req.params.expenseId, tripId);
+    await query(
+      `UPDATE budget_expenses SET ${setClauses.join(", ")} WHERE id = $${idx++} AND trip_id = $${idx++}`,
+      params
+    );
+  }
+
+  if (parsed.data.amount !== undefined || newCategoryId !== undefined) {
+    if (newCategoryId && newCategoryId !== existing.category_id) {
+      await query(
+        `UPDATE budget_categories SET spent_amount = GREATEST(0, spent_amount - $1) WHERE trip_id = $2 AND id = $3`,
+        [oldAmount, tripId, existing.category_id]
+      );
+      await query(
+        `UPDATE budget_categories SET spent_amount = spent_amount + $1 WHERE trip_id = $2 AND id = $3`,
+        [parsed.data.amount ?? oldAmount, tripId, newCategoryId]
+      );
+    } else if (parsed.data.amount !== undefined) {
+      const diff = parsed.data.amount - oldAmount;
+      await query(
+        `UPDATE budget_categories SET spent_amount = spent_amount + $1 WHERE trip_id = $2 AND id = $3`,
+        [diff, tripId, newCategoryId ?? existing.category_id]
+      );
+    }
+  }
+
+  await touchTrip(tripId);
+  hub.broadcast(tripId, { type: "budget_updated" });
+  res.json({ ok: true });
+});
+
+budgetRouter.delete("/expenses/:expenseId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const existing = await queryOne<{
+    id: string;
+    category_id: string;
+    amount: string;
+  }>("SELECT id, category_id, amount FROM budget_expenses WHERE id = $1 AND trip_id = $2", [
+    req.params.expenseId,
+    tripId,
+  ]);
+  if (!existing) return res.status(404).json({ error: "Expense not found" });
+
+  await query("DELETE FROM budget_expenses WHERE id = $1 AND trip_id = $2", [
+    req.params.expenseId,
+    tripId,
+  ]);
+
+  await query(
+    `UPDATE budget_categories SET spent_amount = GREATEST(0, spent_amount - $1) WHERE trip_id = $2 AND id = $3`,
+    [Number(existing.amount), tripId, existing.category_id]
+  );
+
+  await touchTrip(tripId);
+  hub.broadcast(tripId, { type: "budget_updated" });
+  res.status(204).end();
+});

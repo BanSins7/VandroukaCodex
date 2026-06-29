@@ -13,7 +13,10 @@ import {
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
 
-const BRAND = "#4D7895";
+function getBrandColor(): string {
+  if (typeof window === "undefined") return "#4D7895";
+  return getComputedStyle(document.documentElement).getPropertyValue("--c-brand").trim() || "#4D7895";
+}
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
 function createLabelIcon(name: string, active: boolean, index: number) {
@@ -275,6 +278,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
         {segments.flatMap((segment) => {
           if (!segment.points || segment.status !== "ready") return [];
 
+          const brandColor = getBrandColor();
           const color = legMapColor(segment.mode);
           const isDashed = segment.mode !== "drive";
           const layers = [];
@@ -285,7 +289,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
                 key={`${segment.legId}-shadow`}
                 positions={segment.points}
                 pathOptions={{
-                  color: BRAND,
+                  color: brandColor,
                   weight: 9,
                   opacity: 0.12,
                   lineCap: "round",

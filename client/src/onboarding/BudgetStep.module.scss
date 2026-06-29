@@ -1,11 +1,6 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
-$purple:        #8A5A78;
-$purple-hover:  #724863;
-$purple-soft:   #F2E5ED;
-$purple-ring:   rgba(138, 90, 120, 0.28);
-
 .wrap {
   width: 100%;
   max-width: 600px;
@@ -54,17 +49,17 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .modeCardActive {
-  border-color: $purple;
-  background: $purple-soft;
-  box-shadow: 0 0 0 3px $purple-ring;
+  border-color: var(--c-plum-brand);
+  background: var(--c-plum-brand-soft);
+  box-shadow: 0 0 0 3px var(--c-plum-shadow);
 
   &:hover {
-    border-color: $purple;
-    box-shadow: 0 0 0 3px $purple-ring;
+    border-color: var(--c-plum-brand);
+    box-shadow: 0 0 0 3px var(--c-plum-shadow);
   }
 
   [data-theme="dark"] & {
-    background: rgba(138, 90, 120, 0.18);
+    background: var(--c-plum-brand-soft);
   }
 }
 
@@ -78,7 +73,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   transition: color $dur-fast $ease-out, background-color $dur-fast $ease-out;
 
   .modeCardActive & {
-    background: $purple;
+    background: var(--c-plum-brand);
     color: #fff;
   }
 }
@@ -87,7 +82,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   background: var(--c-bg-subtle);
 
   .modeCardActive & {
-    background: $purple;
+    background: var(--c-plum-brand);
     color: #fff;
   }
 }
@@ -172,9 +167,9 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 }
 
 .currencyOptionActive {
-  background: $purple;
+  background: var(--c-plum-brand);
   color: #fff;
-  box-shadow: 0 8px 16px rgba(138, 90, 120, 0.18);
+  box-shadow: var(--shadow-sm);
 
   &:hover {
     color: #fff;
@@ -198,7 +193,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
 .sliderFill {
   height: 100%;
   border-radius: $radius-full;
-  background: $purple;
+  background: var(--c-plum-brand);
   transition: width $dur-fast $ease-out;
 }
 
@@ -221,7 +216,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: $purple;
+    background: var(--c-plum-brand);
     border: 3px solid var(--c-surface);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
     cursor: pointer;
@@ -229,7 +224,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     transition: box-shadow $dur-fast $ease-out;
 
     &:hover {
-      box-shadow: 0 0 0 6px rgba(138, 90, 120, 0.18);
+      box-shadow: 0 0 0 6px var(--c-plum-shadow);
     }
   }
 
@@ -237,7 +232,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: $purple;
+    background: var(--c-plum-brand);
     border: 3px solid var(--c-surface);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
     cursor: pointer;
@@ -254,7 +249,7 @@ $purple-ring:   rgba(138, 90, 120, 0.28);
   }
 
   &:focus-visible {
-    outline: 2px solid $purple;
+    outline: 2px solid var(--c-plum-brand);
     outline-offset: 4px;
     border-radius: $radius-full;
   }

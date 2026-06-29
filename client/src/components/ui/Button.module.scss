@@ -87,7 +87,7 @@
 
 .primary {
   background: var(--c-brand);
-  color: #ffffff;
+  color: var(--c-inverse);
   border-color: var(--c-brand);
 
   &:hover:not(:disabled) {
@@ -131,7 +131,7 @@
 
 .danger {
   background: var(--c-danger);
-  color: #ffffff;
+  color: var(--c-inverse);
   border-color: var(--c-danger);
 
   &:hover:not(:disabled) { filter: brightness(0.95); }

@@ -111,10 +111,13 @@ friendsRouter.patch("/:friendId", async (req: AuthedRequest, res) => {
 });
 
 friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
-  await query("DELETE FROM friendships WHERE user_id = $1 AND friend_id = $2", [
-    req.user!.sub,
-    req.params.friendId,
-  ]);
+  const result = await query(
+    "DELETE FROM friendships WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)",
+    [req.user!.sub, req.params.friendId]
+  );
+  if ((result as unknown as { rowCount: number }).rowCount === 0) {
+    return res.status(404).json({ error: "Friend not found" });
+  }
   res.status(204).end();
 });
 
