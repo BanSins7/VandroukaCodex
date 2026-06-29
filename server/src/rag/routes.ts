@@ -24,6 +24,8 @@ const routePlacesSchema = z.object({
   query: z.string().max(4000).default(""),
   limit: z.number().int().min(1).max(80).optional(),
   includeIds: z.array(z.string()).max(40).optional(),
+  departureLat: z.number().finite().optional(),
+  departureLng: z.number().finite().optional(),
 });
 
 ragRouter.post("/context", requireServiceAuth, async (req, res) => {
@@ -53,6 +55,8 @@ ragRouter.post("/route-places", requireServiceAuth, async (req, res) => {
     const places = await retrieveRoutePlacesOnly(parsed.data.query, {
       limit: parsed.data.limit,
       includeIds: parsed.data.includeIds,
+      departureLat: parsed.data.departureLat,
+      departureLng: parsed.data.departureLng,
     });
     res.json({ places });
   } catch (err) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
+import { orderPlacesFromDeparture } from "@/lib/routeGeo";
 
 type RoutePlace = {
   id: string;
@@ -95,6 +96,8 @@ function buildRouteQuery(body: RequestBody): string {
     body.context?.tripGoal ? `trip goal: ${body.context.tripGoal}` : "",
     body.context?.customTripGoal ? `custom user goal: ${body.context.customTripGoal}` : "",
     body.context?.departureCity ? `departure city: ${body.context.departureCity}` : "",
+    body.context?.departureLat != null ? `departure lat: ${body.context.departureLat}` : "",
+    body.context?.departureLng != null ? `departure lng: ${body.context.departureLng}` : "",
     body.context?.dateRange ? `dates: ${body.context.dateRange}` : "",
     budgetLine,
   ].filter(Boolean).join("\n");
@@ -188,6 +191,8 @@ async function fetchRoutePlaces(body: RequestBody, limit = 60): Promise<RoutePla
       query: buildRouteQuery(body),
       limit,
       includeIds: body.currentRouteIds ?? [],
+      departureLat: body.context?.departureLat,
+      departureLng: body.context?.departureLng,
     }),
     signal: AbortSignal.timeout(12000),
   });
@@ -260,8 +265,16 @@ function normalizeCommand(raw: unknown, allowed: Set<string>): { reply: string; 
 
 function suggestRoute(places: RoutePlace[], body: RequestBody) {
   const maxStops = Math.min(Math.max(routeDays(body.context?.dateRange) + 1, 3), 6);
-  const routeIds = places.slice(0, maxStops).map((place) => place.id);
-  const recommendedIds = places.slice(maxStops, maxStops + 6).map((place) => place.id);
+  const { route, recommended } = orderPlacesFromDeparture(
+    places,
+    {
+      lat: body.context?.departureLat,
+      lng: body.context?.departureLng,
+    },
+    maxStops
+  );
+  const routeIds = route.map((place) => place.id);
+  const recommendedIds = recommended.slice(0, 6).map((place) => place.id);
 
   return {
     reply: routeIds.length
@@ -322,6 +335,8 @@ Context:
 goal=${body.context?.tripGoal ?? ""}
 customGoal=${body.context?.customTripGoal ?? ""}
 departure=${body.context?.departureCity ?? ""}
+departureLat=${body.context?.departureLat ?? ""}
+departureLng=${body.context?.departureLng ?? ""}
 dates=${body.context?.dateRange ?? ""}
 language=${body.context?.language ?? "ru"}
 

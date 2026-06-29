@@ -462,11 +462,11 @@
 }
 
 .offerCardSelected {
-  border-color: var(--c-success);
-  background: color-mix(in srgb, var(--c-success-soft) 40%, var(--c-surface));
+  border-color: color-mix(in srgb, var(--c-warning) 65%, var(--c-border));
+  background: color-mix(in srgb, var(--c-warning-soft) 45%, var(--c-surface));
 
   .offerAction {
-    color: var(--c-success);
+    color: var(--c-warning);
   }
 }
 

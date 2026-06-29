@@ -275,7 +275,9 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       };
     });
     setSaved(nextSaved);
-    setSelectedIds(new Set(nextSaved.map((item) => item.offerId)));
+    setSelectedIds(
+      new Set(nextSaved.filter((item) => item.status !== "confirmed").map((item) => item.offerId))
+    );
   }, [apiBookings, isGuest]);
 
   useEffect(() => {
@@ -383,8 +385,54 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const openCheckout = (offer: TransportOffer) => setCheckoutOffer(offer);
   const closeCheckout = () => setCheckoutOffer(null);
 
-  const handleGoExternal = (offer: TransportOffer) => {
-    openExternalSearch(buildBookingUrl(offer));
+  const savePendingBooking = async (offer: TransportOffer) => {
+    const existing = saved.find((item) => item.offerId === offer.id);
+    if (existing) return existing;
+
+    const booking: SavedTransportBooking = {
+      id: `saved-${offer.id}-${Date.now()}`,
+      offerId: offer.id,
+      mode: offer.mode,
+      title: `${offer.from} → ${offer.to}`,
+      date: search.departDate,
+      status: "pending",
+      amount: formatOfferPrice(offer.price, offer.currency),
+      details: `${offer.carrier} • ${offer.departTime} – ${offer.arriveTime}`,
+    };
+
+    const created = await persistBooking(offer, "pending").catch(() => null);
+    const savedBooking =
+      created && typeof created === "object"
+        ? { ...booking, id: String((created as { id?: string }).id ?? booking.id) }
+        : booking;
+    setSaved((prev) => [savedBooking, ...prev]);
+    setSelectedIds((prev) => new Set(prev).add(offer.id));
+
+    const pendingRecord: TripBooking = {
+      id: booking.id,
+      type: "ticket",
+      title: booking.title,
+      description: booking.details,
+      amount: offer.price,
+      currency: offer.currency,
+      paidBy: "me",
+      splitWith: [],
+      status: "pending",
+      category: "transport",
+      details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
+      createdAt: new Date().toISOString(),
+    };
+    addBooking(tripId, pendingRecord);
+    emitTripSync({ type: "booking:added", tripId, booking: pendingRecord });
+
+    if (!isGuest) refetch();
+    showToast.success(t("tripWorkspace.booking.added", "Билет добавлен в поездку"));
+    return savedBooking;
+  };
+
+  const handleGoExternal = async (offer: TransportOffer) => {
+    if (!openExternalSearch(buildBookingUrl(offer))) return;
+    await savePendingBooking(offer);
   };
 
   const persistBooking = async (offer: TransportOffer, status: "pending" | "confirmed") => {
@@ -436,6 +484,11 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       setSaved((prev) =>
         prev.map((item) => (item.offerId === offer.id ? { ...item, status: "confirmed" as const } : item))
       );
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(offer.id);
+        return next;
+      });
       updateBooking(tripId, existing.id, { status: "confirmed" });
       showToast.success(t("tripWorkspace.booking.purchaseConfirmed", "Покупка подтверждена"));
       closeCheckout();
@@ -458,7 +511,6 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       ? { ...booking, id: String((created as { id?: string }).id ?? booking.id) }
       : booking;
     setSaved((prev) => [savedBooking, ...prev]);
-    setSelectedIds((prev) => new Set(prev).add(offer.id));
 
     const confirmedRecord: TripBooking = {
       id: booking.id,
@@ -485,49 +537,8 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     closeCheckout();
   };
 
-  const handleSelectOffer = async (offer: TransportOffer) => {
-    if (selectedIds.has(offer.id)) {
-      openCheckout(offer);
-      return;
-    }
-
-    const booking: SavedTransportBooking = {
-      id: `saved-${offer.id}-${Date.now()}`,
-      offerId: offer.id,
-      mode: offer.mode,
-      title: `${offer.from} → ${offer.to}`,
-      date: search.departDate,
-      status: "pending",
-      amount: formatOfferPrice(offer.price, offer.currency),
-      details: `${offer.carrier} • ${offer.departTime} – ${offer.arriveTime}`,
-    };
-
-    const created = await persistBooking(offer, "pending").catch(() => null);
-    const savedBooking = created && typeof created === "object"
-      ? { ...booking, id: String((created as { id?: string }).id ?? booking.id) }
-      : booking;
-    setSaved((prev) => [savedBooking, ...prev]);
-    setSelectedIds((prev) => new Set(prev).add(offer.id));
-
-    const pendingRecord: TripBooking = {
-      id: booking.id,
-      type: "ticket",
-      title: booking.title,
-      description: booking.details,
-      amount: offer.price,
-      currency: offer.currency,
-      paidBy: "me",
-      splitWith: [],
-      status: "pending",
-      category: "transport",
-      details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
-      createdAt: new Date().toISOString(),
-    };
-    addBooking(tripId, pendingRecord);
-    emitTripSync({ type: "booking:added", tripId, booking: pendingRecord });
-
+  const handleSelectOffer = (offer: TransportOffer) => {
     openCheckout(offer);
-    if (!isGuest) refetch();
   };
 
   const handleEmptyResults = () => {
@@ -708,7 +719,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                 <OfferCard
                   key={offer.id}
                   offer={offer}
-                  selected={selectedIds.has(offer.id)}
+                  selected={selectedIds.has(offer.id) && !confirmedOfferIds.has(offer.id)}
                   confirmed={confirmedOfferIds.has(offer.id)}
                   onSelect={handleSelectOffer}
                 />

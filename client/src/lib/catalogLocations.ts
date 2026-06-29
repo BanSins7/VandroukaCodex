@@ -1,5 +1,6 @@
 import { api } from "@/lib/apiClient";
 import { catalogPhotoApiUrl, resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import { haversineKmFromDeparture } from "@/lib/routeGeo";
 import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 import type { CatalogLocation, CatalogLocale, CatalogNames, LocationCategory } from "@/types/tripLocationsCatalog";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
@@ -171,11 +172,12 @@ export async function fetchCatalogLocationsByIds(ids: string[]): Promise<Catalog
 export async function fetchCatalogSuggestionsForGoal(
   goal: TripGoal,
   limit = 6,
+  departure?: { lat?: number; lng?: number },
 ): Promise<CatalogLocation[]> {
   const category = GOAL_TO_CATALOG_CATEGORY[goal] ?? "culture";
   const params = new URLSearchParams();
   params.set("category", category);
-  params.set("limit", String(limit));
+  params.set("limit", String(Math.min(limit * 4, 48)));
   params.set("page", "1");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
@@ -183,7 +185,18 @@ export async function fetchCatalogSuggestionsForGoal(
     { skipAuth: true },
   );
 
-  return res.items ?? [];
+  const items = res.items ?? [];
+  if (!departure?.lat && !departure?.lng) {
+    return items.slice(0, limit);
+  }
+
+  return [...items]
+    .sort(
+      (a, b) =>
+        haversineKmFromDeparture(departure, a.coordinates) -
+        haversineKmFromDeparture(departure, b.coordinates),
+    )
+    .slice(0, limit);
 }
 
 export function buildRoutePointsFromCatalog(

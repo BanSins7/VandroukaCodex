@@ -1,4 +1,5 @@
 import { query } from "../db.js";
+import { haversineKm, proximityScore } from "../lib/geo.js";
 
 export type RoutePlace = {
   id: string;
@@ -154,7 +155,23 @@ function queryTokens(queryText: string): string[] {
     .slice(0, 32);
 }
 
-function scoreRow(row: RoutePlaceRow, queryText: string, includeIds: Set<string>): number {
+function extractDepartureCoords(queryText: string): { lat: number | null; lng: number | null } {
+  const latRaw = extractLineValue(queryText, "departure lat");
+  const lngRaw = extractLineValue(queryText, "departure lng");
+  const lat = latRaw ? Number(latRaw) : NaN;
+  const lng = lngRaw ? Number(lngRaw) : NaN;
+  return {
+    lat: Number.isFinite(lat) ? lat : null,
+    lng: Number.isFinite(lng) ? lng : null,
+  };
+}
+
+function scoreRow(
+  row: RoutePlaceRow,
+  queryText: string,
+  includeIds: Set<string>,
+  departureCoords?: { lat: number; lng: number } | null
+): number {
   const goal = extractTripGoal(queryText);
   const departureCity = extractDepartureCity(queryText);
   const tokens = queryTokens(queryText);
@@ -188,8 +205,19 @@ function scoreRow(row: RoutePlaceRow, queryText: string, includeIds: Set<string>
   if (goal && searchable.includes(goal)) score += 1;
 
   if (departureCity) {
-    if (normalizeText(row.city).includes(departureCity)) score += 0.75;
-    if (normalizeText(row.region).includes(departureCity)) score += 0.35;
+    if (normalizeText(row.city).includes(departureCity)) score += 1.2;
+    if (normalizeText(row.region).includes(departureCity)) score += 0.6;
+    if (normalizeText(row.id).includes(departureCity.replace(/\s+/g, "-"))) score += 0.4;
+  }
+
+  if (departureCoords) {
+    const km = haversineKm(
+      departureCoords.lat,
+      departureCoords.lng,
+      Number(row.lat),
+      Number(row.lng)
+    );
+    score += proximityScore(km);
   }
 
   for (const token of tokens) {
@@ -217,13 +245,29 @@ function scoreRow(row: RoutePlaceRow, queryText: string, includeIds: Set<string>
 
 export async function retrieveRoutePlacesOnly(
   queryText: string,
-  options: { limit?: number; includeIds?: string[] } = {}
+  options: {
+    limit?: number;
+    includeIds?: string[];
+    departureLat?: number;
+    departureLng?: number;
+  } = {}
 ): Promise<RoutePlace[]> {
   const limit = Math.min(Math.max(options.limit ?? 24, 1), 80);
   const trimmed = queryText.trim();
   const includeIds = [...new Set(options.includeIds ?? [])].slice(0, 40);
   const includeIdSet = new Set(includeIds);
   const rowsById = new Map<string, RoutePlaceRow>();
+
+  const parsedCoords = extractDepartureCoords(trimmed);
+  const departureCoords =
+    options.departureLat != null &&
+    options.departureLng != null &&
+    Number.isFinite(options.departureLat) &&
+    Number.isFinite(options.departureLng)
+      ? { lat: options.departureLat, lng: options.departureLng }
+      : parsedCoords.lat != null && parsedCoords.lng != null
+        ? { lat: parsedCoords.lat, lng: parsedCoords.lng }
+        : null;
 
   if (includeIds.length) {
     const rows = await query<RoutePlaceRow>(
@@ -249,7 +293,7 @@ export async function retrieveRoutePlacesOnly(
 
   if (trimmed && allRows.length) {
     allRows
-      .map((row) => ({ row, score: scoreRow(row, trimmed, includeIdSet) }))
+      .map((row) => ({ row, score: scoreRow(row, trimmed, includeIdSet, departureCoords) }))
       .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score || Number(b.row.rating) - Number(a.row.rating) || a.row.name.localeCompare(b.row.name))
       .slice(0, limit)

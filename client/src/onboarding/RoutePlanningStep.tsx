@@ -7,11 +7,10 @@ import {
   useRef,
   useMemo,
 } from "react";
+import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
 import {
   GripVertical,
-  Plus,
-  Minus,
   Navigation,
   X,
   Send,
@@ -46,6 +45,15 @@ import {
   type ApiRoutePlace,
 } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import {
+  buildOriginStop,
+  ORIGIN_STOP_ID,
+} from "@/lib/routeLegRouting";
+import {
+  haversineKmFromDeparture,
+  orderPlacesFromDeparture,
+} from "@/lib/routeGeo";
+import type { RouteLeg, RouteStop as TripMapStop } from "@/types/tripRoute";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import { RoutePlaceModal } from "./RoutePlaceModal";
 import type {
@@ -59,8 +67,13 @@ import type {
 } from "./onboardingTypes";
 import styles from "./RoutePlanningStep.module.scss";
 
-const LEAFLET_CSS_HREF =
-  "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+const TripRouteMap = dynamic(
+  () =>
+    import("@/components/trip-workspace/TripRouteMap").then((m) => ({
+      default: m.TripRouteMap,
+    })),
+  { ssr: false },
+);
 
 const MINSK_LAT = 53.9006;
 const MINSK_LNG = 27.559;
@@ -134,14 +147,12 @@ function SortableStop({
   stop,
   place,
   locale,
-  isFirst,
   onRemove,
   onOpenDetails,
 }: {
   stop: RouteStop;
   place: CatalogLocation | null;
   locale: string;
-  isFirst: boolean;
   onRemove: () => void;
   onOpenDetails: () => void;
 }) {
@@ -164,9 +175,7 @@ function SortableStop({
   const name = place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId);
 
   const durationLabel = place?.duration || "";
-  const subtitle = isFirst
-    ? t("onboarding.startingPoint")
-    : durationLabel || "";
+  const subtitle = durationLabel || "";
 
   return (
     <div ref={setNodeRef} style={style} className={styles.stopCard}>
@@ -353,10 +362,8 @@ export function RoutePlanningStep({
   const [alesyaInput, setAlesyaInput] = useState("");
   const [alesyaLoading, setAlesyaLoading] = useState(false);
   const [alesyaStatus, setAlesyaStatus] = useState("");
+  const [activeMapStopId, setActiveMapStopId] = useState<string | null>(null);
 
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<unknown>(null);
-  const markersRef = useRef<unknown[]>([]);
   const statusTimerRef = useRef<number | null>(null);
 
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
@@ -403,17 +410,76 @@ export function RoutePlanningStep({
   }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds]);
 
   const recommendedPlaces = useMemo(() => {
+    const departure = {
+      lat: departureLocation.lat ?? MINSK_LAT,
+      lng: departureLocation.lng ?? MINSK_LNG,
+    };
     return routePlanning.recommendedPlaceIds
       .map((id) => catalogById.get(id))
       .filter((place): place is CatalogLocation => place != null)
+      .sort(
+        (a, b) =>
+          haversineKmFromDeparture(departure, a.coordinates) -
+          haversineKmFromDeparture(departure, b.coordinates),
+      )
       .slice(0, 4);
-  }, [catalogById, routePlanning.recommendedPlaceIds]);
+  }, [
+    catalogById,
+    departureLocation.lat,
+    departureLocation.lng,
+    routePlanning.recommendedPlaceIds,
+  ]);
 
   const routePlaces = useMemo(() => {
     return routePlaceIds
       .map((id) => catalogById.get(id))
       .filter((place): place is CatalogLocation => place != null);
   }, [catalogById, routePlaceIds]);
+
+  const originStop = useMemo(() => {
+    if (!departureLocation.label?.trim()) return null;
+    return buildOriginStop(
+      departureLocation,
+      t("tripWorkspace.route.myLocation", "МОЕ МЕСТОПОЛОЖЕНИЕ"),
+    );
+  }, [departureLocation, t]);
+
+  const tripMapStops = useMemo((): TripMapStop[] => {
+    return routePlaces.map((place, index) => ({
+      id: place.id,
+      day: index + 1,
+      time: "",
+      name: catalogDisplayName(place, locale),
+      description: place.description,
+      coordinates: place.coordinates,
+      image: resolveCatalogImageSrc(place),
+      tags: [],
+    }));
+  }, [locale, routePlaces]);
+
+  const mapStops = useMemo(() => {
+    if (tripMapStops.length === 0) {
+      return originStop ? [originStop] : [];
+    }
+    return originStop ? [originStop, ...tripMapStops] : tripMapStops;
+  }, [originStop, tripMapStops]);
+
+  const mapLegs = useMemo((): RouteLeg[] => {
+    const legs: RouteLeg[] = [];
+    for (let index = 0; index < mapStops.length - 1; index += 1) {
+      const from = mapStops[index];
+      const to = mapStops[index + 1];
+      legs.push({
+        id: `leg-${from.id}-${to.id}`,
+        fromStopId: from.id,
+        toStopId: to.id,
+        mode: "drive",
+        duration: "—",
+        distance: "—",
+      });
+    }
+    return legs;
+  }, [mapStops]);
 
   useEffect(() => {
     return () => {
@@ -483,20 +549,50 @@ export function RoutePlanningStep({
           }
         }
 
-        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 10);
+        const suggestions = await fetchCatalogSuggestionsForGoal(
+          selectedTripGoal,
+          10,
+          {
+            lat: departureLocation.lat,
+            lng: departureLocation.lng,
+          },
+        );
         if (cancelled || suggestions.length === 0) return;
         mergeCatalogPlaces(suggestions);
+        const { route, recommended } = orderPlacesFromDeparture(
+          suggestions,
+          {
+            lat: departureLocation.lat,
+            lng: departureLocation.lng,
+          },
+          Math.min(6, suggestions.length),
+        );
         applyGeneratedRoute(
-          suggestions.slice(0, Math.min(6, suggestions.length)).map((place) => place.id),
-          suggestions.slice(6, 10).map((place) => place.id),
+          route.map((place) => place.id),
+          recommended.slice(0, 4).map((place) => place.id),
         );
       } catch {
-        const suggestions = await fetchCatalogSuggestionsForGoal(selectedTripGoal, 10);
+        const suggestions = await fetchCatalogSuggestionsForGoal(
+          selectedTripGoal,
+          10,
+          {
+            lat: departureLocation.lat,
+            lng: departureLocation.lng,
+          },
+        );
         if (cancelled || suggestions.length === 0) return;
         mergeCatalogPlaces(suggestions);
+        const { route, recommended } = orderPlacesFromDeparture(
+          suggestions,
+          {
+            lat: departureLocation.lat,
+            lng: departureLocation.lng,
+          },
+          Math.min(6, suggestions.length),
+        );
         applyGeneratedRoute(
-          suggestions.slice(0, Math.min(6, suggestions.length)).map((place) => place.id),
-          suggestions.slice(6, 10).map((place) => place.id),
+          route.map((place) => place.id),
+          recommended.slice(0, 4).map((place) => place.id),
         );
       }
     }
@@ -525,133 +621,9 @@ export function RoutePlanningStep({
     travelDates.returnDate,
   ]);
 
-  useEffect(() => {
-    async function initMap() {
-      if (!mapRef.current) return;
-
-      const leaflet = await import("leaflet");
-      const L = (leaflet.default ?? leaflet) as typeof import("leaflet");
-
-      if (
-        !document.querySelector(
-          `link[href="${LEAFLET_CSS_HREF}"]`,
-        )
-      ) {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = LEAFLET_CSS_HREF;
-        link.crossOrigin = "";
-        document.head.appendChild(link);
-      }
-
-      if (mapInstanceRef.current) {
-        (mapInstanceRef.current as import("leaflet").Map).remove();
-        mapInstanceRef.current = null;
-      }
-
-      const centerLat = departureLocation.lat ?? MINSK_LAT;
-      const centerLng = departureLocation.lng ?? MINSK_LNG;
-
-      const map = L.map(mapRef.current, {
-        center: [centerLat, centerLng],
-        zoom: 7,
-        zoomControl: false,
-        attributionControl: false,
-      });
-
-      L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        { maxZoom: 19 },
-      ).addTo(map);
-
-      mapInstanceRef.current = map;
-
-      setTimeout(() => map.invalidateSize(), 200);
-    }
-
-    initMap();
-
-    return () => {
-      if (mapInstanceRef.current) {
-        (mapInstanceRef.current as import("leaflet").Map).remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!mapInstanceRef.current) return;
-
-    const map = mapInstanceRef.current as import("leaflet").Map;
-
-    import("leaflet").then((leaflet) => {
-      const L = (leaflet.default ?? leaflet) as typeof import("leaflet");
-
-      (markersRef.current as L.Layer[]).forEach((m) =>
-        m.remove(),
-      );
-      markersRef.current = [];
-
-      const places = routePlaces;
-
-      places.forEach((place, idx) => {
-        const numIcon = L.divIcon({
-          className: styles.markerWrap,
-          html: `<div class="${styles.markerDot}"><span class="${styles.markerNum}">${idx + 1}</span></div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
-        });
-        const marker = L.marker(place.coordinates, {
-          icon: numIcon,
-        })
-          .addTo(map)
-          .bindPopup(
-            `<strong>${catalogDisplayName(place, i18n.language)}</strong><br/>${place.duration || ""}`,
-          );
-        (markersRef.current as L.Layer[]).push(
-          marker,
-        );
-      });
-
-      if (places.length > 1) {
-        const latLngs = places.map(
-          (place) => place.coordinates as [number, number],
-        );
-        const polyline = L.polyline(latLngs, {
-          color: getComputedStyle(document.documentElement).getPropertyValue("--c-plum-brand").trim() || "#8A5A78",
-          weight: 3,
-          opacity: 0.7,
-          dashArray: "8, 6",
-        }).addTo(map);
-        (markersRef.current as L.Layer[]).push(
-          polyline,
-        );
-
-        const bounds = L.latLngBounds(latLngs);
-        map.fitBounds(bounds, { padding: [40, 40] });
-      } else if (places.length === 1) {
-        map.setView(places[0].coordinates, 10);
-      }
-    });
-  }, [routePlaces, i18n.language]);
-
-  const handleZoomIn = useCallback(() => {
-    const map = mapInstanceRef.current as import("leaflet").Map | null;
-    if (map) map.zoomIn();
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    const map = mapInstanceRef.current as import("leaflet").Map | null;
-    if (map) map.zoomOut();
-  }, []);
-
   const handleLocate = useCallback(() => {
-    const map = mapInstanceRef.current as import("leaflet").Map | null;
-    if (!map) return;
-    const lat = departureLocation.lat ?? MINSK_LAT;
-    const lng = departureLocation.lng ?? MINSK_LNG;
-    map.setView([lat, lng], 10);
-  }, [departureLocation]);
+    setActiveMapStopId(originStop?.id ?? ORIGIN_STOP_ID);
+  }, [originStop]);
 
   const addToRoute = useCallback(
     (placeId: string) => {
@@ -853,6 +825,8 @@ export function RoutePlanningStep({
             customTripGoal: customTripGoal.trim(),
             departureCity:
               departureLocation.city || "Minsk",
+            departureLat: departureLocation.lat,
+            departureLng: departureLocation.lng,
             dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
             language: i18n.language,
           },
@@ -915,25 +889,18 @@ export function RoutePlanningStep({
   return (
     <div className={styles.root}>
       <div className={styles.mapSide}>
-        <div ref={mapRef} className={styles.mapContainer} />
+        {mapStops.length > 0 ? (
+          <TripRouteMap
+            stops={mapStops}
+            legs={mapLegs}
+            activeStopId={activeMapStopId}
+            onStopSelect={setActiveMapStopId}
+          />
+        ) : (
+          <div className={styles.mapContainer} />
+        )}
 
         <div className={styles.mapControls}>
-          <button
-            type="button"
-            className={styles.mapCtrlBtn}
-            onClick={handleZoomIn}
-            aria-label="Zoom in"
-          >
-            <Plus size={14} />
-          </button>
-          <button
-            type="button"
-            className={styles.mapCtrlBtn}
-            onClick={handleZoomOut}
-            aria-label="Zoom out"
-          >
-            <Minus size={14} />
-          </button>
           <button
             type="button"
             className={styles.mapCtrlBtn}
@@ -957,6 +924,16 @@ export function RoutePlanningStep({
           </div>
 
           <div className={styles.routeSection}>
+            {departureLocation.label?.trim() && (
+              <div className={styles.departureCard}>
+                <span className={styles.departureLabel}>
+                  {t("onboarding.startingPoint")}
+                </span>
+                <span className={styles.departureName}>
+                  {departureLocation.label}
+                </span>
+              </div>
+            )}
             <div className={styles.routeHeader}>
               <span className={styles.sectionLabel}>{t("onboarding.currentRouteStops", "Current route stops")}</span>
               <span className={styles.routeCount}>{routeStops.length}</span>
@@ -979,7 +956,6 @@ export function RoutePlanningStep({
                         stop={stop}
                         place={place}
                         locale={locale}
-                        isFirst={idx === 0}
                         onRemove={() =>
                           removeFromRoute(stop.placeId)
                         }
