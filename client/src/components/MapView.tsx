@@ -10,7 +10,7 @@ import "leaflet/dist/leaflet.css";
 import { Button, Avatar } from "./ui";
 import {
   Navigation, MapPin, MessageSquare,
-  ChevronUp, ChevronDown, Users, X, Car, Bus, ChevronLeft,
+  ChevronUp, ChevronDown, Users, X, Car, Bus, ChevronLeft, TrainFront, Plane, Clock,
 } from "lucide-react";
 import { cn } from "../lib/utils";
 import {
@@ -18,8 +18,10 @@ import {
   calculateRoute,
   calculateMultiRouteAlternatives,
   calculateTransportCost,
+  fetchPublicTransportRoute,
   formatDistance,
   formatDuration,
+  type PublicTransportOption,
   type RouteAlternative,
   type RouteInstruction,
   type TransportMode,
@@ -105,6 +107,23 @@ const ROUTE_MODE_COLORS: Record<string, string> = {
 
 function normalizeTransitMode(mode?: string) {
   return mode?.toLowerCase().replace(/_/g, "-");
+}
+
+function yandexLang(language: string): string {
+  if (language.startsWith("en")) return "en_US";
+  if (language.startsWith("be")) return "be_BY";
+  return "ru_RU";
+}
+
+function formatScheduleTime(value: string | null): string {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+}
+
+function transportIcon(type: PublicTransportOption["transportType"]) {
+  if (type === "train" || type === "suburban") return TrainFront;
+  if (type === "flight") return Plane;
+  return Bus;
 }
 
 function getRouteInstructionColor(instruction: RouteInstruction, driveColor: string) {
@@ -223,7 +242,7 @@ interface UserRoute {
 // ── MapView ───────────────────────────────────────────────────────────────────
 
 export function MapView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
   const router = useRouter();
   const activeTrip = useTripsStore((s) =>
@@ -280,6 +299,8 @@ export function MapView() {
   const [selectedRouteAlternativeId, setSelectedRouteAlternativeId] = useState<string | null>(null);
   const [hasChosenRouteAlternative, setHasChosenRouteAlternative] = useState(false);
   const [isLoadingRoadRoute, setIsLoadingRoadRoute] = useState(false);
+  const [publicTransportOptions, setPublicTransportOptions] = useState<PublicTransportOption[]>([]);
+  const [publicTransportError, setPublicTransportError] = useState<string | null>(null);
 
   // Focus on a specific place when navigated from Planner "Show on map"
   const searchParams = useSearchParams();
@@ -318,6 +339,8 @@ export function MapView() {
       setSelectedRouteAlternativeId(null);
       setHasChosenRouteAlternative(false);
       setIsLoadingRoadRoute(false);
+      setPublicTransportOptions([]);
+      setPublicTransportError(null);
       return;
     }
 
@@ -328,6 +351,8 @@ export function MapView() {
     setRoadRouteInfo(null);
     setRoadRouteAlternatives([]);
     setHasChosenRouteAlternative(false);
+    setPublicTransportOptions([]);
+    setPublicTransportError(null);
 
     const timer = setTimeout(() => {
       const points = orderedRoutePoints.map((p) => ({
@@ -335,7 +360,7 @@ export function MapView() {
         lon: p.coordinates[1],
       }));
 
-      calculateMultiRouteAlternatives(points, transportMode).then((alternatives) => {
+      calculateMultiRouteAlternatives(points, transportMode).then(async (alternatives) => {
         if (cancelled) return;
         const result = alternatives[0] ?? null;
         setRoadRouteAlternatives(alternatives);
@@ -351,16 +376,24 @@ export function MapView() {
             duration: result.duration,
             instructions: result.instructions ?? [],
           });
-          if (transportMode === "transit" && result.fallback) {
-            showToast.error(
-              result.fallbackReason === "otp-missing"
-                ? t("map.transitEndpointMissing")
-                : t("map.transitFallback")
-            );
-          }
         } else {
           setRoadRouteGeometry(null);
           setRoadRouteInfo(null);
+        }
+
+        if (transportMode === "transit") {
+          const from = orderedRoutePoints[0]?.name ?? "";
+          const to = orderedRoutePoints[orderedRoutePoints.length - 1]?.name ?? "";
+          const date = new Date().toISOString().slice(0, 10);
+          const response = await fetchPublicTransportRoute({
+            from,
+            to,
+            date,
+            lang: yandexLang(i18n.language),
+          });
+          if (cancelled) return;
+          setPublicTransportOptions(response.options ?? []);
+          setPublicTransportError(response.error ?? (response.options?.length ? null : "YANDEX_ROUTE_NOT_FOUND"));
         }
         setIsLoadingRoadRoute(false);
       });
@@ -370,7 +403,7 @@ export function MapView() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [orderedRoutePoints, transportMode, t, savedRouteAlternativeId]);
+  }, [orderedRoutePoints, transportMode, i18n.language, savedRouteAlternativeId]);
 
   useEffect(() => {
     if (!selectedRouteAlternative) {
@@ -426,13 +459,6 @@ export function MapView() {
         routeGeometry: route.geometry,
       });
       if (activeTripId) setMemberTransportCost(activeTripId, userId, cost);
-      if (transportMode === "transit" && route.fallback) {
-        showToast.error(
-          route.fallbackReason === "otp-missing"
-            ? t("map.transitEndpointMissing")
-            : t("map.transitFallback")
-        );
-      }
       showToast.success(`${formatDistance(route.distance)}, ${formatDuration(route.duration)}`);
     } catch {
       showToast.error(t("mapExtra.calcError"));
@@ -466,8 +492,12 @@ export function MapView() {
     return instruction.line ? `${modeLabel} ${instruction.line}` : modeLabel;
   };
 
-  const getSegmentInstructions = (segmentIndex: number) =>
-    roadRouteInfo?.instructions.filter((instruction) => instruction.segmentIndex === segmentIndex) ?? [];
+  const publicTransportUnavailableText =
+    publicTransportError === "YANDEX_RASP_API_KEY_NOT_CONFIGURED"
+      ? t("map.apiKeyNotConfigured")
+      : publicTransportError === "YANDEX_ROUTE_NOT_FOUND"
+        ? t("map.noPublicTransportOptionsFound")
+        : t("map.publicTransportUnavailable");
 
   const handleUseRouteAlternative = (alternative: RouteAlternative) => {
     setSelectedRouteAlternativeId(alternative.id);
@@ -619,6 +649,7 @@ export function MapView() {
                 color={transportMode === "driving" ? brandColor : ROUTE_MODE_COLORS.bus}
                 weight={transportMode === "driving" ? 6 : 5}
                 opacity={1}
+                dashArray={transportMode === "transit" ? "10 8" : undefined}
               />
             ) : (
               <Polyline
@@ -705,9 +736,11 @@ export function MapView() {
               <span className={styles.routeMenuText}>
                 <strong>{t("mapViewExtra.routeTitle")}</strong>
                 <span>
-                  {roadRouteInfo
-                    ? `${formatDistance(roadRouteInfo.distance)} · ${formatDuration(roadRouteInfo.duration)}`
-                    : `${orderedRoutePoints.length} точек`}
+                  {transportMode === "transit" && roadRouteInfo
+                    ? `${t("map.scheduleBasedRoute")} · ${formatDistance(roadRouteInfo.distance)}`
+                    : roadRouteInfo
+                      ? `${formatDistance(roadRouteInfo.distance)} · ${formatDuration(roadRouteInfo.duration)}`
+                      : `${orderedRoutePoints.length} точек`}
                 </span>
               </span>
               {routeMenuOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -754,6 +787,7 @@ export function MapView() {
                       aria-label={t("map.auto")}
                     >
                       <Car size={16} />
+                      <span>{t("map.car")}</span>
                     </button>
                     <button
                       type="button"
@@ -763,6 +797,7 @@ export function MapView() {
                       aria-label={t("map.publicTransport")}
                     >
                       <Bus size={16} />
+                      <span>{t("map.publicTransport")}</span>
                     </button>
                   </div>
                 )}
@@ -774,9 +809,75 @@ export function MapView() {
                     )}
                     {roadRouteInfo && !isLoadingRoadRoute && (
                       <div className={styles.roadRouteStats}>
-                        <span>{formatDistance(roadRouteInfo.distance)}</span>
-                        <span>·</span>
-                        <span>{formatDuration(roadRouteInfo.duration)}</span>
+                        {transportMode === "transit" ? (
+                          <>
+                            <span>{t("map.scheduleBasedRoute")}</span>
+                            <span>·</span>
+                            <span>{t("map.routeGeometryUnavailable")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>{formatDistance(roadRouteInfo.distance)}</span>
+                            <span>·</span>
+                            <span>{formatDuration(roadRouteInfo.duration)}</span>
+                          </>
+                        )}
+                      </div>
+                    )}
+                    {transportMode === "transit" && !isLoadingRoadRoute && (
+                      <div className={styles.publicTransportPanel}>
+                        <div className={styles.publicTransportHeader}>
+                          <strong>{t("map.yandexSchedules")}</strong>
+                          <span>{t("map.scheduleBasedRoute")}</span>
+                        </div>
+                        {publicTransportOptions.length > 0 ? (
+                          publicTransportOptions.slice(0, 5).map((option) => {
+                            const Icon = transportIcon(option.transportType);
+                            return (
+                              <div key={option.id} className={styles.publicTransportCard}>
+                                <div className={styles.publicTransportIcon}>
+                                  <Icon size={16} />
+                                </div>
+                                <div className={styles.publicTransportBody}>
+                                  <div className={styles.publicTransportTitle}>{option.title}</div>
+                                  <div className={styles.publicTransportMeta}>
+                                    {option.carrier && <span>{t("map.carrier")}: {option.carrier}</span>}
+                                    {option.number && <span>№ {option.number}</span>}
+                                  </div>
+                                  <div className={styles.publicTransportTimes}>
+                                    <span>{t("map.departure")}: {formatScheduleTime(option.departureTime)}</span>
+                                    <span>{t("map.arrival")}: {formatScheduleTime(option.arrivalTime)}</span>
+                                    <span>
+                                      <Clock size={12} />
+                                      {t("map.duration")}: {option.durationMinutes} {t("map.minutesShort")}
+                                    </span>
+                                  </div>
+                                  {option.price != null && (
+                                    <div className={styles.publicTransportPrice}>
+                                      {option.price} {option.currency}
+                                    </div>
+                                  )}
+                                  <div className={styles.publicTransportFooter}>
+                                    <span>{t("map.yandexSchedules")}</span>
+                                    {option.sourceUrl ? (
+                                      <a className={styles.publicTransportAction} href={option.sourceUrl} target="_blank" rel="noreferrer">
+                                        {t("map.openSchedule")}
+                                      </a>
+                                    ) : (
+                                      <button type="button" className={styles.publicTransportAction} disabled>
+                                        {t("map.availableWithOurHelp")}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <div className={styles.publicTransportEmpty}>
+                            {publicTransportUnavailableText}
+                          </div>
+                        )}
                       </div>
                     )}
                     {roadRouteAlternatives.length > 1 && !hasChosenRouteAlternative && (

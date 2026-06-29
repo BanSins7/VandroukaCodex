@@ -329,7 +329,7 @@ AI внутри route step:
 
 Интеграционный пробел:
 
-- Нет реальной интеграции с OTP/OSRM/booking/taxi apps.
+- Public transport map routing now uses Yandex Rasp schedules; car routing remains OSRM.
 - Для будущей интеграции логично заменить `makeSegments` на данные из `mapApi.calculateMultiRouteAlternatives` или backend transport service.
 
 ### Шаг 9: Trip Summary
@@ -578,7 +578,7 @@ Runtime/network:
 Env:
 
 - `GROQ_API_KEY` нужен для `/api/ai/onboarding`.
-- `NEXT_PUBLIC_OTP_URL` используется в `mapApi.ts`, но текущий onboarding transport step напрямую его не использует.
+- `YANDEX_RASP_API_KEY` is used server-side for Yandex Rasp schedules; never expose it as `NEXT_PUBLIC_*`.
 
 ## Что Уже Готово
 
@@ -625,7 +625,7 @@ Env:
    - обработать пустой маршрут и недоступные images.
 
 6. Transport:
-   - заменить mock segments на routing/OTP/booking provider.
+   - Connect onboarding mock segments to Yandex Rasp schedules / booking provider.
    - добавить action handlers для book/open app/help.
 
 7. AI:

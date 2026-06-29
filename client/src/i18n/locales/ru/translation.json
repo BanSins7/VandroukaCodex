@@ -250,8 +250,24 @@
       "metro": "Метро",
       "rail": "Поезд"
     },
-    "transitEndpointMissing": "Для точного маршрута на общественном транспорте нужен OpenTripPlanner endpoint",
-    "transitFallback": "Маршрут на общественном транспорте не найден для этих точек, показан автомобильный маршрут"
+    "transitEndpointMissing": "Расписания общественного транспорта временно недоступны.",
+    "transitFallback": "Расписания общественного транспорта временно недоступны.",
+    "car": "Авто",
+    "transportMode": "Режим транспорта",
+    "yandexSchedules": "Яндекс Расписания",
+    "openSchedule": "Открыть расписание",
+    "availableWithOurHelp": "Доступно с нашей помощью",
+    "notAvailableYet": "Пока недоступно",
+    "publicTransportUnavailable": "Расписания общественного транспорта временно недоступны.",
+    "apiKeyNotConfigured": "API-ключ не настроен",
+    "noPublicTransportOptionsFound": "Варианты общественного транспорта не найдены",
+    "departure": "Отправление",
+    "arrival": "Прибытие",
+    "duration": "Длительность",
+    "carrier": "Перевозчик",
+    "scheduleBasedRoute": "Маршрут по расписанию",
+    "routeGeometryUnavailable": "Геометрия маршрута недоступна",
+    "minutesShort": "мин"
   },
   "groups": {
     "title": "Мои группы",

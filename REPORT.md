@@ -2,7 +2,7 @@
 
 > Дата: 18 июня 2026  
 > Проект: [Vandrouka.by](https://vandrouka.by) — платформа для путешествий по Беларуси  
-> Стек: Next.js (App Router) + Express + PostgreSQL + OpenTripPlanner
+> Стек: Next.js (App Router) + Express + PostgreSQL + Yandex Rasp schedules
 
 ---
 
@@ -164,7 +164,7 @@
 | **PM2 vandrouka-client** | ✅ Online (build: 08:19) |
 | **PM2 vandrouka-server** | ✅ Online (build: 08:18) |
 | **Nginx** | ✅ Valid |
-| **OTP** | ✅ Active |
+| **Yandex Rasp schedules** | ✅ Active |
 | **HTTP / → 200** | ✅ |
 | **HTTP /dashboard/map → 200** | ✅ |
 | **HTTP /dashboard/chat → 200** | ✅ |

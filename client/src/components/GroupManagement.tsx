@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   X, Plus, Mail, Check, Clock, Edit2,
@@ -218,7 +218,7 @@ export function GroupManagement({
     try {
       await sendInvites(activeTrip.id, inviteEmails);
       setInviteEmails([]);
-      setShowInvitePanel(false);
+      handleCloseInvite();
       showToast.success(t("groupsExtra.invitesSent", "Приглашения отправлены ({{count}})", { count: inviteEmails.length }));
     } catch {
       showToast.error(t("groupsExtra.inviteError", "Ошибка при отправке приглашений"));
@@ -723,7 +723,7 @@ export function GroupManagement({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className={styles.overlay}
-            onClick={() => setShowInvitePanel(false)}
+            onClick={handleCloseInvite}
           >
             <motion.div
               initial={{ x: "100%" }}
@@ -738,7 +738,7 @@ export function GroupManagement({
                   <h2>{t("groupsExtra.inviteTitle", "Пригласить участников")}</h2>
                   <p>{t("groupsExtra.inviteSubtitle", "Добавьте email адреса для отправки приглашений")}</p>
                 </div>
-                <button type="button" onClick={() => setShowInvitePanel(false)} className={styles.closeBtn} aria-label={t("common.close", "Закрыть")} title={t("common.close", "Закрыть")}>
+                <button type="button" onClick={handleCloseInvite} className={styles.closeBtn} aria-label={t("common.close", "Закрыть")} title={t("common.close", "Закрыть")}>
                   <X size={24} />
                 </button>
               </div>

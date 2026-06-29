@@ -250,8 +250,24 @@
       "metro": "Метро",
       "rail": "Цягнік"
     },
-    "transitEndpointMissing": "Для дакладнага маршруту грамадскім транспартам патрэбны OpenTripPlanner endpoint",
-    "transitFallback": "Маршрут грамадскім транспартам для гэтых кропак не знойдзены, паказаны аўтамабільны маршрут"
+    "transitEndpointMissing": "Расклады грамадскага транспарту часова недаступныя.",
+    "transitFallback": "Расклады грамадскага транспарту часова недаступныя.",
+    "car": "Аўто",
+    "transportMode": "Рэжым транспарту",
+    "yandexSchedules": "Яндэкс Расклады",
+    "openSchedule": "Адкрыць расклад",
+    "availableWithOurHelp": "Даступна з нашай дапамогай",
+    "notAvailableYet": "Пакуль недаступна",
+    "publicTransportUnavailable": "Расклады грамадскага транспарту часова недаступныя.",
+    "apiKeyNotConfigured": "API-ключ не наладжаны",
+    "noPublicTransportOptionsFound": "Варыянты грамадскага транспарту не знойдзены",
+    "departure": "Адпраўленне",
+    "arrival": "Прыбыццё",
+    "duration": "Працягласць",
+    "carrier": "Перавозчык",
+    "scheduleBasedRoute": "Маршрут паводле раскладу",
+    "routeGeometryUnavailable": "Геаметрыя маршруту недаступная",
+    "minutesShort": "хв"
   },
   "groups": {
     "title": "Мае групы",
