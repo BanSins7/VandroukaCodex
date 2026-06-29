@@ -56,7 +56,7 @@ function collectRouteStops(trip: Trip, language: string): string[] {
   const useEn = language.startsWith("en");
 
   for (const p of trip.route?.points ?? []) {
-    if (p.name?.trim()) names.push(catalogCleanName(p.name.trim(), p.id));
+    if (p.name?.trim()) names.push(catalogCleanName(p.name.trim()));
   }
   for (const p of trip.routePoints ?? []) {
     if (p.name?.trim()) {
