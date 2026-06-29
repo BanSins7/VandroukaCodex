@@ -3,11 +3,16 @@
 import { useEffect, Suspense } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { AuthExperienceShell, authPageStyles } from "@/components/auth/AuthPageShell";
+import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
+import { Loader } from "@/components/ui";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 import { postAuthPath } from "@/lib/postAuthRedirect";
 
 function OAuthCallbackInner() {
+  const { t } = useTranslation();
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -31,15 +36,18 @@ function OAuthCallbackInner() {
   }, [status, session, loginWithOAuth, router, redirect]);
 
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh" }}>
-      <p>Входим...</p>
-    </div>
+    <AuthExperienceShell>
+      <div className={authPageStyles.centered}>
+        <Loader size="lg" />
+        <h1 className={authPageStyles.heading}>{t("auth.oauthLoading")}</h1>
+      </div>
+    </AuthExperienceShell>
   );
 }
 
 export default function OAuthCallbackPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthFormSkeleton />}>
       <OAuthCallbackInner />
     </Suspense>
   );

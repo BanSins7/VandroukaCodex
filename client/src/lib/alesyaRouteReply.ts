@@ -6,6 +6,7 @@ import type { AlesyaReply } from "@/lib/alesyaMessage";
 import {
   checkWidgetReadiness,
   detectAlesyaIntent,
+  isFoodAlongRouteRequest,
 } from "@/lib/alesyaDialogue";
 import { api } from "./apiClient";
 import { matchCatalogLocationId, dispatchItineraryUpdated } from "./tripItineraryEvents";
@@ -85,6 +86,8 @@ export async function attachRouteWidgetIfReady(
   messages: GroupMessage[]
 ): Promise<AlesyaReply> {
   const intent = detectAlesyaIntent(question);
+  if (intent === "food" || isFoodAlongRouteRequest(question)) return reply;
+
   const readiness = checkWidgetReadiness(intent, question, trip, messages);
   if (intent !== "route" || !readiness.ready) return reply;
 

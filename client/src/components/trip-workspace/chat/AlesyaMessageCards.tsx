@@ -357,7 +357,9 @@ function BudgetSplitCard({
           <Button
             variant="primary"
             size="sm"
-            onClick={() => onAction(t("tripWorkspace.cards.applyBudget", "Применить бюджет"))}
+            onClick={() =>
+              onAction(`${t("tripWorkspace.cards.applyBudget", "Применить бюджет")}:${attachment.total}`)
+            }
           >
             {t("tripWorkspace.cards.applyBudget", "Применить")}
           </Button>

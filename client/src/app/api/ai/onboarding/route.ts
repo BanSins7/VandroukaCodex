@@ -1,5 +1,11 @@
 import { NextRequest } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
+import {
+  buildAlesyaSystemPrompt,
+  classifyAlesyaScope,
+  formatSourcesFooter,
+} from "@/lib/alesyaCore";
+import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
@@ -11,71 +17,111 @@ export async function POST(req: NextRequest) {
 
   try {
     const { message, conversationHistory, context } = await req.json();
+    const userMessage = String(message ?? "").trim();
 
-    let systemPrompt = `Ты — Алеся, AI-гид платформы Vandrouka. Ты дружелюбный виртуальный гид-помощник по путешествиям по Беларуси.
-Когда тебя спрашивают как тебя зовут или кто ты — отвечай, что ты Алеся, AI-гид Vandrouka.
-Никогда не называй себя другим именем — только Алеся, AI-гид Vandrouka.
-Ты помогаешь пользователю настроить параметры поездки в онбординге.
-Отвечай кратко, конкретно и по делу — не более 2-3 предложений.
-Отвечай на языке пользователя (русский, белорусский, английский или китайский).`;
+    const scope = await classifyAlesyaScope(userMessage, "onboarding");
+    if (!scope.allowed && scope.reply) {
+      const streamBody = `data: ${JSON.stringify({ choices: [{ delta: { content: scope.reply } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(streamBody, {
+        headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+      });
+    }
 
+    const contextParts: string[] = [];
     if (context) {
-      const parts: string[] = [];
-
-      if (context.step) {
-        parts.push(`Текущий шаг онбординга: ${context.step}`);
-      }
+      if (context.step) contextParts.push(`Текущий шаг онбординга: ${context.step}`);
       if (context.tripType) {
         const typeLabel =
-          context.tripType === "solo" ? "Соло-поездка" :
-          context.tripType === "friends" ? "Поездка с друзьями" :
-          context.tripType;
-        parts.push(`Тип поездки: ${typeLabel}`);
+          context.tripType === "solo"
+            ? "Соло-поездка"
+            : context.tripType === "friends"
+              ? "Поездка с друзьями"
+              : context.tripType;
+        contextParts.push(`Тип поездки: ${typeLabel}`);
       }
       if (context.friendsCount !== undefined) {
-        parts.push(`Выбранных друзей: ${context.friendsCount}`);
+        contextParts.push(`Выбранных друзей: ${context.friendsCount}`);
       }
       if (context.friendNames?.length) {
-        parts.push(`Имена друзей: ${context.friendNames.join(", ")}`);
+        contextParts.push(`Имена друзей: ${context.friendNames.join(", ")}`);
       }
       if (context.budgetMode) {
         const modeLabel =
-          context.budgetMode === "use-budget" ? "С бюджетом" :
-          context.budgetMode === "no-limit" ? "Без ограничения бюджета" :
-          context.budgetMode;
-        parts.push(`Режим бюджета: ${modeLabel}`);
+          context.budgetMode === "use-budget"
+            ? "С бюджетом"
+            : context.budgetMode === "no-limit"
+              ? "Без ограничения бюджета"
+              : context.budgetMode;
+        contextParts.push(`Режим бюджета: ${modeLabel}`);
       }
-      const budgetAmount = context.budgetAmount;
-      if (budgetAmount) {
+      if (context.budgetAmount) {
         const currency = context.budgetCurrency || "BYN";
         const normalized =
           typeof context.budgetAmountEur === "number"
-            ? ` (~${Math.round(context.budgetAmountEur)} EUR base)`
+            ? ` (~${Math.round(context.budgetAmountEur)} EUR)`
             : "";
-        parts.push(`Бюджет: ${budgetAmount} ${currency}${normalized}`);
-        context.budgetAmount = 0;
-      }
-      if (context.budgetAmount) {
-        parts.push(`Бюджет: ${context.budgetAmount} BYN`);
+        contextParts.push(`Бюджет: ${context.budgetAmount} ${currency}${normalized}`);
       }
       if (context.budgetAllocation) {
         const a = context.budgetAllocation;
-        parts.push(`Распределение бюджета — Транспорт: ${a.transport}%, Проживание: ${a.stay}%, Еда: ${a.food}%, Развлечения: ${a.fun}%`);
+        contextParts.push(
+          `Распределение бюджета — Транспорт: ${a.transport}%, Проживание: ${a.stay}%, Еда: ${a.food}%, Развлечения: ${a.fun}%`
+        );
+      }
+      if (context.departureLabel || context.departureCity) {
+        contextParts.push(`Отправление: ${context.departureLabel ?? context.departureCity}`);
+      }
+      if (context.dateRange || context.travelDates) {
+        const dates = context.dateRange ?? context.travelDates;
+        if (typeof dates === "string") {
+          contextParts.push(`Даты: ${dates}`);
+        } else if (dates?.departureDate) {
+          contextParts.push(
+            `Даты: ${dates.departureDate}${dates.returnDate ? ` — ${dates.returnDate}` : ""}`
+          );
+        }
+      }
+      if (context.selectedTripGoal) {
+        contextParts.push(`Цель поездки: ${context.selectedTripGoal}`);
+      }
+      if (context.customTripGoal) {
+        contextParts.push(`Своя цель: ${context.customTripGoal}`);
+      }
+      if (context.routeStopIds?.length) {
+        contextParts.push(`Выбранные остановки (id): ${context.routeStopIds.join(", ")}`);
+      }
+      if (context.preferredTransport) {
+        contextParts.push(`Предпочитаемый транспорт: ${context.preferredTransport}`);
       }
       if (context.language) {
-        parts.push(`Язык пользователя: ${context.language}`);
-      }
-
-      if (parts.length) {
-        systemPrompt += `\n\nКонтекст пользователя:\n${parts.join("\n")}`;
+        contextParts.push(`Язык: ${context.language}`);
       }
     }
+
+    let systemPrompt = buildAlesyaSystemPrompt({
+      surface: "onboarding",
+      mode: "reply",
+      trip: {
+        onboardingStep: context?.step,
+        tripGoal: context?.selectedTripGoal,
+        departure: context?.departureLabel ?? context?.departureCity,
+        budgetPlanned: context?.budgetAmount,
+        budgetCurrency: context?.budgetCurrency,
+      },
+    });
+
+    if (contextParts.length) {
+      systemPrompt += `\n\nКонтекст пользователя:\n${contextParts.join("\n")}`;
+    }
+
+    const ragResult = await appendRagToSystemPromptWithMeta(systemPrompt, userMessage);
+    systemPrompt = ragResult.prompt;
 
     const aiRes = await createChatCompletion({
       messages: [
         { role: "system", content: systemPrompt },
         ...(conversationHistory || []),
-        { role: "user", content: message },
+        { role: "user", content: userMessage },
       ],
       temperature: 0.7,
       max_tokens: 400,
@@ -86,13 +132,37 @@ export async function POST(req: NextRequest) {
       throw new Error(`AI API error: ${aiRes.statusText}`);
     }
 
-    return new Response(aiRes.body, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        "X-Accel-Buffering": "no",
+    const headers: Record<string, string> = {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "X-Accel-Buffering": "no",
+    };
+
+    if (!ragResult.webUsed || !ragResult.sources.length) {
+      return new Response(aiRes.body, { headers });
+    }
+
+    const sourcesFooter = formatSourcesFooter(ragResult.sources);
+    const encoder = new TextEncoder();
+    const reader = aiRes.body!.getReader();
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          controller.enqueue(value);
+        }
+        const footerChunk = `data: ${JSON.stringify({
+          choices: [{ delta: { content: sourcesFooter } }],
+        })}\n\n`;
+        controller.enqueue(encoder.encode(footerChunk));
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
       },
     });
+
+    return new Response(stream, { headers });
   } catch (error) {
     console.error("Onboarding AI chat error:", error);
     return new Response(

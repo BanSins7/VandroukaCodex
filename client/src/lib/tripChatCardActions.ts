@@ -2,6 +2,8 @@ import type { TFunction } from "i18next";
 import { api } from "./apiClient";
 import { showToast } from "./toast";
 import { parseRouteStopsPayload, applyAlesyaRouteToTrip } from "./alesyaRouteReply";
+import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
+import { useTripsStore } from "@/store/tripsStore";
 import type { Trip } from "@/store/tripsStore";
 
 function parseActionLabel(label: string): { verb: string; target: string } {
@@ -126,6 +128,13 @@ export async function handleTripChatCardAction(
     }
 
     if (verb === applyBudget || label.startsWith(applyBudget)) {
+      const rawTotal = target.replace(/[^\d.,]/g, "").replace(",", ".");
+      const parsed = parseFloat(rawTotal);
+      if (!mockMode && Number.isFinite(parsed) && parsed > 0) {
+        await saveTripBudget(tripId, { total_budget: parsed });
+        useTripsStore.getState().updateTrip(tripId, { totalBudget: parsed });
+        showToast.success(t("tripWorkspace.chat.budgetApplied", "Бюджет обновлён"));
+      }
       return {
         ok: true,
         alesyaText: t(

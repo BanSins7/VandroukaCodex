@@ -187,6 +187,12 @@ export async function loadRouteSection(tripId: string) {
 export async function loadBudgetSection(tripId: string, userId: string, trip: TripRow) {
   await backfillConfirmedBookingsToBudget(tripId);
 
+  const { ensureBudgetLimitsFromCreationState, resolveTripBudgetCurrency, syncRouteEntryFeesToBudget } =
+    await import("./budgetSync.js");
+  const tripCurrency = resolveTripBudgetCurrency(trip);
+  await ensureBudgetLimitsFromCreationState(tripId, trip);
+  await syncRouteEntryFeesToBudget(tripId, tripCurrency);
+
   const categories = await query<{
     id: string;
     limit_amount: string;
@@ -212,7 +218,7 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
   const totalSpent = categories.reduce((s, c) => s + Number(c.spent_amount), 0);
 
   return {
-    currency: trip.currency ?? "USD",
+    currency: tripCurrency,
     total_budget: Number(trip.total_budget),
     total_spent: totalSpent,
     traveler_count: members.length,

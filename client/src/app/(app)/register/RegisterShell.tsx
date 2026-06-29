@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from "react";
 import { useAuthStore } from "@/store/authStore";
-import { Loader } from "@/components/ui";
+import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 
 export function RegisterShell({ children }: { children: React.ReactNode }) {
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
@@ -13,7 +13,7 @@ export function RegisterShell({ children }: { children: React.ReactNode }) {
   }, [initializeAuth]);
 
   if (!isHydrated) {
-    return <Loader fullPage ariaLabel="Загрузка" />;
+    return <AuthFormSkeleton />;
   }
 
   return children;

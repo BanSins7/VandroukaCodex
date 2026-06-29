@@ -12,8 +12,10 @@ import {
   checkWidgetReadiness,
   detectAlesyaIntent,
   mergeAiReplyWithWidgets,
+  widgetForIntent,
 } from "@/lib/alesyaDialogue";
 import { attachRouteWidgetIfReady } from "@/lib/alesyaRouteReply";
+import { classifyAlesyaScopeRemote } from "@/lib/alesyaCore";
 
 export function messageMentionsAlesya(text: string): boolean {
   return ALESYA_MENTION.test(text);
@@ -36,6 +38,7 @@ interface FetchAiResult {
   text: string;
   webUsed: boolean;
   sources: Array<{ title: string; url?: string }>;
+  scopeBlocked?: boolean;
 }
 
 async function fetchAiText(
@@ -53,6 +56,7 @@ async function fetchAiText(
       reply?: string;
       webUsed?: boolean;
       sources?: Array<{ title: string; url?: string }>;
+      scopeBlocked?: boolean;
     };
     const text = data.reply?.trim();
     if (!text) return null;
@@ -60,6 +64,7 @@ async function fetchAiText(
       text,
       webUsed: Boolean(data.webUsed),
       sources: Array.isArray(data.sources) ? data.sources : [],
+      scopeBlocked: data.scopeBlocked,
     };
   } catch {
     return null;
@@ -78,14 +83,41 @@ async function resolveTripForAlesya(trip: Trip, livePersist: boolean): Promise<T
   return useTripsStore.getState().trips.find((t) => t.id === trip.id) ?? trip;
 }
 
+async function resolveIntent(
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): Promise<ReturnType<typeof detectAlesyaIntent>> {
+  const regexIntent = detectAlesyaIntent(question);
+  if (regexIntent !== "unknown") return regexIntent;
+
+  try {
+    const res = await fetch("/api/ai/alesya-intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: question, trip, recentMessages: messages }),
+    });
+    if (!res.ok) return "unknown";
+    const data = (await res.json()) as { intent?: ReturnType<typeof detectAlesyaIntent> };
+    return data.intent ?? "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
 async function resolveAlesyaResponse(
   question: string,
   trip: Trip,
   recentMessages: GroupMessage[],
-  /** Quick-pick tiles may show widget when context is already sufficient */
   allowWidgetIfReady: boolean
 ): Promise<AlesyaReply> {
-  const intent = detectAlesyaIntent(question);
+  const scope = await classifyAlesyaScopeRemote(question, "group-chat");
+  if (!scope.allowed && scope.reply) {
+    return { text: scope.reply };
+  }
+
+  const intent = await resolveIntent(question, trip, recentMessages);
+  const aiContext = buildDialogueAiContext(trip, recentMessages);
 
   if (intent === "greeting" || intent === "smalltalk") {
     return finalizeAlesyaReply(
@@ -97,11 +129,7 @@ async function resolveAlesyaResponse(
   }
 
   if (intent === "summary") {
-    const aiContext = {
-      ...buildDialogueAiContext(trip, recentMessages),
-      mode: "summary",
-    };
-    const aiResult = await fetchAiText(question, aiContext);
+    const aiResult = await fetchAiText(question, { ...aiContext, mode: "summary" });
     if (aiResult) {
       return finalizeAlesyaReply(
         {
@@ -123,9 +151,14 @@ async function resolveAlesyaResponse(
   }
 
   const readiness = checkWidgetReadiness(intent, question, trip, recentMessages);
-  const aiContext = buildDialogueAiContext(trip, recentMessages);
 
-  // Not enough context → clarify first, no widget dump
+  let catalogFoodBrief = "";
+  if (intent === "food") {
+    const { buildFoodAlongRoute } = await import("@/lib/alesyaWidgetBuilder");
+    const along = await buildFoodAlongRoute(trip, question);
+    catalogFoodBrief = along.catalogBrief;
+  }
+
   if (!readiness.ready && readiness.clarifyingQuestion) {
     const aiClarify = await fetchAiText(question, {
       ...aiContext,
@@ -152,12 +185,17 @@ async function resolveAlesyaResponse(
     );
   }
 
-  const aiResult = await fetchAiText(question, { ...aiContext, mode: "reply" });
+  const aiResult = await fetchAiText(question, {
+    ...aiContext,
+    mode: "reply",
+    catalogFoodBrief: catalogFoodBrief || undefined,
+  });
   if (aiResult) {
     const merged =
       allowWidgetIfReady && readiness.ready
-        ? mergeAiReplyWithWidgets(aiResult.text, question, trip, recentMessages)
+        ? await mergeAiReplyWithWidgets(aiResult.text, question, trip, recentMessages)
         : { text: aiResult.text };
+
     return finalizeAlesyaReply(
       {
         ...merged,
@@ -249,7 +287,6 @@ export async function triggerAlesyaReply({
   }
 }
 
-/** Quick-pick tile — clarify first if needed, otherwise open widget. */
 export interface InvokeAlesyaWidgetOptions {
   prompt: string;
   trip: Trip;
@@ -259,7 +296,6 @@ export interface InvokeAlesyaWidgetOptions {
   addLocalMessage: (message: GroupMessage) => void;
 }
 
-/** Short confirmation after a widget tap (hotel vote, restaurant pick, etc.). */
 export async function postAlesyaQuickReply({
   tripId,
   text,
@@ -301,4 +337,31 @@ export async function invokeAlesyaWidget({
   } finally {
     onTypingChange(false);
   }
+}
+
+/** Trip workspace section assistant — travel questions via group-chat API */
+export async function fetchTripSectionAlesyaReply(
+  question: string,
+  trip: Trip,
+  sectionTitle: string
+): Promise<{ text: string; sources?: Array<{ title: string; url?: string }> }> {
+  const scope = await classifyAlesyaScopeRemote(question, "trip-section");
+  if (!scope.allowed && scope.reply) {
+    return { text: scope.reply };
+  }
+
+  const aiContext = {
+    ...buildDialogueAiContext(trip, []),
+    mode: "reply",
+    sectionTitle,
+  };
+
+  const result = await fetchAiText(question, aiContext);
+  if (result) {
+    return { text: result.text, sources: result.sources };
+  }
+
+  return {
+    text: "Не удалось получить ответ. Попробуйте ещё раз или уточните вопрос про поездку.",
+  };
 }

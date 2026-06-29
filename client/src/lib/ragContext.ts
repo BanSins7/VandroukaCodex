@@ -6,6 +6,7 @@ export type RagContextPayload = {
   context: string;
   webUsed: boolean;
   tripContextUsed: boolean;
+  ragSkipped?: boolean;
   hits: Array<{
     title: string;
     source: string;
@@ -31,8 +32,11 @@ export async function fetchRagContext(
 ): Promise<RagContextPayload | null> {
   const token = process.env.SERVICE_TOKEN;
   if (!token) {
-    console.warn("[rag] SERVICE_TOKEN not set — skipping retrieval");
-    return null;
+    console.error(
+      "[rag] SERVICE_TOKEN not set — Алеся не может искать в базе знаний и вебе. " +
+        "Set SERVICE_TOKEN in client/.env (must match server)."
+    );
+    return { context: "", webUsed: false, tripContextUsed: false, ragSkipped: true, hits: [] };
   }
 
   try {
@@ -70,6 +74,7 @@ export async function appendRagToSystemPrompt(
 export interface RagPromptResult {
   prompt: string;
   webUsed: boolean;
+  ragSkipped: boolean;
   sources: Array<{ title: string; url?: string }>;
 }
 
@@ -79,8 +84,11 @@ export async function appendRagToSystemPromptWithMeta(
   tripId?: string
 ): Promise<RagPromptResult> {
   const rag = await fetchRagContext(userMessage, tripId);
-  if (!rag?.context) {
-    return { prompt: basePrompt, webUsed: false, sources: [] };
+  if (!rag || rag.ragSkipped) {
+    return { prompt: basePrompt, webUsed: false, ragSkipped: Boolean(rag?.ragSkipped), sources: [] };
+  }
+  if (!rag.context) {
+    return { prompt: basePrompt, webUsed: false, ragSkipped: false, sources: [] };
   }
 
   const prompt = `${basePrompt}
@@ -110,5 +118,5 @@ ${rag.context}`;
     if (sources.length >= 3) break;
   }
 
-  return { prompt, webUsed: Boolean(rag.webUsed), sources };
+  return { prompt, webUsed: Boolean(rag.webUsed), ragSkipped: false, sources };
 }

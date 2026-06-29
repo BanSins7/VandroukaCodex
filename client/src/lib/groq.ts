@@ -61,15 +61,15 @@ export async function classifyIntent(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     });
-    if (!res.ok) return { isTravelRelated: true, wantsRoute: false };
+    if (!res.ok) return { isTravelRelated: false, wantsRoute: false };
     const data = await res.json();
     return {
-      isTravelRelated: data.isTravelRelated ?? true,
+      isTravelRelated: data.isTravelRelated ?? false,
       wantsRoute: data.wantsRoute ?? false,
       reply: data.reply,
     };
   } catch {
-    return { isTravelRelated: true, wantsRoute: false };
+    return { isTravelRelated: false, wantsRoute: false };
   }
 }
 

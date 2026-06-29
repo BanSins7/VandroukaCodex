@@ -179,9 +179,12 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     if (!apiBudget || isGuest) return;
     const data = apiBudget as ApiBudget;
     const categories = data.categories ?? [];
+    const resolvedCurrency = normalizeBudgetCurrency(
+      String(data.currency ?? trip?.currency ?? trip?.creationState?.budgetCurrency ?? "BYN")
+    );
     setBudget((prev) => ({
       ...prev,
-      currency: String(data.currency ?? prev.currency),
+      currency: resolvedCurrency,
       totalBudget: Number(data.total_budget ?? 0),
       totalSpent: Number(data.total_spent ?? 0),
       travelerCount: Math.max(1, Number(data.traveler_count ?? 1)),
@@ -201,7 +204,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         createdAt: expense.createdAt ?? expense.created_at ?? new Date().toISOString(),
       }))
     );
-  }, [apiBudget, isGuest]);
+  }, [apiBudget, isGuest, trip?.currency, trip?.creationState?.budgetCurrency]);
 
   const spentPercent = budget.totalBudget > 0 ? Math.round((budget.totalSpent / budget.totalBudget) * 100) : 0;
   const remaining = budget.totalBudget - budget.totalSpent;

@@ -1,10 +1,14 @@
 import { cacheWebChunk } from "./indexer.js";
 import { bestScore, searchKnowledge } from "./search.js";
 import { fetchTripContext } from "./tripContext.js";
+import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 import type { RagContextResult, RagHit } from "./types.js";
 import { miniWebSearch } from "./webSearch.js";
 
-const WEB_SCORE_THRESHOLD = Number(process.env.RAG_WEB_THRESHOLD ?? 0.28);
+const WEB_SCORE_THRESHOLD = Number(process.env.RAG_WEB_THRESHOLD ?? 0.35);
+
+const FACTUAL_QUERY_PATTERN =
+  /(сколько|цена|стоит|часы|работает|как доехать|билет|погода|открыт|вход|расписан|адрес|где наход)/i;
 
 function formatHits(hits: RagHit[], label: string): string {
   if (!hits.length) return "";
@@ -16,26 +20,49 @@ function formatHits(hits: RagHit[], label: string): string {
 }
 
 function shouldWebSearch(hits: RagHit[], query: string): boolean {
-  if (bestScore(hits) >= WEB_SCORE_THRESHOLD) return false;
-  const q = query.toLowerCase();
-  // Skip web for pure greetings / smalltalk
+  const q = query.toLowerCase().trim();
   if (/^(привет|здравств|добрый|спасибо|ок|да|нет)\b/.test(q)) return false;
-  // Trigger for factual / place / how-much questions
-  return (
-    q.length >= 8 ||
-    /(где|когда|сколько|как|что|какой|стоит|цена|билет|работает|часы|адрес|как доехать)/.test(q)
-  );
+
+  if (FACTUAL_QUERY_PATTERN.test(q)) return true;
+
+  if (bestScore(hits) >= WEB_SCORE_THRESHOLD) return false;
+
+  return q.length >= 8 || /(где|когда|сколько|как|что|какой)/.test(q);
+}
+
+async function catalogPlaceHits(query: string): Promise<RagHit[]> {
+  try {
+    const places = await retrieveRoutePlacesOnly(query, { limit: 4 });
+    return places.map((p, i) => ({
+      id: `catalog:${p.id}`,
+      source: "location_catalog" as const,
+      title: p.displayName ?? p.name,
+      content: [p.description, p.city, p.category].filter(Boolean).join(" · ").slice(0, 600),
+      score: 0.5 - i * 0.05,
+      metadata: {
+        url: undefined,
+        catalogId: p.id,
+        coordinates: p.coordinates,
+      },
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function retrieveRagContext(
   query: string,
   options?: { tripId?: string }
 ): Promise<RagContextResult> {
-  const hits = await searchKnowledge(query);
-  let webUsed = false;
-  let allHits = [...hits];
+  const [hits, catalogHits] = await Promise.all([
+    searchKnowledge(query),
+    catalogPlaceHits(query),
+  ]);
 
-  if (shouldWebSearch(hits, query)) {
+  let webUsed = false;
+  let allHits = [...catalogHits, ...hits];
+
+  if (shouldWebSearch(allHits, query)) {
     const webSnippets = await miniWebSearch(query);
     if (webSnippets.length) {
       webUsed = true;
@@ -44,15 +71,10 @@ export async function retrieveRagContext(
         source: "web_cache",
         title: s.title,
         content: s.content,
-        score: 0.45 - i * 0.05,
+        score: 0.48 - i * 0.05,
         metadata: { url: s.url, webSource: s.source },
       }));
-      allHits = [...webHits, ...allHits].slice(0, 8);
-
-      // Cache for future queries (async, non-blocking)
-      void Promise.all(
-        webSnippets.map((s) => cacheWebChunk(query, s.title, s.content, s.url))
-      ).catch(() => undefined);
+      allHits = [...webHits, ...allHits].slice(0, 10);
     }
   }
 
@@ -64,9 +86,20 @@ export async function retrieveRagContext(
     sections.push(`=== Контекст текущей поездки ===\n${tripBlock}`);
   }
 
-  const kbBlock = formatHits(allHits.filter((h) => h.source !== "web_cache"), "База знаний");
+  const kbBlock = formatHits(
+    allHits.filter((h) => h.source !== "web_cache" && h.source !== "location_catalog"),
+    "База знаний"
+  );
   if (kbBlock) {
     sections.push(`=== Справочная база Vandrouka ===\n${kbBlock}`);
+  }
+
+  const catalogBlock = formatHits(
+    allHits.filter((h) => h.source === "location_catalog"),
+    "Каталог мест"
+  );
+  if (catalogBlock) {
+    sections.push(`=== Места из каталога Vandrouka ===\n${catalogBlock}`);
   }
 
   const webBlock = formatHits(allHits.filter((h) => h.source === "web_cache"), "Поиск");
@@ -74,10 +107,26 @@ export async function retrieveRagContext(
     sections.push(`=== Дополнительная информация из поиска ===\n${webBlock}`);
   }
 
+  if (!sections.length && !webUsed) {
+    sections.push(
+      "=== Важно ===\nФактов в базе нет. Не придумывай цены, часы работы и расписания — честно скажи, что данных нет."
+    );
+  }
+
   const context =
     sections.length > 0
       ? sections.join("\n\n")
-      : "Релевантных материалов в базе не найдено. Отвечай из общих знаний о Беларуси и уточняй детали у пользователя.";
+      : "Релевантных материалов в базе не найдено. Не выдумывай факты — честно скажи, что данных нет, и задай 1 уточняющий вопрос.";
+
+  // Cache web snippets for future queries (async, non-blocking)
+  if (webUsed) {
+    const webSnippets = allHits.filter((h) => h.source === "web_cache");
+    void Promise.all(
+      webSnippets.map((h) =>
+        cacheWebChunk(query, h.title, h.content, h.metadata?.url as string | undefined)
+      )
+    ).catch(() => undefined);
+  }
 
   return {
     context,

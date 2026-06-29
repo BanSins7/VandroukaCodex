@@ -5,7 +5,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Users, CheckCircle, AlertCircle, Loader } from "lucide-react";
 import { Button } from "./ui/Button";
-import { AuthPageShell, authPageStyles } from "@/components/auth/AuthPageShell";
+import { AuthExperienceShell, authPageStyles } from "@/components/auth/AuthPageShell";
 import { api, ApiError } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
@@ -64,7 +64,7 @@ function JoinTripInner() {
   }, [token, isAuthenticated, isGuest, fetchTrips, setActiveTrip, t, router, locale]);
 
   return (
-    <AuthPageShell>
+    <AuthExperienceShell hideAlesyaFab>
       {state === "loading" && (
         <div className={authPageStyles.centered}>
           <Loader size={48} className={authPageStyles.icon} style={{ animation: "spin 1s linear infinite" }} />
@@ -114,7 +114,7 @@ function JoinTripInner() {
           </Button>
         </div>
       )}
-    </AuthPageShell>
+    </AuthExperienceShell>
   );
 }
 

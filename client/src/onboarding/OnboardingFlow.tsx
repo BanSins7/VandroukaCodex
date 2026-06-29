@@ -34,7 +34,9 @@ import type {
 import { DEFAULT_DEPARTURE } from "./onboardingTypes";
 import { isDemoInviteEmail } from "@/lib/tripMembers";
 import { findIncompleteOnboardingDraft, isOnboardingCreationState } from "@/lib/tripList";
+import { categoryLimitsFromAllocation } from "@/lib/budgetAllocation";
 import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
+import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 
@@ -552,6 +554,18 @@ export function OnboardingFlow() {
           if (routePoints?.length) {
             setRoutePoints(tripId, routePoints);
           }
+        }
+        if (snapshot.budgetMode === "use-budget" && snapshot.budgetAmount > 0) {
+          await saveTripBudget(tripId, {
+            total_budget: snapshot.budgetAmount,
+            currency: snapshot.budgetCurrency,
+            categories: categoryLimitsFromAllocation(
+              snapshot.budgetAmount,
+              snapshot.budgetAllocation
+            ),
+          }).catch((error) => {
+            console.warn("[onboarding] budget seed failed", error);
+          });
         }
         setActiveTrip(tripId);
         await syncTrip(tripId).catch((error) => {

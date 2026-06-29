@@ -1,0 +1,303 @@
+import type { ChatAttachment, Trip } from "@/store/tripsStore";
+import type { AlesyaWidgetKind } from "@/lib/alesyaDialogue";
+import { isFoodAlongRouteRequest } from "@/lib/alesyaDialogue";
+import { api } from "@/lib/apiClient";
+import {
+  ALESYA_IMAGES,
+  buildActivityGridCard,
+  buildBudgetSplitCard,
+  buildHotelVoteCard,
+  buildQuickPicksCard,
+  buildRestaurantPickCard,
+  buildTransportCard,
+} from "@/lib/alesyaCardAssets";
+import type { ApiRoutePlace } from "@/lib/catalogLocations";
+import { apiRoutePlaceToCatalog, catalogDisplayName } from "@/lib/catalogLocations";
+import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+
+async function searchCatalog(
+  query: string,
+  options?: { category?: string; limit?: number }
+): Promise<ApiRoutePlace[]> {
+  try {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (options?.category) params.set("category", options.category);
+    params.set("limit", String(options?.limit ?? 6));
+    const res = await api.get<{ items?: ApiRoutePlace[] }>(
+      `/locations/catalog?${params.toString()}`,
+      { skipAuth: true }
+    );
+    return res.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function tripNights(trip: Trip): number {
+  const start = trip.startDate ?? trip.creationState?.travelDates?.departureDate;
+  const end = trip.endDate ?? trip.creationState?.travelDates?.returnDate;
+  if (!start || !end) return 3;
+  const ms = new Date(end).getTime() - new Date(start).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return 3;
+  return Math.max(1, Math.round(ms / (1000 * 60 * 60 * 24)));
+}
+
+function tripCityQuery(trip: Trip): string {
+  return (
+    trip.route?.destination ??
+    trip.creationState?.departureLocation?.label ??
+    trip.route?.points?.[0]?.name ??
+    "Минск"
+  );
+}
+
+function memberCount(trip: Trip): number {
+  return Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1);
+}
+
+function collectRouteStopNames(trip: Trip): string[] {
+  const names: string[] = [];
+  for (const p of trip.route?.points ?? []) {
+    if (p.name?.trim()) names.push(p.name.trim());
+  }
+  for (const p of trip.routePoints ?? []) {
+    if (p.name?.trim() && !names.includes(p.name.trim())) names.push(p.name.trim());
+  }
+  return names.slice(0, 8);
+}
+
+export interface FoodAlongRouteResult {
+  attachment: ChatAttachment | null;
+  catalogBrief: string;
+}
+
+/** Real food stops from catalog near each route point — for LLM + widget */
+export async function buildFoodAlongRoute(
+  trip: Trip,
+  question: string,
+  locale = "ru"
+): Promise<FoodAlongRouteResult> {
+  const stops = collectRouteStopNames(trip);
+  if (!stops.length) {
+    return { attachment: null, catalogBrief: "" };
+  }
+
+  const lines: string[] = [];
+  const items: Array<{
+    id: string;
+    title: string;
+    image: string;
+    duration: string;
+    price: string;
+    tag?: string;
+  }> = [];
+
+  for (const stop of stops) {
+    const foods = await searchCatalog(`${stop} ресторан кафе`, { category: "food", limit: 3 });
+    const pick = foods[0];
+    if (!pick) continue;
+
+    const cat = apiRoutePlaceToCatalog(pick);
+    const foodName = catalogDisplayName(cat, locale);
+    lines.push(`• После «${stop}»: ${foodName}${pick.city ? ` (${pick.city})` : ""}`);
+    items.push({
+      id: `${stop}-${pick.id}`,
+      title: `${stop} → ${foodName}`,
+      image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
+      duration: pick.duration || "1–1.5 ч",
+      price: pick.price || (pick.entryFee ? `${pick.entryFee} BYN` : "уточните"),
+      tag: "Еда",
+    });
+  }
+
+  if (!items.length) {
+    return {
+      attachment: null,
+      catalogBrief:
+        "В каталоге Vandrouka нет подтверждённых ресторанов у этих остановок. Не придумывай названия заведений.",
+    };
+  }
+
+  return {
+    attachment: {
+      type: "activity-grid",
+      title: "Где поесть по маршруту",
+      items: items.slice(0, 6),
+    },
+    catalogBrief: `Рестораны из каталога Vandrouka (называй ТОЛЬКО их):\n${lines.join("\n")}`,
+  };
+}
+
+export async function buildDynamicWidgetAttachment(
+  kind: AlesyaWidgetKind,
+  trip: Trip,
+  question: string,
+  locale = "ru"
+): Promise<ChatAttachment> {
+  const city = tripCityQuery(trip);
+  const nights = tripNights(trip);
+  const people = memberCount(trip);
+
+  switch (kind) {
+    case "hotel-vote": {
+      const places = await searchCatalog(`${city} отель ${question}`, { limit: 4 });
+      const stayPlaces = places.length
+        ? places
+        : await searchCatalog(`${city} проживание`, { limit: 4 });
+
+      if (stayPlaces.length >= 2) {
+        return {
+          type: "hotel-vote",
+          hotels: stayPlaces.slice(0, 3).map((p, i) => {
+            const cat = apiRoutePlaceToCatalog(p);
+            return {
+              id: p.id,
+              name: catalogDisplayName(cat, locale),
+              stars: p.rating >= 4.5 ? 5 : 4,
+              rating: p.rating,
+              nights,
+              price: p.price || `${Math.round(80 + i * 25)} BYN/ночь`,
+              badge: i === 0 ? "Рекомендую" : undefined,
+              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.hotel,
+              location: p.city ?? city,
+            };
+          }),
+        };
+      }
+      return buildHotelVoteCard();
+    }
+
+    case "restaurant-pick": {
+      if (isFoodAlongRouteRequest(question) || collectRouteStopNames(trip).length >= 2) {
+        const along = await buildFoodAlongRoute(trip, question, locale);
+        if (along.attachment) return along.attachment;
+      }
+
+      const stops = collectRouteStopNames(trip);
+      const searchBase = stops[0] ?? city;
+      const places = await searchCatalog(`${searchBase} ресторан кафе`, {
+        category: "food",
+        limit: 5,
+      });
+      if (places.length >= 1) {
+        return {
+          type: "restaurant-pick",
+          restaurants: places.slice(0, 3).map((p, i) => {
+            const cat = apiRoutePlaceToCatalog(p);
+            return {
+              id: p.id,
+              name: catalogDisplayName(cat, locale),
+              cuisine: p.sourceCategory ?? p.category,
+              price: p.price || "$$",
+              rating: p.rating,
+              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
+              tag: i === 0 ? "Топ" : undefined,
+            };
+          }),
+        };
+      }
+      // No mock restaurants — honest empty state via activity grid title
+      return {
+        type: "activity-grid",
+        title: "Рестораны в каталоге",
+        items: [],
+      };
+    }
+
+    case "activity-grid": {
+      const goal = trip.creationState?.selectedTripGoal ?? "culture";
+      const category =
+        goal === "nature" ? "nature" : goal === "gastro" ? "food" : "culture";
+      const places = await searchCatalog(`${city} ${question}`, { category, limit: 6 });
+      if (places.length >= 2) {
+        return {
+          type: "activity-grid",
+          title: "Идеи для поездки",
+          items: places.slice(0, 4).map((p) => {
+            const cat = apiRoutePlaceToCatalog(p);
+            return {
+              id: p.id,
+              title: catalogDisplayName(cat, locale),
+              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.castle,
+              duration: p.duration || "2–3 ч",
+              price: p.price || (p.entryFee ? `${p.entryFee} BYN` : "Бесплатно"),
+              tag: p.category,
+            };
+          }),
+        };
+      }
+      return buildActivityGridCard();
+    }
+
+    case "budget-split": {
+      const total =
+        trip.totalBudget ||
+        trip.creationState?.budgetAmount ||
+        0;
+      const currency = trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
+      const alloc = trip.creationState?.budgetAllocation;
+      const effectiveTotal = total > 0 ? total : people * 400;
+
+      const shares = alloc
+        ? [
+            { id: "b1", label: "Транспорт", share: alloc.transport },
+            { id: "b2", label: "Проживание", share: alloc.stay },
+            { id: "b3", label: "Еда", share: alloc.food },
+            { id: "b4", label: "Развлечения", share: alloc.fun },
+          ]
+        : [
+            { id: "b1", label: "Проживание", share: 40 },
+            { id: "b2", label: "Транспорт", share: 20 },
+            { id: "b3", label: "Еда", share: 25 },
+            { id: "b4", label: "Экскурсии", share: 15 },
+          ];
+
+      return {
+        type: "budget-split",
+        currency,
+        total: `${effectiveTotal.toLocaleString("ru-RU")} ${currency}`,
+        lines: shares.map((s) => {
+          const amount = Math.round((effectiveTotal * s.share) / 100);
+          return {
+            id: s.id,
+            label: s.label,
+            amount: `${amount.toLocaleString("ru-RU")} ${currency}`,
+            share: `${s.share}%`,
+          };
+        }),
+        perPerson: `${Math.round(effectiveTotal / people).toLocaleString("ru-RU")} ${currency} / чел`,
+      };
+    }
+
+    case "transport": {
+      const from = trip.creationState?.departureLocation?.label ?? "Минск";
+      const to = trip.route?.destination ?? trip.route?.points?.[0]?.name ?? "Мир";
+      const places = await searchCatalog(`${from} ${to} транспорт`, { limit: 2 });
+      if (places.length >= 1) {
+        return {
+          type: "transport",
+          options: places.slice(0, 2).map((p, i) => {
+            const cat = apiRoutePlaceToCatalog(p);
+            return {
+              id: p.id,
+              mode: i === 0 ? "Поезд / автобус" : "Тур / трансфер",
+              from,
+              to: catalogDisplayName(cat, locale),
+              duration: p.duration || "2–4 ч",
+              price: p.price || "уточните",
+              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.train,
+            };
+          }),
+        };
+      }
+      return buildTransportCard();
+    }
+
+    case "quick-picks":
+      return buildQuickPicksCard();
+
+    default:
+      return buildQuickPicksCard();
+  }
+}

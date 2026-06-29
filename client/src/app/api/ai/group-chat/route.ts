@@ -1,5 +1,11 @@
 import { NextRequest } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
+import {
+  buildAlesyaSystemPrompt,
+  classifyAlesyaScope,
+  formatSourcesFooter,
+  type AlesyaTripContext,
+} from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
 export async function POST(req: NextRequest) {
@@ -9,78 +15,60 @@ export async function POST(req: NextRequest) {
 
   try {
     const { message, aiContext } = await req.json();
-
-    const mode = aiContext?.mode === "clarify" ? "clarify" : aiContext?.mode === "summary" ? "summary" : "reply";
-
-    let systemPrompt = `Ты — Алеся, AI-гид Vandrouka в групповом чате путешественников по Беларуси.
-
-Правила поведения:
-- Веди диалог естественно. Уточняющие вопросы задавай только если в контексте поездки ниже реально нет нужных данных.
-- Не вываливай списки и таблицы — это чат, не отчёт.
-- Отвечай на русском, дружелюбно, конкретно, 2–4 предложения (для саммари — до 8 предложений и короткие буллеты).
-- Если пользователь поздоровался — коротко ответь и предложи помощь по поездке.
-- Если данных достаточно — дай полезный ответ и скажи, что сейчас покажешь варианты (виджет добавит система).
-- Никогда не называй себя Claude/GPT/Assistant — только AI-гид Vandrouka (Алеся).
-- Учитывай контекст переписки и поездки ниже. Не переспрашивай откуда/куда/сколько человек/когда, если это уже есть в контексте.`;
-
-    if (aiContext?.tripName) {
-      systemPrompt += `\n\nПоездка: «${aiContext.tripName}»`;
-    }
-    if (aiContext?.memberCount) {
-      systemPrompt += `\nУчастников: ${aiContext.memberCount}`;
-    }
-    if (aiContext?.startDate) {
-      systemPrompt += `\nДаты: ${aiContext.startDate}${aiContext.endDate ? ` — ${aiContext.endDate}` : ""}`;
-    }
-    if (aiContext?.destination) {
-      systemPrompt += `\nМаршрут: ${aiContext.destination}`;
-    }
-    if (aiContext?.departure) {
-      systemPrompt += `\nОтправление: ${aiContext.departure}`;
-    }
-    if (Array.isArray(aiContext?.memberNames) && aiContext.memberNames.length) {
-      systemPrompt += `\nУчастники: ${(aiContext.memberNames as string[]).join(", ")}`;
-    }
-    if (aiContext?.tripGoal) {
-      systemPrompt += `\nЦель поездки: ${aiContext.tripGoal}`;
-    }
-    const plannedBudget = aiContext?.budgetPlanned;
-    if (plannedBudget) {
-      systemPrompt += `\nПлановый бюджет: ${plannedBudget} ${aiContext.budgetCurrency || "BYN"}`;
-      aiContext.budgetPlanned = 0;
-    }
-    if (aiContext?.budgetPlanned) {
-      systemPrompt += `\nПлановый бюджет: ${aiContext.budgetPlanned} BYN`;
-    }
-    if (aiContext?.places?.length) {
-      systemPrompt += `\nТочки маршрута: ${(aiContext.places as string[]).join(", ")}`;
-    }
-    if (aiContext?.tripBrief) {
-      systemPrompt += `\n\n--- Данные поездки из приложения (источник правды) ---\n${aiContext.tripBrief}`;
-    }
-    if (aiContext?.recentThread) {
-      systemPrompt += `\n\nНедавняя переписка:\n${aiContext.recentThread}`;
+    const userMessage = String(message ?? "").trim();
+    if (!userMessage) {
+      return Response.json({ error: "Empty message" }, { status: 400 });
     }
 
-    if (mode === "summary") {
-      systemPrompt += `\n\nСейчас пользователь просит САММАРИ / статус поездки. Сформулируй краткий обзор на основе блока «Данные поездки» выше.
-
-Формат ответа — Markdown (обязательно):
-- Заголовок ### с названием поездки
-- Ключевые поля строками **Метка:** значение
-- Точки маршрута — маркированным списком (- пункт)
-- В конце отдельный абзац **Дальше:** с 1–2 следующими шагами
-
-Не проси заново указать маршрут, даты или состав группы — используй то, что уже известно. Если чего-то нет — одной фразой отметь «ещё не запланировано».`;
+    const scope = await classifyAlesyaScope(userMessage, "group-chat");
+    if (!scope.allowed && scope.reply) {
+      return Response.json({
+        reply: scope.reply,
+        webUsed: false,
+        sources: [],
+        scopeBlocked: true,
+      });
     }
 
-    if (mode === "clarify" && aiContext?.clarifyingHint) {
-      systemPrompt += `\n\nСейчас нужно УТОЧНИТЬ детали. Ориентируйся на подсказку (перефразируй своими словами, не копируй дословно):\n${aiContext.clarifyingHint}`;
+    const mode =
+      aiContext?.mode === "clarify"
+        ? "clarify"
+        : aiContext?.mode === "summary"
+          ? "summary"
+          : "reply";
+
+    const trip: AlesyaTripContext = {
+      tripId: aiContext?.tripId,
+      tripName: aiContext?.tripName,
+      memberCount: aiContext?.memberCount,
+      memberNames: aiContext?.memberNames,
+      startDate: aiContext?.startDate,
+      endDate: aiContext?.endDate,
+      destination: aiContext?.destination,
+      departure: aiContext?.departure,
+      tripGoal: aiContext?.tripGoal,
+      budgetPlanned: aiContext?.budgetPlanned,
+      budgetCurrency: aiContext?.budgetCurrency,
+      places: aiContext?.places,
+      tripBrief: aiContext?.tripBrief,
+      recentThread: aiContext?.recentThread,
+      clarifyingHint: aiContext?.clarifyingHint,
+      sectionTitle: aiContext?.sectionTitle,
+    };
+
+    let systemPrompt = buildAlesyaSystemPrompt({
+      surface: "group-chat",
+      mode,
+      trip,
+    });
+
+    if (aiContext?.catalogFoodBrief) {
+      systemPrompt += `\n\n--- Рестораны из каталога Vandrouka (называй ТОЛЬКО их, не придумывай другие) ---\n${aiContext.catalogFoodBrief}`;
     }
 
     const ragResult = await appendRagToSystemPromptWithMeta(
       systemPrompt,
-      message,
+      userMessage,
       aiContext?.tripId as string | undefined
     );
     systemPrompt = ragResult.prompt;
@@ -88,7 +76,7 @@ export async function POST(req: NextRequest) {
     const aiRes = await createChatCompletion({
       messages: [
         { role: "system", content: systemPrompt },
-        { role: "user", content: message },
+        { role: "user", content: userMessage },
       ],
       temperature: 0.7,
       max_tokens: 500,
@@ -102,12 +90,17 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await aiRes.json();
-    const reply = data.choices?.[0]?.message?.content ?? "Не удалось получить ответ.";
+    let reply = data.choices?.[0]?.message?.content ?? "Не удалось получить ответ.";
+
+    if (ragResult.webUsed && ragResult.sources.length) {
+      reply += formatSourcesFooter(ragResult.sources);
+    }
 
     return Response.json({
       reply,
       webUsed: ragResult.webUsed,
       sources: ragResult.sources,
+      ragSkipped: ragResult.ragSkipped,
     });
   } catch (err) {
     console.error("[group-chat AI] error:", err);

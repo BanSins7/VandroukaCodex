@@ -5,6 +5,7 @@ import type { AuthedRequest } from "../../auth/middleware.js";
 import { optionalAuth, requireAuth } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
+import { resolveTripBudgetCurrency, syncRouteEntryFeesToBudget } from "../budgetSync.js";
 import { loadLocationsSection } from "../sectionLoaders.js";
 import { rebuildRouteFromLocationSelectionsInTx } from "../routeFromSelections.js";
 import { hub } from "../../ws/hub.js";
@@ -270,8 +271,11 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
     });
 
     await touchTrip(tripId);
+    const tripCurrency = resolveTripBudgetCurrency(access.trip);
+    await syncRouteEntryFeesToBudget(tripId, tripCurrency);
     hub.broadcast(tripId, { type: "route_updated" });
     hub.broadcast(tripId, { type: "calendar_updated" });
+    hub.broadcast(tripId, { type: "budget_updated" });
     res.status(204).end();
   } catch (err) {
     console.error("[locations] save selections failed:", err);

@@ -4,7 +4,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Camera, CheckCircle2, Sparkles } from "lucide-react";
-import { OnboardingLayout } from "@/onboarding/OnboardingLayout";
+import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/apiClient";
 import { postAuthPath } from "@/lib/postAuthRedirect";
@@ -18,6 +18,8 @@ import {
   type TravelPreferences,
   useProfileStore,
 } from "@/store/profileStore";
+import Link from "next/link";
+import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import styles from "./ProfileRegistrationFlow.module.scss";
 
 const TOTAL_STEPS = 5;
@@ -260,19 +262,19 @@ export function ProfileRegistrationFlow() {
     (step === 2 && (!identity.name.trim() || !identity.homeCity.trim() || !identity.language.trim() || !identity.timezone.trim()));
 
   return (
-    <OnboardingLayout
+    <AuthExperienceShell
       currentStep={step}
       totalSteps={TOTAL_STEPS}
       stepLabel={stepLabel}
       onBack={goBack}
       onNext={() => void goNext()}
-      onSaveExit={() => router.push("/auth")}
       backDisabled={false}
       nextDisabled={nextDisabled}
       nextLabel={step === TOTAL_STEPS ? t("registration.finish") : t("onboarding.next")}
       hideNext={step === 1}
       hideAlesyaFab={step === TOTAL_STEPS}
       alesyaContext={{ registrationStep: step }}
+      wide={step >= 2 && step <= 4}
     >
       {step === 1 && (
         <form className={styles.stepPanel} onSubmit={handleAccountSubmit}>
@@ -312,11 +314,21 @@ export function ProfileRegistrationFlow() {
               {isLoading ? t("registration.creating") : t("registration.createAccount")}
             </Button>
           </div>
+          <p className={formStyles.footerHint}>
+            {t("auth.hasAccount")}{" "}
+            <Link href="/auth">{t("auth.signIn")}</Link>
+          </p>
         </form>
       )}
 
       {step === 2 && (
-        <div className={styles.stepPanel}>
+        <form
+          className={styles.stepPanel}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+        >
           <div className={styles.stepIntro}>
             <h1>{t("registration.identityTitle")}</h1>
             <p>{t("registration.identitySub")}</p>
@@ -347,6 +359,8 @@ export function ProfileRegistrationFlow() {
               type="email"
               value={identity.email}
               onChange={(event) => setIdentity({ ...identity, email: event.target.value })}
+              readOnly={Boolean(account.email.trim() || user?.email)}
+              disabled={Boolean(account.email.trim() || user?.email)}
             />
             <Input
               label={t("registration.homeCity")}
@@ -376,11 +390,17 @@ export function ProfileRegistrationFlow() {
             </div>
           </div>
           {error && <p className={styles.error}>{error}</p>}
-        </div>
+        </form>
       )}
 
       {step === 3 && (
-        <div className={styles.stepPanel}>
+        <form
+          className={styles.stepPanel}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+        >
           <div className={styles.stepIntro}>
             <h1>{t("registration.preferencesTitle")}</h1>
             <p>{t("registration.preferencesSub")}</p>
@@ -444,11 +464,17 @@ export function ProfileRegistrationFlow() {
             </div>
           </div>
           {error && <p className={styles.error}>{error}</p>}
-        </div>
+        </form>
       )}
 
       {step === 4 && (
-        <div className={styles.stepPanel}>
+        <form
+          className={styles.stepPanel}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+        >
           <div className={styles.stepIntro}>
             <h1>{t("registration.privacyTitle")}</h1>
             <p>{t("registration.privacySub")}</p>
@@ -495,11 +521,17 @@ export function ProfileRegistrationFlow() {
             </div>
           </div>
           {error && <p className={styles.error}>{error}</p>}
-        </div>
+        </form>
       )}
 
       {step === 5 && (
-        <div className={styles.welcomePanel}>
+        <form
+          className={styles.welcomePanel}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+        >
           {identity.avatar ? (
             <div
               className={styles.welcomeAvatar}
@@ -518,8 +550,8 @@ export function ProfileRegistrationFlow() {
             {t("registration.welcomeHint")}
           </p>
           {error && <p className={styles.error}>{error}</p>}
-        </div>
+        </form>
       )}
-    </OnboardingLayout>
+    </AuthExperienceShell>
   );
 }

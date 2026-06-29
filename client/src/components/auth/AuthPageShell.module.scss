@@ -1,60 +1,107 @@
+@use '../../styles/tokens' as *;
+@use '../../styles/mixins' as *;
+
 .page {
   min-height: 100vh;
   min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+
+.formPanel {
   display: flex;
   flex-direction: column;
-  background: var(--c-bg, var(--c-plum-bg));
-  color: var(--c-text, var(--c-plum-text));
+  min-height: 100dvh;
+  background: var(--c-surface);
+  border-left: 1px solid var(--c-border);
 }
 
 .header {
-  display: flex;
+  @include flex-between;
+  flex-shrink: 0;
+  padding: $space-5 $space-8;
+  border-bottom: 1px solid var(--c-border);
+  min-height: 56px;
+}
+
+.headerLeft {
+  @include flex-start;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.headerSpacer {
+  width: 40px;
+}
+
+.mobileLogo {
+  display: none;
   align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--c-border, var(--c-plum-border-input));
-  background: var(--c-surface, #fff);
+  gap: $space-2;
+  font-weight: $fw-bold;
+  font-size: $fs-15;
+  letter-spacing: $letter-title;
+  color: var(--c-brand);
+  text-decoration: none;
 }
 
-.brand {
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.02em;
-  color: var(--c-plum-brand);
+.headerRight {
+  @include flex-center;
+  gap: $space-2;
 }
 
-.body {
+.progressWrap {
+  flex-shrink: 0;
+  padding: $space-5 $space-8 0;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.content {
   flex: 1;
-  display: grid;
-  place-items: start center;
-  padding: 32px 18px 48px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: $space-8;
+  min-height: 0;
 }
 
-.card {
-  width: min(100%, 430px);
-  display: grid;
-  gap: 20px;
-  padding: 40px 36px;
-  border: 1px solid var(--c-border, var(--c-plum-border-input));
-  border-radius: 10px;
-  background: var(--c-surface, rgba(255, 255, 255, 0.88));
-  box-shadow: var(--shadow-sm);
+.contentWide {
+  justify-content: flex-start;
+  padding-top: $space-6;
 }
 
+.formCard {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  display: grid;
+  gap: $space-6;
+}
+
+.formCardWide {
+  max-width: 640px;
+}
+
+// Legacy utility classes for verify/reset pages
 .heading {
   margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--c-text, var(--c-plum-text));
-  line-height: 1.2;
+  font-size: $fs-24;
+  font-weight: $fw-semibold;
+  letter-spacing: $letter-title;
+  color: var(--c-text);
+  line-height: $lh-tight;
 }
 
 .sub {
-  margin: 6px 0 0;
-  color: var(--c-text-subtle, var(--c-plum-text-muted));
-  font-size: 14px;
-  line-height: 1.5;
+  margin: $space-2 0 0;
+  color: var(--c-text-muted);
+  font-size: $fs-14;
+  line-height: $lh-relaxed;
 }
 
 .centered {
@@ -62,22 +109,51 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: $space-4;
 }
 
 .icon {
-  color: var(--c-success, #24613d);
+  color: var(--c-success);
 }
 
 .footer {
-  padding-top: 16px;
-  border-top: 1px solid var(--c-border, var(--c-plum-border-input));
-  color: var(--c-text-faint, #7c6d78);
-  font-size: 12px;
+  padding-top: $space-6;
+  border-top: 1px solid var(--c-border);
+  color: var(--c-text-faint);
+  font-size: $fs-12;
 }
 
-@media (max-width: 520px) {
-  .card {
-    padding: 32px 22px;
+@media (max-width: $bp-lg - 1) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .formPanel {
+    border-left: none;
+    min-height: 0;
+  }
+
+  .mobileLogo {
+    display: inline-flex;
+  }
+
+  .header {
+    padding: $space-4 $space-5;
+  }
+
+  .progressWrap {
+    padding: $space-4 $space-5 0;
+  }
+
+  .content {
+    padding: $space-6 $space-5 $space-8;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 400px) {
+  .mobileLogo span {
+    display: none;
   }
 }

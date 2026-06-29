@@ -50,6 +50,11 @@ function recentThread(messages: GroupMessage[], limit = 10): string {
     .join("\n");
 }
 
+const FOOD_PATTERN =
+  /покушать|поесть|покуш|кушать|перекус|пообеда|позавтрак|голод|столов|кафе|диет|еда|ресторан|кухн|обед|ужин|dinner|food|dranik|драник|закусить|перекусить/i;
+
+const ROUTE_POINT_NAMES_PATTERN = /замк|маршрут|останов|после|добав|точк/i;
+
 export function detectAlesyaIntent(question: string): AlesyaIntent {
   const q = question
     .toLowerCase()
@@ -63,14 +68,20 @@ export function detectAlesyaIntent(question: string): AlesyaIntent {
     return "summary";
   }
   if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер/i.test(q)) return "hotels";
-  if (/диет|еда|ресторан|кухн|обед|ужин|dinner|food|dranik|драник/i.test(q)) return "food";
+  // Food before activities — «добавь локацию покушать» is food, not sightseeing
+  if (FOOD_PATTERN.test(q)) return "food";
   if (/бюджет|разбит|split|сколько|стоим|деньг|учесть диет/i.test(q)) return "budget";
-  if (/маршрут|route|измени|оптимиз/i.test(q)) return "route";
+  if (/маршрут|route|измени|оптимиз|замк/i.test(q)) return "route";
   if (/транспорт|доехать|поезд|bus|автобус|как добра|рейс/i.test(q)) return "transport";
   if (/мест|локац|что посмотрет|активност|иде/i.test(q)) return "activities";
   if (/помощ|что умеешь|help|подскаж/i.test(q)) return "help";
 
   return "unknown";
+}
+
+export function isFoodAlongRouteRequest(question: string): boolean {
+  const q = question.toLowerCase();
+  return FOOD_PATTERN.test(q) && ROUTE_POINT_NAMES_PATTERN.test(q);
 }
 
 function threadHas(pattern: RegExp, messages: GroupMessage[]): boolean {
@@ -198,7 +209,8 @@ export function checkWidgetReadiness(
     }
 
     case "food": {
-      if (hasFoodPreferences(messages, question)) {
+      const hasRouteStops = (trip.route?.points?.length ?? 0) > 0 || threadHas(/замк|маршрут/i, messages);
+      if (hasFoodPreferences(messages, question) || hasRouteStops || isFoodAlongRouteRequest(question)) {
         return { ready: true, clarifyingQuestion: null };
       }
       return {
@@ -359,22 +371,52 @@ function collectPlacesForContext(trip: Trip): string[] {
   return names.slice(0, 12);
 }
 
-export function mergeAiReplyWithWidgets(
+export async function mergeAiReplyWithWidgets(
   aiText: string,
   question: string,
   trip: Trip,
   messages: GroupMessage[]
-): AlesyaReply {
-  const intent = detectAlesyaIntent(question);
+): Promise<AlesyaReply> {
+  const intent = await resolveAlesyaIntent(question, trip, messages);
   const readiness = checkWidgetReadiness(intent, question, trip, messages);
   const widgetKind = widgetForIntent(intent);
 
   if (widgetKind && readiness.ready && widgetKind !== "route-update") {
+    const { buildDynamicWidgetAttachment } = await import("@/lib/alesyaWidgetBuilder");
+    const attachment = await buildDynamicWidgetAttachment(widgetKind, trip, question);
+    const emptyGrid =
+      attachment.type === "activity-grid" &&
+      (!("items" in attachment) || attachment.items.length === 0);
+    if (emptyGrid) {
+      return { text: aiText.trim() };
+    }
     return {
       text: aiText.trim(),
-      attachments: [buildWidgetAttachment(widgetKind, trip)],
+      attachments: [attachment],
     };
   }
 
   return { text: aiText.trim() };
+}
+
+async function resolveAlesyaIntent(
+  question: string,
+  trip: Trip,
+  messages: GroupMessage[]
+): Promise<AlesyaIntent> {
+  const regexIntent = detectAlesyaIntent(question);
+  if (regexIntent !== "unknown") return regexIntent;
+
+  try {
+    const res = await fetch("/api/ai/alesya-intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: question, trip, recentMessages: messages }),
+    });
+    if (!res.ok) return "unknown";
+    const data = (await res.json()) as { intent?: AlesyaIntent };
+    return data.intent ?? "unknown";
+  } catch {
+    return "unknown";
+  }
 }

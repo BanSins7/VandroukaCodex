@@ -11,6 +11,7 @@ import {
   getTripAlesyaContext,
   getTripSectionFromPath,
 } from "@/lib/tripAlesyaContext";
+import { fetchTripSectionAlesyaReply } from "@/lib/alesyaChatReply";
 import { cn } from "@/lib/utils";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
 import { useTripsStore } from "@/store/tripsStore";
@@ -19,6 +20,13 @@ import widgetStyles from "@/components/alesya/AlesyaWidget.module.scss";
 
 interface TripAlesyaAssistantProps {
   tripId: string;
+}
+
+const TRAVEL_QUESTION_PATTERN =
+  /(отел|ресторан|маршрут|бюджет|транспорт|замк|природ|сколько|стоит|куда|поехать|посетить|разбит|еда|билет|поезд|добраться)/i;
+
+function isTravelQuestion(text: string): boolean {
+  return TRAVEL_QUESTION_PATTERN.test(text);
 }
 
 export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
@@ -93,8 +101,8 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
   );
 
   const handleUserMessage = useCallback(
-    (raw: string) => {
-      if (!context) return;
+    async (raw: string) => {
+      if (!context || !trip) return;
       const text = raw.trim();
       if (!text) return;
 
@@ -102,13 +110,25 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
       setDraft("");
       setTyping(true);
 
-      window.setTimeout(() => {
-        const reply = buildContextualReply(text, context, t);
+      try {
+        const sectionTitle = t(context.titleKey, context.titleFallback);
+
+        if (isTravelQuestion(text)) {
+          const reply = await fetchTripSectionAlesyaReply(text, trip, sectionTitle);
+          pushAssistantReply(reply.text);
+        } else {
+          const reply = buildContextualReply(text, context, t);
+          pushAssistantReply(reply.text, reply.spotlightId);
+        }
+      } catch {
+        pushAssistantReply(
+          t("onboarding.alesyaError", "Не удалось получить ответ. Попробуйте ещё раз.")
+        );
+      } finally {
         setTyping(false);
-        pushAssistantReply(reply.text, reply.spotlightId);
-      }, 480);
+      }
     },
-    [context, pushAssistantReply, t]
+    [context, trip, pushAssistantReply, t]
   );
 
   const handleSpotClick = (spotlightId: string) => {
@@ -132,7 +152,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
       messages={messages}
       draft={draft}
       onDraftChange={setDraft}
-      onSubmit={() => handleUserMessage(draft)}
+      onSubmit={() => void handleUserMessage(draft)}
       typing={typing}
       hideFab={hideFab}
       layout={isMobile ? "mobile" : "default"}
@@ -140,7 +160,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
       quickPrompts={context.quickPrompts.map((prompt) => ({
         id: prompt.key,
         label: t(prompt.key, prompt.fallback),
-        onClick: () => handleUserMessage(t(prompt.key, prompt.fallback)),
+        onClick: () => void handleUserMessage(t(prompt.key, prompt.fallback)),
       }))}
       toolbar={
         <>

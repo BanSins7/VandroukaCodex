@@ -1,34 +1,103 @@
 "use client";
 
-import { ArrowRight, Globe2, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { signIn } from "next-auth/react";
-import { ThemeToggle } from "@/components/ui";
+import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
+import formStyles from "@/components/auth/AuthFormShared.module.scss";
+import { authPageStyles } from "@/components/auth/AuthPageShell";
+import { Button, Input, SegmentedControl } from "@/components/ui";
 import { postAuthPath } from "@/lib/postAuthRedirect";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
-import styles from "./SimpleLoginScreen.module.scss";
 
+type LoginMode = "password" | "magic";
+type View = "login" | "forgot" | "forgot-sent";
 type Status = "idle" | "sending" | "sent" | "error";
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
 
 export function SimpleLoginScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const login = useAuthStore((s) => s.login);
   const loginWithOAuth = useAuthStore((s) => s.loginWithOAuth);
+  const sendPasswordReset = useAuthStore((s) => s.sendPasswordReset);
+  const isLoading = useAuthStore((s) => s.isLoading);
+
+  const [view, setView] = useState<View>("login");
+  const [loginMode, setLoginMode] = useState<LoginMode>("password");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+
   const oauthError = searchParams.get("error") === "oauth";
   const redirect = searchParams.get("redirect");
 
-  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function isValidEmail(value: string) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+  }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+  async function afterAuth() {
+    await useProfileStore.getState().loadRemoteProfile();
+    await useAuthStore.getState().refreshUser();
+    const path = redirect || postAuthPath(useAuthStore.getState().user);
+    router.push(path);
+  }
+
+  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isValidEmail(email)) {
+      setStatus("error");
+      setMessage(t("auth.validEmail"));
+      return;
+    }
+    if (!password) {
+      setStatus("error");
+      setMessage(t("auth.minChars", { n: 1 }));
+      return;
+    }
+
+    setStatus("sending");
+    setMessage("");
+    try {
+      await login(email.trim(), password);
+      await afterAuth();
+    } catch (err) {
+      setStatus("error");
+      setMessage(err instanceof Error ? err.message : t("auth.errorGeneric"));
+    }
+  }
+
+  async function handleMagicSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isValidEmail(email)) {
       setStatus("error");
       setMessage(t("auth.validEmail"));
       return;
@@ -53,15 +122,32 @@ export function SimpleLoginScreen() {
           refreshToken: data.refreshToken,
           user: data.user,
         });
-        await useProfileStore.getState().loadRemoteProfile();
-        await useAuthStore.getState().refreshUser();
-        const path = redirect || postAuthPath(useAuthStore.getState().user);
-        router.push(path);
+        await afterAuth();
         return;
       }
 
       setStatus("sent");
       setMessage(data.message ?? t("auth.emailLinkSent"));
+    } catch (err) {
+      setStatus("error");
+      setMessage(err instanceof Error ? err.message : t("auth.errorSending"));
+    }
+  }
+
+  async function handleForgotSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isValidEmail(email)) {
+      setStatus("error");
+      setMessage(t("auth.validEmail"));
+      return;
+    }
+
+    setStatus("sending");
+    setMessage("");
+    try {
+      await sendPasswordReset(email.trim());
+      setView("forgot-sent");
+      setStatus("idle");
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : t("auth.errorSending"));
@@ -75,63 +161,174 @@ export function SimpleLoginScreen() {
     await signIn("google", { callbackUrl });
   }
 
+  if (view === "forgot" || view === "forgot-sent") {
+    return (
+      <AuthExperienceShell>
+        <div>
+          <h1 className={authPageStyles.heading}>
+            {view === "forgot-sent" ? t("auth.forgotPasswordTitle") : t("auth.forgotPasswordTitle")}
+          </h1>
+          <p className={authPageStyles.sub}>
+            {view === "forgot-sent"
+              ? t("auth.forgotPasswordSent", { email: email.trim() })
+              : t("auth.forgotPasswordSub")}
+          </p>
+        </div>
+
+        {view === "forgot" && (
+          <form className={formStyles.formStack} onSubmit={handleForgotSubmit}>
+            <Input
+              label={t("auth.email")}
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (status === "error") setStatus("idle");
+              }}
+              iconLeft={<Mail size={16} />}
+              autoComplete="email"
+              required
+            />
+            {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+            <Button type="submit" variant="primary" size="lg" block isLoading={isLoading || status === "sending"}>
+              {t("auth.sendResetLink")}
+            </Button>
+          </form>
+        )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="md"
+          block
+          onClick={() => {
+            setView("login");
+            setStatus("idle");
+            setMessage("");
+          }}
+        >
+          {t("auth.backToLogin")}
+        </Button>
+      </AuthExperienceShell>
+    );
+  }
+
   return (
-    <main className={styles.page}>
-      <header className={styles.topBar}>
-        <span className={styles.brand}>Vandrouka</span>
-        <ThemeToggle />
-      </header>
+    <AuthExperienceShell>
+      <div>
+        <h1 className={authPageStyles.heading}>{t("auth.loginHeading")}</h1>
+        <p className={authPageStyles.sub}>{t("auth.loginSub")}</p>
+      </div>
 
-      <section className={styles.card} aria-labelledby="login-title">
-        <div className={styles.heading}>
-          <h1 id="login-title">{t("auth.loginHeading")}</h1>
-          <p>{t("auth.loginSub")}</p>
-        </div>
+      <SegmentedControl
+        fullWidth
+        value={loginMode}
+        onChange={(value) => {
+          setLoginMode(value as LoginMode);
+          setStatus("idle");
+          setMessage("");
+        }}
+        options={[
+          { value: "password", label: t("auth.loginModePassword") },
+          { value: "magic", label: t("auth.loginModeMagicLink") },
+        ]}
+      />
 
-        <form className={styles.form} onSubmit={handleEmailSubmit}>
-          <label>
-            <span>{t("auth.email")}</span>
-            <div className={styles.inputShell}>
-              <Mail size={20} />
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  if (status === "error") setStatus("idle");
-                }}
-                placeholder="name@example.com"
-                autoComplete="email"
-              />
-            </div>
-          </label>
-
-          <button type="submit" className={styles.primaryBtn} disabled={status === "sending"}>
-            {status === "sending" ? t("auth.signingIn") : t("auth.continueEmail")}
-            <ArrowRight size={20} />
+      {loginMode === "password" ? (
+        <form className={formStyles.formStack} onSubmit={handlePasswordSubmit}>
+          <Input
+            label={t("auth.email")}
+            type="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (status === "error") setStatus("idle");
+            }}
+            iconLeft={<Mail size={16} />}
+            autoComplete="email"
+            required
+          />
+          <Input
+            label={t("auth.password")}
+            type="password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (status === "error") setStatus("idle");
+            }}
+            iconLeft={<Lock size={16} />}
+            autoComplete="current-password"
+            required
+          />
+          <button
+            type="button"
+            className={formStyles.forgotLink}
+            onClick={() => {
+              setView("forgot");
+              setStatus("idle");
+              setMessage("");
+            }}
+          >
+            {t("auth.forgotPassword")}
           </button>
+          {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            isLoading={isLoading || status === "sending"}
+            rightIcon={<ArrowRight size={18} />}
+          >
+            {t("auth.signIn")}
+          </Button>
         </form>
+      ) : (
+        <form className={formStyles.formStack} onSubmit={handleMagicSubmit}>
+          <Input
+            label={t("auth.email")}
+            type="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              if (status === "error") setStatus("idle");
+            }}
+            iconLeft={<Mail size={16} />}
+            placeholder="name@example.com"
+            autoComplete="email"
+            required
+          />
+          {status === "sent" && <p className={formStyles.noticeSuccess}>{message}</p>}
+          {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            isLoading={status === "sending"}
+            rightIcon={<ArrowRight size={18} />}
+          >
+            {status === "sending" ? t("auth.signingIn") : t("auth.continueEmail")}
+          </Button>
+        </form>
+      )}
 
-        {status === "sent" && <p className={styles.notice}>{message}</p>}
-        {status === "error" && <p className={styles.noticeError}>{message}</p>}
-        {oauthError && <p className={styles.noticeError}>{t("auth.oauthError")}</p>}
+      {oauthError && <p className={formStyles.noticeError}>{t("auth.oauthError")}</p>}
 
-        <div className={styles.divider}>
-          <span />
-          {t("auth.orDivider").toUpperCase()}
-          <span />
-        </div>
+      <div className={formStyles.divider}>
+        <span />
+        {t("auth.orDivider")}
+        <span />
+      </div>
 
-        <button type="button" className={styles.googleBtn} onClick={() => void handleGoogleSignIn()}>
-          <Globe2 size={20} />
-          {t("auth.continueGoogle")}
-        </button>
+      <Button type="button" variant="outline" size="lg" block leftIcon={<GoogleIcon />} onClick={() => void handleGoogleSignIn()}>
+        {t("auth.continueGoogle")}
+      </Button>
 
-        <p className={styles.registerHint}>
-          {t("auth.noAccount")}{" "}
-          <Link href="/register">{t("auth.register")}</Link>
-        </p>
-      </section>
-    </main>
+      <p className={formStyles.footerHint}>
+        {t("auth.noAccount")}{" "}
+        <Link href="/register">{t("auth.register")}</Link>
+      </p>
+    </AuthExperienceShell>
   );
 }

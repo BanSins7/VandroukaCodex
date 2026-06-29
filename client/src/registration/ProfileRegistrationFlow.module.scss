@@ -68,7 +68,7 @@
   padding: $space-8;
   border-radius: $radius-lg;
   background: linear-gradient(180deg, var(--c-brand-soft) 0%, var(--c-surface) 100%);
-  border: 1px solid var(--c-plum-brand-soft);
+  border: 1px solid var(--c-brand-soft);
 }
 
 .avatarPicker {
@@ -159,14 +159,14 @@
 }
 
 .chipSelected {
-  border-color: var(--c-plum-brand);
-  background: var(--c-plum-brand-soft);
+  border-color: var(--c-brand);
+  background: var(--c-brand-soft);
   color: var(--c-brand-text);
-  box-shadow: 0 0 0 2px var(--c-plum-shadow);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-brand) 18%, transparent);
 
   &:hover {
-    border-color: var(--c-plum-brand);
-    background: var(--c-plum-brand-soft);
+    border-color: var(--c-brand);
+    background: var(--c-brand-soft);
   }
 }
 
@@ -254,7 +254,7 @@
   padding: $space-16 $space-10;
   text-align: center;
   background:
-    radial-gradient(circle at 50% 0%, rgba(245, 232, 241, 0.9) 0%, transparent 55%),
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c-brand-soft) 90%, transparent) 0%, transparent 55%),
     var(--c-surface);
 }
 
@@ -275,7 +275,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, var(--c-brand-soft) 0%, var(--c-plum-brand-soft) 100%);
+  background: linear-gradient(135deg, var(--c-brand-soft) 0%, var(--c-travel-sky) 100%);
   color: var(--c-brand);
   box-shadow: var(--shadow-md);
 }

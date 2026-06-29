@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
-import { appendRagToSystemPrompt } from "@/lib/ragContext";
+import {
+  buildAlesyaSystemPrompt,
+  classifyAlesyaScope,
+  formatSourcesFooter,
+} from "@/lib/alesyaCore";
+import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
@@ -12,44 +17,56 @@ export async function POST(req: NextRequest) {
 
   try {
     const { message, conversationHistory, context } = await req.json();
+    const userMessage = String(message ?? "").trim();
+    const surface = context?.surface === "dashboard" ? "dashboard" : "legacy-chat";
 
-    let systemPrompt = `Ты — AI-гид Vandrouka. Ты дружелюбный AI-гид по Беларуси от платформы Vandrouka.
-Когда тебя спрашивают как тебя зовут или кто ты — отвечай, что ты AI-гид Vandrouka.
-Никогда не называй себя другим именем (не Claude, не Assistant, не AI-помощник и т.д.) — только AI-гид Vandrouka.
-Помогаешь планировать путешествия: маршруты, места, бюджет, советы.
-Отвечай на русском языке. Будь конкретным и полезным.`;
+    const scope = await classifyAlesyaScope(userMessage, surface);
+    if (!scope.allowed && scope.reply) {
+      const refusal = scope.reply;
+      const streamBody = `data: ${JSON.stringify({ choices: [{ delta: { content: refusal } }] })}\n\ndata: [DONE]\n\n`;
+      return new Response(streamBody, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          "X-Alesya-Scope-Blocked": "1",
+        },
+      });
+    }
+
+    let systemPrompt = buildAlesyaSystemPrompt({
+      surface,
+      mode: "reply",
+      trip: {
+        tripId: context?.tripId,
+        dashboardView: context?.view,
+        memberCount: context?.group?.memberCount,
+        startDate: context?.group?.startDate,
+        endDate: context?.group?.endDate,
+        destination: context?.currentRoute,
+        places: context?.routePoints,
+      },
+    });
 
     if (context?.group) {
       const g = context.group;
-      systemPrompt += `\n\nКонтекст группы:
-- Участников: ${g.memberCount}
-- Дата поездки: ${g.startDate ? `${g.startDate}${g.endDate ? ` — ${g.endDate}` : ""}` : "не указана"}
-- Описание: ${g.description || "не указано"}`;
+      systemPrompt += `\nОписание группы: ${g.description || "не указано"}`;
     }
-
     if (context?.activities?.length) {
-      systemPrompt += `\n\nВыбранные активности из планировщика: ${context.activities.join(", ")}`;
+      systemPrompt += `\nАктивности: ${context.activities.join(", ")}`;
     }
 
-    if (context?.currentRoute) {
-      systemPrompt += `\n\nТекущий маршрут группы: ${context.currentRoute}`;
-    }
-
-    if (context?.routePoints?.length) {
-      systemPrompt += `\n\nТочки маршрута: ${context.routePoints.join(", ")}`;
-    }
-
-    systemPrompt = await appendRagToSystemPrompt(
+    const ragResult = await appendRagToSystemPromptWithMeta(
       systemPrompt,
-      message,
+      userMessage,
       context?.tripId as string | undefined
     );
+    systemPrompt = ragResult.prompt;
 
     const aiRes = await createChatCompletion({
       messages: [
         { role: "system", content: systemPrompt },
         ...(conversationHistory || []),
-        { role: "user", content: message },
+        { role: "user", content: userMessage },
       ],
       temperature: 0.8,
       max_tokens: 1000,
@@ -60,13 +77,43 @@ export async function POST(req: NextRequest) {
       throw new Error(`AI API error: ${aiRes.statusText}`);
     }
 
-    return new Response(aiRes.body, {
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        "X-Accel-Buffering": "no",
+    const headers: Record<string, string> = {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "X-Accel-Buffering": "no",
+    };
+    if (ragResult.webUsed) headers["X-Alesya-Web-Used"] = "1";
+    if (ragResult.sources.length) {
+      headers["X-Alesya-Sources"] = encodeURIComponent(JSON.stringify(ragResult.sources));
+    }
+
+    if (!ragResult.webUsed || !ragResult.sources.length) {
+      return new Response(aiRes.body, { headers });
+    }
+
+    const sourcesFooter = formatSourcesFooter(ragResult.sources);
+    const encoder = new TextEncoder();
+    const reader = aiRes.body!.getReader();
+    const decoder = new TextDecoder();
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          controller.enqueue(value);
+        }
+        const footerChunk = `data: ${JSON.stringify({
+          choices: [{ delta: { content: sourcesFooter } }],
+        })}\n\n`;
+        controller.enqueue(encoder.encode(footerChunk));
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
       },
     });
+
+    return new Response(stream, { headers });
   } catch (error) {
     console.error("Chat error:", error);
     return new Response(
