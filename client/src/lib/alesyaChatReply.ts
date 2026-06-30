@@ -284,14 +284,19 @@ export async function triggerAlesyaReply({
     const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
 
     // Extract and execute actions from AI reply
-    const actions = extractAlesyaActions(response.text);
-    if (actions.length) {
+    const extracted = extractAlesyaActions(response.text);
+    if (extracted.actions.length || extracted.truncated) {
       response.text = stripActionsFromReply(response.text);
-      for (const action of actions) {
+      for (const action of extracted.actions) {
         const result = await executeAlesyaAction(action, freshTrip);
         if (!result.success) {
           console.warn("[Alesya] action failed:", action.type, result.error);
         }
+      }
+      if (extracted.truncated) {
+        const hint =
+          "_(Не успела дописать команду — повтори запрос покороче или явнее, я доведу до конца.)_";
+        response.text = response.text ? `${response.text}\n\n${hint}` : hint;
       }
     }
 

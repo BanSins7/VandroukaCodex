@@ -42,6 +42,14 @@ if [ -d "$REPO_DIR/server/src" ]; then
   rsync -a --delete --exclude '.git' "$REPO_DIR/server/src/" "$SERVER_DIR/src/"
   rsync -a "$REPO_DIR/server/migrations/" "$SERVER_DIR/migrations/"
   rsync -a --exclude '.env' "$REPO_DIR/server/package.json" "$REPO_DIR/server/tsconfig.json" "$SERVER_DIR/"
+  if [ -d "$REPO_DIR/server/landing" ]; then
+    echo "[deploy] Syncing landing → $SERVER_DIR/landing..."
+    rsync -a --delete \
+      --exclude node_modules \
+      --exclude dist \
+      --exclude '.env' \
+      "$REPO_DIR/server/landing/" "$SERVER_DIR/landing/"
+  fi
 else
   echo "[deploy] WARNING: server/src not found in git tree; skipping rsync"
 fi
@@ -58,8 +66,16 @@ if [ -f "$SERVER_DIR/package.json" ]; then
   cd "$SERVER_DIR"
   npm install --prefer-offline
 
-  echo "[deploy] Building server..."
-  npm run build
+  echo "[deploy] Building landing..."
+  LANDING_PLATFORM_URL="$(grep -E '^FRONTEND_URL=' "$SERVER_DIR/.env" 2>/dev/null | cut -d= -f2- | tr -d '"' || true)"
+  LANDING_PLATFORM_URL="${LANDING_PLATFORM_URL:-https://vandrouka.by}"
+  cd "$SERVER_DIR/landing"
+  npm install --prefer-offline
+  VITE_PLATFORM_URL="$LANDING_PLATFORM_URL" npm run build
+  cd "$SERVER_DIR"
+
+  echo "[deploy] Building server (tsc only, landing already built)..."
+  npx tsc -p tsconfig.build.json
 else
   echo "[deploy] Server package.json not found; skipping server install/build"
 fi
@@ -118,5 +134,6 @@ pm2 logs vandrouka-client --lines 15 --nostream 2>&1 || true
 
 echo "[deploy] HTTP check:"
 curl -fsSI http://127.0.0.1:3000/auth | head -4
+curl -fsSI http://127.0.0.1:4000/ | head -4 || true
 
 echo "[deploy] Done at $(date)"

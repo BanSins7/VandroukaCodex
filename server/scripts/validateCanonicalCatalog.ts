@@ -7,7 +7,7 @@ import {
   TOP_BELARUS_ATTRACTIONS_COUNT,
 } from "../src/seeds/attractions.js";
 
-const EXPECTED_CANONICAL_COUNT = 205;
+const EXPECTED_CANONICAL_COUNT = 228;
 
 function fail(message: string): never {
   throw new Error(`[catalog validation] ${message}`);
@@ -46,7 +46,7 @@ console.log(
       legacyBatchImport: false,
       sourceBatchCounts,
       note:
-        "attractions.full.ts is already canonical/deduplicated; original 208 raw records are not present in supplied file.",
+        "attractions.full.ts is already canonical/deduplicated; original 208 raw Batch 01-14 records are not present in supplied file. Batch 15 adds 23 country-complex POIs.",
     },
     null,
     2,

@@ -31,6 +31,7 @@ import { escortRouter } from "./routes/escort.js";
 import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
+import { mountLanding } from "./landing.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
@@ -62,8 +63,14 @@ app.use("/api/rag", ragRouter);
 
 app.use("/api/escort-requests", escortRouter);
 
+mountLanding(app);
+
 app.use((req, res) => {
-  res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
+  if (req.path.startsWith("/api") || req.path.startsWith("/uploads") || req.path.startsWith("/ws")) {
+    res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
+    return;
+  }
+  res.status(404).send("Not found");
 });
 
 app.use(

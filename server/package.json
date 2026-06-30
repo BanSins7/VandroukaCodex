@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && npm run build:landing",
+    "build:landing": "npm --prefix landing install && npm --prefix landing run build",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit",
     "migrate": "tsx -e \"import('./src/env.js').then(() => import('./src/db/migrate.js')).then(m => m.runMigrations())\"",

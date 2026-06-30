@@ -1,7 +1,7 @@
 /**
  * server/src/seeds/attractionCatalogNormalization.ts
  *
- * One canonical ingestion path for every Batch 01–14 record.
+ * One canonical ingestion path for every Batch 01–15 record.
  * This file deliberately centralises RAG enrichment and hard duplicate removal
  * instead of maintaining a second hand-copied 200+ item dataset.
  */
@@ -221,7 +221,7 @@ export function enrichAttractionForRag(attraction: Attraction): Attraction {
 
 /**
  * Canonical catalog used by the seeding pipeline and /api/rag/reindex.
- * Expected input: all raw arrays from Batch 01 through Batch 14.
+ * Expected input: all raw arrays from Batch 01 through Batch 15.
  */
 export function buildCanonicalCatalog(rawAttractions: readonly Attraction[]): Attraction[] {
   const seenIds = new Set<string>();
