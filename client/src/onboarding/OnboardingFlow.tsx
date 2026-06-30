@@ -41,6 +41,7 @@ import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 import { getAttractionById } from "@/constants/attractions";
 import { catalogCleanName } from "@/lib/catalogLocations";
+import { buildTripJoinLink } from "@/lib/tripInviteLink";
 
 const TOTAL_STEPS = 9;
 
@@ -568,8 +569,7 @@ export function OnboardingFlow() {
 
   const handleCreateInviteLink = useCallback(async () => {
     const tripId = await ensureDraftTrip(state);
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
-    return `${origin}/join?token=${encodeURIComponent(tripId)}`;
+    return buildTripJoinLink(tripId);
   }, [ensureDraftTrip, state]);
 
   const handleOpenPlanner = useCallback(async () => {

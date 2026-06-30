@@ -9,7 +9,7 @@ import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 import { Loader } from "@/components/ui";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
-import { postAuthPath } from "@/lib/postAuthRedirect";
+import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 
 function OAuthCallbackInner() {
   const { t } = useTranslation();
@@ -17,7 +17,7 @@ function OAuthCallbackInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const loginWithOAuth = useAuthStore((s) => s.loginWithOAuth);
-  const redirect = searchParams.get("redirect");
+  const redirect = safePostAuthRedirect(searchParams.get("redirect"));
 
   useEffect(() => {
     if (status === "loading") return;
@@ -27,7 +27,7 @@ function OAuthCallbackInner() {
       void (async () => {
         await useProfileStore.getState().loadRemoteProfile();
         await useAuthStore.getState().refreshUser();
-        const path = redirect || postAuthPath(useAuthStore.getState().user);
+        const path = postAuthPath(useAuthStore.getState().user, redirect);
         router.replace(path);
       })();
     } else if (status === "unauthenticated" || (status === "authenticated" && !session?.vandrouka)) {

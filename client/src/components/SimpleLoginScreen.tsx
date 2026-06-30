@@ -10,7 +10,7 @@ import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import { authPageStyles } from "@/components/auth/AuthPageShell";
 import { Button, Input, SegmentedControl } from "@/components/ui";
-import { postAuthPath } from "@/lib/postAuthRedirect";
+import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 
@@ -58,7 +58,8 @@ export function SimpleLoginScreen() {
   const [message, setMessage] = useState("");
 
   const oauthError = searchParams.get("error") === "oauth";
-  const redirect = searchParams.get("redirect");
+  const redirect = safePostAuthRedirect(searchParams.get("redirect"));
+  const registerHref = redirect ? `/register?redirect=${encodeURIComponent(redirect)}` : "/register";
 
   function isValidEmail(value: string) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -67,7 +68,7 @@ export function SimpleLoginScreen() {
   async function afterAuth() {
     await useProfileStore.getState().loadRemoteProfile();
     await useAuthStore.getState().refreshUser();
-    const path = redirect || postAuthPath(useAuthStore.getState().user);
+    const path = postAuthPath(useAuthStore.getState().user, redirect);
     router.push(path);
   }
 
@@ -327,7 +328,7 @@ export function SimpleLoginScreen() {
 
       <p className={formStyles.footerHint}>
         {t("auth.noAccount")}{" "}
-        <Link href="/register">{t("auth.register")}</Link>
+        <Link href={registerHref}>{t("auth.register")}</Link>
       </p>
     </AuthExperienceShell>
   );

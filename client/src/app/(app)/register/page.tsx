@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 import { createPageMetadata } from "@/lib/seo";
 import { ProfileRegistrationFlow } from "@/registration/ProfileRegistrationFlow";
 
@@ -8,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <ProfileRegistrationFlow />;
+  return (
+    <Suspense fallback={<AuthFormSkeleton />}>
+      <ProfileRegistrationFlow />
+    </Suspense>
+  );
 }

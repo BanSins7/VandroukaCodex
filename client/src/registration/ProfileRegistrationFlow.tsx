@@ -1,13 +1,13 @@
 "use client";
 
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Camera, CheckCircle2, Sparkles } from "lucide-react";
 import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/apiClient";
-import { postAuthPath } from "@/lib/postAuthRedirect";
+import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -56,6 +56,8 @@ function readFileAsDataUrl(file: File) {
 export function ProfileRegistrationFlow() {
   const { t } = useTranslation();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = safePostAuthRedirect(searchParams.get("redirect"));
   const {
     isAuthenticated,
     isGuest,
@@ -117,9 +119,9 @@ export function ProfileRegistrationFlow() {
   useEffect(() => {
     if (!isHydratedRedirect()) return;
     if (isAuthenticated && !isGuest && user?.profileComplete) {
-      router.replace("/dashboard/trips");
+      router.replace(redirect ?? "/dashboard/trips");
     }
-  }, [isAuthenticated, isGuest, user?.profileComplete, router]);
+  }, [isAuthenticated, isGuest, user?.profileComplete, redirect, router]);
 
   function isHydratedRedirect() {
     return useAuthStore.getState().isHydrated;
@@ -192,7 +194,7 @@ export function ProfileRegistrationFlow() {
         : state.user,
     }));
     showToast.success(t("registration.welcomeDone"));
-    router.replace(postAuthPath(useAuthStore.getState().user));
+    router.replace(postAuthPath(useAuthStore.getState().user, redirect));
   }
 
   async function handleAccountSubmit(event: FormEvent) {
