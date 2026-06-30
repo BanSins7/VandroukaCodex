@@ -14,6 +14,21 @@ type ChunkRow = {
 
 const TOP_K = Number(process.env.RAG_TOP_K ?? 6);
 
+type MetadataFilterKey =
+  | "city"
+  | "region"
+  | "category"
+  | "subcategory"
+  | "ragCategory"
+  | "reviewStatus";
+
+type MetadataFilters = Partial<Record<MetadataFilterKey, string[]>>;
+
+type SearchOptions = {
+  filters?: MetadataFilters;
+  inferFilters?: boolean;
+};
+
 const STOP_WORDS = new Set([
   "как",
   "что",
@@ -58,32 +73,108 @@ function parseEmbedding(raw: unknown): number[] | null {
   return null;
 }
 
-async function searchFullText(queryText: string, limit: number): Promise<RagHit[]> {
+function unique(values: Array<string | undefined | null>): string[] {
+  return [...new Set(values.filter((value): value is string => Boolean(value)))];
+}
+
+function hasFilters(filters: MetadataFilters): boolean {
+  return Object.values(filters).some((values) => Boolean(values?.length));
+}
+
+function inferMetadataFilters(queryText: string): MetadataFilters {
+  const q = queryText.toLowerCase();
+  const filters: MetadataFilters = {};
+
+  const cityMatches: string[] = [];
+  if (q.includes("брест")) cityMatches.push("Брест");
+  if (q.includes("минск")) cityMatches.push("Минск");
+  if (q.includes("ивье") || q.includes("ивья")) cityMatches.push("Ивье");
+  if (/(^|\s)мир([аеуыом]|\s|$)/.test(q)) cityMatches.push("Мир");
+  if (q.includes("несвиж")) cityMatches.push("Несвиж");
+  if (cityMatches.length) filters.city = unique(cityMatches);
+
+  const regionMatches: string[] = [];
+  if (/брестск/.test(q)) regionMatches.push("Брестская область");
+  if (/минск(ая|ой|ую|ую область)|минской област/.test(q)) regionMatches.push("Минская область");
+  if (/гродненск/.test(q)) regionMatches.push("Гродненская область");
+  if (/витебск/.test(q)) regionMatches.push("Витебская область");
+  if (/могил[её]вск/.test(q)) regionMatches.push("Могилёвская область");
+  if (/гомельск/.test(q)) regionMatches.push("Гомельская область");
+  if (regionMatches.length) filters.region = unique(regionMatches);
+
+  if (/форт|крепост|фортификац|военн/.test(q)) {
+    filters.ragCategory = ["military"];
+  }
+  if (/татар|мечет|ислам|мусульман/.test(q)) {
+    filters.ragCategory = ["religious"];
+    filters.subcategory = ["mosque"];
+  }
+  if (/железнодорож|паровоз|поезд/.test(q)) {
+    filters.subcategory = ["railway-museum"];
+  }
+  if (/усадьб|дом-музей|колас|купал|орда/.test(q)) {
+    filters.subcategory = ["manor-museum", "house-museum"];
+  }
+  if (/реб[её]н|дет|семь|семей|дожд|аквапарк|зоопарк|цирк/.test(q)) {
+    filters.ragCategory = unique([...(filters.ragCategory ?? []), "entertainment"]);
+  }
+  if (/замок/.test(q)) filters.category = ["castle"];
+  if (/дворец/.test(q)) filters.category = ["palace"];
+
+  return filters;
+}
+
+function buildMetadataPredicate(filters: MetadataFilters, firstParamIndex: number) {
+  const clauses: string[] = [];
+  const params: string[][] = [];
+  let index = firstParamIndex;
+
+  for (const key of ["city", "region", "category", "subcategory", "ragCategory", "reviewStatus"] as const) {
+    const values = filters[key];
+    if (!values?.length) continue;
+    clauses.push(`metadata_json ->> '${key}' = ANY($${index}::text[])`);
+    params.push(values);
+    index += 1;
+  }
+
+  return {
+    sql: clauses.length ? ` AND ${clauses.join(" AND ")}` : "",
+    params,
+  };
+}
+
+export function inferRagMetadataFilters(queryText: string): MetadataFilters {
+  return inferMetadataFilters(queryText);
+}
+
+async function searchFullText(queryText: string, limit: number, filters: MetadataFilters): Promise<RagHit[]> {
   const orQuery = buildOrTsQuery(queryText);
 
   let rows: ChunkRow[] = [];
 
   if (orQuery) {
+    const filter = buildMetadataPredicate(filters, 3);
     rows = await query<ChunkRow>(
       `SELECT id, source, title, content, metadata_json, embedding_json,
               ts_rank(search_vector, to_tsquery('russian', $1)) AS rank
        FROM knowledge_chunks
-       WHERE search_vector @@ to_tsquery('russian', $1)
+       WHERE search_vector @@ to_tsquery('russian', $1)${filter.sql}
        ORDER BY rank DESC
        LIMIT $2`,
-      [orQuery, limit]
+      [orQuery, limit, ...filter.params]
     );
   }
 
   if (!rows.length) {
+    const filter = buildMetadataPredicate(filters, 3);
     rows = await query<ChunkRow>(
       `SELECT id, source, title, content, metadata_json, embedding_json,
               ts_rank(search_vector, plainto_tsquery('russian', $1)) AS rank
        FROM knowledge_chunks
-       WHERE search_vector @@ plainto_tsquery('russian', $1)
+       WHERE search_vector @@ plainto_tsquery('russian', $1)${filter.sql}
        ORDER BY rank DESC
        LIMIT $2`,
-      [queryText, limit]
+      [queryText, limit, ...filter.params]
     );
   }
 
@@ -98,15 +189,17 @@ async function searchFullText(queryText: string, limit: number): Promise<RagHit[
   }));
 }
 
-async function searchVector(queryText: string, limit: number): Promise<RagHit[]> {
+async function searchVector(queryText: string, limit: number, filters: MetadataFilters): Promise<RagHit[]> {
   const queryVector = await embedText(queryText);
   if (!queryVector) return [];
 
+  const filter = buildMetadataPredicate(filters, 1);
   const rows = await query<ChunkRow>(
     `SELECT id, source, title, content, metadata_json, embedding_json
      FROM knowledge_chunks
-     WHERE embedding_json IS NOT NULL
-     LIMIT 500`
+     WHERE embedding_json IS NOT NULL${filter.sql}
+     LIMIT 500`,
+    filter.params
   );
 
   const scored: RagHit[] = rows
@@ -148,26 +241,23 @@ function mergeHits(fts: RagHit[], vector: RagHit[]): RagHit[] {
   return [...map.values()].sort((a, b) => b.score - a.score).slice(0, TOP_K);
 }
 
-export async function searchKnowledge(queryText: string): Promise<RagHit[]> {
-  const trimmed = queryText.trim();
-  if (!trimmed) return [];
-
+async function searchWithFilters(queryText: string, filters: MetadataFilters): Promise<RagHit[]> {
   const [fts, vector] = await Promise.all([
-    searchFullText(trimmed, TOP_K),
-    searchVector(trimmed, TOP_K),
+    searchFullText(queryText, TOP_K, filters),
+    searchVector(queryText, TOP_K, filters),
   ]);
 
   const merged = mergeHits(fts, vector);
   if (merged.length > 0) return merged;
 
-  // Fallback: ILIKE for short queries / typos
-  const like = `%${trimmed.replace(/[%_]/g, "")}%`;
+  const like = `%${queryText.replace(/[%_]/g, "")}%`;
+  const filter = buildMetadataPredicate(filters, 3);
   const rows = await query<ChunkRow>(
     `SELECT id, source, title, content, metadata_json, embedding_json
      FROM knowledge_chunks
-     WHERE title ILIKE $1 OR content ILIKE $1
+     WHERE (title ILIKE $1 OR content ILIKE $1)${filter.sql}
      LIMIT $2`,
-    [like, TOP_K]
+    [like, TOP_K, ...filter.params]
   );
 
   return rows.map((row, i) => ({
@@ -178,6 +268,18 @@ export async function searchKnowledge(queryText: string): Promise<RagHit[]> {
     score: 0.2 - i * 0.02,
     metadata: row.metadata_json,
   }));
+}
+
+export async function searchKnowledge(queryText: string, options: SearchOptions = {}): Promise<RagHit[]> {
+  const trimmed = queryText.trim();
+  if (!trimmed) return [];
+
+  const filters =
+    options.filters ?? (options.inferFilters === false ? {} : inferMetadataFilters(trimmed));
+  const hits = await searchWithFilters(trimmed, filters);
+  if (hits.length > 0 || !hasFilters(filters)) return hits;
+
+  return searchWithFilters(trimmed, {});
 }
 
 export function bestScore(hits: RagHit[]): number {

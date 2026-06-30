@@ -19,29 +19,34 @@ export const CANONICAL_LOCATION_IDS = {
   nationalArtMuseum: "national-art-museum-minsk-minsk-city",
 } as const;
 
-const ENTERTAINMENT_SOURCE_CATEGORIES = new Set<Attraction["category"]>([
-  "industrial",
-  "zoo",
-  "circus",
-  "children-railway",
-  "active-recreation",
-  "theatre",
-  "water-park",
-  "interactive-museum",
-  "karting",
-]);
+function mapCategory(attraction: Attraction): string {
+  if (attraction.appGroup) return attraction.appGroup;
 
-function mapCategory(category: Attraction["category"]): string {
+  const category = attraction.category;
   if (category === "nature") return "nature";
-  if (ENTERTAINMENT_SOURCE_CATEGORIES.has(category)) return "entertainment";
   if (
     category === "restaurant" ||
     category === "cafe" ||
     category === "market" ||
     category === "food-workshop" ||
+    category === "food-production-tour" ||
+    category === "beverage-museum" ||
+    category === "beverage-production-tour" ||
     category === "farm-tasting"
   ) {
     return "food";
+  }
+  if (
+    category === "zoo" ||
+    category === "circus" ||
+    category === "children-railway" ||
+    category === "water-park" ||
+    category === "interactive-museum" ||
+    category === "karting" ||
+    category === "active-recreation" ||
+    category === "theatre"
+  ) {
+    return "entertainment";
   }
   return "culture";
 }
@@ -86,7 +91,7 @@ function toRow(attraction: Attraction) {
     name: attraction.name,
     descriptionKey: catalogDescriptionKey(attraction.id),
     description: buildDescription(attraction),
-    category: mapCategory(attraction.category),
+    category: mapCategory(attraction),
     rating: attraction.rating,
     price: formatPrice(attraction.entryFee),
     duration: attraction.estimatedTime,

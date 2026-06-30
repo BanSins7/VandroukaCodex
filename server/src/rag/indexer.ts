@@ -1,4 +1,9 @@
 import { query } from "../db.js";
+import { TOP_BELARUS_ATTRACTIONS } from "../seeds/attractions.js";
+import {
+  buildAttractionRagMetadata,
+  buildAttractionRagText,
+} from "../seeds/attractionCatalogNormalization.js";
 import { contentHash, embedText, isEmbeddingConfigured } from "./embeddings.js";
 import { allGuideChunks } from "./knowledgeArticles.js";
 import type { IndexableChunk } from "./types.js";
@@ -23,24 +28,29 @@ type LocationRow = {
   name_en: string | null;
 };
 
+const attractionsById = new Map(TOP_BELARUS_ATTRACTIONS.map((attraction) => [attraction.id, attraction]));
+
 function locationToChunk(loc: LocationRow): IndexableChunk {
-  const content = [
-    `Место: ${loc.name}`,
-    loc.city ? `Город: ${loc.city}` : "",
-    loc.region ? `Область: ${loc.region}` : "",
-    `Категория: ${loc.source_category ?? loc.category}`,
-    `Описание: ${loc.description}`,
-    `Рейтинг: ${loc.rating}/5`,
-    `Стоимость: ${loc.price || "не указана"}`,
-    loc.entry_fee != null ? `Вход: ${loc.entry_fee} BYN` : "",
-    `Время посещения: ${loc.duration || "не указано"}`,
-    loc.working_hours ? `Часы работы: ${loc.working_hours}` : "",
-    loc.best_season ? `Сезон: ${loc.best_season}` : "",
-    `Координаты: ${loc.lat}, ${loc.lng}`,
-    "Страна: Беларусь. Источник: каталог Vandrouka.",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const attraction = attractionsById.get(loc.id);
+  const content = attraction
+    ? buildAttractionRagText(attraction)
+    : [
+        `Место: ${loc.name}`,
+        loc.city ? `Город: ${loc.city}` : "",
+        loc.region ? `Область: ${loc.region}` : "",
+        `Категория: ${loc.source_category ?? loc.category}`,
+        `Описание: ${loc.description}`,
+        `Рейтинг: ${loc.rating}/5`,
+        `Стоимость: ${loc.price || "не указана"}`,
+        loc.entry_fee != null ? `Вход: ${loc.entry_fee} BYN` : "",
+        `Время посещения: ${loc.duration || "не указано"}`,
+        loc.working_hours ? `Часы работы: ${loc.working_hours}` : "",
+        loc.best_season ? `Сезон: ${loc.best_season}` : "",
+        `Координаты: ${loc.lat}, ${loc.lng}`,
+        "Страна: Беларусь. Источник: каталог Vandrouka.",
+      ]
+        .filter(Boolean)
+        .join("\n");
 
   return {
     id: `loc:${loc.id}`,
@@ -49,8 +59,11 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
     title: loc.name,
     content,
     metadata: {
-      category: loc.category,
+      ...(attraction ? buildAttractionRagMetadata(attraction) : {}),
+      category: attraction?.category ?? loc.source_category ?? loc.category,
+      appCategory: loc.category,
       sourceCategory: loc.source_category,
+      sourceCategoryRaw: attraction?.category ?? loc.source_category,
       lat: loc.lat,
       lng: loc.lng,
       city: loc.city,
@@ -60,6 +73,8 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
       entryFee: loc.entry_fee,
       workingHours: loc.working_hours,
       bestSeason: loc.best_season,
+      tags: attraction?.tags ?? [],
+      aliases: attraction?.aliases ?? [],
     },
   };
 }

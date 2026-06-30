@@ -11,7 +11,8 @@
     "migrate": "tsx -e \"import('./src/env.js').then(() => import('./src/db/migrate.js')).then(m => m.runMigrations())\"",
     "seed:locations": "tsx -e \"import('./src/seeds/locationCatalog.js').then(m => m.seedLocationCatalog().then(() => process.exit(0)))\"",
     "seed:catalog-photos": "tsx -e \"import('./src/catalog/photos.js').then(m => m.syncMissingCatalogPhotos({ limit: 200, concurrency: 4 }).then(() => process.exit(0)))\"",
-    "rag:index": "tsx -e \"import('./src/rag/indexer.js').then(m => m.indexKnowledgeBase().then(() => process.exit(0)))\""
+    "rag:index": "tsx -e \"import('./src/rag/indexer.js').then(m => m.indexKnowledgeBase().then(() => process.exit(0)))\"",
+    "catalog:validate": "tsx scripts/validateCanonicalCatalog.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
