@@ -14,15 +14,33 @@ export const routeRouter = Router({ mergeParams: true });
 
 const stopSchema = z.object({
   id: z.string().optional(),
+  type: z
+    .enum(["attraction", "accommodation", "restaurant", "transport", "start", "custom"])
+    .optional(),
+  placeId: z.string().nullable().optional(),
+  place_id: z.string().nullable().optional(),
   day: z.number().int(),
   time: z.string(),
   name: z.string(),
   description: z.string().optional(),
   coordinates: z.tuple([z.number(), z.number()]),
-  image: z.string().optional(),
+  image: z.string().nullable().optional(),
   tags: z.array(z.any()).optional(),
   show_start: z.boolean().optional(),
   showStart: z.boolean().optional(),
+  city: z.string().nullable().optional(),
+  region: z.string().nullable().optional(),
+  source: z
+    .enum(["site-places", "provider", "external-search", "estimated", "user-choice"])
+    .optional(),
+  requiresUserChoice: z.boolean().optional(),
+  requires_user_choice: z.boolean().optional(),
+  actionUrl: z.string().nullable().optional(),
+  action_url: z.string().nullable().optional(),
+  cost: z.unknown().optional(),
+  cost_json: z.unknown().optional(),
+  estimatedDurationMinutes: z.number().int().nullable().optional(),
+  estimated_duration_minutes: z.number().int().nullable().optional(),
   position: z.number().optional(),
 });
 
@@ -73,9 +91,17 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
       const newId = uuid();
       stopIdMap.set(clientId, newId);
       const [lat, lng] = stop.coordinates;
+      const cost = stop.cost ?? stop.cost_json ?? null;
       await client.query(
-        `INSERT INTO route_stops (id, trip_id, day, time, name, description, lat, lng, image, tags_json, show_start, position)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12)`,
+        `INSERT INTO route_stops (
+           id, trip_id, day, time, name, description, lat, lng, image, tags_json, show_start, position,
+           stop_type, place_id, city, region, source, requires_user_choice, action_url, cost_json,
+           estimated_duration_minutes
+         )
+         VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12,
+           $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21
+         )`,
         [
           newId,
           tripId,
@@ -89,6 +115,15 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
           JSON.stringify(stop.tags ?? []),
           stop.show_start ?? stop.showStart ?? false,
           stop.position ?? idx,
+          stop.type ?? "attraction",
+          stop.place_id ?? stop.placeId ?? (stop.type === "attraction" ? stop.id ?? null : null),
+          stop.city ?? null,
+          stop.region ?? null,
+          stop.source ?? (stop.type === "attraction" || !stop.type ? "site-places" : "external-search"),
+          stop.requires_user_choice ?? stop.requiresUserChoice ?? false,
+          stop.action_url ?? stop.actionUrl ?? null,
+          cost ? JSON.stringify(cost) : null,
+          stop.estimated_duration_minutes ?? stop.estimatedDurationMinutes ?? null,
         ]
       );
     }
@@ -135,9 +170,20 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
     image: string | null;
     tags_json: unknown;
     show_start: boolean;
+    stop_type: string;
+    place_id: string | null;
+    city: string | null;
+    region: string | null;
+    source: string;
+    requires_user_choice: boolean;
+    action_url: string | null;
+    cost_json: unknown;
+    estimated_duration_minutes: number | null;
     position: number;
   }>(
-    `SELECT id, day, time, name, description, lat, lng, image, tags_json, show_start, position
+    `SELECT id, day, time, name, description, lat, lng, image, tags_json, show_start,
+            stop_type, place_id, city, region, source, requires_user_choice, action_url,
+            cost_json, estimated_duration_minutes, position
      FROM route_stops WHERE trip_id = $1 ORDER BY position ASC, day ASC, time ASC`,
     [tripId]
   );
@@ -169,6 +215,19 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
       tags: safeJSON(s.tags_json, []),
       show_start: s.show_start,
       showStart: s.show_start,
+      type: s.stop_type,
+      place_id: s.place_id,
+      placeId: s.place_id ?? undefined,
+      city: s.city ?? undefined,
+      region: s.region ?? undefined,
+      source: s.source,
+      requires_user_choice: s.requires_user_choice,
+      requiresUserChoice: s.requires_user_choice,
+      action_url: s.action_url,
+      actionUrl: s.action_url ?? undefined,
+      cost: safeJSON(s.cost_json, undefined),
+      estimated_duration_minutes: s.estimated_duration_minutes,
+      estimatedDurationMinutes: s.estimated_duration_minutes ?? undefined,
     })),
     legs: legs.map((l) => ({
       id: l.id,

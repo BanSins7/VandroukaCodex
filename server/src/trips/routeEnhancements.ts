@@ -1,0 +1,444 @@
+import { convertCurrency } from "../lib/currency.js";
+import type { TripCreationState } from "./creationState.js";
+
+export type RouteStopType =
+  | "attraction"
+  | "accommodation"
+  | "restaurant"
+  | "transport"
+  | "start"
+  | "custom";
+
+export type RouteStopSource =
+  | "site-places"
+  | "provider"
+  | "external-search"
+  | "estimated"
+  | "user-choice";
+
+export type RouteStopCost = {
+  amount: number;
+  currency: string;
+  estimated: boolean;
+  source?: string;
+  minAmount?: number;
+  maxAmount?: number;
+};
+
+export type RouteStopTagInput = {
+  id: string;
+  labelKey: string;
+  fallback: string;
+  tone?: "brand" | "success" | "warning" | "neutral";
+};
+
+export type RoutePlaceInput = {
+  id: string;
+  name: string;
+  description: string;
+  lat: number;
+  lng: number;
+  image?: string | null;
+  city?: string | null;
+  region?: string | null;
+};
+
+export type PlannedRouteStop = {
+  id: string;
+  type: RouteStopType;
+  placeId?: string;
+  day: number;
+  time: string;
+  name: string;
+  description: string;
+  lat: number;
+  lng: number;
+  image?: string | null;
+  tags: RouteStopTagInput[];
+  showStart?: boolean;
+  position: number;
+  city?: string | null;
+  region?: string | null;
+  source: RouteStopSource;
+  requiresUserChoice?: boolean;
+  actionUrl?: string | null;
+  cost?: RouteStopCost | null;
+  estimatedDurationMinutes?: number | null;
+};
+
+export type PlannedRouteLeg = {
+  id: string;
+  fromStopId: string;
+  toStopId: string;
+  mode: "drive" | "bus" | "train" | "flight" | "walk";
+  duration: string;
+  distance: string;
+  via?: string | null;
+};
+
+export type PlannedRoute = {
+  stops: PlannedRouteStop[];
+  legs: PlannedRouteLeg[];
+};
+
+export type RouteEnhancementOptions = {
+  tripDays?: number;
+  travelerCount?: number;
+  budgetAmount?: number;
+  budgetCurrency?: string;
+  budgetAllocation?: TripCreationState["budgetAllocation"];
+  startDate?: string;
+  endDate?: string;
+};
+
+const FALLBACK_CURRENCY = "BYN";
+const ACCOMMODATION_ROOM_NIGHT_BYN = 120;
+const ACCOMMODATION_ROOM_NIGHT_MIN_BYN = 80;
+const ACCOMMODATION_ROOM_NIGHT_MAX_BYN = 220;
+const HOSTEL_BED_NIGHT_BYN = 60;
+const LUNCH_PER_PERSON_BYN = 25;
+const DINNER_PER_PERSON_BYN = 35;
+
+function clampDays(value: number | undefined): number {
+  if (!value || !Number.isFinite(value)) return 3;
+  return Math.max(1, Math.min(14, Math.round(value)));
+}
+
+function normalizeCount(value: number | undefined): number {
+  if (!value || !Number.isFinite(value)) return 1;
+  return Math.max(1, Math.round(value));
+}
+
+function timeMinutes(time: string): number {
+  const [hoursRaw, minutesRaw] = time.split(":");
+  const hours = Number.parseInt(hoursRaw ?? "0", 10);
+  const minutes = Number.parseInt(minutesRaw ?? "0", 10);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 0;
+  return hours * 60 + minutes;
+}
+
+function stopDayAndTime(index: number, total: number, tripDays: number): { day: number; time: string } {
+  const days = Math.max(1, tripDays);
+  const slotsPerDay = 2;
+
+  if (total <= days) {
+    return {
+      day: Math.min(index + 1, days),
+      time: `${String(10 + (index % 2) * 4).padStart(2, "0")}:00`,
+    };
+  }
+
+  const clampedIndex = Math.min(index, days * slotsPerDay - 1);
+  const day = Math.min(Math.floor(clampedIndex / slotsPerDay) + 1, days);
+  const slotInDay = clampedIndex % slotsPerDay;
+  return {
+    day,
+    time: `${String(10 + slotInDay * 4).padStart(2, "0")}:00`,
+  };
+}
+
+function areaLabel(place: RoutePlaceInput | PlannedRouteStop): string {
+  return place.city?.trim() || place.region?.trim() || place.name;
+}
+
+function slugPart(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48) || "area";
+}
+
+function buildHotelSearchUrl(params: {
+  city: string;
+  startDate?: string;
+  endDate?: string;
+  guests: number;
+  rooms: number;
+}): string {
+  const search = new URLSearchParams({
+    ss: params.city,
+    group_adults: String(Math.max(1, params.guests)),
+    no_rooms: String(Math.max(1, params.rooms)),
+  });
+  if (params.startDate) search.set("checkin", params.startDate);
+  if (params.endDate) search.set("checkout", params.endDate);
+  return `https://www.booking.com/searchresults.html?${search.toString()}`;
+}
+
+function buildRestaurantSearchUrl(area: string): string {
+  const query = `restaurants near ${area}, Belarus`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function allocatedLimitByn(category: "stay" | "food", options: RouteEnhancementOptions): number {
+  const total = Number(options.budgetAmount ?? 0);
+  const allocation = options.budgetAllocation;
+  if (!Number.isFinite(total) || total <= 0 || !allocation) return 0;
+  const percent = category === "stay" ? allocation.stay : allocation.food;
+  const currency = options.budgetCurrency ?? FALLBACK_CURRENCY;
+  return convertCurrency((total * percent) / 100, currency, FALLBACK_CURRENCY);
+}
+
+function estimateAccommodationNight(travelerCount: number): RouteStopCost {
+  const rooms = Math.max(1, Math.ceil(travelerCount / 2));
+  return {
+    amount: rooms * ACCOMMODATION_ROOM_NIGHT_BYN,
+    minAmount: Math.min(rooms * ACCOMMODATION_ROOM_NIGHT_MIN_BYN, travelerCount * HOSTEL_BED_NIGHT_BYN),
+    maxAmount: rooms * ACCOMMODATION_ROOM_NIGHT_MAX_BYN,
+    currency: FALLBACK_CURRENCY,
+    estimated: true,
+    source: "configured-fallback",
+  };
+}
+
+function estimateMeal(type: "lunch" | "dinner", travelerCount: number): RouteStopCost {
+  const perPerson = type === "lunch" ? LUNCH_PER_PERSON_BYN : DINNER_PER_PERSON_BYN;
+  return {
+    amount: travelerCount * perPerson,
+    minAmount: Math.round(travelerCount * perPerson * 0.7),
+    maxAmount: Math.round(travelerCount * perPerson * 1.5),
+    currency: FALLBACK_CURRENCY,
+    estimated: true,
+    source: "configured-fallback",
+  };
+}
+
+function buildCostRange(cost: RouteStopCost): string {
+  if (cost.minAmount != null && cost.maxAmount != null) {
+    return `${cost.minAmount}-${cost.maxAmount} ${cost.currency}`;
+  }
+  return `${cost.amount} ${cost.currency}`;
+}
+
+function accommodationDescription(area: string, cost: RouteStopCost, budgetTooLow: boolean): string {
+  const base =
+    `User-choice accommodation search near ${area}. No hotel name or booking price is confirmed. ` +
+    `Estimated fallback range: ${buildCostRange(cost)}.`;
+  if (!budgetTooLow) return base;
+  return `${base} Budget is not enough for accommodation; consider a hostel, shorter trip, or higher budget.`;
+}
+
+function mealDescription(label: string, area: string, cost: RouteStopCost, budgetTooLow: boolean): string {
+  const base =
+    `Generic ${label.toLowerCase()} slot near ${area}. No restaurant name or menu price is confirmed. ` +
+    `Estimated fallback range: ${buildCostRange(cost)}.`;
+  if (!budgetTooLow) return base;
+  return `${base} Food budget is tight; choose a cheaper option or adjust the plan.`;
+}
+
+function buildAccommodationStop(
+  anchor: PlannedRouteStop,
+  day: number,
+  options: RouteEnhancementOptions,
+  totalAccommodationByn: number
+): PlannedRouteStop {
+  const travelers = normalizeCount(options.travelerCount);
+  const rooms = Math.max(1, Math.ceil(travelers / 2));
+  const area = areaLabel(anchor);
+  const cost = estimateAccommodationNight(travelers);
+  const stayLimit = allocatedLimitByn("stay", options);
+  const budgetTooLow = stayLimit > 0 && totalAccommodationByn > stayLimit;
+
+  return {
+    id: `accommodation-day-${day}-${slugPart(area)}`,
+    type: "accommodation",
+    day,
+    time: "21:00",
+    name: `Accommodation near ${area}`,
+    description: accommodationDescription(area, cost, budgetTooLow),
+    lat: anchor.lat,
+    lng: anchor.lng,
+    tags: [
+      {
+        id: "accommodation",
+        labelKey: "tripWorkspace.route.tags.accommodation",
+        fallback: "Overnight stay",
+        tone: budgetTooLow ? "warning" : "brand",
+      },
+      {
+        id: "requires-user-choice",
+        labelKey: "tripWorkspace.route.tags.requiresUserChoice",
+        fallback: "Requires user choice",
+        tone: "warning",
+      },
+    ],
+    showStart: false,
+    position: 0,
+    city: anchor.city,
+    region: anchor.region,
+    source: "external-search",
+    requiresUserChoice: true,
+    actionUrl: buildHotelSearchUrl({
+      city: area,
+      startDate: options.startDate,
+      endDate: options.endDate,
+      guests: travelers,
+      rooms,
+    }),
+    cost,
+    estimatedDurationMinutes: 480,
+  };
+}
+
+function buildMealStop(
+  anchor: PlannedRouteStop,
+  day: number,
+  type: "lunch" | "dinner",
+  options: RouteEnhancementOptions,
+  totalFoodByn: number
+): PlannedRouteStop {
+  const travelers = normalizeCount(options.travelerCount);
+  const area = areaLabel(anchor);
+  const label = type === "lunch" ? "Lunch" : "Dinner";
+  const cost = estimateMeal(type, travelers);
+  const foodLimit = allocatedLimitByn("food", options);
+  const budgetTooLow = foodLimit > 0 && totalFoodByn > foodLimit;
+
+  return {
+    id: `${type}-day-${day}-${slugPart(area)}`,
+    type: "restaurant",
+    day,
+    time: type === "lunch" ? "13:00" : "18:30",
+    name: `${label} near ${area}`,
+    description: mealDescription(label, area, cost, budgetTooLow),
+    lat: anchor.lat,
+    lng: anchor.lng,
+    tags: [
+      {
+        id: type,
+        labelKey: `tripWorkspace.route.tags.${type}Nearby`,
+        fallback: `${label} nearby`,
+        tone: budgetTooLow ? "warning" : "neutral",
+      },
+      {
+        id: "requires-user-choice",
+        labelKey: "tripWorkspace.route.tags.requiresUserChoice",
+        fallback: "Requires user choice",
+        tone: "warning",
+      },
+    ],
+    showStart: false,
+    position: 0,
+    city: anchor.city,
+    region: anchor.region,
+    source: "external-search",
+    requiresUserChoice: true,
+    actionUrl: buildRestaurantSearchUrl(area),
+    cost,
+    estimatedDurationMinutes: type === "lunch" ? 60 : 75,
+  };
+}
+
+function countMealSlots(attractionStops: PlannedRouteStop[], tripDays: number): {
+  lunchCount: number;
+  dinnerCount: number;
+} {
+  let lunchCount = 0;
+  let dinnerCount = 0;
+  for (let day = 1; day <= tripDays; day += 1) {
+    const dayStops = attractionStops.filter((stop) => stop.day === day);
+    if (dayStops.length === 0) continue;
+    const shouldAddLunch = tripDays > 1 || dayStops.length >= 2 || attractionStops.length >= 3;
+    if (shouldAddLunch) lunchCount += 1;
+    if (day < tripDays) dinnerCount += 1;
+  }
+  return { lunchCount, dinnerCount };
+}
+
+function anchorForDay(attractions: PlannedRouteStop[], day: number): PlannedRouteStop {
+  return (
+    [...attractions].reverse().find((stop) => stop.day <= day) ??
+    attractions.find((stop) => stop.day >= day) ??
+    attractions[0]!
+  );
+}
+
+function attractionStop(place: RoutePlaceInput, index: number, total: number, tripDays: number): PlannedRouteStop {
+  const { day, time } = stopDayAndTime(index, total, tripDays);
+  return {
+    id: place.id,
+    type: "attraction",
+    placeId: place.id,
+    day,
+    time,
+    name: place.name,
+    description: place.description,
+    lat: place.lat,
+    lng: place.lng,
+    image: place.image,
+    tags: [],
+    showStart: index === 0,
+    position: index,
+    city: place.city,
+    region: place.region,
+    source: "site-places",
+    requiresUserChoice: false,
+    estimatedDurationMinutes: null,
+  };
+}
+
+export function buildEnhancedRoutePlanFromPlaces(
+  places: RoutePlaceInput[],
+  options: RouteEnhancementOptions = {}
+): PlannedRoute {
+  const tripDays = clampDays(options.tripDays);
+  const travelers = normalizeCount(options.travelerCount);
+  const attractions = places.map((place, index) => attractionStop(place, index, places.length, tripDays));
+  if (attractions.length === 0) return { stops: [], legs: [] };
+
+  const nights = Math.max(0, tripDays - 1);
+  const accommodationNightCost = estimateAccommodationNight(travelers).amount;
+  const totalAccommodationByn = nights * accommodationNightCost;
+  const mealSlots = countMealSlots(attractions, tripDays);
+  const totalFoodByn =
+    mealSlots.lunchCount * estimateMeal("lunch", travelers).amount +
+    mealSlots.dinnerCount * estimateMeal("dinner", travelers).amount;
+
+  const stops: PlannedRouteStop[] = [];
+
+  for (let day = 1; day <= tripDays; day += 1) {
+    const dayAttractions = attractions.filter((stop) => stop.day === day);
+    stops.push(...dayAttractions);
+
+    if (dayAttractions.length > 0) {
+      const lunchAnchor = dayAttractions[Math.min(1, dayAttractions.length - 1)] ?? dayAttractions[0]!;
+      const shouldAddLunch = tripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
+      if (shouldAddLunch) {
+        stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn));
+      }
+
+      const finalAnchor = dayAttractions[dayAttractions.length - 1]!;
+      if (day < tripDays) {
+        stops.push(buildMealStop(finalAnchor, day, "dinner", options, totalFoodByn));
+      }
+    }
+
+    if (day < tripDays) {
+      stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn));
+    }
+  }
+
+  const orderedStops = stops
+    .sort((a, b) => a.day - b.day || timeMinutes(a.time) - timeMinutes(b.time) || a.id.localeCompare(b.id))
+    .map((stop, position) => ({
+      ...stop,
+      position,
+      showStart: position === 0,
+    }));
+
+  const legs = orderedStops.slice(0, -1).map((stop, index) => {
+    const next = orderedStops[index + 1]!;
+    return {
+      id: `leg-${stop.id}-${next.id}`,
+      fromStopId: stop.id,
+      toStopId: next.id,
+      mode: "drive" as const,
+      duration: "-",
+      distance: "-",
+      via: null,
+    };
+  });
+
+  return { stops: orderedStops, legs };
+}

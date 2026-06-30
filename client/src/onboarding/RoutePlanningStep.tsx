@@ -50,14 +50,21 @@ import {
   ORIGIN_STOP_ID,
 } from "@/lib/routeLegRouting";
 import {
+  buildRoutePlanFromPlaces,
+  type RouteEnhancementOptions,
+  type RoutePlaceInput,
+} from "@/lib/tripLocationRouteSync";
+import {
   haversineKmFromDeparture,
   orderPlacesFromDeparture,
 } from "@/lib/routeGeo";
+import { resolveTravelDateString, tripDurationDays } from "@/lib/tripTravelDates";
 import type { RouteLeg, RouteStop as TripMapStop } from "@/types/tripRoute";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import { RoutePlaceModal } from "./RoutePlaceModal";
 import type {
   BudgetCurrency,
+  BudgetAllocation,
   BudgetMode,
   DepartureLocation,
   TravelDates,
@@ -139,6 +146,7 @@ interface RoutePlanningStepProps {
   budgetMode: BudgetMode;
   budgetAmount: number;
   budgetCurrency: BudgetCurrency;
+  budgetAllocation: BudgetAllocation;
   routePlanning: RoutePlanningState;
   onRoutePlanningChange: (state: RoutePlanningState) => void;
 }
@@ -353,6 +361,7 @@ export function RoutePlanningStep({
   budgetMode,
   budgetAmount,
   budgetCurrency,
+  budgetAllocation,
   routePlanning,
   onRoutePlanningChange,
 }: RoutePlanningStepProps) {
@@ -363,6 +372,10 @@ export function RoutePlanningStep({
   const [alesyaLoading, setAlesyaLoading] = useState(false);
   const [alesyaStatus, setAlesyaStatus] = useState("");
   const [activeMapStopId, setActiveMapStopId] = useState<string | null>(null);
+  const [initialRouteLoading, setInitialRouteLoading] = useState(
+    () => routePlanning.selectedRouteStops.length === 0,
+  );
+  const [loadingStep, setLoadingStep] = useState(0);
 
   const statusTimerRef = useRef<number | null>(null);
 
@@ -374,6 +387,17 @@ export function RoutePlanningStep({
   const routePlaceIds = useMemo(
     () => routeStops.map((s) => s.placeId),
     [routeStops],
+  );
+  const showRouteLoading = initialRouteLoading && routeStops.length === 0;
+  const loadingSteps = useMemo(
+    () => [
+      t("onboarding.routeLoading.building", "Alesya is building your route"),
+      t("onboarding.routeLoading.selectingPlaces", "Selecting verified places"),
+      t("onboarding.routeLoading.addingStaysFood", "Adding stays and food stops"),
+      t("onboarding.routeLoading.checkingBudget", "Checking budget"),
+      t("onboarding.routeLoading.preparingMap", "Preparing map points"),
+    ],
+    [t],
   );
 
   const mergeCatalogPlaces = useCallback((places: CatalogLocation[]) => {
@@ -436,6 +460,22 @@ export function RoutePlanningStep({
       .filter((place): place is CatalogLocation => place != null);
   }, [catalogById, routePlaceIds]);
 
+  const startDate = resolveTravelDateString(travelDates.departureDate ?? travelDates.startDate);
+  const endDate = resolveTravelDateString(travelDates.returnDate ?? travelDates.endDate);
+  const tripDays = tripDurationDays(startDate, endDate);
+  const routeEnhancementOptions = useMemo<RouteEnhancementOptions>(
+    () => ({
+      tripDays,
+      travelerCount: 1,
+      budgetAmount,
+      budgetCurrency,
+      budgetAllocation,
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
+    }),
+    [budgetAllocation, budgetAmount, budgetCurrency, endDate, startDate, tripDays],
+  );
+
   const originStop = useMemo(() => {
     if (!departureLocation.label?.trim()) return null;
     return buildOriginStop(
@@ -444,18 +484,20 @@ export function RoutePlanningStep({
     );
   }, [departureLocation, t]);
 
-  const tripMapStops = useMemo((): TripMapStop[] => {
-    return routePlaces.map((place, index) => ({
+  const tripMapPlan = useMemo(() => {
+    const places: RoutePlaceInput[] = routePlaces.map((place) => ({
       id: place.id,
-      day: index + 1,
-      time: "",
       name: catalogDisplayName(place, locale),
       description: place.description,
       coordinates: place.coordinates,
       image: resolveCatalogImageSrc(place),
-      tags: [],
+      city: place.city,
+      region: place.region,
     }));
-  }, [locale, routePlaces]);
+    return buildRoutePlanFromPlaces(places, tripDays, routeEnhancementOptions);
+  }, [locale, routeEnhancementOptions, routePlaces, tripDays]);
+
+  const tripMapStops = useMemo((): TripMapStop[] => tripMapPlan.stops, [tripMapPlan.stops]);
 
   const mapStops = useMemo(() => {
     if (tripMapStops.length === 0) {
@@ -465,21 +507,19 @@ export function RoutePlanningStep({
   }, [originStop, tripMapStops]);
 
   const mapLegs = useMemo((): RouteLeg[] => {
-    const legs: RouteLeg[] = [];
-    for (let index = 0; index < mapStops.length - 1; index += 1) {
-      const from = mapStops[index];
-      const to = mapStops[index + 1];
-      legs.push({
-        id: `leg-${from.id}-${to.id}`,
-        fromStopId: from.id,
-        toStopId: to.id,
+    if (!originStop || !tripMapStops[0]) return tripMapPlan.legs;
+    return [
+      {
+        id: `leg-${originStop.id}-${tripMapStops[0].id}`,
+        fromStopId: originStop.id,
+        toStopId: tripMapStops[0].id,
         mode: "drive",
-        duration: "—",
-        distance: "—",
-      });
-    }
-    return legs;
-  }, [mapStops]);
+        duration: "-",
+        distance: "-",
+      },
+      ...tripMapPlan.legs,
+    ];
+  }, [originStop, tripMapPlan.legs, tripMapStops]);
 
   useEffect(() => {
     return () => {
@@ -490,7 +530,19 @@ export function RoutePlanningStep({
   }, []);
 
   useEffect(() => {
-    if (routeStops.length > 0) return;
+    if (!showRouteLoading) return;
+    setLoadingStep(0);
+    const timer = window.setInterval(() => {
+      setLoadingStep((current) => (current + 1) % loadingSteps.length);
+    }, 1300);
+    return () => window.clearInterval(timer);
+  }, [loadingSteps.length, showRouteLoading]);
+
+  useEffect(() => {
+    if (routeStops.length > 0) {
+      setInitialRouteLoading(false);
+      return;
+    }
 
     let cancelled = false;
 
@@ -512,6 +564,8 @@ export function RoutePlanningStep({
     }
 
     async function loadInitialRouteFromRag() {
+      setInitialRouteLoading(true);
+      setLoadingStep(0);
       try {
         const res = await fetch("/api/ai/onboarding-route", {
           method: "POST",
@@ -531,6 +585,7 @@ export function RoutePlanningStep({
               budgetMode,
               budgetAmount,
               budgetCurrency,
+              budgetAllocation,
             },
           }),
         });
@@ -594,6 +649,8 @@ export function RoutePlanningStep({
           route.map((place) => place.id),
           recommended.slice(0, 4).map((place) => place.id),
         );
+      } finally {
+        if (!cancelled) setInitialRouteLoading(false);
       }
     }
 
@@ -604,6 +661,7 @@ export function RoutePlanningStep({
     };
   }, [
     budgetAmount,
+    budgetAllocation,
     budgetCurrency,
     budgetMode,
     customTripGoal,
@@ -618,7 +676,9 @@ export function RoutePlanningStep({
     routeStops.length,
     selectedTripGoal,
     travelDates.departureDate,
+    travelDates.startDate,
     travelDates.returnDate,
+    travelDates.endDate,
   ]);
 
   const handleLocate = useCallback(() => {
@@ -829,6 +889,10 @@ export function RoutePlanningStep({
             departureLng: departureLocation.lng,
             dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
             language: i18n.language,
+            budgetMode,
+            budgetAmount,
+            budgetCurrency,
+            budgetAllocation,
           },
         }),
       });
@@ -871,6 +935,10 @@ export function RoutePlanningStep({
     routePlanning.recommendedPlaceIds,
     selectedTripGoal,
     customTripGoal,
+    budgetAllocation,
+    budgetAmount,
+    budgetCurrency,
+    budgetMode,
     departureLocation,
     travelDates,
     i18n.language,
@@ -910,6 +978,30 @@ export function RoutePlanningStep({
             <Navigation size={14} />
           </button>
         </div>
+
+        {showRouteLoading && (
+          <div className={styles.routeLoadingOverlay} role="status" aria-live="polite">
+            <div className={styles.routeLoadingMap} aria-hidden>
+              <span className={styles.routeLoadingLine} />
+              <span className={styles.routeLoadingPin} />
+              <span className={styles.routeLoadingPin} />
+              <span className={styles.routeLoadingPin} />
+            </div>
+            <div className={styles.routeLoadingText}>
+              <span>{loadingSteps[loadingStep] ?? loadingSteps[0]}</span>
+              <div className={styles.routeLoadingDots} aria-hidden>
+                <i />
+                <i />
+                <i />
+              </div>
+            </div>
+            <div className={styles.routeLoadingCards} aria-hidden>
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={styles.panelSide}>
@@ -964,7 +1056,19 @@ export function RoutePlanningStep({
                         }
                         />
                       );
-                  }) : (
+                  }) : showRouteLoading ? (
+                    <div className={styles.routeSkeletonList} aria-hidden>
+                      {Array.from({ length: 4 }).map((_, index) => (
+                        <div key={index} className={styles.routeSkeletonCard}>
+                          <span />
+                          <div>
+                            <i />
+                            <i />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
                     <div className={styles.emptyStops}>
                       <Sparkles size={24} aria-hidden />
                       <strong>{t("onboarding.routeEmptyTitle", "No route stops yet")}</strong>

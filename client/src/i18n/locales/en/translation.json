@@ -1626,10 +1626,23 @@
       "alesyaHint": "It takes about 40 mins to get from Mir to Nesvizh. Should I look for lunch spots near Mir Castle?",
       "findLunch": "Find Lunch Spots",
       "findLunchSoon": "Alesya is looking for lunch spots…",
+      "findHotel": "Find hotel",
+      "findRestaurant": "Find restaurant",
+      "legend": {
+        "title": "Map legend",
+        "attractions": "Attractions",
+        "hotels": "Hotels",
+        "restaurants": "Restaurants",
+        "start": "Start"
+      },
       "tags": {
         "walkingTour": "Walking tour",
         "ticketsBooked": "Tickets booked",
         "lunchNearby": "Lunch nearby",
+        "dinnerNearby": "Dinner nearby",
+        "accommodation": "Overnight stay",
+        "restaurant": "Restaurant",
+        "requiresUserChoice": "Requires user choice",
         "dinnerConfirmed": "Dinner confirmed"
       }
     },
@@ -1643,6 +1656,12 @@
       "settleUpSoon": "Settle up — coming soon",
       "ledgerSoon": "Detailed ledger — coming soon",
       "totalBudget": "Total Budget",
+      "totalEstimatedCost": "Total estimated cost",
+      "remainingBudget": "Budget remaining",
+      "estimated": "Estimated",
+      "confirmed": "Confirmed",
+      "ledgerTitle": "Cost details",
+      "day": "Day {{day}}",
       "onTrack": "On track",
       "overBudget": "Over budget",
       "tight": "Tight",
@@ -1687,6 +1706,13 @@
         "settled": "Settled up",
         "totalSpend": "Total group spend: {{amount}}",
         "viewLedger": "View Detailed Ledger"
+      },
+      "warnings": {
+        "title": "Budget warnings",
+        "budgetExceeded": "Budget exceeded",
+        "accommodationTooLow": "Accommodation not included because budget is too low",
+        "estimatedCosts": "Some costs are estimated",
+        "requiresUserChoice": "Some costs require user choice"
       },
       "alesyaHint": "You're slightly over your daily food budget. Want me to suggest some highly-rated, budget-friendly dining options in Minsk?",
       "alesyaYes": "Yes, please",
@@ -1789,7 +1815,11 @@
       "tags": {
         "flight": "Flight",
         "hotel": "Hotel",
-        "activity": "Activity"
+        "activity": "Activity",
+        "restaurant": "Restaurant",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "breakfast": "Breakfast"
       },
       "events": {
         "flight": {
@@ -2346,6 +2376,13 @@
     "currentRouteStops": "Current route stops",
     "routeEmptyTitle": "Route is empty",
     "routeEmptyHint": "Add Alesya picks or discover places to build the route.",
+    "routeLoading": {
+      "building": "Alesya is building your route",
+      "selectingPlaces": "Selecting verified places",
+      "addingStaysFood": "Adding stays and food stops",
+      "checkingBudget": "Checking budget",
+      "preparingMap": "Preparing map points"
+    },
     "discoverPlaces": "Discover places",
     "alesyaPicks": "Alesya's Picks",
     "startingPoint": "Starting point",

@@ -1626,10 +1626,23 @@
       "alesyaHint": "Дарога ад Міра да Нясвіжа займае каля 40 хвілін. Ці шукаць месцы для абеду каля Мірскага замка?",
       "findLunch": "Знайсці месцы для абеду",
       "findLunchSoon": "Алеся шукае месцы для абеду…",
+      "findHotel": "Знайсці гатэль",
+      "findRestaurant": "Знайсці рэстаран",
+      "legend": {
+        "title": "Легенда карты",
+        "attractions": "Месцы",
+        "hotels": "Гатэлі",
+        "restaurants": "Рэстараны",
+        "start": "Старт"
+      },
       "tags": {
         "walkingTour": "Пешаходная экскурсія",
         "ticketsBooked": "Білеты набыты",
         "lunchNearby": "Абед побач",
+        "dinnerNearby": "Вячэра побач",
+        "accommodation": "Начлег",
+        "restaurant": "Рэстаран",
+        "requiresUserChoice": "Патрэбны выбар",
         "dinnerConfirmed": "Вячэра пацверджана"
       }
     },
@@ -1643,6 +1656,12 @@
       "settleUpSoon": "Разлічыцца — хутка",
       "ledgerSoon": "Падрабязны журнал — хутка",
       "totalBudget": "Агульны бюджэт",
+      "totalEstimatedCost": "Агульная ацэнка",
+      "remainingBudget": "Рэштка бюджэту",
+      "estimated": "Ацэнка",
+      "confirmed": "Пацверджана",
+      "ledgerTitle": "Дэталі выдаткаў",
+      "day": "Дзень {{day}}",
       "onTrack": "Па плане",
       "overBudget": "Над бюджэтам",
       "tight": "На мяжы",
@@ -1687,6 +1706,13 @@
         "settled": "Разлічыліся",
         "totalSpend": "Агульныя выдаткі групы: {{amount}}",
         "viewLedger": "Праглядзець падрабязны журнал"
+      },
+      "warnings": {
+        "title": "Папярэджанні бюджэту",
+        "budgetExceeded": "Бюджэт перавышаны",
+        "accommodationTooLow": "Бюджэту на начлег не хапае",
+        "estimatedCosts": "Частка выдаткаў прыблізная",
+        "requiresUserChoice": "Некаторыя выдаткі патрабуюць выбару"
       },
       "alesyaHint": "Вы крыху перавысілі штодзённы бюджэт на харчаванне. Хочаце, каб я прапанаваў некаторыя бюджэтныя рэстараны ў Мінску з высокай ацэнкай?",
       "alesyaYes": "Так, калі ласка",
@@ -1789,7 +1815,11 @@
       "tags": {
         "flight": "Палёт",
         "hotel": "Гатэль",
-        "activity": "Актыўнасць"
+        "activity": "Актыўнасць",
+        "restaurant": "Рэстаран",
+        "lunch": "Абед",
+        "dinner": "Вячэра",
+        "breakfast": "Сняданак"
       },
       "events": {
         "flight": {
@@ -2346,6 +2376,13 @@
     "currentRouteStops": "Бягучыя прыпынкі маршруту",
     "routeEmptyTitle": "Маршрут пусты",
     "routeEmptyHint": "Дадайце прапановы Алесі або месцы з пошуку, каб сабраць маршрут.",
+    "routeLoading": {
+      "building": "Алеся збірае маршрут",
+      "selectingPlaces": "Выбіраем правераныя месцы",
+      "addingStaysFood": "Дадаём начлег і ежу",
+      "checkingBudget": "Правяраем бюджэт",
+      "preparingMap": "Рыхтуем кропкі на карце"
+    },
     "discoverPlaces": "Адкрыйце для сябе",
     "alesyaPicks": "Выбар Алесі",
     "startingPoint": "Пункт адпраўлення",

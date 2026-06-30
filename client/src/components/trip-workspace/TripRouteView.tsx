@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   MapPin,
+  BedDouble,
   Bus,
   Car,
   ChevronDown,
@@ -111,7 +112,8 @@ function legModeLabel(mode: RouteLegMode, t: TFunction) {
 
 function tagIcon(id: string) {
   if (id === "tickets") return Ticket;
-  if (id === "lunch" || id === "dinner") return Utensils;
+  if (id === "accommodation") return BedDouble;
+  if (id === "lunch" || id === "dinner" || id === "requires-user-choice") return Utensils;
   return null;
 }
 
@@ -305,6 +307,29 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [originLegSegments, setOriginLegSegments] = useState<OriginLegSegment[]>([]);
   const materializedOnboardingRouteRef = useRef(false);
 
+  const routeEnhancementOptions = useMemo(() => {
+    const creation = trip?.creationState;
+    const creationTravelers =
+      1 + (creation?.selectedFriends?.length ?? 0) + (creation?.emailInvites?.length ?? 0);
+    const memberTravelers = 1 + (trip?.members?.length ?? 0);
+    return {
+      travelerCount: Math.max(1, creationTravelers, memberTravelers),
+      budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
+      budgetCurrency: creation?.budgetCurrency ?? trip?.currency ?? "BYN",
+      budgetAllocation: creation?.budgetAllocation,
+      startDate:
+        trip?.startDate ??
+        creation?.travelDates?.departureDate ??
+        creation?.travelDates?.startDate ??
+        undefined,
+      endDate:
+        trip?.endDate ??
+        creation?.travelDates?.returnDate ??
+        creation?.travelDates?.endDate ??
+        undefined,
+    };
+  }, [trip]);
+
   useEffect(() => {
     if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip) return;
     if (((apiRoute?.stops as RouteStop[] | undefined) ?? []).length > 0) return;
@@ -316,6 +341,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     void materializeOnboardingRoute(tripId, rawStops, {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
+      ...routeEnhancementOptions,
     })
       .then((result) => {
         if (!result?.routePoints.length) {
@@ -330,7 +356,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         materializedOnboardingRouteRef.current = false;
         console.warn("[trip-route] onboarding route materialize failed", error);
       });
-  }, [apiRoute?.stops, i18n.language, isGuest, refetch, refetchLocations, trip, tripId]);
+  }, [apiRoute?.stops, i18n.language, isGuest, refetch, refetchLocations, routeEnhancementOptions, trip, tripId]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -352,7 +378,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           description: p.description ?? "",
           coordinates: p.coordinates,
         })),
-        tripDurationDaysFromTrip(trip)
+        tripDurationDaysFromTrip(trip),
+        routeEnhancementOptions
       );
       setStops(cleanRouteStops(plan.stops));
       setLegs(plan.legs);
@@ -371,7 +398,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             description: point.description ?? "",
             coordinates: point.coordinates,
           })),
-          tripDurationDaysFromTrip(trip)
+          tripDurationDaysFromTrip(trip),
+          routeEnhancementOptions
         );
         setStops(cleanRouteStops(plan.stops));
         setLegs(plan.legs);
@@ -396,7 +424,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             coordinates: place.coordinates,
             image: place.image,
           })),
-          tripDurationDaysFromTrip(trip)
+          tripDurationDaysFromTrip(trip),
+          routeEnhancementOptions
         );
         setStops(cleanRouteStops(plan.stops));
         setLegs(plan.legs);
@@ -412,6 +441,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           rawStops,
           tripDurationDaysFromTrip(trip),
           i18n.language,
+          routeEnhancementOptions,
         ).then((onboardingPlan) => {
           if (cancelled || !onboardingPlan) return;
           setStops(cleanRouteStops(onboardingPlan.stops));
@@ -429,7 +459,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setLegs(apiLegs);
     setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
     setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
-  }, [apiRoute, i18n.language, isGuest, trip, trip?.creationState?.routePlanning?.selectedRouteStops, trip?.routePoints, tripLocations?.selected]);
+  }, [apiRoute, i18n.language, isGuest, routeEnhancementOptions, trip, trip?.creationState?.routePlanning?.selectedRouteStops, trip?.routePoints, tripLocations?.selected]);
 
   useEffect(() => {
     if (stops.length === 0 || legs.length === 0) {
@@ -610,15 +640,29 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   }, [displayLegs, stops, t]);
 
   const handleTagClick = (tagId: string, stop: RouteStop) => {
+    const actionUrl = stop.actionUrl ?? stop.action_url;
+    const openActionUrl = () => {
+      if (!actionUrl) return false;
+      window.open(actionUrl, "_blank", "noopener,noreferrer");
+      return true;
+    };
+
     switch (tagId) {
       case "tickets":
         router.push(href("booking"));
         break;
+      case "accommodation":
+      case "requires-user-choice":
+        if (openActionUrl()) break;
+        router.push(href("booking"));
+        break;
       case "lunch":
+        if (openActionUrl()) break;
         router.push(href("locations", "category=food"));
         break;
       case "dinner":
-        router.push(href("booking"));
+        if (openActionUrl()) break;
+        router.push(href("locations", "category=food"));
         break;
       case "walk":
         setActiveStopId(stop.id);
@@ -820,11 +864,18 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const displayTime = stopTimes[stop.id] ?? stop.time;
     const photoSrc = stopPhotos[stop.id] ?? stop.image;
     const stopNumber = String(index).padStart(2, "0");
+    const stopMarker =
+      stop.type === "accommodation" ? "H" : stop.type === "restaurant" ? "F" : stopNumber;
 
     return (
       <article
         key={stop.id}
-        className={cn(styles.stopCard, isActive && styles.stopCardActive)}
+        className={cn(
+          styles.stopCard,
+          stop.type === "accommodation" && styles.stopCardAccommodation,
+          stop.type === "restaurant" && styles.stopCardRestaurant,
+          isActive && styles.stopCardActive
+        )}
         onClick={() => setActiveStopId(stop.id)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -855,7 +906,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 onSelect={(provider) => openStopInExternalMap(stop, provider)}
                 t={t}
               />
-              <span className={styles.stopIndex}>{stopNumber}</span>
+              <span className={styles.stopIndex}>{stopMarker}</span>
             </div>
           </div>
         ) : (
@@ -870,7 +921,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 onSelect={(provider) => openStopInExternalMap(stop, provider)}
                 t={t}
               />
-              <span className={styles.stopIndex}>{stopNumber}</span>
+              <span className={styles.stopIndex}>{stopMarker}</span>
             </div>
             <button
               type="button"
@@ -1068,7 +1119,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             {stops.map((stop, index) => (
               <div key={stop.id} className={styles.timelineItem}>
                 <div className={styles.timelineRail} aria-hidden>
-                  <span className={cn(styles.timelineDot, stop.id === activeStopId && styles.timelineDotActive)} />
+                  <span
+                    className={cn(
+                      styles.timelineDot,
+                      stop.type === "accommodation" && styles.timelineDotAccommodation,
+                      stop.type === "restaurant" && styles.timelineDotRestaurant,
+                      stop.id === activeStopId && styles.timelineDotActive
+                    )}
+                  />
                   {index < stops.length - 1 && <span className={styles.timelineLine} />}
                 </div>
 

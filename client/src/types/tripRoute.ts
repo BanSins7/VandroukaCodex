@@ -7,8 +7,35 @@ export interface RouteStopTag {
   tone?: "brand" | "success" | "warning" | "neutral";
 }
 
+export type RouteStopType =
+  | "attraction"
+  | "accommodation"
+  | "restaurant"
+  | "transport"
+  | "start"
+  | "custom";
+
+export type RouteStopSource =
+  | "site-places"
+  | "provider"
+  | "external-search"
+  | "estimated"
+  | "user-choice";
+
+export interface RouteStopCost {
+  amount: number;
+  currency: string;
+  estimated: boolean;
+  source?: string;
+  minAmount?: number;
+  maxAmount?: number;
+}
+
 export interface RouteStop {
   id: string;
+  type?: RouteStopType;
+  placeId?: string;
+  place_id?: string;
   day: number;
   time: string;
   name: string;
@@ -17,6 +44,17 @@ export interface RouteStop {
   image?: string;
   tags: RouteStopTag[];
   showStart?: boolean;
+  city?: string;
+  region?: string;
+  source?: RouteStopSource;
+  requiresUserChoice?: boolean;
+  requires_user_choice?: boolean;
+  actionUrl?: string;
+  action_url?: string;
+  cost?: RouteStopCost;
+  cost_json?: RouteStopCost;
+  estimatedDurationMinutes?: number;
+  estimated_duration_minutes?: number;
 }
 
 export type RouteLegMode = "drive" | "bus" | "train" | "flight" | "walk";

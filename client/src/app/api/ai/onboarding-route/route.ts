@@ -54,6 +54,12 @@ type RequestBody = {
     budgetMode?: string;
     budgetAmount?: number;
     budgetCurrency?: string;
+    budgetAllocation?: {
+      transport?: number;
+      stay?: number;
+      food?: number;
+      fun?: number;
+    };
   };
 };
 
@@ -100,6 +106,9 @@ function buildRouteQuery(body: RequestBody): string {
     body.context?.departureLng != null ? `departure lng: ${body.context.departureLng}` : "",
     body.context?.dateRange ? `dates: ${body.context.dateRange}` : "",
     budgetLine,
+    body.context?.budgetAllocation
+      ? `budget allocation: transport ${body.context.budgetAllocation.transport ?? ""}%, stay ${body.context.budgetAllocation.stay ?? ""}%, food ${body.context.budgetAllocation.food ?? ""}%, fun ${body.context.budgetAllocation.fun ?? ""}%`
+      : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -315,6 +324,7 @@ async function commandRoute(places: RoutePlace[], body: RequestBody) {
 Hard rules:
 - Choose route stops ONLY from ALLOWED_ROUTE_PLACES.
 - Never invent ids, names, coordinates, cities, images, or new places.
+- Never invent hotel or restaurant names/prices. The app adds generic user-choice accommodation and meal search cards separately.
 - Never use general knowledge, web results, model memory, or places outside this list.
 - If no listed place fits, return mode "none".
 - Return strict JSON only, no markdown.

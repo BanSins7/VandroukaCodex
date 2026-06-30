@@ -394,6 +394,14 @@ export function OnboardingFlow() {
     customTripGoal: state.customTripGoal,
     startDate: state.travelDates.startDate ?? state.travelDates.departureDate,
     endDate: state.travelDates.endDate ?? state.travelDates.returnDate,
+    nights: Math.max(
+      0,
+      tripDurationDays(
+        (state.travelDates.departureDate ?? state.travelDates.startDate ?? "").slice(0, 10),
+        (state.travelDates.returnDate ?? state.travelDates.endDate ?? "").slice(0, 10)
+      ) - 1
+    ),
+    accommodationRequired: true,
     departureDate: state.travelDates.departureDate ?? state.travelDates.startDate,
     returnDate: state.travelDates.returnDate ?? state.travelDates.endDate,
     flexibleDates: state.travelDates.flexibleDates,
@@ -595,9 +603,19 @@ export function OnboardingFlow() {
         if (routeStops.length > 0) {
           const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
           const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
+          const travelerCount = Math.max(
+            1,
+            1 + snapshot.selectedFriends.length + snapshot.emailInvites.length
+          );
           const materializedRoute = await materializeOnboardingRoute(tripId, routeStops, {
             tripDays: tripDurationDays(start, end),
             locale: i18n.language,
+            travelerCount,
+            budgetAmount: snapshot.budgetAmount,
+            budgetCurrency: snapshot.budgetCurrency,
+            budgetAllocation: snapshot.budgetAllocation,
+            startDate: start || undefined,
+            endDate: end || undefined,
           }).catch((error) => {
             console.warn("[onboarding] route materialize failed", error);
             return null;
@@ -660,9 +678,19 @@ export function OnboardingFlow() {
           if (routeStops.length > 0) {
             const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
             const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
+            const travelerCount = Math.max(
+              1,
+              1 + snapshot.selectedFriends.length + snapshot.emailInvites.length
+            );
             const materializedRoute = await materializeOnboardingRoute(fallbackTripId, routeStops, {
               tripDays: tripDurationDays(start, end),
               locale: i18n.language,
+              travelerCount,
+              budgetAmount: snapshot.budgetAmount,
+              budgetCurrency: snapshot.budgetCurrency,
+              budgetAllocation: snapshot.budgetAllocation,
+              startDate: start || undefined,
+              endDate: end || undefined,
             }).catch(() => null);
             if (materializedRoute?.routePoints.length) {
               useTripsStore.getState().setRoutePoints(fallbackTripId, materializedRoute.routePoints);
@@ -810,6 +838,7 @@ export function OnboardingFlow() {
           budgetMode={state.budgetMode}
           budgetAmount={state.budgetAmount}
           budgetCurrency={state.budgetCurrency}
+          budgetAllocation={state.budgetAllocation}
           routePlanning={state.routePlanning}
           onRoutePlanningChange={handleRoutePlanningChange}
         />

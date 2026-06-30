@@ -41,6 +41,10 @@ type BudgetExpense = {
   amount: number;
   currency: string;
   createdAt: string;
+  estimated?: boolean;
+  source?: string;
+  day?: number | null;
+  itemType?: string | null;
 };
 
 type ApiBudget = {
@@ -50,6 +54,7 @@ type ApiBudget = {
   traveler_count?: number;
   categories?: Array<{ id: string; spent: number; limit: number }>;
   balances?: TripBudgetSnapshot["balances"];
+  warnings?: Array<{ key: string; fallback: string }>;
   expenses?: Array<{
     id: string;
     title: string;
@@ -59,6 +64,11 @@ type ApiBudget = {
     currency?: string;
     created_at?: string;
     createdAt?: string;
+    estimated?: boolean;
+    source?: string | null;
+    day?: number | null;
+    item_type?: string | null;
+    itemType?: string | null;
   }>;
 };
 
@@ -159,6 +169,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
   const [budget, setBudget] = useState<TripBudgetSnapshot>(() => createEmptyBudgetState());
   const [ledger, setLedger] = useState<BudgetExpense[]>([]);
+  const [budgetWarnings, setBudgetWarnings] = useState<Array<{ key: string; fallback: string }>>([]);
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [editBudgetOpen, setEditBudgetOpen] = useState(false);
@@ -194,6 +205,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       }),
       balances: data.balances ?? [],
     }));
+    setBudgetWarnings(data.warnings ?? []);
     setLedger(
       (data.expenses ?? []).map((expense) => ({
         id: expense.id,
@@ -202,6 +214,10 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         amount: Number(expense.amount ?? 0),
         currency: expense.currency ?? data.currency ?? "USD",
         createdAt: expense.createdAt ?? expense.created_at ?? new Date().toISOString(),
+        estimated: expense.estimated ?? false,
+        source: expense.source ?? undefined,
+        day: expense.day ?? null,
+        itemType: expense.itemType ?? expense.item_type ?? null,
       }))
     );
   }, [apiBudget, isGuest, trip?.currency, trip?.creationState?.budgetCurrency]);
@@ -462,6 +478,12 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     return t("tripWorkspace.budget.onTrack", "В норме");
   };
 
+  const ledgerRows = ledger.slice(0, 8);
+  const expenseCategoryLabel = (categoryId: BudgetCategoryId) => {
+    const category = budget.categories.find((item) => item.id === categoryId);
+    return category ? t(category.labelKey, category.fallback) : t("tripWorkspace.budget.categories.other", "Other");
+  };
+
   return (
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.header}>
@@ -505,10 +527,20 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </div>
       </header>
 
+      {budgetWarnings.length > 0 && (
+        <section className={styles.warnings} aria-label={t("tripWorkspace.budget.warnings.title", "Budget warnings")}>
+          {budgetWarnings.map((warning) => (
+            <Badge key={warning.key} tone="warning" size="sm">
+              {t(warning.key, warning.fallback)}
+            </Badge>
+          ))}
+        </section>
+      )}
+
       <div className={styles.grid}>
         <section className={cn(styles.card, styles.totalCard)} data-alesya-target="budget-total">
           <div className={styles.cardHead}>
-            <h2>{t("tripWorkspace.budget.totalBudget", "Общий бюджет")}</h2>
+            <h2>{t("tripWorkspace.budget.totalEstimatedCost", "Total estimated cost")}</h2>
             <div className={styles.totalHeadActions}>
               <Badge tone={statusTone} size="sm">
                 {statusBadgeLabel()}
@@ -655,6 +687,46 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               {t("tripWorkspace.budget.balances.viewLedger", "Подробный журнал")}
             </Button>
           </div>
+        </section>
+
+        <section className={cn(styles.card, styles.ledgerCard)}>
+          <div className={styles.cardHead}>
+            <h2>{t("tripWorkspace.budget.ledgerTitle", "Cost details")}</h2>
+            <button type="button" className={styles.linkBtn} onClick={() => setLedgerOpen(true)}>
+              {t("tripWorkspace.budget.balances.viewLedger", "Detailed ledger")}
+            </button>
+          </div>
+
+          <ul className={styles.ledgerPreviewList}>
+            {ledgerRows.map((row) => (
+              <li key={row.id} className={styles.ledgerPreviewRow}>
+                <div className={styles.ledgerPreviewMain}>
+                  <strong>{row.title}</strong>
+                  <span>
+                    {expenseCategoryLabel(row.categoryId)}
+                    {row.day ? ` · ${t("tripWorkspace.budget.day", "Day {{day}}", { day: row.day })}` : ""}
+                    {row.source ? ` · ${row.source}` : ""}
+                  </span>
+                </div>
+                <div className={styles.ledgerPreviewAmount}>
+                  {row.estimated && (
+                    <Badge tone="warning" size="sm">
+                      {t("tripWorkspace.budget.estimated", "Estimated")}
+                    </Badge>
+                  )}
+                  <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
+                </div>
+              </li>
+            ))}
+            {ledgerRows.length === 0 && (
+              <li className={styles.ledgerPreviewRow}>
+                <div className={styles.ledgerPreviewMain}>
+                  <strong>{t("tripWorkspace.budget.ledgerEmpty", "No expenses yet")}</strong>
+                  <span>{t("tripWorkspace.budget.ledgerEmptyHint", "Add first expense and it appears here")}</span>
+                </div>
+              </li>
+            )}
+          </ul>
         </section>
       </div>
 
@@ -822,9 +894,20 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <li key={row.id} className={styles.ledgerRow}>
               <div>
                 <strong>{row.title}</strong>
-                <span>{new Date(row.createdAt).toLocaleDateString()}</span>
+                <span>
+                  {new Date(row.createdAt).toLocaleDateString()}
+                  {row.day ? ` · ${t("tripWorkspace.budget.day", "Day {{day}}", { day: row.day })}` : ""}
+                  {row.source ? ` · ${row.source}` : ""}
+                </span>
               </div>
-              <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
+              <div className={styles.ledgerAmount}>
+                {row.estimated && (
+                  <Badge tone="warning" size="sm">
+                    {t("tripWorkspace.budget.estimated", "Estimated")}
+                  </Badge>
+                )}
+                <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
+              </div>
             </li>
           ))}
           {ledger.length === 0 && (
@@ -833,7 +916,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                 <strong>{t("tripWorkspace.budget.ledgerEmpty", "Расходов пока нет")}</strong>
                 <span>{t("tripWorkspace.budget.ledgerEmptyHint", "Добавьте первую трату, и она появится здесь")}</span>
               </div>
-              <span>{formatBudgetAmount(0, budget.currency)}</span>
             </li>
           )}
         </ul>

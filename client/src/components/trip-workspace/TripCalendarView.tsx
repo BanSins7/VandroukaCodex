@@ -52,7 +52,7 @@ import { useTripCalendar, saveTripCalendarEvent, syncTripRouteFromCalendar } fro
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
-import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
+import { buildRoutePlanFromPlaces, type RouteEnhancementOptions } from "@/lib/tripLocationRouteSync";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
 import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import styles from "./TripCalendarView.module.scss";
@@ -149,7 +149,8 @@ function buildActivityEvent(
 function buildCalendarDaysFromLocalRoute(
   trip: NonNullable<ReturnType<typeof useTripsStore.getState>["trips"][number]> | undefined,
   baseWeekStart: string,
-  weekOffset: number
+  weekOffset: number,
+  routeOptions: RouteEnhancementOptions = {}
 ): CalendarDay[] {
   const week = buildEmptyWeek(baseWeekStart, weekOffset);
   if (!trip) return week;
@@ -171,7 +172,7 @@ function buildCalendarDaysFromLocalRoute(
 
   if (places.length === 0) return week;
 
-  const plan = buildRoutePlanFromPlaces(places, tripDurationDaysFromTrip(trip));
+  const plan = buildRoutePlanFromPlaces(places, tripDurationDaysFromTrip(trip), routeOptions);
   const eventsByDate = new Map<string, CalendarEvent[]>();
   for (const stop of plan.stops) {
     const date = format(
@@ -182,12 +183,34 @@ function buildCalendarDaysFromLocalRoute(
       ),
       "yyyy-MM-dd"
     );
+    const lowerName = stop.name.toLowerCase();
+    const isRestaurant = stop.type === "restaurant";
+    const tagKey =
+      stop.type === "accommodation"
+        ? "tripWorkspace.calendar.tags.hotel"
+        : isRestaurant && lowerName.includes("lunch")
+          ? "tripWorkspace.calendar.tags.lunch"
+          : isRestaurant && lowerName.includes("dinner")
+            ? "tripWorkspace.calendar.tags.dinner"
+            : isRestaurant
+              ? "tripWorkspace.calendar.tags.restaurant"
+              : "tripWorkspace.calendar.tags.activity";
+    const tagFallback =
+      stop.type === "accommodation"
+        ? "Hotel"
+        : isRestaurant && lowerName.includes("lunch")
+          ? "Lunch"
+          : isRestaurant && lowerName.includes("dinner")
+            ? "Dinner"
+            : isRestaurant
+              ? "Restaurant"
+              : "Activity";
     const event: CalendarEvent = {
       id: `local-route-${stop.id}`,
-      type: "activity",
+      type: stop.type === "accommodation" ? "hotel" : "activity",
       date,
-      tagKey: "tripWorkspace.calendar.tags.activity",
-      tagFallback: "Activity",
+      tagKey,
+      tagFallback,
       titleKey: stop.name,
       titleFallback: stop.name,
       lines: [{ key: "", fallback: stop.description ? `${stop.time} • ${stop.description}` : stop.time }],
@@ -371,7 +394,19 @@ function moveEventBetweenDays(
 
 function EventCardContent({ event }: { event: CalendarEvent }) {
   const { t } = useTranslation();
-  const TypeIcon = event.type === "flight" ? Plane : event.type === "hotel" ? BedDouble : null;
+  const isRestaurant =
+    event.tagKey.includes("restaurant") ||
+    event.tagKey.includes("lunch") ||
+    event.tagKey.includes("dinner") ||
+    event.tagKey.includes("breakfast");
+  const TypeIcon =
+    event.type === "flight"
+      ? Plane
+      : event.type === "hotel"
+        ? BedDouble
+        : isRestaurant
+          ? UtensilsCrossed
+          : null;
 
   return (
     <>
@@ -628,6 +663,29 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
   const materializedOnboardingRouteRef = useRef(false);
 
+  const routeEnhancementOptions = useMemo(() => {
+    const creation = trip?.creationState;
+    const creationTravelers =
+      1 + (creation?.selectedFriends?.length ?? 0) + (creation?.emailInvites?.length ?? 0);
+    const memberTravelers = 1 + (trip?.members?.length ?? 0);
+    return {
+      travelerCount: Math.max(1, creationTravelers, memberTravelers),
+      budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
+      budgetCurrency: creation?.budgetCurrency ?? trip?.currency ?? "BYN",
+      budgetAllocation: creation?.budgetAllocation,
+      startDate:
+        trip?.startDate ??
+        creation?.travelDates?.departureDate ??
+        creation?.travelDates?.startDate ??
+        undefined,
+      endDate:
+        trip?.endDate ??
+        creation?.travelDates?.returnDate ??
+        creation?.travelDates?.endDate ??
+        undefined,
+    };
+  }, [trip]);
+
   useEffect(() => {
     const onCalendarRefresh = (event: Event) => {
       const detail = (event as CustomEvent<{ tripId?: string }>).detail;
@@ -653,6 +711,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     void materializeOnboardingRoute(tripId, rawStops, {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
+      ...routeEnhancementOptions,
     })
       .then((result) => {
         if (!result?.routePoints.length) {
@@ -666,7 +725,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         materializedOnboardingRouteRef.current = false;
         console.warn("[trip-calendar] onboarding route materialize failed", error);
       });
-  }, [apiCalendar?.days, i18n.language, isGuest, refetch, trip, tripId]);
+  }, [apiCalendar?.days, i18n.language, isGuest, refetch, routeEnhancementOptions, trip, tripId]);
 
   useEffect(() => {
     if (!apiCalendar) {
@@ -677,7 +736,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     const apiDays = (apiCalendar.days ?? []).map(mapApiDay);
     const hasApiEvents = apiDays.some((day) => day.events.length > 0);
     if (!hasApiEvents) {
-      setDays(buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset));
+      setDays(buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset, routeEnhancementOptions));
       setSelectedDate(null);
       return;
     }
@@ -686,7 +745,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       buildEmptyWeek(baseWeekStart, weekOffset).map((day) => byDate.get(day.date) ?? day)
     );
     setSelectedDate(null);
-  }, [apiCalendar, baseWeekStart, trip, weekOffset]);
+  }, [apiCalendar, baseWeekStart, routeEnhancementOptions, trip, weekOffset]);
 
   const monthLabel = format(weekStart, "LLLL yyyy", { locale: dateLocale });
 

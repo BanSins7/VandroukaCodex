@@ -1626,10 +1626,23 @@
       "alesyaHint": "От Мира до Несвижа около 40 минут. Найти места для обеда рядом с замком Мира?",
       "findLunch": "Найти обед",
       "findLunchSoon": "Алеся ищет места для обеда…",
+      "findHotel": "Найти отель",
+      "findRestaurant": "Найти ресторан",
+      "legend": {
+        "title": "Легенда карты",
+        "attractions": "Места",
+        "hotels": "Отели",
+        "restaurants": "Рестораны",
+        "start": "Старт"
+      },
       "tags": {
         "walkingTour": "Пешая прогулка",
         "ticketsBooked": "Билеты куплены",
         "lunchNearby": "Обед рядом",
+        "dinnerNearby": "Ужин рядом",
+        "accommodation": "Ночёвка",
+        "restaurant": "Ресторан",
+        "requiresUserChoice": "Нужен выбор",
         "dinnerConfirmed": "Ужин подтверждён"
       }
     },
@@ -1643,6 +1656,12 @@
       "settleUpSoon": "Расчёт с группой — скоро",
       "ledgerSoon": "Детальный журнал — скоро",
       "totalBudget": "Общий бюджет",
+      "totalEstimatedCost": "Итоговая оценка",
+      "remainingBudget": "Остаток бюджета",
+      "estimated": "Оценка",
+      "confirmed": "Подтверждено",
+      "ledgerTitle": "Детализация расходов",
+      "day": "День {{day}}",
       "onTrack": "В норме",
       "overBudget": "Превышен",
       "tight": "На пределе",
@@ -1687,6 +1706,13 @@
         "settled": "Рассчитались",
         "totalSpend": "Общие траты группы: {{amount}}",
         "viewLedger": "Подробный журнал"
+      },
+      "warnings": {
+        "title": "Предупреждения бюджета",
+        "budgetExceeded": "Бюджет превышен",
+        "accommodationTooLow": "Бюджета на проживание не хватает",
+        "estimatedCosts": "Часть расходов рассчитана примерно",
+        "requiresUserChoice": "Некоторые расходы требуют выбора"
       },
       "alesyaHint": "Вы немного превысили дневной бюджет на еду. Подобрать недорогие рестораны в Минске с высоким рейтингом?",
       "alesyaYes": "Да, пожалуйста",
@@ -1789,7 +1815,11 @@
       "tags": {
         "flight": "Рейс",
         "hotel": "Отель",
-        "activity": "Активность"
+        "activity": "Активность",
+        "restaurant": "Ресторан",
+        "lunch": "Обед",
+        "dinner": "Ужин",
+        "breakfast": "Завтрак"
       },
       "events": {
         "flight": {
@@ -2346,6 +2376,13 @@
     "currentRouteStops": "Текущие остановки маршрута",
     "routeEmptyTitle": "Маршрут пуст",
     "routeEmptyHint": "Добавьте рекомендации Алеси или места из поиска, чтобы собрать маршрут.",
+    "routeLoading": {
+      "building": "Алеся собирает маршрут",
+      "selectingPlaces": "Выбираем проверенные места",
+      "addingStaysFood": "Добавляем ночёвки и еду",
+      "checkingBudget": "Проверяем бюджет",
+      "preparingMap": "Готовим точки на карте"
+    },
     "discoverPlaces": "Откройте для себя",
     "alesyaPicks": "Выбор Алеси",
     "startingPoint": "Точка отправления",

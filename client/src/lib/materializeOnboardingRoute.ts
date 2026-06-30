@@ -8,6 +8,7 @@ import {
 import {
   buildRoutePlanFromPlaces,
   syncLocationSelectionsToRoute,
+  type RouteEnhancementOptions,
   type RoutePlaceInput,
 } from "@/lib/tripLocationRouteSync";
 import type { Trip } from "@/store/tripsStore";
@@ -86,7 +87,7 @@ async function hasPersistedRoute(tripId: string, expectedStops: number): Promise
 export async function materializeOnboardingRoute(
   tripId: string,
   stops: unknown[],
-  options?: { tripDays?: number; locale?: string },
+  options?: RouteEnhancementOptions & { locale?: string },
 ): Promise<{ routePoints: Trip["routePoints"]; plan: { stops: RouteStop[]; legs: RouteLeg[] } } | null> {
   const orderedStops = parseOnboardingStops(stops);
   const orderedIds = orderedStops.map((stop) => stop.placeId);
@@ -107,7 +108,7 @@ export async function materializeOnboardingRoute(
   const catalogLocationIds = routePlaces
     .filter((place) => catalogById.has(place.id))
     .map((place) => place.id);
-  const plan = buildRoutePlanFromPlaces(routePlaces, tripDays);
+  const plan = buildRoutePlanFromPlaces(routePlaces, tripDays, options);
   const routePoints = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
     if (catalogPlace) return buildRoutePointsFromCatalog([catalogPlace], options?.locale);
@@ -123,11 +124,11 @@ export async function materializeOnboardingRoute(
       console.warn("[onboarding-route] location selections sync failed", error);
     }
   }
-  await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays);
+  await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays, options);
 
   let persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   if (!persisted) {
-    await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays);
+    await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays, options);
     persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   }
   if (!persisted) {
@@ -146,6 +147,7 @@ export async function buildRoutePlanFromOnboardingStops(
   stops: unknown[],
   tripDays = 3,
   locale = "ru",
+  options: RouteEnhancementOptions = {},
 ) {
   const orderedIds = parseOnboardingStops(stops).map((stop) => stop.placeId);
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
@@ -157,5 +159,5 @@ export async function buildRoutePlanFromOnboardingStops(
     return attractionPlace ? [attractionPlace] : [];
   });
   if (routePlaces.length === 0) return null;
-  return buildRoutePlanFromPlaces(routePlaces, tripDays);
+  return buildRoutePlanFromPlaces(routePlaces, tripDays, options);
 }

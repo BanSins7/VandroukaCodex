@@ -132,9 +132,20 @@ export async function loadRouteSection(tripId: string) {
     image: string | null;
     tags_json: unknown;
     show_start: boolean;
+    stop_type: string;
+    place_id: string | null;
+    city: string | null;
+    region: string | null;
+    source: string;
+    requires_user_choice: boolean;
+    action_url: string | null;
+    cost_json: unknown;
+    estimated_duration_minutes: number | null;
     position: number;
   }>(
-    `SELECT id, day, time, name, description, lat, lng, image, tags_json, show_start, position
+    `SELECT id, day, time, name, description, lat, lng, image, tags_json, show_start,
+            stop_type, place_id, city, region, source, requires_user_choice, action_url,
+            cost_json, estimated_duration_minutes, position
      FROM route_stops WHERE trip_id = $1 ORDER BY position ASC, day ASC, time ASC`,
     [tripId]
   );
@@ -167,6 +178,19 @@ export async function loadRouteSection(tripId: string) {
       tags: safeJSON(s.tags_json, []),
       show_start: s.show_start,
       showStart: s.show_start,
+      type: s.stop_type,
+      place_id: s.place_id,
+      placeId: s.place_id ?? undefined,
+      city: s.city ?? undefined,
+      region: s.region ?? undefined,
+      source: s.source,
+      requires_user_choice: s.requires_user_choice,
+      requiresUserChoice: s.requires_user_choice,
+      action_url: s.action_url,
+      actionUrl: s.action_url ?? undefined,
+      cost: safeJSON(s.cost_json, undefined),
+      estimated_duration_minutes: s.estimated_duration_minutes,
+      estimatedDurationMinutes: s.estimated_duration_minutes ?? undefined,
     })),
     legs: legs.map((l) => ({
       id: l.id,
@@ -187,11 +211,17 @@ export async function loadRouteSection(tripId: string) {
 export async function loadBudgetSection(tripId: string, userId: string, trip: TripRow) {
   await backfillConfirmedBookingsToBudget(tripId);
 
-  const { ensureBudgetLimitsFromCreationState, resolveTripBudgetCurrency, syncRouteEntryFeesToBudget } =
+  const {
+    ensureBudgetLimitsFromCreationState,
+    resolveTripBudgetCurrency,
+    syncGeneratedRoutePlanCostsToBudget,
+    syncRouteEntryFeesToBudget,
+  } =
     await import("./budgetSync.js");
   const tripCurrency = resolveTripBudgetCurrency(trip);
   await ensureBudgetLimitsFromCreationState(tripId, trip);
   await syncRouteEntryFeesToBudget(tripId, tripCurrency);
+  await syncGeneratedRoutePlanCostsToBudget(tripId, tripCurrency);
 
   const categories = await query<{
     id: string;
@@ -207,27 +237,84 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     amount: string;
     currency: string;
     split_with: string[];
+    estimated: boolean;
+    source: string | null;
+    day: number | null;
+    item_type: string | null;
     created_at: string;
   }>(
-    `SELECT id, category_id, title, paid_by, amount, currency, split_with, created_at
+    `SELECT id, category_id, title, paid_by, amount, currency, split_with,
+            estimated, source, day, item_type, created_at
      FROM budget_expenses WHERE trip_id = $1 ORDER BY created_at DESC`,
     [tripId]
   );
 
   const members = await tripMembers(tripId);
+  const memberById = new Map(members.map((member) => [member.id, member]));
+  const participantIds = new Set<string>([userId]);
+  for (const member of members) participantIds.add(member.id);
+  for (const expense of expenses) {
+    if (expense.paid_by) participantIds.add(expense.paid_by);
+    for (const id of expense.split_with) participantIds.add(id);
+  }
+  const balanceMembers = [...participantIds].map((id) => {
+    const member = memberById.get(id);
+    return member ?? { id, name: id === userId ? "You" : "Traveler", avatar: undefined };
+  });
   const totalSpent = categories.reduce((s, c) => s + Number(c.spent_amount), 0);
+  const warnings: Array<{ key: string; fallback: string; severity: "warning" | "danger" | "info" }> = [];
+  const totalBudget = Number(trip.total_budget);
+  const hasEstimated = expenses.some((e) => e.estimated);
+  const hasUserChoice = await query<{ ok: number }>(
+    "SELECT 1 AS ok FROM route_stops WHERE trip_id = $1 AND requires_user_choice = true LIMIT 1",
+    [tripId]
+  );
+  const accommodation = categories.find((c) => c.id === "accommodation");
+  if (totalBudget > 0 && totalSpent > totalBudget) {
+    warnings.push({
+      key: "tripWorkspace.budget.warnings.budgetExceeded",
+      fallback: "Budget exceeded",
+      severity: "danger",
+    });
+  }
+  if (
+    accommodation &&
+    Number(accommodation.limit_amount) > 0 &&
+    Number(accommodation.spent_amount) > Number(accommodation.limit_amount)
+  ) {
+    warnings.push({
+      key: "tripWorkspace.budget.warnings.accommodationTooLow",
+      fallback: "Accommodation not included because budget is too low",
+      severity: "warning",
+    });
+  }
+  if (hasEstimated) {
+    warnings.push({
+      key: "tripWorkspace.budget.warnings.estimatedCosts",
+      fallback: "Some costs are estimated",
+      severity: "info",
+    });
+  }
+  if (hasUserChoice.length > 0) {
+    warnings.push({
+      key: "tripWorkspace.budget.warnings.requiresUserChoice",
+      fallback: "Some costs require user choice",
+      severity: "warning",
+    });
+  }
 
   return {
     currency: tripCurrency,
-    total_budget: Number(trip.total_budget),
+    total_budget: totalBudget,
     total_spent: totalSpent,
-    traveler_count: members.length,
+    traveler_count: Math.max(1, balanceMembers.length),
+    warnings,
     categories: categories.map((c) => ({
       id: c.id,
       spent: Number(c.spent_amount),
       limit: Number(c.limit_amount),
     })),
-    balances: computeBalances(expenses, members, userId),
+    balances: computeBalances(expenses, balanceMembers, userId),
     expenses: expenses.map((e) => ({
       id: e.id,
       category_id: e.category_id,
@@ -237,6 +324,11 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
       paidBy: e.paid_by,
       amount: Number(e.amount),
       currency: e.currency,
+      estimated: e.estimated,
+      source: e.source ?? undefined,
+      day: e.day ?? undefined,
+      item_type: e.item_type ?? undefined,
+      itemType: e.item_type ?? undefined,
       split_with: e.split_with,
       splitWith: e.split_with,
       created_at: e.created_at,

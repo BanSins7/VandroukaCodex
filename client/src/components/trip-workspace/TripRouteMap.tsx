@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { useTranslation } from "react-i18next";
 import {
   calculateLegSegmentRoute,
   getCachedLegSegmentRoute,
@@ -21,12 +22,21 @@ function getBrandColor(): string {
 }
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
-function createLabelIcon(name: string, active: boolean, labelIndex: number, isOrigin: boolean) {
+function createLabelIcon(
+  name: string,
+  active: boolean,
+  labelIndex: number,
+  isOrigin: boolean,
+  stopType?: RouteStop["type"],
+) {
   const label = catalogCleanName(name);
+  const typeClass = stopType ? `route-map-marker--${stopType}` : "";
+  const markerLabel =
+    isOrigin ? "" : stopType === "accommodation" ? "H" : stopType === "restaurant" ? "F" : labelIndex;
   return L.divIcon({
     className: "",
-    html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""}">
-      <div class="route-map-marker__dot">${isOrigin ? "" : labelIndex}</div>
+    html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""} ${typeClass}">
+      <div class="route-map-marker__dot">${markerLabel}</div>
       <div class="route-map-marker__label">${label.replace(/"/g, "&quot;")}</div>
     </div>`,
     iconSize: [128, 48],
@@ -156,6 +166,7 @@ interface TripRouteMapProps {
 }
 
 export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRouteMapProps) {
+  const { t } = useTranslation();
   const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
   const stopsKey = useMemo(
     () => stops.map((s) => `${s.id}:${s.coordinates[0]},${s.coordinates[1]}`).join(","),
@@ -332,7 +343,8 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
               stop.name,
               stop.id === activeStopId,
               hasOriginStop ? index : index + 1,
-              stop.id === ORIGIN_STOP_ID
+              stop.id === ORIGIN_STOP_ID,
+              stop.type
             )}
             eventHandlers={{
               click: () => onStopSelect?.(stop.id),
@@ -356,6 +368,13 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
           </button>
         </div>
       )}
+
+      <div className={styles.legend} aria-label={t("tripWorkspace.route.legend.title", "Map legend")}>
+        <span><i className={styles.legendAttraction} />{t("tripWorkspace.route.legend.attractions", "Attractions")}</span>
+        <span><i className={styles.legendAccommodation} />{t("tripWorkspace.route.legend.hotels", "Hotels")}</span>
+        <span><i className={styles.legendRestaurant} />{t("tripWorkspace.route.legend.restaurants", "Restaurants")}</span>
+        <span><i className={styles.legendStart} />{t("tripWorkspace.route.legend.start", "Start")}</span>
+      </div>
 
       <div className={styles.vignette} aria-hidden />
     </div>

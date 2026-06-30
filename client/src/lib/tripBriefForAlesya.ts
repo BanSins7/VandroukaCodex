@@ -24,6 +24,16 @@ function formatDates(trip: Trip): string | null {
   return null;
 }
 
+function tripNights(trip: Trip): number | null {
+  const start = trip.startDate ?? trip.creationState?.travelDates?.departureDate ?? trip.creationState?.travelDates?.startDate;
+  const end = trip.endDate ?? trip.creationState?.travelDates?.returnDate ?? trip.creationState?.travelDates?.endDate;
+  if (!start || !end || !/^\d{4}-\d{2}-\d{2}/.test(start) || !/^\d{4}-\d{2}-\d{2}/.test(end)) return null;
+  const startTime = new Date(`${start.slice(0, 10)}T00:00:00`).getTime();
+  const endTime = new Date(`${end.slice(0, 10)}T00:00:00`).getTime();
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime < startTime) return null;
+  return Math.max(0, Math.round((endTime - startTime) / 86_400_000));
+}
+
 function collectRouteStops(trip: Trip): string[] {
   const names: string[] = [];
   for (const p of trip.route?.points ?? []) {
@@ -53,6 +63,8 @@ export function buildTripBriefForAlesya(trip: Trip): string {
 
   const dates = formatDates(trip);
   if (dates) lines.push(`Даты: ${dates}`);
+  const nights = tripNights(trip);
+  if (nights != null) lines.push(`Ночей в поездке: ${nights}`);
 
   const departure =
     cs?.departureLocation?.label?.trim() ||
@@ -92,6 +104,14 @@ export function buildTripBriefForAlesya(trip: Trip): string {
   } else if (trip.totalBudget > 0) {
     lines.push(`Бюджет (учёт): ${trip.totalBudget} ${budgetCurrency}`);
   }
+  if (cs?.budgetAllocation) {
+    lines.push(
+      `Распределение бюджета: транспорт ${cs.budgetAllocation.transport}%, проживание ${cs.budgetAllocation.stay}%, еда ${cs.budgetAllocation.food}%, активности ${cs.budgetAllocation.fun}%`
+    );
+  }
+  lines.push(
+    "Правило для жилья и еды: без подтверждённой брони или каталожного места не выдумывай названия отелей/ресторанов и цены; называй это выбором пользователя или оценкой."
+  );
 
   if (cs?.transport?.preferredTransport) {
     lines.push(`Предпочитаемый транспорт: ${cs.transport.preferredTransport}`);

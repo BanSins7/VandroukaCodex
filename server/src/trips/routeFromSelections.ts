@@ -3,11 +3,9 @@ import { query, withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
 import { rebuildCalendarFromRouteInTx } from "./calendarFromRoute.js";
-import {
-  ensureTripTravelDatesInTx,
-  stopDayAndTime,
-  tripDurationDays,
-} from "../lib/tripTravelDates.js";
+import { ensureTripTravelDatesInTx, tripDurationDays } from "../lib/tripTravelDates.js";
+import { parseCreationState } from "./creationState.js";
+import { buildEnhancedRoutePlanFromPlaces, type RoutePlaceInput } from "./routeEnhancements.js";
 
 type SelectedRow = {
   catalog_location_id: string;
@@ -16,6 +14,8 @@ type SelectedRow = {
   name: string;
   description: string;
   image: string | null;
+  city: string | null;
+  region: string | null;
 };
 
 type TransportBookingRow = {
@@ -86,20 +86,133 @@ async function attachBookingsToLegs(client: DbClient, tripId: string): Promise<v
   }
 }
 
+function selectedLocationsQuery(): string {
+  return `SELECT tls.catalog_location_id,
+                 COALESCE(lc.lat, tls.lat) AS lat,
+                 COALESCE(lc.lng, tls.lng) AS lng,
+                 COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
+                 COALESCE(lc.description, tls.description) AS description,
+                 lc.image,
+                 lc.city,
+                 lc.region
+          FROM trip_location_selections tls
+          LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
+          WHERE tls.trip_id = $1
+          ORDER BY tls.created_at ASC`;
+}
+
 async function loadSelectedLocations(tripId: string): Promise<SelectedRow[]> {
-  return query<SelectedRow>(
-    `SELECT tls.catalog_location_id,
-            COALESCE(lc.lat, tls.lat) AS lat,
-            COALESCE(lc.lng, tls.lng) AS lng,
-            COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
-            COALESCE(lc.description, tls.description) AS description,
-            lc.image
-     FROM trip_location_selections tls
-     LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
-     WHERE tls.trip_id = $1
-     ORDER BY tls.created_at ASC`,
+  return query<SelectedRow>(selectedLocationsQuery(), [tripId]);
+}
+
+function selectedRowsToRoutePlaces(rows: SelectedRow[]): RoutePlaceInput[] {
+  return rows.map((row) => ({
+    id: row.catalog_location_id,
+    name: row.name,
+    description: row.description,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    image: row.image,
+    city: row.city,
+    region: row.region,
+  }));
+}
+
+async function travelerCountForTrip(client: DbClient, tripId: string): Promise<number> {
+  const members = await client.query<{ count: string }>(
+    "SELECT COUNT(*)::text AS count FROM trip_members WHERE trip_id = $1",
     [tripId]
   );
+  return Math.max(1, Number(members.rows[0]?.count ?? 0) + 1);
+}
+
+async function buildAndInsertEnhancedRoute(
+  client: DbClient,
+  tripId: string,
+  rows: SelectedRow[],
+  tripDays: number,
+  travelDates: { startDate: string; endDate: string } | null
+): Promise<void> {
+  const tripRow = await client.query<{
+    total_budget: string;
+    currency: string;
+    creation_state_json: unknown;
+  }>("SELECT total_budget, currency, creation_state_json FROM trips WHERE id = $1", [tripId]);
+  const creationState = parseCreationState(tripRow.rows[0]?.creation_state_json);
+
+  const plan = buildEnhancedRoutePlanFromPlaces(selectedRowsToRoutePlaces(rows), {
+    tripDays,
+    travelerCount: await travelerCountForTrip(client, tripId),
+    budgetAmount: Number(tripRow.rows[0]?.total_budget ?? creationState?.budgetAmount ?? 0),
+    budgetCurrency: tripRow.rows[0]?.currency ?? creationState?.budgetCurrency ?? "BYN",
+    budgetAllocation: creationState?.budgetAllocation,
+    startDate: travelDates?.startDate,
+    endDate: travelDates?.endDate,
+  });
+
+  const stopIdMap = new Map<string, string>();
+
+  for (const [index, stop] of plan.stops.entries()) {
+    const stopId = uuid();
+    stopIdMap.set(stop.id, stopId);
+
+    await client.query(
+      `INSERT INTO route_stops (
+         id, trip_id, day, time, name, description, lat, lng, image, tags_json, show_start, position,
+         stop_type, place_id, city, region, source, requires_user_choice, action_url, cost_json,
+         estimated_duration_minutes
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12,
+         $13, $14, $15, $16, $17, $18, $19, $20::jsonb, $21
+       )`,
+      [
+        stopId,
+        tripId,
+        stop.day,
+        stop.time,
+        stop.name,
+        stop.description,
+        stop.lat,
+        stop.lng,
+        stop.image ?? null,
+        JSON.stringify(stop.tags ?? []),
+        stop.showStart ?? index === 0,
+        index,
+        stop.type,
+        stop.placeId ?? null,
+        stop.city ?? null,
+        stop.region ?? null,
+        stop.source,
+        stop.requiresUserChoice ?? false,
+        stop.actionUrl ?? null,
+        stop.cost ? JSON.stringify(stop.cost) : null,
+        stop.estimatedDurationMinutes ?? null,
+      ]
+    );
+  }
+
+  for (const [index, leg] of plan.legs.entries()) {
+    const fromId = stopIdMap.get(leg.fromStopId);
+    const toId = stopIdMap.get(leg.toStopId);
+    if (!fromId || !toId) continue;
+
+    await client.query(
+      `INSERT INTO route_legs (
+         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, $9)`,
+      [
+        uuid(),
+        tripId,
+        fromId,
+        toId,
+        leg.mode,
+        leg.duration,
+        leg.distance,
+        leg.via ?? null,
+        index,
+      ]
+    );
+  }
 }
 
 /** Rebuild route_stops / route_legs from trip_location_selections (UUID ids, no cross-trip collisions). */
@@ -117,42 +230,7 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
       ? tripDurationDays(travelDates.startDate, travelDates.endDate)
       : 3;
 
-    const stopIds: string[] = [];
-
-    for (const [index, row] of selected.entries()) {
-      const stopId = uuid();
-      stopIds.push(stopId);
-      const { day, time } = stopDayAndTime(index, selected.length, tripDays);
-
-      await client.query(
-        `INSERT INTO route_stops (
-           id, trip_id, day, time, name, description, lat, lng, image, tags_json, show_start, position
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '[]'::jsonb, $10, $11)`,
-        [
-          stopId,
-          tripId,
-          day,
-          time,
-          row.name,
-          row.description,
-          row.lat,
-          row.lng,
-          row.image,
-          index === 0,
-          index,
-        ]
-      );
-    }
-
-    for (let i = 0; i < stopIds.length - 1; i += 1) {
-      await client.query(
-        `INSERT INTO route_legs (
-           id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-         ) VALUES ($1, $2, $3, $4, 'drive', '—', '—', NULL, NULL, $5)`,
-        [uuid(), tripId, stopIds[i]!, stopIds[i + 1]!, i]
-      );
-    }
-
+    await buildAndInsertEnhancedRoute(client, tripId, selected, tripDays, travelDates);
     await attachBookingsToLegs(client, tripId);
     await rebuildCalendarFromRouteInTx(client, tripId);
   });
@@ -166,19 +244,7 @@ export async function rebuildRouteFromLocationSelectionsInTx(
   client: DbClient,
   tripId: string
 ): Promise<void> {
-  const selected = await client.query<SelectedRow>(
-    `SELECT tls.catalog_location_id,
-            COALESCE(lc.lat, tls.lat) AS lat,
-            COALESCE(lc.lng, tls.lng) AS lng,
-            COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
-            COALESCE(lc.description, tls.description) AS description,
-            lc.image
-     FROM trip_location_selections tls
-     LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
-     WHERE tls.trip_id = $1
-     ORDER BY tls.created_at ASC`,
-    [tripId]
-  );
+  const selected = await client.query<SelectedRow>(selectedLocationsQuery(), [tripId]);
 
   await client.query("DELETE FROM route_legs WHERE trip_id = $1", [tripId]);
   await client.query("DELETE FROM route_stops WHERE trip_id = $1", [tripId]);
@@ -191,42 +257,7 @@ export async function rebuildRouteFromLocationSelectionsInTx(
     ? tripDurationDays(travelDates.startDate, travelDates.endDate)
     : 3;
 
-  const stopIds: string[] = [];
-
-  for (const [index, row] of rows.entries()) {
-    const stopId = uuid();
-    stopIds.push(stopId);
-    const { day, time } = stopDayAndTime(index, rows.length, tripDays);
-
-    await client.query(
-      `INSERT INTO route_stops (
-         id, trip_id, day, time, name, description, lat, lng, image, tags_json, show_start, position
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, '[]'::jsonb, $10, $11)`,
-      [
-        stopId,
-        tripId,
-        day,
-        time,
-        row.name,
-        row.description,
-        row.lat,
-        row.lng,
-        row.image,
-        index === 0,
-        index,
-      ]
-    );
-  }
-
-  for (let i = 0; i < stopIds.length - 1; i += 1) {
-    await client.query(
-      `INSERT INTO route_legs (
-         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-       ) VALUES ($1, $2, $3, $4, 'drive', '—', '—', NULL, NULL, $5)`,
-      [uuid(), tripId, stopIds[i]!, stopIds[i + 1]!, i]
-    );
-  }
-
+  await buildAndInsertEnhancedRoute(client, tripId, rows, tripDays, travelDates);
   await attachBookingsToLegs(client, tripId);
   await rebuildCalendarFromRouteInTx(client, tripId);
 }

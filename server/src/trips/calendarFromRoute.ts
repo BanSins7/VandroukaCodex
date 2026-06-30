@@ -17,6 +17,7 @@ type RouteStopRow = {
   description: string;
   image: string | null;
   position: number;
+  stop_type: string;
 };
 
 type RouteLegRow = {
@@ -46,6 +47,7 @@ type TimelineEntry = {
   id: string;
   type: "flight" | "hotel" | "activity";
   title: string;
+  tagKey: string | null;
   tag: string;
   lines: Array<{ key: string; fallback: string }>;
   image: string | null;
@@ -86,6 +88,30 @@ function bookingTag(type: "flight" | "hotel" | "activity", transportMode: string
   if (transportMode === "bus") return "Автобус";
   if (transportMode === "train") return "Поезд";
   return "Транспорт";
+}
+
+function stopEventType(stopType: string): "hotel" | "activity" {
+  return stopType === "accommodation" ? "hotel" : "activity";
+}
+
+function stopTag(stop: RouteStopRow): { key: string; fallback: string } {
+  if (stop.stop_type === "accommodation") {
+    return { key: "tripWorkspace.calendar.tags.hotel", fallback: "Hotel" };
+  }
+  if (stop.stop_type === "restaurant") {
+    const lower = stop.name.toLowerCase();
+    if (lower.includes("breakfast")) {
+      return { key: "tripWorkspace.calendar.tags.breakfast", fallback: "Breakfast" };
+    }
+    if (lower.includes("lunch")) {
+      return { key: "tripWorkspace.calendar.tags.lunch", fallback: "Lunch" };
+    }
+    if (lower.includes("dinner")) {
+      return { key: "tripWorkspace.calendar.tags.dinner", fallback: "Dinner" };
+    }
+    return { key: "tripWorkspace.calendar.tags.restaurant", fallback: "Restaurant" };
+  }
+  return { key: "tripWorkspace.calendar.tags.activity", fallback: "Activity" };
 }
 
 function parseBookingDetails(details: unknown): Record<string, unknown> {
@@ -141,7 +167,7 @@ export async function rebuildCalendarFromRouteInTx(
   await client.query("DELETE FROM calendar_day_meta WHERE trip_id = $1", [tripId]);
 
   const stopsRes = await client.query<RouteStopRow>(
-    `SELECT id, day, time, name, description, image, position
+    `SELECT id, day, time, name, description, image, position, stop_type
      FROM route_stops WHERE trip_id = $1
      ORDER BY position ASC, day ASC, time ASC`,
     [tripId]
@@ -170,13 +196,15 @@ export async function rebuildCalendarFromRouteInTx(
   for (const stop of stopsRes.rows) {
     const date = calendarDateFromTripDay(tripStartDate, stop.day);
     const timeMinutes = parseTimeMinutes(stop.time);
+    const tag = stopTag(stop);
     timeline.push({
       sortKey: chronologySortKey(date, timeMinutes),
       date,
       id: `cal-stop-${tripId}-${stop.id}`,
-      type: "activity",
+      type: stopEventType(stop.stop_type),
       title: stop.name,
-      tag: "Активность",
+      tagKey: tag.key,
+      tag: tag.fallback,
       lines: [
         {
           key: "",
@@ -221,6 +249,7 @@ export async function rebuildCalendarFromRouteInTx(
           id: `cal-leg-${tripId}-${leg.id}`,
           type: bookingEventType(booking.type, booking.transport_mode),
           title: booking.title,
+          tagKey: null,
           tag: bookingTag(
             bookingEventType(booking.type, booking.transport_mode),
             booking.transport_mode
@@ -241,6 +270,7 @@ export async function rebuildCalendarFromRouteInTx(
       id: `cal-leg-${tripId}-${leg.id}`,
       type: eventType,
       title,
+      tagKey: null,
       tag,
       lines,
       image: null,
@@ -263,6 +293,7 @@ export async function rebuildCalendarFromRouteInTx(
       id: `cal-booking-${tripId}-${booking.id}`,
       type: eventType,
       title: booking.title,
+      tagKey: null,
       tag: bookingTag(eventType, booking.transport_mode),
       lines,
       image: null,
@@ -280,13 +311,14 @@ export async function rebuildCalendarFromRouteInTx(
     await client.query(
       `INSERT INTO calendar_events (
          id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position
-       ) VALUES ($1, $2, $3, $4, NULL, $5, NULL, $6, $7::jsonb, $8, $9, $10)`,
+       ) VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8::jsonb, $9, $10, $11)`,
       [
         entry.id,
         tripId,
         entry.date,
         entry.type,
         entry.title,
+        entry.tagKey,
         entry.tag,
         JSON.stringify(entry.lines),
         entry.image,

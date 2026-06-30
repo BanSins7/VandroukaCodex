@@ -69,6 +69,24 @@
     transform: scale(1.08);
   }
 
+  :global(.route-map-marker--accommodation .route-map-marker__dot) {
+    background: #0f766e;
+    box-shadow: 0 4px 14px rgb(15 118 110 / 32%);
+  }
+
+  :global(.route-map-marker--restaurant .route-map-marker__dot) {
+    background: #f59e0b;
+    box-shadow: 0 4px 14px rgb(245 158 11 / 32%);
+  }
+
+  :global(.route-map-marker--accommodation.route-map-marker--active .route-map-marker__dot) {
+    background: #115e59;
+  }
+
+  :global(.route-map-marker--restaurant.route-map-marker--active .route-map-marker__dot) {
+    background: #d97706;
+  }
+
   :global(.route-map-marker--origin .route-map-marker__dot) {
     position: relative;
     background: #f97316;
@@ -154,6 +172,57 @@
   &:hover {
     text-decoration: underline;
   }
+}
+
+.legend {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 8px 10px;
+  border: 1px solid var(--c-map-control-border);
+  border-radius: 8px;
+  background: var(--c-map-control-bg);
+  color: var(--c-map-control-text);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  i {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+}
+
+.legendAttraction {
+  background: var(--c-brand);
+}
+
+.legendAccommodation {
+  background: #0f766e;
+}
+
+.legendRestaurant {
+  background: #f59e0b;
+}
+
+.legendStart {
+  background: #f97316;
 }
 
 @keyframes route-map-spin {

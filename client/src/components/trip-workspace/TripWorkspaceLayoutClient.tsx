@@ -23,8 +23,6 @@ export function TripWorkspaceLayoutClient({
   tripId: string;
   children: ReactNode;
 }) {
-  ensureTripWorkspaceTripInStore(tripId);
-
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const { isGuest, isAuthenticated, isHydrated } = useAuthStore();

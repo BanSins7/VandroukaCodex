@@ -77,6 +77,14 @@
   }
 }
 
+.warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin: -#{$space-3} 0 $space-6;
+  flex-shrink: 0;
+}
+
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
@@ -155,6 +163,11 @@
     grid-column: 1;
     grid-row: auto;
   }
+}
+
+.ledgerCard {
+  grid-column: 1 / -1;
+  min-height: 0;
 }
 
 .totalAmount {
@@ -612,6 +625,71 @@
   }
 }
 
+.ledgerAmount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-3;
+  white-space: nowrap;
+}
+
+.ledgerPreviewList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $space-3;
+
+  @media (max-width: $bp-lg - 1) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ledgerPreviewRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: $space-4;
+  align-items: center;
+  min-height: 58px;
+  padding: $space-4 $space-5;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  background: var(--c-bg-subtle);
+}
+
+.ledgerPreviewMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-13;
+    font-weight: $fw-semibold;
+    @include truncate;
+  }
+
+  span {
+    color: var(--c-text-muted);
+    font-size: $fs-11;
+    line-height: $lh-snug;
+    @include truncate;
+  }
+}
+
+.ledgerPreviewAmount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-3;
+  color: var(--c-text);
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  white-space: nowrap;
+}
+
 .categoryDetail {
   display: flex;
   flex-direction: column;
@@ -770,6 +848,21 @@
   .balanceAmount {
     grid-column: 2;
     justify-self: start;
+    white-space: normal;
+  }
+
+  .ledgerPreviewRow {
+    grid-template-columns: 1fr;
+  }
+
+  .ledgerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ledgerPreviewAmount,
+  .ledgerAmount {
+    justify-content: flex-start;
     white-space: normal;
   }
 

@@ -153,6 +153,8 @@ export function catalogToRoutePlaceInput(
     description: place.description,
     coordinates: place.coordinates,
     image: resolveCatalogImageSrc(place),
+    city: place.city,
+    region: place.region,
   };
 }
 
