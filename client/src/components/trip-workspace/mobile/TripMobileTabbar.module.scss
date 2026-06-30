@@ -38,6 +38,7 @@
   padding: 4px 2px;
 
   &.active {
+    border-radius: 20px;
     color: var(--c-plum-brand-strong);
     background: var(--c-plum-brand-soft);
   }
