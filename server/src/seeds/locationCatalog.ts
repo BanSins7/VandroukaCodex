@@ -19,9 +19,21 @@ export const CANONICAL_LOCATION_IDS = {
   nationalArtMuseum: "national-art-museum-minsk-minsk-city",
 } as const;
 
+const ENTERTAINMENT_SOURCE_CATEGORIES = new Set<Attraction["category"]>([
+  "industrial",
+  "zoo",
+  "circus",
+  "children-railway",
+  "active-recreation",
+  "theatre",
+  "water-park",
+  "interactive-museum",
+  "karting",
+]);
+
 function mapCategory(category: Attraction["category"]): string {
   if (category === "nature") return "nature";
-  if (category === "industrial") return "entertainment";
+  if (ENTERTAINMENT_SOURCE_CATEGORIES.has(category)) return "entertainment";
   if (
     category === "restaurant" ||
     category === "cafe" ||

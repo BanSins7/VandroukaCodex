@@ -5,6 +5,16 @@ export type FoodCategory =
   | "food-workshop"
   | "farm-tasting";
 
+export type EntertainmentCategory =
+  | "zoo"
+  | "circus"
+  | "children-railway"
+  | "active-recreation"
+  | "theatre"
+  | "water-park"
+  | "interactive-museum"
+  | "karting";
+
 export interface Attraction {
   id: string;
   sourceIndex?: number;
@@ -22,7 +32,8 @@ export interface Attraction {
     | "fortress"
     | "industrial"
     | "estate"
-    | FoodCategory;
+    | FoodCategory
+    | EntertainmentCategory;
   city: string;
   region: string;
   country?: string;

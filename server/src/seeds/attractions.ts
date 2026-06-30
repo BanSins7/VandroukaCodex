@@ -8,6 +8,8 @@ export { ATTRACTIONS_BATCH_04_NATURE } from "./attractionsBatch04Nature.js";
 export { ATTRACTIONS_BATCH_05_NATURE } from "./attractionsBatch05Nature.js";
 export { ATTRACTIONS_BATCH_05_2_NATURE } from "./attractionsBatch05_2Nature.js";
 export { ATTRACTIONS_BATCH_06_FOOD } from "./attractionsBatch06Food.js";
+export { ATTRACTIONS_BATCH_09_ENTERTAINMENT } from "./attractionsBatch09Entertainment.js";
+export { ATTRACTIONS_BATCH_10_ENTERTAINMENT } from "./attractionsBatch10Entertainment.js";
 import type { Attraction } from "./attractionTypes.js";
 import { ATTRACTIONS_BATCH_02 } from "./attractionsBatch02.js";
 import { ATTRACTIONS_BATCH_03_NATURE } from "./attractionsBatch03Nature.js";
@@ -15,6 +17,8 @@ import { ATTRACTIONS_BATCH_04_NATURE } from "./attractionsBatch04Nature.js";
 import { ATTRACTIONS_BATCH_05_NATURE } from "./attractionsBatch05Nature.js";
 import { ATTRACTIONS_BATCH_05_2_NATURE } from "./attractionsBatch05_2Nature.js";
 import { ATTRACTIONS_BATCH_06_FOOD } from "./attractionsBatch06Food.js";
+import { ATTRACTIONS_BATCH_09_ENTERTAINMENT } from "./attractionsBatch09Entertainment.js";
+import { ATTRACTIONS_BATCH_10_ENTERTAINMENT } from "./attractionsBatch10Entertainment.js";
 
 const ATTRACTIONS_BATCH_01: Attraction[] = [
 {
@@ -621,6 +625,8 @@ export const TOP_BELARUS_ATTRACTIONS: Attraction[] = [
   ...ATTRACTIONS_BATCH_05_NATURE,
   ...ATTRACTIONS_BATCH_05_2_NATURE,
   ...ATTRACTIONS_BATCH_06_FOOD,
+  ...ATTRACTIONS_BATCH_09_ENTERTAINMENT,
+  ...ATTRACTIONS_BATCH_10_ENTERTAINMENT,
 ];
 
 export function getAttractionsByCategory(category: Attraction["category"]): Attraction[] {
