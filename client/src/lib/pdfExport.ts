@@ -30,19 +30,20 @@ export interface TripRoutePlanExport {
 
 type TDocumentDefinitions = Record<string, unknown>;
 type PdfExportLocale = SupportedDateLocale | string;
+type PdfDocument = {
+  download: (filename: string) => void;
+  getBlob: {
+    (): Promise<Blob>;
+    (callback: (blob: Blob) => void): void;
+  };
+  open: () => void;
+};
 type PdfMakeInstance = {
   addVirtualFileSystem?: (vfs: Record<string, string>) => void;
   setFonts?: (fonts: Record<string, typeof ROBOTO_FONTS>) => void;
   vfs?: Record<string, string>;
   fonts?: Record<string, typeof ROBOTO_FONTS>;
-  createPdf: (docDefinition: unknown) => {
-    download: (filename: string) => void;
-    getBlob: {
-      (): Promise<Blob>;
-      (callback: (blob: Blob) => void): void;
-    };
-    open: () => void;
-  };
+  createPdf: (docDefinition: unknown) => PdfDocument;
 };
 
 const ROBOTO_FONTS = {
@@ -154,6 +155,43 @@ async function getPdfMake() {
   }
 
   return pdfMakePromise;
+}
+
+async function pdfDocumentToBlob(doc: PdfDocument): Promise<Blob> {
+  try {
+    const result = doc.getBlob() as unknown;
+    if (result && typeof (result as Promise<Blob>).then === "function") {
+      return await (result as Promise<Blob>);
+    }
+  } catch {
+    // Some pdfmake builds only support callback-style getBlob.
+  }
+
+  return await new Promise<Blob>((resolve, reject) => {
+    try {
+      doc.getBlob((blob) => resolve(blob));
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+async function downloadPdfDocument(doc: PdfDocument, filename: string): Promise<void> {
+  const blob = await pdfDocumentToBlob(doc);
+  if (!(blob instanceof Blob) || blob.size === 0) {
+    throw new Error("Generated PDF is empty");
+  }
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 function buildStopRow(
@@ -478,7 +516,8 @@ export async function exportRouteToPDF(route: TravelRoute, mapEl?: HTMLElement |
     const mapImageDataUrl = await captureMapImage(mapEl);
     const pdfMake = await getPdfMake();
     const docDefinition = generateRoutePDFDefinition(route, mapImageDataUrl, locale);
-    pdfMake.createPdf(docDefinition as any).download(
+    await downloadPdfDocument(
+      pdfMake.createPdf(docDefinition as any),
       `${localizedFilenamePart(route.destination, tr("route", locale))}_${tr("routeFilename", locale)}.pdf`
     );
     showToast.dismiss(toastId);
@@ -500,7 +539,8 @@ export async function exportTripRoutePlanToPDF(
     const mapImageDataUrl = await captureMapImage(mapEl);
     const pdfMake = await getPdfMake();
     const docDefinition = generateTripRoutePlanPDFDefinition(plan, mapImageDataUrl, locale);
-    pdfMake.createPdf(docDefinition as any).download(
+    await downloadPdfDocument(
+      pdfMake.createPdf(docDefinition as any),
       `${localizedFilenamePart(plan.tripName, tr("route", locale))}_${tr("routeFilename", locale)}.pdf`
     );
     showToast.dismiss(toastId);
@@ -522,7 +562,8 @@ export async function exportActivitiesToPDF(
   try {
     const pdfMake = await getPdfMake();
     const docDefinition = generateActivitiesPDFDefinition(activities, tripName, totalBudget, locale);
-    pdfMake.createPdf(docDefinition as any).download(
+    await downloadPdfDocument(
+      pdfMake.createPdf(docDefinition as any),
       `${localizedFilenamePart(tripName, tr("activitiesFilename", locale))}.pdf`
     );
     showToast.dismiss(toastId);

@@ -630,3 +630,159 @@
   font-weight: $fw-regular !important;
   color: var(--c-text-muted) !important;
 }
+
+@media (max-width: $bp-md - 1) {
+  .root {
+    overflow: auto;
+    padding: $space-5 $space-4 calc(#{$space-14} + env(safe-area-inset-bottom, 0px));
+  }
+
+  .header {
+    gap: $space-5;
+    margin-bottom: $space-5;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: $space-3;
+    width: 100%;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+      min-height: 42px;
+      white-space: normal;
+    }
+  }
+
+  .grid {
+    gap: $space-5;
+    overflow: visible;
+  }
+
+  .card {
+    padding: $space-6;
+    border-radius: $radius-md;
+  }
+
+  .cardHead {
+    align-items: flex-start;
+    gap: $space-4;
+    margin-bottom: $space-6;
+  }
+
+  .totalAmount {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-2;
+    margin-bottom: $space-6;
+  }
+
+  .totalSpent,
+  .perPersonAmount {
+    font-size: $fs-28;
+  }
+
+  .totalLimit,
+  .totalLimitBtn {
+    font-size: $fs-15;
+    line-height: $lh-snug;
+    text-align: left;
+  }
+
+  .budgetQuickAdjust {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: $space-3;
+  }
+
+  .budgetQuickPair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $space-2;
+    width: 100%;
+  }
+
+  .budgetQuickBtn,
+  .budgetStepBtn {
+    justify-content: center;
+    min-height: 38px;
+    padding: $space-2 $space-3;
+  }
+
+  .budgetStepRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-2;
+  }
+
+  .totalFooter {
+    align-items: flex-start;
+    gap: $space-3;
+  }
+
+  .perPersonMeta {
+    gap: $space-4;
+  }
+
+  .categoryList {
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .categoryRow {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: $space-4;
+    padding: $space-4 0;
+  }
+
+  .categoryIcon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .categoryMain {
+    gap: $space-3;
+  }
+
+  .categoryHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $space-1;
+  }
+
+  .categoryAmounts {
+    white-space: normal;
+  }
+
+  .balanceList {
+    gap: $space-3;
+  }
+
+  .balanceRow,
+  .balanceRowStatic {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: $space-3 $space-4;
+    padding: $space-4 0;
+  }
+
+  .balanceAmount {
+    grid-column: 2;
+    justify-self: start;
+    white-space: normal;
+  }
+
+  .balancesFooter {
+    padding-top: $space-6;
+  }
+
+  .modalFooter {
+    flex-direction: column-reverse;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}

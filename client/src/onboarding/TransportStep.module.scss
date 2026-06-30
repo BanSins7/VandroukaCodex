@@ -295,8 +295,41 @@
   color: var(--c-plum-brand);
   font-size: $fs-12;
   font-weight: $fw-semibold;
+  font-family: inherit;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-3;
+  width: 100%;
+}
+
+.confirmBody {
+  display: grid;
+  gap: $space-4;
+
+  p {
+    margin: 0;
+    color: var(--c-text);
+    font-size: $fs-14;
+    line-height: $lh-normal;
+  }
+
+  span {
+    display: block;
+    padding: $space-4;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    background: var(--c-bg-subtle);
+    color: var(--c-text-muted);
+    font-size: $fs-12;
+    line-height: $lh-snug;
+    overflow-wrap: anywhere;
+  }
 }
 
 .emptySegments {

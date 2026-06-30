@@ -12,11 +12,13 @@ import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { TravelRoute } from "@/lib/groq";
+import { api } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
-import { useTripsStore, type TripMember } from "@/store/tripsStore";
+import { useTripsStore, type Trip, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
 import { memberStatusLabel } from "./tripGroupMemberUtils";
-import { exportRouteToPDF } from "@/lib/pdfExport";
+import { exportRouteToPDF, exportTripRoutePlanToPDF, type TripRoutePlanExport } from "@/lib/pdfExport";
+import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import styles from "./TripSettingsView.module.scss";
 
 interface TripSettingsViewProps {
@@ -87,6 +89,33 @@ function formsEqual(a: TripSettingsForm, b: TripSettingsForm): boolean {
     a.note === b.note &&
     a.workspaceMode === b.workspaceMode
   );
+}
+
+function tripDateRange(trip: Trip): string | undefined {
+  const start = toDateInputValue(trip.startDate);
+  const end = toDateInputValue(trip.endDate);
+  if (start && end) return `${start} - ${end}`;
+  return start || end || undefined;
+}
+
+function buildTripRoutePlanExport(trip: Trip, stops: RouteStop[], legs: RouteLeg[]): TripRoutePlanExport {
+  return {
+    tripName: trip.name,
+    dateRange: tripDateRange(trip),
+    stops: stops.map((stop) => ({
+      day: stop.day,
+      time: stop.time,
+      name: stop.name,
+      description: stop.description,
+      tags: stop.tags?.map((tag) => tag.fallback || tag.labelKey).filter(Boolean),
+    })),
+    legs: legs.map((leg) => ({
+      mode: leg.mode,
+      duration: leg.duration,
+      distance: leg.distance,
+      via: leg.via,
+    })),
+  };
 }
 
 export function TripSettingsView({ tripId }: TripSettingsViewProps) {
@@ -241,10 +270,25 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     if (!trip || exportingPdf) return;
     setExportingPdf(true);
     try {
-      if (trip.route) {
-        await exportRouteToPDF(trip.route);
+      if (trip.route?.points?.length) {
+        await exportRouteToPDF(trip.route, undefined, locale);
+        return;
       }
-      showToast.success(t("tripWorkspace.route.exportPdfDone", "PDF экспортирован"));
+
+      const route = await api.get<{ stops?: RouteStop[]; legs?: RouteLeg[] }>(`/trips/${trip.id}/route`, {
+        retry: true,
+        timeoutMs: 25000,
+      });
+      const stops = Array.isArray(route.stops) ? route.stops : [];
+      if (stops.length === 0) {
+        showToast.error(t("tripWorkspace.route.exportPdfEmpty", "Маршрут пока пустой"));
+        return;
+      }
+      await exportTripRoutePlanToPDF(
+        buildTripRoutePlanExport(trip, stops, Array.isArray(route.legs) ? route.legs : []),
+        undefined,
+        locale
+      );
     } catch {
       showToast.error(t("tripWorkspace.route.exportPdfError", "Не удалось экспортировать PDF"));
     } finally {

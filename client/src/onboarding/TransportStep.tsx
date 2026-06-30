@@ -4,14 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Bus, Car, ExternalLink, Route, Split, Train } from "lucide-react";
+import { Button, Modal } from "@/components/ui";
 import {
   catalogCleanName,
   catalogDisplayName,
   fetchCatalogLocationsByIds,
 } from "@/lib/catalogLocations";
 import { buildTransportSegmentActionUrl } from "@/lib/onboardingTransportLinks";
+import { getTransportRouteLabels } from "@/lib/tripTransportRoute";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
+  DepartureLocation,
   PreferredTransport,
   RouteStop,
   TransportSegment,
@@ -22,6 +25,7 @@ import styles from "./TransportStep.module.scss";
 
 interface TransportStepProps {
   transport: TransportState;
+  departureLocation: DepartureLocation;
   routeStops: RouteStop[];
   travelDates: TravelDates;
   onTransportChange: (state: TransportState) => void;
@@ -49,20 +53,28 @@ function formatDuration(minutes?: number) {
 
 function makeSegments(
   preferredTransport: PreferredTransport,
+  departureLocation: DepartureLocation,
   routeStops: RouteStop[],
   travelDates: TravelDates,
   locale: string,
   catalogById: Map<string, CatalogLocation>,
 ): TransportSegment[] {
-  if (routeStops.length < 2) return [];
+  if (routeStops.length < 1) return [];
 
-  const stops = routeStops.map((stop) => {
+  const routePlaceStops = routeStops.map((stop) => {
     const place = catalogById.get(stop.placeId);
     return {
       placeId: stop.placeId,
       label: place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId),
     };
   });
+  const stops = [
+    {
+      placeId: "departure",
+      label: departureLocation.city?.trim() || departureLocation.label || "Minsk",
+    },
+    ...routePlaceStops,
+  ];
 
   const pairs = stops.slice(0, -1).map((stop, idx) => ({
     from: stop,
@@ -71,6 +83,8 @@ function makeSegments(
   }));
 
   return pairs.map(({ from, to, idx }) => {
+    const trainRoute = getTransportRouteLabels("train", from.label, to.label);
+    const busRoute = getTransportRouteLabels("bus", from.label, to.label);
     const trainUrl = buildTransportSegmentActionUrl("train", from.label, to.label, travelDates, locale);
     const busUrl = buildTransportSegmentActionUrl("bus", from.label, to.label, travelDates, locale);
     const carUrl = buildTransportSegmentActionUrl("car", from.label, to.label, travelDates, locale);
@@ -80,8 +94,8 @@ function makeSegments(
       return {
         fromPlaceId: from.placeId,
         toPlaceId: to.placeId,
-        fromLabel: from.label,
-        toLabel: to.label,
+        fromLabel: trainRoute.from,
+        toLabel: trainRoute.to,
         mode: "train",
         durationMinutes: idx === 0 ? 80 : 55,
         priceByn: idx === 0 ? 12 : 9,
@@ -95,8 +109,8 @@ function makeSegments(
       return {
         fromPlaceId: from.placeId,
         toPlaceId: to.placeId,
-        fromLabel: from.label,
-        toLabel: to.label,
+        fromLabel: busRoute.from,
+        toLabel: busRoute.to,
         mode: "bus",
         durationMinutes: idx === 0 ? 90 : 60,
         priceByn: idx === 0 ? 10 : 8,
@@ -108,11 +122,12 @@ function makeSegments(
 
     if (preferredTransport === "mixed") {
       const mixedMode = idx % 2 === 0 ? "train" : "taxi";
+      const mixedRoute = mixedMode === "train" ? trainRoute : { from: from.label, to: to.label };
       return {
         fromPlaceId: from.placeId,
         toPlaceId: to.placeId,
-        fromLabel: from.label,
-        toLabel: to.label,
+        fromLabel: mixedRoute.from,
+        toLabel: mixedRoute.to,
         mode: mixedMode,
         durationMinutes: idx === 0 ? 70 : 45,
         priceByn: idx === 0 ? 14 : 30,
@@ -155,6 +170,7 @@ function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunc
 
 export function TransportStep({
   transport,
+  departureLocation,
   routeStops,
   travelDates,
   onTransportChange,
@@ -163,6 +179,7 @@ export function TransportStep({
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
     () => new Map(),
   );
+  const [pendingSegment, setPendingSegment] = useState<TransportSegment | null>(null);
 
   useEffect(() => {
     const ids = routeStops.map((stop) => stop.placeId).filter(Boolean);
@@ -184,8 +201,8 @@ export function TransportStep({
   }, [routeStops]);
 
   const segments = useMemo(
-    () => makeSegments(transport.preferredTransport, routeStops, travelDates, i18n.language, catalogById),
-    [catalogById, transport.preferredTransport, routeStops, travelDates, i18n.language],
+    () => makeSegments(transport.preferredTransport, departureLocation, routeStops, travelDates, i18n.language, catalogById),
+    [catalogById, departureLocation, transport.preferredTransport, routeStops, travelDates, i18n.language],
   );
 
   useEffect(() => {
@@ -208,8 +225,14 @@ export function TransportStep({
   const selectTransport = (preferredTransport: PreferredTransport) => {
     onTransportChange({
       preferredTransport,
-      segments: makeSegments(preferredTransport, routeStops, travelDates, i18n.language, catalogById),
+      segments: makeSegments(preferredTransport, departureLocation, routeStops, travelDates, i18n.language, catalogById),
     });
+  };
+
+  const openPendingSegment = () => {
+    if (!pendingSegment?.actionUrl) return;
+    window.open(pendingSegment.actionUrl, "_blank", "noopener,noreferrer");
+    setPendingSegment(null);
   };
 
   const dateRangeLabel = useMemo(() => {
@@ -259,16 +282,15 @@ export function TransportStep({
                   <strong>{segment.fromLabel} {"->"} {segment.toLabel}</strong>
                   <small>{bookingStatusLabel(segment.actionType, t)}</small>
                 </div>
-                <a
+                <button
+                  type="button"
                   className={styles.segmentAction}
-                  href={segment.actionUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   aria-label={`${transportActionLabel(segment.actionType, t)}: ${segment.fromLabel} -> ${segment.toLabel}`}
+                  onClick={() => setPendingSegment(segment)}
                 >
                   <ExternalLink size={14} aria-hidden />
                   {transportActionLabel(segment.actionType, t)}
-                </a>
+                </button>
               </article>
             ))}
           </div>
@@ -276,7 +298,7 @@ export function TransportStep({
           <div className={styles.emptySegments}>
             <Route size={26} aria-hidden />
             <strong>{t("onboarding.transportNotAvailable", "Not available yet")}</strong>
-            <span>{t("onboarding.transportNeedsRoute", "Add at least two route stops to see transport segments.")}</span>
+            <span>{t("onboarding.transportNeedsRoute", "Добавьте хотя бы одну точку маршрута, чтобы увидеть транспорт.")}</span>
           </div>
         )}
       </section>
@@ -295,6 +317,38 @@ export function TransportStep({
         </div>
         <Route size={28} aria-hidden />
       </section>
+
+      <Modal
+        open={pendingSegment !== null}
+        onClose={() => setPendingSegment(null)}
+        title={pendingSegment ? `${pendingSegment.fromLabel} -> ${pendingSegment.toLabel}` : undefined}
+        subtitle={pendingSegment?.provider}
+        size="sm"
+        footer={
+          pendingSegment ? (
+            <div className={styles.modalFooter}>
+              <Button size="sm" variant="ghost" onClick={() => setPendingSegment(null)}>
+                {t("common.cancel", "Отмена")}
+              </Button>
+              <Button size="sm" variant="primary" leftIcon={<ExternalLink size={14} />} onClick={openPendingSegment}>
+                {transportActionLabel(pendingSegment.actionType, t)}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {pendingSegment && (
+          <div className={styles.confirmBody}>
+            <p>
+              {t(
+                "onboarding.transportExternalConfirm",
+                "Откроем страницу провайдера. Проверка расписания и оформление билетов происходят там.",
+              )}
+            </p>
+            <span>{pendingSegment.actionUrl.replace(/^https:\/\//, "")}</span>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

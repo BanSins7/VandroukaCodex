@@ -12,6 +12,7 @@ import {
 } from "@/lib/tripLocationRouteSync";
 import type { Trip } from "@/store/tripsStore";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
+import { api } from "@/lib/apiClient";
 import { getAttractionById } from "@/constants/attractions";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
@@ -74,6 +75,14 @@ function attractionToRoutePoint(id: string, locale = "ru"): Trip["routePoints"][
   };
 }
 
+async function hasPersistedRoute(tripId: string, expectedStops: number): Promise<boolean> {
+  const data = await api.get<{ stops?: RouteStop[] }>(`/trips/${tripId}/route`, {
+    retry: true,
+    timeoutMs: 25000,
+  });
+  return Array.isArray(data.stops) && data.stops.length >= expectedStops;
+}
+
 export async function materializeOnboardingRoute(
   tripId: string,
   stops: unknown[],
@@ -95,7 +104,9 @@ export async function materializeOnboardingRoute(
   if (routePlaces.length === 0) return null;
 
   const tripDays = options?.tripDays ?? 3;
-  const locationIds = routePlaces.map((place) => place.id);
+  const catalogLocationIds = routePlaces
+    .filter((place) => catalogById.has(place.id))
+    .map((place) => place.id);
   const plan = buildRoutePlanFromPlaces(routePlaces, tripDays);
   const routePoints = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
@@ -105,8 +116,24 @@ export async function materializeOnboardingRoute(
   });
 
   await ensureTripOnServer(tripId);
-  await saveLocationSelections(tripId, locationIds);
+  if (catalogLocationIds.length > 0) {
+    try {
+      await saveLocationSelections(tripId, catalogLocationIds);
+    } catch (error) {
+      console.warn("[onboarding-route] location selections sync failed", error);
+    }
+  }
   await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays);
+
+  let persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
+  if (!persisted) {
+    await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays);
+    persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
+  }
+  if (!persisted) {
+    throw new Error("Onboarding route was not persisted");
+  }
+
   dispatchItineraryUpdated(tripId);
 
   return {

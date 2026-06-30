@@ -7,16 +7,19 @@ import {
   CheckCircle2,
   ChevronRight,
   CreditCard,
+  Copy,
   Download,
   HelpCircle,
   KeyRound,
   LogOut,
   Mail,
   MapPin,
+  Plus,
   Save,
   Shield,
 SlidersHorizontal,
   Trash2,
+  X,
   UserRound,
   WalletCards,
 } from "lucide-react";
@@ -32,7 +35,7 @@ import {
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { useFriendsStore } from "@/store/friendsStore";
+import { type FriendModel, useFriendsStore } from "@/store/friendsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { cn } from "@/lib/utils";
@@ -128,6 +131,96 @@ function Toggle({
   );
 }
 
+function ProfileAddFriendModal({
+  onClose,
+  onAdd,
+  onCreateInviteLink,
+  inviterName,
+}: {
+  onClose: () => void;
+  onAdd: (friend: FriendModel) => void;
+  onCreateInviteLink: () => Promise<string>;
+  inviterName: string;
+}) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [inviteLink, setInviteLink] = useState("");
+  const [copyStatus, setCopyStatus] = useState("");
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const friendEmail = email.trim();
+    const displayName = name.trim() || friendEmail.split("@")[0] || "New Friend";
+    onAdd({
+      id: `friend-${Date.now()}`,
+      name: displayName,
+      email: friendEmail,
+      note: "Invite pending",
+      shared: 0,
+      avatar: initials(displayName) || "NF",
+      away: true,
+    });
+    onClose();
+  }
+
+  async function copyInviteLink() {
+    const link = inviteLink || await onCreateInviteLink();
+    setInviteLink(link);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyStatus("Invite link copied.");
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = link;
+      textarea.setAttribute("readonly", "true");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      setCopyStatus("Invite link copied.");
+    }
+  }
+
+  return (
+    <div className={styles.modalBackdrop} role="presentation" onMouseDown={onClose}>
+      <form className={styles.friendModal} onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+        <div className={styles.friendModalHeader}>
+          <div>
+            <span>Add friend</span>
+            <h2>Travel buddy</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className={styles.inviteLinkBox}>
+          <strong>Invite link</strong>
+          <p>Copy it and send anywhere. When opened, {inviterName} connects as a travel buddy.</p>
+          <button type="button" className={styles.secondaryBtn} onClick={copyInviteLink}>
+            <Copy size={16} /> Copy invite link
+          </button>
+          {inviteLink && <code>{inviteLink}</code>}
+          {copyStatus && <small role="status">{copyStatus}</small>}
+        </div>
+
+        <Field label="Name">
+          <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Mila Rossi" />
+        </Field>
+        <Field label="Email">
+          <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="friend@example.com" />
+        </Field>
+
+        <button type="submit" className={styles.primaryBtn}>
+          <Mail size={18} /> Send invite
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function SectionNav({ active }: { active: ProfileSection }) {
   const router = useRouter();
 
@@ -204,7 +297,10 @@ function OverviewSection() {
   const trips = useTripsStore((state) => state.trips);
   const fetchTrips = useTripsStore((state) => state.fetchTrips);
   const friends = useFriendsStore((state) => state.friends);
+  const addFriend = useFriendsStore((state) => state.addFriend);
+  const createInviteLink = useFriendsStore((state) => state.createInviteLink);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
+  const [friendModalOpen, setFriendModalOpen] = useState(false);
   const listedTrips = useMemo(() => getListedTrips(trips ?? []), [trips]);
   const safeTrips = listedTrips;
 
@@ -286,9 +382,27 @@ function OverviewSection() {
           <div className={styles.emptyState}>
             <strong>No friends yet</strong>
             <span>Friends added through invites will appear here.</span>
+            <button type="button" className={styles.emptyActionBtn} onClick={() => setFriendModalOpen(true)}>
+              <Plus size={16} /> Add friend
+            </button>
           </div>
         )}
       </section>
+      {friendModalOpen && (
+        <ProfileAddFriendModal
+          inviterName={profile.name || "Traveler"}
+          onClose={() => setFriendModalOpen(false)}
+          onAdd={addFriend}
+          onCreateInviteLink={async () => {
+            const invite = await createInviteLink(window.location.origin, {
+              name: profile.name || "Traveler",
+              email: profile.email || "",
+              avatar: profile.avatar || initials(profile.name),
+            });
+            return invite.url;
+          }}
+        />
+      )}
       <section className={styles.card}>
         <div className={styles.cardHeader}>
           <h2>Achievements</h2>

@@ -318,12 +318,16 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       locale: i18n.language,
     })
       .then((result) => {
-        if (!result?.routePoints.length) return;
+        if (!result?.routePoints.length) {
+          materializedOnboardingRouteRef.current = false;
+          return;
+        }
         useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
         void refetch();
         void refetchLocations();
       })
       .catch((error) => {
+        materializedOnboardingRouteRef.current = false;
         console.warn("[trip-route] onboarding route materialize failed", error);
       });
   }, [apiRoute?.stops, i18n.language, isGuest, refetch, refetchLocations, trip, tripId]);

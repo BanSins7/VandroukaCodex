@@ -4,6 +4,94 @@ import type { TransportMode } from "@/types/tripTransportBooking";
 
 const IATA_RE = /^[A-Z]{3}$/;
 
+const BELARUS_CITY_ALIASES: Record<string, string> = {
+  minsk: "minsk",
+  "минск": "minsk",
+  "мінск": "minsk",
+  brest: "brest",
+  "брест": "brest",
+  "брэст": "brest",
+  grodno: "grodno",
+  hrodna: "grodno",
+  "гродно": "grodno",
+  "гродна": "grodno",
+  vitebsk: "vitebsk",
+  "витебск": "vitebsk",
+  "віцебск": "vitebsk",
+  gomel: "gomel",
+  homel: "gomel",
+  "гомель": "gomel",
+  mogilev: "mogilev",
+  mahilyow: "mogilev",
+  "могилев": "mogilev",
+  "могилёв": "mogilev",
+  "магілёў": "mogilev",
+  mir: "mir",
+  "мир": "mir",
+  nesvizh: "nesvizh",
+  "несвиж": "nesvizh",
+  "нясвіж": "nesvizh",
+  baranovichi: "baranovichi",
+  "барановичи": "baranovichi",
+  orsha: "orsha",
+  "орша": "orsha",
+  molodechno: "molodechno",
+  "молодечно": "molodechno",
+  zaslavl: "zaslavl",
+  "заславль": "zaslavl",
+  slutsk: "slutsk",
+  "слуцк": "slutsk",
+  salihorsk: "salihorsk",
+  soligorsk: "salihorsk",
+  "солигорск": "salihorsk",
+  "mir castle": "mir",
+  "мирский": "mir",
+  "мирский замок": "mir",
+  "nesvizh castle": "nesvizh",
+  "несвижский": "nesvizh",
+  "несвижский замок": "nesvizh",
+};
+
+const BELARUS_CITY_LABELS: Record<string, string> = {
+  minsk: "Минск",
+  brest: "Брест",
+  grodno: "Гродно",
+  vitebsk: "Витебск",
+  gomel: "Гомель",
+  mogilev: "Могилёв",
+  mir: "Мир",
+  nesvizh: "Несвиж",
+  baranovichi: "Барановичи",
+  orsha: "Орша",
+  molodechno: "Молодечно",
+  zaslavl: "Заславль",
+  slutsk: "Слуцк",
+  salihorsk: "Солигорск",
+};
+
+const BELARUS_BUS_STOPS: Record<string, string> = {
+  minsk: "Минск, Центральный автовокзал",
+  brest: "Брест, автовокзал",
+  grodno: "Гродно, автовокзал",
+  vitebsk: "Витебск, автовокзал",
+  gomel: "Гомель, автовокзал",
+  mogilev: "Могилёв, автовокзал",
+  mir: "Мир, автостанция",
+  nesvizh: "Несвиж, автостанция",
+  baranovichi: "Барановичи, автовокзал",
+  orsha: "Орша, автовокзал",
+  molodechno: "Молодечно, автостанция",
+  zaslavl: "Заславль",
+  slutsk: "Слуцк, автостанция",
+  salihorsk: "Солигорск, автовокзал",
+};
+
+const BUS_STOP_ALIASES: Record<string, string> = {
+  "минское шоссе-1": "Минское шоссе-1",
+  "кинешма": "Кинешма, Брест-Литовская",
+  "кинешма, брест-литовская": "Кинешма, Брест-Литовская",
+};
+
 function firstNonEmpty(...values: (string | undefined | null)[]): string | undefined {
   for (const value of values) {
     const trimmed = value?.trim();
@@ -44,6 +132,22 @@ function getTripDestinationCity(trip: Trip | undefined): string {
   return getDepartureCity(trip);
 }
 
+function getTripFinalCity(trip: Trip | undefined): string {
+  const route = trip?.route;
+  const fromDestination = parseDestination(route?.destination);
+  if (fromDestination) return fromDestination;
+
+  const routePoints = route?.points ?? trip?.routePoints ?? [];
+  const finalPoint = routePoints[routePoints.length - 1]?.name;
+  if (finalPoint) return finalPoint;
+
+  const previews = trip?.locationPreviews ?? [];
+  const finalPreview = previews[previews.length - 1]?.name;
+  if (finalPreview) return finalPreview;
+
+  return getTripDestinationCity(trip);
+}
+
 function findAlternateStop(trip: Trip | undefined, exclude: string): string | undefined {
   for (const point of trip?.route?.points ?? []) {
     if (point.name && !citiesEquivalent(point.name, exclude)) return point.name;
@@ -72,6 +176,102 @@ function toCityLabel(input: string): string {
   return trimmed;
 }
 
+function normalizeLookup(input: string | undefined | null): string {
+  return (input ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/\s+/g, " ");
+}
+
+function cityAliasKey(input: string | undefined | null): string | undefined {
+  const firstPart = normalizeLookup(input?.split(",")[0]);
+  const full = normalizeLookup(input);
+  const normalized = firstPart || full;
+  if (!normalized) return undefined;
+
+  if (BELARUS_CITY_ALIASES[normalized]) return BELARUS_CITY_ALIASES[normalized];
+
+  const words = normalized.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const match = Object.entries(BELARUS_CITY_ALIASES).find(([alias]) => {
+    if (words.includes(alias)) return true;
+    if (alias.length < 4) return false;
+    return normalized.includes(alias) || full.includes(alias) || alias.includes(normalized);
+  });
+  return match?.[1];
+}
+
+function looksLikeBelarusCountry(input: string | undefined | null): boolean {
+  const normalized = normalizeLookup(input);
+  return normalized.includes("belarus") || normalized.includes("беларус");
+}
+
+function toBusStopLabel(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return BELARUS_BUS_STOPS.minsk;
+
+  const normalized = normalizeLookup(trimmed);
+  const explicitStop = BUS_STOP_ALIASES[normalized];
+  if (explicitStop) return explicitStop;
+
+  const key = cityAliasKey(trimmed);
+  if (key && BELARUS_BUS_STOPS[key]) return BELARUS_BUS_STOPS[key];
+
+  return toCityLabel(trimmed);
+}
+
+function toTrainCityLabel(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed) return BELARUS_CITY_LABELS.minsk;
+
+  const key = cityAliasKey(trimmed);
+  if (key && BELARUS_CITY_LABELS[key]) return BELARUS_CITY_LABELS[key];
+
+  return toCityLabel(trimmed);
+}
+
+export function getTransportRouteLabels(
+  mode: Extract<TransportMode, "flight" | "train" | "bus">,
+  from: string,
+  to: string
+): { from: string; to: string } {
+  if (mode === "flight") {
+    return {
+      from: resolveIATA(from),
+      to: resolveIATA(to),
+    };
+  }
+
+  if (mode === "bus") {
+    return {
+      from: toBusStopLabel(from),
+      to: toBusStopLabel(to),
+    };
+  }
+
+  return {
+    from: toTrainCityLabel(from),
+    to: toTrainCityLabel(to),
+  };
+}
+
+export function isBelarusDomesticTrip(trip: Trip | undefined): boolean {
+  const departure = trip?.creationState?.departureLocation;
+  const departureCity = getDepartureCity(trip);
+  const destinationCity = getTripFinalCity(trip);
+  const departureIsBelarus =
+    Boolean(cityAliasKey(departureCity)) ||
+    looksLikeBelarusCountry(departure?.country) ||
+    looksLikeBelarusCountry(departure?.label);
+  const destinationIsBelarus = Boolean(cityAliasKey(destinationCity));
+
+  return departureIsBelarus && destinationIsBelarus;
+}
+
+export function isBelarusDomesticRoute(from: string | undefined, to: string | undefined): boolean {
+  return Boolean(cityAliasKey(from)) && Boolean(cityAliasKey(to));
+}
+
 /** Default transport search endpoints derived from trip departure + destination. */
 export function getTripTransportEndpoints(
   trip: Trip | undefined,
@@ -86,16 +286,14 @@ export function getTripTransportEndpoints(
   }
 
   if (mode === "flight") {
-    return {
-      from: resolveIATA(departureCity),
-      to: resolveIATA(destinationCity),
-    };
+    return getTransportRouteLabels("flight", departureCity, destinationCity);
   }
 
-  return {
-    from: toCityLabel(departureCity),
-    to: toCityLabel(destinationCity),
-  };
+  if (mode === "bus") {
+    return getTransportRouteLabels("bus", departureCity, destinationCity);
+  }
+
+  return getTransportRouteLabels("train", departureCity, destinationCity);
 }
 
 export function formatTransportRouteHint(from: string, to: string): string {

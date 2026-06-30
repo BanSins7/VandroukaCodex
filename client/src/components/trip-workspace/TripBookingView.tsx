@@ -27,20 +27,13 @@ import {
   type TransportOffer,
 } from "@/types/tripTransportBooking";
 import { generateTransportBookingUrl, transportBookingProviderLabel, transportBookingProviderShortLabel, transportModeLabel } from "@/lib/bookingUrls";
-import { formatTransportRouteHint } from "@/lib/tripTransportRoute";
+import { formatTransportRouteHint, isBelarusDomesticTrip } from "@/lib/tripTransportRoute";
 import { findTransportOfferById, searchTransportOffers } from "@/lib/transportOffers";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
-import {
-  createTripBooking,
-  updateTripBooking,
-  useTripBookings,
-} from "@/hooks/useTripWorkspaceSections";
-import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
-import { emitTripSync } from "@/lib/tripSyncBus";
-import type { TripBooking } from "@/store/tripsStore";
+import { useTripBookings } from "@/hooks/useTripWorkspaceSections";
 import { TripBookingSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripBookingView.module.scss";
 
@@ -178,12 +171,10 @@ function OfferCard({
   offer,
   onSelect,
   selected,
-  confirmed,
 }: {
   offer: TransportOffer;
   onSelect: (offer: TransportOffer) => void;
   selected: boolean;
-  confirmed: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -198,18 +189,16 @@ function OfferCard({
     <article
       role="button"
       tabIndex={0}
-      className={cn(styles.offerCard, selected && styles.offerCardSelected, confirmed && styles.offerCardConfirmed)}
+      className={cn(styles.offerCard, selected && styles.offerCardSelected)}
       onClick={() => onSelect(offer)}
       onKeyDown={handleKeyDown}
       aria-pressed={selected}
     >
       <OfferCardBody offer={offer} />
       <span className={styles.offerAction}>
-        {confirmed
-          ? t("tripWorkspace.booking.purchased", "Куплено")
-          : selected
-            ? t("tripWorkspace.booking.continueCheckout", "Продолжить")
-            : t("tripWorkspace.booking.select", "Выбрать")}
+        {selected
+          ? t("tripWorkspace.booking.openSaved", "Открыть")
+          : t("tripWorkspace.booking.openSchedule", "К расписанию")}
         <ArrowRight size={14} aria-hidden />
       </span>
     </article>
@@ -218,11 +207,9 @@ function OfferCard({
 
 export function TripBookingView({ tripId }: TripBookingViewProps) {
   const { t, i18n } = useTranslation();
-  const { isGuest, user } = useAuthStore();
+  const { isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
-  const addBooking = useTripsStore((s) => s.addBooking);
-  const updateBooking = useTripsStore((s) => s.updateBooking);
-  const { data: apiBookings, isLoading, hasLoaded, refetch } = useTripBookings(tripId);
+  const { data: apiBookings, isLoading, hasLoaded } = useTripBookings(tripId);
 
   const [mode, setMode] = useState<TransportMode>("flight");
   const [search, setSearch] = useState(() => getDefaultSearch("flight", trip?.startDate, trip?.endDate, trip));
@@ -237,6 +224,12 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedDetail, setSavedDetail] = useState<SavedTransportBooking | null>(null);
   const [checkoutOffer, setCheckoutOffer] = useState<TransportOffer | null>(null);
+  const availableModes = useMemo(
+    () => isBelarusDomesticTrip(trip)
+      ? TRANSPORT_MODES.filter((tab) => tab.id !== "flight")
+      : TRANSPORT_MODES,
+    [trip]
+  );
   const apiOffers = useMemo(
     () => {
       const offers = apiBookings?.offers;
@@ -281,6 +274,11 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   }, [apiBookings, isGuest]);
 
   useEffect(() => {
+    if (availableModes.some((tab) => tab.id === mode)) return;
+    setMode(availableModes[0]?.id ?? "train");
+  }, [availableModes, mode]);
+
+  useEffect(() => {
     if (!trip) return;
     const defaults = getDefaultSearch(mode, trip.startDate, trip.endDate, trip);
     setSearch(defaults);
@@ -298,6 +296,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     trip?.creationState?.departureLocation?.city,
     trip?.creationState?.departureLocation?.label,
     trip?.route?.destination,
+    trip,
   ]);
 
   const routeHint = formatTransportRouteHint(search.from, search.to);
@@ -316,11 +315,6 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     }
     return [...allOffers].sort((a, b) => a.price - b.price);
   }, [allOffers, sortBy]);
-
-  const confirmedOfferIds = useMemo(
-    () => new Set(saved.filter((item) => item.status === "confirmed").map((item) => item.offerId)),
-    [saved]
-  );
 
   const runSearch = (nextMode: TransportMode, params: typeof search) => {
     if (!params.from.trim() || !params.to.trim()) return [];
@@ -385,156 +379,8 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const openCheckout = (offer: TransportOffer) => setCheckoutOffer(offer);
   const closeCheckout = () => setCheckoutOffer(null);
 
-  const savePendingBooking = async (offer: TransportOffer) => {
-    const existing = saved.find((item) => item.offerId === offer.id);
-    if (existing) return existing;
-
-    const booking: SavedTransportBooking = {
-      id: `saved-${offer.id}-${Date.now()}`,
-      offerId: offer.id,
-      mode: offer.mode,
-      title: `${offer.from} → ${offer.to}`,
-      date: search.departDate,
-      status: "pending",
-      amount: formatOfferPrice(offer.price, offer.currency),
-      details: `${offer.carrier} • ${offer.departTime} – ${offer.arriveTime}`,
-    };
-
-    const created = await persistBooking(offer, "pending").catch(() => null);
-    const savedBooking =
-      created && typeof created === "object"
-        ? { ...booking, id: String((created as { id?: string }).id ?? booking.id) }
-        : booking;
-    setSaved((prev) => [savedBooking, ...prev]);
-    setSelectedIds((prev) => new Set(prev).add(offer.id));
-
-    const pendingRecord: TripBooking = {
-      id: booking.id,
-      type: "ticket",
-      title: booking.title,
-      description: booking.details,
-      amount: offer.price,
-      currency: offer.currency,
-      paidBy: "me",
-      splitWith: [],
-      status: "pending",
-      category: "transport",
-      details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
-      createdAt: new Date().toISOString(),
-    };
-    addBooking(tripId, pendingRecord);
-    emitTripSync({ type: "booking:added", tripId, booking: pendingRecord });
-
-    if (!isGuest) refetch();
-    showToast.success(t("tripWorkspace.booking.added", "Билет добавлен в поездку"));
-    return savedBooking;
-  };
-
-  const handleGoExternal = async (offer: TransportOffer) => {
-    if (!openExternalSearch(buildBookingUrl(offer))) return;
-    await savePendingBooking(offer);
-  };
-
-  const persistBooking = async (offer: TransportOffer, status: "pending" | "confirmed") => {
-    if (isGuest) return null;
-    return createTripBooking(tripId, {
-      type: "ticket",
-      category: "transport",
-      title: `${offer.from} → ${offer.to}`,
-      description: `${offer.carrier} • ${offer.departTime} – ${offer.arriveTime}`,
-      amount: offer.price,
-      currency: offer.currency,
-      paid_by: user?.id,
-      split_with: [],
-      status,
-      transport_mode: offer.mode,
-      offer_id: offer.id,
-      details: {
-        mode: offer.mode,
-        carrier: offer.carrier,
-        departDate: search.departDate || undefined,
-        departTime: offer.departTime,
-        arriveTime: offer.arriveTime,
-        externalUrl: buildBookingUrl(offer) ?? undefined,
-      },
-    });
-  };
-
-  const notifyItineraryUpdated = () => dispatchItineraryUpdated(tripId);
-
-  const handleConfirmPurchase = async (offer: TransportOffer) => {
-    const existing = saved.find((item) => item.offerId === offer.id);
-
-    if (existing?.status === "confirmed") {
-      closeCheckout();
-      return;
-    }
-
-    if (existing) {
-      if (!isGuest) {
-        await updateTripBooking(tripId, existing.id, { status: "confirmed" })
-          .then(() => {
-            notifyItineraryUpdated();
-            return refetch();
-          })
-          .catch(() => {
-            showToast.error(t("tripWorkspace.booking.saveError", "Не удалось сохранить билет"));
-          });
-      }
-      setSaved((prev) =>
-        prev.map((item) => (item.offerId === offer.id ? { ...item, status: "confirmed" as const } : item))
-      );
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(offer.id);
-        return next;
-      });
-      updateBooking(tripId, existing.id, { status: "confirmed" });
-      showToast.success(t("tripWorkspace.booking.purchaseConfirmed", "Покупка подтверждена"));
-      closeCheckout();
-      return;
-    }
-
-    const booking: SavedTransportBooking = {
-      id: `saved-${offer.id}-${Date.now()}`,
-      offerId: offer.id,
-      mode: offer.mode,
-      title: `${offer.from} → ${offer.to}`,
-      date: search.departDate,
-      status: "confirmed",
-      amount: formatOfferPrice(offer.price, offer.currency),
-      details: `${offer.carrier} • ${offer.departTime} – ${offer.arriveTime}`,
-    };
-
-    const created = await persistBooking(offer, "confirmed").catch(() => null);
-    const savedBooking = created && typeof created === "object"
-      ? { ...booking, id: String((created as { id?: string }).id ?? booking.id) }
-      : booking;
-    setSaved((prev) => [savedBooking, ...prev]);
-
-    const confirmedRecord: TripBooking = {
-      id: booking.id,
-      type: "ticket",
-      title: booking.title,
-      description: booking.details,
-      amount: offer.price,
-      currency: offer.currency,
-      paidBy: "me",
-      splitWith: [],
-      status: "confirmed",
-      category: "transport",
-      details: { mode: offer.mode, carrier: offer.carrier, externalUrl: buildBookingUrl(offer) ?? undefined },
-      createdAt: new Date().toISOString(),
-    };
-    addBooking(tripId, confirmedRecord);
-    emitTripSync({ type: "booking:added", tripId, booking: confirmedRecord });
-
-    showToast.success(t("tripWorkspace.booking.purchaseConfirmed", "Покупка подтверждена"));
-    if (!isGuest) {
-      notifyItineraryUpdated();
-      refetch();
-    }
-    closeCheckout();
+  const handleGoExternal = (offer: TransportOffer) => {
+    if (openExternalSearch(buildBookingUrl(offer))) closeCheckout();
   };
 
   const handleSelectOffer = (offer: TransportOffer) => {
@@ -561,9 +407,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     ? allOffers.find((offer) => offer.id === savedDetail.offerId)
       ?? findTransportOfferById(savedDetail.offerId, savedDetail.mode, search.from, search.to)
     : undefined;
-  const checkoutSaved = checkoutOffer ? saved.find((item) => item.offerId === checkoutOffer.id) : undefined;
   const checkoutUrl = checkoutOffer ? buildBookingUrl(checkoutOffer) : buildSearchUrl();
-  const checkoutConfirmed = checkoutSaved?.status === "confirmed";
   const searchUrl = buildSearchUrl();
 
   if (!isGuest && isLoading && !hasLoaded) {
@@ -595,7 +439,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       </header>
 
       <div className={styles.modeTabs} role="tablist" aria-label={t("tripWorkspace.booking.modeLabel", "Тип транспорта")}>
-        {TRANSPORT_MODES.map((tab) => {
+        {availableModes.map((tab) => {
           const Icon = modeIcon(tab.id);
           return (
             <button
@@ -678,7 +522,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         <p className={styles.searchHint}>
           {t(
             "tripWorkspace.booking.demoHint",
-            "Примеры ниже — для планирования группы. Реальные цены и покупка на {{provider}}.",
+            "Примеры ниже — для планирования группы. Расписание и оформление билетов на {{provider}}.",
             { provider: transportBookingProviderLabel(mode, i18n.language) }
           )}
         </p>
@@ -719,8 +563,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                 <OfferCard
                   key={offer.id}
                   offer={offer}
-                  selected={selectedIds.has(offer.id) && !confirmedOfferIds.has(offer.id)}
-                  confirmed={confirmedOfferIds.has(offer.id)}
+                  selected={selectedIds.has(offer.id)}
                   onSelect={handleSelectOffer}
                 />
               ))}
@@ -810,24 +653,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                     variant="outline"
                     block
                     leftIcon={<ExternalLink size={14} />}
-                    onClick={() => handleGoExternal(savedOffer)}
-                  >
-                    {t("tripWorkspace.booking.buyOnProvider", "Купить на {{provider}}", {
-                      provider: transportBookingProviderShortLabel(savedOffer.mode, i18n.language),
-                    })}
-                  </Button>
-                )}
-                {savedDetail.status !== "confirmed" && savedOffer && (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    block
                     onClick={() => {
-                      handleConfirmPurchase(savedOffer);
                       setSavedDetail(null);
+                      openCheckout(savedOffer);
                     }}
                   >
-                    {t("tripWorkspace.booking.confirmShort", "Подтвердить")}
+                    {t("tripWorkspace.booking.openProvider", "Перейти на {{provider}}", {
+                      provider: transportBookingProviderShortLabel(savedOffer.mode, i18n.language),
+                    })}
                   </Button>
                 )}
               </div>
@@ -875,15 +708,10 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                   leftIcon={<ExternalLink size={14} />}
                   onClick={() => handleGoExternal(checkoutOffer)}
                 >
-                  {t("tripWorkspace.booking.buyOnProvider", "Купить на {{provider}}", {
+                  {t("tripWorkspace.booking.openProvider", "Перейти на {{provider}}", {
                     provider: transportBookingProviderShortLabel(checkoutOffer.mode, i18n.language),
                   })}
                 </Button>
-                {!checkoutConfirmed && (
-                  <Button size="sm" variant="primary" block onClick={() => handleConfirmPurchase(checkoutOffer)}>
-                    {t("tripWorkspace.booking.confirmShort", "Подтвердить")}
-                  </Button>
-                )}
               </div>
             </div>
           ) : undefined
@@ -897,7 +725,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
             <div className={styles.checkoutLinkBlock}>
               <span className={styles.checkoutLinkLabel}>
-                {t("tripWorkspace.booking.externalLinkLabel", "Ссылка для покупки")}
+                {t("tripWorkspace.booking.externalLinkLabel", "Ссылка для перехода")}
               </span>
               {checkoutUrl ? (
                 <a
@@ -917,7 +745,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
               <p className={styles.checkoutHint}>
                 {t(
                   "tripWorkspace.booking.checkoutHint",
-                  "Откройте поиск билетов в браузере, купите билет и вернитесь сюда, чтобы подтвердить покупку для группы.",
+                  "Откроем сайт бронирования или расписания. Проверка расписания и оформление билетов происходят на внешней странице.",
                   {
                     provider: checkoutOffer
                       ? transportBookingProviderLabel(checkoutOffer.mode, i18n.language)
@@ -926,12 +754,6 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                 )}
               </p>
             </div>
-
-            {checkoutConfirmed && (
-              <Badge tone="success" size="sm">
-                {t("tripWorkspace.booking.statusConfirmed", "Подтверждено")}
-              </Badge>
-            )}
           </div>
         )}
       </Modal>

@@ -114,11 +114,32 @@ const CITY_TO_YANDEX_SLUG: Record<string, string> = {
   "Saint Petersburg": "saint-petersburg", "St Petersburg": "saint-petersburg",
   "Калининград": "kaliningrad", "Kaliningrad": "kaliningrad",
   "Смоленск": "smolensk", "Smolensk": "smolensk",
+  "Кинешма": "kineshma", "Kineshma": "kineshma",
   // Europe
   "Варшава": "warsaw", "Warsaw": "warsaw",
   "Вильнюс": "vilnius", "Vilnius": "vilnius",
   "Рига": "riga", "Riga": "riga",
   "Киев": "kiev", "Київ": "kiev", "Kyiv": "kiev", "Kiev": "kiev",
+};
+
+const STOP_TO_YANDEX_SLUG: Record<string, string> = {
+  "минск, центральный автовокзал": "minsk",
+  "минское шоссе-1": "minsk",
+  "брест, автовокзал": "brest",
+  "гродно, автовокзал": "grodno",
+  "витебск, автовокзал": "vitebsk",
+  "гомель, автовокзал": "gomel",
+  "могилев, автовокзал": "mogilev",
+  "могилёв, автовокзал": "mogilev",
+  "мир, автостанция": "mir",
+  "несвиж, автостанция": "nesvizh",
+  "барановичи, автовокзал": "baranovichi",
+  "орша, автовокзал": "orsha",
+  "молодечно, автостанция": "molodechno",
+  "заславль": "zaslavl",
+  "слуцк, автостанция": "slutsk",
+  "солигорск, автовокзал": "salihorsk",
+  "кинешма, брест-литовская": "kineshma",
 };
 
 export function resolveIATA(input: string | undefined, fallback = "MSQ"): string {
@@ -245,11 +266,20 @@ function resolveYandexSlug(input: string): string | null {
   const direct = CITY_TO_YANDEX_SLUG[trimmed];
   if (direct) return direct;
 
-  const lower = trimmed.toLowerCase();
+  const lower = trimmed.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const stopSlug = STOP_TO_YANDEX_SLUG[lower];
+  if (stopSlug) return stopSlug;
+
   const match = Object.entries(CITY_TO_YANDEX_SLUG).find(
-    ([key]) => key.toLowerCase() === lower
+    ([key]) => key.toLowerCase().replace(/ё/g, "е") === lower
   );
   if (match) return match[1];
+
+  const containedMatch = Object.entries(CITY_TO_YANDEX_SLUG).find(([key]) => {
+    const normalizedKey = key.toLowerCase().replace(/ё/g, "е");
+    return normalizedKey.length >= 4 && lower.includes(normalizedKey);
+  });
+  if (containedMatch) return containedMatch[1];
 
   if (IATA_RE.test(trimmed)) {
     const iata = trimmed.toUpperCase();

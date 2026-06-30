@@ -655,11 +655,15 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       locale: i18n.language,
     })
       .then((result) => {
-        if (!result?.routePoints.length) return;
+        if (!result?.routePoints.length) {
+          materializedOnboardingRouteRef.current = false;
+          return;
+        }
         useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
         void refetch();
       })
       .catch((error) => {
+        materializedOnboardingRouteRef.current = false;
         console.warn("[trip-calendar] onboarding route materialize failed", error);
       });
   }, [apiCalendar?.days, i18n.language, isGuest, refetch, trip, tripId]);

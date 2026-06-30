@@ -2,6 +2,7 @@ import {
   generateTransferBookingUrl,
   generateTransportBookingUrl,
 } from "@/lib/bookingUrls";
+import { getTransportRouteLabels } from "@/lib/tripTransportRoute";
 import type { TransportMode, TravelDates } from "@/onboarding/onboardingTypes";
 
 function safeDate(value: string | null | undefined): string | undefined {
@@ -36,14 +37,15 @@ export function buildTransportSegmentActionUrl(
   const returnDate = safeDate(travelDates.returnDate ?? travelDates.endDate);
 
   if (mode === "train" || mode === "bus") {
+    const route = getTransportRouteLabels(mode, from, to);
     return generateTransportBookingUrl({
       mode,
-      from,
-      to,
+      from: route.from,
+      to: route.to,
       departDate,
       returnDate,
       passengers: 1,
-    }) ?? buildScheduleFallbackUrl(mode, from, to, departDate);
+    }) ?? buildScheduleFallbackUrl(mode, route.from, route.to, departDate);
   }
 
   if (mode === "taxi") {

@@ -1,44 +1,60 @@
-import { createHmac } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { attachAuthCookies, loginEmailViaBackend } from "@/lib/authCookies";
-import { requireOneOfEnv } from "@/lib/env";
+import { ACCESS_COOKIE, attachAuthCookies } from "@/lib/authCookies";
+import { getBackendApiUrl } from "@/lib/backendUrl";
 
-const SECRET = requireOneOfEnv(["AUTH_SECRET", "NEXTAUTH_SECRET"]);
+const BACKEND_API_URL = getBackendApiUrl();
 
-function sign(payload: string) {
-  return createHmac("sha256", SECRET).update(payload).digest("base64url");
+function authHeader(req: NextRequest): Record<string, string> {
+  const header = req.headers.get("authorization");
+  if (header) return { Authorization: header };
+  const cookieToken = req.cookies.get(ACCESS_COOKIE)?.value;
+  return cookieToken ? { Authorization: `Bearer ${cookieToken}` } : {};
 }
 
-function parseToken(token: string) {
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature || sign(payload) !== signature) return null;
-
-  const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-    email?: string;
-    exp?: number;
-  };
-
-  if (!data.email || !data.exp || Date.now() > data.exp) return null;
-  return data;
+function responseWithAuthCookies(data: unknown, status: number): NextResponse {
+  const response = NextResponse.json(data, { status });
+  if (
+    status >= 200 &&
+    status < 300 &&
+    data &&
+    typeof data === "object" &&
+    "accessToken" in data &&
+    "refreshToken" in data
+  ) {
+    const tokens = data as { accessToken: string; refreshToken: string };
+    return attachAuthCookies(response, tokens);
+  }
+  return response;
 }
 
 export async function GET(req: NextRequest) {
   const token = req.nextUrl.searchParams.get("token") ?? "";
-  const data = parseToken(token);
-
-  if (!data?.email) {
-    return NextResponse.json({ error: "Link invalid or expired" }, { status: 400 });
-  }
-
   try {
-    const auth = await loginEmailViaBackend(data.email);
-    const response = NextResponse.json(auth);
-    return attachAuthCookies(response, {
-      accessToken: auth.accessToken,
-      refreshToken: auth.refreshToken,
+    const res = await fetch(`${BACKEND_API_URL}/auth/verify-email?token=${encodeURIComponent(token)}`, {
+      method: "GET",
+      headers: authHeader(req),
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not activate account";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const data = await res.json().catch(() => ({}));
+    return responseWithAuthCookies(data, res.status);
+  } catch {
+    return NextResponse.json({ error: "Could not verify email" }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const res = await fetch(`${BACKEND_API_URL}/auth/verify-email`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeader(req),
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    return responseWithAuthCookies(data, res.status);
+  } catch {
+    return NextResponse.json({ error: "Could not verify email" }, { status: 500 });
   }
 }

@@ -2,31 +2,35 @@
 @use '../styles/mixins' as *;
 
 .stepPanel {
-  @include surface-raised;
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  padding: $space-10 $space-10 $space-12;
-  background: var(--c-surface);
+  padding: $space-10;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c-brand-soft) 55%, transparent) 0%, transparent 120px),
+    var(--c-surface);
+  box-shadow: var(--shadow-md);
 
   @media (max-width: $bp-md - 1) {
-    padding: $space-8 $space-6 $space-10;
-    border-radius: $radius-lg;
+    padding: $space-6 $space-5 $space-7;
+    border-radius: $radius-md;
   }
 }
 
 .stepIntro {
   display: grid;
   gap: $space-3;
-  margin-bottom: $space-8;
-  padding-bottom: $space-8;
+  margin-bottom: $space-7;
+  padding-bottom: $space-6;
   border-bottom: 1px solid var(--c-border);
 
   h1 {
     margin: 0;
-    font-size: clamp(#{$fs-20}, 2.8vw, #{$fs-28});
+    font-size: $fs-28;
     font-weight: $fw-bold;
-    letter-spacing: $letter-title;
+    letter-spacing: 0;
     line-height: $lh-tight;
     color: var(--c-text);
   }
@@ -42,7 +46,7 @@
 
 .formGrid {
   display: grid;
-  gap: $space-6;
+  gap: $space-5;
 }
 
 .formGridTwoCol {
@@ -64,11 +68,11 @@
   display: grid;
   justify-items: center;
   gap: $space-4;
-  margin-bottom: $space-8;
-  padding: $space-8;
-  border-radius: $radius-lg;
-  background: linear-gradient(180deg, var(--c-brand-soft) 0%, var(--c-surface) 100%);
-  border: 1px solid var(--c-brand-soft);
+  margin-bottom: $space-7;
+  padding: $space-7;
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+  border: 1px solid var(--c-border);
 }
 
 .avatarPicker {
@@ -79,12 +83,13 @@
   cursor: pointer;
 
   > i {
-    width: 104px;
-    height: 104px;
-    display: block;
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
     border: 3px solid var(--c-surface);
     border-radius: 50%;
-    background: var(--c-brand-soft) center / cover no-repeat;
+    background: color-mix(in srgb, var(--c-brand) 14%, var(--c-bg-subtle)) center / cover no-repeat;
     box-shadow: var(--shadow-lg);
   }
 
@@ -135,13 +140,13 @@
   font-size: $fs-12;
   font-weight: $fw-medium;
   color: var(--c-text-muted);
-  letter-spacing: $letter-meta;
+  letter-spacing: 0;
 }
 
 .chip {
   min-height: 36px;
   border: 1px solid var(--c-border);
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   background: var(--c-surface);
   color: var(--c-text);
   padding: $space-2 $space-5;
@@ -180,7 +185,7 @@
   gap: $space-4;
   width: 100%;
   border: 1px solid var(--c-border);
-  border-radius: $radius-lg;
+  border-radius: $radius-md;
   background: var(--c-surface);
   padding: $space-5 $space-6;
   text-align: left;
@@ -247,15 +252,15 @@
 }
 
 .welcomePanel {
-  @include surface-raised;
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: $space-16 $space-10;
+  padding: $space-14 $space-10;
   text-align: center;
-  background:
-    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--c-brand-soft) 90%, transparent) 0%, transparent 55%),
-    var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .welcomeAvatar {
@@ -287,9 +292,9 @@
 
   h1 {
     margin: 0;
-    font-size: clamp(#{$fs-24}, 3vw, #{$fs-32});
+    font-size: $fs-32;
     font-weight: $fw-bold;
-    letter-spacing: $letter-title;
+    letter-spacing: 0;
     color: var(--c-text);
   }
 
@@ -323,4 +328,71 @@
   border: 1px solid rgba(192, 57, 43, 0.2);
   color: var(--c-danger);
   font-size: $fs-13;
+}
+
+@media (max-width: $bp-md - 1) {
+  .stepIntro {
+    margin-bottom: $space-6;
+    padding-bottom: $space-5;
+
+    h1 {
+      font-size: $fs-24;
+    }
+  }
+
+  .avatarSection {
+    margin-bottom: $space-6;
+    padding: $space-6;
+  }
+
+  .avatarPicker > i {
+    width: 88px;
+    height: 88px;
+  }
+
+  .avatarPicker span {
+    top: 58px;
+    right: calc(50% - 56px);
+  }
+
+  .submitRow {
+    display: grid;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .toggleRow {
+    align-items: flex-start;
+    padding: $space-4;
+  }
+
+  .switch {
+    margin-top: 2px;
+  }
+
+  .chipGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chip {
+    justify-content: center;
+  }
+
+  .welcomePanel {
+    padding: $space-10 $space-5;
+    border-radius: $radius-md;
+  }
+
+  .welcomeIntro h1 {
+    font-size: $fs-28;
+  }
+
+  .welcomeHint {
+    width: 100%;
+    border-radius: $radius-md;
+  }
 }

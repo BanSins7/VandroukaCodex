@@ -529,3 +529,107 @@
   justify-content: flex-end;
   width: 100%;
 }
+
+@media (max-width: $bp-md - 1) {
+  .root {
+    padding: $space-7 $space-5 calc(#{$space-16} + env(safe-area-inset-bottom, 0px));
+  }
+
+  .layout {
+    gap: $space-10;
+  }
+
+  .mobileTabs {
+    gap: $space-3;
+    padding-bottom: $space-3;
+  }
+
+  .mobileTab {
+    min-height: 38px;
+    padding: $space-3 $space-5;
+  }
+
+  .main {
+    gap: $space-8;
+  }
+
+  .contentIntro {
+    gap: $space-4;
+  }
+
+  .contentHeader {
+    gap: $space-5;
+  }
+
+  .headerActions {
+    width: 100%;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .sectionTitle {
+    margin-bottom: $space-5;
+  }
+
+  .sectionTitleSpaced {
+    margin-top: $space-10;
+  }
+
+  .sectionDivider {
+    margin-bottom: $space-6;
+  }
+
+  .settingRow {
+    gap: $space-5;
+    padding: $space-7 0;
+  }
+
+  .settingInfo {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+  }
+
+  .settingLabel {
+    margin-bottom: 0;
+  }
+
+  .membersList {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+  }
+
+  .memberRow {
+    align-items: flex-start;
+    gap: $space-5;
+    padding: $space-6 0;
+  }
+
+  .pendingRow {
+    align-items: flex-start;
+    gap: $space-4;
+    padding: $space-5 0;
+  }
+
+  .emptyHint {
+    padding: $space-5 0;
+  }
+
+  .dangerZone {
+    gap: $space-6;
+    padding: $space-7;
+  }
+
+  .modalFooter {
+    flex-direction: column-reverse;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}

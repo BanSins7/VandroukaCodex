@@ -818,6 +818,7 @@ export function OnboardingFlow() {
       {isTransport && (
         <TransportStep
           transport={state.transport}
+          departureLocation={state.departureLocation}
           routeStops={state.routePlanning.selectedRouteStops}
           travelDates={state.travelDates}
           onTransportChange={handleTransportChange}

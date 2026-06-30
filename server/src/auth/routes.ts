@@ -1,6 +1,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { query, queryOne, withTransaction } from "../db.js";
 import type { UserRow } from "../db/types.js";
@@ -9,7 +10,7 @@ import { buildRegistrationDefaults } from "../profile/defaults.js";
 import { isProfileSetupComplete } from "../profile/completion.js";
 import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
-import { requireAuth, type AuthedRequest } from "./middleware.js";
+import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
 
 export const authRouter = Router();
 
@@ -63,6 +64,43 @@ async function issueTokens(u: UserRow) {
   return { accessToken, refreshToken };
 }
 
+const EMAIL_VERIFICATION_CODE_TTL_MS =
+  Math.max(1, Number(process.env.EMAIL_VERIFICATION_CODE_TTL_MINUTES ?? 15)) * 60 * 1000;
+
+function shouldVerifyEmail(): boolean {
+  return process.env.EMAIL_VERIFICATION_REQUIRED === "true" || Boolean(process.env.SMTP_HOST);
+}
+
+function generateVerificationCode(): string {
+  const devCode = process.env.EMAIL_VERIFICATION_DEV_CODE?.trim();
+  if (process.env.NODE_ENV !== "production" && devCode && /^\d{6}$/.test(devCode)) {
+    return devCode;
+  }
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+function hashVerificationCode(email: string, code: string): string {
+  const secret = process.env.EMAIL_VERIFICATION_SECRET ?? process.env.JWT_SECRET ?? "dev-secret";
+  return createHmac("sha256", secret)
+    .update(`${email.trim().toLowerCase()}:${code.trim()}`)
+    .digest("hex");
+}
+
+function safeCompareHex(a: string, b: string): boolean {
+  const left = Buffer.from(a, "hex");
+  const right = Buffer.from(b, "hex");
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function newVerificationCodeForEmail(email: string) {
+  const code = generateVerificationCode();
+  return {
+    code,
+    hash: hashVerificationCode(email, code),
+    expires: new Date(Date.now() + EMAIL_VERIFICATION_CODE_TTL_MS).toISOString(),
+  };
+}
+
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(4),
@@ -81,18 +119,16 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     const hash = bcrypt.hashSync(password, 10);
     const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
     const defaults = buildRegistrationDefaults(displayName, email, avatar);
-    let verificationToken: string | null = null;
-    if (process.env.SMTP_HOST) {
-      verificationToken = uuid();
-      const verificationExpires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    if (shouldVerifyEmail()) {
+      const verification = newVerificationCodeForEmail(email);
       await query(
         `INSERT INTO users (
            id, email, password_hash, name, avatar, is_verified,
            profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
            profile_complete, onboarding_step,
-           email_verification_token, email_verification_expires,
+           email_verification_code_hash, email_verification_expires, email_verification_sent_at,
            created_at, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,false,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,$12,$13,now(),now())`,
+         ) VALUES ($1,$2,$3,$4,$5,false,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,$12,$13,now(),now(),now())`,
         [
           id,
           email,
@@ -105,11 +141,11 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
           JSON.stringify(defaults.privacy_json),
           JSON.stringify(defaults.billing_json),
           JSON.stringify(defaults.security_json),
-          verificationToken,
-          verificationExpires,
+          verification.hash,
+          verification.expires,
         ]
       );
-      await sendVerificationEmail(email, verificationToken);
+      await sendVerificationEmail(email, verification.code);
     } else {
       await query(
         `INSERT INTO users (
@@ -275,30 +311,33 @@ authRouter.post("/reset-password", async (req, res) => {
   res.json({ ok: true, message: "Пароль изменён" });
 });
 
-async function sendVerificationEmail(email: string, token: string) {
+async function sendVerificationEmail(email: string, code: string) {
   const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
-  const link = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+  const verifyUrl = `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
   if (process.env.SMTP_HOST) {
     try {
       const nodemailer = await import("nodemailer");
+      const smtpPort = Number(process.env.SMTP_PORT ?? 587);
       const transporter = nodemailer.createTransport({
         host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT ?? 587),
-        secure: false,
-        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        port: smtpPort,
+        secure: process.env.SMTP_SECURE === "true" || smtpPort === 465,
+        auth: process.env.SMTP_USER
+          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+          : undefined,
       });
       await transporter.sendMail({
         from: process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>",
         to: email,
-        subject: "Подтверждение email — Vandrouka",
-        text: `Перейдите по ссылке для подтверждения email: ${link}`,
-        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #eadfe6;border-radius:18px;background:#fbf8f7;color:#2b2529"><h1 style="margin:0 0 12px;color:#74456d">Подтвердите email</h1><p style="line-height:1.6">Перейдите по ссылке, чтобы активировать аккаунт Vandrouka. Ссылка действительна 24 часа.</p><a href="${link}" style="display:inline-block;margin-top:14px;padding:13px 20px;border-radius:10px;background:#74456d;color:#fff;text-decoration:none;font-weight:700">Подтвердить email</a></div>`,
+        subject: "Vandrouka email confirmation code",
+        text: `Your Vandrouka confirmation code: ${code}\n\nEnter it here: ${verifyUrl}\nThe code expires in ${Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000)} minutes.`,
+        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:18px;background:#f8fafc;color:#1f2937"><h1 style="margin:0 0 12px;color:#4D7895">Vandrouka email confirmation</h1><p style="line-height:1.6;margin:0 0 18px">Enter this code to confirm your email:</p><div style="font-size:34px;letter-spacing:8px;font-weight:800;padding:16px 18px;border-radius:14px;background:#ffffff;border:1px solid #dbe3ea;text-align:center">${code}</div><p style="line-height:1.6;color:#64748b">The code expires in ${Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000)} minutes.</p><a href="${verifyUrl}" style="display:inline-block;margin-top:8px;padding:13px 20px;border-radius:10px;background:#4D7895;color:#fff;text-decoration:none;font-weight:700">Open confirmation page</a></div>`,
       });
     } catch (err) {
       console.warn("[auth] verification email failed:", err);
     }
   } else {
-    console.log("[auth] verification link (dev):", link);
+    console.log(`[auth] verification code for ${email}: ${code}`);
   }
 }
 
@@ -310,14 +349,86 @@ authRouter.post("/resend-verification", requireAuth, async (req: AuthedRequest, 
   if (!user) return res.status(404).json({ error: "User not found" });
   if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
 
-  const token = uuid();
-  const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  const verification = newVerificationCodeForEmail(user.email);
   await query(
-    "UPDATE users SET email_verification_token = $1, email_verification_expires = $2 WHERE id = $3",
-    [token, expires, user.id]
+    `UPDATE users
+     SET email_verification_token = NULL,
+         email_verification_code_hash = $1,
+         email_verification_expires = $2,
+         email_verification_sent_at = now()
+     WHERE id = $3`,
+    [verification.hash, verification.expires, user.id]
   );
-  await sendVerificationEmail(user.email, token);
+  await sendVerificationEmail(user.email, verification.code);
   res.json({ ok: true });
+});
+
+const verifyEmailCodeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/),
+  email: z.string().email().optional(),
+});
+
+authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+  const parsed = verifyEmailCodeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid code" });
+
+  const email = parsed.data.email?.trim().toLowerCase();
+  const user = req.user?.sub
+    ? await queryOne<
+        UserRow & {
+          email_verification_code_hash: string | null;
+          email_verification_expires: string | null;
+        }
+      >(
+        "SELECT * FROM users WHERE id = $1",
+        [req.user.sub]
+      )
+    : email
+      ? await queryOne<
+          UserRow & {
+            email_verification_code_hash: string | null;
+            email_verification_expires: string | null;
+          }
+        >(
+          "SELECT * FROM users WHERE lower(email) = $1",
+          [email]
+        )
+      : null;
+
+  if (!user) return res.status(404).json({ error: "User not found" });
+  if (user.is_verified) {
+    const tokens = await issueTokens(user);
+    return res.json({ user: publicUser(user), ...tokens });
+  }
+
+  if (!user.email_verification_code_hash || !user.email_verification_expires) {
+    return res.status(400).json({ error: "Verification code was not requested" });
+  }
+  if (new Date(user.email_verification_expires).getTime() < Date.now()) {
+    return res.status(400).json({ error: "Verification code expired. Request a new code." });
+  }
+
+  const candidateHash = hashVerificationCode(user.email, parsed.data.code);
+  if (!safeCompareHex(candidateHash, user.email_verification_code_hash)) {
+    return res.status(400).json({ error: "Invalid verification code" });
+  }
+
+  await query(
+    `UPDATE users
+     SET is_verified = true,
+         email_verification_token = NULL,
+         email_verification_code_hash = NULL,
+         email_verification_expires = NULL,
+         email_verification_sent_at = NULL,
+         updated_at = now()
+     WHERE id = $1`,
+    [user.id]
+  );
+
+  const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
+  if (!fullUser) return res.status(404).json({ error: "User not found" });
+  const tokens = await issueTokens(fullUser);
+  res.json({ user: publicUser(fullUser), ...tokens });
 });
 
 authRouter.get("/verify-email", async (req, res) => {
@@ -334,7 +445,14 @@ authRouter.get("/verify-email", async (req, res) => {
   }
 
   await query(
-    "UPDATE users SET is_verified = true, email_verification_token = NULL, email_verification_expires = NULL WHERE id = $1",
+    `UPDATE users
+     SET is_verified = true,
+         email_verification_token = NULL,
+         email_verification_code_hash = NULL,
+         email_verification_expires = NULL,
+         email_verification_sent_at = NULL,
+         updated_at = now()
+     WHERE id = $1`,
     [user.id]
   );
 
