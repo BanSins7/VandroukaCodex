@@ -11,7 +11,7 @@
   width: 100%;
   height: 100%;
   z-index: 0;
-  background: #e8eef3;
+  background: var(--c-bg-subtle);
   font-family: inherit;
 
   :global(.leaflet-container) {
@@ -22,7 +22,7 @@
 
   :global(.leaflet-control-zoom) {
     border: none;
-    box-shadow: 0 2px 10px rgb(15 23 42 / 10%);
+    box-shadow: var(--shadow-sm);
     border-radius: 10px;
     overflow: hidden;
   }
@@ -31,13 +31,13 @@
     width: 34px;
     height: 34px;
     line-height: 34px;
-    color: #274b60;
-    background: rgb(255 255 255 / 94%);
-    border-bottom-color: rgb(15 23 42 / 8%);
+    color: var(--c-map-control-text);
+    background: var(--c-map-control-bg);
+    border-bottom-color: var(--c-map-control-border);
 
     &:hover {
-      background: #e9f3fa;
-      color: #4d7895;
+      background: var(--c-map-control-hover);
+      color: var(--c-brand);
     }
   }
 
@@ -55,17 +55,17 @@
     width: 28px;
     height: 28px;
     border-radius: 999px;
-    background: #4d7895;
-    border: 3px solid #fff;
-    box-shadow: 0 4px 14px rgb(77 120 149 / 38%);
-    color: #fff;
+    background: var(--c-brand);
+    border: 3px solid var(--c-map-control-bg);
+    box-shadow: 0 4px 14px var(--c-brand-ring);
+    color: var(--c-text-inverse);
     font-size: 11px;
     font-weight: 700;
     line-height: 1;
   }
 
   :global(.route-map-marker--active .route-map-marker__dot) {
-    background: #274b60;
+    background: var(--c-brand-hover);
     transform: scale(1.08);
   }
 
@@ -79,8 +79,8 @@
       width: 10px;
       height: 10px;
       border-radius: 999px;
-      background: #fff;
-      box-shadow: 0 0 0 4px rgb(255 255 255 / 32%);
+      background: var(--c-text-inverse);
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-map-control-bg) 44%, transparent);
     }
   }
 
@@ -92,15 +92,15 @@
     max-width: 120px;
     padding: 4px 9px;
     border-radius: 8px;
-    background: rgb(255 255 255 / 96%);
-    color: #1e293b;
+    background: var(--c-map-popup-bg);
+    color: var(--c-map-popup-text);
     font-size: 11px;
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    box-shadow: 0 3px 10px rgb(15 23 42 / 12%);
+    box-shadow: var(--shadow-sm);
     backdrop-filter: blur(6px);
   }
 }
@@ -124,19 +124,20 @@
   transform: translateX(-50%);
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 94%);
-  color: #274b60;
+  background: var(--c-map-control-bg);
+  color: var(--c-map-control-text);
   font-size: 12px;
   font-weight: 600;
-  box-shadow: 0 4px 16px rgb(15 23 42 / 12%);
+  border: 1px solid var(--c-map-control-border);
+  box-shadow: var(--shadow-md);
   backdrop-filter: blur(8px);
 }
 
 .routeStatusSpinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgb(77 120 149 / 25%);
-  border-top-color: #4d7895;
+  border: 2px solid var(--c-brand-ring);
+  border-top-color: var(--c-brand);
   border-radius: 50%;
   animation: route-map-spin 0.8s linear infinite;
 }
@@ -144,7 +145,7 @@
 .routeStatusRetry {
   border: none;
   background: transparent;
-  color: #4d7895;
+  color: var(--c-brand);
   font: inherit;
   font-weight: 700;
   cursor: pointer;

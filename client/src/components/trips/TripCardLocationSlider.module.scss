@@ -84,15 +84,15 @@
   justify-content: center;
   border: none;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.88);
-  color: #594b55;
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-text);
   cursor: pointer;
   pointer-events: auto;
   box-shadow: var(--shadow-sm);
   transition: background 160ms ease, transform 160ms ease;
 
   &:hover {
-    background: #fff;
+    background: var(--c-surface);
     transform: translateY(-50%) scale(1.04);
   }
 }
@@ -123,7 +123,7 @@
   border: none;
   border-radius: 50%;
   padding: 0;
-  background: rgba(255, 255, 255, 0.45);
+  background: color-mix(in srgb, var(--c-surface) 45%, transparent);
   cursor: pointer;
   transition: transform 160ms ease, background 160ms ease;
 
@@ -133,6 +133,6 @@
 }
 
 .dotActive {
-  background: #fff;
+  background: var(--c-surface);
   transform: scale(1.15);
 }

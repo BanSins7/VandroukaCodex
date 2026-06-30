@@ -475,13 +475,13 @@
   height: 28px;
   border: none;
   border-radius: $radius-full;
-  background: rgb(255 255 255 / 22%);
-  color: #fff;
+  background: color-mix(in srgb, var(--c-text-inverse) 20%, transparent);
+  color: var(--c-text-inverse);
   cursor: pointer;
   backdrop-filter: blur(4px);
 
   &:hover {
-    background: rgb(255 255 255 / 34%);
+    background: color-mix(in srgb, var(--c-text-inverse) 30%, transparent);
   }
 }
 

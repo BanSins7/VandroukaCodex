@@ -247,7 +247,7 @@
   height: 28px;
   border-radius: $radius-full;
   background: var(--c-plum-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: $fs-13;
   font-weight: $fw-bold;
   @include flex-center;
@@ -492,7 +492,7 @@
 
   &:hover:not(:disabled) {
     background: var(--c-plum-brand);
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 
   &:disabled {
@@ -585,7 +585,7 @@
     var(--c-plum-brand) 0%,
     var(--c-plum-brand-strong) 100%
   );
-  color: #fff;
+  color: var(--c-text-inverse);
   cursor: pointer;
   flex-shrink: 0;
   transition: opacity $dur-fast $ease-out;
@@ -637,10 +637,10 @@
   height: 26px;
   border-radius: $radius-full;
   background: var(--c-plum-brand);
-  border: 3px solid #fff;
+  border: 3px solid var(--c-map-control-bg);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   @include flex-center;
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: 11px;
   font-weight: $fw-bold;
   line-height: 1;

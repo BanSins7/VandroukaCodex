@@ -25,12 +25,12 @@ $tabbar-offset: 88px;
 
 .rootOnboarding {
   right: $space-16;
-  bottom: calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
+  bottom: calc(#{$tabbar-offset} + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 
   @media (max-width: $bp-md) {
     right: $space-10;
-    bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
+    bottom: calc(#{$tabbar-offset} + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -44,7 +44,7 @@ $tabbar-offset: 88px;
   border: none;
   border-radius: $radius-full;
   background: linear-gradient(135deg, var(--c-plum-brand) 0%, var(--c-plum-brand-strong) 100%);
-  color: #fff;
+  color: var(--c-text-inverse);
   cursor: pointer;
   pointer-events: auto;
   box-shadow: var(--shadow-lg);
@@ -247,7 +247,7 @@ $tabbar-offset: 88px;
 
   p {
     background: var(--c-plum-brand-strong);
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 }
 
@@ -362,7 +362,7 @@ $tabbar-offset: 88px;
     border: none;
     border-radius: $radius-full;
     background: var(--c-plum-brand-strong);
-    color: #fff;
+    color: var(--c-text-inverse);
     cursor: pointer;
 
     &:disabled {

@@ -189,24 +189,29 @@
 }
 
 .dateSelected {
-  color: #fff !important;
+  color: var(--c-text-inverse) !important;
   font-weight: $fw-semibold;
   z-index: 2;
-
-  &::before {
-    inset: 4px;
-    background: var(--c-plum-brand);
-    border-radius: $radius-full;
-    box-shadow: 0 8px 18px var(--c-plum-shadow);
-  }
 }
 
-.dateStart,
-.dateEnd,
-.dateStartEnd {
-  &::before {
-    border-radius: $radius-full;
-  }
+.dateStart::before,
+.dateEnd::before,
+.dateStartEnd::before {
+  inset: 4px;
+  background: var(--c-plum-brand);
+  box-shadow: 0 8px 18px var(--c-plum-shadow);
+}
+
+.dateStart::before {
+  border-radius: $radius-full 0 0 $radius-full;
+}
+
+.dateEnd::before {
+  border-radius: 0 $radius-full $radius-full 0;
+}
+
+.dateStartEnd::before {
+  border-radius: $radius-full;
 }
 
 .dateInRange {
@@ -214,7 +219,16 @@
 
   &::before {
     background: var(--c-plum-brand-soft);
+    border-radius: 0;
   }
+}
+
+.dateInRangeStart::before {
+  border-radius: $radius-full 0 0 $radius-full;
+}
+
+.dateInRangeEnd::before {
+  border-radius: 0 $radius-full $radius-full 0;
 }
 
 .dateDraggable {
@@ -228,11 +242,11 @@
   width: 5px;
   height: 5px;
   border-radius: $radius-full;
-  background: rgb(255 255 255 / 90%);
+  background: color-mix(in srgb, var(--c-text-inverse) 90%, transparent);
   box-shadow:
-    -7px 0 0 rgb(255 255 255 / 65%),
-    0 -7px 0 rgb(255 255 255 / 65%),
-    -7px -7px 0 rgb(255 255 255 / 45%);
+    -7px 0 0 color-mix(in srgb, var(--c-text-inverse) 65%, transparent),
+    0 -7px 0 color-mix(in srgb, var(--c-text-inverse) 65%, transparent),
+    -7px -7px 0 color-mix(in srgb, var(--c-text-inverse) 45%, transparent);
 }
 
 .selectionSummary {

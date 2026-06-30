@@ -577,7 +577,7 @@ $chat-bubble-tail-radius: 14px;
   border: 0;
   border-radius: $radius-md;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -777,7 +777,7 @@ $chat-bubble-tail-radius: 14px;
     padding: 0 5px;
     border-radius: $radius-full;
     background: var(--c-brand);
-    color: #fff;
+    color: var(--c-text-inverse);
     font-size: 10.5px;
     font-weight: $fw-bold;
     line-height: 1;
@@ -944,7 +944,7 @@ $chat-bubble-tail-radius: 14px;
 
 .ownBubble {
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-chat-user-text);
   border-top-right-radius: $chat-bubble-tail-radius;
 }
 
@@ -964,8 +964,8 @@ $chat-bubble-tail-radius: 14px;
   font-weight: $fw-medium;
 
   .ownBubble & {
-    background: rgba(255, 255, 255, 0.18);
-    color: #fff;
+    background: color-mix(in srgb, var(--c-chat-user-text) 16%, transparent);
+    color: var(--c-chat-user-text);
   }
 }
 
@@ -1004,7 +1004,7 @@ $chat-bubble-tail-radius: 14px;
   overflow: hidden;
 
   .ownBubble & {
-    background: rgba(255, 255, 255, 0.16);
+    background: color-mix(in srgb, var(--c-chat-user-text) 14%, transparent);
   }
 }
 
@@ -1417,7 +1417,7 @@ $chat-bubble-tail-radius: 14px;
 .sendButton {
   border-radius: $radius-full;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
 
   &:hover:not(:disabled) {
     background: var(--c-brand-hover);
@@ -1667,7 +1667,7 @@ $chat-bubble-tail-radius: 14px;
 .editSave {
   border: none;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   display: inline-flex;
   align-items: center;
   gap: 4px;

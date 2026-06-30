@@ -22,7 +22,7 @@
   height: 64px;
   border-radius: $radius-full;
   background: var(--c-plum-brand);
-  color: #ffd3ef;
+  color: var(--c-text-inverse);
   border: 4px solid #fff;
   @include flex-center;
   box-shadow: var(--shadow-lg);
@@ -166,7 +166,7 @@
   border: none;
   border-radius: $radius-full;
   background: var(--c-plum-brand-hover);
-  color: #fff;
+  color: var(--c-text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;

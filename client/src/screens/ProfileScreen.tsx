@@ -15,7 +15,7 @@ import {
   MapPin,
   Save,
   Shield,
-  SlidersHorizontal,
+SlidersHorizontal,
   Trash2,
   UserRound,
   WalletCards,
@@ -39,7 +39,9 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui";
 import styles from "./ProfileScreen.module.scss";
 
-const SECTION_ROUTES: Array<{ id: ProfileSection; label: string; icon: React.ReactNode; path: string }> = [
+type ProfileNavItem = { id: ProfileSection; label: string; icon: React.ReactNode; path: string };
+
+const SECTION_ROUTES: ProfileNavItem[] = [
   { id: "overview", label: "Overview", icon: <UserRound size={18} />, path: "/dashboard/profile" },
   { id: "edit", label: "Edit profile", icon: <Camera size={18} />, path: "/dashboard/profile/edit" },
   { id: "preferences", label: "Travel preferences", icon: <SlidersHorizontal size={18} />, path: "/dashboard/profile/preferences" },
@@ -732,11 +734,19 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
         </div>
       </section>
       <nav className={styles.mobileBottom}>
-        {SECTION_ROUTES.slice(0, 5).map((item) => (
-          <button key={item.id} type="button" className={section === item.id ? styles.active : undefined} onClick={() => router.push(item.path)}>
-            {item.icon}<span>{item.label.split(" ")[0]}</span>
-          </button>
-        ))}
+        {SECTION_ROUTES.slice(0, 5).map((item) => {
+          const isTheme = item.id === "theme";
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={!isTheme && section === item.id ? styles.active : undefined}
+              onClick={() => isTheme ? toggleTheme() : router.push(item.path)}
+            >
+              {item.icon}<span>{item.label.split(" ")[0]}</span>
+            </button>
+          );
+        })}
       </nav>
     </main>
   );

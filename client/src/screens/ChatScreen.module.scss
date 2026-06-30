@@ -195,7 +195,7 @@
   padding: 8px 12px;
   border-radius: $radius-lg;
   background: var(--c-brand);
-  color: white;
+  color: var(--c-text-inverse);
   border: none;
   font-size: $fs-13;
   font-weight: $fw-semibold;
@@ -411,7 +411,7 @@
   height: 36px;
   border-radius: 50%;
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -777,7 +777,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--c-brand);
-  color: white;
+  color: var(--c-text-inverse);
   font-size: 11px;
   font-weight: $fw-semibold;
   display: inline-flex;
@@ -895,7 +895,7 @@
 }
 
 .alesyaAvatarInner {
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: $fs-16;
   font-weight: $fw-bold;
   letter-spacing: -0.02em;
@@ -903,7 +903,7 @@
 }
 
 .alesyaAvatarSmall {
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: $fs-13;
   font-weight: $fw-bold;
   line-height: 1;

@@ -33,27 +33,27 @@
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
-  background: var(--c-surface-sunken);
-  border: 1px solid var(--c-border);
+  background: var(--c-input-bg);
+  border: 1px solid var(--c-input-border);
   border-radius: $radius-md;
   color: var(--c-text);
   font-size: $fs-13;
   line-height: $lh-normal;
   transition: border-color $dur-fast $ease-out, box-shadow $dur-fast $ease-out;
 
-  &::placeholder { color: var(--c-text-faint); }
+  &::placeholder { color: var(--c-input-placeholder); }
 
   &:hover:not(:disabled):not(:focus) { border-color: var(--c-border-strong); }
 
   &:focus {
     outline: none;
     border-color: var(--c-brand);
-    box-shadow: 0 0 0 3px var(--c-brand-ring);
+    box-shadow: 0 0 0 3px var(--c-focus-ring);
   }
 
   &:disabled {
-    background: var(--c-bg-subtle);
-    color: var(--c-text-faint);
+    background: var(--c-input-disabled-bg);
+    color: var(--c-text-disabled);
     cursor: not-allowed;
   }
 
@@ -87,8 +87,8 @@ textarea.control {
   padding: 0 10px;
   color: var(--c-text-subtle);
   font-size: $fs-13;
-  background: var(--c-bg-subtle);
-  border: 1px solid var(--c-border);
+  background: var(--c-input-disabled-bg);
+  border: 1px solid var(--c-input-border);
 }
 
 .prefix {

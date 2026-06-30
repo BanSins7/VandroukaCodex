@@ -23,7 +23,10 @@
     transform        $dur-fast $ease-out;
 
   &:disabled {
-    opacity: 0.55;
+    opacity: 1;
+    background: var(--c-disabled-bg);
+    border-color: var(--c-border);
+    color: var(--c-text-disabled);
     cursor: not-allowed;
     pointer-events: none;
   }

@@ -35,21 +35,22 @@
 
 // ── Popup ─────────────────────────────────────────────────────────────────────
 
-// Force light-mode colors on Leaflet popups regardless of theme
+// Keep Leaflet popups aligned with current theme
 // Must be nested inside a local class — CSS Modules disallows top-level :global
 .container {
   :global(.leaflet-popup-content-wrapper) {
-    background: #fff !important;
-    color: #222 !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18) !important;
+    background: var(--c-map-popup-bg) !important;
+    color: var(--c-map-popup-text) !important;
+    border: 1px solid var(--c-map-control-border) !important;
+    box-shadow: var(--shadow-lg) !important;
   }
 
   :global(.leaflet-popup-tip) {
-    background: #fff !important;
+    background: var(--c-map-popup-bg) !important;
   }
 
   :global(.leaflet-popup-content) {
-    color: #222 !important;
+    color: var(--c-map-popup-text) !important;
   }
 }
 
@@ -61,20 +62,20 @@
 .popupTitle {
   font-weight: $fw-semibold;
   font-size: $fs-13;
-  color: #111;
+  color: var(--c-map-popup-text);
   margin: 0 0 4px;
 }
 
 .popupDescription {
   font-size: $fs-12;
-  color: #555;
+  color: var(--c-text-muted);
   margin: 0 0 4px;
   line-height: 1.4;
 }
 
 .popupMeta {
   font-size: $fs-11;
-  color: #777;
+  color: var(--c-text-subtle);
   margin-top: 4px;
 }
 
@@ -444,7 +445,7 @@
   width: 20px;
   height: 20px;
   border-radius: $radius-full;
-  color: #fff;
+  color: var(--c-text-inverse);
   font-weight: $fw-bold;
   font-size: 10px;
   flex-shrink: 0;
@@ -585,7 +586,7 @@
   padding: $space-8 $space-16;
   border-radius: $radius-lg;
   background: var(--c-brand);
-  color: white;
+  color: var(--c-text-inverse);
   border: none;
   font-size: $fs-14;
   font-weight: $fw-semibold;
@@ -934,7 +935,7 @@
   border-radius: $radius-md;
   border: 1px solid var(--c-brand);
   background: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: $fs-11;
   font-weight: $fw-semibold;
   cursor: pointer;
@@ -975,7 +976,7 @@
   width: 18px;
   height: 18px;
   border-radius: $radius-full;
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: 10px;
   font-weight: $fw-bold;
   flex-shrink: 0;

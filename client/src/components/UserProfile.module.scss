@@ -252,6 +252,32 @@
   gap: 0.5rem;
 }
 
+.themeToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color $dur-fast $ease-out, background-color $dur-fast $ease-out;
+
+  svg {
+    color: var(--c-brand);
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    border-color: var(--c-brand);
+    background: var(--c-brand-soft);
+  }
+}
+
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
