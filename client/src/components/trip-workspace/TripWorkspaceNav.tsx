@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useShallow } from "zustand/react/shallow";
+import { getListedTrips } from "@/lib/tripList";
 import {
   TRIP_NAV_ITEMS,
   tripSectionHref,
@@ -54,6 +55,8 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
   };
 
 
+  const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
+
   return (
     <nav className={cn(styles.nav, className)} aria-label={t("tripWorkspace.nav.label", "Навигация поездки")}>
       <div className={styles.sidebarTop}>
@@ -69,44 +72,59 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
           <span>{t("tripWorkspace.nav.subtitle", "Travel Planner")}</span>
         </button>
 
-        <div className={styles.tripPickerWrap}>
-          <button
-            type="button"
-            className={cn(styles.tripCurrent, tripPickerOpen && styles.open)}
-            onClick={() => setTripPickerOpen((v) => !v)}
-            aria-expanded={tripPickerOpen}
-          >
-            <div className={styles.tripCurrentMain}>
-              <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
-              {trip?.startDate && trip?.endDate && (
-                <span className={styles.tripCurrentDates}>
-                  {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
-                </span>
-              )}
-            </div>
-            <ChevronDown size={16} />
-          </button>
-          {tripPickerOpen && (
-            <ul className={styles.tripList}>
-              {trips.map((tr) => (
-                <li key={tr.id}>
-                  <Link
-                    href={hrefFor(`/dashboard/trip/${tr.id}`)}
-                    className={cn(styles.tripItem, tr.id === tripId && styles.tripItemActive)}
-                    onClick={() => {
-                      setActiveTrip(tr.id);
-                      setTripPickerOpen(false);
-                      onNavigate?.();
-                    }}
-                  >
-                    <span>{tr.name}</span>
-                    {tr.startDate && <span className={styles.tripItemMeta}>{formatDisplayDate(tr.startDate)}</span>}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        {listedTrips.length > 0 && (
+          <div className={styles.tripPickerWrap}>
+            {listedTrips.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  className={cn(styles.tripCurrent, tripPickerOpen && styles.open)}
+                  onClick={() => setTripPickerOpen((v) => !v)}
+                  aria-expanded={tripPickerOpen}
+                >
+                  <div className={styles.tripCurrentMain}>
+                    <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
+                    {trip?.startDate && trip?.endDate && (
+                      <span className={styles.tripCurrentDates}>
+                        {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
+                      </span>
+                    )}
+                  </div>
+                  <ChevronDown size={16} />
+                </button>
+                {tripPickerOpen && (
+                  <ul className={styles.tripList}>
+                    {listedTrips.map((tr) => (
+                      <li key={tr.id}>
+                        <Link
+                          href={hrefFor(`/dashboard/trip/${tr.id}`)}
+                          className={cn(styles.tripItem, tr.id === tripId && styles.tripItemActive)}
+                          onClick={() => {
+                            setActiveTrip(tr.id);
+                            setTripPickerOpen(false);
+                            onNavigate?.();
+                          }}
+                        >
+                          <span>{tr.name}</span>
+                          {tr.startDate && <span className={styles.tripItemMeta}>{formatDisplayDate(tr.startDate)}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <div className={styles.tripCurrentMain}>
+                <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
+                {trip?.startDate && trip?.endDate && (
+                  <span className={styles.tripCurrentDates}>
+                    {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <button type="button" className={styles.newTripButton} onClick={handleNewTrip}>
           <Plus size={18} />
