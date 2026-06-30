@@ -41,7 +41,7 @@
   gap: clamp(14px, 2.5vh, 28px);
   padding: clamp(18px, 3vh, 32px) clamp(18px, 2vw, 28px);
   border: 1px solid var(--c-plum-border);
-  background: rgba(251, 248, 247, 0.98);
+  background: var(--c-cornflower-sidebar);
 
   @media (max-width: $bp-md) {
     display: none;
@@ -1314,12 +1314,16 @@
       color: var(--c-plum-text-muted);
       font-size: 13px;
       font-weight: 800;
+
+      svg {
+        transform: translateY(2px);
+      }
     }
 
     .active {
       width: 74px;
       justify-self: center;
-      border-radius: 999px;
+      border-radius: 20px;
       background: var(--c-plum-brand-strong);
       color: var(--c-text-inverse);
     }

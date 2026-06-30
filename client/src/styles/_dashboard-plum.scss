@@ -3,24 +3,28 @@
 // Shared plum palette — Personal Session, onboarding, trip workspace
 // Now uses CSS custom properties from _themes.scss for runtime theming
 
+@mixin dashboard-cornflower-theme {
+  --c-bg: var(--c-cornflower-bg);
+  --c-bg-subtle: var(--c-cornflower-brand-soft);
+  --c-surface: var(--c-cornflower-surface);
+  --c-surface-raised: var(--c-cornflower-surface);
+  --c-border: var(--c-cornflower-border);
+  --c-divider: var(--c-cornflower-border);
+  --c-text: var(--c-cornflower-text);
+  --c-text-muted: var(--c-cornflower-text-muted);
+  --c-text-subtle: var(--c-cornflower-text-muted);
+  --c-text-faint: var(--c-cornflower-text-muted);
+  --c-brand: var(--c-cornflower-brand-strong);
+  --c-brand-soft: var(--c-cornflower-brand-soft);
+  --c-brand-text: var(--c-cornflower-text-strong);
+  --c-skeleton: var(--c-cornflower-brand-soft);
+  --c-skeleton-shine: var(--c-cornflower-border);
+  color: var(--c-cornflower-text);
+  background: var(--c-cornflower-bg);
+}
+
 @mixin dashboard-plum-theme {
-  --c-bg: var(--c-plum-bg);
-  --c-bg-subtle: var(--c-plum-brand-soft);
-  --c-surface: var(--c-plum-surface);
-  --c-surface-raised: var(--c-plum-surface);
-  --c-border: var(--c-plum-border);
-  --c-divider: var(--c-plum-border);
-  --c-text: var(--c-plum-text);
-  --c-text-muted: var(--c-plum-text-muted);
-  --c-text-subtle: var(--c-plum-text-muted);
-  --c-text-faint: var(--c-plum-text-muted);
-  --c-brand: var(--c-plum-brand-strong);
-  --c-brand-soft: var(--c-plum-brand-soft);
-  --c-brand-text: var(--c-plum-text-strong);
-  --c-skeleton: var(--c-plum-brand-soft);
-  --c-skeleton-shine: var(--c-plum-border);
-  color: var(--c-plum-text);
-  background: var(--c-plum-bg);
+  @include dashboard-cornflower-theme;
 }
 
 @mixin dashboard-sidebar {
@@ -29,8 +33,8 @@
   grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(14px, 2.5vh, 28px);
   padding: clamp(18px, 3vh, 32px) clamp(18px, 2vw, 28px);
-  border-right: 1px solid var(--c-plum-border);
-  background: rgba(251, 248, 247, 0.98);
+  border-right: 1px solid var(--c-cornflower-border);
+  background: var(--c-cornflower-sidebar);
 }
 
 @mixin dashboard-nav-item {
@@ -48,8 +52,8 @@
   transition: background 160ms ease, color 160ms ease;
 
   &:hover {
-    background: rgba(245, 232, 241, 0.55);
-    color: var(--c-plum-text-strong);
+    background: var(--c-cornflower-sidebar-hover);
+    color: var(--c-cornflower-text-strong);
   }
 
   &.active {

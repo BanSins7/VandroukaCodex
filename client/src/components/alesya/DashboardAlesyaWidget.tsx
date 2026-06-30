@@ -120,6 +120,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
       onSubmit={() => void sendMessage()}
       loading={loading}
       error={error}
+      avoidMobileBottomNav
       layout="default"
       panelId="dashboard-alesya-panel"
       quickPrompts={quickPrompts.map((label, index) => ({

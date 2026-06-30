@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TravelRoute } from "../lib/groq";
-import { api } from "../lib/apiClient";
+import { ApiError, api } from "../lib/apiClient";
 import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
@@ -581,6 +581,10 @@ export const useTripsStore = create<TripsState>()(
             }),
           }));
         } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            console.warn("[trips] syncTrip skipped: trip not found on server", { tripId });
+            return;
+          }
           console.error("[trips] syncTrip error:", err);
         }
       },

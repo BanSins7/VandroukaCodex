@@ -1,7 +1,9 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
+@use '../styles/dashboard-plum' as dp;
 
 .root {
+  @include dp.dashboard-cornflower-theme;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -104,6 +106,20 @@
   }
 }
 
+.contentScrollFromTop {
+  justify-content: flex-start;
+  -webkit-overflow-scrolling: touch;
+
+  .contentInner,
+  .stepContent {
+    justify-content: flex-start;
+  }
+
+  .contentInner {
+    flex: 0 0 auto;
+  }
+}
+
 .stepContent {
   width: 100%;
   display: flex;
@@ -182,6 +198,11 @@
 
   .content {
     padding: $space-5 $space-10;
+  }
+
+  .contentScrollFromTop {
+    padding-bottom: calc(#{$space-10} + env(safe-area-inset-bottom, 0px));
+    scroll-padding-top: $space-5;
   }
 
   .fab {

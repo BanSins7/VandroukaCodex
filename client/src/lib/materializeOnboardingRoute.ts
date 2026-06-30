@@ -8,8 +8,13 @@ import {
 import {
   buildRoutePlanFromPlaces,
   syncLocationSelectionsToRoute,
+  type RoutePlaceInput,
 } from "@/lib/tripLocationRouteSync";
 import type { Trip } from "@/store/tripsStore";
+import type { RouteLeg, RouteStop } from "@/types/tripRoute";
+import { getAttractionById } from "@/constants/attractions";
+import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
+import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 
 function parseOnboardingStops(stops: unknown[]): OnboardingRouteStop[] {
   return stops
@@ -34,27 +39,80 @@ export async function onboardingStopsToCatalogPlaces(
   stops: unknown[],
 ): Promise<Awaited<ReturnType<typeof fetchCatalogLocationsByIds>>> {
   const ids = parseOnboardingStops(stops).map((stop) => stop.placeId);
-  return fetchCatalogLocationsByIds(ids);
+  const places = await fetchCatalogLocationsByIds(ids);
+  const order = new Map(ids.map((id, index) => [id, index]));
+  return places.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+}
+
+function attractionToRoutePlaceInput(id: string, locale = "ru"): RoutePlaceInput | null {
+  const attraction = getAttractionById(id);
+  if (!attraction) return null;
+  const english = locale.startsWith("en") || locale.startsWith("zh");
+  return {
+    id: attraction.id,
+    name: english ? attraction.nameEn || attraction.name : attraction.name,
+    description: english
+      ? attraction.descriptionEn || attraction.description
+      : attraction.description,
+    coordinates: attraction.coordinates,
+    image: attraction.image,
+  };
+}
+
+function attractionToRoutePoint(id: string, locale = "ru"): Trip["routePoints"][number] | null {
+  const attraction = getAttractionById(id);
+  if (!attraction) return null;
+  const english = locale.startsWith("en") || locale.startsWith("zh");
+  return {
+    id: attraction.id,
+    name: english ? attraction.nameEn || attraction.name : attraction.name,
+    coordinates: attraction.coordinates,
+    description: english
+      ? attraction.descriptionEn || attraction.description
+      : attraction.description,
+    estimatedTime: attraction.estimatedTime,
+  };
 }
 
 export async function materializeOnboardingRoute(
   tripId: string,
   stops: unknown[],
   options?: { tripDays?: number; locale?: string },
-): Promise<Trip["routePoints"] | null> {
-  const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
-  if (catalogPlaces.length === 0) return null;
+): Promise<{ routePoints: Trip["routePoints"]; plan: { stops: RouteStop[]; legs: RouteLeg[] } } | null> {
+  const orderedStops = parseOnboardingStops(stops);
+  const orderedIds = orderedStops.map((stop) => stop.placeId);
+  if (orderedIds.length === 0) return null;
 
-  const routePlaces = catalogPlaces.map((place) =>
-    catalogToRoutePlaceInput(place, options?.locale),
-  );
+  const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
+  const catalogById = new Map(catalogPlaces.map((place) => [place.id, place]));
+
+  const routePlaces = orderedIds.flatMap((id) => {
+    const catalogPlace = catalogById.get(id);
+    if (catalogPlace) return [catalogToRoutePlaceInput(catalogPlace, options?.locale)];
+    const attractionPlace = attractionToRoutePlaceInput(id, options?.locale);
+    return attractionPlace ? [attractionPlace] : [];
+  });
+  if (routePlaces.length === 0) return null;
+
   const tripDays = options?.tripDays ?? 3;
   const locationIds = routePlaces.map((place) => place.id);
+  const plan = buildRoutePlanFromPlaces(routePlaces, tripDays);
+  const routePoints = orderedIds.flatMap((id) => {
+    const catalogPlace = catalogById.get(id);
+    if (catalogPlace) return buildRoutePointsFromCatalog([catalogPlace], options?.locale);
+    const attractionPoint = attractionToRoutePoint(id, options?.locale);
+    return attractionPoint ? [attractionPoint] : [];
+  });
 
+  await ensureTripOnServer(tripId);
   await saveLocationSelections(tripId, locationIds);
   await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays);
+  dispatchItineraryUpdated(tripId);
 
-  return buildRoutePointsFromCatalog(catalogPlaces, options?.locale);
+  return {
+    routePoints,
+    plan,
+  };
 }
 
 export async function buildRoutePlanFromOnboardingStops(
@@ -62,10 +120,15 @@ export async function buildRoutePlanFromOnboardingStops(
   tripDays = 3,
   locale = "ru",
 ) {
+  const orderedIds = parseOnboardingStops(stops).map((stop) => stop.placeId);
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
-  if (catalogPlaces.length === 0) return null;
-  return buildRoutePlanFromPlaces(
-    catalogPlaces.map((place) => catalogToRoutePlaceInput(place, locale)),
-    tripDays,
-  );
+  const catalogById = new Map(catalogPlaces.map((place) => [place.id, place]));
+  const routePlaces = orderedIds.flatMap((id) => {
+    const catalogPlace = catalogById.get(id);
+    if (catalogPlace) return [catalogToRoutePlaceInput(catalogPlace, locale)];
+    const attractionPlace = attractionToRoutePlaceInput(id, locale);
+    return attractionPlace ? [attractionPlace] : [];
+  });
+  if (routePlaces.length === 0) return null;
+  return buildRoutePlanFromPlaces(routePlaces, tripDays);
 }

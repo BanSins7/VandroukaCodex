@@ -18,9 +18,16 @@ $tabbar-offset: 100px;
   pointer-events: none;
 }
 
+.rootAvoidMobileBottomNav {
+  @media (max-width: $bp-md) {
+    right: $space-6;
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px) + var(--keyboard-h, 0px));
+  }
+}
+
 .rootMobile {
   right: $space-6;
-  bottom: calc(#{$tabbar-offset} + env(safe-area-inset-bottom, 0px) + var(--keyboard-h, 0px));
+  bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px) + var(--keyboard-h, 0px));
 }
 
 .rootOnboarding {

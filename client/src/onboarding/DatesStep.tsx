@@ -251,8 +251,6 @@ export function DatesStep({
               const isEnd = returnD && isSameDay(date, returnD);
               const isInRange = departure && returnD && date > departure && date < returnD;
               const isToday = isSameDay(date, today);
-              const isFirstInRange = isInRange && isSameDay(new Date(date.getTime() - 86400000), departure);
-              const isLastInRange = isInRange && isSameDay(new Date(date.getTime() + 86400000), returnD);
               const canDrag = Boolean((isStart || isEnd) && rangeIsValid);
 
               let cellClass = styles.dateCell;
@@ -260,11 +258,7 @@ export function DatesStep({
               else if (isStart && isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateStartEnd}`;
               else if (isStart) cellClass += ` ${styles.dateSelected} ${styles.dateStart}`;
               else if (isEnd) cellClass += ` ${styles.dateSelected} ${styles.dateEnd}`;
-              else if (isInRange) {
-                cellClass += ` ${styles.dateInRange}`;
-                if (isFirstInRange) cellClass += ` ${styles.dateInRangeStart}`;
-                if (isLastInRange) cellClass += ` ${styles.dateInRangeEnd}`;
-              }
+              else if (isInRange) cellClass += ` ${styles.dateInRange}`;
               else if (isToday) cellClass += ` ${styles.dateToday}`;
               if (canDrag) cellClass += ` ${styles.dateDraggable}`;
 

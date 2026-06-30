@@ -85,9 +85,9 @@ export async function POST(req: NextRequest) {
     subject: "Your Vandrouka login link",
     html: `
       <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #eadfe6;border-radius:18px;background:#fbf8f7;color:#2b2529">
-        <h1 style="margin:0 0 12px;color:#74456d">Confirm your Vandrouka account</h1>
+        <h1 style="margin:0 0 12px;color:#3C6F9E">Confirm your Vandrouka account</h1>
         <p style="line-height:1.6">Use this secure link to continue into Vandrouka. Link expires in 30 minutes.</p>
-        <a href="${link}" style="display:inline-block;margin-top:14px;padding:13px 20px;border-radius:10px;background:#74456d;color:#fff;text-decoration:none;font-weight:700">Open Vandrouka</a>
+        <a href="${link}" style="display:inline-block;margin-top:14px;padding:13px 20px;border-radius:10px;background:#3C6F9E;color:#fff;text-decoration:none;font-weight:700">Open Vandrouka</a>
       </div>
     `,
   });

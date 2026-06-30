@@ -317,9 +317,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
     })
-      .then((points) => {
-        if (!points?.length) return;
-        useTripsStore.getState().setRoutePoints(tripId, points);
+      .then((result) => {
+        if (!result?.routePoints.length) return;
+        useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
         void refetch();
         void refetchLocations();
       })
@@ -358,6 +358,24 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
 
     if (apiStops.length === 0) {
+      const legacyRoutePoints = trip?.route?.points ?? [];
+      if (legacyRoutePoints.length > 0) {
+        const plan = buildRoutePlanFromPlaces(
+          legacyRoutePoints.map((point, index) => ({
+            id: `route-point-${index}-${point.name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-")}`,
+            name: point.name,
+            description: point.description ?? "",
+            coordinates: point.coordinates,
+          })),
+          tripDurationDaysFromTrip(trip)
+        );
+        setStops(cleanRouteStops(plan.stops));
+        setLegs(plan.legs);
+        setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
+        setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
+        return;
+      }
+
       const selected = (tripLocations?.selected ?? []) as Array<{
         id: string;
         name: string;

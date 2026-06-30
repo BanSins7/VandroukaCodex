@@ -223,14 +223,6 @@
   }
 }
 
-.dateInRangeStart::before {
-  border-radius: $radius-full 0 0 $radius-full;
-}
-
-.dateInRangeEnd::before {
-  border-radius: 0 $radius-full $radius-full 0;
-}
-
 .dateDraggable {
   cursor: grab;
 }

@@ -590,20 +590,32 @@ export function OnboardingFlow() {
       lastSavedStateRef.current = JSON.stringify(snapshot);
 
       if (tripId) {
-        const { setActiveTrip, syncTrip, setRoutePoints } = useTripsStore.getState();
+        const { setActiveTrip, syncTrip, setRoute, setRoutePoints } = useTripsStore.getState();
         const routeStops = snapshot.routePlanning.selectedRouteStops;
         if (routeStops.length > 0) {
           const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
           const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
-          const routePoints = await materializeOnboardingRoute(tripId, routeStops, {
+          const materializedRoute = await materializeOnboardingRoute(tripId, routeStops, {
             tripDays: tripDurationDays(start, end),
             locale: i18n.language,
           }).catch((error) => {
             console.warn("[onboarding] route materialize failed", error);
             return null;
           });
-          if (routePoints?.length) {
-            setRoutePoints(tripId, routePoints);
+          if (materializedRoute?.routePoints.length) {
+            setRoutePoints(tripId, materializedRoute.routePoints);
+            setRoute(tripId, {
+              destination: buildTripName(snapshot, i18n.language, t),
+              description: buildTripDescription(snapshot),
+              totalDuration: `${tripDurationDays(start, end)} ${t("onboarding.days")}`,
+              points: materializedRoute.routePoints.map((point) => ({
+                name: point.name,
+                description: point.description,
+                coordinates: point.coordinates,
+                category: "sight",
+                estimatedTime: point.estimatedTime,
+              })),
+            });
           }
         }
         if (snapshot.budgetMode === "use-budget" && snapshot.budgetAmount > 0) {
@@ -648,12 +660,24 @@ export function OnboardingFlow() {
           if (routeStops.length > 0) {
             const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
             const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
-            const routePoints = await materializeOnboardingRoute(fallbackTripId, routeStops, {
+            const materializedRoute = await materializeOnboardingRoute(fallbackTripId, routeStops, {
               tripDays: tripDurationDays(start, end),
               locale: i18n.language,
             }).catch(() => null);
-            if (routePoints?.length) {
-              useTripsStore.getState().setRoutePoints(fallbackTripId, routePoints);
+            if (materializedRoute?.routePoints.length) {
+              useTripsStore.getState().setRoutePoints(fallbackTripId, materializedRoute.routePoints);
+              useTripsStore.getState().setRoute(fallbackTripId, {
+                destination: buildTripName(snapshot, i18n.language, t),
+                description: buildTripDescription(snapshot),
+                totalDuration: `${tripDurationDays(start, end)} ${t("onboarding.days")}`,
+                points: materializedRoute.routePoints.map((point) => ({
+                  name: point.name,
+                  description: point.description,
+                  coordinates: point.coordinates,
+                  category: "sight",
+                  estimatedTime: point.estimatedTime,
+                })),
+              });
             }
           }
           useTripsStore.getState().setActiveTrip(fallbackTripId);
@@ -719,6 +743,7 @@ export function OnboardingFlow() {
       alesyaContext={alesyaContext}
       wide={isDeparture || isDates || isTransport}
       fullscreen={isRoutePlanning}
+      scrollFromTop={isTransport}
       hideAlesyaFab={isRoutePlanning}
     >
       {isStep1 && (

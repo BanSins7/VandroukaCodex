@@ -98,6 +98,7 @@ export interface TransportSegment {
   priceByn?: number;
   provider?: string;
   actionType: TransportActionType;
+  actionUrl: string;
 }
 
 export interface TransportState {

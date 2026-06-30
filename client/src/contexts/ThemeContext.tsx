@@ -23,7 +23,7 @@ import {
 
 export type ThemePreference = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
-export type AccentPreference = "coral" | "blue";
+export type AccentPreference = "blue";
 
 export const ACCENT_OPTIONS: Record<
   AccentPreference,
@@ -33,13 +33,8 @@ export const ACCENT_OPTIONS: Record<
     dark: { brand: string; hover: string; soft: string; text: string; ring: string };
   }
 > = {
-  coral: {
-    label: "Coral",
-    light: { brand: "#F45B35", hover: "#D94A2B", soft: "#FFE3D8", text: "#8E2E1B", ring: "rgba(244, 91, 53, 0.22)" },
-    dark: { brand: "#FF6A3D", hover: "#FF7A4D", soft: "rgba(255, 106, 61, 0.16)", text: "#FFD0BF", ring: "rgba(255, 106, 61, 0.30)" },
-  },
   blue: {
-    label: "Blue",
+    label: "Cornflower",
     light: { brand: "#4D7895", hover: "#3C637D", soft: "#E9F3FA", text: "#274B60", ring: "rgba(77, 120, 149, 0.22)" },
     dark: { brand: "#9BC3DA", hover: "#B7D7E8", soft: "rgba(155, 195, 218, 0.16)", text: "#D7ECF6", ring: "rgba(155, 195, 218, 0.30)" },
   },
@@ -83,14 +78,10 @@ function readStoredAccent(): AccentPreference {
   if (typeof window === "undefined") return "blue";
   try {
     const v = localStorage.getItem(ACCENT_STORAGE_KEY);
-    const migrated = localStorage.getItem(ACCENT_VERSION_KEY) === "1";
-    if (!migrated && (!v || v === "coral")) {
+    if (v !== "blue") {
       localStorage.setItem(ACCENT_STORAGE_KEY, "blue");
       localStorage.setItem(ACCENT_VERSION_KEY, "1");
-      return "blue";
     }
-    if (v === "coral" || v === "blue") return v;
-    if (v === "teal" || v === "plum" || v === "olive") return "blue";
   } catch {
     /* ignore */
   }
@@ -223,8 +214,7 @@ export const themeBootstrapScript = `
   try {
     var s = localStorage.getItem('${STORAGE_KEY}');
     var a = localStorage.getItem('${ACCENT_STORAGE_KEY}') || 'blue';
-    var av = localStorage.getItem('${ACCENT_VERSION_KEY}');
-    if (av !== '1' && (!a || a === 'coral')) { a = 'blue'; localStorage.setItem('${ACCENT_STORAGE_KEY}', 'blue'); localStorage.setItem('${ACCENT_VERSION_KEY}', '1'); }
+    if (a !== 'blue') { a = 'blue'; localStorage.setItem('${ACCENT_STORAGE_KEY}', 'blue'); localStorage.setItem('${ACCENT_VERSION_KEY}', '1'); }
     var sys = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     var t = (s === 'light' || s === 'dark') ? s : sys;
     var r = document.documentElement;

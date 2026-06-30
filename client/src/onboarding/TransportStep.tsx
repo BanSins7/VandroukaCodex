@@ -9,6 +9,7 @@ import {
   catalogDisplayName,
   fetchCatalogLocationsByIds,
 } from "@/lib/catalogLocations";
+import { buildTransportSegmentActionUrl } from "@/lib/onboardingTransportLinks";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   PreferredTransport,
@@ -49,6 +50,7 @@ function formatDuration(minutes?: number) {
 function makeSegments(
   preferredTransport: PreferredTransport,
   routeStops: RouteStop[],
+  travelDates: TravelDates,
   locale: string,
   catalogById: Map<string, CatalogLocation>,
 ): TransportSegment[] {
@@ -69,6 +71,11 @@ function makeSegments(
   }));
 
   return pairs.map(({ from, to, idx }) => {
+    const trainUrl = buildTransportSegmentActionUrl("train", from.label, to.label, travelDates, locale);
+    const busUrl = buildTransportSegmentActionUrl("bus", from.label, to.label, travelDates, locale);
+    const carUrl = buildTransportSegmentActionUrl("car", from.label, to.label, travelDates, locale);
+    const taxiUrl = buildTransportSegmentActionUrl("taxi", from.label, to.label, travelDates, locale);
+
     if (preferredTransport === "train") {
       return {
         fromPlaceId: from.placeId,
@@ -80,6 +87,7 @@ function makeSegments(
         priceByn: idx === 0 ? 12 : 9,
         provider: "Belarusian Railway",
         actionType: "schedule",
+        actionUrl: trainUrl,
       };
     }
 
@@ -93,7 +101,8 @@ function makeSegments(
         durationMinutes: idx === 0 ? 90 : 60,
         priceByn: idx === 0 ? 10 : 8,
         provider: idx === 0 ? "Intercity bus" : "Minibus",
-        actionType: "help",
+        actionType: "schedule",
+        actionUrl: busUrl,
       };
     }
 
@@ -107,8 +116,9 @@ function makeSegments(
         mode: mixedMode,
         durationMinutes: idx === 0 ? 70 : 45,
         priceByn: idx === 0 ? 14 : 30,
-        provider: idx === 0 ? "Regional train" : "Yandex Taxi",
+        provider: idx === 0 ? "Regional train" : "Kiwitaxi",
         actionType: idx === 0 ? "schedule" : "open-app",
+        actionUrl: idx === 0 ? trainUrl : taxiUrl,
       };
     }
 
@@ -120,8 +130,9 @@ function makeSegments(
       mode: idx === 0 ? "car" : "taxi",
       durationMinutes: idx === 0 ? 60 : 45,
       priceByn: idx === 0 ? 15 : 30,
-      provider: idx === 0 ? undefined : "Yandex Taxi",
-      actionType: idx === 0 ? "help" : "open-app",
+      provider: idx === 0 ? "Google Maps" : "Kiwitaxi",
+      actionType: idx === 0 ? "open-app" : "open-app",
+      actionUrl: idx === 0 ? carUrl : taxiUrl,
     };
   });
 }
@@ -173,8 +184,8 @@ export function TransportStep({
   }, [routeStops]);
 
   const segments = useMemo(
-    () => makeSegments(transport.preferredTransport, routeStops, i18n.language, catalogById),
-    [catalogById, transport.preferredTransport, routeStops, i18n.language],
+    () => makeSegments(transport.preferredTransport, routeStops, travelDates, i18n.language, catalogById),
+    [catalogById, transport.preferredTransport, routeStops, travelDates, i18n.language],
   );
 
   useEffect(() => {
@@ -197,7 +208,7 @@ export function TransportStep({
   const selectTransport = (preferredTransport: PreferredTransport) => {
     onTransportChange({
       preferredTransport,
-      segments: makeSegments(preferredTransport, routeStops, i18n.language, catalogById),
+      segments: makeSegments(preferredTransport, routeStops, travelDates, i18n.language, catalogById),
     });
   };
 
@@ -248,10 +259,16 @@ export function TransportStep({
                   <strong>{segment.fromLabel} {"->"} {segment.toLabel}</strong>
                   <small>{bookingStatusLabel(segment.actionType, t)}</small>
                 </div>
-                <button type="button" className={styles.segmentAction}>
+                <a
+                  className={styles.segmentAction}
+                  href={segment.actionUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${transportActionLabel(segment.actionType, t)}: ${segment.fromLabel} -> ${segment.toLabel}`}
+                >
                   <ExternalLink size={14} aria-hidden />
                   {transportActionLabel(segment.actionType, t)}
-                </button>
+                </a>
               </article>
             ))}
           </div>
