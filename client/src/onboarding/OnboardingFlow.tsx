@@ -39,6 +39,8 @@ import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
+import { getAttractionById } from "@/constants/attractions";
+import { catalogCleanName } from "@/lib/catalogLocations";
 
 const TOTAL_STEPS = 9;
 
@@ -118,12 +120,34 @@ function toCreationState(state: OnboardingState): TripCreationState {
   };
 }
 
-function buildTripName(state: OnboardingState) {
-  const firstStop = state.routePlanning.selectedRouteStops[0]?.placeId;
-  if (firstStop) return `${firstStop} trip`;
-  const city = state.departureLocation.city || "Belarus";
-  const goal = state.customTripGoal.trim() || state.selectedTripGoal;
-  return `${city} ${goal}trip`.replace(/\s+/g, " ").trim();
+function placeLocalizedName(placeId: string, locale: string): string {
+  const attraction = getAttractionById(placeId);
+  if (attraction) {
+    if (locale.startsWith("en") || locale.startsWith("zh")) return attraction.nameEn || attraction.name;
+    return attraction.name;
+  }
+  return catalogCleanName(placeId, placeId);
+}
+
+const GOAL_LABEL_KEYS: Record<TripGoal, string> = {
+  culture:  "onboarding.tripGoalCulture",
+  castles:  "onboarding.tripGoalCastles",
+  nature:   "onboarding.tripGoalNature",
+  gastro:   "onboarding.tripGoalGastro",
+  active:   "onboarding.tripGoalActive",
+  family:   "onboarding.tripGoalFamily",
+};
+
+function buildTripName(state: OnboardingState, locale: string, t: (key: string, options?: Record<string, unknown>) => string) {
+  const firstStopId = state.routePlanning.selectedRouteStops[0]?.placeId;
+  if (firstStopId) {
+    const placeName = placeLocalizedName(firstStopId, locale);
+    return t("onboarding.tripNameFromPlace", { place: placeName });
+  }
+  const city = state.departureLocation.city || t("onboarding.countryFallback");
+  const customGoal = state.customTripGoal.trim();
+  const goalLabel = customGoal || t(GOAL_LABEL_KEYS[state.selectedTripGoal] || GOAL_LABEL_KEYS.culture);
+  return t("onboarding.tripNameFromGoal", { city, goal: goalLabel });
 }
 
 function buildTripDescription(state: OnboardingState) {
@@ -278,7 +302,7 @@ export function OnboardingFlow() {
     }
 
     if (!createDraftPromiseRef.current) {
-      createDraftPromiseRef.current = createTrip(buildTripName(snapshot), buildTripDescription(snapshot))
+      createDraftPromiseRef.current = createTrip(buildTripName(snapshot, i18n.language, t), buildTripDescription(snapshot))
         .then((tripId) => {
           draftTripIdRef.current = tripId;
           setDraftTripId(tripId);
@@ -317,7 +341,7 @@ export function OnboardingFlow() {
       : toCreationState(snapshot);
     await patchCreationState(tripId, creationPatch);
     await updateTrip(tripId, {
-      name: buildTripName(snapshot),
+      name: buildTripName(snapshot, i18n.language, t),
       description: buildTripDescription(snapshot),
       startDate,
       endDate,
