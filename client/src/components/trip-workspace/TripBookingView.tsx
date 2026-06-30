@@ -5,7 +5,9 @@ import {
   ArrowRight,
   Bus,
   Calendar,
+  Car,
   ExternalLink,
+  Fuel,
   MapPin,
   Plane,
   Search,
@@ -27,7 +29,7 @@ import {
   type TransportOffer,
 } from "@/types/tripTransportBooking";
 import { generateTransportBookingUrl, transportBookingProviderLabel, transportBookingProviderShortLabel, transportModeLabel } from "@/lib/bookingUrls";
-import { formatTransportRouteHint, isBelarusDomesticTrip } from "@/lib/tripTransportRoute";
+import { formatTransportRouteHint, getTripTransportEndpoints, isBelarusDomesticTrip } from "@/lib/tripTransportRoute";
 import { findTransportOfferById, searchTransportOffers } from "@/lib/transportOffers";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -224,6 +226,8 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const [savedOpen, setSavedOpen] = useState(false);
   const [savedDetail, setSavedDetail] = useState<SavedTransportBooking | null>(null);
   const [checkoutOffer, setCheckoutOffer] = useState<TransportOffer | null>(null);
+  const isCarPreferred = trip?.creationState?.transport?.preferredTransport === "car";
+  const roadRoute = useMemo(() => getTripTransportEndpoints(trip, "train"), [trip]);
   const availableModes = useMemo(
     () => isBelarusDomesticTrip(trip)
       ? TRANSPORT_MODES.filter((tab) => tab.id !== "flight")
@@ -300,6 +304,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   ]);
 
   const routeHint = formatTransportRouteHint(search.from, search.to);
+  const roadRouteHint = formatTransportRouteHint(roadRoute.from, roadRoute.to);
 
   const allOffers = useMemo(() => {
     const byId = new Map<string, TransportOffer>();
@@ -412,6 +417,89 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
   if (!isGuest && isLoading && !hasLoaded) {
     return <TripBookingSkeleton />;
+  }
+
+  if (isCarPreferred) {
+    const mapsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({
+      api: "1",
+      origin: roadRoute.from,
+      destination: roadRoute.to,
+      travelmode: "driving",
+    }).toString()}`;
+    const fuelUrl = `https://yandex.by/maps/?${new URLSearchParams({
+      text: `АЗС по пути ${roadRoute.from} ${roadRoute.to}`,
+    }).toString()}`;
+    const serviceUrl = `https://www.google.com/maps/search/?${new URLSearchParams({
+      api: "1",
+      query: `gas station between ${roadRoute.from} and ${roadRoute.to}`,
+    }).toString()}`;
+
+    return (
+      <div className={styles.root} data-trip-id={tripId}>
+        <header className={styles.header}>
+          <div className={styles.headerText}>
+            <h1 className={styles.title}>{t("tripWorkspace.booking.carTitle", "Маршрут на авто")}</h1>
+            <p className={styles.subtitle}>
+              {t(
+                "tripWorkspace.booking.carSubtitle",
+                "Для поездки на машине билеты не нужны. Сохраняем полезные дорожные действия: маршрут, АЗС и сервисы по пути."
+              )}
+            </p>
+          </div>
+        </header>
+
+        <section className={styles.carPlanCard}>
+          <div className={styles.carPlanIcon}>
+            <Car size={24} aria-hidden />
+          </div>
+          <div className={styles.carPlanMain}>
+            <span className={styles.carPlanEyebrow}>
+              {t("tripWorkspace.booking.carMode", "Выбран личный автомобиль")}
+            </span>
+            <h2>{roadRouteHint}</h2>
+            <p>
+              {t(
+                "tripWorkspace.booking.carHint",
+                "Блок бронирования транспорта скрыт, чтобы не предлагать автобусы или поезда для автомобильного маршрута."
+              )}
+            </p>
+          </div>
+        </section>
+
+        <section className={styles.carActionsGrid} aria-label={t("tripWorkspace.booking.carActions", "Действия для дороги")}>
+          <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(mapsUrl)}>
+            <span className={styles.carActionIcon}><MapPin size={18} aria-hidden /></span>
+            <strong>{t("tripWorkspace.booking.openRoadRoute", "Открыть маршрут")}</strong>
+            <span>{t("tripWorkspace.booking.openRoadRouteSub", "Google Maps, режим авто")}</span>
+          </button>
+          <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(fuelUrl)}>
+            <span className={styles.carActionIcon}><Fuel size={18} aria-hidden /></span>
+            <strong>{t("tripWorkspace.booking.findFuel", "АЗС по пути")}</strong>
+            <span>{t("tripWorkspace.booking.findFuelSub", "Поиск в Яндекс Картах")}</span>
+          </button>
+          <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(serviceUrl)}>
+            <span className={styles.carActionIcon}><ExternalLink size={18} aria-hidden /></span>
+            <strong>{t("tripWorkspace.booking.roadServices", "Сервисы рядом")}</strong>
+            <span>{t("tripWorkspace.booking.roadServicesSub", "Топливо, кафе, помощь")}</span>
+          </button>
+        </section>
+
+        <aside className={styles.alesyaBubble}>
+          <div className={styles.alesyaAvatar}>
+            <Sparkles size={14} />
+          </div>
+          <div className={styles.alesyaContent}>
+            <p>
+              {t(
+                "tripWorkspace.booking.carAlesyaHint",
+                "Могу подсказать, где сделать остановку, заправиться и поесть по маршруту {{route}}.",
+                { route: roadRouteHint }
+              )}
+            </p>
+          </div>
+        </aside>
+      </div>
+    );
   }
 
   return (

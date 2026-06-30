@@ -69,29 +69,6 @@ const BELARUS_CITY_LABELS: Record<string, string> = {
   salihorsk: "Солигорск",
 };
 
-const BELARUS_BUS_STOPS: Record<string, string> = {
-  minsk: "Минск, Центральный автовокзал",
-  brest: "Брест, автовокзал",
-  grodno: "Гродно, автовокзал",
-  vitebsk: "Витебск, автовокзал",
-  gomel: "Гомель, автовокзал",
-  mogilev: "Могилёв, автовокзал",
-  mir: "Мир, автостанция",
-  nesvizh: "Несвиж, автостанция",
-  baranovichi: "Барановичи, автовокзал",
-  orsha: "Орша, автовокзал",
-  molodechno: "Молодечно, автостанция",
-  zaslavl: "Заславль",
-  slutsk: "Слуцк, автостанция",
-  salihorsk: "Солигорск, автовокзал",
-};
-
-const BUS_STOP_ALIASES: Record<string, string> = {
-  "минское шоссе-1": "Минское шоссе-1",
-  "кинешма": "Кинешма, Брест-Литовская",
-  "кинешма, брест-литовская": "Кинешма, Брест-Литовская",
-};
-
 function firstNonEmpty(...values: (string | undefined | null)[]): string | undefined {
   for (const value of values) {
     const trimmed = value?.trim();
@@ -107,6 +84,10 @@ function parseDestination(raw: string | undefined): string | undefined {
 }
 
 function citiesEquivalent(a: string, b: string): boolean {
+  const cityA = cityAliasKey(a);
+  const cityB = cityAliasKey(b);
+  if (cityA && cityB && cityA === cityB) return true;
+
   const codeA = resolveIATA(a, "");
   const codeB = resolveIATA(b, "");
   if (codeA && codeB && codeA === codeB) return true;
@@ -206,20 +187,6 @@ function looksLikeBelarusCountry(input: string | undefined | null): boolean {
   return normalized.includes("belarus") || normalized.includes("беларус");
 }
 
-function toBusStopLabel(input: string): string {
-  const trimmed = input.trim();
-  if (!trimmed) return BELARUS_BUS_STOPS.minsk;
-
-  const normalized = normalizeLookup(trimmed);
-  const explicitStop = BUS_STOP_ALIASES[normalized];
-  if (explicitStop) return explicitStop;
-
-  const key = cityAliasKey(trimmed);
-  if (key && BELARUS_BUS_STOPS[key]) return BELARUS_BUS_STOPS[key];
-
-  return toCityLabel(trimmed);
-}
-
 function toTrainCityLabel(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return BELARUS_CITY_LABELS.minsk;
@@ -244,8 +211,8 @@ export function getTransportRouteLabels(
 
   if (mode === "bus") {
     return {
-      from: toBusStopLabel(from),
-      to: toBusStopLabel(to),
+      from: toTrainCityLabel(from),
+      to: toTrainCityLabel(to),
     };
   }
 

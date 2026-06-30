@@ -90,6 +90,8 @@ export const CITY_TO_IATA: Record<string, string> = {
 
 const IATA_RE = /^[A-Z]{3}$/;
 const YANDEX_SLUG_RE = /^[a-z][a-z0-9-]*$/;
+const STATION_WORD_RE =
+  /\b(vokzal|avtovokzal|avtostanciya|station|railway|zhd|jd|central|centr|terminal)\b/i;
 
 /** Slugs used in travel.yandex.ru/trains/{from}--{to}/ and rasp.yandex.by/bus/... */
 const CITY_TO_YANDEX_SLUG: Record<string, string> = {
@@ -140,6 +142,25 @@ const STOP_TO_YANDEX_SLUG: Record<string, string> = {
   "слуцк, автостанция": "slutsk",
   "солигорск, автовокзал": "salihorsk",
   "кинешма, брест-литовская": "kineshma",
+};
+
+const YANDEX_SLUG_ALIASES: Record<string, string> = {
+  "minsk-vokzal": "minsk",
+  "minsk-avtovokzal": "minsk",
+  "minsk-centralnyy-avtovokzal": "minsk",
+  "minsk-central-railway-station": "minsk",
+  "minsk-passazhirsky": "minsk",
+  "brest-vokzal": "brest",
+  "brest-avtovokzal": "brest",
+  "brest-central": "brest",
+  "grodno-vokzal": "grodno",
+  "grodno-avtovokzal": "grodno",
+  "vitebsk-vokzal": "vitebsk",
+  "vitebsk-avtovokzal": "vitebsk",
+  "gomel-vokzal": "gomel",
+  "gomel-avtovokzal": "gomel",
+  "mogilev-vokzal": "mogilev",
+  "mogilev-avtovokzal": "mogilev",
 };
 
 export function resolveIATA(input: string | undefined, fallback = "MSQ"): string {
@@ -258,17 +279,45 @@ function coerceBookableDate(date: string | undefined): string | undefined {
   return date;
 }
 
+function normalizeStationText(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[()]/g, " ")
+    .replace(/[,_]+/g, " ")
+    .replace(/\s+/g, " ");
+}
+
+function citySlugFromStationishInput(normalized: string): string | null {
+  const slugAlias = YANDEX_SLUG_ALIASES[normalized.replace(/\s+/g, "-")];
+  if (slugAlias) return slugAlias;
+
+  const stationish =
+    STATION_WORD_RE.test(normalized) ||
+    /(вокзал|автовокзал|автостанц|станц|ж\/д|жд|центральн)/i.test(normalized);
+  if (!stationish) return null;
+
+  const cityMatch = Object.entries(CITY_TO_YANDEX_SLUG).find(([city, slug]) => {
+    const key = city.toLowerCase().replace(/ё/g, "е");
+    return normalized.includes(key) || normalized.includes(slug);
+  });
+  return cityMatch?.[1] ?? null;
+}
+
 function resolveYandexSlug(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
-  if (YANDEX_SLUG_RE.test(trimmed)) return trimmed;
 
   const direct = CITY_TO_YANDEX_SLUG[trimmed];
   if (direct) return direct;
 
-  const lower = trimmed.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ");
+  const lower = normalizeStationText(trimmed);
   const stopSlug = STOP_TO_YANDEX_SLUG[lower];
   if (stopSlug) return stopSlug;
+
+  const stationCitySlug = citySlugFromStationishInput(lower);
+  if (stationCitySlug) return stationCitySlug;
 
   const match = Object.entries(CITY_TO_YANDEX_SLUG).find(
     ([key]) => key.toLowerCase().replace(/ё/g, "е") === lower
@@ -289,6 +338,8 @@ function resolveYandexSlug(input: string): string | null {
       if (slug) return slug;
     }
   }
+
+  if (YANDEX_SLUG_RE.test(trimmed) && !STATION_WORD_RE.test(trimmed)) return trimmed;
 
   return null;
 }
