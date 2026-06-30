@@ -4,8 +4,6 @@ import { ReactNode, useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { TripWorkspaceNav } from "./TripWorkspaceNav";
 import { TripMobileHeader } from "./mobile/TripMobileHeader";
-import { TripMobileTabbar } from "./mobile/TripMobileTabbar";
-import { TripMobileMoreSheet } from "./mobile/TripMobileMoreSheet";
 import {
   TripWorkspaceMobileProvider,
   useTripWorkspaceMobile,
@@ -30,7 +28,6 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
 
   useEffect(() => {
     mobile?.closeNav();
-    mobile?.setMoreOpen(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on route/trip change only
   }, [tripId, pathname]);
 
@@ -45,12 +42,7 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
 
         <div className={styles.content}>
           <TripMobileHeader tripId={tripId} hidden={isChatSection} />
-          <div
-            className={cn(
-              styles.centerBody,
-              mobile.isMobile && mobile.keyboardOpen && styles.centerBodyKeyboard
-            )}
-          >
+          <div className={styles.centerBody}>
             {children}
           </div>
         </div>
@@ -65,25 +57,19 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
         />
       )}
 
-      <TripMobileTabbar tripId={tripId} />
-      <TripMobileMoreSheet tripId={tripId} />
     </div>
   );
 }
 
 export function TripWorkspaceShell({ tripId, children }: TripWorkspaceShellProps) {
   const [navOpen, setNavOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const handleNavOpenChange = useCallback((open: boolean) => setNavOpen(open), []);
-  const handleMoreOpenChange = useCallback((open: boolean) => setMoreOpen(open), []);
 
   return (
     <TripWorkspaceMobileProvider
       tripId={tripId}
       navOpen={navOpen}
-      moreOpen={moreOpen}
       onNavOpenChange={handleNavOpenChange}
-      onMoreOpenChange={handleMoreOpenChange}
     >
       <TripWorkspaceShellInner tripId={tripId}>{children}</TripWorkspaceShellInner>
     </TripWorkspaceMobileProvider>

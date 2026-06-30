@@ -52,6 +52,9 @@ import { useTripCalendar, saveTripCalendarEvent, syncTripRouteFromCalendar } fro
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
+import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
+import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
+import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import styles from "./TripCalendarView.module.scss";
 
 interface TripCalendarViewProps {
@@ -141,6 +144,64 @@ function buildActivityEvent(
     titleFallback: title,
     lines: [{ key: "", fallback: lineFallback }],
   };
+}
+
+function buildCalendarDaysFromLocalRoute(
+  trip: NonNullable<ReturnType<typeof useTripsStore.getState>["trips"][number]> | undefined,
+  baseWeekStart: string,
+  weekOffset: number
+): CalendarDay[] {
+  const week = buildEmptyWeek(baseWeekStart, weekOffset);
+  if (!trip) return week;
+
+  const places =
+    trip.routePoints.length > 0
+      ? trip.routePoints.map((point) => ({
+          id: point.id,
+          name: point.name,
+          description: point.description ?? "",
+          coordinates: point.coordinates,
+        }))
+      : (trip.route?.points ?? []).map((point, index) => ({
+          id: `route-point-${index}-${point.name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-")}`,
+          name: point.name,
+          description: point.description ?? "",
+          coordinates: point.coordinates,
+        }));
+
+  if (places.length === 0) return week;
+
+  const plan = buildRoutePlanFromPlaces(places, tripDurationDaysFromTrip(trip));
+  const eventsByDate = new Map<string, CalendarEvent[]>();
+  for (const stop of plan.stops) {
+    const date = format(
+      new Date(
+        new Date(baseWeekStart).getFullYear(),
+        new Date(baseWeekStart).getMonth(),
+        new Date(baseWeekStart).getDate() + Math.max(0, stop.day - 1)
+      ),
+      "yyyy-MM-dd"
+    );
+    const event: CalendarEvent = {
+      id: `local-route-${stop.id}`,
+      type: "activity",
+      date,
+      tagKey: "tripWorkspace.calendar.tags.activity",
+      tagFallback: "Activity",
+      titleKey: stop.name,
+      titleFallback: stop.name,
+      lines: [{ key: "", fallback: stop.description ? `${stop.time} • ${stop.description}` : stop.time }],
+      image: stop.image,
+    };
+    eventsByDate.set(date, [...(eventsByDate.get(date) ?? []), event]);
+  }
+
+  return week.map((day) => {
+    const events = eventsByDate.get(day.date);
+    return events?.length
+      ? { ...day, events: sortEventsChronologically(events), emptyState: undefined }
+      : day;
+  });
 }
 
 function sortEventsChronologically(events: CalendarEvent[]): CalendarEvent[] {
@@ -565,6 +626,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const [addEventNotes, setAddEventNotes] = useState("");
   const [savingEvent, setSavingEvent] = useState(false);
   const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
+  const materializedOnboardingRouteRef = useRef(false);
 
   useEffect(() => {
     const onCalendarRefresh = (event: Event) => {
@@ -580,18 +642,47 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   }, [refetch, tripId]);
 
   useEffect(() => {
+    if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip) return;
+    const rawStops = trip.creationState?.routePlanning?.selectedRouteStops ?? [];
+    if (rawStops.length === 0) return;
+    const apiDays = (apiCalendar?.days ?? []).map(mapApiDay);
+    const hasApiEvents = apiDays.some((day) => day.events.length > 0);
+    if (hasApiEvents) return;
+
+    materializedOnboardingRouteRef.current = true;
+    void materializeOnboardingRoute(tripId, rawStops, {
+      tripDays: tripDurationDaysFromTrip(trip),
+      locale: i18n.language,
+    })
+      .then((result) => {
+        if (!result?.routePoints.length) return;
+        useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
+        void refetch();
+      })
+      .catch((error) => {
+        console.warn("[trip-calendar] onboarding route materialize failed", error);
+      });
+  }, [apiCalendar?.days, i18n.language, isGuest, refetch, trip, tripId]);
+
+  useEffect(() => {
     if (!apiCalendar) {
       setDays(buildEmptyWeek(baseWeekStart, weekOffset));
       setSelectedDate(null);
       return;
     }
     const apiDays = (apiCalendar.days ?? []).map(mapApiDay);
+    const hasApiEvents = apiDays.some((day) => day.events.length > 0);
+    if (!hasApiEvents) {
+      setDays(buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset));
+      setSelectedDate(null);
+      return;
+    }
     const byDate = new Map(apiDays.map((day) => [day.date, day]));
     setDays(
       buildEmptyWeek(baseWeekStart, weekOffset).map((day) => byDate.get(day.date) ?? day)
     );
     setSelectedDate(null);
-  }, [apiCalendar, baseWeekStart, weekOffset]);
+  }, [apiCalendar, baseWeekStart, trip, weekOffset]);
 
   const monthLabel = format(weekStart, "LLLL yyyy", { locale: dateLocale });
 

@@ -24,7 +24,7 @@
 
   @media (max-width: $bp-md - 1) {
     padding: $space-6;
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(#{$space-6} + env(safe-area-inset-bottom, 0px));
   }
 }
 

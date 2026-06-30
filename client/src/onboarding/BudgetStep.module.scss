@@ -74,7 +74,7 @@
 
   .modeCardActive & {
     background: var(--c-plum-brand);
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 }
 
@@ -83,7 +83,7 @@
 
   .modeCardActive & {
     background: var(--c-plum-brand);
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 }
 
@@ -168,11 +168,11 @@
 
 .currencyOptionActive {
   background: var(--c-plum-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   box-shadow: var(--shadow-sm);
 
   &:hover {
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 }
 

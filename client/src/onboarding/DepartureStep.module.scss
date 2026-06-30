@@ -52,6 +52,7 @@
 
   &:hover:not(:disabled) {
     background: var(--c-plum-brand);
+    color: var(--c-text-inverse);
     box-shadow: var(--shadow-sm);
   }
 
@@ -163,15 +164,16 @@
   height: 28px;
   border-radius: $radius-xs;
   border: none;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--c-text-muted);
+  background: var(--c-map-control-bg);
+  color: var(--c-map-control-text);
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--c-map-control-border);
+  box-shadow: var(--shadow-sm);
   transition: background-color $dur-fast $ease-out, color $dur-fast $ease-out;
 
   &:hover {
-    background: #fff;
-    color: var(--c-text);
+    background: var(--c-map-control-hover);
+    color: var(--c-map-control-text);
   }
 
   &:focus-visible {
@@ -179,15 +181,6 @@
     outline-offset: 1px;
   }
 
-  [data-theme="dark"] & {
-    background: rgba(40, 40, 40, 0.9);
-    color: var(--c-text-muted);
-
-    &:hover {
-      background: rgba(60, 60, 60, 0.95);
-      color: var(--c-text);
-    }
-  }
 }
 
 // ---- Selected location card ----
@@ -244,7 +237,7 @@
   width: 34px;
   height: 34px;
   border-radius: $radius-full;
-  border: 2px solid #fff;
+  border: 2px solid var(--c-map-control-bg);
   background: var(--c-plum-brand-soft);
   box-shadow: 0 8px 22px rgba(49, 30, 43, 0.22);
 

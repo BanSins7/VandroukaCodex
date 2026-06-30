@@ -7,12 +7,16 @@ export type BudgetCurrency = "BYN" | "RUB" | "USD" | "EUR";
 export type TripGoal = "gastro" | "castles" | "nature" | "active" | "culture" | "family";
 
 export interface TravelDates {
+  startDate: string | null;
+  endDate: string | null;
   departureDate: string | null;
   returnDate: string | null;
   flexibleDates: boolean;
 }
 
 export const DEFAULT_TRAVEL_DATES: TravelDates = {
+  startDate: null,
+  endDate: null,
   departureDate: null,
   returnDate: null,
   flexibleDates: false,
@@ -94,6 +98,7 @@ export interface TransportSegment {
   priceByn?: number;
   provider?: string;
   actionType: TransportActionType;
+  actionUrl: string;
 }
 
 export interface TransportState {

@@ -50,10 +50,6 @@
   flex-direction: column;
   overflow: hidden;
   background: var(--c-plum-bg);
-
-  @media (max-width: $bp-md) {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 .centerBody {
@@ -71,12 +67,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-  }
-}
-
-.centerBodyKeyboard {
-  @media (max-width: $bp-md) {
-    padding-bottom: 0;
   }
 }
 

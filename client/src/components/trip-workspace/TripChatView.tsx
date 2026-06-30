@@ -164,7 +164,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
               </span>
             </div>
           )}
-          <div className={cn(messengerStyles.chatArea, mobile?.keyboardOpen && styles.chatAreaKeyboard)}>
+          <div className={messengerStyles.chatArea}>
             <GroupChat
               groupId={tripId}
               currentUserId={user?.id ?? "me"}

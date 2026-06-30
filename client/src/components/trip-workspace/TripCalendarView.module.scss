@@ -263,7 +263,7 @@
   width: 22px;
   height: 22px;
   border-radius: $radius-sm;
-  background: rgb(255 255 255 / 72%);
+  background: color-mix(in srgb, var(--c-surface) 78%, transparent);
   color: var(--c-text-muted);
   cursor: grab;
   opacity: 0;
@@ -282,19 +282,19 @@
   }
 
   &:hover {
-    background: #fff;
+    background: var(--c-surface);
     color: var(--c-text);
   }
 }
 
 .eventFlight {
-  background: #e8f3f3;
-  border-color: #d1e9e9;
+  background: color-mix(in srgb, var(--c-info-soft) 70%, var(--c-surface));
+  border-color: color-mix(in srgb, var(--c-info) 26%, var(--c-border));
 }
 
 .eventHotel {
-  background: #f0ebf8;
-  border-color: #e3d9f2;
+  background: color-mix(in srgb, var(--c-brand-soft) 70%, var(--c-surface));
+  border-color: color-mix(in srgb, var(--c-brand) 26%, var(--c-border));
 }
 
 .eventActivity {
@@ -340,15 +340,15 @@
 }
 
 .eventFlight .eventTag {
-  color: #0f766e;
+  color: var(--c-info);
 }
 
 .eventHotel .eventTag {
-  color: #6d28d9;
+  color: var(--c-brand);
 }
 
 .eventActivity .eventTag {
-  color: #db2777;
+  color: var(--c-plum-brand-strong);
 }
 
 .eventTitle {

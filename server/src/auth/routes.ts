@@ -446,55 +446,60 @@ const oauthSchema = z.object({
 });
 
 authRouter.post("/oauth", async (req, res) => {
-  const parsed = oauthSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-  const { provider, providerId, email, name, avatar } = parsed.data;
+  try {
+    const parsed = oauthSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+    const { provider, providerId, email, name, avatar } = parsed.data;
 
-  let user = await queryOne<UserRow>(
-    "SELECT * FROM users WHERE oauth_provider = $1 AND oauth_id = $2",
-    [provider, providerId]
-  );
+    let user = await queryOne<UserRow>(
+      "SELECT * FROM users WHERE oauth_provider = $1 AND oauth_id = $2",
+      [provider, providerId]
+    );
 
-  if (!user) {
-    const byEmail = await queryOne<UserRow>("SELECT * FROM users WHERE email = $1", [email]);
-    if (byEmail) {
-      await query(
-        "UPDATE users SET oauth_provider = $1, oauth_id = $2, updated_at = now() WHERE id = $3",
-        [provider, providerId, byEmail.id]
-      );
-      user = byEmail;
-    } else {
-      const id = uuid();
-      const seedAvatar =
-        avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
-      const defaults = buildRegistrationDefaults(name, email, seedAvatar);
-      await query(
-        `INSERT INTO users (
-           id, email, password_hash, name, avatar, is_verified, oauth_provider, oauth_id,
-           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
-           profile_complete, onboarding_step,
-           created_at, updated_at
-         ) VALUES ($1, $2, '', $3, $4, true, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, false, 0, now(), now())`,
-        [
-          id,
-          email,
-          name,
-          seedAvatar,
-          provider,
-          providerId,
-          JSON.stringify(defaults.profile_json),
-          JSON.stringify(defaults.preferences_json),
-          JSON.stringify(defaults.notifications_json),
-          JSON.stringify(defaults.privacy_json),
-          JSON.stringify(defaults.billing_json),
-          JSON.stringify(defaults.security_json),
-        ]
-      );
-      user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
+    if (!user) {
+      const byEmail = await queryOne<UserRow>("SELECT * FROM users WHERE email = $1", [email]);
+      if (byEmail) {
+        await query(
+          "UPDATE users SET oauth_provider = $1, oauth_id = $2, updated_at = now() WHERE id = $3",
+          [provider, providerId, byEmail.id]
+        );
+        user = byEmail;
+      } else {
+        const id = uuid();
+        const seedAvatar =
+          avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
+        const defaults = buildRegistrationDefaults(name, email, seedAvatar);
+        await query(
+          `INSERT INTO users (
+             id, email, password_hash, name, avatar, is_verified, oauth_provider, oauth_id,
+             profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+             profile_complete, onboarding_step,
+             created_at, updated_at
+           ) VALUES ($1, $2, '', $3, $4, true, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, false, 0, now(), now())`,
+          [
+            id,
+            email,
+            name,
+            seedAvatar,
+            provider,
+            providerId,
+            JSON.stringify(defaults.profile_json),
+            JSON.stringify(defaults.preferences_json),
+            JSON.stringify(defaults.notifications_json),
+            JSON.stringify(defaults.privacy_json),
+            JSON.stringify(defaults.billing_json),
+            JSON.stringify(defaults.security_json),
+          ]
+        );
+        user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
+      }
     }
-  }
 
-  if (!user) return res.status(500).json({ error: "Failed to resolve user" });
-  const tokens = await issueTokens(user);
-  res.json({ user: publicUser(user), ...tokens });
+    if (!user) return res.status(500).json({ error: "Failed to resolve user" });
+    const tokens = await issueTokens(user);
+    res.json({ user: publicUser(user), ...tokens });
+  } catch (err) {
+    console.error("[auth] oauth failed", err);
+    res.status(503).json({ error: "Auth service temporarily unavailable" });
+  }
 });

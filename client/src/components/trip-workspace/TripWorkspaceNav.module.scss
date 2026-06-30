@@ -91,7 +91,7 @@
   border: 1px solid var(--c-plum-border-input);
   border-top: 0;
   border-radius: 0 0 14px 14px;
-  background: #fff;
+  background: var(--c-plum-surface);
   box-shadow: var(--shadow-md);
   position: absolute;
   top: 100%;
@@ -139,7 +139,7 @@
   margin-bottom: clamp(18px, 4vh, 28px);
   border-radius: 10px;
   background: var(--c-plum-brand-strong);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: 15px;
   font-weight: 700;
   box-shadow: var(--shadow-md);
@@ -188,7 +188,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: var(--c-plum-brand-strong);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: 10px;
   font-weight: 700;
   display: inline-flex;

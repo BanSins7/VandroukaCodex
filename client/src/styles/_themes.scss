@@ -13,6 +13,8 @@
   --c-surface-sunken: #FAFAF8;
   --c-surface-tint: #FFF7F3;
   --c-surface-elevated: #FFFFFF;
+  --c-surface-modal: #FFFFFF;
+  --c-surface-popover: #FFFFFF;
   --c-overlay: rgba(23, 23, 23, 0.44);
 
   --c-divider: #ECECEA;
@@ -21,12 +23,23 @@
   --c-border: #E8E8E5;
   --c-border-strong: #DCDCD8;
   --c-border-focus: #F45B35;
+  --c-focus-ring: rgba(77, 120, 149, 0.22);
 
   --c-text: #171717;
   --c-text-muted: #707070;
   --c-text-subtle: #8A8A8A;
   --c-text-faint: #A2A29E;
   --c-text-inverse: #FFFFFF;
+  --c-text-disabled: #A2A29E;
+
+  --c-input-bg: #FAFAF8;
+  --c-input-border: #DCDCD8;
+  --c-input-placeholder: #8A8A8A;
+  --c-input-disabled-bg: #EFEFED;
+
+  --c-selected-bg: #E9F3FA;
+  --c-selected-border: #4D7895;
+  --c-disabled-bg: #EFEFED;
 
   --c-brand: #4D7895;
   --c-brand-hover: #3C637D;
@@ -40,6 +53,12 @@
   --c-travel-sky: #E9F3FA;
   --c-travel-sand: #F3E8D7;
   --c-map-line: #173D37;
+  --c-map-control-bg: rgba(255, 255, 255, 0.94);
+  --c-map-control-hover: #E9F3FA;
+  --c-map-control-border: rgba(23, 23, 23, 0.10);
+  --c-map-control-text: #274B60;
+  --c-map-popup-bg: #FFFFFF;
+  --c-map-popup-text: #171717;
 
   --c-success: #2F8B68;
   --c-success-soft: #E6F2EA;
@@ -77,49 +96,79 @@
   --c-brand-gradient-end: #818cf8;
 
   --c-cat-transport: #7A9CA8;
-  --c-cat-stay: #8A5A78;
+  --c-cat-stay: #5F7EA3;
   --c-cat-food: #B07A5A;
-  --c-cat-fun: #A07A98;
+  --c-cat-fun: #6E75B8;
 
-  --c-plum-bg: #fbf8f7;
-  --c-plum-brand: #75496d;
-  --c-plum-brand-strong: #74456d;
-  --c-plum-brand-soft: #f5e8f1;
-  --c-plum-border: #eadfe6;
-  --c-plum-border-input: #d8becf;
-  --c-plum-text: #4a3d48;
-  --c-plum-text-muted: #5b5058;
-  --c-plum-text-strong: #704468;
-  --c-plum-surface: #fffefe;
-  --c-plum-shadow: rgba(78, 45, 70, 0.06);
-  --c-plum-brand-hover: #623753;
+  --c-cornflower-bg: #F7FAFD;
+  --c-cornflower-sidebar: #EFF6FC;
+  --c-cornflower-sidebar-hover: rgba(212, 230, 245, 0.74);
+  --c-cornflower-brand: #4D7895;
+  --c-cornflower-brand-strong: #3C6F9E;
+  --c-cornflower-brand-soft: #E2F0FA;
+  --c-cornflower-border: #D8E6F0;
+  --c-cornflower-border-input: #B8D0E2;
+  --c-cornflower-text: #253F52;
+  --c-cornflower-text-muted: #52697A;
+  --c-cornflower-text-strong: #274B60;
+  --c-cornflower-surface: #FFFFFF;
+  --c-cornflower-shadow: rgba(55, 105, 148, 0.10);
+  --c-cornflower-brand-hover: #2F5F88;
+
+  --c-plum-bg: var(--c-cornflower-bg);
+  --c-plum-sidebar: var(--c-cornflower-sidebar);
+  --c-plum-sidebar-hover: var(--c-cornflower-sidebar-hover);
+  --c-plum-brand: var(--c-cornflower-brand);
+  --c-plum-brand-strong: var(--c-cornflower-brand-strong);
+  --c-plum-brand-soft: var(--c-cornflower-brand-soft);
+  --c-plum-border: var(--c-cornflower-border);
+  --c-plum-border-input: var(--c-cornflower-border-input);
+  --c-plum-text: var(--c-cornflower-text);
+  --c-plum-text-muted: var(--c-cornflower-text-muted);
+  --c-plum-text-strong: var(--c-cornflower-text-strong);
+  --c-plum-surface: var(--c-cornflower-surface);
+  --c-plum-shadow: var(--c-cornflower-shadow);
+  --c-plum-brand-hover: var(--c-cornflower-brand-hover);
 }
 
 :root.dark,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg: #151716;
-  --c-bg-subtle: #181A19;
+  --c-bg: #121413;
+  --c-bg-subtle: #1B1D1C;
   --c-surface: #1E211F;
-  --c-surface-raised: #232624;
-  --c-surface-sunken: #2C302E;
+  --c-surface-raised: #262927;
+  --c-surface-sunken: #2D302E;
   --c-surface-tint: #2A241F;
   --c-surface-elevated: #282B29;
+  --c-surface-modal: #282B29;
+  --c-surface-popover: #232624;
   --c-overlay: rgba(0, 0, 0, 0.56);
 
   --c-divider: #2E3330;
-  --c-interactive-hover: #2A2E2C;
+  --c-interactive-hover: #2C302E;
 
   --c-border: #343936;
   --c-border-strong: #3A403C;
   --c-border-focus: #FF7A4D;
+  --c-focus-ring: rgba(155, 195, 218, 0.30);
 
   --c-text: #F4F1EA;
   --c-text-muted: #A8AAA6;
   --c-text-subtle: #8F938E;
   --c-text-faint: #6F746E;
   --c-text-inverse: #151716;
+  --c-text-disabled: #6F746E;
+
+  --c-input-bg: #232624;
+  --c-input-border: #3A403C;
+  --c-input-placeholder: #8F938E;
+  --c-input-disabled-bg: #181A19;
+
+  --c-selected-bg: rgba(155, 195, 218, 0.16);
+  --c-selected-border: #9BC3DA;
+  --c-disabled-bg: #181A19;
 
   --c-brand: #9BC3DA;
   --c-brand-hover: #B7D7E8;
@@ -133,6 +182,12 @@
   --c-travel-sky: #263F4D;
   --c-travel-sand: #4B4132;
   --c-map-line: #BFDAD8;
+  --c-map-control-bg: rgba(35, 38, 36, 0.94);
+  --c-map-control-hover: #2A2E2C;
+  --c-map-control-border: #3A403C;
+  --c-map-control-text: #F4F1EA;
+  --c-map-popup-bg: #232624;
+  --c-map-popup-text: #F4F1EA;
 
   --c-success: #7CC9A4;
   --c-success-soft: rgba(124, 201, 164, 0.14);
@@ -150,7 +205,7 @@
   --shadow-xl: 0 16px 40px rgba(0, 0, 0, 0.44), 0 8px 16px rgba(0, 0, 0, 0.30);
 
   --c-chat-user-bg: #133E55;
-  --c-chat-user-text: #FFFFFF;
+  --c-chat-user-text: #151716;
   --c-chat-ai-bg: #232624;
   --c-chat-ai-text: #F4F1EA;
 
@@ -170,22 +225,39 @@
   --c-brand-gradient-end: #A5B4FC;
 
   --c-cat-transport: #9BC3DA;
-  --c-cat-stay: #C99ABB;
+  --c-cat-stay: #AFCBF0;
   --c-cat-food: #E2AA5A;
-  --c-cat-fun: #D4A8CC;
+  --c-cat-fun: #C5CAFF;
 
-  --c-plum-bg: #1E1A1D;
-  --c-plum-brand: #C99ABB;
-  --c-plum-brand-strong: #C99ABB;
-  --c-plum-brand-soft: rgba(201, 154, 187, 0.16);
-  --c-plum-border: #3A2E36;
-  --c-plum-border-input: #4A3C46;
-  --c-plum-text: #E6DCE2;
-  --c-plum-text-muted: #B8A8B4;
-  --c-plum-text-strong: #D4A8CC;
-  --c-plum-surface: #241F22;
-  --c-plum-shadow: rgba(0, 0, 0, 0.32);
-  --c-plum-brand-hover: #D6AACA;
+  --c-cornflower-bg: #111821;
+  --c-cornflower-sidebar: #0D141D;
+  --c-cornflower-sidebar-hover: rgba(89, 141, 184, 0.16);
+  --c-cornflower-brand: #9BC3DA;
+  --c-cornflower-brand-strong: #8DBEE4;
+  --c-cornflower-brand-soft: rgba(141, 190, 228, 0.16);
+  --c-cornflower-border: #253241;
+  --c-cornflower-border-input: #344B60;
+  --c-cornflower-text: #E7F0F7;
+  --c-cornflower-text-muted: #A9BAC7;
+  --c-cornflower-text-strong: #D7ECF6;
+  --c-cornflower-surface: #172230;
+  --c-cornflower-shadow: rgba(0, 0, 0, 0.36);
+  --c-cornflower-brand-hover: #B7D7E8;
+
+  --c-plum-bg: var(--c-cornflower-bg);
+  --c-plum-sidebar: var(--c-cornflower-sidebar);
+  --c-plum-sidebar-hover: var(--c-cornflower-sidebar-hover);
+  --c-plum-brand: var(--c-cornflower-brand);
+  --c-plum-brand-strong: var(--c-cornflower-brand-strong);
+  --c-plum-brand-soft: var(--c-cornflower-brand-soft);
+  --c-plum-border: var(--c-cornflower-border);
+  --c-plum-border-input: var(--c-cornflower-border-input);
+  --c-plum-text: var(--c-cornflower-text);
+  --c-plum-text-muted: var(--c-cornflower-text-muted);
+  --c-plum-text-strong: var(--c-cornflower-text-strong);
+  --c-plum-surface: var(--c-cornflower-surface);
+  --c-plum-shadow: var(--c-cornflower-shadow);
+  --c-plum-brand-hover: var(--c-cornflower-brand-hover);
 }
 
 html {

@@ -12,7 +12,7 @@
   padding: $space-10 $space-12;
 
   @media (max-width: $bp-md - 1) {
-    padding: $space-4 $space-4 calc(#{$space-8} + env(safe-area-inset-bottom, 0px));
+    padding: $space-6 $space-5 calc(#{$space-12} + env(safe-area-inset-bottom, 0px));
   }
 
   @include tripMobile.trip-section-root-mobile;
@@ -28,7 +28,7 @@
 
   @media (max-width: $bp-lg - 1) {
     grid-template-columns: 1fr;
-    gap: $space-6;
+    gap: $space-8;
   }
 }
 
@@ -156,7 +156,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: $space-6;
+  gap: $space-8;
+
+  @media (max-width: $bp-md - 1) {
+    gap: $space-6;
+  }
 }
 
 .contentIntro {
@@ -236,13 +240,21 @@
 }
 
 .sectionTitleSpaced {
-  margin-top: $space-8;
+  margin-top: $space-10;
+
+  @media (max-width: $bp-md - 1) {
+    margin-top: $space-8;
+  }
 }
 
 .sectionDivider {
   height: 1px;
-  margin: 0 0 $space-2;
+  margin: 0 0 $space-4;
   background: var(--c-border);
+
+  @media (max-width: $bp-md - 1) {
+    margin-bottom: $space-5;
+  }
 }
 
 .settingRow {
@@ -250,7 +262,7 @@
   align-items: center;
   justify-content: space-between;
   gap: $space-8;
-  padding: $space-5 0;
+  padding: $space-6 0;
   border-bottom: 1px solid var(--c-border);
 
   &:last-child {
@@ -260,7 +272,8 @@
   @media (max-width: $bp-md - 1) {
     flex-direction: column;
     align-items: stretch;
-    gap: $space-4;
+    gap: $space-3;
+    padding: $space-6 0;
   }
 }
 
@@ -341,7 +354,7 @@
   display: flex;
   align-items: center;
   gap: $space-4;
-  padding: $space-4 0;
+  padding: $space-5 0;
   border-bottom: 1px solid var(--c-border);
 
   &:last-child {
@@ -469,13 +482,15 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: $space-6;
-  padding: $space-6;
+  padding: $space-8;
   border: 1px solid color-mix(in srgb, var(--c-danger) 35%, var(--c-border));
   border-radius: $radius-md;
   background: color-mix(in srgb, var(--c-danger) 6%, var(--c-surface));
 
   @media (max-width: $bp-md - 1) {
     flex-direction: column;
+    gap: $space-5;
+    padding: $space-6;
   }
 }
 

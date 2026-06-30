@@ -31,7 +31,7 @@ import type {
   RoutePlanningState,
   TransportState,
 } from "./onboardingTypes";
-import { DEFAULT_DEPARTURE } from "./onboardingTypes";
+import { DEFAULT_DEPARTURE, DEFAULT_TRAVEL_DATES } from "./onboardingTypes";
 import { isDemoInviteEmail } from "@/lib/tripMembers";
 import { findIncompleteOnboardingDraft, isOnboardingCreationState } from "@/lib/tripList";
 import { categoryLimitsFromAllocation } from "@/lib/budgetAllocation";
@@ -39,6 +39,8 @@ import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
+import { getAttractionById } from "@/constants/attractions";
+import { catalogCleanName } from "@/lib/catalogLocations";
 
 const TOTAL_STEPS = 9;
 
@@ -61,18 +63,15 @@ const DEFAULT_ALLOCATION: BudgetAllocation = {
   fun: 10,
 };
 
-function getDefaultTravelDates(): TravelDates {
+function isTravelDateRangeValid(dates: TravelDates): boolean {
+  const startIso = dates.departureDate ?? dates.startDate;
+  const endIso = dates.returnDate ?? dates.endDate;
+  if (!startIso || !endIso) return false;
+  const start = new Date(`${startIso}T00:00:00`);
+  const end = new Date(`${endIso}T00:00:00`);
   const now = new Date();
-  const dep = new Date(now);
-  dep.setDate(dep.getDate() + 7);
-  const ret = new Date(now);
-  ret.setDate(ret.getDate() + 14);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return {
-    departureDate: `${dep.getFullYear()}-${pad(dep.getMonth() + 1)}-${pad(dep.getDate())}`,
-    returnDate: `${ret.getFullYear()}-${pad(ret.getMonth() + 1)}-${pad(ret.getDate())}`,
-    flexibleDates: false,
-  };
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return start.getTime() >= today.getTime() && end.getTime() >= start.getTime();
 }
 
 const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
@@ -88,6 +87,8 @@ const DEFAULT_TRANSPORT: TransportState = {
 };
 
 function toCreationState(state: OnboardingState): TripCreationState {
+  const startDate = state.travelDates.departureDate ?? state.travelDates.startDate;
+  const endDate = state.travelDates.returnDate ?? state.travelDates.endDate;
   return {
     step: state.step,
     tripType: state.tripType,
@@ -107,22 +108,50 @@ function toCreationState(state: OnboardingState): TripCreationState {
     },
     selectedTripGoal: state.selectedTripGoal,
     customTripGoal: state.customTripGoal,
-    travelDates: state.travelDates,
+    travelDates: {
+      ...state.travelDates,
+      startDate,
+      endDate,
+      departureDate: startDate,
+      returnDate: endDate,
+    },
     routePlanning: state.routePlanning,
     transport: state.transport,
   };
 }
 
-function buildTripName(state: OnboardingState) {
-  const firstStop = state.routePlanning.selectedRouteStops[0]?.placeId;
-  if (firstStop) return `${firstStop} trip`;
-  const city = state.departureLocation.city || "Belarus";
-  const goal = state.customTripGoal.trim() || state.selectedTripGoal;
-  return `${city} ${goal}trip`.replace(/\s+/g, " ").trim();
+function placeLocalizedName(placeId: string, locale: string): string {
+  const attraction = getAttractionById(placeId);
+  if (attraction) {
+    if (locale.startsWith("en") || locale.startsWith("zh")) return attraction.nameEn || attraction.name;
+    return attraction.name;
+  }
+  return catalogCleanName(placeId, placeId);
+}
+
+const GOAL_LABEL_KEYS: Record<TripGoal, string> = {
+  culture:  "onboarding.tripGoalCulture",
+  castles:  "onboarding.tripGoalCastles",
+  nature:   "onboarding.tripGoalNature",
+  gastro:   "onboarding.tripGoalGastro",
+  active:   "onboarding.tripGoalActive",
+  family:   "onboarding.tripGoalFamily",
+};
+
+function buildTripName(state: OnboardingState, locale: string, t: (key: string, options?: Record<string, unknown>) => string) {
+  const firstStopId = state.routePlanning.selectedRouteStops[0]?.placeId;
+  if (firstStopId) {
+    const placeName = placeLocalizedName(firstStopId, locale);
+    return t("onboarding.tripNameFromPlace", { place: placeName });
+  }
+  const city = state.departureLocation.city || t("onboarding.countryFallback");
+  const customGoal = state.customTripGoal.trim();
+  const goalLabel = customGoal || t(GOAL_LABEL_KEYS[state.selectedTripGoal] || GOAL_LABEL_KEYS.culture);
+  return t("onboarding.tripNameFromGoal", { city, goal: goalLabel });
 }
 
 function buildTripDescription(state: OnboardingState) {
-  const dates = `${state.travelDates.departureDate ?? "date TBD"} - ${state.travelDates.returnDate ?? "date TBD"}`;
+  const dates = `${state.travelDates.departureDate ?? state.travelDates.startDate ?? "date TBD"} - ${state.travelDates.returnDate ?? state.travelDates.endDate ?? "date TBD"}`;
   const friends = state.selectedFriends.length
     ? `${state.selectedFriends.length} friends`
     : state.tripType === "solo"
@@ -157,7 +186,13 @@ function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
     },
     selectedTripGoal: cs.selectedTripGoal as TripGoal,
     customTripGoal: typeof cs.customTripGoal === "string" ? cs.customTripGoal : "",
-    travelDates: cs.travelDates,
+    travelDates: {
+      ...cs.travelDates,
+      startDate: cs.travelDates.startDate ?? cs.travelDates.departureDate,
+      endDate: cs.travelDates.endDate ?? cs.travelDates.returnDate,
+      departureDate: cs.travelDates.departureDate ?? cs.travelDates.startDate ?? null,
+      returnDate: cs.travelDates.returnDate ?? cs.travelDates.endDate ?? null,
+    },
     routePlanning: cs.routePlanning as RoutePlanningState,
     transport: cs.transport as TransportState,
   };
@@ -191,7 +226,7 @@ export function OnboardingFlow() {
     departureLocation: { ...DEFAULT_DEPARTURE },
     selectedTripGoal: "culture",
     customTripGoal: "",
-    travelDates: getDefaultTravelDates(),
+    travelDates: { ...DEFAULT_TRAVEL_DATES },
     routePlanning: { ...DEFAULT_ROUTE_PLANNING },
     transport: { ...DEFAULT_TRANSPORT },
   });
@@ -267,7 +302,7 @@ export function OnboardingFlow() {
     }
 
     if (!createDraftPromiseRef.current) {
-      createDraftPromiseRef.current = createTrip(buildTripName(snapshot), buildTripDescription(snapshot))
+      createDraftPromiseRef.current = createTrip(buildTripName(snapshot, i18n.language, t), buildTripDescription(snapshot))
         .then((tripId) => {
           draftTripIdRef.current = tripId;
           setDraftTripId(tripId);
@@ -299,15 +334,17 @@ export function OnboardingFlow() {
   const saveSnapshot = useCallback(async (snapshot: OnboardingState, options?: { completing?: boolean }) => {
     if (!isAuthenticated || !shouldPersistOnboarding(snapshot)) return null;
     const tripId = await ensureDraftTrip(snapshot);
+    const startDate = snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate ?? undefined;
+    const endDate = snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate ?? undefined;
     const creationPatch = options?.completing
       ? { ...toCreationState(snapshot), onboardingCompleted: true as const }
       : toCreationState(snapshot);
     await patchCreationState(tripId, creationPatch);
     await updateTrip(tripId, {
-      name: buildTripName(snapshot),
+      name: buildTripName(snapshot, i18n.language, t),
       description: buildTripDescription(snapshot),
-      startDate: snapshot.travelDates.departureDate ?? undefined,
-      endDate: snapshot.travelDates.returnDate ?? undefined,
+      startDate,
+      endDate,
       totalBudget: snapshot.budgetAmount,
       currency: snapshot.budgetCurrency,
     });
@@ -354,8 +391,10 @@ export function OnboardingFlow() {
     departureSource: state.departureLocation.source,
     selectedTripGoal: state.selectedTripGoal,
     customTripGoal: state.customTripGoal,
-    departureDate: state.travelDates.departureDate,
-    returnDate: state.travelDates.returnDate,
+    startDate: state.travelDates.startDate ?? state.travelDates.departureDate,
+    endDate: state.travelDates.endDate ?? state.travelDates.returnDate,
+    departureDate: state.travelDates.departureDate ?? state.travelDates.startDate,
+    returnDate: state.travelDates.returnDate ?? state.travelDates.endDate,
     flexibleDates: state.travelDates.flexibleDates,
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
     preferredTransport: state.transport.preferredTransport,
@@ -448,7 +487,18 @@ export function OnboardingFlow() {
   }, []);
 
   const handleTravelDatesChange = useCallback((dates: TravelDates) => {
-    setState((s) => ({ ...s, travelDates: dates }));
+    const startDate = dates.departureDate ?? dates.startDate;
+    const endDate = dates.returnDate ?? dates.endDate;
+    setState((s) => ({
+      ...s,
+      travelDates: {
+        ...dates,
+        startDate: startDate ?? null,
+        endDate: endDate ?? null,
+        departureDate: startDate ?? null,
+        returnDate: endDate ?? null,
+      },
+    }));
   }, []);
 
   const handleRoutePlanningChange = useCallback((rp: RoutePlanningState) => {
@@ -497,6 +547,7 @@ export function OnboardingFlow() {
     } else if (state.step === "tripGoal") {
       setState((s) => ({ ...s, step: "dates" }));
     } else if (state.step === "dates") {
+      if (!isTravelDateRangeValid(state.travelDates)) return;
       setState((s) => ({ ...s, step: "routePlanning" }));
     } else if (state.step === "routePlanning") {
       setState((s) => ({ ...s, step: "transport" }));
@@ -539,20 +590,32 @@ export function OnboardingFlow() {
       lastSavedStateRef.current = JSON.stringify(snapshot);
 
       if (tripId) {
-        const { setActiveTrip, syncTrip, setRoutePoints } = useTripsStore.getState();
+        const { setActiveTrip, syncTrip, setRoute, setRoutePoints } = useTripsStore.getState();
         const routeStops = snapshot.routePlanning.selectedRouteStops;
         if (routeStops.length > 0) {
-          const start = snapshot.travelDates.departureDate?.slice(0, 10) ?? "";
-          const end = snapshot.travelDates.returnDate?.slice(0, 10) ?? "";
-          const routePoints = await materializeOnboardingRoute(tripId, routeStops, {
+          const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
+          const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
+          const materializedRoute = await materializeOnboardingRoute(tripId, routeStops, {
             tripDays: tripDurationDays(start, end),
             locale: i18n.language,
           }).catch((error) => {
             console.warn("[onboarding] route materialize failed", error);
             return null;
           });
-          if (routePoints?.length) {
-            setRoutePoints(tripId, routePoints);
+          if (materializedRoute?.routePoints.length) {
+            setRoutePoints(tripId, materializedRoute.routePoints);
+            setRoute(tripId, {
+              destination: buildTripName(snapshot, i18n.language, t),
+              description: buildTripDescription(snapshot),
+              totalDuration: `${tripDurationDays(start, end)} ${t("onboarding.days")}`,
+              points: materializedRoute.routePoints.map((point) => ({
+                name: point.name,
+                description: point.description,
+                coordinates: point.coordinates,
+                category: "sight",
+                estimatedTime: point.estimatedTime,
+              })),
+            });
           }
         }
         if (snapshot.budgetMode === "use-budget" && snapshot.budgetAmount > 0) {
@@ -595,14 +658,26 @@ export function OnboardingFlow() {
           });
           const routeStops = snapshot.routePlanning.selectedRouteStops;
           if (routeStops.length > 0) {
-            const start = snapshot.travelDates.departureDate?.slice(0, 10) ?? "";
-            const end = snapshot.travelDates.returnDate?.slice(0, 10) ?? "";
-            const routePoints = await materializeOnboardingRoute(fallbackTripId, routeStops, {
+            const start = (snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate)?.slice(0, 10) ?? "";
+            const end = (snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate)?.slice(0, 10) ?? "";
+            const materializedRoute = await materializeOnboardingRoute(fallbackTripId, routeStops, {
               tripDays: tripDurationDays(start, end),
               locale: i18n.language,
             }).catch(() => null);
-            if (routePoints?.length) {
-              useTripsStore.getState().setRoutePoints(fallbackTripId, routePoints);
+            if (materializedRoute?.routePoints.length) {
+              useTripsStore.getState().setRoutePoints(fallbackTripId, materializedRoute.routePoints);
+              useTripsStore.getState().setRoute(fallbackTripId, {
+                destination: buildTripName(snapshot, i18n.language, t),
+                description: buildTripDescription(snapshot),
+                totalDuration: `${tripDurationDays(start, end)} ${t("onboarding.days")}`,
+                points: materializedRoute.routePoints.map((point) => ({
+                  name: point.name,
+                  description: point.description,
+                  coordinates: point.coordinates,
+                  category: "sight",
+                  estimatedTime: point.estimatedTime,
+                })),
+              });
             }
           }
           useTripsStore.getState().setActiveTrip(fallbackTripId);
@@ -643,6 +718,7 @@ export function OnboardingFlow() {
   const isDates = state.step === "dates";
   const isRoutePlanning = state.step === "routePlanning";
   const isTransport = state.step === "transport";
+  const datesNextDisabled = isDates && !isTravelDateRangeValid(state.travelDates);
 
   return (
     <OnboardingLayout
@@ -652,7 +728,7 @@ export function OnboardingFlow() {
       onBack={handleBack}
       onNext={handleNext}
       onSaveExit={handleSaveExit}
-      nextDisabled={false}
+      nextDisabled={datesNextDisabled}
       hideNext={isStep1 || isPlaceholder}
       showSkip={state.step === "inviteFriends" || state.step === "budget"}
       onSkip={handleSkip}
@@ -667,6 +743,7 @@ export function OnboardingFlow() {
       alesyaContext={alesyaContext}
       wide={isDeparture || isDates || isTransport}
       fullscreen={isRoutePlanning}
+      scrollFromTop={isTransport}
       hideAlesyaFab={isRoutePlanning}
     >
       {isStep1 && (
@@ -742,6 +819,7 @@ export function OnboardingFlow() {
         <TransportStep
           transport={state.transport}
           routeStops={state.routePlanning.selectedRouteStops}
+          travelDates={state.travelDates}
           onTransportChange={handleTransportChange}
         />
       )}

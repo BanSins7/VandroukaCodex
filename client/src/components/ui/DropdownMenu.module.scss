@@ -19,7 +19,7 @@
   min-width: 160px;
   max-width: 280px;
   padding: $space-2;
-  background: var(--c-surface);
+  background: var(--c-surface-popover);
   border: 1px solid var(--c-border);
   border-radius: $radius-md;
   box-shadow: var(--shadow-lg);
@@ -43,7 +43,7 @@
   @include transition-colors;
 
   &:hover:not(:disabled) { background: var(--c-interactive-hover); }
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  &:disabled { color: var(--c-text-disabled); opacity: 1; cursor: not-allowed; }
 
   &.dangerous { color: var(--c-danger); }
   &.dangerous:hover:not(:disabled) { background: var(--c-danger-soft); }

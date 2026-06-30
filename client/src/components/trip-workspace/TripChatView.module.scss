@@ -79,12 +79,6 @@
   }
 }
 
-.chatAreaKeyboard {
-  @media (max-width: $bp-md - 1) {
-    padding-bottom: env(safe-area-inset-bottom, 0);
-  }
-}
-
 .liveLocationsBar {
   display: flex;
   align-items: center;

@@ -132,17 +132,26 @@ function haversineDistance(start: Coordinates, end: Coordinates): number {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-export async function geocodeCity(city: string, country: string = "Belarus"): Promise<Coordinates | null> {
+interface GeocodeCityOptions {
+  allowOutsideBelarus?: boolean;
+}
+
+export async function geocodeCity(
+  city: string,
+  country: string = "Belarus",
+  options: GeocodeCityOptions = {}
+): Promise<Coordinates | null> {
   try {
+    const query = country.trim() ? `${city},${country}` : city;
     const response = await fetch(
-      `${NOMINATIM_API}/search?q=${encodeURIComponent(city)},${encodeURIComponent(country)}&format=json&limit=1`,
+      `${NOMINATIM_API}/search?q=${encodeURIComponent(query)}&format=json&limit=1`,
       { headers: { "User-Agent": "Vandrouka Travel App" } }
     );
     if (!response.ok) throw new Error("Geocoding failed");
     const data: GeocodingResult[] = await response.json();
     if (data.length === 0) return null;
     const coord = { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
-    if (!isCoordInBelarus(coord.lat, coord.lon)) {
+    if (!options.allowOutsideBelarus && !isCoordInBelarus(coord.lat, coord.lon)) {
       console.warn(`[mapApi] Geocoded "${city}" to coordinates outside Belarus, rejecting`);
       return null;
     }
@@ -164,25 +173,11 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
   }
 }
 
-async function calculateDrivingRoute(
-  start: Coordinates,
-  end: Coordinates,
-  fallback = false,
-  fallbackReason?: RouteResult["fallbackReason"]
-): Promise<RouteResult | null> {
-  const routes = await calculateDrivingRouteAlternatives(start, end, fallback, fallbackReason);
-  return routes[0] ?? null;
-}
-
 const osrmRouteCache = new Map<string, RouteResult>();
 const legSegmentRouteCache = new Map<string, RouteResult>();
 
 function osrmRouteCacheKey(profile: OsrmProfile, start: Coordinates, end: Coordinates): string {
   return `${profile}:${start.lat.toFixed(5)},${start.lon.toFixed(5)}->${end.lat.toFixed(5)},${end.lon.toFixed(5)}`;
-}
-
-function drivingRouteCacheKey(start: Coordinates, end: Coordinates): string {
-  return osrmRouteCacheKey("driving", start, end);
 }
 
 function legSegmentRouteCacheKey(mode: LegSegmentMode, start: Coordinates, end: Coordinates): string {
@@ -244,11 +239,6 @@ async function calculateOsrmRouteAlternatives(
   fallback = false,
   fallbackReason?: RouteResult["fallbackReason"]
 ): Promise<RouteResult[]> {
-  if (!isCoordInBelarus(start.lat, start.lon) || !isCoordInBelarus(end.lat, end.lon)) {
-    console.warn(`[mapApi] ${profile} route waypoint outside Belarus, rejecting`);
-    return [];
-  }
-
   const cacheKey = osrmRouteCacheKey(profile, start, end);
   const cached = osrmRouteCache.get(cacheKey);
   if (cached && !fallback) {
@@ -268,7 +258,7 @@ async function calculateOsrmRouteAlternatives(
     if (!data.routes || data.routes.length === 0) return [];
     return (data.routes as OsrmRoute[]).slice(0, 3).flatMap((route) => {
       const geometry: [number, number][] = route.geometry.coordinates.map((coord: [number, number]) => [coord[1], coord[0]]);
-      if (!isRouteWithinBelarus(geometry)) {
+      if (isCoordInBelarus(start.lat, start.lon) && isCoordInBelarus(end.lat, end.lon) && !isRouteWithinBelarus(geometry)) {
         console.warn(`[mapApi] ${profile} route goes outside Belarus bounds, rejecting`);
         return [];
       }
@@ -310,10 +300,6 @@ async function calculateDrivingRouteAlternatives(
 }
 
 async function calculateDrivingMultiRouteAlternatives(points: Coordinates[]): Promise<RouteResult[]> {
-  if (!points.every((p) => isCoordInBelarus(p.lat, p.lon))) {
-    console.warn("[mapApi] Multi-route has waypoint(s) outside Belarus, rejecting");
-    return [];
-  }
   try {
     const coordinates = points.map((point) => `${point.lon},${point.lat}`).join(";");
     const response = await fetchWithTimeout(
@@ -326,7 +312,7 @@ async function calculateDrivingMultiRouteAlternatives(points: Coordinates[]): Pr
     if (!data.routes || data.routes.length === 0) return [];
     return (data.routes as OsrmRoute[]).slice(0, 3).flatMap((route) => {
       const geometry: [number, number][] = route.geometry.coordinates.map((coord: [number, number]) => [coord[1], coord[0]]);
-      if (!isRouteWithinBelarus(geometry)) {
+      if (points.every((p) => isCoordInBelarus(p.lat, p.lon)) && !isRouteWithinBelarus(geometry)) {
         console.warn("[mapApi] Multi-route goes outside Belarus bounds, rejecting");
         return [];
       }
@@ -352,7 +338,6 @@ async function calculateDrivingMultiRouteAlternatives(points: Coordinates[]): Pr
 
 function calculateScheduleConnectorRoute(points: Coordinates[]): RouteResult | null {
   if (points.length < 2) return null;
-  if (!points.every((p) => isCoordInBelarus(p.lat, p.lon))) return null;
 
   const geometry: [number, number][] = points.map((point) => [point.lat, point.lon]);
   const distance = points.slice(0, -1).reduce((sum, point, index) => (

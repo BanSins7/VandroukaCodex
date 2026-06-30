@@ -19,6 +19,8 @@ import {
   Train,
   Trash2,
   Utensils,
+  X,
+  List,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -37,6 +39,7 @@ import { exportTripRoutePlanToPDF } from "@/lib/pdfExport";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
@@ -314,9 +317,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
     })
-      .then((points) => {
-        if (!points?.length) return;
-        useTripsStore.getState().setRoutePoints(tripId, points);
+      .then((result) => {
+        if (!result?.routePoints.length) return;
+        useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
         void refetch();
         void refetchLocations();
       })
@@ -355,6 +358,24 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
 
     if (apiStops.length === 0) {
+      const legacyRoutePoints = trip?.route?.points ?? [];
+      if (legacyRoutePoints.length > 0) {
+        const plan = buildRoutePlanFromPlaces(
+          legacyRoutePoints.map((point, index) => ({
+            id: `route-point-${index}-${point.name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-")}`,
+            name: point.name,
+            description: point.description ?? "",
+            coordinates: point.coordinates,
+          })),
+          tripDurationDaysFromTrip(trip)
+        );
+        setStops(cleanRouteStops(plan.stops));
+        setLegs(plan.legs);
+        setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
+        setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
+        return;
+      }
+
       const selected = (tripLocations?.selected ?? []) as Array<{
         id: string;
         name: string;
@@ -458,11 +479,13 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
   const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
+  const [mobileView, setMobileView] = useState<"map" | "list">("list");
   const [menuStop, setMenuStop] = useState<RouteStop | null>(null);
   const [editTimeStop, setEditTimeStop] = useState<RouteStop | null>(null);
   const [draftTime, setDraftTime] = useState("");
   const [photoStopId, setPhotoStopId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const isMobile = useIsMobile();
 
   const mapPanelRef = useRef<HTMLElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -944,15 +967,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               ))}
             </AvatarGroup>
           </button>
-          <Button
-            size="sm"
-            variant="outline"
-            leftIcon={<Download size={15} />}
-            disabled={exportingPdf}
-            onClick={() => void handleExportPdf()}
-          >
-            {t("tripWorkspace.route.exportPdf", "PDF")}
-          </Button>
           {routeMapStops.length > 0 && (
             <ExternalMapsMenu
               isOpen={routeMapsMenuOpen}
@@ -985,9 +999,34 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         </div>
       </header>
 
+      {isMobile && (
+        <div className={styles.viewSwitch} role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === "list"}
+            className={cn(styles.viewSwitchBtn, mobileView === "list" && styles.viewSwitchBtnActive)}
+            onClick={() => setMobileView("list")}
+          >
+            <List size={16} />
+            <span>{t("tripWorkspace.route.viewList", "Список")}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mobileView === "map"}
+            className={cn(styles.viewSwitchBtn, mobileView === "map" && styles.viewSwitchBtnActive)}
+            onClick={() => setMobileView("map")}
+          >
+            <Map size={16} />
+            <span>{t("tripWorkspace.route.viewMap", "Карта")}</span>
+          </button>
+        </div>
+      )}
+
       <div className={styles.body}>
         <section
-          className={styles.timeline}
+          className={cn(styles.timeline, isMobile && mobileView === "map" && styles.hiddenMobile)}
           data-alesya-target="route-timeline"
           aria-label={t("tripWorkspace.route.timeline", "Остановки маршрута")}
         >
@@ -1051,7 +1090,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
         <section
           ref={mapPanelRef}
-          className={styles.mapPanel}
+          className={cn(styles.mapPanel, isMobile && mobileView === "list" && styles.hiddenMobile)}
           data-alesya-target="route-map"
           aria-label={t("tripWorkspace.route.map", "Карта маршрута")}
         >

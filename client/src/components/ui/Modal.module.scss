@@ -29,7 +29,7 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: var(--c-surface-raised);
+  background: var(--c-surface-modal);
   border: 1px solid var(--c-border);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-xl);
@@ -106,7 +106,7 @@
   height: 32px;
   border-radius: $radius-sm;
   border: 1.5px solid var(--c-border);
-  background: var(--c-surface);
+  background: var(--c-surface-popover);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -137,7 +137,7 @@
   gap: $space-6;
   padding: $space-10 $space-14;
   border-top: 1px solid var(--c-border);
-  background: var(--c-bg-subtle);
+  background: var(--c-surface-popover);
   flex-shrink: 0;
 
   @media (max-width: $bp-md) {

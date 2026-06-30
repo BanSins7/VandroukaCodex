@@ -18,7 +18,7 @@
 .drawer {
   display: flex;
   flex-direction: column;
-  background: var(--c-surface);
+  background: var(--c-surface-modal);
   box-shadow: var(--shadow-xl);
   max-height: 100vh;
   overflow: hidden;
@@ -107,7 +107,7 @@
 .footer {
   padding: $space-8 $space-10;
   border-top: 1px solid var(--c-divider);
-  background: var(--c-bg-subtle);
+  background: var(--c-surface-popover);
 }
 
 @keyframes fadeIn {

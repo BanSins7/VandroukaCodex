@@ -262,14 +262,14 @@
   height: 22px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--c-text-inverse) 18%, transparent);
   color: var(--c-text-inverse);
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color $dur-fast $ease-out;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.35);
+    background: color-mix(in srgb, var(--c-text-inverse) 28%, transparent);
   }
 
   @include focus-ring;
@@ -441,7 +441,7 @@
   border: none;
   border-radius: $radius-full;
   background: var(--c-plum-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-family: inherit;
   font-size: $fs-14;
   font-weight: $fw-bold;

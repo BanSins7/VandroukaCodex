@@ -948,7 +948,7 @@ export function RoutePlanningStep({
                 strategy={verticalListSortingStrategy}
               >
                 <div className={styles.stopsList}>
-                  {routeStops.length ? routeStops.map((stop, idx) => {
+                  {routeStops.length ? routeStops.map((stop) => {
                     const place = catalogById.get(stop.placeId) ?? null;
                     return (
                       <SortableStop

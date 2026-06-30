@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ClipboardList, Crown, MapPin, Settings2, Trash2, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Crown, Download, MapPin, Settings2, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -16,6 +16,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
 import { memberStatusLabel } from "./tripGroupMemberUtils";
+import { exportRouteToPDF } from "@/lib/pdfExport";
 import styles from "./TripSettingsView.module.scss";
 
 interface TripSettingsViewProps {
@@ -110,6 +111,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!trip) return;
@@ -234,6 +236,21 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   };
 
   const groupHref = withLocale(`/dashboard/trip/${tripId}/group`, locale);
+
+  const handleExportPdf = async () => {
+    if (!trip || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      if (trip.route) {
+        await exportRouteToPDF(trip.route);
+      }
+      showToast.success(t("tripWorkspace.route.exportPdfDone", "PDF экспортирован"));
+    } catch {
+      showToast.error(t("tripWorkspace.route.exportPdfError", "Не удалось экспортировать PDF"));
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const navItems: { key: SettingsSection; icon: typeof ClipboardList; label: string }[] = [
     {
@@ -450,6 +467,30 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   aria-label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
                 />
               </SettingsRow>
+
+              <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
+                {t("tripWorkspace.settings.exportSection", "Экспорт")}
+              </h2>
+              <div className={styles.sectionDivider} />
+              <div className={styles.dangerZone}>
+                <div className={styles.dangerCopy}>
+                  <p className={styles.dangerTitle}>
+                    {t("tripWorkspace.route.exportPdf", "PDF")}
+                  </p>
+                  <p className={styles.dangerDesc}>
+                    {t("tripWorkspace.settings.exportPdfDesc", "Скачать маршрут-план в формате PDF.")}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={exportingPdf}
+                  onClick={() => void handleExportPdf()}
+                >
+                  <Download size={15} aria-hidden />
+                  {exportingPdf ? t("common.loading", "Загрузка…") : t("tripWorkspace.route.exportPdf", "PDF")}
+                </Button>
+              </div>
 
               {canDeleteTrip && (
                 <>

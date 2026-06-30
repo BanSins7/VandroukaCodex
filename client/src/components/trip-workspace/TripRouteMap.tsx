@@ -10,6 +10,7 @@ import {
   isLegSegmentGeometryResolved,
   type LegSegmentMode,
 } from "@/lib/mapApi";
+import { ORIGIN_STOP_ID } from "@/lib/routeLegRouting";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
@@ -20,12 +21,12 @@ function getBrandColor(): string {
 }
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
-function createLabelIcon(name: string, active: boolean, index: number) {
+function createLabelIcon(name: string, active: boolean, labelIndex: number, isOrigin: boolean) {
   const label = catalogCleanName(name);
   return L.divIcon({
     className: "",
-    html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""}">
-      <div class="route-map-marker__dot">${index + 1}</div>
+    html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""}">
+      <div class="route-map-marker__dot">${isOrigin ? "" : labelIndex}</div>
       <div class="route-map-marker__label">${label.replace(/"/g, "&quot;")}</div>
     </div>`,
     iconSize: [128, 48],
@@ -156,7 +157,10 @@ interface TripRouteMapProps {
 
 export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRouteMapProps) {
   const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
-  const stopsKey = useMemo(() => stops.map((s) => s.id).join(","), [stops]);
+  const stopsKey = useMemo(
+    () => stops.map((s) => `${s.id}:${s.coordinates[0]},${s.coordinates[1]}`).join(","),
+    [stops]
+  );
   const lastResolvedKey = useRef("");
 
   const [segments, setSegments] = useState<SegmentGeometry[]>(() => buildSegmentsFromCache(stops, legs));
@@ -171,6 +175,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
     () => stops.find((s) => s.id === activeStopId) ?? null,
     [stops, activeStopId]
   );
+  const hasOriginStop = stops.some((stop) => stop.id === ORIGIN_STOP_ID);
 
   const center = useMemo<[number, number]>(() => {
     if (stops.length === 0) return [53.7098, 27.9534];
@@ -323,7 +328,12 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
           <Marker
             key={stop.id}
             position={stop.coordinates}
-            icon={createLabelIcon(stop.name, stop.id === activeStopId, index)}
+            icon={createLabelIcon(
+              stop.name,
+              stop.id === activeStopId,
+              hasOriginStop ? index : index + 1,
+              stop.id === ORIGIN_STOP_ID
+            )}
             eventHandlers={{
               click: () => onStopSelect?.(stop.id),
             }}

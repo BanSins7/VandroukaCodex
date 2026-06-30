@@ -13,10 +13,8 @@ export interface TripWorkspaceMobileContextValue {
   keyboardOpen: boolean;
   activeSection: TripNavKey;
   navOpen: boolean;
-  moreOpen: boolean;
   openNav: () => void;
   closeNav: () => void;
-  setMoreOpen: (open: boolean) => void;
 }
 
 const TripWorkspaceMobileContext = createContext<TripWorkspaceMobileContextValue | null>(null);
@@ -24,16 +22,12 @@ const TripWorkspaceMobileContext = createContext<TripWorkspaceMobileContextValue
 export function TripWorkspaceMobileProvider({
   tripId,
   navOpen,
-  moreOpen,
   onNavOpenChange,
-  onMoreOpenChange,
   children,
 }: {
   tripId: string;
   navOpen: boolean;
-  moreOpen: boolean;
   onNavOpenChange: (open: boolean) => void;
-  onMoreOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -51,12 +45,10 @@ export function TripWorkspaceMobileProvider({
       keyboardOpen,
       activeSection,
       navOpen,
-      moreOpen,
       openNav: () => onNavOpenChange(true),
       closeNav: () => onNavOpenChange(false),
-      setMoreOpen: onMoreOpenChange,
     }),
-    [isMobile, keyboardOpen, activeSection, navOpen, moreOpen, onNavOpenChange, onMoreOpenChange]
+    [isMobile, keyboardOpen, activeSection, navOpen, onNavOpenChange]
   );
 
   return (

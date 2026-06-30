@@ -209,7 +209,7 @@ export function DepartureStep({
     const country = parts.slice(1).join(",").trim() || undefined;
 
     if (city) {
-      geocodeCity(city, country)
+      geocodeCity(city, country ?? "", { allowOutsideBelarus: true })
         .then((coords) => {
           if (coords) {
             onDepartureLocationChange({

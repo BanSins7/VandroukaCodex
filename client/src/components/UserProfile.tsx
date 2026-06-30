@@ -17,6 +17,8 @@ import {
   ChevronRight,
   LogIn,
   UserPlus,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card, Button, SafeImage } from "./ui";
@@ -24,6 +26,7 @@ import { Badge } from "./ui";
 import { showToast } from "../lib/toast";
 import { useAuthStore, type User } from "../store/authStore";
 import { useTripsStore } from "../store/tripsStore";
+import { useTheme } from "../contexts/ThemeContext";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "../i18n/locales";
 import styles from "./UserProfile.module.scss";
 
@@ -38,6 +41,8 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
   const { user, updateProfile, uploadAvatar, isGuest } = useAuthStore();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const activeTripId = useTripsStore((s) => s.activeTrip);
@@ -290,6 +295,12 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   )}
                 </div>
               </div>
+
+              {/* Theme toggle */}
+              <button type="button" className={styles.themeToggle} onClick={toggleTheme}>
+                {isDark ? <Moon size={18} /> : <Sun size={18} />}
+                <span>{isDark ? t("theme.dark", "Тёмная тема") : t("theme.light", "Светлая тема")}</span>
+              </button>
 
               {/* Stats */}
               <div className={styles.statsGrid}>

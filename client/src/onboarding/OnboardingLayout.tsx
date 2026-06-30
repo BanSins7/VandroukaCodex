@@ -27,6 +27,7 @@ interface OnboardingLayoutProps {
   wide?: boolean;
   extraWide?: boolean;
   fullscreen?: boolean;
+  scrollFromTop?: boolean;
   hideAlesyaFab?: boolean;
 }
 
@@ -48,6 +49,7 @@ export function OnboardingLayout({
   wide,
   extraWide,
   fullscreen,
+  scrollFromTop,
   hideAlesyaFab,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
@@ -99,7 +101,7 @@ export function OnboardingLayout({
         </div>
       </header>
 
-      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""}`}>
+      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""} ${scrollFromTop ? styles.contentScrollFromTop : ""}`}>
         {!fullscreen && (
           <div className={styles.progressWrap}>
             <OnboardingProgress

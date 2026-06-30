@@ -202,7 +202,7 @@
   @include flex-center;
   border-radius: $radius-full;
   background: var(--c-plum-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
   font-size: $fs-14;
   font-weight: $fw-bold;
 }

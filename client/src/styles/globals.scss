@@ -185,26 +185,27 @@ input, textarea, select {
   border-radius: $radius-md !important;
   overflow: hidden;
   box-shadow: var(--shadow-sm) !important;
-  border: 1px solid var(--c-border) !important;
+  border: 1px solid var(--c-map-control-border) !important;
 }
 
 .leaflet-bar a {
-  background: var(--c-surface) !important;
-  color: var(--c-text) !important;
-  border-bottom: 1px solid var(--c-border) !important;
+  background: var(--c-map-control-bg) !important;
+  color: var(--c-map-control-text) !important;
+  border-bottom: 1px solid var(--c-map-control-border) !important;
 
-  &:hover { background: var(--c-bg-subtle) !important; }
+  &:hover { background: var(--c-map-control-hover) !important; }
   &:last-child { border-bottom: 0 !important; }
 }
 
 .leaflet-popup-content-wrapper {
-  background: var(--c-surface) !important;
-  color: var(--c-text) !important;
+  background: var(--c-map-popup-bg) !important;
+  color: var(--c-map-popup-text) !important;
   border-radius: $radius-lg !important;
   box-shadow: var(--shadow-lg) !important;
+  border: 1px solid var(--c-map-control-border) !important;
 }
 
-.leaflet-popup-tip { background: var(--c-surface) !important; }
+.leaflet-popup-tip { background: var(--c-map-popup-bg) !important; }
 
 [data-theme="dark"] .leaflet-tile-pane,
 :root.dark .leaflet-tile-pane {

@@ -111,12 +111,12 @@
 .filterBtnActive {
   background: var(--c-brand);
   border-color: var(--c-brand);
-  color: #fff;
+  color: var(--c-text-inverse);
 
   &:hover {
     background: var(--c-brand-hover);
     border-color: var(--c-brand-hover);
-    color: #fff;
+    color: var(--c-text-inverse);
   }
 }
 
@@ -425,7 +425,7 @@
   height: 36px;
   border: none;
   border-radius: $radius-full;
-  background: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--c-surface) 92%, transparent);
   color: var(--c-text);
   cursor: pointer;
   box-shadow: var(--shadow-md);

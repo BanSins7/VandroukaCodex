@@ -142,7 +142,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
   if (!context) return null;
 
   const isMobile = mobile?.isMobile ?? false;
-  const hideFab = isMobile && (mobile?.keyboardOpen || mobile?.moreOpen || open);
+  const hideFab = isMobile && (mobile?.keyboardOpen || open);
 
   return (
     <AlesyaWidget

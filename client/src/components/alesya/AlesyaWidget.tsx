@@ -32,6 +32,7 @@ export interface AlesyaWidgetProps {
   quickPrompts?: AlesyaQuickPrompt[];
   toolbar?: ReactNode;
   hideFab?: boolean;
+  avoidMobileBottomNav?: boolean;
   layout?: "default" | "mobile" | "onboarding";
   placeholder?: string;
   panelId?: string;
@@ -59,6 +60,7 @@ export function AlesyaWidget({
   quickPrompts,
   toolbar,
   hideFab = false,
+  avoidMobileBottomNav = false,
   layout = "default",
   placeholder,
   panelId: panelIdProp,
@@ -94,6 +96,7 @@ export function AlesyaWidget({
 
   const rootClass = cn(
     styles.root,
+    avoidMobileBottomNav && styles.rootAvoidMobileBottomNav,
     isMobile && styles.rootMobile,
     isOnboarding && styles.rootOnboarding
   );
