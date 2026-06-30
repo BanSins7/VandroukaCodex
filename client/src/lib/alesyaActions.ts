@@ -8,7 +8,9 @@ export type AlesyaActionType =
   | "remove-stop"
   | "set-dates"
   | "set-budget"
-  | "set-transport";
+  | "set-transport"
+  | "set-departure"
+  | "rebuild-route";
 
 export interface AlesyaAction {
   type: AlesyaActionType;
@@ -21,32 +23,51 @@ export interface AlesyaActionResult {
   error?: string;
 }
 
+export interface ExtractedActions {
+  actions: AlesyaAction[];
+  truncated: boolean;
+}
+
+const ACTION_FULL_RE = /<!--\s*ACTION:\s*(\{[\s\S]*?\})\s*-->/g;
+const ACTION_UNCLOSED_RE = /<!--\s*ACTION:\s*\{[\s\S]*$/;
+
 /**
  * Extracts hidden action blocks from AI reply.
  * Format: <!-- ACTION: {"type":"add-stop","payload":{"name":"Мирский замок",...}} -->
+ * Returns `truncated: true` if the text ends with an unclosed ACTION block (model output cut off).
  */
-export function extractAlesyaActions(replyText: string): AlesyaAction[] {
-  const results: AlesyaAction[] = [];
-  const regex = /<!--\s*ACTION:\s*(\{[\s\S]*?\})\s*-->/g;
+export function extractAlesyaActions(replyText: string): ExtractedActions {
+  const actions: AlesyaAction[] = [];
   let match: RegExpExecArray | null;
+  const regex = new RegExp(ACTION_FULL_RE.source, "g");
   while ((match = regex.exec(replyText)) !== null) {
     try {
       const parsed = JSON.parse(match[1]);
       if (parsed.type && parsed.payload) {
-        results.push(parsed as AlesyaAction);
+        actions.push(parsed as AlesyaAction);
       }
     } catch {
       // skip malformed action
     }
   }
-  return results;
+
+  // Anything left after stripping closed tags that still looks like the start of an ACTION
+  // means the model was truncated mid-JSON.
+  const residual = replyText.replace(ACTION_FULL_RE, "");
+  const truncated = ACTION_UNCLOSED_RE.test(residual);
+
+  return { actions, truncated };
 }
 
 /**
  * Strips ACTION blocks from reply so user doesn't see them.
+ * Also removes any unclosed `<!-- ACTION: {...` tail (truncated mid-stream).
  */
 export function stripActionsFromReply(replyText: string): string {
-  return replyText.replace(/<!--\s*ACTION:\s*\{[\s\S]*?\}\s*-->/g, "").trim();
+  return replyText
+    .replace(ACTION_FULL_RE, "")
+    .replace(ACTION_UNCLOSED_RE, "")
+    .trim();
 }
 
 function normalizeCoordinates(
@@ -140,7 +161,91 @@ export async function executeAlesyaAction(
         const transport = String(action.payload.transport ?? "").trim();
         if (!transport) return { action, success: false, error: "No transport type" };
         await api.patch(`/trips/${tripId}`, { preferredTransport: transport });
+        await api.patch(`/trips/${tripId}/creation`, {
+          transport: { preferredTransport: transport, segments: [] },
+        });
         return { action, success: true };
+      }
+
+      case "set-departure": {
+        const label = String(action.payload.label ?? action.payload.city ?? "").trim();
+        if (!label) return { action, success: false, error: "No departure label" };
+        const city = String(action.payload.city ?? label).trim();
+        const country = String(action.payload.country ?? "").trim() || "Other";
+        const coords = normalizeCoordinates(action.payload.coordinates ?? action.payload.coords);
+        const lat = typeof action.payload.lat === "number" ? action.payload.lat : coords?.[0];
+        const lng = typeof action.payload.lng === "number" ? action.payload.lng : coords?.[1];
+
+        await api.patch(`/trips/${tripId}/creation`, {
+          departureLocation: {
+            label,
+            city,
+            country,
+            source: "alesya",
+            ...(typeof lat === "number" ? { lat } : {}),
+            ...(typeof lng === "number" ? { lng } : {}),
+          },
+        });
+        return { action, success: true };
+      }
+
+      case "rebuild-route": {
+        // Optional sub-actions: departure + transport patches first.
+        const departure = action.payload.departure as Record<string, unknown> | undefined;
+        if (departure && (departure.label || departure.city)) {
+          const subAction: AlesyaAction = {
+            type: "set-departure",
+            payload: departure,
+          };
+          const subResult = await executeAlesyaAction(subAction, trip);
+          if (!subResult.success) {
+            return { action, success: false, error: `departure patch failed: ${subResult.error}` };
+          }
+        }
+
+        const transport = String(action.payload.transport ?? "").trim();
+        if (transport) {
+          await api.patch(`/trips/${tripId}`, { preferredTransport: transport });
+          await api.patch(`/trips/${tripId}/creation`, {
+            transport: { preferredTransport: transport, segments: [] },
+          });
+        }
+
+        const brief = String(action.payload.brief ?? action.payload.query ?? trip.name ?? "").trim();
+        if (!brief) return { action, success: false, error: "No brief for rebuild" };
+
+        try {
+          const res = await fetch("/api/ai/route", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userMessage: brief,
+              context: {
+                tripId,
+                departure: departure?.label,
+                preferredTransport: transport || undefined,
+                routePoints: [],
+              },
+            }),
+          });
+          if (!res.ok) return { action, success: false, error: "route generation failed" };
+          const data = (await res.json()) as {
+            route?: { points?: Array<{ name: string; coordinates: [number, number]; description?: string }> };
+          };
+          const points = data.route?.points ?? [];
+          if (!points.length) {
+            return { action, success: false, error: "no places returned by route builder" };
+          }
+          const stops: RouteStopPayload[] = points.map((p) => ({
+            name: p.name,
+            coordinates: p.coordinates,
+            description: p.description,
+          }));
+          await applyAlesyaRouteToTrip(tripId, stops);
+          return { action, success: true };
+        } catch (err) {
+          return { action, success: false, error: String(err) };
+        }
       }
 
       default:

@@ -1,6 +1,4 @@
-/** Main Vandrouka app (Next.js) — separate from marketing landing routes. */
-export const platformUrl = (import.meta.env.VITE_PLATFORM_URL ?? "http://localhost:3000").replace(/\/$/, "");
-
+/** Main Vandrouka app auth — same host, nginx routes /auth to Next.js. */
 export function platformAuthUrl(): string {
-  return `${platformUrl}/auth`;
+  return "/auth";
 }

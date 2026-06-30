@@ -5,7 +5,9 @@ import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
 import { query as dbQuery } from "../db.js";
 import type { RagContextResult, RagHit } from "./types.js";
-import { miniWebSearch } from "./webSearch.js";
+import { miniWebSearch, type WebSnippet } from "./webSearch.js";
+import { isTavilyConfigured, tavilySearch } from "./tavilySearch.js";
+import { enrichCatalogFromSnippets } from "./poiEnrichment.js";
 
 const WEB_SCORE_THRESHOLD = Number(process.env.RAG_WEB_THRESHOLD ?? 0.35);
 
@@ -24,13 +26,18 @@ function formatHits(hits: RagHit[], label: string): string {
   return blocks.join("\n\n");
 }
 
-function shouldWebSearch(hits: RagHit[], query: string): boolean {
+const POI_TYPE_HINT_PATTERN =
+  /(отел|hotel|гостиниц|hostel|хостел|ресторан|restaurant|кафе|cafe|усадьб|агроусадьб|музей|museum|парк|park|замок|castle|дворец|palace|санатори|sanatorium|спа\b|spa\b)/i;
+
+function shouldWebSearch(kbHits: RagHit[], query: string): boolean {
   const q = query.toLowerCase().trim();
   if (/^(привет|здравств|добрый|спасибо|ок|да|нет)\b/.test(q)) return false;
 
   if (FACTUAL_QUERY_PATTERN.test(q)) return true;
+  // POI type hints (отель/ресторан/музей etc.) — KB rarely has these specifically.
+  if (POI_TYPE_HINT_PATTERN.test(q)) return true;
 
-  if (bestScore(hits) >= WEB_SCORE_THRESHOLD) return false;
+  if (bestScore(kbHits) >= WEB_SCORE_THRESHOLD) return false;
 
   return q.length >= 8 || /(где|когда|сколько|как|что|какой)/.test(q);
 }
@@ -67,8 +74,28 @@ export async function retrieveRagContext(
   let webUsed = false;
   let allHits = [...catalogHits, ...hits];
 
-  if (shouldWebSearch(allHits, query)) {
-    const webSnippets = await miniWebSearch(query);
+  // Pass ONLY KB hits to shouldWebSearch — catalog hits carry a synthetic 0.5 score
+  // that would otherwise mask real web-search needs (e.g. specific hotel names).
+  if (shouldWebSearch(hits, query)) {
+    // Tavily first (better for POI enrichment), then fallback to free sources in parallel.
+    let webSnippets: WebSnippet[] = [];
+    if (isTavilyConfigured()) {
+      webSnippets = await tavilySearch(query);
+    }
+    if (webSnippets.length < 3) {
+      const fallback = await miniWebSearch(query);
+      // Dedup by URL/title; Tavily-first order preserved.
+      const seen = new Set<string>(webSnippets.map((s) => s.url ?? s.title));
+      for (const s of fallback) {
+        const key = s.url ?? s.title;
+        if (!seen.has(key)) {
+          seen.add(key);
+          webSnippets.push(s);
+        }
+      }
+      webSnippets = webSnippets.slice(0, 8);
+    }
+
     if (webSnippets.length) {
       webUsed = true;
       const webHits: RagHit[] = webSnippets.map((s, i) => ({
@@ -80,6 +107,30 @@ export async function retrieveRagContext(
         metadata: { url: s.url, webSource: s.source },
       }));
       allHits = [...webHits, ...allHits].slice(0, 10);
+
+      // AI catalog enrichment: validate + write new Belarus POIs to location_catalog.
+      // Triggers when Tavily is configured (paid path; user explicitly opted in).
+      // Validator pipeline filters out non-Belarus / low-confidence / single-source candidates,
+      // so over-triggering here is bounded by validation cost (LLM only) rather than DB pollution.
+      if (isTavilyConfigured()) {
+        const inserted = await enrichCatalogFromSnippets(query, webSnippets);
+        if (inserted.length) {
+          const enrichedHits: RagHit[] = inserted.map((p, i) => ({
+            id: `catalog-ai:${p.id}`,
+            source: "location_catalog" as const,
+            title: p.name,
+            content: [p.description, p.city, p.category].filter(Boolean).join(" · ").slice(0, 600),
+            score: 0.55 - i * 0.05,
+            metadata: {
+              url: p.sources[0],
+              catalogId: p.id,
+              coordinates: [p.lat, p.lng] as [number, number],
+              aiEnriched: true,
+            },
+          }));
+          allHits = [...enrichedHits, ...allHits].slice(0, 12);
+        }
+      }
     }
   }
 

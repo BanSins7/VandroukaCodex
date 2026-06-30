@@ -67,32 +67,40 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let fullText = "";
+        let buffer = "";
         const assistantId = `a-${Date.now()}`;
 
         setMessages((prev) => [...prev, { id: assistantId, role: "assistant", content: "" }]);
 
+        const processLine = (line: string) => {
+          if (!line.startsWith("data: ")) return;
+          const data = line.slice(6).trim();
+          if (!data || data === "[DONE]") return;
+          try {
+            const parsed = JSON.parse(data);
+            const token = parsed.choices?.[0]?.delta?.content ?? "";
+            if (token) {
+              fullText += token;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantId ? { ...m, content: fullText } : m))
+              );
+            }
+          } catch {
+            // skip malformed; next chunk may complete the line
+          }
+        };
+
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          for (const line of chunk.split("\n")) {
-            if (!line.startsWith("data: ")) continue;
-            const data = line.slice(6).trim();
-            if (data === "[DONE]") break;
-            try {
-              const parsed = JSON.parse(data);
-              const token = parsed.choices?.[0]?.delta?.content ?? "";
-              if (token) {
-                fullText += token;
-                setMessages((prev) =>
-                  prev.map((m) => (m.id === assistantId ? { ...m, content: fullText } : m))
-                );
-              }
-            } catch {
-              // skip
-            }
+          if (done) {
+            if (buffer.trim()) processLine(buffer.trim());
+            break;
           }
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? "";
+          for (const line of lines) processLine(line);
         }
       } catch {
         setError(t("onboarding.alesyaError", "Не удалось получить ответ. Попробуйте ещё раз."));

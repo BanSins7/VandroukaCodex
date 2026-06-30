@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
         { role: "user", content: userMessage },
       ],
       temperature: 0.8,
-      max_tokens: 1000,
+      max_tokens: 2000,
       stream: true,
     });
 

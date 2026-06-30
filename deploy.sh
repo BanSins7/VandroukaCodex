@@ -74,8 +74,8 @@ if [ -f "$SERVER_DIR/package.json" ]; then
   VITE_PLATFORM_URL="$LANDING_PLATFORM_URL" npm run build
   cd "$SERVER_DIR"
 
-  echo "[deploy] Building server..."
-  npm run build
+  echo "[deploy] Building server (tsc only, landing already built)..."
+  npx tsc -p tsconfig.build.json
 else
   echo "[deploy] Server package.json not found; skipping server install/build"
 fi
