@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
     systemPrompt = ragResult.prompt;
 
     const aiRes = await createChatCompletion({
+      task: "chat",
       messages: [
         { role: "system", content: systemPrompt },
         ...(conversationHistory || []),

@@ -16,6 +16,11 @@ import {
 } from "@/lib/alesyaDialogue";
 import { attachRouteWidgetIfReady } from "@/lib/alesyaRouteReply";
 import { classifyAlesyaScopeRemote } from "@/lib/alesyaCore";
+import {
+  extractAlesyaActions,
+  stripActionsFromReply,
+  executeAlesyaAction,
+} from "@/lib/alesyaActions";
 
 export function messageMentionsAlesya(text: string): boolean {
   return ALESYA_MENTION.test(text);
@@ -277,6 +282,19 @@ export async function triggerAlesyaReply({
   try {
     const freshTrip = await resolveTripForAlesya(trip, livePersist);
     const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
+
+    // Extract and execute actions from AI reply
+    const actions = extractAlesyaActions(response.text);
+    if (actions.length) {
+      response.text = stripActionsFromReply(response.text);
+      for (const action of actions) {
+        const result = await executeAlesyaAction(action, freshTrip);
+        if (!result.success) {
+          console.warn("[Alesya] action failed:", action.type, result.error);
+        }
+      }
+    }
+
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] reply failed:", err);

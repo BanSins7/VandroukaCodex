@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await createChatCompletion({
+      task: "classify",
       messages: [
         {
           role: "system",

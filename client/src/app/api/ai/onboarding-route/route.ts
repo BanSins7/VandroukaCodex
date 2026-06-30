@@ -344,6 +344,7 @@ ALLOWED_ROUTE_PLACES:
 ${routePlacePromptBlock(places)}`;
 
   const aiRes = await createChatCompletion({
+    task: "route",
     messages: [
       { role: "system", content: prompt },
       { role: "user", content: body.message ?? "" },

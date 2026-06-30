@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
     const { firstMessage } = await req.json();
 
     const response = await createChatCompletion({
+      task: "classify",
       messages: [
         {
           role: "system",

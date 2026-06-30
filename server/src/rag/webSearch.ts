@@ -143,11 +143,13 @@ async function searchDuckDuckGoInstant(query: string): Promise<WebSnippet[]> {
     }
   }
 
-  for (const topic of flatTopics.slice(0, 2)) {
+  for (const topic of flatTopics.slice(0, 3)) {
     if (!topic.Text) continue;
+    const content = topic.Text.slice(0, 800);
+    // Extract structured pricing info if present
     snippets.push({
       title: topic.Text.split(" - ")[0] ?? topic.Text,
-      content: topic.Text.slice(0, 800),
+      content,
       url: topic.FirstURL,
       source: "duckduckgo",
     });
@@ -156,7 +158,6 @@ async function searchDuckDuckGoInstant(query: string): Promise<WebSnippet[]> {
   return snippets;
 }
 
-/** HTML lite DDG fallback when Instant Answer API returns nothing. */
 async function searchDuckDuckGoHtml(query: string): Promise<WebSnippet[]> {
   try {
     const params = new URLSearchParams({ q: query, kl: "ru-ru" });
@@ -171,12 +172,14 @@ async function searchDuckDuckGoHtml(query: string): Promise<WebSnippet[]> {
 
     const html = await res.text();
     const snippets: WebSnippet[] = [];
-    const resultPattern =
-      /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([^<]+)<\/a>[\s\S]*?<a[^>]+class="result__snippet"[^>]*>([\s\S]*?)<\/a>/gi;
+
+    // Improved regex — captures both result__a and result__snippet
+    const blockRegex =
+      /<div[^>]*class="[^"]*result[^"]*"[^>]*>\s*<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([^<]+)<\/a>[\s\S]*?<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
 
     let match: RegExpExecArray | null;
-    while ((match = resultPattern.exec(html)) !== null && snippets.length < 4) {
-      const url = match[1]?.replace(/&amp;/g, "&");
+    while ((match = blockRegex.exec(html)) !== null && snippets.length < 4) {
+      const url = match[1]?.replace(/&amp;/g, "&").replace(/\/\/duckduckgo.com\/l\/\?uddg=/, "");
       const title = match[2]?.replace(/<[^>]+>/g, "").trim();
       const content = match[3]?.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
       if (!title || !content) continue;
@@ -186,6 +189,36 @@ async function searchDuckDuckGoHtml(query: string): Promise<WebSnippet[]> {
         url: url?.startsWith("http") ? url : undefined,
         source: "duckduckgo",
       });
+    }
+
+    // Fallback with simpler pattern if blockRegex found nothing
+    if (!snippets.length) {
+      const linkRegex = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([^<]+)<\/a>/gi;
+      const snippetRegex = /<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/gi;
+
+      const links: Array<{ url: string; title: string }> = [];
+      let linkMatch: RegExpExecArray | null;
+      while ((linkMatch = linkRegex.exec(html)) !== null) {
+        const url = linkMatch[1]?.replace(/&amp;/g, "&");
+        const title = linkMatch[2]?.replace(/<[^>]+>/g, "").trim();
+        if (title && url) links.push({ url, title });
+      }
+
+      const snippetTexts: string[] = [];
+      let snippetMatch: RegExpExecArray | null;
+      while ((snippetMatch = snippetRegex.exec(html)) !== null) {
+        const text = snippetMatch[1]?.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();
+        if (text) snippetTexts.push(text);
+      }
+
+      for (let i = 0; i < Math.min(links.length, snippetTexts.length, 4); i++) {
+        snippets.push({
+          title: links[i].title,
+          content: snippetTexts[i].slice(0, 800),
+          url: links[i].url?.startsWith("http") ? links[i].url : undefined,
+          source: "duckduckgo",
+        });
+      }
     }
 
     return snippets;
@@ -209,6 +242,13 @@ function mergeSnippets(snippets: WebSnippet[], limit = 5): WebSnippet[] {
   return merged;
 }
 
+/**
+ * Checks if query is about factual info that web search can answer.
+ */
+function shouldTransportSearch(query: string): boolean {
+  return /(поезд|автобус|электричк|маршрутк|рейс|расписан|билет\s+(на|до)|как\s+доехать|как\s+добраться|расписание)/i.test(query);
+}
+
 /** Mini web search when local knowledge base is insufficient. */
 export async function miniWebSearch(query: string): Promise<WebSnippet[]> {
   const trimmed = query.trim();
@@ -216,6 +256,7 @@ export async function miniWebSearch(query: string): Promise<WebSnippet[]> {
 
   const enriched = `${trimmed} Беларусь`;
 
+  // Parallel: all sources
   const [wikiRu, wikiBe, wikivoyage, ddgInstant] = await Promise.all([
     searchWikipediaLang("ru", enriched).catch(() => [] as WebSnippet[]),
     searchWikipediaLang("be", enriched).catch(() => [] as WebSnippet[]),
@@ -223,12 +264,14 @@ export async function miniWebSearch(query: string): Promise<WebSnippet[]> {
     searchDuckDuckGoInstant(enriched).catch(() => [] as WebSnippet[]),
   ]);
 
-  let merged = mergeSnippets([...wikiRu, ...wikiBe, ...wikivoyage, ...ddgInstant], 5);
+  let merged = mergeSnippets([...wikiRu, ...wikiBe, ...wikivoyage, ...ddgInstant], 6);
 
   if (merged.length < 2) {
     const ddgHtml = await searchDuckDuckGoHtml(enriched).catch(() => [] as WebSnippet[]);
-    merged = mergeSnippets([...merged, ...ddgHtml], 5);
+    merged = mergeSnippets([...merged, ...ddgHtml], 6);
   }
 
   return merged;
 }
+
+export { shouldTransportSearch };

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { retrieveRagContext } from "./retriever.js";
 import { indexKnowledgeBase } from "./indexer.js";
 import { retrieveRoutePlacesOnly } from "./routePlaces.js";
+import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
 
 export const ragRouter = Router();
 
@@ -62,6 +63,28 @@ ragRouter.post("/route-places", requireServiceAuth, async (req, res) => {
   } catch (err) {
     console.error("[rag] route places retrieve error:", err);
     res.status(500).json({ error: "Route places retrieval failed" });
+  }
+});
+
+const transportSchema = z.object({
+  from: z.string().min(1).max(200),
+  to: z.string().min(1).max(200),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+ragRouter.post("/transport", requireServiceAuth, async (req, res) => {
+  const parsed = transportSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload" });
+  }
+  try {
+    const leg = await fetchTransportBetween(parsed.data.from, parsed.data.to, parsed.data.date);
+    if (!leg) return res.json({ leg: null });
+    const context = formatTransportContext([leg]);
+    res.json({ leg, context });
+  } catch (err) {
+    console.error("[rag] transport error:", err);
+    res.status(500).json({ error: "Transport lookup failed" });
   }
 });
 

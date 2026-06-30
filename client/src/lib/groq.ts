@@ -106,29 +106,22 @@ export async function generateRoute(
     });
     if (!res.ok) throw new Error("Route API error");
     const data = await res.json();
+    if (!data.route?.points?.length) {
+      return {
+        destination: "",
+        description: "Не удалось подобрать маршрут по каталогу. Уточните запрос — например, «замки Беларуси» или «природа Браславских озёр».",
+        totalDuration: "",
+        points: [],
+      };
+    }
     return data.route;
   } catch (error) {
     console.error("Error generating route:", error);
     return {
-      destination: "Минск",
-      description: "Классический маршрут по столице Беларуси",
-      totalDuration: "1 день",
-      points: [
-        {
-          name: "Площадь Независимости",
-          description: "Одна из крупнейших площадей Европы",
-          coordinates: [53.8938, 27.5474],
-          category: "культура",
-          estimatedTime: "30 минут",
-        },
-        {
-          name: "Верхний город",
-          description: "Исторический центр Минска",
-          coordinates: [53.9045, 27.5615],
-          category: "культура",
-          estimatedTime: "1 час",
-        },
-      ],
+      destination: "",
+      description: "Не удалось сгенерировать маршрут. Попробуйте переформулировать запрос.",
+      totalDuration: "",
+      points: [],
     };
   }
 }

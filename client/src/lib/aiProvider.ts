@@ -5,12 +5,15 @@ export interface ChatMessage {
   content: string;
 }
 
+export type AiTask = "classify" | "chat" | "route" | "embed";
+
 export interface ChatCompletionOptions {
   messages: ChatMessage[];
   temperature?: number;
   max_tokens?: number;
   stream?: boolean;
   model?: string;
+  task?: AiTask;
 }
 
 interface AiConfig {
@@ -20,13 +23,22 @@ interface AiConfig {
   provider: "openrouter" | "groq";
 }
 
-export function getAiConfig(): AiConfig | null {
+const TASK_MODELS: Record<AiTask, string> = {
+  classify: process.env.OPENROUTER_MODEL_CLASSIFY?.trim() || "google/gemini-2.5-flash",
+  chat: process.env.OPENROUTER_MODEL_CHAT?.trim() || "anthropic/claude-sonnet-4",
+  route: process.env.OPENROUTER_MODEL_ROUTE?.trim() || "anthropic/claude-sonnet-4",
+  embed: process.env.RAG_EMBEDDING_MODEL?.trim() || "openai/text-embedding-3-small",
+};
+
+const DEFAULT_MODEL = process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash";
+
+export function getAiConfig(task: AiTask = "chat"): AiConfig | null {
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   if (openRouterKey) {
     return {
       apiKey: openRouterKey,
       url: "https://openrouter.ai/api/v1/chat/completions",
-      model: process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash",
+      model: TASK_MODELS[task] ?? DEFAULT_MODEL,
       provider: "openrouter",
     };
   }
@@ -49,7 +61,7 @@ export function isAiConfigured(): boolean {
 }
 
 export async function createChatCompletion(options: ChatCompletionOptions): Promise<Response> {
-  const config = getAiConfig();
+  const config = getAiConfig(options.task ?? "chat");
   if (!config) {
     throw new Error("No AI API key configured (OPENROUTER_API_KEY or GROQ_API_KEY)");
   }

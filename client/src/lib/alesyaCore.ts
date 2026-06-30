@@ -232,6 +232,10 @@ export function buildAlesyaSystemPrompt(options: {
 - На поездки с пунктом назначения за пределами Беларуси — отказ; если пользователь едет В Беларусь из-за рубежа (из Варшавы, Москвы, Киева и т.д.) — помогай с маршрутом, транспортом и планом.
 - Опирайся на контекст поездки и базу знаний; не выдумывай цены, часы работы, названия ресторанов и отелей.
 - Не упоминай «RAG», «базу данных» или «поиск» — говори как гид.
+- Когда пользователь просит выполнить действие (добавить остановку, изменить маршрут, установить бюджет, добавить бронь) — ПОДТВЕРДИ действие текстом И добавь скрытый ACTION-блок.
+  Формат: <!-- ACTION: {"type":"add-stop","payload":{"name":"Мирский замок","coordinates":[53.45,26.47],"description":"Средневековый замок XVI века"}} -->
+  Другие action types: remove-stop (payload: {name}), set-dates ({startDate, endDate}), set-budget ({amount, currency}), set-transport ({transport}).
+  Без ACTION-блока действие НЕ выполнится. Для запросов не о действиях — не добавляй ACTION.
 
 ${surfaceScopeHint(surface)}`;
 
@@ -337,6 +341,7 @@ export async function classifyAlesyaScope(
 
   try {
     const response = await createChatCompletion({
+      task: "classify",
       messages: [
         {
           role: "system",

@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="/var/www/vandrouka-git"
+SERVER_DIR="/var/www/vandrouka/server"
+CLIENT_DIR="$REPO_DIR/client"
+
+sync_git_repo() {
+  local dir="$1"
+  local branch="$2"
+
+  cd "$dir"
+  git fetch origin
+  git checkout "$branch"
+  git pull --ff-only origin "$branch"
+}
+
+ensure_build_swap() {
+  if swapon --show | grep -q swapfile2; then
+    return 0
+  fi
+  echo "[deploy] Adding 3G emergency swap for Next.js build..."
+  fallocate -l 3G /swapfile2
+  chmod 600 /swapfile2
+  mkswap /swapfile2
+  swapon /swapfile2
+}
+
+echo "[deploy] Starting deploy at $(date)"
+
+if [ -d "$REPO_DIR/.git" ]; then
+  echo "[deploy] Syncing deploy repo from origin/deploy..."
+  sync_git_repo "$REPO_DIR" deploy
+else
+  echo "[deploy] ERROR: $REPO_DIR is not a git repository"
+  exit 1
+fi
+
+# ── Sync server source from git tree → runtime dir ──
+if [ -d "$REPO_DIR/server/src" ]; then
+  echo "[deploy] Syncing server source → $SERVER_DIR/src..."
+  rsync -a --delete --exclude '.git' "$REPO_DIR/server/src/" "$SERVER_DIR/src/"
+  rsync -a "$REPO_DIR/server/migrations/" "$SERVER_DIR/migrations/"
+  rsync -a --exclude '.env' "$REPO_DIR/server/package.json" "$REPO_DIR/server/tsconfig.json" "$SERVER_DIR/"
+else
+  echo "[deploy] WARNING: server/src not found in git tree; skipping rsync"
+fi
+
+# Free RAM before builds (VPS OOM-kills next build → broken CSS for everyone).
+echo "[deploy] Stopping PM2 services before build..."
+pm2 stop vandrouka-client vandrouka-server 2>/dev/null || true
+sync
+echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+ensure_build_swap
+
+if [ -f "$SERVER_DIR/package.json" ]; then
+  echo "[deploy] Installing server dependencies..."
+  cd "$SERVER_DIR"
+  npm install --prefer-offline
+
+  echo "[deploy] Building server..."
+  npm run build
+else
+  echo "[deploy] Server package.json not found; skipping server install/build"
+fi
+
+echo "[deploy] Installing client dependencies..."
+cd "$CLIENT_DIR"
+npm install --prefer-offline
+
+echo "[deploy] Building client (clean .next, no-lint to save RAM)..."
+rm -rf .next
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=2560}"
+export NEXT_TELEMETRY_DISABLED=1
+npx next build --no-lint
+
+if [ ! -f .next/BUILD_ID ]; then
+  echo "[deploy] ERROR: build failed — .next/BUILD_ID missing (likely OOM). Aborting."
+  exit 1
+fi
+echo "[deploy] Client build OK: $(cat .next/BUILD_ID)"
+
+echo "[deploy] Starting PM2 services..."
+cd "$REPO_DIR"
+pm2 start vandrouka-server --update-env 2>/dev/null || pm2 restart vandrouka-server --update-env
+pm2 start vandrouka-client --update-env 2>/dev/null || pm2 restart vandrouka-client --update-env
+
+echo "[deploy] Waiting 8s for startup..."
+sleep 8
+
+echo "[deploy] PM2 status:"
+pm2 list
+
+echo "[deploy] CSS sanity check..."
+BUILD_ID="$(cat "$CLIENT_DIR/.next/BUILD_ID")"
+MISSING=0
+while IFS= read -r css_path; do
+  css_file="$CLIENT_DIR/.next/static/css/$(basename "$css_path")"
+  if [ ! -f "$css_file" ]; then
+    echo "[deploy] ERROR: HTML references missing CSS: $css_path (build $BUILD_ID)"
+    MISSING=1
+  fi
+done < <(curl -fsSL http://127.0.0.1:3000/auth | grep -oE '/_next/static/css/[^"]+\.css' | sort -u)
+
+if [ "$MISSING" -ne 0 ]; then
+  echo "[deploy] CSS mismatch — hard-restarting client..."
+  pm2 stop vandrouka-client
+  sleep 2
+  pm2 start vandrouka-client --update-env
+  sleep 4
+fi
+
+echo "[deploy] Recent server logs:"
+pm2 logs vandrouka-server --lines 15 --nostream 2>&1 || true
+
+echo "[deploy] Recent client logs:"
+pm2 logs vandrouka-client --lines 15 --nostream 2>&1 || true
+
+echo "[deploy] HTTP check:"
+curl -fsSI http://127.0.0.1:3000/auth | head -4
+
+echo "[deploy] Done at $(date)"

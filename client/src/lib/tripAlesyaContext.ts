@@ -29,6 +29,8 @@ export interface TripAlesyaSectionContext {
   welcomeFallback: string;
   spotlights: AlesyaSpotlight[];
   quickPrompts: { key: string; fallback: string; spotlightId?: string }[];
+  /** Section description for AI context — what can AI see and do here */
+  aiContextHint: string;
 }
 
 const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSpotlight[]> = {
@@ -163,7 +165,7 @@ const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSp
       labelKey: "tripWorkspace.assistant.spots.notesCreate",
       fallback: "Новая заметка",
       hintKey: "tripWorkspace.assistant.hints.notesCreate",
-      hintFallback: "Создайте заметку с командами / для Алеи.",
+      hintFallback: "Создайте заметку с командами / для Алеси.",
     },
   ],
   settings: [
@@ -186,6 +188,17 @@ const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSp
   ],
 };
 
+const AI_CONTEXT_HINTS: Record<Exclude<TripWorkspaceSection, "chat">, string> = {
+  group: "Раздел «Группа»: показывает список участников и кнопку приглашения. Алеся может подсветить элементы интерфейса и ответить на вопросы про состав группы.",
+  route: "Раздел «Маршрут»: показывает ленту остановок по дням, карту с точками, кнопку «Добавить остановку». Алеся может добавить остановку в маршрут через ACTION add-stop.",
+  locations: "Раздел «Локации»: каталог мест Беларуси с поиском и категориями. Можно добавить локацию в маршрут. Алеся может предложить места из каталога.",
+  budget: "Раздел «Бюджет»: показывает общий бюджет, категории расходов, добавление трат. Алеся может установить бюджет через ACTION set-budget.",
+  calendar: "Раздел «Календарь»: недельная сетка событий с перетаскиванием, навигация по неделям.",
+  booking: "Раздел «Бронирование»: поиск билетов через Яндекс Расписания, сохранённые билеты.",
+  notes: "Раздел «Заметки»: общие чек-листы группы, команды / для Алеси.",
+  settings: "Раздел «Настройки»: название, даты, направление, участники, заметка организатора.",
+};
+
 export function getTripSectionFromPath(pathname: string, tripId: string): TripWorkspaceSection {
   const path = stripLocaleFromPath(pathname);
   const base = `/dashboard/trip/${tripId}`;
@@ -204,6 +217,7 @@ export function getTripSectionFromPath(pathname: string, tripId: string): TripWo
 export function getTripAlesyaContext(
   section: TripWorkspaceSection,
   tripName: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   t: TFunction
 ): TripAlesyaSectionContext | null {
   if (section === "chat") return null;
@@ -222,9 +236,9 @@ export function getTripAlesyaContext(
 
   const welcomeFallbacks: Record<Exclude<TripWorkspaceSection, "chat">, string> = {
     group: `Вы в разделе «Группа» поездки «${tripName}». Помогу пригласить участников и разобраться со статусами.`,
-    route: `Это план маршрута «${tripName}». Покажу остановки, карту и как добавить новые места.`,
+    route: `Это план маршрута «${tripName}». Покажу остановки, карту, могу добавить новое место — просто скажите «добавь Мирский замок».`,
     locations: `Каталог локаций для «${tripName}». Подскажу, как искать и добавлять в маршрут.`,
-    budget: `Бюджет поездки «${tripName}». Объясню траты, категории и балансы между участниками.`,
+    budget: `Бюджет поездки «${tripName}». Могу установить лимит или добавить расход — просто скажите.`,
     calendar: `Календарь «${tripName}». Расскажу про события, переносы и план на неделю.`,
     booking: `Бронирование для «${tripName}». Помогу найти билеты и использовать уже купленные.`,
     notes: `Заметки «${tripName}». Покажу списки, команды / и совместное редактирование.`,
@@ -238,14 +252,14 @@ export function getTripAlesyaContext(
     ],
     route: [
       { key: "tripWorkspace.assistant.prompts.showMap", fallback: "Где карта?", spotlightId: "route-map" },
-      { key: "tripWorkspace.assistant.prompts.addStop", fallback: "Как добавить остановку?", spotlightId: "route-add" },
+      { key: "tripWorkspace.assistant.prompts.addStop", fallback: "Добавь Мирский замок", spotlightId: "route-add" },
     ],
     locations: [
       { key: "tripWorkspace.assistant.prompts.findFood", fallback: "Найти рестораны" },
       { key: "tripWorkspace.assistant.prompts.addRoute", fallback: "Как добавить в маршрут?", spotlightId: "locations-add" },
     ],
     budget: [
-      { key: "tripWorkspace.assistant.prompts.splitBudget", fallback: "Разбить бюджет" },
+      { key: "tripWorkspace.assistant.prompts.splitBudget", fallback: "Установи бюджет 500 BYN" },
       { key: "tripWorkspace.assistant.prompts.addExpense", fallback: "Куда добавить расход?", spotlightId: "budget-add" },
     ],
     calendar: [
@@ -274,6 +288,7 @@ export function getTripAlesyaContext(
     welcomeFallback: welcomeFallbacks[section],
     spotlights,
     quickPrompts: quickBySection[section],
+    aiContextHint: AI_CONTEXT_HINTS[section],
   };
 }
 

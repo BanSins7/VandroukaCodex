@@ -26,7 +26,6 @@ function formatDates(trip: Trip): string | null {
 
 function collectRouteStops(trip: Trip): string[] {
   const names: string[] = [];
-
   for (const p of trip.route?.points ?? []) {
     if (p.name?.trim()) names.push(p.name.trim());
   }
@@ -37,22 +36,20 @@ function collectRouteStops(trip: Trip): string[] {
     const name = stopName(stop);
     if (name && !names.includes(name)) names.push(name);
   }
-
-  return names;
+  return names.slice(0, 15);
 }
 
 function tripBudgetCurrency(trip: Trip): string {
   return trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
 }
 
-/** Structured trip facts for Алеся — wizard, маршрут, брони, группа. */
 export function buildTripBriefForAlesya(trip: Trip): string {
   const lines: string[] = [];
   const cs = trip.creationState;
 
   lines.push(`Название: «${trip.name}»`);
   if (trip.description?.trim()) lines.push(`Описание: ${trip.description.trim()}`);
-  if (trip.note?.trim()) lines.push(`Заметка: ${trip.note.trim()}`);
+  if (trip.note?.trim()) lines.push(`Заметка организатора: ${trip.note.trim()}`);
 
   const dates = formatDates(trip);
   if (dates) lines.push(`Даты: ${dates}`);
@@ -61,7 +58,12 @@ export function buildTripBriefForAlesya(trip: Trip): string {
     cs?.departureLocation?.label?.trim() ||
     cs?.departureLocation?.city?.trim() ||
     null;
-  if (departure) lines.push(`Отправление / база: ${departure}`);
+  if (departure) {
+    const lat = cs?.departureLocation?.lat;
+    const lng = cs?.departureLocation?.lng;
+    const coords = lat != null && lng != null ? ` (${lat}, ${lng})` : "";
+    lines.push(`Отправление / база: ${departure}${coords}`);
+  }
 
   const destination = trip.route?.destination?.trim();
   if (destination) lines.push(`Маршрут (итог): ${destination}`);
@@ -73,7 +75,7 @@ export function buildTripBriefForAlesya(trip: Trip): string {
   const customGoal = cs?.customTripGoal?.trim();
   if (goal || customGoal) {
     const preset = goal ? (GOAL_LABELS[goal] ?? goal) : "";
-    lines.push(`Цель поездки: ${customGoal ? `${preset}: ${customGoal}` : preset}`);
+    lines.push(`Цель поездки: ${customGoal ? `${preset} (${customGoal})` : preset}`);
   }
 
   const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
@@ -97,21 +99,17 @@ export function buildTripBriefForAlesya(trip: Trip): string {
 
   const bookings = trip.bookings ?? [];
   if (bookings.length) {
-    const items = bookings.slice(0, 8).map((b) => {
-      const status =
-        b.status === "confirmed" ? "подтверждено" : b.status === "pending" ? "ожидает" : b.status;
-      return `${b.title} (${status}, ${b.amount} ${b.currency})`;
-    });
+    const statusLabels: Record<string, string> = { confirmed: "подтв.", pending: "ожид.", cancelled: "отмен." };
+    const items = bookings.slice(0, 8).map((b) =>
+      `${b.title} (${b.type}, ${b.amount} ${b.currency}, ${statusLabels[b.status] ?? b.status})`
+    );
     lines.push(`Бронирования: ${items.join("; ")}`);
   }
 
   const openTasks = (trip.tasks ?? []).filter((t) => !t.completed);
   if (openTasks.length) {
     lines.push(
-      `Открытые задачи: ${openTasks
-        .slice(0, 5)
-        .map((t) => t.title)
-        .join("; ")}`
+      `Открытые задачи: ${openTasks.slice(0, 5).map((t) => t.title).join("; ")}`
     );
   }
 

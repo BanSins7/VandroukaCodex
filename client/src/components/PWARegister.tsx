@@ -20,8 +20,9 @@ export function PWARegister() {
     }
 
     navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then((registration) => {
+        registration.update().catch(() => {});
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
           if (!worker) return;

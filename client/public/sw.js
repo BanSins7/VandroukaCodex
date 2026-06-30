@@ -1,6 +1,6 @@
 // Vandrouka Service Worker
 // Bump CACHE_VERSION after deploy to drop stale HTML/image caches.
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v14';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;
@@ -111,9 +111,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Page navigation — network-first, stale-cache fallback, offline.html last resort
+  // HTML navigation — network only (cached pages break CSS after deploy)
   if (request.mode === 'navigate') {
-    event.respondWith(navigateWithFallback(request));
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offline = await caches.open(CACHE_STATIC).then((c) => c.match('/offline.html'));
+        return offline ?? new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } });
+      })
+    );
   }
 });
 
@@ -143,23 +148,6 @@ async function staticFirst(request) {
     return response;
   } catch {
     return new Response('', { status: 408 });
-  }
-}
-
-async function navigateWithFallback(request) {
-  const pageCache   = await caches.open(CACHE_PAGES);
-  const staticCache = await caches.open(CACHE_STATIC);
-  try {
-    const response = await fetch(request);
-    if (response.ok) pageCache.put(request, response.clone());
-    return response;
-  } catch {
-    const cached = await pageCache.match(request);
-    if (cached) return cached;
-    return (
-      (await staticCache.match('/offline.html')) ||
-      new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } })
-    );
   }
 }
 

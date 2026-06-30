@@ -132,14 +132,14 @@ export function parseRouteStopsPayload(target: string): RouteStopPayload[] {
     .split("|")
     .map((name) => name.trim())
     .filter(Boolean)
-    .map((name) => ({ name, coordinates: [53.9, 27.56] as [number, number] }));
+    .map((name) => ({ name, coordinates: [0, 0] as [number, number] }));
 }
 
 export function routeStopsFromAttachment(attachment: Extract<ChatAttachment, { type: "route-update" }>): RouteStopPayload[] {
   if (attachment.stops?.length) return attachment.stops;
   return attachment.points.map((name) => ({
     name,
-    coordinates: [53.9, 27.56] as [number, number],
+    coordinates: [0, 0] as [number, number],
   }));
 }
 

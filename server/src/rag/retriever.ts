@@ -2,6 +2,8 @@ import { cacheWebChunk } from "./indexer.js";
 import { bestScore, searchKnowledge } from "./search.js";
 import { fetchTripContext } from "./tripContext.js";
 import { retrieveRoutePlacesOnly } from "./routePlaces.js";
+import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
+import { query as dbQuery } from "../db.js";
 import type { RagContextResult, RagHit } from "./types.js";
 import { miniWebSearch } from "./webSearch.js";
 
@@ -9,6 +11,9 @@ const WEB_SCORE_THRESHOLD = Number(process.env.RAG_WEB_THRESHOLD ?? 0.35);
 
 const FACTUAL_QUERY_PATTERN =
   /(сколько|цена|стоит|часы|работает|как доехать|билет|погода|открыт|вход|расписан|адрес|где наход)/i;
+
+const TRANSPORT_QUERY_PATTERN =
+  /(поезд|автобус|маршрутк|электричк|доехать|добраться|как до|рейс|расписан|билет|transport|train|bus|расписание)/i;
 
 function formatHits(hits: RagHit[], label: string): string {
   if (!hits.length) return "";
@@ -80,10 +85,35 @@ export async function retrieveRagContext(
 
   const tripBlock = options?.tripId ? await fetchTripContext(options.tripId) : null;
 
+  let transportBlock = "";
+  if (TRANSPORT_QUERY_PATTERN.test(query) && options?.tripId) {
+    const stops = await dbQuery<{ name: string }>(
+      `SELECT rs.name FROM route_stops rs
+       WHERE rs.trip_id = $1 ORDER BY rs.day, rs.position LIMIT 8`,
+      [options.tripId]
+    );
+    if (stops.length >= 2) {
+      const legs = [];
+      for (let i = 0; i < stops.length - 1; i++) {
+        const fromCity = stops[i]?.name;
+        const toCity = stops[i + 1]?.name;
+        if (fromCity && toCity && fromCity !== toCity) {
+          const leg = await fetchTransportBetween(fromCity, toCity);
+          if (leg) legs.push(leg);
+        }
+      }
+      transportBlock = formatTransportContext(legs);
+    }
+  }
+
   const sections: string[] = [];
 
   if (tripBlock) {
     sections.push(`=== Контекст текущей поездки ===\n${tripBlock}`);
+  }
+
+  if (transportBlock) {
+    sections.push(transportBlock);
   }
 
   const kbBlock = formatHits(

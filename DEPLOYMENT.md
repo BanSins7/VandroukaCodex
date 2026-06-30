@@ -54,9 +54,10 @@ cd /var/www/vandrouka-git
 The deploy script (`/var/www/vandrouka-git/deploy.sh`) automatically:
 1. Pulls latest `deploy` branch
 2. Runs `npm install` (client)
-3. Runs `npm run build` (client)
-4. Restarts `vandrouka-client` via PM2
-5. Verifies PM2 status and HTTP health
+3. **Stops `vandrouka-client` before build** (prevents stale CSS hashes in memory)
+4. Runs `npm run build` (client)
+5. Starts `vandrouka-client` via PM2 and verifies CSS assets match the build
+6. Verifies PM2 status and HTTP health
 
 ---
 
