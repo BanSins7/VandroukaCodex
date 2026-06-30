@@ -734,19 +734,16 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
         </div>
       </section>
       <nav className={styles.mobileBottom}>
-        {SECTION_ROUTES.slice(0, 5).map((item) => {
-          const isTheme = item.id === "theme";
-          return (
+        {SECTION_ROUTES.slice(0, 5).map((item) => (
             <button
               key={item.id}
               type="button"
-              className={!isTheme && section === item.id ? styles.active : undefined}
-              onClick={() => isTheme ? toggleTheme() : router.push(item.path)}
+              className={section === item.id ? styles.active : undefined}
+              onClick={() => router.push(item.path)}
             >
               {item.icon}<span>{item.label.split(" ")[0]}</span>
             </button>
-          );
-        })}
+        ))}
       </nav>
     </main>
   );
