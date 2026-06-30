@@ -1,8 +1,8 @@
 /**
  * Canonical Belarus catalog facade.
  *
- * The literal 205-POI snapshot lives in attractions.full.ts. Legacy batch files
- * stay in the repo for provenance only and are intentionally not imported here.
+ * The canonical snapshot lives in attractions.full.ts. Legacy batch files stay
+ * in the repo for provenance only and are intentionally not imported here.
  */
 
 export type { Attraction } from "./attractionTypes.js";

@@ -1,10 +1,11 @@
 import type { Attraction } from "./attractionTypes.js";
+import { ATTRACTIONS_BATCH_15_COUNTRY_COMPLEXES } from "./attractionsBatch15CountryComplexes.js";
 
 /**
  * Literal standalone snapshot of the complete canonical Vandrouka Belarus catalog.
- * 205 POI from the recovered Batch 01–14 research set.
+ * 205 POI from the recovered Batch 01–14 research set plus Batch 15 country complexes.
  */
-export const TOP_BELARUS_ATTRACTIONS: Attraction[] = [
+const BASE_BELARUS_ATTRACTIONS: Attraction[] = [
   {
     "id": "brest-fortress-brest-brestskaya-oblast",
     "name": "Брестская крепость",
@@ -7685,5 +7686,9 @@ export const TOP_BELARUS_ATTRACTIONS: Attraction[] = [
     "sourceBatch": 14,
     "sourceIndex": 8
   }
+];
+export const TOP_BELARUS_ATTRACTIONS: Attraction[] = [
+  ...BASE_BELARUS_ATTRACTIONS,
+  ...ATTRACTIONS_BATCH_15_COUNTRY_COMPLEXES,
 ];
 export const TOP_BELARUS_ATTRACTIONS_COUNT = TOP_BELARUS_ATTRACTIONS.length;
