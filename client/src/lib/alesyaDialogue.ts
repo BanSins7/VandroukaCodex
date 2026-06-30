@@ -2,7 +2,6 @@ import type { ChatAttachment, GroupMessage, Trip } from "@/store/tripsStore";
 import {
   buildActivityGridCard,
   buildBudgetSplitCard,
-  buildHotelVoteCard,
   buildQuickPicksCard,
   buildRestaurantPickCard,
   buildRouteUpdateCard,
@@ -142,7 +141,11 @@ export function widgetForIntent(intent: AlesyaIntent): AlesyaWidgetKind | null {
 export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatAttachment {
   switch (kind) {
     case "hotel-vote":
-      return buildHotelVoteCard();
+      return {
+        type: "activity-grid",
+        title: "Проживание — нужны реальные варианты",
+        items: [],
+      };
     case "restaurant-pick":
       return buildRestaurantPickCard();
     case "budget-split":
@@ -300,6 +303,13 @@ export function buildConversationalFallback(
 
   const widgetKind = widgetForIntent(intent);
   if (widgetKind && readiness.ready && widgetKind !== "route-update") {
+    if (intent === "hotels") {
+      return {
+        text:
+          "Не буду подсовывать фейковые отели и цены. В текущей базе нет подтверждённых вариантов проживания под эти вводные — лучше открыть бронирование/поиск отелей и сравнить реальные цены на даты.",
+      };
+    }
+
     const intro: Record<AlesyaIntent, string> = {
       greeting: "",
       smalltalk: "",
@@ -392,6 +402,12 @@ export async function mergeAiReplyWithWidgets(
       attachment.type === "activity-grid" &&
       (!("items" in attachment) || attachment.items.length === 0);
     if (emptyGrid) {
+      if (widgetKind === "hotel-vote") {
+        return {
+          text:
+            "Не нашла подтверждённых вариантов проживания с реальными ценами под эти вводные. Лучше открыть поиск отелей на ваши даты: я не буду показывать старые демонстрационные карточки и случайные цены.",
+        };
+      }
       return { text: aiText.trim() };
     }
     return {

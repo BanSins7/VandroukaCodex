@@ -16,30 +16,9 @@ export const ALESYA_IMAGES = {
 
 export function buildHotelVoteCard(): ChatAttachment {
   return {
-    type: "hotel-vote",
-    hotels: [
-      {
-        id: "h1",
-        name: "Minsk Marriott",
-        stars: 5,
-        rating: 4.8,
-        nights: 4,
-        price: "$520",
-        badge: "Best Value",
-        image: ALESYA_IMAGES.hotel,
-        location: "Центр города",
-      },
-      {
-        id: "h2",
-        name: "Boutique Hotel",
-        stars: 4,
-        rating: 4.6,
-        nights: 4,
-        price: "$480",
-        image: ALESYA_IMAGES.hotelBoutique,
-        location: "Площадь Победы",
-      },
-    ],
+    type: "activity-grid",
+    title: "Проживание — нужны реальные варианты",
+    items: [],
   };
 }
 
@@ -186,10 +165,10 @@ export function buildPlaceSpotlightCard(): ChatAttachment {
 export function buildBookingCard(): ChatAttachment {
   return {
     type: "booking",
-    title: "Minsk Marriott — Deluxe",
+    title: "Бронирование проживания",
     status: "Ожидает подтверждения",
-    date: "15–19 июля 2024",
-    amount: "$320",
+    date: "Даты не выбраны",
+    amount: "цена уточняется",
     image: ALESYA_IMAGES.hotel,
   };
 }

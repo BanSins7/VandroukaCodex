@@ -6,7 +6,6 @@ import {
   ALESYA_IMAGES,
   buildActivityGridCard,
   buildBudgetSplitCard,
-  buildHotelVoteCard,
   buildQuickPicksCard,
   buildRestaurantPickCard,
   buildTransportCard,
@@ -54,6 +53,64 @@ function tripCityQuery(trip: Trip): string {
 
 function memberCount(trip: Trip): number {
   return Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1);
+}
+
+function normalizeText(value: string | null | undefined): string {
+  return (value ?? "").toLowerCase().replace(/ё/g, "е");
+}
+
+function isAccommodationPlace(place: ApiRoutePlace): boolean {
+  const blob = normalizeText(
+    [
+      place.name,
+      place.displayName,
+      place.nameRu,
+      place.nameEn,
+      place.description,
+      place.sourceCategory,
+      place.category,
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  return /(отел|гостиниц|хостел|hostel|hotel|проживан|ночев|агроусадьб|farmstay|санатор|апартамент)/i.test(blob);
+}
+
+function parseBynAmount(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const normalized = value.replace(/\s+/g, " ").replace(",", ".");
+  const match = normalized.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function requestedNightLimit(question: string): number | null {
+  const q = question.toLowerCase().replace(",", ".");
+  const explicit = q.match(/(?:до|не дороже|max|максимум)\s*(\d+(?:\.\d+)?)\s*(byn|бын|руб|р|₽|eur|€|usd|\$)?/i);
+  if (!explicit) return null;
+  const amount = Number(explicit[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const currency = explicit[2]?.toLowerCase();
+  if (currency === "eur" || currency === "€") return Math.round(amount * 3.6);
+  if (currency === "usd" || currency === "$") return Math.round(amount * 3.25);
+  return amount;
+}
+
+function tripStayNightLimit(trip: Trip, nights: number, people: number): number | null {
+  const total = trip.creationState?.budgetAmount ?? trip.totalBudget ?? 0;
+  if (!total || total <= 0) return null;
+  const stayShare = trip.creationState?.budgetAllocation?.stay ?? 35;
+  const currency = trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
+  const totalByn = currency === "EUR" ? total * 3.6 : currency === "USD" ? total * 3.25 : total;
+  return Math.max(1, Math.floor((totalByn * (stayShare / 100)) / Math.max(1, nights) / Math.max(1, people)));
+}
+
+function hotelPriceLabel(place: ApiRoutePlace): string {
+  const price = place.price?.trim();
+  if (price && !/уточ/i.test(price)) return price;
+  return "цена уточняется";
 }
 
 function collectRouteStopNames(trip: Trip): string[] {
@@ -141,12 +198,22 @@ export async function buildDynamicWidgetAttachment(
 
   switch (kind) {
     case "hotel-vote": {
-      const places = await searchCatalog(`${city} отель ${question}`, { limit: 4 });
-      const stayPlaces = places.length
-        ? places
-        : await searchCatalog(`${city} проживание`, { limit: 4 });
+      const rawPlaces = [
+        ...(await searchCatalog(`${city} отель гостиница проживание ${question}`, { limit: 8 })),
+        ...(await searchCatalog(`${city} агроусадьба санаторий проживание`, { limit: 8 })),
+      ];
+      const seen = new Set<string>();
+      const nightLimit = requestedNightLimit(question) ?? tripStayNightLimit(trip, nights, people);
+      const stayPlaces = rawPlaces
+        .filter((p) => {
+          if (seen.has(p.id) || !isAccommodationPlace(p)) return false;
+          seen.add(p.id);
+          const price = parseBynAmount(p.price);
+          return !nightLimit || price === null || price <= nightLimit;
+        })
+        .slice(0, 4);
 
-      if (stayPlaces.length >= 2) {
+      if (stayPlaces.length >= 1) {
         return {
           type: "hotel-vote",
           hotels: stayPlaces.slice(0, 3).map((p, i) => {
@@ -157,15 +224,21 @@ export async function buildDynamicWidgetAttachment(
               stars: p.rating >= 4.5 ? 5 : 4,
               rating: p.rating,
               nights,
-              price: p.price || `${Math.round(80 + i * 25)} BYN/ночь`,
-              badge: i === 0 ? "Рекомендую" : undefined,
+              price: hotelPriceLabel(p),
+              badge: i === 0 ? "Из каталога" : undefined,
               image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.hotel,
               location: p.city ?? city,
             };
           }),
         };
       }
-      return buildHotelVoteCard();
+      return {
+        type: "activity-grid",
+        title: nightLimit
+          ? `Проживание до ${Math.round(nightLimit)} BYN/ночь`
+          : "Проживание в каталоге",
+        items: [],
+      };
     }
 
     case "restaurant-pick": {

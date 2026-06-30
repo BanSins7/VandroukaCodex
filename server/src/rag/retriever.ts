@@ -17,6 +17,9 @@ const FACTUAL_QUERY_PATTERN =
 const TRANSPORT_QUERY_PATTERN =
   /(поезд|автобус|маршрутк|электричк|доехать|добраться|как до|рейс|расписан|билет|transport|train|bus|расписание)/i;
 
+const ACCOMMODATION_QUERY_PATTERN =
+  /(отел|hotel|гостиниц|hostel|хостел|ночев|жиль|номер|проживан|апартамент|квартир|санатор|spa|спа\b)/i;
+
 function formatHits(hits: RagHit[], label: string): string {
   if (!hits.length) return "";
   const blocks = hits.map(
@@ -27,11 +30,17 @@ function formatHits(hits: RagHit[], label: string): string {
 }
 
 const POI_TYPE_HINT_PATTERN =
-  /(отел|hotel|гостиниц|hostel|хостел|ресторан|restaurant|кафе|cafe|усадьб|агроусадьб|музей|museum|парк|park|замок|castle|дворец|palace|санатори|sanatorium|спа\b|spa\b)/i;
+  /(ресторан|restaurant|кафе|cafe|усадьб|агроусадьб|музей|museum|парк|park|замок|castle|дворец|palace)/i;
 
 function shouldWebSearch(kbHits: RagHit[], query: string): boolean {
   const q = query.toLowerCase().trim();
   if (/^(привет|здравств|добрый|спасибо|ок|да|нет)\b/.test(q)) return false;
+
+  // Generic accommodation web search is too noisy for chat widgets:
+  // Wikipedia/DDG often returns unrelated Belarus pages (politics/history) and
+  // the model may present them as hotel sources. Hotel availability/prices must
+  // come from dedicated booking/provider data, not broad web snippets.
+  if (ACCOMMODATION_QUERY_PATTERN.test(q)) return false;
 
   if (FACTUAL_QUERY_PATTERN.test(q)) return true;
   // POI type hints (отель/ресторан/музей etc.) — KB rarely has these specifically.
