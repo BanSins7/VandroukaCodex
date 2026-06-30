@@ -4,6 +4,7 @@
  */
 
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Header from "./components/Header";
 import Home from "./pages/Home";
@@ -14,9 +15,10 @@ import EventDetail from "./pages/EventDetail";
 import { platformAuthUrl } from "./lib/platformUrl";
 
 function PlatformAuthRedirect() {
+  const { i18n } = useTranslation();
   useEffect(() => {
-    window.location.replace(platformAuthUrl());
-  }, []);
+    window.location.replace(platformAuthUrl(i18n.language));
+  }, [i18n.language]);
   return null;
 }
 

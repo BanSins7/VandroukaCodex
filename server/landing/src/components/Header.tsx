@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { platformAuthUrl } from "../lib/platformUrl";
 
 export default function Header() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const authUrl = platformAuthUrl(i18n.language);
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-6 lg:px-12 py-6 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
@@ -16,10 +17,10 @@ export default function Header() {
 
       {/* Buttons */}
       <div className="flex items-center gap-4 lg:gap-6">
-        <a href={platformAuthUrl()} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
+        <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
           {t('header.login')}
         </a>
-        <a href={platformAuthUrl()} className="px-6 py-2 bg-[#6495ED] text-white text-sm font-bold rounded-full hover:bg-black hover:text-white transition-all shrink-0">
+        <a href={authUrl} className="px-6 py-2 bg-[#6495ED] text-white text-sm font-bold rounded-full hover:bg-black hover:text-white transition-all shrink-0">
           {t('header.register')}
         </a>
       </div>
