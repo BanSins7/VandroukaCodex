@@ -16,7 +16,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
 import { memberStatusLabel } from "./tripGroupMemberUtils";
-import { exportTripRoutePlanToPDF } from "@/lib/pdfExport";
+import { exportRouteToPDF } from "@/lib/pdfExport";
 import styles from "./TripSettingsView.module.scss";
 
 interface TripSettingsViewProps {
@@ -241,7 +241,9 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     if (!trip || exportingPdf) return;
     setExportingPdf(true);
     try {
-      await exportTripRoutePlanToPDF(trip, t);
+      if (trip.route) {
+        await exportRouteToPDF(trip.route);
+      }
       showToast.success(t("tripWorkspace.route.exportPdfDone", "PDF экспортирован"));
     } catch {
       showToast.error(t("tripWorkspace.route.exportPdfError", "Не удалось экспортировать PDF"));
