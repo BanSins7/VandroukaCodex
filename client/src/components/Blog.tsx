@@ -145,7 +145,7 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
             <button
               type="button"
               className={styles.bookmarkBtn}
-              aria-label={saved ? "Убрать из сохранённого" : "Сохранить"}
+              aria-label={saved ? t("savedPosts.remove") : t("savedPosts.save")}
               aria-pressed={saved}
               onClick={(e) => { e.stopPropagation(); toggleSave(post.id); }}
             >
@@ -185,7 +185,7 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
         <button
           type="button"
           className={styles.articleBookmarkBtn}
-          aria-label={saved ? "Убрать из сохранённого" : "Сохранить статью"}
+          aria-label={saved ? t("savedPosts.remove") : t("savedPosts.save")}
           aria-pressed={saved}
           onClick={() => toggleSave(post.id)}
         >
@@ -466,13 +466,13 @@ export function Blog() {
               value={draft.title}
               onChange={(e) => setDraft((state) => ({ ...state, title: e.target.value }))}
               label={t("blogExtra.titleLabel")}
-              placeholder="Например: Уикенд в Гродно без спешки"
+              placeholder={t("blogExtra.titlePlaceholder")}
               disabled={isSubmitting}
             />
             <Select
               value={draft.category}
               onChange={(e) => setDraft((state) => ({ ...state, category: e.target.value as BlogCategory }))}
-              label="Категория"
+              label={t("blogExtra.categoryLabel")}
               disabled={isSubmitting}
             >
               {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
@@ -483,8 +483,8 @@ export function Blog() {
           <Textarea
             value={draft.excerpt}
             onChange={(e) => setDraft((state) => ({ ...state, excerpt: e.target.value }))}
-            label="Короткое описание"
-            placeholder="2-3 предложения, которые объясняют, о чём статья"
+            label={t("blogExtra.excerptLabel")}
+            placeholder={t("blogExtra.excerptPlaceholder")}
             rows={3}
             disabled={isSubmitting}
           />
@@ -492,34 +492,34 @@ export function Blog() {
             <Input
               value={draft.coverImage}
               onChange={(e) => setDraft((state) => ({ ...state, coverImage: e.target.value }))}
-              label="Обложка URL"
-              placeholder="Можно оставить пустым"
+              label={t("blogExtra.coverUrlLabel")}
+              placeholder={t("blogExtra.coverUrlPlaceholder")}
               disabled={isSubmitting}
             />
             <Input
               value={draft.tags}
               onChange={(e) => setDraft((state) => ({ ...state, tags: e.target.value }))}
-              label="Теги"
-              placeholder="Минск, кафе, маршрут"
+              label={t("blogExtra.tagsLabel")}
+              placeholder={t("blogExtra.tagsPlaceholder")}
               disabled={isSubmitting}
             />
           </div>
           <Textarea
             value={draft.content}
             onChange={(e) => setDraft((state) => ({ ...state, content: e.target.value }))}
-            label="Текст статьи"
-            placeholder="Расскажите маршрут, детали, советы и личные наблюдения..."
+            label={t("blogExtra.contentLabel")}
+            placeholder={t("blogExtra.contentPlaceholder")}
             rows={8}
             disabled={isSubmitting}
           />
           <div className={styles.submitFooter}>
             <span className={styles.submitHint}>
               {isAuthenticated && !isGuest
-                ? `Автор: ${user?.name || user?.email}`
-                : "Войдите в аккаунт, чтобы отправить материал."}
+                ? t("blogExtra.authorLine", { author: user?.name || user?.email })
+                : t("blogExtra.loginToSubmit")}
             </span>
             <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
-              {isSubmitting ? "Отправляем..." : "Отправить на проверку"}
+              {isSubmitting ? t("blogExtra.submitting") : t("blogExtra.submitForReview")}
               <Send size={14} aria-hidden="true" />
             </button>
           </div>
@@ -611,15 +611,15 @@ export function Blog() {
         </AnimatePresence>
 
         {totalPages > 1 && (
-          <div className={styles.pagination} role="navigation" aria-label="Навигация по страницам">
+          <div className={styles.pagination} role="navigation" aria-label={t("blogExtra.pagination")}>
             <button
               type="button"
               className={styles.paginationBtn}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              aria-label="Предыдущая страница"
+              aria-label={t("common.previous")}
             >
-              <ArrowLeft size={14} aria-hidden="true" /> Назад
+              <ArrowLeft size={14} aria-hidden="true" /> {t("common.back")}
             </button>
             <span className={styles.paginationInfo}>{page} / {totalPages}</span>
             <button
@@ -627,9 +627,9 @@ export function Blog() {
               className={styles.paginationBtn}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              aria-label="Следующая страница"
+              aria-label={t("common.next")}
             >
-              Вперёд <ArrowRight size={14} aria-hidden="true" />
+              {t("common.next")} <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
         )}
@@ -642,7 +642,7 @@ export function Blog() {
           onClick={() => setSubmitOpen(true)}
         >
           <Plus size={16} aria-hidden="true" />
-          Предложить статью
+          {t("blogExtra.suggestArticle")}
         </button>
         <span className={styles.writePromptHint}>{t("blogExtra.writePromptHint")}</span>
       </div>

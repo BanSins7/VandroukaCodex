@@ -68,7 +68,7 @@ const EMAIL_VERIFICATION_CODE_TTL_MS =
   Math.max(1, Number(process.env.EMAIL_VERIFICATION_CODE_TTL_MINUTES ?? 15)) * 60 * 1000;
 
 function shouldVerifyEmail(): boolean {
-  return process.env.EMAIL_VERIFICATION_REQUIRED === "true" || Boolean(process.env.SMTP_HOST);
+  return process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
 }
 
 function generateVerificationCode(): string {
@@ -101,6 +101,21 @@ function newVerificationCodeForEmail(email: string) {
   };
 }
 
+async function storeVerificationCode(userId: string, email: string) {
+  const verification = newVerificationCodeForEmail(email);
+  await query(
+    `UPDATE users
+     SET email_verification_token = NULL,
+         email_verification_code_hash = $1,
+         email_verification_expires = $2,
+         email_verification_sent_at = now(),
+         updated_at = now()
+     WHERE id = $3`,
+    [verification.hash, verification.expires, userId]
+  );
+  return verification;
+}
+
 const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(4),
@@ -112,66 +127,93 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
     const { email, password, name } = parsed.data;
-    const displayName = name?.trim() || email.split("@")[0] || "Traveler";
-    const exists = await queryOne<{ id: string }>("SELECT id FROM users WHERE email = $1", [email]);
-    if (exists) return res.status(409).json({ error: "Этот email уже зарегистрирован" });
-    const id = uuid();
-    const hash = bcrypt.hashSync(password, 10);
-    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(email)}`;
-    const defaults = buildRegistrationDefaults(displayName, email, avatar);
-    if (shouldVerifyEmail()) {
-      const verification = newVerificationCodeForEmail(email);
-      await query(
-        `INSERT INTO users (
-           id, email, password_hash, name, avatar, is_verified,
-           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
-           profile_complete, onboarding_step,
-           email_verification_code_hash, email_verification_expires, email_verification_sent_at,
-           created_at, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,false,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,$12,$13,now(),now(),now())`,
-        [
-          id,
-          email,
-          hash,
-          displayName,
-          avatar,
-          JSON.stringify(defaults.profile_json),
-          JSON.stringify(defaults.preferences_json),
-          JSON.stringify(defaults.notifications_json),
-          JSON.stringify(defaults.privacy_json),
-          JSON.stringify(defaults.billing_json),
-          JSON.stringify(defaults.security_json),
-          verification.hash,
-          verification.expires,
-        ]
-      );
-      await sendVerificationEmail(email, verification.code);
-    } else {
-      await query(
-        `INSERT INTO users (
-           id, email, password_hash, name, avatar, is_verified,
-           profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
-           profile_complete, onboarding_step,
-           created_at, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,true,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,now(),now())`,
-        [
-          id,
-          email,
-          hash,
-          displayName,
-          avatar,
-          JSON.stringify(defaults.profile_json),
-          JSON.stringify(defaults.preferences_json),
-          JSON.stringify(defaults.notifications_json),
-          JSON.stringify(defaults.privacy_json),
-          JSON.stringify(defaults.billing_json),
-          JSON.stringify(defaults.security_json),
-        ]
-      );
-      console.log("[auth] dev mode: email verification skipped, user auto-verified");
+    const normalizedEmail = email.trim().toLowerCase();
+    const displayName = name?.trim() || normalizedEmail.split("@")[0] || "Traveler";
+    const existing = await queryOne<{ id: string; is_verified: boolean }>(
+      "SELECT id, is_verified FROM users WHERE lower(email) = $1",
+      [normalizedEmail]
+    );
+    if (existing?.is_verified) {
+      return res.status(409).json({ error: "Этот email уже зарегистрирован" });
     }
+    const hash = bcrypt.hashSync(password, 10);
+    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(normalizedEmail)}`;
+    const defaults = buildRegistrationDefaults(displayName, normalizedEmail, avatar);
+    if (existing && !existing.is_verified) {
+      await query(
+        `UPDATE users
+         SET password_hash = $1,
+             name = $2,
+             avatar = COALESCE(avatar, $3),
+             profile_json = COALESCE(profile_json, $4::jsonb),
+             preferences_json = COALESCE(preferences_json, $5::jsonb),
+             notifications_json = COALESCE(notifications_json, $6::jsonb),
+             privacy_json = COALESCE(privacy_json, $7::jsonb),
+             billing_json = COALESCE(billing_json, $8::jsonb),
+             security_json = COALESCE(security_json, $9::jsonb),
+             updated_at = now()
+         WHERE id = $10`,
+        [
+          hash,
+          displayName,
+          avatar,
+          JSON.stringify(defaults.profile_json),
+          JSON.stringify(defaults.preferences_json),
+          JSON.stringify(defaults.notifications_json),
+          JSON.stringify(defaults.privacy_json),
+          JSON.stringify(defaults.billing_json),
+          JSON.stringify(defaults.security_json),
+          existing.id,
+        ]
+      );
+      const verification = await storeVerificationCode(existing.id, normalizedEmail);
+      await sendVerificationEmail(normalizedEmail, verification.code, "verify");
+      return res.status(202).json({
+        ok: true,
+        verificationRequired: true,
+        email: normalizedEmail,
+        message: "Мы отправили новый код подтверждения на вашу почту.",
+      });
+    }
+
+    const id = uuid();
+    await query(
+      `INSERT INTO users (
+         id, email, password_hash, name, avatar, is_verified,
+         profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+         profile_complete, onboarding_step,
+         created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,false,0,now(),now())`,
+      [
+        id,
+        normalizedEmail,
+        hash,
+        displayName,
+        avatar,
+        !shouldVerifyEmail(),
+        JSON.stringify(defaults.profile_json),
+        JSON.stringify(defaults.preferences_json),
+        JSON.stringify(defaults.notifications_json),
+        JSON.stringify(defaults.privacy_json),
+        JSON.stringify(defaults.billing_json),
+        JSON.stringify(defaults.security_json),
+      ]
+    );
     const user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [id]);
     if (!user) return res.status(500).json({ error: "Failed to create user" });
+
+    if (shouldVerifyEmail()) {
+      const verification = await storeVerificationCode(id, normalizedEmail);
+      await sendVerificationEmail(normalizedEmail, verification.code, "verify");
+      return res.status(201).json({
+        ok: true,
+        verificationRequired: true,
+        email: normalizedEmail,
+        message: "Код подтверждения отправлен на вашу почту.",
+      });
+    }
+
+    console.log("[auth] email verification disabled by EMAIL_VERIFICATION_REQUIRED=false");
     const tokens = await issueTokens(user);
     res.json({ user: publicUser(user), ...tokens });
   } catch (err) {
@@ -189,13 +231,45 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
   const { email, password } = parsed.data;
-  const user = await queryOne<UserRow>("SELECT * FROM users WHERE email = $1", [email]);
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
   if (!user) return res.status(401).json({ error: "Invalid credentials" });
   if (!bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: "Invalid credentials" });
   }
+  if (!user.is_verified && shouldVerifyEmail()) {
+    const verification = await storeVerificationCode(user.id, user.email);
+    await sendVerificationEmail(user.email, verification.code, "verify");
+    return res.status(403).json({
+      error: "Подтвердите email кодом из письма.",
+      verificationRequired: true,
+      email: user.email,
+    });
+  }
   const tokens = await issueTokens(user);
   res.json({ user: publicUser(user), ...tokens });
+});
+
+const emailCodeSchema = z.object({
+  email: z.string().email(),
+});
+
+authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
+  const parsed = emailCodeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Valid email required" });
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
+  if (user) {
+    const verification = await storeVerificationCode(user.id, user.email);
+    await sendVerificationEmail(user.email, verification.code, user.is_verified ? "login" : "verify");
+  }
+
+  res.json({
+    ok: true,
+    email: normalizedEmail,
+    message: "Если аккаунт существует, мы отправили код на эту почту.",
+  });
 });
 
 authRouter.post("/refresh", async (req, res) => {
@@ -274,7 +348,8 @@ authRouter.post("/forgot-password", async (req, res) => {
         });
         const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
         await transporter.sendMail({
-          from: process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>",
+          from: emailFromAddress(),
+          replyTo: emailReplyTo(),
           to: email.data,
           subject: "Сброс пароля Vandrouka",
           text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
@@ -311,9 +386,29 @@ authRouter.post("/reset-password", async (req, res) => {
   res.json({ ok: true, message: "Пароль изменён" });
 });
 
-async function sendVerificationEmail(email: string, code: string) {
+type EmailCodePurpose = "verify" | "login";
+
+function emailFromAddress(): string {
+  if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
+  if (process.env.COMPANY_EMAIL?.trim()) return `Vandrouka <${process.env.COMPANY_EMAIL.trim()}>`;
+  if (process.env.SMTP_USER?.trim()) return `Vandrouka <${process.env.SMTP_USER.trim()}>`;
+  return "Vandrouka <noreply@vandrouka.by>";
+}
+
+function emailReplyTo(): string | undefined {
+  return process.env.SUPPORT_EMAIL?.trim() || process.env.COMPANY_EMAIL?.trim() || undefined;
+}
+
+async function sendVerificationEmail(email: string, code: string, purpose: EmailCodePurpose = "verify") {
   const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
   const verifyUrl = `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
+  const ttlMinutes = Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000);
+  const isLogin = purpose === "login";
+  const subject = isLogin ? "Код для входа в Vandrouka" : "Код подтверждения Vandrouka";
+  const title = isLogin ? "Вход в Vandrouka" : "Подтвердите email";
+  const intro = isLogin
+    ? "Введите этот код на странице входа, чтобы открыть свой аккаунт."
+    : "Введите этот код, чтобы завершить регистрацию и активировать аккаунт.";
   if (process.env.SMTP_HOST) {
     try {
       const nodemailer = await import("nodemailer");
@@ -327,11 +422,27 @@ async function sendVerificationEmail(email: string, code: string) {
           : undefined,
       });
       await transporter.sendMail({
-        from: process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>",
+        from: emailFromAddress(),
+        replyTo: emailReplyTo(),
         to: email,
-        subject: "Vandrouka email confirmation code",
-        text: `Your Vandrouka confirmation code: ${code}\n\nEnter it here: ${verifyUrl}\nThe code expires in ${Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000)} minutes.`,
-        html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:18px;background:#f8fafc;color:#1f2937"><h1 style="margin:0 0 12px;color:#4D7895">Vandrouka email confirmation</h1><p style="line-height:1.6;margin:0 0 18px">Enter this code to confirm your email:</p><div style="font-size:34px;letter-spacing:8px;font-weight:800;padding:16px 18px;border-radius:14px;background:#ffffff;border:1px solid #dbe3ea;text-align:center">${code}</div><p style="line-height:1.6;color:#64748b">The code expires in ${Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000)} minutes.</p><a href="${verifyUrl}" style="display:inline-block;margin-top:8px;padding:13px 20px;border-radius:10px;background:#4D7895;color:#fff;text-decoration:none;font-weight:700">Open confirmation page</a></div>`,
+        subject,
+        text: `${title}\n\n${intro}\n\nКод: ${code}\n\nОткрыть страницу: ${verifyUrl}\nКод действует ${ttlMinutes} минут.`,
+        html: `
+          <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
+            <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
+              <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
+                <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
+                <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">${title}</h1>
+              </div>
+              <div style="padding:28px">
+                <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">${intro}</p>
+                <div style="margin:0 0 18px;padding:18px;border:1px solid #d8e2dc;border-radius:14px;background:#f8fbf9;text-align:center;font-size:34px;line-height:1;font-weight:800;letter-spacing:8px;color:#274c3f">${code}</div>
+                <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">Код действует ${ttlMinutes} минут. Если это были не вы, письмо можно просто проигнорировать.</p>
+                <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть Vandrouka</a>
+              </div>
+            </div>
+          </div>
+        `,
       });
     } catch (err) {
       console.warn("[auth] verification email failed:", err);
@@ -341,25 +452,26 @@ async function sendVerificationEmail(email: string, code: string) {
   }
 }
 
-authRouter.post("/resend-verification", requireAuth, async (req: AuthedRequest, res) => {
-  const user = await queryOne<UserRow & { is_verified: boolean }>(
-    "SELECT id, email, is_verified FROM users WHERE id = $1",
-    [req.user!.sub]
-  );
+authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+  const email = z.string().email().optional().safeParse(req.body?.email);
+  if (!email.success) return res.status(400).json({ error: "Invalid email" });
+
+  const user = req.user?.sub
+    ? await queryOne<UserRow & { is_verified: boolean }>(
+        "SELECT id, email, is_verified FROM users WHERE id = $1",
+        [req.user.sub]
+      )
+    : email.data
+      ? await queryOne<UserRow & { is_verified: boolean }>(
+          "SELECT id, email, is_verified FROM users WHERE lower(email) = $1",
+          [email.data.trim().toLowerCase()]
+        )
+      : null;
   if (!user) return res.status(404).json({ error: "User not found" });
   if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
 
-  const verification = newVerificationCodeForEmail(user.email);
-  await query(
-    `UPDATE users
-     SET email_verification_token = NULL,
-         email_verification_code_hash = $1,
-         email_verification_expires = $2,
-         email_verification_sent_at = now()
-     WHERE id = $3`,
-    [verification.hash, verification.expires, user.id]
-  );
-  await sendVerificationEmail(user.email, verification.code);
+  const verification = await storeVerificationCode(user.id, user.email);
+  await sendVerificationEmail(user.email, verification.code, "verify");
   res.json({ ok: true });
 });
 
@@ -396,10 +508,6 @@ authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: Aut
       : null;
 
   if (!user) return res.status(404).json({ error: "User not found" });
-  if (user.is_verified) {
-    const tokens = await issueTokens(user);
-    return res.json({ user: publicUser(user), ...tokens });
-  }
 
   if (!user.email_verification_code_hash || !user.email_verification_expires) {
     return res.status(400).json({ error: "Verification code was not requested" });

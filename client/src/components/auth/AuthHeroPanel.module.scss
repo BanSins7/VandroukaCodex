@@ -92,7 +92,7 @@
   align-items: flex-start;
   gap: $space-3;
   padding: $space-4 $space-5;
-  border-radius: $radius-lg;
+  border-radius: $radius-md;
   border: 1px solid color-mix(in srgb, var(--c-border) 70%, transparent);
   background: color-mix(in srgb, var(--c-surface) 82%, transparent);
   backdrop-filter: blur(12px);

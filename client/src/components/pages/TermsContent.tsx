@@ -1,90 +1,77 @@
+"use client";
+
+import { Trans, useTranslation } from "react-i18next";
 import styles from "./PublicPage.module.scss";
 
+const ACCOUNT_ITEMS = ["s3Item1", "s3Item2", "s3Item3"] as const;
+const USE_ITEMS = ["s4Item1", "s4Item2", "s4Item3", "s4Item4"] as const;
+
 export function TermsContent() {
+  const { t } = useTranslation();
+  const legalEmail = t("legal.emailLegal");
+
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
-        <div className={styles.heroLabel}>Документы</div>
-        <h1 className={styles.heroTitle}>Условия использования</h1>
-        <p className={styles.heroMeta}>Последнее обновление: 1 января 2026 г.</p>
+        <div className={styles.heroLabel}>{t("legal.documents")}</div>
+        <h1 className={styles.heroTitle}>{t("terms.title")}</h1>
+        <p className={styles.heroMeta}>{t("legal.lastUpdated", { date: t("legal.dateValue") })}</p>
       </div>
 
       <div className={styles.prose}>
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>1. Принятие условий</h2>
-          <p className={styles.sectionText}>
-            Используя платформу Vandrouka, вы соглашаетесь с настоящими Условиями использования.
-            Если вы не согласны с какими-либо условиями, пожалуйста, прекратите использование Платформы.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s1Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s1Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>2. Описание услуг</h2>
-          <p className={styles.sectionText}>
-            Vandrouka предоставляет инструменты для планирования туристических маршрутов по Беларуси,
-            включая AI-гида, интерактивную карту, расчёт бюджета и функции группового планирования.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s2Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s2Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>3. Регистрация и аккаунт</h2>
+          <h2 className={styles.sectionTitle}>{t("terms.s3Title")}</h2>
           <ul className={styles.list}>
-            <li>Вы несёте ответственность за сохранность данных своего аккаунта.</li>
-            <li>Запрещено создавать аккаунты от имени других лиц без их согласия.</li>
-            <li>Мы вправе заблокировать аккаунт при нарушении настоящих условий.</li>
+            {ACCOUNT_ITEMS.map((key) => <li key={key}>{t(`terms.${key}`)}</li>)}
           </ul>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>4. Допустимое использование</h2>
-          <p className={styles.sectionText}>Запрещается:</p>
+          <h2 className={styles.sectionTitle}>{t("terms.s4Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s4Intro")}</p>
           <ul className={styles.list}>
-            <li>Использовать Платформу в незаконных целях.</li>
-            <li>Пытаться получить несанкционированный доступ к системам Платформы.</li>
-            <li>Распространять вредоносное программное обеспечение.</li>
-            <li>Нарушать права интеллектуальной собственности.</li>
+            {USE_ITEMS.map((key) => <li key={key}>{t(`terms.${key}`)}</li>)}
           </ul>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>5. Тарифы и оплата</h2>
-          <p className={styles.sectionText}>
-            Базовый функционал Платформы предоставляется бесплатно. Платные тарифы (13€ и 33€ за человека)
-            активируются после оплаты. Возврат средств возможен в течение 14 дней с момента оплаты
-            при условии, что услуги не были использованы.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s5Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s5Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>6. Ограничение ответственности</h2>
-          <p className={styles.sectionText}>
-            Платформа предоставляется «как есть». Мы не гарантируем точность информации о
-            достопримечательностях, ценах и расписаниях. Рекомендуем проверять актуальность
-            данных перед поездкой.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s6Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s6Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>7. Изменение условий</h2>
-          <p className={styles.sectionText}>
-            Мы вправе изменять настоящие Условия. Об изменениях мы уведомим вас по email
-            или через уведомление в Платформе. Продолжение использования после уведомления
-            означает принятие новых условий.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s7Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s7Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>8. Применимое право</h2>
-          <p className={styles.sectionText}>
-            Настоящие Условия регулируются законодательством Республики Беларусь.
-            Споры разрешаются в судах по месту нахождения Tourist Information Centre for Belarus.
-          </p>
+          <h2 className={styles.sectionTitle}>{t("terms.s8Title")}</h2>
+          <p className={styles.sectionText}>{t("terms.s8Text")}</p>
         </div>
 
         <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>9. Контакты</h2>
+          <h2 className={styles.sectionTitle}>{t("terms.s9Title")}</h2>
           <p className={styles.sectionText}>
-            По вопросам условий использования: <a href="mailto:legal@vandrouka.by">legal@vandrouka.by</a>
+            <Trans
+              i18nKey="terms.s9Text"
+              values={{ email: legalEmail }}
+              components={{ email: <a href={`mailto:${legalEmail}`} /> }}
+            />
           </p>
         </div>
       </div>

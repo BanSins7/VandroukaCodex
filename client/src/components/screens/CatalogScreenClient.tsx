@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { MapPin, Clock, Star, Search, Filter } from "lucide-react";
 import styles from "./CatalogScreenClient.module.scss";
 
@@ -23,51 +24,44 @@ interface AttractionDoc {
   bestSeason?: string;
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  castle: "Замки",
-  palace: "Дворцы",
-  church: "Церкви",
-  nature: "Природа",
-  museum: "Музеи",
-  fortress: "Крепости",
-  industrial: "Промышленные",
-  estate: "Усадьбы",
-};
-
-const ALL_LABEL = "Все";
 const PAGE_SIZE = 24;
 
-const CatalogCard = memo(function CatalogCard({ attraction: a }: { attraction: AttractionDoc }) {
+const CatalogCard = memo(function CatalogCard({ attraction }: { attraction: AttractionDoc }) {
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.language.startsWith("en");
+  const title = isEnglish && attraction.nameEn ? attraction.nameEn : attraction.name;
+  const description = isEnglish && attraction.descriptionEn ? attraction.descriptionEn : attraction.description;
+
   return (
     <article className={styles.card}>
-      {a.image && (
+      {attraction.image && (
         <div className={styles.cardImage}>
-          <img src={a.image} alt={a.name} loading="lazy" decoding="async" />
-          <span className={styles.cardBadge}>{CATEGORY_LABELS[a.category] ?? a.category}</span>
+          <img src={attraction.image} alt={title} loading="lazy" decoding="async" />
+          <span className={styles.cardBadge}>{t(`catalog.categories.${attraction.category}`, { defaultValue: attraction.category })}</span>
         </div>
       )}
       <div className={styles.cardBody}>
-        <h2 className={styles.cardTitle}>{a.name}</h2>
+        <h2 className={styles.cardTitle}>{title}</h2>
         <div className={styles.cardMeta}>
           <span className={styles.metaItem}>
             <MapPin size={12} />
-            {a.city}, {a.region}
+            {attraction.city}, {attraction.region}
           </span>
           <span className={styles.metaItem}>
             <Clock size={12} />
-            {a.estimatedTime}
+            {attraction.estimatedTime}
           </span>
           <span className={styles.metaItem}>
             <Star size={12} />
-            {a.rating.toFixed(1)}
+            {attraction.rating.toFixed(1)}
           </span>
         </div>
-        <p className={styles.cardDesc}>{a.description}</p>
+        <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>
           <span className={styles.cardPrice}>
-            {a.entryFee > 0 ? `${a.entryFee} BYN` : "Бесплатно"}
+            {attraction.entryFee > 0 ? `${attraction.entryFee} BYN` : t("pricing.free")}
           </span>
-          {a.bestSeason && <span className={styles.cardSeason}>{a.bestSeason}</span>}
+          {attraction.bestSeason && <span className={styles.cardSeason}>{attraction.bestSeason}</span>}
         </div>
       </div>
     </article>
@@ -75,6 +69,7 @@ const CatalogCard = memo(function CatalogCard({ attraction: a }: { attraction: A
 });
 
 export function CatalogScreenClient() {
+  const { t } = useTranslation();
   const [attractions, setAttractions] = useState<AttractionDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,9 +81,9 @@ export function CatalogScreenClient() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/attractions?limit=200&depth=0", { signal: controller.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
       })
       .then((data) => {
         setAttractions(data.docs ?? []);
@@ -97,28 +92,29 @@ export function CatalogScreenClient() {
       .catch((err) => {
         if (err.name !== "AbortError") {
           console.error("[catalog] fetch error:", err);
-          setError("Не удалось загрузить достопримечательности");
+          setError(t("catalog.loadError"));
           setLoading(false);
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [t]);
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
-    attractions.forEach((a) => seen.add(a.category));
+    attractions.forEach((attraction) => seen.add(attraction.category));
     return Array.from(seen);
   }, [attractions]);
 
   const filtered = useMemo(() => {
-    return attractions.filter((a) => {
-      const matchesCategory = category === "all" || a.category === category;
+    return attractions.filter((attraction) => {
+      const matchesCategory = category === "all" || attraction.category === category;
       const q = search.toLowerCase();
       const matchesSearch =
         !q ||
-        a.name.toLowerCase().includes(q) ||
-        a.city.toLowerCase().includes(q) ||
-        a.region.toLowerCase().includes(q);
+        attraction.name.toLowerCase().includes(q) ||
+        (attraction.nameEn ?? "").toLowerCase().includes(q) ||
+        attraction.city.toLowerCase().includes(q) ||
+        attraction.region.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
   }, [attractions, category, search]);
@@ -129,7 +125,7 @@ export function CatalogScreenClient() {
 
   const visibleItems = useMemo(
     () => filtered.slice(0, visibleCount),
-    [filtered, visibleCount]
+    [filtered, visibleCount],
   );
 
   const loadMore = useCallback(() => {
@@ -142,11 +138,9 @@ export function CatalogScreenClient() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          loadMore();
-        }
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
       },
-      { rootMargin: "240px" }
+      { rootMargin: "240px" },
     );
 
     observer.observe(node);
@@ -156,10 +150,8 @@ export function CatalogScreenClient() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Достопримечательности Беларуси</h1>
-        <p className={styles.subtitle}>
-          Замки, дворцы, природные парки и другие интересные места
-        </p>
+        <h1 className={styles.title}>{t("catalog.title")}</h1>
+        <p className={styles.subtitle}>{t("catalog.subtitle")}</p>
       </div>
 
       <div className={styles.controls}>
@@ -167,9 +159,9 @@ export function CatalogScreenClient() {
           <Search size={16} className={styles.searchIcon} />
           <input
             type="search"
-            placeholder="Поиск по названию, городу, области..."
+            placeholder={t("catalog.searchPlaceholder")}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
             className={styles.searchInput}
           />
         </div>
@@ -179,7 +171,7 @@ export function CatalogScreenClient() {
             className={`${styles.filterBtn} ${category === "all" ? styles.active : ""}`}
             onClick={() => setCategory("all")}
           >
-            {ALL_LABEL}
+            {t("catalog.all")}
           </button>
           {categories.map((cat) => (
             <button
@@ -187,7 +179,7 @@ export function CatalogScreenClient() {
               className={`${styles.filterBtn} ${category === cat ? styles.active : ""}`}
               onClick={() => setCategory(cat)}
             >
-              {CATEGORY_LABELS[cat] ?? cat}
+              {t(`catalog.categories.${cat}`, { defaultValue: cat })}
             </button>
           ))}
         </div>
@@ -196,7 +188,7 @@ export function CatalogScreenClient() {
       {loading && (
         <div className={styles.state}>
           <div className={styles.spinner} />
-          <p>Загружаем достопримечательности…</p>
+          <p>{t("catalog.loading")}</p>
         </div>
       )}
 
@@ -208,15 +200,15 @@ export function CatalogScreenClient() {
 
       {!loading && !error && filtered.length === 0 && (
         <div className={styles.state}>
-          <p>Ничего не найдено. Попробуйте изменить фильтры.</p>
+          <p>{t("catalog.noResults")}</p>
         </div>
       )}
 
       {!loading && !error && visibleItems.length > 0 && (
         <>
           <div className={styles.grid}>
-            {visibleItems.map((a) => (
-              <CatalogCard key={a.id} attraction={a} />
+            {visibleItems.map((attraction) => (
+              <CatalogCard key={attraction.id} attraction={attraction} />
             ))}
           </div>
           {visibleCount < filtered.length && (

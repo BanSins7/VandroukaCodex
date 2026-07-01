@@ -20,7 +20,15 @@
     "update": "Обновить",
     "confirm": "Подтвердить",
     "you": "Вы",
-    "clear": "Очистить"
+    "clear": "Очистить",
+    "all": "Все",
+    "copy": "Скопировать",
+    "copied": "Скопировано",
+    "remove": "Удалить",
+    "retry": "Повторить",
+    "breadcrumb": "Хлебные крошки",
+    "previous": "Назад",
+    "done": "Готово"
   },
   "auth": {
     "login": "Вход",
@@ -72,6 +80,14 @@
     "verifyInvalidTitle": "Ссылка недействительна",
     "verifyTokenMissing": "Токен не найден",
     "verifyError": "Ошибка подтверждения",
+    "verifyCodeTitle": "Введите код из письма",
+    "verifyCodeSub": "Мы отправили 6-значный код на вашу электронную почту.",
+    "verifyCodeLabel": "Код подтверждения",
+    "verifyCodeSubmit": "Подтвердить email",
+    "verifyCodeResend": "Отправить код ещё раз",
+    "verifyCodeSent": "Новый код отправлен.",
+    "verifyCodeInvalid": "Введите 6 цифр из письма.",
+    "changeEmail": "Изменить email",
     "resetInvalidTitle": "Ссылка недействительна",
     "resetInvalidSub": "Ссылка для сброса пароля устарела или уже была использована. Запросите новую.",
     "resetNewTitle": "Новый пароль",
@@ -181,7 +197,9 @@
     "blogHint": "Статьи о путешествиях",
     "saved": "Сохранённое",
     "savedHint": "Отложенные статьи",
-    "more": "Ещё"
+    "more": "Ещё",
+    "mainNavigation": "Main navigation",
+    "homeAria": "Vandrouka home"
   },
   "subscription": {
     "free": "Бесплатный",
@@ -207,30 +225,31 @@
     },
     "tierBenefits": {
       "free": [
-        "До 5 точек в маршруте",
-        "Расчет бюджета",
-        "Экспорт в PDF",
-        "Базовая карта"
+        "Up to 5 route points",
+        "Budget calculation",
+        "PDF export",
+        "Basic map"
       ],
       "paid": [
-        "Безлимит точек в маршруте",
-        "Личный кабинет организатора",
-        "Групповой чат с AI-гидом",
-        "Push-уведомления",
-        "Приглашение участников",
-        "История поездок",
-        "Все функции Free"
+        "Unlimited route points",
+        "Organizer dashboard",
+        "Group chat with AI Guide",
+        "Push notifications",
+        "Participant invites",
+        "Trip history",
+        "Everything in Free"
       ],
       "escort": [
-        "Бронирование билетов",
-        "Бронирование отелей",
-        "Заказ трансфера",
-        "Онлайн-сопровождение 24/7",
-        "Персональный менеджер",
-        "Приоритетная поддержка",
-        "Все функции Paid"
+        "Ticket booking",
+        "Hotel booking",
+        "Transfer ordering",
+        "24/7 online support",
+        "Personal manager",
+        "Priority support",
+        "Everything in Paid"
       ]
-    }
+    },
+    "freePrice": "0 ₽"
   },
   "planner": {
     "title": "Планировщик маршрута",
@@ -256,7 +275,22 @@
     "maxPointsReached": "Достигнут лимит точек ({{max}})",
     "upgradeForMore": "Улучшите тариф для безлимитных точек",
     "chooseActivities": "Выбрать активности",
-    "showOnMap": "Показать на карте"
+    "showOnMap": "Показать на карте",
+    "pointsCount": "{{count}} точек",
+    "city": "Город",
+    "cityFilter": "Фильтр по городу",
+    "allCities": "Все города",
+    "maxBudget": "Бюджет (макс.)",
+    "selectedPoints": "Выбрано точек",
+    "route": "Маршрут",
+    "activityCountSelected": "{{count}} мест, {{selected}} выбрано",
+    "sort": "Сортировка",
+    "gridView": "Сетка",
+    "listView": "Список",
+    "vote": "Проголосовать",
+    "removeVote": "Убрать голос",
+    "selectedBy": "Выбрал(а) {{name}}",
+    "memberMore": "Ещё {{count}} участников"
   },
   "map": {
     "title": "Карта маршрута",
@@ -350,7 +384,57 @@
     "send": "Отправить",
     "newLine": "новая строка",
     "aiGuideHint": "Задайте вопрос AI-гиду",
-    "aiGuideTyping": "AI Гид печатает…"
+    "aiGuideTyping": "AI Гид печатает…",
+    "suggestionsLabel": "Try this",
+    "preview": "Preview",
+    "expandPanel": "Expand panel",
+    "collapsePanel": "Collapse panel",
+    "routePoints": "Route points",
+    "tripBudget": "Trip budget",
+    "userLocationMeta": "User location: {{city}}",
+    "travelOnlyReply": "I can help only with planning trips around Belarus.",
+    "suggestWeekendPrompt": "Plan a weekend route from Minsk to Brest",
+    "suggestWeekendLabel": "Minsk -> Brest",
+    "suggestCastlesPrompt": "Show interesting castles in and around Grodno",
+    "suggestCastlesLabel": "Grodno castles",
+    "suggestNaturePrompt": "Nature places near Vitebsk",
+    "suggestNatureLabel": "Vitebsk nature",
+    "suggestFoodPrompt": "One-day food tour in Minsk",
+    "suggestFoodLabel": "Food tour",
+    "quick": {
+      "budget": {
+        "label": "Budget",
+        "fill": "My budget: "
+      },
+      "days": {
+        "label": "Days",
+        "fill": "Number of days: "
+      },
+      "company": {
+        "label": "Company",
+        "fill": "Traveling with: "
+      },
+      "interests": {
+        "label": "Interests",
+        "fill": "My interests: "
+      },
+      "food": {
+        "label": "Food",
+        "fill": "Food preferences: "
+      },
+      "from": {
+        "label": "From",
+        "fill": "Traveling from: "
+      }
+    },
+    "routeSummary": {
+      "title": "**Route \"{{destination}}\"**",
+      "duration": "**Duration:** {{duration}}",
+      "points": "**Stops:**",
+      "point": "{{index}}. **{{name}}** - {{time}}",
+      "budget": "**Budget:** ~{{budget}} BYN",
+      "hint": "The route card is on the right. You can open the map or export PDF."
+    }
   },
   "tour": {
     "skip": "Пропустить",
@@ -380,7 +464,11 @@
     "ach1": "Первая поездка",
     "ach2": "3 маршрута",
     "ach3": "Планировщик",
-    "ach4": "Исследователь"
+    "ach4": "Исследователь",
+    "avatarTooLarge": "File is too large. Maximum 5 MB.",
+    "avatarInvalidFormat": "Unsupported format. Use JPG, PNG, or WebP.",
+    "avatarUpdated": "Profile photo updated",
+    "avatarUploadError": "Upload failed"
   },
   "payment": {
     "title": "Оплата",
@@ -431,7 +519,11 @@
     "transferNote": "Дата и количество пассажиров выбираются на сайте KiwiTaxi",
     "transferFromPlaceholder": "Аэропорт Минск",
     "transferToPlaceholder": "Центр города",
-    "bookingModules": "Модули бронирования"
+    "bookingModules": "Модули бронирования",
+    "placeholderMinsk": "Минск",
+    "placeholderBrest": "Брест",
+    "placeholderBerlin": "Берлин",
+    "placeholderWarsaw": "Варшава"
   },
   "notifications": {
     "title": "Уведомления",
@@ -443,7 +535,9 @@
     "paymentSuccess": "Оплата прошла успешно",
     "bookingConfirmed": "Бронирование подтверждено",
     "noNotifications": "Нет уведомлений",
-    "markAllRead": "Прочитать все"
+    "markAllRead": "Прочитать все",
+    "close": "Закрыть уведомления",
+    "delete": "Удалить уведомление"
   },
   "settings": {
     "title": "Настройки",
@@ -564,7 +658,57 @@
     "compareTitle": "Сравнение тарифов",
     "compareSubtitle": "Все функции платформы в одной таблице",
     "ctaTitle": "Готовы начать путешествие?",
-    "ctaText": "Создайте первый маршрут бесплатно — без карты и без ограничений по времени."
+    "ctaText": "Создайте первый маршрут бесплатно — без карты и без ограничений по времени.",
+    "tierDescriptions": {
+      "free": "For a first look: essential trip planning tools.",
+      "paid": "For active travelers: unlimited routes and group trips.",
+      "escort": "Full service with a personal manager and booking help."
+    },
+    "notIncluded": "Not included",
+    "tableFeature": "Feature",
+    "comparison": {
+      "routePoints": "Route points",
+      "upTo5": "up to 5",
+      "budget": "Budget calculation",
+      "pdf": "PDF export",
+      "map": "Interactive map",
+      "basic": "Basic",
+      "organizer": "Organizer dashboard",
+      "groupChat": "Group chat",
+      "invites": "Participant invites",
+      "push": "Push notifications",
+      "history": "Trip history",
+      "tickets": "Ticket booking",
+      "hotels": "Hotel booking",
+      "transfer": "Transfer order",
+      "support": "24/7 support"
+    },
+    "faq": {
+      "trial": {
+        "q": "Can I try it for free?",
+        "a": "Yes. The Free plan is available immediately after registration without entering a bank card."
+      },
+      "payment": {
+        "q": "How do I pay for a subscription?",
+        "a": "Payments run through bePaid, a Belarusian payment gateway. Visa, Mastercard, and Maestro cards are supported. Card data is not stored on our servers."
+      },
+      "cancel": {
+        "q": "Can I cancel my subscription?",
+        "a": "Yes, at any time in Settings ? Subscription. Paid features remain available until the end of the paid period."
+      },
+      "escort": {
+        "q": "What is included in Escort?",
+        "a": "A personal manager helps with tickets, hotels, and transfers. Online support is available throughout the trip."
+      },
+      "annual": {
+        "q": "Is there a discount for annual billing?",
+        "a": "Yes. Annual billing gives two months free, saving 17% compared with monthly billing."
+      },
+      "invite": {
+        "q": "Can I invite people to a trip?",
+        "a": "Participant invites are available on Paid and Escort plans. You can create group chats, share routes, and split budgets."
+      }
+    }
   },
   "pdf": {
     "subheader": "Планировщик путешествий по Беларуси",
@@ -610,7 +754,16 @@
     "exportActivitiesExcel": "Экспорт в Excel (активности)",
     "shareRoute": "Поделиться маршрутом",
     "copyInviteLink": "Скопировать ссылку-приглашение",
-    "inviteQr": "QR-код приглашения"
+    "inviteQr": "QR-код приглашения",
+    "generatingExcel": "Generating Excel...",
+    "excelDownloaded": "Excel downloaded",
+    "fileCreateError": "Could not create file",
+    "linkCopied": "Link copied to clipboard",
+    "linkCopyError": "Could not copy link",
+    "copyError": "Could not copy",
+    "shareRouteBudget": ", budget ~{{budget}} BYN",
+    "shareRouteText": "Route \"{{destination}}\" ? {{duration}}{{budget}}. Created in Vandrouka.",
+    "shareRouteTitle": "Route: {{destination}}"
   },
   "estimates": {
     "title": "Смета путешествия",
@@ -662,7 +815,8 @@
       "prevLocation": "Предыдущая локация",
       "nextLocation": "Следующая локация",
       "locationIndicator": "Локация {{current}} из {{total}}"
-    }
+    },
+    "participantCount": "{{count}} участников"
   },
   "homeExtra": {
     "trips": "Поездок",
@@ -778,7 +932,11 @@
     "inviteError": "Ошибка при отправке приглашений",
     "inviteCancelled": "Приглашение отозвано",
     "linkCopied": "Ссылка скопирована",
-    "linkCopyError": "Не удалось скопировать ссылку"
+    "linkCopyError": "Не удалось скопировать ссылку",
+    "preferences": "Предпочтения",
+    "memberPreferences": "Предпочтения участника",
+    "groupName": "Название группы",
+    "editGroupName": "Редактировать название"
   },
   "profileExtra": {
     "trips": "Поездок",
@@ -853,7 +1011,9 @@
     "mockChatHeader": "AI-гид",
     "mockMsg1": "Привет! Я AI-гид, твой гид по Беларуси. Куда отправимся?",
     "mockMsg2": "Хочу посмотреть замки за выходные",
-    "mockMsg3": "Отличный выбор! Рекомендую маршрут: Мирский замок → Несвижский замок → Коссовский дворец. Это ~200 км, 2 дня, бюджет ~150 BYN."
+    "mockMsg3": "Отличный выбор! Рекомендую маршрут: Мирский замок → Несвижский замок → Коссовский дворец. Это ~200 км, 2 дня, бюджет ~150 BYN.",
+    "footerBrand": "Vandrouka ? Belarus Travel Planner",
+    "footerDeveloper": "Development: dioxoid.com"
   },
   "blog": {
     "title": "Блог о путешествиях",
@@ -877,7 +1037,15 @@
     "newsletterEmailLabel": "Email для подписки",
     "newsletterBtn": "Подписаться",
     "allFilter": "Все",
-    "filterLabel": "Фильтр по категориям"
+    "filterLabel": "Фильтр по категориям",
+    "categories": {
+      "routes": "Routes",
+      "nature": "Nature",
+      "food": "Food",
+      "history": "History",
+      "culture": "Culture",
+      "tips": "Tips"
+    }
   },
   "command": {
     "searchPlaceholder": "Поиск по командам…",
@@ -970,10 +1138,10 @@
     "pollValidationError": "Добавьте вопрос и минимум два варианта ответа",
     "pollCreateError": "Не удалось создать опрос",
     "quickMessages": [
-      "Кто когда приезжает?",
-      "Сверим бюджет?",
-      "Я забронировал(а)",
-      "Нужна помощь с маршрутом"
+      "When is everyone arriving?",
+      "Check the budget?",
+      "I booked it",
+      "Need help with the route"
     ],
     "fullscreen": "На весь экран",
     "exitFullscreen": "Свернуть",
@@ -987,7 +1155,10 @@
     "reply": "Ответить",
     "reaction": "Реакция",
     "edited": "изм.",
-    "searchPlaceholder": "Поиск по чату"
+    "searchPlaceholder": "Поиск по чату",
+    "participantCount": "{{count}} participants",
+    "inputHint": "Enter to send, Shift + Enter for a new line",
+    "humanTyping": "{{names}} печатает"
   },
   "mapViewExtra": {
     "onlineNow": "Онлайн сейчас",
@@ -1003,14 +1174,18 @@
     "openPlanner": "Открыть планировщик",
     "goToChat": "Перейти к чату",
     "noRouteTitle": "Маршрут не построен",
-    "noRouteText": "Добавьте места в планировщике или опишите маршрут AI-гиду в чате"
+    "noRouteText": "Добавьте места в планировщике или опишите маршрут AI-гиду в чате",
+    "noMembers": "Нет участников. Пригласите друзей в группу.",
+    "openRouteMenu": "Открыть меню маршрута"
   },
   "plannerExtra": {
     "nothingFound": "Ничего не найдено",
     "nothingFoundHint": "Попробуйте изменить фильтры или поисковый запрос",
     "addedToRoute": "Добавлено в маршрут",
     "removedFromRoute": "Удалено из маршрута",
-    "needTrip": "Нужна активная поездка для голосования"
+    "needTrip": "Нужна активная поездка для голосования",
+    "limitReached": "Limit reached: {{max}} points. Upgrade your plan.",
+    "openingMap": "Opening on the map..."
   },
   "chatExtra": {
     "chatCleared": "Чат очищен",
@@ -1067,7 +1242,10 @@
     "prefsActivityMedium": "Средняя",
     "prefsActivityHigh": "Высокая",
     "prefsBringing": "Возьмёт с собой",
-    "prefsNotes": "Заметки"
+    "prefsNotes": "Заметки",
+    "dietPlaceholder": "вегетарианец, без глютена...",
+    "bringingPlaceholder": "палатка, аптечка...",
+    "notesPlaceholder": "Любые пожелания..."
   },
   "blogExtra": {
     "loginRequired": "Чтобы отправить статью, войдите в зарегистрированный аккаунт.",
@@ -1078,13 +1256,29 @@
     "moderation": "Модерация",
     "titleLabel": "Заголовок",
     "writePromptHint": "Поделитесь маршрутом, местом или советом",
-    "exportLabel": "Экспорт"
+    "exportLabel": "Экспорт",
+    "titlePlaceholder": "Например: Уикенд в Гродно без спешки",
+    "categoryLabel": "Категория",
+    "excerptLabel": "Короткое описание",
+    "excerptPlaceholder": "2-3 предложения, которые объясняют, о чём статья",
+    "coverUrlLabel": "Обложка URL",
+    "coverUrlPlaceholder": "Можно оставить пустым",
+    "tagsLabel": "Теги",
+    "tagsPlaceholder": "Минск, кафе, маршрут",
+    "contentLabel": "Текст статьи",
+    "contentPlaceholder": "Расскажите маршрут, детали, советы и личные наблюдения...",
+    "submitting": "Отправляем...",
+    "submitForReview": "Отправить на проверку",
+    "pagination": "Навигация по страницам",
+    "suggestArticle": "Предложить статью",
+    "authorLine": "Автор: {{author}}",
+    "loginToSubmit": "Войдите в аккаунт, чтобы отправить материал."
   },
   "paymentHistoryExtra": {
     "added": "Платёж добавлен",
     "deleted": "Платёж удалён",
-    "confirmed": "Подтверждён",
-    "cancelled": "Отменён"
+    "confirmed": "Подтверждено",
+    "cancelled": "Отменено"
   },
   "authGate": {
     "title": "Нужен аккаунт",
@@ -1101,7 +1295,8 @@
     "tripCreated": "Путешествие создано — опишите его AI-гиду!",
     "tripDeleted": "Путешествие удалено",
     "nameUpdated": "Название обновлено",
-    "describeTrip": "Опишите текущую поездку AI-гиду"
+    "describeTrip": "Опишите текущую поездку AI-гиду",
+    "qrCodeSaved": "QR code saved"
   },
   "groupsMessenger": {
     "tripList": "Группы",
@@ -1158,9 +1353,9 @@
     "openBooking": "Перейти к бронированию",
     "aiGuideHint": "Напишите @AI Гид — распределит места с учётом предпочтений",
     "aiQuickActions": [
-      "Оптимизировать маршрут",
-      "Учесть диеты",
-      "Разбить бюджет"
+      "Optimize route",
+      "Consider diets",
+      "Split budget"
     ]
   },
   "tripWorkspace": {
@@ -1214,9 +1409,9 @@
       "alesyaTyping": "Алеся печатает…",
       "alesyaHint": "Тегайте @Алеся в чате",
       "quickActions": [
-        "Оптимизировать маршрут",
-        "Учесть диеты",
-        "Разбить бюджет"
+        "Optimize route",
+        "Consider diets",
+        "Split budget"
       ],
       "mockAction": "{{label}} — скоро",
       "actionSaved": "{{label}}",
@@ -1267,28 +1462,28 @@
         },
         "alesyaItems": [
           {
-            "label": "Оптимизировать маршрут",
-            "prompt": "оптимизируй маршрут с меньшим числом переездов"
+            "label": "Optimize route",
+            "prompt": "optimize the route for fewer transfers"
           },
           {
-            "label": "Подобрать отели",
-            "prompt": "подбери отели 4–5 звёзд в центре"
+            "label": "Find hotels",
+            "prompt": "suggest 4–5 star hotels in the city center"
           },
           {
-            "label": "Рестораны",
-            "prompt": "рестораны с белорусской кухней"
+            "label": "Pick restaurants",
+            "prompt": "restaurants with Belarusian cuisine"
           },
           {
-            "label": "Сравнить транспорт",
-            "prompt": "как добраться до замков"
+            "label": "Compare transport",
+            "prompt": "how to get to the castles"
           },
           {
-            "label": "Разбить бюджет",
-            "prompt": "разбей бюджет на нашу группу"
+            "label": "Split budget",
+            "prompt": "split the budget for our group"
           },
           {
-            "label": "Сводка поездки",
-            "prompt": "краткая сводка по поездке"
+            "label": "Trip summary",
+            "prompt": "give me a short trip summary"
           }
         ]
       }
@@ -1644,7 +1839,9 @@
         "restaurant": "Ресторан",
         "requiresUserChoice": "Нужен выбор",
         "dinnerConfirmed": "Ужин подтверждён"
-      }
+      },
+      "mapBuilding": "Building route...",
+      "mapError": "Could not load route geometry."
     },
     "budget": {
       "title": "Бюджет поездки",
@@ -1903,8 +2100,8 @@
           "details": "LO 708 • Место 14C"
         }
       },
-      "addSoon": "???????? ??????? ? ?????",
-      "addForDay": "???????? ??????? ?? {{date}} ? ?????"
+      "addSoon": "Add event ? soon",
+      "addForDay": "Add event for {{date}} ? soon"
     },
     "booking": {
       "title": "Бронирование транспорта",
@@ -2080,10 +2277,26 @@
   },
   "tripChecklist": {
     "emptyTitle": "Список задач пуст",
-    "emptyText": "Добавьте, что нужно сделать перед поездкой"
+    "emptyText": "Добавьте, что нужно сделать перед поездкой",
+    "title": "Trip checklist",
+    "remaining": "{{count}} left",
+    "mine": "Mine",
+    "placeholder": "What needs to be done?",
+    "completed": "Completed ({{count}})",
+    "addError": "Could not add task",
+    "updateError": "Could not update task",
+    "deleteError": "Could not delete task",
+    "uncheck": "Uncheck task",
+    "markDone": "Mark as completed",
+    "delete": "Delete task"
   },
   "publicLayout": {
-    "tariffs": "Тарифы"
+    "tariffs": "Тарифы",
+    "faq": "FAQ",
+    "tagline": "Belarus Travel Planner",
+    "product": "Product",
+    "catalog": "Catalog",
+    "company": "Company"
   },
   "catalog": {
     "noResults": "Ничего не найдено. Попробуйте изменить фильтры.",
@@ -2092,7 +2305,17 @@
     "searchPlaceholder": "Поиск по названию, городу, области...",
     "all": "Все",
     "loadError": "Не удалось загрузить достопримечательности",
-    "loading": "Загружаем достопримечательности…"
+    "loading": "Загружаем достопримечательности…",
+    "categories": {
+      "castle": "Castles",
+      "palace": "Palaces",
+      "church": "Churches",
+      "nature": "Nature",
+      "museum": "Museums",
+      "fortress": "Fortresses",
+      "industrial": "Industrial",
+      "estate": "Estates"
+    }
   },
   "paymentHistory": {
     "addPayment": "Добавить платёж",
@@ -2103,7 +2326,42 @@
     "statusFilter": "Фильтр по статусу",
     "categoryFilter": "Фильтр по категории",
     "payerFilter": "Фильтр по плательщику",
-    "add": "Добавить"
+    "add": "Добавить",
+    "category": {
+      "transport": "Транспорт",
+      "accommodation": "Проживание",
+      "food": "Еда",
+      "activities": "Активности",
+      "other": "Прочее"
+    },
+    "status": {
+      "pending": "Ожидает",
+      "confirmed": "Подтверждён",
+      "cancelled": "Отменён"
+    },
+    "paidBy": "Оплатил",
+    "peopleShort": "чел.",
+    "perPersonShort": "чел.",
+    "actions": "Действия",
+    "confirm": "Подтвердить",
+    "balanceTitle": "Баланс участников",
+    "balanceNote": "+ получит обратно · − должен остальным",
+    "clearFilters": "Сбросить",
+    "noPayments": "Платежей пока нет",
+    "noPaymentsHint": "Добавьте первый платёж: билеты, отель, ужин или любой другой расход поездки.",
+    "noFilteredPayments": "Попробуйте изменить фильтры",
+    "totalSpent": "Всего потрачено",
+    "titleRequired": "Укажите название",
+    "amountRequired": "Введите сумму больше 0",
+    "titleLabel": "Название *",
+    "amountLabel": "Сумма *",
+    "currencyLabel": "Валюта",
+    "categoryLabel": "Категория",
+    "paidByLabel": "Оплатил",
+    "splitBetween": "Разделить между",
+    "commentLabel": "Комментарий",
+    "titlePlaceholder": "Билеты на поезд, ужин в ресторане...",
+    "optional": "Необязательно"
   },
   "placeModal": {
     "city": "Город",
@@ -2111,7 +2369,8 @@
     "time": "Время",
     "cost": "Стоимость",
     "rating": "Рейтинг",
-    "category": "Категория"
+    "category": "Категория",
+    "price": "Стоимость"
   },
   "groupChat": {
     "reply": "Ответить",
@@ -2153,9 +2412,13 @@
   "itinerary": {
     "dragHandle": "Перетащить",
     "removeFromSchedule": "Убрать из расписания",
-    "exportIcs": "Экспорт в .ics (Google Calendar, Apple Calendar)",
+    "exportIcs": "Экспорт .ics",
     "removeFromChip": "Убрать {{name}} из расписания",
-    "exportIcsBtn": "Экспорт .ics"
+    "exportIcsBtn": "Экспорт .ics",
+    "dropHint": "Hold and drag activities here",
+    "day": "Day {{day}}",
+    "unscheduled": "No date",
+    "exportIcsTitle": "Экспорт в .ics (Google Calendar, Apple Calendar)"
   },
   "taskRow": {
     "markDone": "Отметить выполненным",
@@ -2455,5 +2718,498 @@
     "summaryCompleteFailed": "Не удалось сохранить поездку. Проверьте интернет и попробуйте снова.",
     "summaryCompleteNoTrip": "Поездка не создана. Попробуйте ещё раз.",
     "cancel": "Отмена"
+  },
+  "languageSwitcher": {
+    "title": "Language",
+    "optionAria": "Switch language to {{language}}",
+    "selected": "Selected"
+  },
+  "contacts": {
+    "label": "Contacts",
+    "title": "Contact us",
+    "subtitle": "Questions, ideas, or need help? Send us a message and we will reply within one business day.",
+    "email": "Email",
+    "address": "Address",
+    "addressValue": "Minsk, Belarus",
+    "hours": "Working hours",
+    "hoursValue": "Mon-Fri, 9:00-18:00 (GMT+3)",
+    "support": "Support",
+    "sentTitle": "Message sent!",
+    "sentText": "We received your message and will reply within one business day.",
+    "sendAnother": "Send another",
+    "name": "Name",
+    "namePlaceholder": "Your name",
+    "emailPlaceholder": "your@email.com",
+    "subject": "Subject",
+    "subjectPlaceholder": "Request subject",
+    "message": "Message",
+    "messagePlaceholder": "Describe your question or idea...",
+    "sending": "Sending...",
+    "send": "Send message",
+    "error": "Could not send the message"
+  },
+  "qr": {
+    "inviteTitle": "Invitation QR code",
+    "copyLink": "Copy link",
+    "hint": "Scan the QR code with your phone camera to join the trip",
+    "downloadPng": "Download PNG"
+  },
+  "profileScreen": {
+    "profile": "Profile",
+    "profileCenter": "Profile center",
+    "backToDashboard": "Back to dashboard",
+    "sectionsAria": "Profile sections",
+    "traveler": "Traveler",
+    "initialsFallback": "VT",
+    "emailNotSet": "Email not set",
+    "homeCityNotSet": "Home city not set",
+    "avatarAria": "{{name}} avatar",
+    "changeCover": "Change cover",
+    "notSet": "Not set",
+    "datesTbd": "Dates TBD",
+    "untitledTrip": "Untitled trip",
+    "nav": {
+      "overview": "Overview",
+      "preferences": "Travel preferences",
+      "security": "Security",
+      "billing": "Plan & billing",
+      "notifications": "Notifications",
+      "privacy": "Privacy",
+      "support": "Help & support",
+      "danger": "Danger zone"
+    },
+    "navShort": {
+      "overview": "Overview",
+      "preferences": "Prefs",
+      "security": "Security",
+      "billing": "Billing",
+      "notifications": "Alerts",
+      "privacy": "Privacy",
+      "support": "Help",
+      "danger": "Danger"
+    },
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "homeCity": "Home city",
+      "language": "Language",
+      "timezone": "Timezone",
+      "bio": "Bio"
+    },
+    "friend": {
+      "fallbackName": "New friend",
+      "initialsFallback": "NF",
+      "invitePending": "Invite pending",
+      "addFriend": "Add friend",
+      "travelBuddy": "Travel buddy",
+      "inviteLink": "Invite link",
+      "inviteLinkDesc": "Copy it and send anywhere. When opened, {{name}} connects as a travel buddy.",
+      "copyInviteLink": "Copy invite link",
+      "linkCopied": "Invite link copied.",
+      "namePlaceholder": "Mila Rossi",
+      "emailPlaceholder": "friend@example.com",
+      "sendInvite": "Send invite"
+    },
+    "stats": {
+      "trips": "Trips",
+      "countries": "Countries",
+      "places": "Places",
+      "badges": "Badges"
+    },
+    "aboutTraveler": "About traveler",
+    "quickEdit": "Quick edit",
+    "bioEmpty": "Tell fellow travelers a little about your travel style, favorite places, and the pace that feels right.",
+    "recentTrips": "Recent trips",
+    "viewAll": "View all",
+    "noTripsTitle": "No trips yet",
+    "noTripsText": "Create your first trip from the dashboard.",
+    "friends": "Friends",
+    "noFriendsTitle": "No friends yet",
+    "noFriendsText": "Friends added through invites will appear here.",
+    "achievements": "Achievements",
+    "unlockedCount": "{{count}} unlocked",
+    "noBadgesTitle": "No badges yet",
+    "noBadgesText": "Complete trips to unlock achievements.",
+    "saveProfile": "Save profile",
+    "savePreferences": "Save preferences",
+    "cancelChanges": "Cancel changes",
+    "travelPreferences": "Travel preferences",
+    "editing": "Editing",
+    "preferences": {
+      "food": "Food",
+      "foodDesc": "Meals and dietary notes for future routes.",
+      "activityLevel": "Activity level",
+      "activityDesc": "How energetic the route can feel day to day.",
+      "pace": "Pace",
+      "paceDesc": "Balance between quiet time and packed plans.",
+      "budgetStyle": "Budget style",
+      "budgetDesc": "Preferred spending tone for hotels, food, and transfers.",
+      "transport": "Transport",
+      "transportDesc": "Ways you like to move between places.",
+      "accessibility": "Accessibility",
+      "accessibilityDesc": "Important comfort or mobility details.",
+      "packingNotes": "Packing notes",
+      "packingDesc": "Saved reminders for trip preparation."
+    },
+    "activity": {
+      "Low": "Low",
+      "Medium": "Medium",
+      "High": "High"
+    },
+    "pace": {
+      "Relaxed": "Relaxed",
+      "Balanced": "Balanced",
+      "Packed": "Packed"
+    },
+    "budgetStyle": {
+      "Saver": "Saver",
+      "Balanced": "Balanced",
+      "Premium": "Premium"
+    },
+    "transport": {
+      "Train": "Train",
+      "Bus": "Bus",
+      "Walking": "Walking",
+      "Car": "Car",
+      "Flight": "Flight",
+      "Bike": "Bike"
+    },
+    "security": {
+      "emailVerification": "Email verification",
+      "emailConfirmed": "Confirmed account email.",
+      "emailNotConfirmed": "Email not confirmed.",
+      "verified": "Verified",
+      "verify": "Verify",
+      "googleAccount": "Google account",
+      "googleConnected": "Google login connected.",
+      "googleReady": "Connect Google once OAuth env is ready.",
+      "disconnect": "Disconnect",
+      "connect": "Connect",
+      "activeSessions": "Active sessions",
+      "logoutAllOthers": "Log out all others",
+      "revoke": "Revoke",
+      "logoutCurrent": "Log out current session",
+      "currentBrowser": "Current browser",
+      "unknownLocation": "Unknown",
+      "now": "Now"
+    },
+    "billing": {
+      "currentPlan": "Current plan",
+      "upgrade": "Upgrade",
+      "pickPlan": "Pick plan",
+      "paymentMethod": "Payment method",
+      "cardLabel": "Card label",
+      "cardPlaceholder": "Visa ending 4242",
+      "invoices": "Invoices",
+      "noInvoicesTitle": "No invoices yet",
+      "noInvoicesText": "Paid invoices will appear here after checkout integration."
+    },
+    "invoiceStatus": {
+      "Paid": "Paid",
+      "Open": "Open"
+    },
+    "notifications": {
+      "email": "Email notifications",
+      "emailDesc": "Trip summaries and account updates.",
+      "push": "Push notifications",
+      "pushDesc": "Fast reminders on active trips.",
+      "tripReminders": "Trip reminders",
+      "tripRemindersDesc": "Dates, transfers, checklists.",
+      "friendInvites": "Friend/group invites",
+      "friendInvitesDesc": "Social planning activity.",
+      "alesyaSuggestions": "Alesya suggestions",
+      "alesyaSuggestionsDesc": "AI helper route nudges."
+    },
+    "privacy": {
+      "profileVisibility": "Profile visibility",
+      "sharedTripsVisibility": "Shared trips visibility",
+      "friendDiscovery": "Friend discovery",
+      "friendDiscoveryDesc": "Let friends find you by email/name.",
+      "analytics": "Product analytics",
+      "analyticsDesc": "Share anonymized usage for product quality.",
+      "savePrivacy": "Save privacy",
+      "exportData": "Export my data"
+    },
+    "visibility": {
+      "Public": "Public",
+      "Friends": "Friends",
+      "Private": "Private",
+      "InviteOnly": "Invite-only"
+    },
+    "support": {
+      "faq": "FAQ",
+      "fastAnswers": "Fast answers",
+      "faqItems": {
+        "createTrip": {
+          "question": "How do I create a trip?",
+          "answer": "Go back to My Trips, press New Trip, then follow the trip creation flow."
+        },
+        "inviteFriends": {
+          "question": "How do I invite friends?",
+          "answer": "Open Friends from the dashboard, use Add Friend, then add or copy an invite link."
+        },
+        "invoices": {
+          "question": "Where are invoices stored?",
+          "answer": "Invoices appear in Plan & billing after payment provider integration."
+        }
+      },
+      "requestType": "Request type",
+      "message": "Message",
+      "sendRequest": "Send request",
+      "recentRequests": "Recent requests",
+      "noTickets": "No support tickets yet.",
+      "types": {
+        "bug": "Bug report",
+        "support": "Contact support",
+        "feedback": "Feedback"
+      },
+      "typeValues": {
+        "Bug report": "Bug report",
+        "Contact support": "Contact support",
+        "Feedback": "Feedback"
+      }
+    },
+    "ticketStatus": {
+      "Open": "Open",
+      "Resolved": "Resolved"
+    },
+    "danger": {
+      "deleteToken": "DELETE",
+      "exportFirst": "Export data first",
+      "exportFirstDesc": "Download profile/preferences before destructive actions.",
+      "exportData": "Export data",
+      "logoutAllDevices": "Log out all devices",
+      "logoutAllDevicesDesc": "Ends current browser session locally. Server token revocation should happen on the backend.",
+      "logout": "Log out",
+      "deleteAccount": "Delete account",
+      "deleteAccountDesc": "Type {{token}}. Local persisted profile resets; backend account deletion should run when connected.",
+      "deleteLocal": "Delete local account"
+    },
+    "status": {
+      "nameRequired": "Name required.",
+      "validEmailRequired": "Valid email required.",
+      "profileSaved": "Profile saved.",
+      "preferencesSaved": "Travel preferences saved.",
+      "verificationComplete": "Verification marked complete.",
+      "googleDisconnected": "Google disconnected.",
+      "googleConnected": "Google connected locally.",
+      "otherSessionsRemoved": "Other sessions removed.",
+      "loggedOut": "Logged out.",
+      "planSelected": "{{plan}} plan selected.",
+      "notificationsSaved": "Notification settings saved.",
+      "privacySaved": "Privacy settings saved.",
+      "exportDownloaded": "Profile export downloaded.",
+      "supportMinChars": "Write at least 8 characters.",
+      "supportCreated": "Support ticket created.",
+      "dataExported": "Data exported.",
+      "typeDeleteFirst": "Type {{token}} first.",
+      "localDeleted": "Local profile deleted and session closed.",
+      "avatarUpdated": "Avatar updated.",
+      "coverUpdated": "Cover updated."
+    }
+  },
+  "personal": {
+    "location": {
+      "use": "Use my location",
+      "unavailable": "Location unavailable",
+      "blocked": "Location blocked",
+      "detecting": "Detecting..."
+    },
+    "weather": {
+      "cloudy": "{{value}}? Cloudy"
+    },
+    "status": {
+      "planned": "planned",
+      "in-progress": "in progress",
+      "completed": "completed"
+    },
+    "trips": {
+      "title": "My Trips",
+      "all": "All trips",
+      "new": "New Trip",
+      "createAria": "Create new trip",
+      "createTitle": "Create New Trip",
+      "createText": "Start planning your next adventure",
+      "empty": "No trips yet. Create your first route to see it here.",
+      "openTrip": "Open {{name}}",
+      "datesNotSet": "Dates not set",
+      "untitled": "Untitled trip"
+    },
+    "friends": {
+      "title": "Friends",
+      "fallbackName": "New friend",
+      "initialsFallback": "NF",
+      "invitePending": "Invite pending",
+      "linkCopied": "Invite link copied.",
+      "addTravelBuddy": "Add travel buddy",
+      "inviteLink": "Invite link",
+      "inviteLinkDesc": "Copy once, send anywhere. When opened, {{name}} becomes connectable as a travel buddy.",
+      "copyInviteLink": "Copy invite link",
+      "namePlaceholder": "Mila Rossi",
+      "emailPlaceholder": "friend@example.com",
+      "sendInvite": "Send invite",
+      "searchPlaceholder": "Find friends...",
+      "addFriend": "Add Friend",
+      "travelBuddies": "My Travel Buddies",
+      "shared": "{{count}} shared",
+      "noMatch": "No friends match {{query}}.",
+      "empty": "No friends yet. Invite someone to plan together."
+    },
+    "news": {
+      "title": "News",
+      "back": "Back to news",
+      "empty": "No news articles yet. Check back soon for travel updates.",
+      "featured": "Featured",
+      "fallbackTitle": "Travel updates from Vandrouka",
+      "fallbackDesc": "Fresh routes, tips, and inspiration for your next trip.",
+      "latest": "Latest Updates"
+    },
+    "plan": {
+      "openSettings": "Open plan settings",
+      "upgrade": "Upgrade plan"
+    },
+    "profile": {
+      "traveler": "Vandrouka traveler",
+      "initialsFallback": "VT",
+      "view": "View profile",
+      "yourProfile": "Your profile",
+      "helpCenter": "Help center",
+      "short": "Profile"
+    }
+  },
+  "faqPage": {
+    "title": "Frequently asked questions",
+    "subtitle": "Answers about Vandrouka, plans, accounts and travel planning.",
+    "items": [
+      {
+        "category": "General",
+        "q": "What is Vandrouka?",
+        "a": "Vandrouka is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+      },
+      {
+        "category": "General",
+        "q": "Who is it for?",
+        "a": "For solo travelers, families, friend groups and guests who want a clear Belarus itinerary."
+      },
+      {
+        "category": "Account",
+        "q": "Do I need an account?",
+        "a": "Guest mode lets you create a small route. An account is needed for history, groups and shared planning."
+      },
+      {
+        "category": "Routes",
+        "q": "How does AI build a route?",
+        "a": "Describe where you want to go, how many days you have and your interests. AI suggests stops, order, timing and budget."
+      },
+      {
+        "category": "Groups",
+        "q": "Can I invite other travelers?",
+        "a": "Yes. The organizer creates a trip, invites participants and everyone can discuss and choose places together."
+      },
+      {
+        "category": "Payment",
+        "q": "What is included in the paid plans?",
+        "a": "Paid plans add larger routes, organizer tools, group features and optional trip escort services."
+      }
+    ]
+  },
+  "aboutPage": {
+    "label": "About the platform",
+    "title": "Vandrouka is a route builder for Belarus",
+    "subtitle": "AI guide, interactive map, budget planning and group travel tools in one place.",
+    "missionTitle": "Our mission",
+    "missionText1": "Belarus has deep history, distinctive nature and warm local culture. Vandrouka helps travelers discover it with less friction.",
+    "missionText2": "The platform brings planning, route details and collaboration into one focused travel workspace.",
+    "techTitle": "Technology",
+    "techText": "Vandrouka uses Next.js, React and TypeScript. Maps are based on OpenStreetMap, and AI features work through language-model APIs.",
+    "teamTitle": "Team",
+    "team": [
+      {
+        "title": "TIC Belarus",
+        "text": "A tourism-focused partner bringing local context and destination knowledge."
+      },
+      {
+        "title": "AI guide",
+        "text": "A virtual assistant trained to help with Belarus routes, budgets and travel questions."
+      }
+    ],
+    "ctaTitle": "Ready to plan a trip?",
+    "ctaText": "Start for free and build a route with AI Guide in a few minutes.",
+    "ctaButton": "Start for free",
+    "features": [
+      {
+        "title": "AI guide",
+        "text": "A personal assistant that builds routes, answers questions and adapts to your interests."
+      },
+      {
+        "title": "Interactive map",
+        "text": "Routes appear on the map with stops, distances and travel context."
+      },
+      {
+        "title": "Group planning",
+        "text": "Invite participants, collect preferences and plan together."
+      },
+      {
+        "title": "Escort service",
+        "text": "An online curator can help with tickets, hotels, transfers and excursions."
+      },
+      {
+        "title": "Quick start",
+        "text": "Try a route without card details and export a simple plan."
+      },
+      {
+        "title": "Belarus focus",
+        "text": "The product focuses on one country with local places, prices and travel tips."
+      }
+    ]
+  },
+  "savedPosts": {
+    "title": "Saved",
+    "subtitle": "Articles you saved for later reading",
+    "back": "Back to saved",
+    "saved": "Saved",
+    "save": "Save",
+    "remove": "Remove from saved",
+    "emptyTitle": "No saved articles",
+    "emptyHintBefore": "Tap",
+    "emptyHintAfter": "on an article card to add it here",
+    "goToBlog": "Go to blog"
+  },
+  "poll": {
+    "votes": {
+      "one": "{{count}} голос",
+      "few": "{{count}} голоса",
+      "many": "{{count}} голосов",
+      "other": "{{count}} голоса"
+    }
+  },
+  "plannerSort": {
+    "default": "По умолчанию",
+    "price-asc": "Цена ↑",
+    "price-desc": "Цена ↓",
+    "rating-desc": "Рейтинг ↓",
+    "name-asc": "Название А-Я",
+    "votes-desc": "По голосам ↓"
+  },
+  "theme": {
+    "label": "Тема оформления",
+    "light": "Светлая",
+    "system": "Системная",
+    "dark": "Тёмная"
+  },
+  "errorBoundary": {
+    "title": "Что-то пошло не так",
+    "message": "Произошла непредвиденная ошибка."
+  },
+  "tripSkeleton": {
+    "chat": "Загрузка чата",
+    "route": "Загрузка маршрута",
+    "locations": "Загрузка локаций",
+    "budget": "Загрузка бюджета",
+    "booking": "Загрузка бронирования",
+    "calendar": "Загрузка календаря",
+    "notes": "Загрузка заметок",
+    "group": "Загрузка группы",
+    "settings": "Загрузка настроек"
   }
 }

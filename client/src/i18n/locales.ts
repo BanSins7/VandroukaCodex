@@ -17,6 +17,14 @@ export function isSupportedLocale(value: string | null | undefined): value is Ap
   return Boolean(value && SUPPORTED_LOCALES.includes(value as AppLocale));
 }
 
+export function getBrowserLocale(): AppLocale | null {
+  if (typeof navigator === "undefined") return null;
+  const candidates = [navigator.language, ...(navigator.languages ?? [])]
+    .map((value) => value?.split("-")[0])
+    .filter(Boolean);
+  return candidates.find(isSupportedLocale) ?? null;
+}
+
 export function getLocaleFromPath(pathname: string): AppLocale | null {
   const segment = pathname.split("/").filter(Boolean)[0];
   return isSupportedLocale(segment) ? segment : null;

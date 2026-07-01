@@ -186,21 +186,21 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                     if (!file) return;
                     const maxSize = 5 * 1024 * 1024;
                     if (file.size > maxSize) {
-                      showToast.error("Файл слишком большой. Максимум 5 MB.");
+                      showToast.error(t("profile.avatarTooLarge"));
                       e.target.value = "";
                       return;
                     }
                     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                      showToast.error("Недопустимый формат. Используйте JPG, PNG или WebP.");
+                      showToast.error(t("profile.avatarInvalidFormat"));
                       e.target.value = "";
                       return;
                     }
                     setUploadingAvatar(true);
                     try {
                       await uploadAvatar(file);
-                      showToast.success("Фото профиля обновлено");
+                      showToast.success(t("profile.avatarUpdated"));
                     } catch (err: any) {
-                      showToast.error(err?.message || "Ошибка при загрузке");
+                      showToast.error(err?.message || t("profile.avatarUploadError"));
                     } finally {
                       setUploadingAvatar(false);
                       e.target.value = "";

@@ -44,11 +44,12 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
+    const hasEmail = typeof body?.email === "string" && body.email.trim().length > 0;
     const res = await fetch(`${BACKEND_API_URL}/auth/verify-email`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...authHeader(req),
+        ...(hasEmail ? {} : authHeader(req)),
       },
       body: JSON.stringify(body),
     });

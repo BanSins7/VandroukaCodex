@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui";
 import type { TripWorkspaceSection } from "@/lib/tripAlesyaContext";
 import styles from "./TripPageSkeletons.module.scss";
@@ -22,8 +23,9 @@ function PageHeaderSkeleton({ actions = 2 }: { actions?: number }) {
 }
 
 export function TripChatSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.chatRoot} role="status" aria-label="Загрузка чата">
+    <div className={styles.chatRoot} role="status" aria-label={t("tripSkeleton.chat")}>
       <header className={styles.chatHeader}>
         <div className={styles.chatHeaderMain}>
           <Skeleton variant="circle" width={36} height={36} />
@@ -65,8 +67,9 @@ export function TripChatSkeleton() {
 }
 
 export function TripRouteSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.fill} role="status" aria-label="Загрузка маршрута">
+    <div className={styles.fill} role="status" aria-label={t("tripSkeleton.route")}>
       <header className={styles.routeHeader}>
         <div className={styles.headerText}>
           <Skeleton variant="text" width="140px" height={22} />
@@ -101,8 +104,9 @@ export function TripRouteSkeleton() {
 }
 
 export function TripLocationsSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pageScroll} role="status" aria-label="Загрузка локаций">
+    <div className={styles.pageScroll} role="status" aria-label={t("tripSkeleton.locations")}>
       <PageHeaderSkeleton actions={2} />
       <div className={styles.chipRow}>
         {Array.from({ length: 5 }, (_, i) => (
@@ -126,8 +130,9 @@ export function TripLocationsSkeleton() {
 }
 
 export function TripBudgetSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pagePad} role="status" aria-label="Загрузка бюджета">
+    <div className={styles.pagePad} role="status" aria-label={t("tripSkeleton.budget")}>
       <PageHeaderSkeleton actions={2} />
       <div className={styles.budgetGrid}>
         <div className={`${styles.budgetCard} ${styles.budgetTotal}`}>
@@ -160,8 +165,9 @@ export function TripBudgetSkeleton() {
 }
 
 export function TripBookingSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pageScroll} role="status" aria-label="Загрузка бронирования">
+    <div className={styles.pageScroll} role="status" aria-label={t("tripSkeleton.booking")}>
       <PageHeaderSkeleton actions={1} />
       <div className={styles.searchCard}>
         <div className={styles.chipRow} style={{ marginBottom: 0 }}>
@@ -196,8 +202,9 @@ export function TripBookingSkeleton() {
 }
 
 export function TripCalendarSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pagePad} role="status" aria-label="Загрузка календаря">
+    <div className={styles.pagePad} role="status" aria-label={t("tripSkeleton.calendar")}>
       <header className={styles.calHeader}>
         <Skeleton variant="text" width="180px" height={26} />
         <div className={styles.calNav}>
@@ -223,8 +230,9 @@ export function TripCalendarSkeleton() {
 }
 
 export function TripNotesSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pagePad} role="status" aria-label="Загрузка заметок">
+    <div className={styles.pagePad} role="status" aria-label={t("tripSkeleton.notes")}>
       <PageHeaderSkeleton actions={1} />
       <div className={styles.noteGrid}>
         {Array.from({ length: 6 }, (_, i) => (
@@ -242,8 +250,9 @@ export function TripNotesSkeleton() {
 }
 
 export function TripGroupSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pageScroll} role="status" aria-label="Загрузка группы">
+    <div className={styles.pageScroll} role="status" aria-label={t("tripSkeleton.group")}>
       <PageHeaderSkeleton actions={1} />
       <div className={styles.statGrid}>
         {Array.from({ length: 3 }, (_, i) => (
@@ -289,8 +298,9 @@ export function TripGroupSkeleton() {
 }
 
 export function TripSettingsSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className={styles.pageScroll} role="status" aria-label="Загрузка настроек">
+    <div className={styles.pageScroll} role="status" aria-label={t("tripSkeleton.settings")}>
       <PageHeaderSkeleton actions={2} />
       <div className={styles.groupLayout}>
         <div className={styles.sideCard}>

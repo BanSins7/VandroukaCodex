@@ -248,7 +248,38 @@
 .submitRow {
   display: flex;
   justify-content: flex-start;
+  gap: $space-3;
+  flex-wrap: wrap;
   padding-top: $space-2;
+}
+
+.verificationPanel {
+  display: grid;
+  gap: $space-5;
+}
+
+.verificationBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  width: fit-content;
+  max-width: 100%;
+  padding: $space-2 $space-3;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+  color: var(--c-brand);
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
 }
 
 .welcomePanel {

@@ -225,8 +225,8 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
                   type="button"
                   onClick={onClose}
                   className={styles.closeButton}
-                  aria-label="Закрыть уведомления"
-                  title="Закрыть"
+                  aria-label={t("notifications.close")}
+                  title={t("common.close")}
                 >
                   <X size={20} />
                 </button>
@@ -268,8 +268,8 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
                       <button
                         type="button"
                         className={styles.deleteButton}
-                        aria-label="Удалить уведомление"
-                        title="Удалить"
+                        aria-label={t("notifications.delete")}
+                        title={t("common.delete")}
                         onClick={(e) => {
                           e.stopPropagation();
                           deleteNotification(notification.id);

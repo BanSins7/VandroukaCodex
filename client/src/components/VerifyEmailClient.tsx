@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle, AlertCircle, MailCheck } from "lucide-react";
 import { Button, Input, Loader } from "./ui";
 import { AuthExperienceShell, authPageStyles } from "@/components/auth/AuthPageShell";
+import formStyles from "@/components/auth/AuthFormShared.module.scss";
+import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { useAuthStore } from "@/store/authStore";
 import { getAccessToken } from "@/lib/apiClient";
 
@@ -22,11 +24,13 @@ function VerifyEmailInner() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const queryEmail = searchParams.get("email") ?? "";
+  const redirect = safePostAuthRedirect(searchParams.get("redirect"));
   const { loginWithOAuth, user } = useAuthStore();
 
   const [state, setState] = useState<State>(token ? "loading" : "idle");
   const [email, setEmail] = useState(queryEmail || user?.email || "");
   const [code, setCode] = useState("");
+  const [nextPath, setNextPath] = useState("/dashboard/trips");
   const [errorMsg, setErrorMsg] = useState("");
   const [resendMsg, setResendMsg] = useState("");
   const [resending, setResending] = useState(false);
@@ -46,13 +50,14 @@ function VerifyEmailInner() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
         loginWithOAuth(data);
+        setNextPath(postAuthPath(data.user, redirect));
         setState("success");
       })
       .catch((err) => {
         setErrorMsg(err instanceof Error ? err.message : t("auth.verifyError"));
         setState("error");
       });
-  }, [token, loginWithOAuth, t]);
+  }, [token, loginWithOAuth, redirect, t]);
 
   const handleVerifyCode = async (event: FormEvent) => {
     event.preventDefault();
@@ -73,6 +78,7 @@ function VerifyEmailInner() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
       loginWithOAuth(data);
+      setNextPath(postAuthPath(data.user, redirect));
       setState("success");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("auth.verifyError"));
@@ -87,7 +93,11 @@ function VerifyEmailInner() {
     try {
       const res = await fetch("/api/auth/resend-verification", {
         method: "POST",
-        headers: authHeaders(),
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders(),
+        },
+        body: JSON.stringify({ email: email || undefined }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
@@ -114,7 +124,7 @@ function VerifyEmailInner() {
           <CheckCircle size={48} className={authPageStyles.icon} />
           <h1 className={authPageStyles.heading}>{t("auth.verifySuccessTitle")}</h1>
           <p className={authPageStyles.sub}>{t("auth.verifySuccessSub")}</p>
-          <Button type="button" variant="primary" size="md" block onClick={() => router.push("/dashboard/trips")}>
+          <Button type="button" variant="primary" size="md" block onClick={() => router.replace(nextPath)}>
             {t("auth.verifyGoToApp")}
           </Button>
         </div>
@@ -151,12 +161,8 @@ function VerifyEmailInner() {
             />
           </div>
 
-          {state === "error" && errorMsg && (
-            <p className={authPageStyles.sub} style={{ color: "var(--c-danger)" }}>{errorMsg}</p>
-          )}
-          {resendMsg && (
-            <p className={authPageStyles.sub} style={{ color: "var(--c-success)" }}>{resendMsg}</p>
-          )}
+          {state === "error" && errorMsg && <p className={formStyles.noticeError}>{errorMsg}</p>}
+          {resendMsg && <p className={formStyles.noticeSuccess}>{resendMsg}</p>}
 
           <Button type="submit" variant="primary" size="md" block disabled={state === "loading" || code.length !== 6}>
             {state === "loading" ? t("common.loading", "Загрузка…") : t("auth.verifyCodeSubmit", "Подтвердить email")}

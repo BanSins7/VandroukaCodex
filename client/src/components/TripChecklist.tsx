@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Plus, Trash2, User, X } from "lucide-react";
 import { useTripsStore, type TripTask, type TripMember } from "../store/tripsStore";
@@ -35,6 +36,7 @@ function mapTaskRow(row: any): TripTask {
 }
 
 export function TripChecklist({ tripId, members }: Props) {
+  const { t } = useTranslation();
   const trip = useTripsStore((s) => s.trips.find((t) => t.id === tripId));
   const { addTask, updateTask, removeTask } = useTripsStore(
     useShallow((s) => ({
@@ -72,11 +74,11 @@ export function TripChecklist({ tripId, members }: Props) {
       setIsAdding(false);
     } catch (err) {
       console.error("[checklist] add error:", err);
-      showToast.error("Не удалось добавить задачу");
+      showToast.error(t("tripChecklist.addError"));
     } finally {
       setAddLoading(false);
     }
-  }, [newTitle, addLoading, tripId, addTask]);
+  }, [newTitle, addLoading, tripId, addTask, t]);
 
   const handleToggle = useCallback(async (task: TripTask) => {
     if (pendingTaskIds.has(task.id)) return;
@@ -89,7 +91,7 @@ export function TripChecklist({ tripId, members }: Props) {
     } catch (err) {
       updateTask(tripId, task.id, { completed: task.completed });
       console.error("[checklist] toggle error:", err);
-      showToast.error("Не удалось обновить задачу");
+      showToast.error(t("tripChecklist.updateError"));
     } finally {
       setPendingTaskIds((prev) => {
         const next = new Set(prev);
@@ -97,7 +99,7 @@ export function TripChecklist({ tripId, members }: Props) {
         return next;
       });
     }
-  }, [pendingTaskIds, tripId, updateTask]);
+  }, [pendingTaskIds, tripId, updateTask, t]);
 
   const handleDelete = useCallback(async (task: TripTask) => {
     if (pendingTaskIds.has(task.id)) return;
@@ -108,7 +110,7 @@ export function TripChecklist({ tripId, members }: Props) {
     } catch (err) {
       addTask(tripId, task);
       console.error("[checklist] delete error:", err);
-      showToast.error("Не удалось удалить задачу");
+      showToast.error(t("tripChecklist.deleteError"));
     } finally {
       setPendingTaskIds((prev) => {
         const next = new Set(prev);
@@ -116,7 +118,7 @@ export function TripChecklist({ tripId, members }: Props) {
         return next;
       });
     }
-  }, [pendingTaskIds, tripId, addTask, removeTask]);
+  }, [pendingTaskIds, tripId, addTask, removeTask, t]);
 
   const completionPercent = tasks.length > 0 ? Math.round((done.length / tasks.length) * 100) : 0;
 
@@ -124,12 +126,12 @@ export function TripChecklist({ tripId, members }: Props) {
     <div className={styles.root}>
       <div className={styles.header}>
         <div className={styles.headerLeft}>
-          <h3>Чек-лист поездки</h3>
-          <span className={styles.counter}>{pending.length} осталось</span>
+          <h3>{t("tripChecklist.title")}</h3>
+          <span className={styles.counter}>{t("tripChecklist.remaining", { count: pending.length })}</span>
         </div>
         <button type="button" className={styles.addBtn} onClick={() => setIsAdding(true)}>
           <Plus size={15} />
-          Добавить
+          {t("common.add")}
         </button>
       </div>
 
@@ -142,11 +144,11 @@ export function TripChecklist({ tripId, members }: Props) {
       {members.length > 1 && (
         <div className={styles.filters}>
           <button type="button" className={cn(styles.filterChip, !assigneeFilter && styles.active)} onClick={() => setAssigneeFilter(null)}>
-            Все
+            {t("common.all")}
           </button>
           <button type="button" className={cn(styles.filterChip, assigneeFilter === "me" && styles.active)} onClick={() => setAssigneeFilter((p) => (p === "me" ? null : "me"))}>
             <User size={11} />
-            Мои
+            {t("tripChecklist.mine")}
           </button>
           {members.slice(0, 4).map((m) => (
             <button key={m.id} type="button" className={cn(styles.filterChip, assigneeFilter === m.id && styles.active)} onClick={() => setAssigneeFilter((p) => (p === m.id ? null : m.id))}>
@@ -172,7 +174,7 @@ export function TripChecklist({ tripId, members }: Props) {
                 if (e.key === "Enter") { e.preventDefault(); handleAdd(); }
                 if (e.key === "Escape") { setIsAdding(false); setNewTitle(""); }
               }}
-              placeholder="Что нужно сделать?"
+              placeholder={t("tripChecklist.placeholder")}
               className={styles.addInput}
               maxLength={500}
             />
@@ -202,7 +204,7 @@ export function TripChecklist({ tripId, members }: Props) {
 
         {filteredDone.length > 0 && (
           <>
-            <div className={styles.divider}>Выполнено ({filteredDone.length})</div>
+            <div className={styles.divider}>{t("tripChecklist.completed", { count: filteredDone.length })}</div>
             <AnimatePresence initial={false}>
               {filteredDone.map((task) => (
                 <TaskRow
@@ -220,8 +222,8 @@ export function TripChecklist({ tripId, members }: Props) {
 
         {tasks.length === 0 && !isAdding && (
           <div className={styles.empty}>
-            <p>Список задач пуст</p>
-            <p>Добавьте, что нужно сделать перед поездкой</p>
+            <p>{t("tripChecklist.emptyTitle")}</p>
+            <p>{t("tripChecklist.emptyText")}</p>
           </div>
         )}
       </div>
@@ -242,6 +244,7 @@ function TaskRow({
   onDelete: (t: TripTask) => void;
   isPending: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <motion.div
       layout
@@ -256,7 +259,7 @@ function TaskRow({
         className={cn(styles.checkbox, task.completed && styles.checked)}
         onClick={() => onToggle(task)}
         disabled={isPending}
-        aria-label={task.completed ? "Снять отметку" : "Отметить выполненным"}
+        aria-label={task.completed ? t("tripChecklist.uncheck") : t("tripChecklist.markDone")}
       >
         {task.completed && <Check size={11} />}
       </button>
@@ -273,7 +276,7 @@ function TaskRow({
           className={styles.deleteBtn}
           onClick={() => onDelete(task)}
           disabled={isPending}
-          aria-label="Удалить задачу"
+          aria-label={t("tripChecklist.delete")}
         >
           <Trash2 size={15} />
         </button>

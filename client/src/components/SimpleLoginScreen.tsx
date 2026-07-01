@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Lock, Mail } from "lucide-react";
+import { ArrowRight, Lock, Mail, RotateCcw, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -10,6 +10,7 @@ import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import { authPageStyles } from "@/components/auth/AuthPageShell";
 import { Button, Input, SegmentedControl } from "@/components/ui";
+import { ApiError } from "@/lib/apiClient";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
@@ -54,6 +55,9 @@ export function SimpleLoginScreen() {
   const [loginMode, setLoginMode] = useState<LoginMode>("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
 
@@ -69,7 +73,7 @@ export function SimpleLoginScreen() {
     await useProfileStore.getState().loadRemoteProfile();
     await useAuthStore.getState().refreshUser();
     const path = postAuthPath(useAuthStore.getState().user, redirect);
-    router.push(path);
+    router.replace(path);
   }
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
@@ -91,14 +95,25 @@ export function SimpleLoginScreen() {
       await login(email.trim(), password);
       await afterAuth();
     } catch (err) {
+      if (err instanceof ApiError && err.body?.verificationRequired) {
+        const nextEmail = String(err.body.email ?? email.trim()).trim().toLowerCase();
+        setPendingEmail(nextEmail);
+        setEmail(nextEmail);
+        setEmailCode("");
+        setCodeSent(true);
+        setLoginMode("magic");
+        setStatus("sent");
+        setMessage(err.message || t("auth.verifyCodeSent", "Код отправлен на почту."));
+        return;
+      }
       setStatus("error");
       setMessage(err instanceof Error ? err.message : t("auth.errorGeneric"));
     }
   }
 
-  async function handleMagicSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!isValidEmail(email)) {
+  async function requestEmailCode(targetEmail: string) {
+    const normalizedEmail = targetEmail.trim().toLowerCase();
+    if (!isValidEmail(normalizedEmail)) {
       setStatus("error");
       setMessage(t("auth.validEmail"));
       return;
@@ -112,7 +127,7 @@ export function SimpleLoginScreen() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email: normalizedEmail }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.errorSending"));
@@ -127,12 +142,58 @@ export function SimpleLoginScreen() {
         return;
       }
 
+      setPendingEmail(String(data.email ?? normalizedEmail));
+      setEmail(String(data.email ?? normalizedEmail));
+      setEmailCode("");
+      setCodeSent(true);
       setStatus("sent");
       setMessage(data.message ?? t("auth.emailLinkSent"));
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : t("auth.errorSending"));
     }
+  }
+
+  async function handleMagicSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await requestEmailCode(email);
+  }
+
+  async function handleMagicCodeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const targetEmail = pendingEmail || email.trim();
+    if (!isValidEmail(targetEmail)) {
+      setStatus("error");
+      setMessage(t("auth.validEmail"));
+      return;
+    }
+    if (!/^\d{6}$/.test(emailCode)) {
+      setStatus("error");
+      setMessage(t("auth.verifyCodeInvalid", "Введите 6 цифр из письма."));
+      return;
+    }
+
+    setStatus("sending");
+    setMessage("");
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: targetEmail, code: emailCode }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
+      loginWithOAuth(data);
+      await afterAuth();
+    } catch (err) {
+      setStatus("error");
+      setMessage(err instanceof Error ? err.message : t("auth.verifyError"));
+    }
+  }
+
+  async function handleResendMagicCode() {
+    await requestEmailCode(pendingEmail || email);
   }
 
   async function handleForgotSubmit(event: FormEvent<HTMLFormElement>) {
@@ -228,6 +289,8 @@ export function SimpleLoginScreen() {
           setLoginMode(value as LoginMode);
           setStatus("idle");
           setMessage("");
+          setEmailCode("");
+          setCodeSent(false);
         }}
         options={[
           { value: "password", label: t("auth.loginModePassword") },
@@ -285,20 +348,58 @@ export function SimpleLoginScreen() {
           </Button>
         </form>
       ) : (
-        <form className={formStyles.formStack} onSubmit={handleMagicSubmit}>
-          <Input
-            label={t("auth.email")}
-            type="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (status === "error") setStatus("idle");
-            }}
-            iconLeft={<Mail size={16} />}
-            placeholder="name@example.com"
-            autoComplete="email"
-            required
-          />
+        <form className={formStyles.formStack} onSubmit={codeSent ? handleMagicCodeSubmit : handleMagicSubmit}>
+          {!codeSent ? (
+            <Input
+              label={t("auth.email")}
+              type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setPendingEmail("");
+                setEmailCode("");
+                if (status === "error") setStatus("idle");
+              }}
+              iconLeft={<Mail size={16} />}
+              placeholder="name@example.com"
+              autoComplete="email"
+              required
+            />
+          ) : (
+            <>
+              <div className={formStyles.codeIntro}>
+                <ShieldCheck size={18} />
+                <span>{t("auth.verifyCodeTitle", "Введите код из письма")}</span>
+              </div>
+              <Input
+                label={t("auth.email")}
+                type="email"
+                value={pendingEmail || email}
+                onChange={(event) => {
+                  setPendingEmail(event.target.value);
+                  setEmail(event.target.value);
+                  if (status === "error") setStatus("idle");
+                }}
+                iconLeft={<Mail size={16} />}
+                autoComplete="email"
+                required
+              />
+              <Input
+                label={t("auth.verifyCodeLabel", "Код подтверждения")}
+                value={emailCode}
+                onChange={(event) => {
+                  setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                  if (status === "error") setStatus("idle");
+                }}
+                iconLeft={<ShieldCheck size={16} />}
+                placeholder="000000"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+              />
+            </>
+          )}
           {status === "sent" && <p className={formStyles.noticeSuccess}>{message}</p>}
           {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
           <Button
@@ -309,8 +410,40 @@ export function SimpleLoginScreen() {
             isLoading={status === "sending"}
             rightIcon={<ArrowRight size={18} />}
           >
-            {status === "sending" ? t("auth.signingIn") : t("auth.continueEmail")}
+            {status === "sending"
+              ? t("auth.signingIn")
+              : codeSent
+                ? t("auth.verifyCodeSubmit", "Подтвердить email")
+                : t("auth.continueEmail")}
           </Button>
+          {codeSent && (
+            <div className={formStyles.inlineActions}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                leftIcon={<RotateCcw size={16} />}
+                disabled={status === "sending"}
+                onClick={() => void handleResendMagicCode()}
+              >
+                {t("auth.verifyCodeResend", "Отправить код еще раз")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                disabled={status === "sending"}
+                onClick={() => {
+                  setCodeSent(false);
+                  setEmailCode("");
+                  setStatus("idle");
+                  setMessage("");
+                }}
+              >
+                {t("auth.changeEmail", "Изменить email")}
+              </Button>
+            </div>
+          )}
         </form>
       )}
 

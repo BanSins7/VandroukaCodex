@@ -3,7 +3,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { Camera, CheckCircle2, Sparkles } from "lucide-react";
+import { Camera, CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/apiClient";
@@ -63,6 +63,7 @@ export function ProfileRegistrationFlow() {
     isGuest,
     user,
     register,
+    loginWithOAuth,
     isLoading,
     refreshUser,
   } = useAuthStore();
@@ -85,6 +86,12 @@ export function ProfileRegistrationFlow() {
   const [error, setError] = useState("");
 
   const [account, setAccount] = useState({ email: "", password: "", confirm: "" });
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [resendingCode, setResendingCode] = useState(false);
   const [identity, setIdentity] = useState<ProfileData>(() => ({
     ...profile,
     name: profile.name || user?.name || "",
@@ -200,6 +207,7 @@ export function ProfileRegistrationFlow() {
   async function handleAccountSubmit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    setVerificationMessage("");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account.email)) {
       setError(t("auth.validEmail"));
       return;
@@ -213,7 +221,16 @@ export function ProfileRegistrationFlow() {
       return;
     }
     try {
-      await register(account.email.trim(), account.password, account.email.split("@")[0] || "Traveler");
+      const result = await register(account.email.trim(), account.password, account.email.split("@")[0] || "Traveler");
+      if (result.verificationRequired) {
+        const nextEmail = result.email ?? account.email.trim().toLowerCase();
+        setVerificationEmail(nextEmail);
+        setVerificationCode("");
+        setVerificationPending(true);
+        setVerificationMessage(result.message ?? t("auth.verifyCodeSent", "Код отправлен на почту."));
+        setAccount((current) => ({ ...current, email: nextEmail }));
+        return;
+      }
       setIdentity((current) => ({
         ...current,
         email: account.email.trim(),
@@ -224,6 +241,66 @@ export function ProfileRegistrationFlow() {
       await persistOnboardingStep(next);
     } catch (err) {
       setError((err as Error).message || t("auth.errorGeneric"));
+    }
+  }
+
+  async function handleVerificationSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setVerificationMessage("");
+    if (!/^\d{6}$/.test(verificationCode)) {
+      setError(t("auth.verifyCodeInvalid", "Введите 6 цифр из письма."));
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: verificationEmail || account.email.trim(), code: verificationCode }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
+      loginWithOAuth(data);
+      const verifiedEmail = data.user?.email ?? verificationEmail ?? account.email.trim();
+      setIdentity((current) => ({
+        ...current,
+        email: verifiedEmail,
+        name: current.name || data.user?.name || verifiedEmail.split("@")[0] || "",
+        avatar: current.avatar || data.user?.avatar || "",
+      }));
+      setVerificationPending(false);
+      const next = 2;
+      setStep(next);
+      await persistOnboardingStep(next);
+    } catch (err) {
+      setError((err as Error).message || t("auth.verifyError"));
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function handleResendVerificationCode() {
+    setError("");
+    setVerificationMessage("");
+    setResendingCode(true);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: verificationEmail || account.email.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
+      setVerificationMessage(data.message ?? t("auth.verifyCodeSent", "Новый код отправлен."));
+      setVerificationCode("");
+    } catch (err) {
+      setError((err as Error).message || t("auth.verifyError"));
+    } finally {
+      setResendingCode(false);
     }
   }
 
@@ -248,6 +325,12 @@ export function ProfileRegistrationFlow() {
 
   function goBack() {
     setError("");
+    if (step === 1 && verificationPending) {
+      setVerificationPending(false);
+      setVerificationCode("");
+      setVerificationMessage("");
+      return;
+    }
     if (step <= 1) {
       router.push("/auth");
       return;
@@ -279,42 +362,92 @@ export function ProfileRegistrationFlow() {
       wide={step >= 2 && step <= 4}
     >
       {step === 1 && (
-        <form className={styles.stepPanel} onSubmit={handleAccountSubmit}>
+        <form className={styles.stepPanel} onSubmit={verificationPending ? handleVerificationSubmit : handleAccountSubmit}>
           <div className={styles.stepIntro}>
-            <h1>{t("registration.accountTitle")}</h1>
-            <p>{t("registration.accountSub")}</p>
+            <h1>
+              {verificationPending
+                ? t("auth.verifyCodeTitle", "Введите код из письма")
+                : t("registration.accountTitle")}
+            </h1>
+            <p>
+              {verificationPending
+                ? t("auth.verifyCodeSub", "Мы отправили 6-значный код на вашу электронную почту.")
+                : t("registration.accountSub")}
+            </p>
           </div>
-          <div className={styles.formGrid}>
-            <Input
-              label={t("auth.email")}
-              type="email"
-              value={account.email}
-              onChange={(event) => setAccount({ ...account, email: event.target.value })}
-              autoComplete="email"
-              required
-            />
-            <Input
-              label={t("auth.password")}
-              type="password"
-              value={account.password}
-              onChange={(event) => setAccount({ ...account, password: event.target.value })}
-              autoComplete="new-password"
-              required
-            />
-            <Input
-              label={t("auth.confirmPassword")}
-              type="password"
-              value={account.confirm}
-              onChange={(event) => setAccount({ ...account, confirm: event.target.value })}
-              autoComplete="new-password"
-              required
-            />
-          </div>
+          {!verificationPending ? (
+            <div className={styles.formGrid}>
+              <Input
+                label={t("auth.email")}
+                type="email"
+                value={account.email}
+                onChange={(event) => setAccount({ ...account, email: event.target.value })}
+                autoComplete="email"
+                required
+              />
+              <Input
+                label={t("auth.password")}
+                type="password"
+                value={account.password}
+                onChange={(event) => setAccount({ ...account, password: event.target.value })}
+                autoComplete="new-password"
+                required
+              />
+              <Input
+                label={t("auth.confirmPassword")}
+                type="password"
+                value={account.confirm}
+                onChange={(event) => setAccount({ ...account, confirm: event.target.value })}
+                autoComplete="new-password"
+                required
+              />
+            </div>
+          ) : (
+            <div className={styles.verificationPanel}>
+              <div className={styles.verificationBadge}>
+                <ShieldCheck size={18} />
+                <span>{verificationEmail || account.email}</span>
+              </div>
+              <Input
+                label={t("auth.verifyCodeLabel", "Код подтверждения")}
+                value={verificationCode}
+                onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="000000"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                fieldSize="lg"
+                required
+              />
+              {verificationMessage && <p className={formStyles.noticeSuccess}>{verificationMessage}</p>}
+            </div>
+          )}
           {error && <p className={styles.error}>{error}</p>}
           <div className={styles.submitRow}>
-            <Button type="submit" variant="primary" disabled={isLoading} isLoading={isLoading}>
-              {isLoading ? t("registration.creating") : t("registration.createAccount")}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isLoading || verifying}
+              isLoading={isLoading || verifying}
+            >
+              {verificationPending
+                ? t("auth.verifyCodeSubmit", "Подтвердить email")
+                : isLoading
+                  ? t("registration.creating")
+                  : t("registration.createAccount")}
             </Button>
+            {verificationPending && (
+              <Button
+                type="button"
+                variant="ghost"
+                leftIcon={<RotateCcw size={16} />}
+                disabled={resendingCode || verifying}
+                isLoading={resendingCode}
+                onClick={() => void handleResendVerificationCode()}
+              >
+                {t("auth.verifyCodeResend", "Отправить код еще раз")}
+              </Button>
+            )}
           </div>
           <p className={formStyles.footerHint}>
             {t("auth.hasAccount")}{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import i18next from "i18next";
 import styles from "./ErrorBoundary.module.scss";
 
 interface Props {
@@ -44,17 +45,17 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className={styles.inner}>
             <div className={styles.icon} aria-hidden="true">⚠</div>
             <h2 className={styles.title}>
-              {this.props.title ?? "Что-то пошло не так"}
+              {this.props.title ?? i18next.t("errorBoundary.title")}
             </h2>
             <p className={styles.message}>
-              {this.state.error?.message ?? "Произошла непредвиденная ошибка."}
+              {this.state.error?.message ?? i18next.t("errorBoundary.message")}
             </p>
             <button
               type="button"
               className={styles.btn}
               onClick={this.handleReset}
             >
-              Попробовать снова
+              {i18next.t("common.retry")}
             </button>
           </div>
         </div>

@@ -155,10 +155,10 @@ function TicketsSearch({ onSearch, defaultTo }: { onSearch: () => boolean; defau
     <div className={styles.form}>
       <div className={styles.formGrid}>
         <Field icon={<MapPin size={15} />} label={t("booking.from")}>
-          <input className={styles.input} placeholder="Минск" aria-label={t("booking.from")} value={from} onChange={e => setFrom(e.target.value)} />
+          <input className={styles.input} placeholder={t("booking.placeholderMinsk")} aria-label={t("booking.from")} value={from} onChange={e => setFrom(e.target.value)} />
         </Field>
         <Field icon={<MapPin size={15} />} label={t("booking.to")}>
-          <input className={styles.input} placeholder="Брест" aria-label={t("booking.to")} value={to} onChange={e => setTo(e.target.value)} />
+          <input className={styles.input} placeholder={t("booking.placeholderBrest")} aria-label={t("booking.to")} value={to} onChange={e => setTo(e.target.value)} />
         </Field>
         <Field icon={<Calendar size={15} />} label={t("booking.date")}>
           <input className={styles.input} type="date" aria-label={t("booking.date")} value={departDate} onChange={e => setDepartDate(e.target.value)} />
@@ -201,7 +201,7 @@ function HotelsSearch({ onSearch, defaultCity }: { onSearch: () => boolean; defa
     <div className={styles.form}>
       <div className={styles.formGrid}>
         <Field icon={<MapPin size={15} />} label={t("booking.city")} wide>
-          <input className={styles.input} placeholder="Минск" aria-label={t("booking.city")} value={city} onChange={e => setCity(e.target.value)} />
+          <input className={styles.input} placeholder={t("booking.placeholderMinsk")} aria-label={t("booking.city")} value={city} onChange={e => setCity(e.target.value)} />
         </Field>
         <Field icon={<Calendar size={15} />} label={t("booking.checkIn")}>
           <input className={styles.input} type="date" aria-label={t("booking.checkIn")} value={checkIn} onChange={e => setCheckIn(e.target.value)} />

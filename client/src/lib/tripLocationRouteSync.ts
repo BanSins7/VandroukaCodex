@@ -55,7 +55,14 @@ function timeMinutes(time: string): number {
 }
 
 function areaLabel(place: RoutePlaceInput | RouteStop): string {
-  return place.city?.trim() || place.region?.trim() || place.name;
+  const name = place.name?.trim() ?? "";
+  const invalidName = /нет названия|без названия|no name|untitled|unknown/i.test(name);
+  return place.city?.trim() || place.region?.trim() || (!invalidName ? name : "") || "this route area";
+}
+
+function serviceStopName(label: string, area: string, day: number): string {
+  const safeArea = area.trim() || `day ${day}`;
+  return `${label} near ${safeArea}`;
 }
 
 function slugPart(value: string): string {
@@ -82,24 +89,34 @@ function allocatedLimitByn(category: "stay" | "food", options: RouteEnhancementO
   return convertCurrency((total * percent) / 100, currency, FALLBACK_CURRENCY);
 }
 
-function estimateAccommodationNight(travelerCount: number): RouteStopCost {
+function estimateAccommodationNight(travelerCount: number, budgetCapByn = 0): RouteStopCost {
   const rooms = Math.max(1, Math.ceil(travelerCount / 2));
+  const fallbackAmount = rooms * ACCOMMODATION_ROOM_NIGHT_BYN;
+  const fallbackMin = Math.min(rooms * ACCOMMODATION_ROOM_NIGHT_MIN_BYN, travelerCount * HOSTEL_BED_NIGHT_BYN);
+  const fallbackMax = rooms * ACCOMMODATION_ROOM_NIGHT_MAX_BYN;
+  const amount = budgetCapByn > 0 ? Math.max(1, Math.min(fallbackAmount, Math.floor(budgetCapByn))) : fallbackAmount;
+  const minAmount = budgetCapByn > 0 ? Math.max(1, Math.min(fallbackMin, amount)) : fallbackMin;
+  const maxAmount = budgetCapByn > 0 ? Math.max(amount, Math.min(fallbackMax, Math.floor(budgetCapByn))) : fallbackMax;
   return {
-    amount: rooms * ACCOMMODATION_ROOM_NIGHT_BYN,
-    minAmount: Math.min(rooms * ACCOMMODATION_ROOM_NIGHT_MIN_BYN, travelerCount * HOSTEL_BED_NIGHT_BYN),
-    maxAmount: rooms * ACCOMMODATION_ROOM_NIGHT_MAX_BYN,
+    amount,
+    minAmount,
+    maxAmount,
     currency: FALLBACK_CURRENCY,
     estimated: true,
     source: "configured-fallback",
   };
 }
 
-function estimateMeal(type: "lunch" | "dinner", travelerCount: number): RouteStopCost {
+function estimateMeal(type: "lunch" | "dinner", travelerCount: number, budgetCapByn = 0): RouteStopCost {
   const perPerson = type === "lunch" ? LUNCH_PER_PERSON_BYN : DINNER_PER_PERSON_BYN;
+  const fallbackAmount = travelerCount * perPerson;
+  const amount = budgetCapByn > 0 ? Math.max(1, Math.min(fallbackAmount, Math.floor(budgetCapByn))) : fallbackAmount;
+  const minAmount = budgetCapByn > 0 ? Math.max(1, Math.min(Math.round(fallbackAmount * 0.7), amount)) : Math.round(fallbackAmount * 0.7);
+  const maxAmount = budgetCapByn > 0 ? Math.max(amount, Math.min(Math.round(fallbackAmount * 1.5), Math.floor(budgetCapByn))) : Math.round(fallbackAmount * 1.5);
   return {
-    amount: travelerCount * perPerson,
-    minAmount: Math.round(travelerCount * perPerson * 0.7),
-    maxAmount: Math.round(travelerCount * perPerson * 1.5),
+    amount,
+    minAmount,
+    maxAmount,
     currency: FALLBACK_CURRENCY,
     estimated: true,
     source: "configured-fallback",
@@ -175,12 +192,13 @@ function buildAccommodationStop(
   anchor: RouteStop,
   day: number,
   options: RouteEnhancementOptions,
-  totalAccommodationByn: number
+  totalAccommodationByn: number,
+  perNightBudgetByn = 0
 ): RouteStop {
   const travelers = normalizeCount(options.travelerCount);
   const rooms = Math.max(1, Math.ceil(travelers / 2));
   const area = areaLabel(anchor);
-  const cost = estimateAccommodationNight(travelers);
+  const cost = estimateAccommodationNight(travelers, perNightBudgetByn);
   const stayLimit = allocatedLimitByn("stay", options);
   const budgetTooLow = stayLimit > 0 && totalAccommodationByn > stayLimit;
   const actionUrl =
@@ -197,7 +215,7 @@ function buildAccommodationStop(
     type: "accommodation",
     day,
     time: "21:00",
-    name: `Accommodation near ${area}`,
+    name: serviceStopName("Accommodation", area, day),
     description: accommodationDescription(area, cost, budgetTooLow),
     coordinates: anchor.coordinates,
     tags: [
@@ -230,12 +248,13 @@ function buildMealStop(
   day: number,
   type: "lunch" | "dinner",
   options: RouteEnhancementOptions,
-  totalFoodByn: number
+  totalFoodByn: number,
+  perMealBudgetByn = 0
 ): RouteStop {
   const travelers = normalizeCount(options.travelerCount);
   const area = areaLabel(anchor);
   const label = type === "lunch" ? "Lunch" : "Dinner";
-  const cost = estimateMeal(type, travelers);
+  const cost = estimateMeal(type, travelers, perMealBudgetByn);
   const foodLimit = allocatedLimitByn("food", options);
   const budgetTooLow = foodLimit > 0 && totalFoodByn > foodLimit;
 
@@ -244,7 +263,7 @@ function buildMealStop(
     type: "restaurant",
     day,
     time: type === "lunch" ? "13:00" : "18:30",
-    name: `${label} near ${area}`,
+    name: serviceStopName(label, area, day),
     description: mealDescription(label, area, cost, budgetTooLow),
     coordinates: anchor.coordinates,
     tags: [
@@ -313,9 +332,14 @@ export function buildRoutePlanFromPlaces(
   const nights = Math.max(0, resolvedTripDays - 1);
   const totalAccommodationByn = nights * estimateAccommodationNight(travelers).amount;
   const mealSlots = countMealSlots(attractions, resolvedTripDays);
+  const totalMealSlots = mealSlots.lunchCount + mealSlots.dinnerCount;
   const totalFoodByn =
     mealSlots.lunchCount * estimateMeal("lunch", travelers).amount +
     mealSlots.dinnerCount * estimateMeal("dinner", travelers).amount;
+  const stayLimitByn = allocatedLimitByn("stay", options);
+  const foodLimitByn = allocatedLimitByn("food", options);
+  const perNightBudgetByn = stayLimitByn > 0 && nights > 0 ? stayLimitByn / nights : 0;
+  const perMealBudgetByn = foodLimitByn > 0 && totalMealSlots > 0 ? foodLimitByn / totalMealSlots : 0;
 
   const stops: RouteStop[] = [];
   for (let day = 1; day <= resolvedTripDays; day += 1) {
@@ -326,17 +350,17 @@ export function buildRoutePlanFromPlaces(
       const lunchAnchor = dayAttractions[Math.min(1, dayAttractions.length - 1)] ?? dayAttractions[0]!;
       const shouldAddLunch = resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
       if (shouldAddLunch) {
-        stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn));
+        stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn, perMealBudgetByn));
       }
 
       const dinnerAnchor = dayAttractions[dayAttractions.length - 1]!;
       if (day < resolvedTripDays) {
-        stops.push(buildMealStop(dinnerAnchor, day, "dinner", options, totalFoodByn));
+        stops.push(buildMealStop(dinnerAnchor, day, "dinner", options, totalFoodByn, perMealBudgetByn));
       }
     }
 
     if (day < resolvedTripDays) {
-      stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn));
+      stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn, perNightBudgetByn));
     }
   }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -177,6 +178,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
   const [segments, setSegments] = useState<SegmentGeometry[]>(() => buildSegmentsFromCache(stops, legs));
   const [routeError, setRouteError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+  const [legendVisible, setLegendVisible] = useState(true);
 
   useEffect(() => {
     lastResolvedKey.current = "";
@@ -356,25 +358,35 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
       {isGeometryLoading && (
         <div className={styles.routeStatus} role="status" aria-live="polite">
           <span className={styles.routeStatusSpinner} aria-hidden />
-          Building route…
+          {t("tripWorkspace.route.mapBuilding")}
         </div>
       )}
 
       {!isGeometryLoading && routeError && (
         <div className={styles.routeStatus} role="alert">
-          <span>Could not load route geometry.</span>
+          <span>{t("tripWorkspace.route.mapError")}</span>
           <button type="button" className={styles.routeStatusRetry} onClick={handleRetryRouting}>
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
-      <div className={styles.legend} aria-label={t("tripWorkspace.route.legend.title", "Map legend")}>
-        <span><i className={styles.legendAttraction} />{t("tripWorkspace.route.legend.attractions", "Attractions")}</span>
-        <span><i className={styles.legendAccommodation} />{t("tripWorkspace.route.legend.hotels", "Hotels")}</span>
-        <span><i className={styles.legendRestaurant} />{t("tripWorkspace.route.legend.restaurants", "Restaurants")}</span>
-        <span><i className={styles.legendStart} />{t("tripWorkspace.route.legend.start", "Start")}</span>
-      </div>
+      {legendVisible && (
+        <div className={styles.legend} aria-label={t("tripWorkspace.route.legend.title")}>
+          <span><i className={styles.legendAttraction} />{t("tripWorkspace.route.legend.attractions")}</span>
+          <span><i className={styles.legendAccommodation} />{t("tripWorkspace.route.legend.hotels")}</span>
+          <span><i className={styles.legendRestaurant} />{t("tripWorkspace.route.legend.restaurants")}</span>
+          <span><i className={styles.legendStart} />{t("tripWorkspace.route.legend.start")}</span>
+          <button
+            type="button"
+            className={styles.legendClose}
+            onClick={() => setLegendVisible(false)}
+            aria-label={t("common.close")}
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
 
       <div className={styles.vignette} aria-hidden />
     </div>

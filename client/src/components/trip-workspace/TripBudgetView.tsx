@@ -29,6 +29,7 @@ interface TripBudgetViewProps {
 const CURRENCIES = ["BYN", "RUB", "USD", "EUR"] as const;
 type BudgetCurrency = (typeof CURRENCIES)[number];
 const BUDGET_STEPS = [100, 500, 1000] as const;
+const CHART_COLORS = ["#4D7895", "#6F72B8", "#5F86A3", "#8BA8BD", "#7B6FB0", "#3F6F91", "#9BB7CB", "#6B7C8F", "#A7B6C4"];
 
 function normalizeBudgetCurrency(currency: string): BudgetCurrency {
   return CURRENCIES.includes(currency as BudgetCurrency) ? (currency as BudgetCurrency) : "BYN";
@@ -113,6 +114,20 @@ function distributeLimitsEvenly(total: number, categories: BudgetCategory[]) {
 function convertBudgetValue(value: number, from: string, to: string) {
   if (from === to) return value;
   return Math.round(convertCurrency(value, from, to) * 100) / 100;
+}
+
+function buildConicGradient(segments: Array<{ color: string; value: number }>): string {
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  if (total <= 0) return "conic-gradient(var(--c-bg-subtle) 0deg 360deg)";
+
+  let cursor = 0;
+  const stops = segments.map((segment) => {
+    const start = cursor;
+    const end = cursor + (segment.value / total) * 360;
+    cursor = end;
+    return `${segment.color} ${start.toFixed(2)}deg ${end.toFixed(2)}deg`;
+  });
+  return `conic-gradient(${stops.join(", ")})`;
 }
 
 function CategoryRow({
@@ -483,6 +498,14 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     const category = budget.categories.find((item) => item.id === categoryId);
     return category ? t(category.labelKey, category.fallback) : t("tripWorkspace.budget.categories.other", "Other");
   };
+  const chartSegments = budget.categories
+    .map((category, index) => ({
+      category,
+      color: CHART_COLORS[index % CHART_COLORS.length],
+      value: Math.max(category.limit, category.spent),
+    }))
+    .filter((segment) => segment.value > 0);
+  const chartGradient = buildConicGradient(chartSegments);
 
   return (
     <div className={styles.root} data-trip-id={tripId}>
@@ -633,6 +656,35 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <button type="button" className={styles.linkBtn} onClick={() => openAddExpense()}>
               {t("tripWorkspace.budget.addExpense", "Добавить расход")}
             </button>
+          </div>
+          <div className={styles.chartPanel}>
+            <div
+              className={styles.donutChart}
+              style={{ background: chartGradient }}
+              role="img"
+              aria-label={t("tripWorkspace.budget.categoryChart", "Budget category chart")}
+            >
+              <div className={styles.donutCenter}>
+                <strong>{spentPercent}%</strong>
+                <span>{t("tripWorkspace.budget.spent", "spent")}</span>
+              </div>
+            </div>
+            <div className={styles.chartLegend}>
+              {chartSegments.length ? chartSegments.slice(0, 6).map((segment) => (
+                <button
+                  key={segment.category.id}
+                  type="button"
+                  className={styles.chartLegendItem}
+                  onClick={() => openCategoryDetail(segment.category)}
+                >
+                  <i style={{ backgroundColor: segment.color }} />
+                  <span>{t(segment.category.labelKey, segment.category.fallback)}</span>
+                  <strong>{formatBudgetAmount(segment.value, budget.currency)}</strong>
+                </button>
+              )) : (
+                <p>{t("tripWorkspace.budget.chartEmpty", "Set budget limits or add expenses to fill the chart.")}</p>
+              )}
+            </div>
           </div>
           <div className={styles.categoryList}>
             {budget.categories.map((category) => (

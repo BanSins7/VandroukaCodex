@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
@@ -33,6 +34,7 @@ import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { getTripCardLocationSlides } from "@/lib/tripCardLocations";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
+import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
 import { TripCardLocationSlider } from "@/components/trips/TripCardLocationSlider";
 import styles from "./PersonalSessionPage.module.scss";
@@ -91,10 +93,10 @@ function statusForTrip(trip: Trip): TripStatus {
   return "planned";
 }
 
-function formatDateRange(startDate?: string, endDate?: string) {
-  if (!startDate && !endDate) return "Dates not set";
+function formatDateRange(startDate: string | undefined, endDate: string | undefined, locale: string, emptyLabel: string) {
+  if (!startDate && !endDate) return emptyLabel;
   const format = (value: string) =>
-    new Intl.DateTimeFormat("en", { month: "short", day: "2-digit" }).format(new Date(value));
+    new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit" }).format(new Date(value));
   if (startDate && endDate) return `${format(startDate)} - ${format(endDate)}`;
   return format(startDate ?? endDate!);
 }
@@ -144,7 +146,8 @@ function ActionButton({
 }
 
 function ContextPills() {
-  const [locationLabel, setLocationLabel] = useState("Use my location");
+  const { t, i18n } = useTranslation();
+  const [locationLabel, setLocationLabel] = useState(t("personal.location.use"));
   const [loadingLocation, setLoadingLocation] = useState(false);
 
   useEffect(() => {
@@ -154,7 +157,7 @@ function ContextPills() {
 
   async function detectLocation() {
     if (!navigator.geolocation) {
-      setLocationLabel("Location unavailable");
+      setLocationLabel(t("personal.location.unavailable"));
       return;
     }
 
@@ -163,7 +166,7 @@ function ContextPills() {
       async ({ coords }) => {
         try {
           const response = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`,
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=${i18n.language}`,
           );
           const data = await response.json() as { city?: string; locality?: string; countryCode?: string };
           const city = data.city || data.locality;
@@ -179,7 +182,7 @@ function ContextPills() {
         }
       },
       () => {
-        setLocationLabel("Location blocked");
+        setLocationLabel(t("personal.location.blocked"));
         setLoadingLocation(false);
       },
       { enableHighAccuracy: false, timeout: 7000, maximumAge: 1000 * 60 * 20 },
@@ -188,22 +191,23 @@ function ContextPills() {
 
   return (
     <div className={styles.contextPills}>
-      <span className={styles.pill}><Cloud size={18} />18° Cloudy</span>
+      <span className={styles.pill}><Cloud size={18} />{t("personal.weather.cloudy", { value: 18 })}</span>
       <button type="button" className={styles.pill} onClick={detectLocation}>
-        <MapPin size={18} />{loadingLocation ? "Detecting..." : locationLabel}
+        <MapPin size={18} />{loadingLocation ? t("personal.location.detecting") : locationLabel}
       </button>
     </div>
   );
 }
 
 function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: string) => void }) {
+  const { t, i18n } = useTranslation();
   return (
     <article className={styles.tripCard}>
       <div
         className={styles.tripImage}
         role="button"
         tabIndex={0}
-        aria-label={`Open ${trip.name}`}
+        aria-label={t("personal.trips.openTrip", { name: trip.name })}
         onClick={() => onOpen(trip.id)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -223,14 +227,14 @@ function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: stri
       <ActionButton
         endpoint={ENDPOINTS.trip(trip.id)}
         className={styles.tripBodyHitArea}
-        label={`Open ${trip.name}`}
+        label={t("personal.trips.openTrip", { name: trip.name })}
         onClick={() => onOpen(trip.id)}
       >
         <div className={styles.tripBody}>
           <h2>{trip.name}</h2>
-          <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate)}</p>
+          <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate, i18n.language, t("personal.trips.datesNotSet"))}</p>
           <div className={styles.tripFooter}>
-            <span className={cn(styles.status, styles[trip.status])}>{trip.status.replace("-", " ")}</span>
+            <span className={cn(styles.status, styles[trip.status])}>{t(`personal.status.${trip.status}`)}</span>
             {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
           </div>
         </div>
@@ -246,18 +250,19 @@ function TripsView({
   tripCards: TripCardModel[];
   onOpenTrip: (tripId: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
-      <header className={styles.header}><h1>My Trips</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.trips.title")}</h1><ContextPills /></header>
       <div className={styles.tripGrid}>
-        <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.createCard} label="Create new trip">
+        <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.createCard} label={t("personal.trips.createAria")}>
           <span className={styles.createIcon}><Plus size={28} /></span>
-          <strong>Create New Trip</strong>
-          <span>Start planning your next adventure</span>
+          <strong>{t("personal.trips.createTitle")}</strong>
+          <span>{t("personal.trips.createText")}</span>
         </ActionButton>
         {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)}
         {!tripCards.length && (
-          <p className={styles.emptyState}>No trips yet. Create your first route to see it here.</p>
+          <p className={styles.emptyState}>{t("personal.trips.empty")}</p>
         )}
       </div>
     </>
@@ -275,6 +280,7 @@ function AddFriendModal({
   onCreateInviteLink: () => Promise<string>;
   inviter: { name: string; email: string };
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
@@ -282,14 +288,14 @@ function AddFriendModal({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const displayName = name.trim() || email.split("@")[0] || "New Friend";
+    const displayName = name.trim() || email.split("@")[0] || t("personal.friends.fallbackName");
     onAdd({
       id: `friend-${Date.now()}`,
       name: displayName,
       email: email.trim(),
-      note: "Invite pending",
+      note: t("personal.friends.invitePending"),
       shared: 0,
-      avatar: initials(displayName) || "NF",
+      avatar: initials(displayName) || t("personal.friends.initialsFallback"),
       away: true,
     });
     onClose();
@@ -301,7 +307,7 @@ function AddFriendModal({
 
     try {
       await navigator.clipboard.writeText(link);
-      setCopyStatus("Invite link copied.");
+      setCopyStatus(t("personal.friends.linkCopied"));
     } catch {
       const textarea = document.createElement("textarea");
       textarea.value = link;
@@ -312,7 +318,7 @@ function AddFriendModal({
       textarea.select();
       document.execCommand("copy");
       document.body.removeChild(textarea);
-      setCopyStatus("Invite link copied.");
+      setCopyStatus(t("personal.friends.linkCopied"));
     }
   }
 
@@ -320,19 +326,19 @@ function AddFriendModal({
     <div className={styles.modalBackdrop} role="presentation" onMouseDown={onClose}>
       <form className={styles.modalCard} onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
         <div className={styles.modalHeader}>
-          <h2>Add travel buddy</h2>
-          <button type="button" onClick={onClose}><X size={18} /></button>
+          <h2>{t("personal.friends.addTravelBuddy")}</h2>
+          <button type="button" onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
         </div>
         <div className={styles.inviteLinkBox}>
-          <span>Invite link</span>
-          <p>Copy once, send anywhere. When opened, {inviter.name} becomes connectable as a travel buddy.</p>
-          <button type="button" className={styles.copyInviteBtn} onClick={copyInviteLink}>Copy invite link</button>
+          <span>{t("personal.friends.inviteLink")}</span>
+          <p>{t("personal.friends.inviteLinkDesc", { name: inviter.name })}</p>
+          <button type="button" className={styles.copyInviteBtn} onClick={copyInviteLink}>{t("personal.friends.copyInviteLink")}</button>
           {inviteLink && <code>{inviteLink}</code>}
           {copyStatus && <small role="status">{copyStatus}</small>}
         </div>
-        <label>Name<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Mila Rossi" /></label>
-        <label>Email<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="friend@example.com" /></label>
-        <button type="submit" className={styles.modalPrimary}><Mail size={18} />Send invite</button>
+        <label>{t("profileScreen.fields.name")}<input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("personal.friends.namePlaceholder")} /></label>
+        <label>{t("profileScreen.fields.email")}<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("personal.friends.emailPlaceholder")} /></label>
+        <button type="submit" className={styles.modalPrimary}><Mail size={18} />{t("personal.friends.sendInvite")}</button>
       </form>
     </div>
   );
@@ -349,6 +355,7 @@ function FriendsView({
   onOpenAdd: () => void;
   inviteStatus?: string;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
@@ -357,13 +364,13 @@ function FriendsView({
 
   return (
     <>
-      <header className={styles.header}><h1>Friends</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.friends.title")}</h1><ContextPills /></header>
       {inviteStatus && <p className={styles.inviteStatus} role="status">{inviteStatus}</p>}
       <div className={styles.friendsToolbar}>
-        <label className={styles.searchBox}><Search size={20} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find friends..." /></label>
-        <button type="button" className={styles.addFriendBtn} onClick={onOpenAdd}><UsersRound size={18} /> Add Friend</button>
+        <label className={styles.searchBox}><Search size={20} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("personal.friends.searchPlaceholder")} /></label>
+        <button type="button" className={styles.addFriendBtn} onClick={onOpenAdd}><UsersRound size={18} /> {t("personal.friends.addFriend")}</button>
       </div>
-      <h2 className={styles.sectionTitle}>My Travel Buddies <span>{friends.length}</span></h2>
+      <h2 className={styles.sectionTitle}>{t("personal.friends.travelBuddies")} <span>{friends.length}</span></h2>
       <div className={styles.friendGrid}>
         {filtered.map((friend) => (
           <article key={friend.id} className={styles.friendCard}>
@@ -371,14 +378,14 @@ function FriendsView({
             <div>
               <strong>{friend.name}</strong>
               <p>{friend.note}</p>
-              <span className={styles.sharedBadge}>{friend.shared} Shared</span>
+              <span className={styles.sharedBadge}>{t("personal.friends.shared", { count: friend.shared })}</span>
             </div>
-            <button type="button" className={styles.removeFriend} onClick={() => onRemove(friend.id)}><Trash2 size={14} />Remove</button>
+            <button type="button" className={styles.removeFriend} onClick={() => onRemove(friend.id)}><Trash2 size={14} />{t("common.remove")}</button>
           </article>
         ))}
         {!filtered.length && (
           <p className={styles.emptyState}>
-            {friends.length ? `No friends match ${query}.` : "No friends yet. Invite someone to plan together."}
+            {friends.length ? t("personal.friends.noMatch", { query }) : t("personal.friends.empty")}
           </p>
         )}
       </div>
@@ -397,10 +404,11 @@ function NewsView({
   onOpenArticle: (article: NewsItem) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   if (activeArticle) {
     return (
       <article className={styles.articlePage}>
-        <button type="button" className={styles.backButton} onClick={onBack}><ArrowLeft size={18} />Back to news</button>
+        <button type="button" className={styles.backButton} onClick={onBack}><ArrowLeft size={18} />{t("personal.news.back")}</button>
         <div className={styles.articleHero} style={{ backgroundImage: `linear-gradient(0deg, rgba(0,0,0,.58), rgba(0,0,0,.12)), url("${activeArticle.image}")` }}>
           <span>{activeArticle.tag}</span>
           <h1>{activeArticle.title}</h1>
@@ -415,19 +423,19 @@ function NewsView({
 
   return (
     <>
-      <header className={styles.header}><h1>News</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.news.title")}</h1><ContextPills /></header>
       {!articles.length ? (
-        <p className={styles.emptyState}>No news articles yet. Check back soon for travel updates.</p>
+        <p className={styles.emptyState}>{t("personal.news.empty")}</p>
       ) : (
         <>
       <button type="button" className={styles.featuredNews} onClick={() => articles[0] && onOpenArticle(articles[0])}>
         <div>
-          <span>Featured</span>
-          <h2>{articles[0]?.title ?? "Travel updates from Vandrouka"}</h2>
-          <p>{articles[0]?.desc ?? "Fresh routes, tips, and inspiration for your next trip."}</p>
+          <span>{t("personal.news.featured")}</span>
+          <h2>{articles[0]?.title ?? t("personal.news.fallbackTitle")}</h2>
+          <p>{articles[0]?.desc ?? t("personal.news.fallbackDesc")}</p>
         </div>
       </button>
-      <h2 className={styles.latestTitle}>Latest Updates</h2>
+      <h2 className={styles.latestTitle}>{t("personal.news.latest")}</h2>
       <div className={styles.newsGrid}>
         {articles.map((item) => (
           <button key={item.id} type="button" className={styles.newsCard} onClick={() => onOpenArticle(item)}>
@@ -454,6 +462,7 @@ export function PersonalSessionPage({
   initialArticleId?: string;
 }) {
   const router = useRouter();
+  const { t } = useTranslation();
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
   const hrefFor = useCallback((path: string) => withLocale(path, locale), [locale]);
@@ -495,7 +504,7 @@ export function PersonalSessionPage({
       const locations = getTripCardLocationSlides(trip, locale);
       return {
         id: trip.id,
-        name: trip.name || "Untitled Trip",
+        name: trip.name || t("personal.trips.untitled"),
         startDate: trip.startDate,
         endDate: trip.endDate,
         status: statusForTrip(trip),
@@ -505,7 +514,7 @@ export function PersonalSessionPage({
         hasTransport: Boolean(trip.route?.points?.length),
       };
     });
-  }, [listedTrips, locale]);
+  }, [listedTrips, locale, t]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -586,9 +595,9 @@ export function PersonalSessionPage({
 
   async function makeFriendInviteLink() {
     const invite = await createInviteLink(window.location.origin, {
-      name: profile.name || user?.name || "Vandrouka traveler",
+      name: profile.name || user?.name || t("personal.profile.traveler"),
       email: profile.email || user?.email || "traveler@vandrouka.local",
-      avatar: initials(profile.name || user?.name || "Vandrouka traveler") || "VT",
+      avatar: initials(profile.name || user?.name || t("personal.profile.traveler")) || t("personal.profile.initialsFallback"),
     });
     return invite.url;
   }
@@ -620,12 +629,12 @@ export function PersonalSessionPage({
       <div className={styles.chrome}>
         <header className={styles.mobileHeader}>
           <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>Vandrouka</button>
-          <button type="button" aria-label="Notifications" className={styles.mobileIcon}><Bell size={22} /></button>
+          <button type="button" aria-label={t("notifications.title")} className={styles.mobileIcon}><Bell size={22} /></button>
         </header>
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
             <button type="button" className={styles.brand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>
-              <strong>Vandrouka</strong><span>Travel Planner</span>
+              <strong>Vandrouka</strong><span>{t("publicLayout.tagline")}</span>
             </button>
             <div className={styles.dropdownWrap} ref={dropdownWrapRef}>
               <button
@@ -636,10 +645,10 @@ export function PersonalSessionPage({
                 aria-expanded={dropdownOpen}
                 onClick={() => setDropdownOpen((v) => !v)}
               >
-                <span>All Trips</span><span className={styles.chevrons}>⌄</span>
+                <span>{t("personal.trips.all")}</span><span className={styles.chevrons}>⌄</span>
               </button>
               {dropdownOpen && (
-                <div className={styles.dropdownMenu} role="listbox" aria-label="All trips">
+                <div className={styles.dropdownMenu} role="listbox" aria-label={t("personal.trips.all")}>
                   {tripCards.map((trip) => (
                     <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
                       {trip.name}
@@ -648,27 +657,27 @@ export function PersonalSessionPage({
                 </div>
               )}
             </div>
-            <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.newTripButton} label="Create new trip" onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={19} /><span>New Trip</span></ActionButton>
+            <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.newTripButton} label={t("personal.trips.createAria")} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={19} /><span>{t("personal.trips.new")}</span></ActionButton>
             <nav className={styles.nav}>
-              <button type="button" data-view="news" data-endpoint={ENDPOINTS.news} className={cn(styles.navItem, view === "news" && styles.active)} onClick={() => switchView("news")}><Newspaper size={18} /><span>News</span></button>
-              <button type="button" data-view="trips" data-endpoint={ENDPOINTS.trips} className={cn(styles.navItem, view === "trips" && styles.active)} onClick={() => switchView("trips")}><Compass size={18} /><span>My Trips</span></button>
-              <button type="button" data-view="friends" data-endpoint={ENDPOINTS.friends} className={cn(styles.navItem, view === "friends" && styles.active)} onClick={() => switchView("friends")}><UsersRound size={19} /><span>Friends</span></button>
+              <button type="button" data-view="news" data-endpoint={ENDPOINTS.news} className={cn(styles.navItem, view === "news" && styles.active)} onClick={() => switchView("news")}><Newspaper size={18} /><span>{t("personal.news.title")}</span></button>
+              <button type="button" data-view="trips" data-endpoint={ENDPOINTS.trips} className={cn(styles.navItem, view === "trips" && styles.active)} onClick={() => switchView("trips")}><Compass size={18} /><span>{t("personal.trips.title")}</span></button>
+              <button type="button" data-view="friends" data-endpoint={ENDPOINTS.friends} className={cn(styles.navItem, view === "friends" && styles.active)} onClick={() => switchView("friends")}><UsersRound size={19} /><span>{t("personal.friends.title")}</span></button>
             </nav>
           </div>
           <div className={styles.sidebarBottom}>
-            <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label="Open plan settings" onClick={() => router.push(hrefFor(ENDPOINTS.plan))}>
-              <span className={styles.planTop}><span>Your plan</span><strong>{tierInfo.price} €</strong></span>
-              <strong className={styles.planName}>{tierInfo.name}</strong>
-              <span className={styles.upgradeText}>Upgrade plan {"->"}</span>
+            <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label={t("personal.plan.openSettings")} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}>
+              <span className={styles.planTop}><span>{t("subscription.yourPlan")}</span><strong>{tierInfo.price} €</strong></span>
+              <strong className={styles.planName}>{subscriptionTierName(t, tier)}</strong>
+              <span className={styles.upgradeText}>{t("personal.plan.upgrade")} {"->"}</span>
             </ActionButton>
             <div className={styles.profileWrap} ref={profileWrapRef}>
               {profileOpen && (
                 <div className={styles.profileDropup}>
-                  <button type="button" data-endpoint={ENDPOINTS.profile} onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={16} />View profile</button>
-                  <button type="button" data-endpoint={ENDPOINTS.preferences} onClick={() => router.push(hrefFor(ENDPOINTS.preferences))}><Sparkles size={16} />Preferences</button>
-                  <button type="button" data-endpoint={ENDPOINTS.plan} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}><Globe2 size={16} />Plan & billing</button>
-                  <button type="button" data-endpoint={ENDPOINTS.friends} onClick={() => switchView("friends")}><UsersRound size={16} />Friends</button>
-                  <button type="button" data-endpoint={ENDPOINTS.support} onClick={() => router.push(hrefFor(ENDPOINTS.support))}><MessageCircle size={16} />Help center</button>
+                  <button type="button" data-endpoint={ENDPOINTS.profile} onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={16} />{t("personal.profile.view")}</button>
+                  <button type="button" data-endpoint={ENDPOINTS.preferences} onClick={() => router.push(hrefFor(ENDPOINTS.preferences))}><Sparkles size={16} />{t("profileScreen.nav.preferences")}</button>
+                  <button type="button" data-endpoint={ENDPOINTS.plan} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}><Globe2 size={16} />{t("profileScreen.nav.billing")}</button>
+                  <button type="button" data-endpoint={ENDPOINTS.friends} onClick={() => switchView("friends")}><UsersRound size={16} />{t("personal.friends.title")}</button>
+                  <button type="button" data-endpoint={ENDPOINTS.support} onClick={() => router.push(hrefFor(ENDPOINTS.support))}><MessageCircle size={16} />{t("personal.profile.helpCenter")}</button>
                 </div>
               )}
               <button
@@ -678,8 +687,8 @@ export function PersonalSessionPage({
                 aria-haspopup="menu"
                 onClick={() => setProfileOpen((value) => !value)}
               >
-                <span className={styles.profileAvatar}>{initials(profile.name || user?.name || "Traveler") || "T"}</span>
-                <span><strong>{profile.name || user?.name || "Your profile"}</strong><small>View Profile</small></span>
+                <span className={styles.profileAvatar}>{initials(profile.name || user?.name || t("personal.profile.traveler")) || t("personal.profile.initialsFallback")}</span>
+                <span><strong>{profile.name || user?.name || t("personal.profile.yourProfile")}</strong><small>{t("personal.profile.view")}</small></span>
               </button>
             </div>
           </div>
@@ -694,11 +703,11 @@ export function PersonalSessionPage({
               aria-expanded={dropdownOpen}
               onClick={() => setDropdownOpen((value) => !value)}
             >
-              All Trips <span>⌄</span>
+              {t("personal.trips.all")} <span>⌄</span>
             </button>
-            <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={18} />New Trip</button>
+            <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={18} />{t("personal.trips.new")}</button>
             {dropdownOpen && (
-              <div className={styles.mobileDropdown} role="listbox" aria-label="All trips">
+              <div className={styles.mobileDropdown} role="listbox" aria-label={t("personal.trips.all")}>
                 {tripCards.map((trip) => (
                   <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
                     {trip.name}
@@ -731,14 +740,14 @@ export function PersonalSessionPage({
             onClose={() => setFriendModalOpen(false)}
             onAdd={addFriend}
             onCreateInviteLink={makeFriendInviteLink}
-            inviter={{ name: profile.name || user?.name || "Vandrouka traveler", email: profile.email || user?.email || "traveler@vandrouka.local" }}
+            inviter={{ name: profile.name || user?.name || t("personal.profile.traveler"), email: profile.email || user?.email || "traveler@vandrouka.local" }}
           />
         )}
         <nav className={styles.mobileBottomNav}>
-          <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>News</span></button>
-          <button type="button" className={view === "trips" ? styles.active : undefined} onClick={() => switchView("trips")}><Compass size={22} /><span>My Trips</span></button>
-          <button type="button" className={view === "friends" ? styles.active : undefined} onClick={() => switchView("friends")}><UsersRound size={22} /><span>Friends</span></button>
-          <button type="button" onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={22} /><span>Profile</span></button>
+          <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>{t("personal.news.title")}</span></button>
+          <button type="button" className={view === "trips" ? styles.active : undefined} onClick={() => switchView("trips")}><Compass size={22} /><span>{t("personal.trips.title")}</span></button>
+          <button type="button" className={view === "friends" ? styles.active : undefined} onClick={() => switchView("friends")}><UsersRound size={22} /><span>{t("personal.friends.title")}</span></button>
+          <button type="button" onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={22} /><span>{t("personal.profile.short")}</span></button>
         </nav>
       </div>
     </main>

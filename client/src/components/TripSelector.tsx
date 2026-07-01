@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { Plus, MapPin, Calendar, Users, Trash2, Edit2, Check, Loader2, AlertTriangle, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { useTripsStore, Trip } from "../store/tripsStore";
+import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { getListedTrips } from "@/lib/tripList";
 import { Button } from "./ui/Button";
-import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
 import { showToast } from "../lib/toast";
+import { useTripsStore, Trip } from "../store/tripsStore";
 import styles from "./TripSelector.module.scss";
 
 interface TripSelectorProps {
@@ -18,7 +18,7 @@ interface TripSelectorProps {
 }
 
 export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { trips, activeTrip, setActiveTrip, createTrip, deleteTrip, updateTrip } = useTripsStore(
     useShallow((s) => ({
       trips: s.trips,
@@ -33,14 +33,13 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   const [editingTrip, setEditingTrip] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [creating, setCreating] = useState(false);
-  // Inline delete confirmation — хранит ID поездки ожидающей подтверждения
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleCreateTrip = async () => {
     if (creating) return;
     setCreating(true);
     try {
-      const tripId = await createTrip("Новое путешествие");
+      const tripId = await createTrip(t("trips.newTrip"));
       onTripChange?.(tripId);
       onNewTrip?.(tripId);
       showToast.success(t("componentExtra.tripCreated"));
@@ -50,7 +49,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   };
 
   const handleSelectTrip = (tripId: string) => {
-    if (confirmDeleteId) return; // не переключаем пока открыто подтверждение
+    if (confirmDeleteId) return;
     setActiveTrip(tripId);
     onTripChange?.(tripId);
   };
@@ -89,13 +88,13 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+    return date.toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
   };
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        <h2>Мои путешествия</h2>
+        <h2>{t("tripSelector.title")}</h2>
         {listedTrips.length > 0 && (
           <Button
             size="sm"
@@ -103,7 +102,7 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
             onClick={handleCreateTrip}
             disabled={creating}
           >
-            Создать
+            {t("common.create")}
           </Button>
         )}
       </div>
@@ -111,10 +110,10 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
       {listedTrips.length === 0 ? (
         <div className={styles.emptyState}>
           <MapPin size={48} className={styles.emptyIcon} />
-          <h3>Нет путешествий</h3>
-          <p>Создайте первое путешествие — AI-гид поможет спланировать маршрут</p>
+          <h3>{t("tripSelector.emptyTitle")}</h3>
+          <p>{t("tripSelector.emptyText")}</p>
           <Button leftIcon={<Plus size={16} />} onClick={handleCreateTrip} disabled={creating}>
-            Создать путешествие
+            {t("tripSelector.createBtn")}
           </Button>
         </div>
       ) : (
@@ -131,7 +130,6 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
               )}
               onClick={() => handleSelectTrip(trip.id)}
             >
-              {/* ── Inline delete confirmation ── */}
               <AnimatePresence>
                 {confirmDeleteId === trip.id && (
                   <motion.div
@@ -139,25 +137,25 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     className={styles.deleteConfirm}
-                    onClick={e => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
                   >
                     <AlertTriangle size={16} className={styles.deleteIcon} />
-                    <span>Удалить «{trip.name}»?</span>
+                    <span>{t("trips.deleteConfirm", { name: trip.name })}</span>
                     <div className={styles.deleteActions}>
                       <button
                         type="button"
                         className={styles.deleteConfirmBtn}
-                        onClick={e => handleConfirmDelete(trip.id, e)}
-                        aria-label="Подтвердить удаление"
+                        onClick={(e) => handleConfirmDelete(trip.id, e)}
+                        aria-label={t("common.confirm")}
                       >
-                        Удалить
+                        {t("common.delete")}
                       </button>
                       <button
                         type="button"
                         className={styles.deleteCancelBtn}
                         onClick={handleCancelDelete}
-                        aria-label="Отмена"
-                        title="Отмена"
+                        aria-label={t("common.cancel")}
+                        title={t("common.cancel")}
                       >
                         <X size={14} />
                       </button>
@@ -172,17 +170,23 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
                     <input
                       type="text"
                       value={editName}
-                      onChange={e => setEditName(e.target.value)}
-                      onClick={e => e.stopPropagation()}
-                      onKeyDown={e => {
+                      onChange={(e) => setEditName(e.target.value)}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
                         if (e.key === "Enter") handleSaveEdit(trip.id, e as any);
                         if (e.key === "Escape") setEditingTrip(null);
                       }}
                       autoFocus
-                      aria-label="Название путешествия"
-                      placeholder="Название путешествия"
+                      aria-label={t("trips.name")}
+                      placeholder={t("trips.name")}
                     />
-                    <button type="button" onClick={e => handleSaveEdit(trip.id, e)} className={styles.iconBtn} aria-label="Сохранить" title="Сохранить">
+                    <button
+                      type="button"
+                      onClick={(e) => handleSaveEdit(trip.id, e)}
+                      className={styles.iconBtn}
+                      aria-label={t("common.save")}
+                      title={t("common.save")}
+                    >
                       <Check size={16} />
                     </button>
                   </div>
@@ -192,25 +196,23 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
 
                 <div className={styles.tripActions}>
                   <button
-                    onClick={e => handleStartEdit(trip, e)}
+                    onClick={(e) => handleStartEdit(trip, e)}
                     className={styles.iconBtn}
-                    title="Редактировать"
+                    title={t("common.edit")}
                   >
                     <Edit2 size={16} />
                   </button>
                   <button
-                    onClick={e => handleDeleteClick(trip.id, e)}
+                    onClick={(e) => handleDeleteClick(trip.id, e)}
                     className={cn(styles.iconBtn, styles.danger)}
-                    title="Удалить"
+                    title={t("common.delete")}
                   >
                     <Trash2 size={16} />
                   </button>
                 </div>
               </div>
 
-              {trip.description && (
-                <p className={styles.tripDescription}>{trip.description}</p>
-              )}
+              {trip.description && <p className={styles.tripDescription}>{trip.description}</p>}
 
               <div className={styles.tripMeta}>
                 <div className={styles.metaItem}>
@@ -219,12 +221,12 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
                 </div>
                 <div className={styles.metaItem}>
                   <MapPin size={14} />
-                  <span>{trip.routePoints.length} точек</span>
+                  <span>{t("planner.pointsCount", { count: trip.routePoints.length })}</span>
                 </div>
                 {trip.participantIds.length > 0 && (
                   <div className={styles.metaItem}>
                     <Users size={14} />
-                    <span>{trip.participantIds.length} участников</span>
+                    <span>{t("trips.participantCount", { count: trip.participantIds.length })}</span>
                   </div>
                 )}
               </div>
@@ -241,4 +243,3 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
     </div>
   );
 }
-

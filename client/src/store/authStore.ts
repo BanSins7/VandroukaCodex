@@ -31,6 +31,16 @@ export interface User {
   onboardingStep?: number;
 }
 
+export interface RegisterResult {
+  ok?: boolean;
+  verificationRequired?: boolean;
+  email?: string;
+  message?: string;
+  user?: User;
+  accessToken?: string;
+  refreshToken?: string;
+}
+
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 interface AuthState {
@@ -44,7 +54,7 @@ interface AuthState {
   resetEmail: string | null;
 
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<RegisterResult>;
   loginWithOAuth: (vandrouka: { accessToken: string; refreshToken: string; user: User }) => void;
   loginAsGuest: () => void;
   loginAsDevUser: () => Promise<void>;
@@ -97,21 +107,23 @@ export const useAuthStore = create<AuthState>()(
       register: async (email, password, name) => {
         set({ isLoading: true });
         try {
-          const data = await api.post<{
-            user: User;
-            accessToken: string;
-            refreshToken: string;
-          }>("/auth/register", { email, password, name }, { skipAuth: true });
+          const data = await api.post<RegisterResult>("/auth/register", { email, password, name }, { skipAuth: true });
 
-          initTokens(data.accessToken, data.refreshToken);
-          clearPersistedTripsForAuth();
-          set({
-            user: data.user,
-            isAuthenticated: true,
-            isGuest: false,
-            isLoading: false,
-            sessionExpiresAt: Date.now() + SESSION_TTL_MS,
-          });
+          if (data.accessToken && data.refreshToken && data.user) {
+            initTokens(data.accessToken, data.refreshToken);
+            clearPersistedTripsForAuth();
+            set({
+              user: data.user,
+              isAuthenticated: true,
+              isGuest: false,
+              isLoading: false,
+              sessionExpiresAt: Date.now() + SESSION_TTL_MS,
+            });
+          } else {
+            set({ isLoading: false });
+          }
+
+          return data;
         } catch (err) {
           set({ isLoading: false });
           throw err;

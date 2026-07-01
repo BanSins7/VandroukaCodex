@@ -18,6 +18,7 @@ import {
   Sparkles,
   Clock,
   Banknote,
+  Utensils,
 } from "lucide-react";
 import {
   DndContext,
@@ -256,7 +257,8 @@ function DiscoverCard({
   const { t } = useTranslation();
   const name = catalogDisplayName(place, locale);
   const catLabel = catalogCategoryLabel(place);
-  const imageSrc = resolveCatalogImageSrc(place);
+  const isFoodPlace = place.category === "food";
+  const imageSrc = isFoodPlace ? "" : resolveCatalogImageSrc(place);
 
   const reasonText = useMemo(() => {
     const desc = place.description;
@@ -300,7 +302,11 @@ function DiscoverCard({
         className={styles.discoverImgWrap}
         aria-hidden="true"
       >
-        {imageSrc ? (
+        {isFoodPlace ? (
+          <div className={styles.discoverFoodFallback}>
+            <Utensils size={24} aria-hidden />
+          </div>
+        ) : imageSrc ? (
           <img
             src={imageSrc}
             alt={name}

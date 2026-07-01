@@ -1,7 +1,9 @@
 @use '../../styles/tokens' as *;
 @use '../../styles/mixins' as *;
+@use '../../styles/dashboard-plum' as dp;
 
 .page {
+  @include dp.dashboard-plum-theme;
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;

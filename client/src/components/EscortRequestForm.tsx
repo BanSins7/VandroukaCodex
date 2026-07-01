@@ -124,10 +124,10 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
           {subtype === "flight" && (
             <div className={styles.grid}>
               <Field label={t("booking.from", "Откуда")}>
-                <input className={styles.input} value={flight.fromCity} onChange={e => setFlight(p => ({ ...p, fromCity: e.target.value }))} placeholder="Минск" />
+                <input className={styles.input} value={flight.fromCity} onChange={e => setFlight(p => ({ ...p, fromCity: e.target.value }))} placeholder={t("booking.placeholderMinsk")} />
               </Field>
               <Field label={t("booking.to", "Куда")}>
-                <input className={styles.input} value={flight.toCity} onChange={e => setFlight(p => ({ ...p, toCity: e.target.value }))} placeholder="Берлин" />
+                <input className={styles.input} value={flight.toCity} onChange={e => setFlight(p => ({ ...p, toCity: e.target.value }))} placeholder={t("booking.placeholderBerlin")} />
               </Field>
               <Field label={t("booking.date", "Дата вылета")}>
                 <input className={styles.input} type="date" value={flight.departDate} onChange={e => setFlight(p => ({ ...p, departDate: e.target.value }))} />
@@ -147,7 +147,7 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
           {subtype === "hotel" && (
             <div className={styles.grid}>
               <Field label={t("booking.city", "Город")} wide>
-                <input className={styles.input} value={hotel.city} onChange={e => setHotel(p => ({ ...p, city: e.target.value }))} placeholder="Варшава" />
+                <input className={styles.input} value={hotel.city} onChange={e => setHotel(p => ({ ...p, city: e.target.value }))} placeholder={t("booking.placeholderWarsaw")} />
               </Field>
               <Field label={t("booking.checkIn", "Заезд")}>
                 <input className={styles.input} type="date" value={hotel.checkIn} onChange={e => setHotel(p => ({ ...p, checkIn: e.target.value }))} />

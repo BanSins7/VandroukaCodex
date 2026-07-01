@@ -64,6 +64,15 @@ const routePutSchema = z.object({
   legs: z.array(legSchema),
 });
 
+function fallbackStopName(stop: z.infer<typeof stopSchema>, index: number): string {
+  const name = stop.name?.trim() ?? "";
+  if (name && !/нет названия|без названия|no name|untitled|unknown/i.test(name)) return name;
+  const day = Number.isFinite(stop.day) ? stop.day : index + 1;
+  if (stop.type === "accommodation") return `Accommodation, day ${day}`;
+  if (stop.type === "restaurant") return `Meal stop, day ${day}`;
+  return `Route stop ${index + 1}`;
+}
+
 routeRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
@@ -107,7 +116,7 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
           tripId,
           stop.day,
           stop.time,
-          stop.name,
+          fallbackStopName(stop, idx),
           stop.description ?? "",
           lat,
           lng,

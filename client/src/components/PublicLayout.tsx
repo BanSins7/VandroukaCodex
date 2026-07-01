@@ -34,8 +34,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           </Link>
           <nav className={styles.nav}>
             <Link href={href("/#features")}>{t("landing.navFeatures")}</Link>
-            <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>Тарифы</Link>
-            <Link href={href("/faq")} className={isActive("/faq") ? styles.active : undefined}>FAQ</Link>
+            <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>{t("publicLayout.tariffs")}</Link>
+            <Link href={href("/faq")} className={isActive("/faq") ? styles.active : undefined}>{t("publicLayout.faq")}</Link>
             <Link href={href("/about")} className={isActive("/about") ? styles.active : undefined}>{t("landing.navAbout")}</Link>
             <Link href={href("/contacts")} className={isActive("/contacts") ? styles.active : undefined}>{t("landing.footerContacts")}</Link>
           </nav>
@@ -80,18 +80,18 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               <Sparkles size={18} />
               <span>Vandrouka</span>
             </div>
-            <p className={styles.footerColText}>Belarus Travel Planner</p>
+            <p className={styles.footerColText}>{t("publicLayout.tagline")}</p>
           </div>
           <div className={styles.footerCol}>
-            <p className={styles.footerColTitle}>Продукт</p>
+            <p className={styles.footerColTitle}>{t("publicLayout.product")}</p>
             <nav className={styles.footerLinks}>
-              <Link href={href("/tariffs")}>Тарифы</Link>
-              <Link href={href("/faq")}>FAQ</Link>
-              <Link href={href("/catalog")}>Каталог</Link>
+              <Link href={href("/tariffs")}>{t("publicLayout.tariffs")}</Link>
+              <Link href={href("/faq")}>{t("publicLayout.faq")}</Link>
+              <Link href={href("/catalog")}>{t("publicLayout.catalog")}</Link>
             </nav>
           </div>
           <div className={styles.footerCol}>
-            <p className={styles.footerColTitle}>Компания</p>
+            <p className={styles.footerColTitle}>{t("publicLayout.company")}</p>
             <nav className={styles.footerLinks}>
               <Link href={href("/about")}>{t("landing.footerAbout")}</Link>
               <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>

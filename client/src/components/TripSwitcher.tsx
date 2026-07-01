@@ -110,10 +110,10 @@ export function TripSwitcher() {
               <p className={styles.confirmText}>{t("trips.deleteConfirm", "Удалить эту поездку?")}</p>
               <div className={styles.confirmActions}>
                 <button type="button" className={styles.confirmCancel} onClick={() => setConfirmDeleteId(null)}>
-                  Отмена
+                  {t("common.cancel")}
                 </button>
                 <button type="button" className={styles.confirmOk} onClick={confirmDelete}>
-                  Удалить
+                  {t("common.delete")}
                 </button>
               </div>
             </div>

@@ -239,6 +239,15 @@
   }
 }
 
+.heroThemeToggle {
+  align-self: end;
+  margin-bottom: 12px;
+  border: 1px solid var(--c-plum-border-input);
+  background: var(--c-plum-surface);
+  color: var(--c-plum-brand-strong);
+  box-shadow: var(--shadow-sm);
+}
+
 .contentGrid {
   max-width: 1120px;
   display: grid;
@@ -358,10 +367,71 @@
   }
 }
 
+.headerActionBtn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid var(--c-plum-border-input);
+  border-radius: 999px;
+  background: var(--c-plum-bg);
+  color: var(--c-plum-brand-strong);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
 .bodyText {
   color: var(--c-plum-text-muted);
   font-size: 16px;
   line-height: 1.65;
+}
+
+.infoGrid,
+.preferenceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.infoGrid span,
+.preferenceGrid article {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--c-plum-border);
+  border-radius: 18px;
+  background: var(--c-plum-bg);
+}
+
+.infoGrid small,
+.preferenceGrid small {
+  color: var(--c-plum-text-muted);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.infoGrid strong,
+.preferenceGrid strong {
+  overflow-wrap: anywhere;
+  color: var(--c-plum-text);
+  font-size: 16px;
+}
+
+.preferenceGrid p {
+  margin: 0;
+  color: var(--c-plum-text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.widePreference {
+  grid-column: 1 / -1;
 }
 
 .tripStrip {
@@ -564,6 +634,17 @@
   box-shadow: var(--shadow-xs);
 }
 
+.inlineFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 .field {
   display: grid;
   gap: 8px;
@@ -629,6 +710,14 @@
 .selectedChip {
   background: var(--c-plum-brand-strong) !important;
   color: var(--c-text-inverse) !important;
+}
+
+.formActions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .primaryBtn,
@@ -976,6 +1065,11 @@
     justify-content: center;
   }
 
+  .heroThemeToggle {
+    align-self: center;
+    margin-bottom: 0;
+  }
+
   .coverUpload {
     right: 18px;
     bottom: 18px;
@@ -988,6 +1082,9 @@
 
   .statsGrid,
   .billingGrid,
+  .infoGrid,
+  .preferenceGrid,
+  .inlineFormGrid,
   .formGrid {
     grid-template-columns: 1fr;
   }

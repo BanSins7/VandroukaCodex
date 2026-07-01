@@ -9,6 +9,7 @@ import {
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -60,12 +61,12 @@ interface ChatScreenProps {
 
 // ── Подсказки-чипы над инпутом ───────────────────────────────────────────────
 const QUICK_CHIPS = [
-  { icon: <Wallet size={13} />,    label: "Бюджет",   fill: "Мой бюджет: " },
-  { icon: <Calendar size={13} />,  label: "Дни",      fill: "Количество дней: " },
-  { icon: <Users2 size={13} />,    label: "Компания", fill: "Еду с: " },
-  { icon: <Heart size={13} />,     label: "Интересы", fill: "Мои интересы: " },
-  { icon: <Utensils size={13} />,  label: "Питание",  fill: "Предпочтения по еде: " },
-  { icon: <MapPin size={13} />,    label: "Откуда",   fill: "Еду из: " },
+  { icon: <Wallet size={13} />, key: "budget" },
+  { icon: <Calendar size={13} />, key: "days" },
+  { icon: <Users2 size={13} />, key: "company" },
+  { icon: <Heart size={13} />, key: "interests" },
+  { icon: <Utensils size={13} />, key: "food" },
+  { icon: <MapPin size={13} />, key: "from" },
 ];
 
 export function ChatScreen({
@@ -74,6 +75,7 @@ export function ChatScreen({
   onOpenMap,
 }: ChatScreenProps) {
   const { t, i18n } = useTranslation();
+  const assistantInitial = t("nav.alesya").trim().charAt(0) || "A";
   const { canUse } = useSubscriptionStore();
   const { selectedActivities } = useRouteStore();
   const { user } = useAuthStore();
@@ -94,10 +96,7 @@ export function ChatScreen({
   const ALESYA_WELCOME = useMemo(() => ({
     id: "welcome",
     role: "assistant" as const,
-    content: t(
-      "chat.alesyaWelcome",
-      "Привет! Я **AI-гид Vandrouka** по Беларуси.\n\nРасскажите про путешествие: куда едете, на сколько дней, какой бюджет и что хочется увидеть. Я соберу маршрут с точками, временем и сметой."
-    ),
+    content: t("chat.alesyaWelcome"),
     at: 0,
   }), [t]);
 
@@ -144,7 +143,7 @@ export function ChatScreen({
         try {
           const { latitude, longitude } = pos.coords;
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=ru`
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&accept-language=${encodeURIComponent(i18n.resolvedLanguage ?? i18n.language)}`
           );
           const data = await res.json();
           const city =
@@ -186,7 +185,7 @@ export function ChatScreen({
     // Если нет активной поездки — создаём автоматически
     let trip = activeTrip;
     if (!trip) {
-      const newId = await createTrip("Новое путешествие");
+      const newId = await createTrip(t("trips.newTrip"));
       setActiveTrip(newId);
       trip = useTripsStore.getState().trips.find(t => t.id === newId) ?? null;
       if (!trip) return;
@@ -195,7 +194,7 @@ export function ChatScreen({
     const isFirstUserMessage = messages.filter(m => m.role === "user").length === 0;
     const enrichedText =
       isFirstUserMessage && userCity
-        ? `${text}\n\n[Геолокация пользователя: ${userCity}]`
+        ? `${text}\n\n[${t("chat.userLocationMeta", { city: userCity })}]`
         : text;
 
     addAIMessage(trip.id, {
@@ -244,7 +243,7 @@ export function ChatScreen({
         addAIMessage(trip.id, {
           id: `a-${Date.now()}`,
           role: "assistant",
-          content: intent.reply || "Я помогаю только с планированием путешествий по Беларуси 🗺️",
+          content: intent.reply || t("chat.travelOnlyReply"),
           at: Date.now(),
         });
         return;
@@ -267,7 +266,7 @@ export function ChatScreen({
         onRouteUpdate?.(route);
 
         // Добавляем сообщение с кнопкой "на карту"
-        const routeSummary = renderRouteSummary(route);
+        const routeSummary = renderRouteSummary(route, t);
         addAIMessage(trip.id, {
           id: `a-${Date.now()}`,
           role: "assistant",
@@ -314,7 +313,7 @@ export function ChatScreen({
       addAIMessage(trip.id, {
         id: `a-${Date.now()}`,
         role: "assistant",
-        content: "Извините, сервис временно недоступен. Попробуйте ещё раз.",
+        content: t("chat.error"),
         at: Date.now(),
       });
     } finally {
@@ -370,17 +369,17 @@ export function ChatScreen({
       <section className={styles.chat}>
         <header className={styles.chatHeader}>
           <div className={styles.alesyaAvatar} aria-hidden>
-            <span className={styles.alesyaAvatarInner}>А</span>
+            <span className={styles.alesyaAvatarInner}>{assistantInitial}</span>
           </div>
           <div className={styles.chatHeaderInfo}>
-            <h2>{t("nav.alesya", "AI-гид")}</h2>
-            <p>{t("chat.onlineStatus", "Онлайн · AI-гид по Беларуси")}</p>
+            <h2>{t("nav.alesya")}</h2>
+            <p>{t("chat.onlineStatus")}</p>
           </div>
           <TripSwitcher />
           <div className={styles.chatHeaderActions}>
             {geoStatus === "loading" && (
               <span className={styles.geoChip}>
-                <Navigation size={12} className={styles.geoSpin} /> {t("chat.detectingCity", "Определяю…")}
+                <Navigation size={12} className={styles.geoSpin} /> {t("chat.detectingCity")}
               </span>
             )}
             {geoStatus === "done" && userCity && (
@@ -391,7 +390,7 @@ export function ChatScreen({
             {hasGroupMembers && (
               <IconButton
                 icon={<Users />}
-                label={t("chat.groupChat", "Групповой чат")}
+                label={t("chat.groupChat")}
                 onClick={() => ensureAuth(() => {
                   const q = activeTrip?.id ? `?trip=${activeTrip.id}` : "";
                   router.push(`/dashboard/groups${q}`);
@@ -399,7 +398,7 @@ export function ChatScreen({
                 size="sm"
               />
             )}
-            <IconButton icon={<Trash2 />} label={t("chat.clearChat", "Очистить чат")} onClick={handleReset} size="sm" />
+            <IconButton icon={<Trash2 />} label={t("chat.clearChat")} onClick={handleReset} size="sm" />
           </div>
         </header>
 
@@ -408,25 +407,25 @@ export function ChatScreen({
           {displayMessages.map((m) => (
             <div key={m.id} className={cn(styles.row, m.role === "user" && styles.user)}>
               <span className={cn(styles.avatar, m.role === "user" && styles.userAvatar)} aria-hidden>
-                {m.role === "user" ? <UserIcon /> : <span className={styles.alesyaAvatarSmall}>А</span>}
+                {m.role === "user" ? <UserIcon /> : <span className={styles.alesyaAvatarSmall}>{assistantInitial}</span>}
               </span>
               <div>
                 <div className={styles.bubble}>
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
                   {/* Кнопка "на карту" если сообщение содержит маршрут */}
-                  {m.role === "assistant" && m.content.includes("**Маршрут") && activeRoute && (
+                  {m.role === "assistant" && activeRoute && m.content.includes(activeRoute.destination) && (
                     <button
                       type="button"
                       className={styles.mapButton}
                       onClick={() => onOpenMap?.()}
                     >
                       <MapPin size={14} />
-                      На карту
+                      {t("planner.showOnMap")}
                     </button>
                   )}
                 </div>
                 <div className={styles.meta}>
-                  {new Date(m.at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}
+                  {new Date(m.at).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" })}
                 </div>
               </div>
             </div>
@@ -439,13 +438,13 @@ export function ChatScreen({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.18, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className={styles.suggestLabel}>Попробуйте</div>
+              <div className={styles.suggestLabel}>{t("chat.suggestionsLabel")}</div>
               <div className={styles.suggestGrid}>
                 {[
-                  { icon: <MapPin size={14}/>, prompt: "Составь маршрут на выходные из Минска в Брест", label: "Минск → Брест" },
-                  { icon: <Sparkles size={14}/>, prompt: "Покажи интересные замки в Гродно и окрестностях", label: "Замки Гродно" },
-                  { icon: <Navigation size={14}/>, prompt: "Природные места рядом с Витебском", label: "Природа Витебска" },
-                  { icon: <Utensils size={14}/>, prompt: "Гастротур по Минску на один день", label: "Гастротур" },
+                  { icon: <MapPin size={14}/>, prompt: t("chat.suggestWeekendPrompt"), label: t("chat.suggestWeekendLabel") },
+                  { icon: <Sparkles size={14}/>, prompt: t("chat.suggestCastlesPrompt"), label: t("chat.suggestCastlesLabel") },
+                  { icon: <Navigation size={14}/>, prompt: t("chat.suggestNaturePrompt"), label: t("chat.suggestNatureLabel") },
+                  { icon: <Utensils size={14}/>, prompt: t("chat.suggestFoodPrompt"), label: t("chat.suggestFoodLabel") },
                 ].map((s, i) => (
                   <motion.button
                     key={s.label}
@@ -474,8 +473,8 @@ export function ChatScreen({
 
           {isTyping && (
             <div className={styles.row}>
-              <span className={styles.avatar} aria-hidden><span className={styles.alesyaAvatarSmall}>А</span></span>
-              <div className={styles.typing} aria-label={t("chatExtra.aiTyping", "AI-гид печатает")}>
+              <span className={styles.avatar} aria-hidden><span className={styles.alesyaAvatarSmall}>{assistantInitial}</span></span>
+              <div className={styles.typing} aria-label={t("chatExtra.aiTyping")}>
                 <span /><span /><span />
               </div>
             </div>
@@ -487,16 +486,20 @@ export function ChatScreen({
         <div className={styles.composer}>
           {/* Quick chips */}
           <div className={styles.chips} data-tour-id="chat-chips">
-            {QUICK_CHIPS.map(c => (
-              <button
-                key={c.label}
-                type="button"
-                className={cn(styles.chip, input.startsWith(c.fill) && styles.chipActive)}
-                onClick={() => handleChip(c.fill)}
-              >
-                {c.icon}{c.label}
-              </button>
-            ))}
+            {QUICK_CHIPS.map((c) => {
+              const label = t(`chat.quick.${c.key}.label`);
+              const fill = t(`chat.quick.${c.key}.fill`);
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  className={cn(styles.chip, input.startsWith(fill) && styles.chipActive)}
+                  onClick={() => handleChip(fill)}
+                >
+                  {c.icon}{label}
+                </button>
+              );
+            })}
           </div>
 
           <div className={styles.composerBox} data-tour-id="chat-composer">
@@ -505,8 +508,8 @@ export function ChatScreen({
               className={styles.composerInput}
               placeholder={
                 userCity
-                  ? t("chat.placeholderWithCity", "Куда из {{city}}? Опишите поездку…", { city: userCity })
-                  : t("chat.placeholder", "Опишите поездку: город, дни, интересы…")
+                  ? t("chat.placeholderWithCity", { city: userCity })
+                  : t("chat.placeholder")
               }
               value={input}
               onChange={e => setInput(e.target.value)}
@@ -518,7 +521,7 @@ export function ChatScreen({
               className={styles.sendBtn}
               disabled={!input.trim() || isTyping}
               onClick={() => handleSend()}
-              aria-label={t("chat.send", "Отправить")}
+              aria-label={t("chat.send")}
               whileTap={input.trim() && !isTyping ? { scale: 0.87, y: 1 } : undefined}
               transition={{ duration: 0.1 }}
             >
@@ -527,7 +530,7 @@ export function ChatScreen({
           </div>
 
           <div className={styles.composerHint}>
-            <kbd>↵</kbd> {t("chat.hintSend", "отправить")} · <kbd>Shift</kbd>+<kbd>↵</kbd> {t("chat.hintNewline", "новая строка")}
+            <kbd>Enter</kbd> {t("chat.hintSend")} · <kbd>Shift</kbd>+<kbd>Enter</kbd> {t("chat.hintNewline")}
           </div>
         </div>
       </section>
@@ -546,8 +549,8 @@ export function ChatScreen({
           >
             <EmptyState
               icon={<MessageSquare size={32} />}
-              title="Начните диалог"
-              description={t("chat.describeTrip", "Опишите поездку AI-гиду — появится маршрут на карте с точками и бюджетом")}
+              title={t("chat.startDialog")}
+              description={t("chat.describeTrip")}
             />
           </motion.div>
         ) : (
@@ -569,7 +572,7 @@ export function ChatScreen({
                   <h3>{activeRoute.destination}</h3>
                   {!infoCollapsed && (
                     <div className={styles.routeMeta}>
-                      <span><MapPin size={12} /> {activeRoute.points.length} точек</span>
+                      <span><MapPin size={12} /> {t("planner.pointsCount", { count: activeRoute.points.length })}</span>
                       <span><Clock size={12} /> {activeRoute.totalDuration}</span>
                     </div>
                   )}
@@ -578,7 +581,7 @@ export function ChatScreen({
                   {!infoCollapsed && (
                     <>
                       <Button size="sm" variant="outline" leftIcon={<Eye size={14} />} onClick={handlePreview}>
-                        Просмотр
+                        {t("chat.preview")}
                       </Button>
                       <Button size="sm" variant="outline" leftIcon={<Download size={14} />} onClick={handleExport}>
                         PDF
@@ -589,8 +592,8 @@ export function ChatScreen({
                     type="button"
                     className={styles.collapseBtn}
                     onClick={() => setInfoCollapsed(v => !v)}
-                    title={infoCollapsed ? "Развернуть" : "Свернуть"}
-                    aria-label={infoCollapsed ? "Развернуть панель" : "Свернуть панель"}
+                    title={infoCollapsed ? t("chat.expandPanel") : t("chat.collapsePanel")}
+                    aria-label={infoCollapsed ? t("chat.expandPanel") : t("chat.collapsePanel")}
                   >
                     {infoCollapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   </button>
@@ -600,7 +603,7 @@ export function ChatScreen({
               {!infoCollapsed && (
                 <>
                   <div className={styles.pointsSection}>
-                    <h4>Точки маршрута</h4>
+                    <h4>{t("chat.routePoints")}</h4>
                     <div className={styles.pointList}>
                     {activeRoute.points.map((p, i) => (
                         <div key={`${p.name}-${i}`} className={styles.pointCard}>
@@ -609,7 +612,7 @@ export function ChatScreen({
                             <div className={styles.pointRow}>
                               <span className={styles.pointName}>{p.name}</span>
                               <span className={styles.pointMeta}>
-                                {p.estimatedTime && <><span className={styles.metaDot}>·</span><span>⏱ {p.estimatedTime}</span></>}
+                                {p.estimatedTime && <><span className={styles.metaDot}>·</span><span>{p.estimatedTime}</span></>}
                                 {p.estimatedCost ? <><span className={styles.metaDot}>·</span><span>{p.estimatedCost} BYN</span></> : null}
                               </span>
                             </div>
@@ -621,13 +624,13 @@ export function ChatScreen({
 
                   {activeRoute.budget && (
                     <div className={styles.budgetSection}>
-                      <h4>Бюджет поездки</h4>
+                      <h4>{t("chat.tripBudget")}</h4>
                       <div className={styles.budgetGrid}>
-                        <div className={styles.budgetItem}><span>Транспорт</span><strong>{activeRoute.budget.transport} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Проживание</span><strong>{activeRoute.budget.accommodation} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Еда</span><strong>{activeRoute.budget.food} BYN</strong></div>
-                        <div className={styles.budgetItem}><span>Активности</span><strong>{activeRoute.budget.activities} BYN</strong></div>
-                        <div className={styles.budgetTotal}><span>Итого</span><strong>{activeRoute.budget.total} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("paymentHistory.category.transport")}</span><strong>{activeRoute.budget.transport} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("paymentHistory.category.accommodation")}</span><strong>{activeRoute.budget.accommodation} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("paymentHistory.category.food")}</span><strong>{activeRoute.budget.food} BYN</strong></div>
+                        <div className={styles.budgetItem}><span>{t("paymentHistory.category.activities")}</span><strong>{activeRoute.budget.activities} BYN</strong></div>
+                        <div className={styles.budgetTotal}><span>{t("payment.total")}</span><strong>{activeRoute.budget.total} BYN</strong></div>
                       </div>
                     </div>
                   )}
@@ -651,21 +654,21 @@ export function ChatScreen({
   );
 }
 
-function renderRouteSummary(route: TravelRoute): string {
+function renderRouteSummary(route: TravelRoute, t: TFunction): string {
   const lines: string[] = [];
-  lines.push(`**Маршрут «${route.destination}»**`);
+  lines.push(t("chat.routeSummary.title", { destination: route.destination }));
   lines.push("");
   lines.push(route.description);
   lines.push("");
-  lines.push(`**Длительность:** ${route.totalDuration}`);
+  lines.push(t("chat.routeSummary.duration", { duration: route.totalDuration }));
   lines.push("");
-  lines.push("**Точки:**");
-  route.points.forEach((p, i) => lines.push(`${i + 1}. **${p.name}** — ${p.estimatedTime}`));
+  lines.push(t("chat.routeSummary.points"));
+  route.points.forEach((p, i) => lines.push(t("chat.routeSummary.point", { index: i + 1, name: p.name, time: p.estimatedTime })));
   if (route.budget) {
     lines.push("");
-    lines.push(`**Бюджет:** ~${route.budget.total} BYN`);
+    lines.push(t("chat.routeSummary.budget", { budget: route.budget.total }));
   }
   lines.push("");
-  lines.push("Справа — карточка маршрута. Можно открыть карту или выгрузить PDF.");
+  lines.push(t("chat.routeSummary.hint"));
   return lines.join("\n");
 }

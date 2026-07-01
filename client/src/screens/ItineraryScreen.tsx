@@ -56,6 +56,7 @@ function SortableChip({
   onRemove?: () => void;
   isDayColumn: boolean;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id });
 
@@ -67,7 +68,7 @@ function SortableChip({
 
   return (
     <div ref={setNodeRef} style={style} className={cn(styles.chip, isDragging && styles.chipDragging)}>
-      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label="Перетащить">
+      <span {...attributes} {...listeners} className={styles.dragHandle} aria-label={t("itinerary.dragHandle")}> 
         <GripVertical size={14} />
       </span>
       <div className={styles.chipBody}>
@@ -79,8 +80,8 @@ function SortableChip({
           type="button"
           className={styles.chipRemove}
           onClick={onRemove}
-          aria-label={`Убрать ${item.name} из расписания`}
-          title="Убрать из расписания"
+          aria-label={t("itinerary.removeFromChip", { name: item.name })}
+          title={t("itinerary.removeFromSchedule")}
         >
           <Trash2 size={12} />
         </button>
@@ -102,6 +103,7 @@ function DayColumn({
   items: ActivityItem[];
   onRemoveItem: (activityId: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className={styles.dayCol}>
       <div className={styles.dayHeader}>
@@ -111,7 +113,7 @@ function DayColumn({
       <SortableContext id={dayKey} items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <div className={cn(styles.dropZone, items.length === 0 && styles.dropZoneEmpty)}>
           {items.length === 0 && (
-            <span className={styles.dropHint}>Зажмите и перетащите активности сюда</span>
+            <span className={styles.dropHint}>{t("itinerary.dropHint")}</span>
           )}
           {items.map((item) => (
             <SortableChip
@@ -130,7 +132,7 @@ function DayColumn({
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities?: Activity[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeTrip = useTripsStore((s) =>
     s.activeTrip ? s.trips.find((t) => t.id === s.activeTrip) ?? null : null
   );
@@ -172,10 +174,10 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
   }, [activeTrip?.startDate, activeTrip?.endDate]);
 
   const getDayLabel = (dayKey: string, index: number): string => {
-    if (!activeTrip?.startDate) return `День ${index + 1}`;
+    if (!activeTrip?.startDate) return t("itinerary.day", { day: index + 1 });
     const d = new Date(activeTrip.startDate);
     d.setDate(d.getDate() + index);
-    return d.toLocaleDateString("ru-RU", { day: "numeric", month: "short", weekday: "short" });
+    return d.toLocaleDateString(i18n.language, { day: "numeric", month: "short", weekday: "short" });
   };
 
   // Scheduled activity ids per day
@@ -354,10 +356,10 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
           type="button"
           className={styles.exportBtn}
           onClick={handleExportCalendar}
-          title="Экспорт в .ics (Google Calendar, Apple Calendar)"
+          title={t("itinerary.exportIcsTitle")}
         >
           <CalendarArrowDown size={14} />
-          Экспорт .ics
+          {t("itinerary.exportIcs")}
         </button>
       </div>
 
@@ -372,7 +374,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
           {/* Unscheduled pool */}
           <div className={styles.unscheduledCol}>
             <div className={styles.dayHeader}>
-              <span className={styles.dayLabel}>Без даты</span>
+              <span className={styles.dayLabel}>{t("itinerary.unscheduled")}</span>
               <span className={styles.dayCount}>{unscheduledIds.length}</span>
             </div>
             <SortableContext

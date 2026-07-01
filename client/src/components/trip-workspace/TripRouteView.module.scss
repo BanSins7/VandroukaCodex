@@ -157,6 +157,56 @@
   color: var(--c-danger) !important;
 }
 
+.stopDetail {
+  display: grid;
+  gap: $space-5;
+
+  p {
+    margin: 0;
+    color: var(--c-text-muted);
+    font-size: $fs-13;
+    line-height: $lh-relaxed;
+  }
+}
+
+.stopDetailImageWrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  overflow: hidden;
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+}
+
+.stopDetailImage {
+  object-fit: cover;
+}
+
+.stopDetailIcon {
+  width: 68px;
+  height: 68px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-brand) 14%, var(--c-surface));
+  color: var(--c-brand);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--c-brand-ring) 72%, transparent);
+}
+
+.stopDetailCost {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  width: fit-content;
+  padding: $space-2 $space-4;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+}
+
 .tagBtn {
   border: none;
   background: transparent;
@@ -274,13 +324,17 @@
 }
 
 .timelineDotAccommodation {
-  background: #0f766e;
-  border-color: #0f766e;
+  width: 8px;
+  height: 8px;
+  background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
+  border-color: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
 }
 
 .timelineDotRestaurant {
-  background: #f59e0b;
-  border-color: #f59e0b;
+  width: 8px;
+  height: 8px;
+  background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
+  border-color: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
 }
 
 .timelineLine {
@@ -415,18 +469,20 @@
 }
 
 .stopCardAccommodation {
-  border-color: color-mix(in srgb, #0f766e 30%, var(--c-border));
+  border-color: color-mix(in srgb, var(--c-brand) 24%, var(--c-border));
 
   .stopIndex {
-    background: #0f766e;
+    background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
+    color: var(--c-text-inverse);
   }
 }
 
 .stopCardRestaurant {
-  border-color: color-mix(in srgb, #f59e0b 34%, var(--c-border));
+  border-color: color-mix(in srgb, var(--c-brand) 28%, var(--c-border));
 
   .stopIndex {
-    background: #f59e0b;
+    background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
+    color: var(--c-text-inverse);
   }
 }
 
@@ -631,18 +687,18 @@
 }
 
 .leg[data-mode='bus'] .legIcon {
-  background: color-mix(in srgb, #0f766e 14%, var(--c-brand-soft));
-  color: #0f766e;
+  background: color-mix(in srgb, var(--c-brand) 18%, var(--c-brand-soft));
+  color: color-mix(in srgb, var(--c-brand) 82%, var(--c-text));
 }
 
 .leg[data-mode='train'] .legIcon {
-  background: color-mix(in srgb, #7c3aed 14%, var(--c-brand-soft));
-  color: #7c3aed;
+  background: color-mix(in srgb, var(--c-brand) 16%, #f1effa);
+  color: #6f72b8;
 }
 
 .leg[data-mode='flight'] .legIcon {
-  background: color-mix(in srgb, #0369a1 14%, var(--c-brand-soft));
-  color: #0369a1;
+  background: color-mix(in srgb, var(--c-brand) 20%, var(--c-brand-soft));
+  color: #3f6f91;
 }
 
 .leg[data-mode='walk'] .legIcon {
@@ -856,6 +912,44 @@
     left: $space-6;
     right: $space-6;
     bottom: $space-6;
+  }
+}
+
+.serviceStopIcon {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-brand) 14%, var(--c-surface));
+  color: var(--c-brand);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--c-brand-ring) 70%, transparent);
+}
+
+.alesyaClose {
+  position: absolute;
+  top: $space-3;
+  right: $space-3;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+  color: var(--c-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--c-brand);
+    border-color: var(--c-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
   }
 }
 

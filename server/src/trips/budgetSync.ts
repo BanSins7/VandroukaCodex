@@ -174,6 +174,14 @@ function stopTypeToBudgetCategory(stopType: string): string {
   return "other";
 }
 
+function fallbackStopTitle(stop: { day: number; name: string; stop_type: string }): string {
+  const name = stop.name?.trim() ?? "";
+  if (name && !/нет названия|без названия|no name|untitled|unknown/i.test(name)) return name;
+  if (stop.stop_type === "accommodation") return `Accommodation, day ${stop.day}`;
+  if (stop.stop_type === "restaurant") return `Meal stop, day ${stop.day}`;
+  return `Route stop, day ${stop.day}`;
+}
+
 function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const r = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -389,7 +397,7 @@ export async function syncGeneratedRoutePlanCostsToBudget(
       id: routePlanExpenseId(`stop-${stop.id}`),
       tripId,
       categoryId,
-      title: stop.name,
+      title: fallbackStopTitle(stop),
       amount,
       currency: tripCurrency,
       paidBy: participants.paidBy,

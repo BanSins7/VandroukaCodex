@@ -622,7 +622,8 @@ function downloadXlsxWorkbook(wb: import("xlsx").WorkBook, filename: string) {
 }
 
 export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
-  const toastId = showToast.loading("Генерация Excel...");
+  const locale = pdfLocale();
+  const toastId = showToast.loading(tr("generatingExcel", locale));
   try {
     const XLSX = await getXLSX();
 
@@ -657,11 +658,11 @@ export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
     downloadXlsxWorkbook(wb, `${route.destination.replace(/\s+/g, "_")}_marshrut.xlsx`);
 
     showToast.dismiss(toastId);
-    showToast.success("Excel успешно загружен!");
+    showToast.success(tr("excelDownloaded", locale));
   } catch (error) {
     console.error("Excel export error:", error);
     showToast.dismiss(toastId);
-    showToast.error("Ошибка при создании файла");
+    showToast.error(tr("fileCreateError", locale));
   }
 }
 
@@ -669,7 +670,8 @@ export async function exportActivitiesToExcel(
   activities: ActivityExportItem[],
   tripName: string
 ): Promise<void> {
-  const toastId = showToast.loading("Генерация Excel...");
+  const locale = pdfLocale();
+  const toastId = showToast.loading(tr("generatingExcel", locale));
   try {
     const XLSX = await getXLSX();
 
@@ -690,11 +692,11 @@ export async function exportActivitiesToExcel(
     downloadXlsxWorkbook(wb, `${(tripName || "aktivnosti").replace(/\s+/g, "_")}.xlsx`);
 
     showToast.dismiss(toastId);
-    showToast.success("Excel успешно загружен!");
+    showToast.success(tr("excelDownloaded", locale));
   } catch (error) {
     console.error("Excel export error:", error);
     showToast.dismiss(toastId);
-    showToast.error("Ошибка при создании файла");
+    showToast.error(tr("fileCreateError", locale));
   }
 }
 
@@ -708,19 +710,24 @@ export async function copyShareLink(tripId: string): Promise<void> {
   const link = generateShareLink(tripId);
   try {
     await copyTextToClipboard(link);
-    showToast.success("Ссылка скопирована в буфер обмена");
+    showToast.success(tr("linkCopied"));
   } catch {
-    showToast.error("Не удалось скопировать ссылку");
+    showToast.error(tr("linkCopyError"));
   }
 }
 
 export async function shareRoute(route: TravelRoute, tripId?: string): Promise<void> {
-  const text = `Маршрут «${route.destination}» — ${route.totalDuration}${route.budget ? `, бюджет ~${route.budget.total} BYN` : ""}. Создан в Vandrouka.`;
+  const budgetText = route.budget ? tr("shareRouteBudget", undefined, { budget: route.budget.total }) : "";
+  const text = tr("shareRouteText", undefined, {
+    destination: route.destination,
+    duration: route.totalDuration,
+    budget: budgetText,
+  });
   const url = tripId ? generateShareLink(tripId) : (typeof window !== "undefined" ? window.location.href : "");
 
   if (navigator.share) {
     try {
-      await navigator.share({ title: `Маршрут: ${route.destination}`, text, url });
+      await navigator.share({ title: tr("shareRouteTitle", undefined, { destination: route.destination }), text, url });
       return;
     } catch {
       // fallback to clipboard
@@ -730,8 +737,8 @@ export async function shareRoute(route: TravelRoute, tripId?: string): Promise<v
   const shareText = url ? `${text}\n${url}` : text;
   try {
     await navigator.clipboard.writeText(shareText);
-    showToast.success("Ссылка скопирована в буфер обмена");
+    showToast.success(tr("linkCopied"));
   } catch {
-    showToast.error("Не удалось скопировать");
+    showToast.error(tr("copyError"));
   }
 }

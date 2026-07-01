@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import {
+  Banknote,
   MapPin,
   BedDouble,
   Bus,
@@ -148,6 +149,15 @@ function cleanRouteStopName(stop: RouteStop): RouteStop {
 
 function cleanRouteStops(stops: RouteStop[]): RouteStop[] {
   return stops.map(cleanRouteStopName);
+}
+
+function hasVisitStops(stops: RouteStop[]): boolean {
+  return stops.some((stop) => stop.id === ORIGIN_STOP_ID || stop.type === "attraction" || !stop.type);
+}
+
+function routePointLooksLikeVisit(point: { id: string; name?: string; description?: string }): boolean {
+  const haystack = `${point.id} ${point.name ?? ""} ${point.description ?? ""}`.toLowerCase();
+  return !/(accommodation|lunch|dinner|restaurant|meal|hotel|overnight)/i.test(haystack);
 }
 
 interface ExternalMapsMenuProps {
@@ -365,7 +375,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     // Prefer local store only while optimistic adds are ahead of the server
     // (user toggled a location; API has not caught up yet).
-    const storePoints = trip?.routePoints ?? [];
+    const storePoints = (trip?.routePoints ?? []).filter(routePointLooksLikeVisit);
     const useStoreFallback =
       storePoints.length > 0 &&
       (apiStops.length === 0 || storePoints.length > apiStops.length);
@@ -455,6 +465,28 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       }
     }
 
+    if (apiStops.length > 0 && !hasVisitStops(apiStops)) {
+      const rawStops = trip?.creationState?.routePlanning?.selectedRouteStops ?? [];
+      if (rawStops.length > 0) {
+        let cancelled = false;
+        void buildRoutePlanFromOnboardingStops(
+          rawStops,
+          tripDurationDaysFromTrip(trip),
+          i18n.language,
+          routeEnhancementOptions,
+        ).then((onboardingPlan) => {
+          if (cancelled || !onboardingPlan) return;
+          setStops(cleanRouteStops(onboardingPlan.stops));
+          setLegs(onboardingPlan.legs);
+          setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
+          setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
+        });
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
+
     setStops(cleanRouteStops(apiStops));
     setLegs(apiLegs);
     setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
@@ -515,6 +547,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
   const [mobileView, setMobileView] = useState<"map" | "list">("list");
   const [menuStop, setMenuStop] = useState<RouteStop | null>(null);
+  const [detailStop, setDetailStop] = useState<RouteStop | null>(null);
   const [editTimeStop, setEditTimeStop] = useState<RouteStop | null>(null);
   const [draftTime, setDraftTime] = useState("");
   const [photoStopId, setPhotoStopId] = useState<string | null>(null);
@@ -603,6 +636,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     window.open(url, "_blank", "noopener,noreferrer");
     setMapsMenuStopId(null);
   }, []);
+
+  const handleMapStopSelect = useCallback((stopId: string) => {
+    setActiveStopId(stopId);
+    const stop = routeMapStops.find((item) => item.id === stopId);
+    if (stop) setDetailStop(stop);
+  }, [routeMapStops]);
 
   const openRouteInExternalMap = useCallback(
     (provider: ExternalMapProvider) => {
@@ -862,10 +901,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     const isActive = stop.id === activeStopId;
     const displayTime = stopTimes[stop.id] ?? stop.time;
-    const photoSrc = stopPhotos[stop.id] ?? stop.image;
+    const isServiceStop = stop.type === "accommodation" || stop.type === "restaurant";
+    const photoSrc = isServiceStop ? "" : stopPhotos[stop.id] ?? stop.image;
     const stopNumber = String(index).padStart(2, "0");
     const stopMarker =
       stop.type === "accommodation" ? "H" : stop.type === "restaurant" ? "F" : stopNumber;
+    const ServiceIcon = stop.type === "accommodation" ? BedDouble : stop.type === "restaurant" ? Utensils : null;
 
     return (
       <article
@@ -923,6 +964,11 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               />
               <span className={styles.stopIndex}>{stopMarker}</span>
             </div>
+            {ServiceIcon ? (
+              <div className={styles.serviceStopIcon} aria-hidden>
+                <ServiceIcon size={24} />
+              </div>
+            ) : (
             <button
               type="button"
               className={styles.addPhotoInline}
@@ -934,6 +980,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               <ImagePlus size={15} aria-hidden />
               {t("tripWorkspace.route.addPhoto", "Добавить фото")}
             </button>
+            )}
           </div>
         )}
 
@@ -1174,11 +1221,39 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 : displayLegs
             }
             activeStopId={activeStopId}
-            onStopSelect={setActiveStopId}
+            onStopSelect={handleMapStopSelect}
           />
 
           {!alesyaDismissed && (
-            <button type="button" className={styles.alesyaBubble} data-export-ignore onClick={handleFindLunch}>
+            <div
+              className={styles.alesyaBubble}
+              data-export-ignore
+              role="button"
+              tabIndex={0}
+              onClick={handleFindLunch}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                handleFindLunch();
+              }}
+            >
+              <button
+                type="button"
+                className={styles.alesyaClose}
+                aria-label={t("common.close", "Закрыть")}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setAlesyaDismissed(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" && event.key !== " ") return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setAlesyaDismissed(true);
+                }}
+              >
+                <X size={13} />
+              </button>
               <div className={styles.alesyaAvatar}>
                 <Sparkles size={14} />
               </div>
@@ -1188,7 +1263,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                   {t("tripWorkspace.route.findLunch", "Найти обед")}
                 </span>
               </div>
-            </button>
+            </div>
           )}
         </section>
       </div>
@@ -1242,6 +1317,90 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             </li>
           </ul>
         )}
+      </Modal>
+
+      <Modal
+        open={!!detailStop}
+        onClose={() => setDetailStop(null)}
+        title={detailStop?.name}
+        subtitle={
+          detailStop
+            ? formatDayTime(detailStop.day, stopTimes[detailStop.id] ?? detailStop.time, t)
+            : undefined
+        }
+        size="md"
+        footer={
+          detailStop ? (
+            <div className={styles.modalFooter}>
+              {MAP_PROVIDER_OPTIONS.map(({ provider, labelKey, fallback }) => (
+                <Button
+                  key={provider}
+                  variant="outline"
+                  leftIcon={<ExternalLink size={14} />}
+                  onClick={() => openStopInExternalMap(detailStop, provider)}
+                >
+                  {t(labelKey, fallback)}
+                </Button>
+              ))}
+            </div>
+          ) : undefined
+        }
+      >
+        {detailStop && (() => {
+          const isServiceStop = detailStop.type === "accommodation" || detailStop.type === "restaurant";
+          const detailPhoto = isServiceStop ? "" : stopPhotos[detailStop.id] ?? detailStop.image;
+          const DetailIcon =
+            detailStop.id === ORIGIN_STOP_ID
+              ? MapPin
+              : detailStop.type === "accommodation"
+                ? BedDouble
+                : detailStop.type === "restaurant"
+                  ? Utensils
+                  : MapPin;
+          return (
+            <div className={styles.stopDetail}>
+              {detailPhoto ? (
+                <div className={styles.stopDetailImageWrap}>
+                  <SafeImage
+                    src={detailPhoto}
+                    alt={detailStop.name}
+                    fill
+                    className={styles.stopDetailImage}
+                    loading="eager"
+                  />
+                </div>
+              ) : (
+                <div className={styles.stopDetailIcon}>
+                  <DetailIcon size={30} aria-hidden />
+                </div>
+              )}
+              <p>{detailStop.description}</p>
+              {detailStop.cost && (
+                <div className={styles.stopDetailCost}>
+                  <Banknote size={15} aria-hidden />
+                  <span>
+                    {detailStop.cost.minAmount != null && detailStop.cost.maxAmount != null
+                      ? `${detailStop.cost.minAmount}-${detailStop.cost.maxAmount} ${detailStop.cost.currency}`
+                      : `${detailStop.cost.amount} ${detailStop.cost.currency}`}
+                  </span>
+                </div>
+              )}
+              {detailStop.tags.length > 0 && (
+                <div className={styles.tags}>
+                  {detailStop.tags.map((tag) => {
+                    const Icon = tagIcon(tag.id);
+                    return (
+                      <Badge key={tag.id} tone={tag.tone ?? "neutral"} size="sm">
+                        {Icon && <Icon size={12} aria-hidden />}
+                        {t(tag.labelKey, tag.fallback)}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </Modal>
 
       <Modal

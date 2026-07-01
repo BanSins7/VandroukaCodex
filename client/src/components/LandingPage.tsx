@@ -10,6 +10,7 @@ import {
 import { Button } from "./ui";
 import { ThemeToggle } from "./ui/ThemeSwitcher";
 import { SubscriptionTier, TIER_FEATURES } from "../types/subscription";
+import { subscriptionTierBenefits, subscriptionTierName } from "../lib/subscriptionI18n";
 import { TOP_BELARUS_ATTRACTIONS } from "../constants/attractions";
 import { ScrollReveal, ScrollStagger, staggerItem } from "./ScrollReveal";
 import styles from "./LandingPage.module.scss";
@@ -46,9 +47,9 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
   const popularPlaces = TOP_BELARUS_ATTRACTIONS.slice(0, 6);
 
   const plans = [
-    { tier: SubscriptionTier.FREE,   ...TIER_FEATURES[SubscriptionTier.FREE],   icon: Zap,   popular: false },
-    { tier: SubscriptionTier.PAID,   ...TIER_FEATURES[SubscriptionTier.PAID],   icon: Crown, popular: true  },
-    { tier: SubscriptionTier.ESCORT, ...TIER_FEATURES[SubscriptionTier.ESCORT], icon: Shield,popular: false },
+    { tier: SubscriptionTier.FREE, price: TIER_FEATURES[SubscriptionTier.FREE].price, color: TIER_FEATURES[SubscriptionTier.FREE].color, icon: Zap, popular: false },
+    { tier: SubscriptionTier.PAID, price: TIER_FEATURES[SubscriptionTier.PAID].price, color: TIER_FEATURES[SubscriptionTier.PAID].color, icon: Crown, popular: true },
+    { tier: SubscriptionTier.ESCORT, price: TIER_FEATURES[SubscriptionTier.ESCORT].price, color: TIER_FEATURES[SubscriptionTier.ESCORT].color, icon: Shield, popular: false },
   ];
 
   const faqs = [
@@ -214,7 +215,7 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
               <div className={styles.pricingIcon} style={{ ["--plan-color" as string]: plan.color }}>
                 <plan.icon size={24} />
               </div>
-              <h3>{plan.name}</h3>
+              <h3>{subscriptionTierName(t, plan.tier)}</h3>
               <div className={styles.pricingPrice}>
                 {plan.price === 0 ? (
                   <span className={styles.free}>{t("landing.free")}</span>
@@ -226,7 +227,7 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
                 )}
               </div>
               <ul className={styles.pricingFeatures}>
-                {plan.features.map((f, i) => (
+                {subscriptionTierBenefits(t, plan.tier).map((f, i) => (
                   <li key={i}><Check size={16} /> {f}</li>
                 ))}
               </ul>
@@ -279,14 +280,14 @@ export function LandingPage({ onGetStarted, onLogin }: LandingPageProps) {
         <ScrollReveal className={styles.footerInner} variant="fadeUp" duration={0.5}>
           <div className={styles.footerBrand}>
             <Sparkles size={20} />
-            <span>Vandrouka — Belarus Travel Planner</span>
+            <span>{t("landing.footerBrand")}</span>
           </div>
           <div className={styles.footerLinks}>
             <a href="/privacy">{t("landing.footerPrivacy")}</a>
             <a href="/terms">{t("landing.footerTerms")}</a>
             <a href="/contacts">{t("landing.footerContacts")}</a>
             <a href="/about">{t("landing.footerAbout")}</a>
-            <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">{t("landing.footerDeveloper", "Разработка: dioxoid.com")}</a>
+            <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">{t("landing.footerDeveloper")}</a>
           </div>
           <p className={styles.footerCopy}>
             {t("landing.footerCopy", { year: new Date().getFullYear() })}

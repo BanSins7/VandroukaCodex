@@ -717,7 +717,7 @@ export function MapView() {
               type="button"
               className={styles.mobileMenuButton}
               onClick={() => setRouteMenuOpen(true)}
-              aria-label="Открыть меню маршрута"
+              aria-label={t("mapViewExtra.openRouteMenu")}
             >
               <Navigation size={18} />
             </button>
@@ -773,7 +773,7 @@ export function MapView() {
                     type="button"
                     className={styles.mobileCloseButton}
                     onClick={() => setRouteMenuOpen(false)}
-                    aria-label="Закрыть"
+                    aria-label={t("common.close")}
                   >
                     <X size={20} />
                   </button>
@@ -909,9 +909,9 @@ export function MapView() {
                               </div>
                               <div className={styles.routeAlternativeMeta}>
                                 <span>{formatDistance(alternative.distance)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{formatDuration(alternative.duration)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{alternative.estimatedCost} BYN</span>
                               </div>
                               <button
@@ -951,7 +951,7 @@ export function MapView() {
                               )}
                               <div className={styles.routeInstructionMeta}>
                                 <span>{formatDistance(instruction.distance)}</span>
-                                <span>В·</span>
+                                <span>·</span>
                                 <span>{formatDuration(instruction.duration)}</span>
                               </div>
                             </div>
@@ -1076,7 +1076,7 @@ export function MapView() {
               <div className={styles.panelContent}>
                 {userRoutes.length === 0 ? (
                   <p style={{ color: "var(--c-text-subtle)", fontSize: "0.875rem" }}>
-                    Нет участников. Пригласите друзей в группу.
+                    {t("mapViewExtra.noMembers")}
                   </p>
                 ) : (
                   userRoutes.map((r, idx) => (
@@ -1163,7 +1163,7 @@ export function MapView() {
 
               <div className={styles.panelFooter}>
                 <Button className={styles.saveButton} onClick={() => setShowRoutePanel(false)}>
-                  Готово
+                  {t("common.done")}
                 </Button>
               </div>
             </motion.div>

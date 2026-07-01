@@ -1431,7 +1431,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               {humanTypingUsers.length > 0 && !isSearching && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={styles.typingIndicator}>
                   <div className={styles.typingBubble}>
-                    <span>{humanTypingUsers.map((typingUser) => typingUser.userName).join(", ")} печатает</span>
+                    <span>{t("groupChatExtra.humanTyping", { names: humanTypingUsers.map((typingUser) => typingUser.userName).join(", ") })}</span>
                     <div className={styles.dots}>
                       <span className={styles.dot} />
                       <span className={styles.dot} />
@@ -1628,9 +1628,9 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               <div className={styles.inputMeta}>
                 <span>
                   <Users size={13} />
-                  {allParticipants.length} участников
+                  {t("groupChatExtra.participantCount", { count: allParticipants.length })}
                 </span>
-                <span>Enter - отправить, Shift + Enter - новая строка</span>
+                <span>{t("groupChatExtra.inputHint")}</span>
               </div>
               </div>
           </div>

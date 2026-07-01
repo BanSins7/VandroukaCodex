@@ -53,7 +53,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
         }
       });
     });
-  }, [isOpen, shareUrl]);
+  }, [isOpen, shareUrl, t]);
 
   const handleCopy = async () => {
     try {
@@ -71,7 +71,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
     link.download = `vandrouka-qr-${tripId}.png`;
     link.href = canvasRef.current.toDataURL("image/png");
     link.click();
-    showToast.success("QR-код сохранён");
+    showToast.success(t("componentExtra.qrCodeSaved"));
   };
 
   return (
@@ -95,14 +95,14 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
             {/* Header */}
             <div className={styles.header}>
               <div className={styles.headerInfo}>
-                <h2>QR-код приглашения</h2>
+                <h2>{t("qr.inviteTitle")}</h2>
                 {tripName && <p>{tripName}</p>}
               </div>
               <button
                 type="button"
                 className={styles.closeBtn}
                 onClick={onClose}
-                aria-label="Закрыть"
+                aria-label={t("common.close")}
               >
                 <X size={18} />
               </button>
@@ -129,16 +129,16 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
                 type="button"
                 className={styles.copyBtn}
                 onClick={handleCopy}
-                aria-label="Скопировать ссылку"
+                aria-label={t("qr.copyLink")}
               >
                 {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Скопировано" : "Копировать"}
+                {copied ? t("common.copied") : t("common.copy")}
               </button>
             </div>
 
             {/* Hint */}
             <p className={styles.hint}>
-              Отсканируйте QR-код камерой телефона, чтобы присоединиться к поездке
+              {t("qr.hint")}
             </p>
 
             {/* Actions */}
@@ -150,7 +150,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
                 disabled={!generated}
               >
                 <Download size={14} />
-                Скачать PNG
+                {t("qr.downloadPng")}
               </button>
             </div>
           </motion.div>

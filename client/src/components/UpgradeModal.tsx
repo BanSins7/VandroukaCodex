@@ -51,7 +51,7 @@ export function UpgradeModal({
             className={styles.modal}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={onClose} className={styles.closeButton} aria-label="Закрыть" title="Закрыть">
+            <button onClick={onClose} className={styles.closeButton} aria-label={t("common.close")} title={t("common.close")}>
               <X size={20} />
             </button>
 

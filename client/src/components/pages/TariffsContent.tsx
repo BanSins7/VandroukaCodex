@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   Check, Zap, Crown, Shield, ArrowRight, ChevronDown,
@@ -9,6 +10,7 @@ import {
   Hotel, Car, Headphones, Star,
 } from "lucide-react";
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
+import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn, formatPrice } from "@/lib/utils";
 import styles from "./TariffsContent.module.scss";
 
@@ -20,53 +22,24 @@ const TIER_ICONS = {
   [SubscriptionTier.ESCORT]: <Shield size={20} />,
 };
 
-const TIER_DESCRIPTIONS: Record<SubscriptionTier, string> = {
-  [SubscriptionTier.FREE]: "Для первого знакомства — базовые функции для планирования.",
-  [SubscriptionTier.PAID]: "Для активных путешественников — безлимит и групповые поездки.",
-  [SubscriptionTier.ESCORT]: "Полный сервис с персональным менеджером и бронированием.",
+const TIER_DESCRIPTION_KEYS: Record<SubscriptionTier, string> = {
+  [SubscriptionTier.FREE]: "pricing.tierDescriptions.free",
+  [SubscriptionTier.PAID]: "pricing.tierDescriptions.paid",
+  [SubscriptionTier.ESCORT]: "pricing.tierDescriptions.escort",
 };
 
-const TIER_BADGES: Record<SubscriptionTier, string | null> = {
-  [SubscriptionTier.FREE]: null,
-  [SubscriptionTier.PAID]: "Популярный",
-  [SubscriptionTier.ESCORT]: null,
-};
+const FEATURED_TIER = SubscriptionTier.PAID;
 
 type Billing = "monthly" | "annual";
 
 // ── FAQ data ──────────────────────────────────────────────────────────────────
 
-const FAQ_ITEMS = [
-  {
-    q: "Можно ли попробовать бесплатно?",
-    a: "Да. Тариф Free доступен сразу после регистрации без ввода банковской карты. Вы можете пользоваться всеми базовыми функциями без ограничения по времени.",
-  },
-  {
-    q: "Как оплатить подписку?",
-    a: "Оплата через bePaid — белорусский платёжный шлюз. Принимаются карты Visa, Mastercard, Maestro. Данные карты не хранятся на наших серверах.",
-  },
-  {
-    q: "Можно ли отменить подписку?",
-    a: "Да, в любой момент в разделе «Настройки → Подписка». Доступ ко всем функциям сохраняется до конца оплаченного периода.",
-  },
-  {
-    q: "Что входит в тариф Escort?",
-    a: "Персональный менеджер берёт на себя бронирование билетов, отелей и трансфера. Онлайн-поддержка 24/7 в течение всей поездки. Идеально для тех, кто хочет путешествовать без забот.",
-  },
-  {
-    q: "Есть ли скидка при годовой оплате?",
-    a: "Да. При оплате за год вы получаете 2 месяца бесплатно — экономия 17% относительно помесячной оплаты.",
-  },
-  {
-    q: "Могу ли я пригласить участников в поездку?",
-    a: "Функция приглашения участников доступна в тарифах Paid и Escort. Вы можете создавать групповые чаты, делиться маршрутом и распределять бюджет.",
-  },
-];
+const FAQ_KEYS = ["trial", "payment", "cancel", "escort", "annual", "invite"] as const;
 
 // ── Feature comparison matrix ─────────────────────────────────────────────────
 
 interface FeatureRow {
-  label: string;
+  labelKey: string;
   icon: React.ReactNode;
   free: boolean | string | React.ReactNode;
   paid: boolean | string | React.ReactNode;
@@ -75,91 +48,91 @@ interface FeatureRow {
 
 const COMPARISON_FEATURES: FeatureRow[] = [
   {
-    label: "Точки в маршруте",
+    labelKey: "pricing.comparison.routePoints",
     icon: <MapPin size={14} />,
-    free: "до 5",
+    free: "pricing.comparison.upTo5",
     paid: <Infinity size={14} className={styles.comparisonCheck} />,
     escort: <Infinity size={14} className={styles.comparisonCheck} />,
   },
   {
-    label: "Расчёт бюджета",
+    labelKey: "pricing.comparison.budget",
     icon: <FileText size={14} />,
     free: true,
     paid: true,
     escort: true,
   },
   {
-    label: "Экспорт в PDF",
+    labelKey: "pricing.comparison.pdf",
     icon: <FileText size={14} />,
     free: true,
     paid: true,
     escort: true,
   },
   {
-    label: "Интерактивная карта",
+    labelKey: "pricing.comparison.map",
     icon: <MapPin size={14} />,
-    free: "Базовая",
+    free: "pricing.comparison.basic",
     paid: true,
     escort: true,
   },
   {
-    label: "Личный кабинет организатора",
+    labelKey: "pricing.comparison.organizer",
     icon: <Users size={14} />,
     free: false,
     paid: true,
     escort: true,
   },
   {
-    label: "Групповой чат",
+    labelKey: "pricing.comparison.groupChat",
     icon: <MessageSquare size={14} />,
     free: false,
     paid: true,
     escort: true,
   },
   {
-    label: "Приглашение участников",
+    labelKey: "pricing.comparison.invites",
     icon: <Users size={14} />,
     free: false,
     paid: true,
     escort: true,
   },
   {
-    label: "Push-уведомления",
+    labelKey: "pricing.comparison.push",
     icon: <Bell size={14} />,
     free: false,
     paid: true,
     escort: true,
   },
   {
-    label: "История поездок",
+    labelKey: "pricing.comparison.history",
     icon: <Star size={14} />,
     free: false,
     paid: true,
     escort: true,
   },
   {
-    label: "Бронирование билетов",
+    labelKey: "pricing.comparison.tickets",
     icon: <Ticket size={14} />,
     free: false,
     paid: false,
     escort: true,
   },
   {
-    label: "Бронирование отелей",
+    labelKey: "pricing.comparison.hotels",
     icon: <Hotel size={14} />,
     free: false,
     paid: false,
     escort: true,
   },
   {
-    label: "Заказ трансфера",
+    labelKey: "pricing.comparison.transfer",
     icon: <Car size={14} />,
     free: false,
     paid: false,
     escort: true,
   },
   {
-    label: "Поддержка 24/7",
+    labelKey: "pricing.comparison.support",
     icon: <Headphones size={14} />,
     free: false,
     paid: false,
@@ -169,12 +142,15 @@ const COMPARISON_FEATURES: FeatureRow[] = [
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function renderCell(value: boolean | string | React.ReactNode) {
+function renderCell(value: boolean | string | React.ReactNode, t: TFunction) {
   if (value === true) {
     return <Check size={16} className={styles.comparisonCheck} />;
   }
   if (value === false) {
-    return <span className={styles.comparisonDash}>—</span>;
+    return <span className={styles.comparisonDash} aria-label={t("pricing.notIncluded")}>—</span>;
+  }
+  if (typeof value === "string") {
+    return <span style={{ color: "var(--c-brand)", fontWeight: 600 }}>{t(value)}</span>;
   }
   return <span style={{ color: "var(--c-brand)", fontWeight: 600 }}>{value}</span>;
 }
@@ -192,15 +168,13 @@ export function TariffsContent() {
       <section className={styles.hero}>
         <div className={styles.heroLabel}>
           <Crown size={13} />
-          {t("pricing.label", "Тарифы")}
+          {t("pricing.label")}
         </div>
         <h1 className={styles.heroTitle}>
-          {t("pricing.title", "Выберите свой тариф")}
+          {t("pricing.title")}
         </h1>
         <p className={styles.heroSubtitle}>
-          {t("pricing.subtitle",
-            "Начните бесплатно — или выберите тариф с расширенными возможностями для групповых поездок и персонального сопровождения."
-          )}
+          {t("pricing.subtitle")}
         </p>
 
         {/* Billing toggle */}
@@ -210,14 +184,14 @@ export function TariffsContent() {
             className={cn(styles.billingOption, billing === "monthly" && styles.billingOptionActive)}
             onClick={() => setBilling("monthly")}
           >
-            {t("pricing.monthly", "Помесячно")}
+            {t("pricing.monthly")}
           </button>
           <button
             type="button"
             className={cn(styles.billingOption, billing === "annual" && styles.billingOptionActive)}
             onClick={() => setBilling("annual")}
           >
-            {t("pricing.annual", "Ежегодно")}
+            {t("pricing.annual")}
             <span className={styles.billingSave}>−17%</span>
           </button>
         </div>
@@ -227,15 +201,12 @@ export function TariffsContent() {
       <div className={styles.pricingGrid}>
         {(Object.values(SubscriptionTier) as SubscriptionTier[]).map((tier) => {
           const info = TIER_FEATURES[tier];
-          const badge = TIER_BADGES[tier];
-          const isPopular = !!badge;
+          const isPopular = tier === FEATURED_TIER;
           const isFree = info.price === 0;
           const monthlyPrice = info.price;
           const annualPrice = Math.round(info.price * 10);
           const displayPrice = billing === "annual" ? annualPrice : monthlyPrice;
-          const period = billing === "annual"
-            ? t("pricing.perYear", "/год")
-            : t("pricing.perMonth", "/месяц");
+          const period = billing === "annual" ? t("pricing.perYear") : t("pricing.perMonth");
           const originalMonthlyTotal = billing === "annual" ? monthlyPrice * 12 : null;
           const annualSavings = originalMonthlyTotal ? originalMonthlyTotal - annualPrice : null;
 
@@ -244,9 +215,9 @@ export function TariffsContent() {
               key={tier}
               className={cn(styles.pricingCard, isPopular && styles.pricingCardFeatured)}
             >
-              {badge && (
+              {isPopular && (
                 <span className={styles.pricingBadge}>
-                  {t("pricing.popular", "Популярный")}
+                  {t("pricing.popular")}
                 </span>
               )}
 
@@ -261,15 +232,15 @@ export function TariffsContent() {
                 >
                   {TIER_ICONS[tier]}
                 </div>
-                <h2 className={styles.cardName}>{info.name}</h2>
-                <p className={styles.cardDesc}>{TIER_DESCRIPTIONS[tier]}</p>
+                <h2 className={styles.cardName}>{subscriptionTierName(t, tier)}</h2>
+                <p className={styles.cardDesc}>{t(TIER_DESCRIPTION_KEYS[tier])}</p>
               </div>
 
               {/* Price */}
               <div className={styles.priceBlock}>
                 {isFree ? (
                   <span className={styles.priceFree}>
-                    {t("pricing.free", "Бесплатно")}
+                    {t("pricing.free")}
                   </span>
                 ) : (
                   <>
@@ -288,7 +259,7 @@ export function TariffsContent() {
 
               {/* Features */}
               <ul className={styles.featuresList}>
-                {info.features.map((f) => (
+                {subscriptionTierBenefits(t, tier).map((f) => (
                   <li key={f} className={styles.featureItem}>
                     <Check size={14} className={styles.featureCheck} />
                     {f}
@@ -302,8 +273,8 @@ export function TariffsContent() {
                 className={cn(styles.cardCta, isPopular && styles.cardCtaPrimary)}
               >
                 {isFree
-                  ? t("pricing.startFree", "Начать бесплатно")
-                  : t("pricing.choosePlan", "Выбрать тариф")}
+                  ? t("pricing.startFree")
+                  : t("pricing.choosePlan")}
                 <ArrowRight size={14} />
               </Link>
 
@@ -313,7 +284,7 @@ export function TariffsContent() {
                   className={styles.cardCtaSecondary}
                 >
                   <Headphones size={13} />
-                  {t("pricing.escortRequest", "Оставить заявку")}
+                  {t("pricing.escortRequest")}
                 </Link>
               )}
             </div>
@@ -324,35 +295,35 @@ export function TariffsContent() {
       {/* ── Feature Comparison ────────────────────────────────────────────── */}
       <section className={styles.comparisonSection}>
         <h2 className={styles.comparisonTitle}>
-          {t("pricing.compareTitle", "Сравнение тарифов")}
+          {t("pricing.compareTitle")}
         </h2>
         <p className={styles.comparisonSubtitle}>
-          {t("pricing.compareSubtitle", "Все функции платформы в одной таблице")}
+          {t("pricing.compareSubtitle")}
         </p>
         <div className={styles.comparisonTableWrapper}>
           <table className={styles.comparisonTable}>
             <thead>
               <tr>
-                <th>Функция</th>
-                <th>Free</th>
-                <th>Paid</th>
-                <th>Escort</th>
+                <th>{t("pricing.tableFeature")}</th>
+                <th>{subscriptionTierName(t, SubscriptionTier.FREE)}</th>
+                <th>{subscriptionTierName(t, SubscriptionTier.PAID)}</th>
+                <th>{subscriptionTierName(t, SubscriptionTier.ESCORT)}</th>
               </tr>
             </thead>
             <tbody>
               {COMPARISON_FEATURES.map((row) => (
-                <tr key={row.label}>
+                <tr key={row.labelKey}>
                   <td>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                       <span style={{ color: "var(--c-text-faint)", display: "inline-flex" }}>
                         {row.icon}
                       </span>
-                      {row.label}
+                      {t(row.labelKey)}
                     </span>
                   </td>
-                  <td>{renderCell(row.free)}</td>
-                  <td>{renderCell(row.paid)}</td>
-                  <td>{renderCell(row.escort)}</td>
+                  <td>{renderCell(row.free, t)}</td>
+                  <td>{renderCell(row.paid, t)}</td>
+                  <td>{renderCell(row.escort, t)}</td>
                 </tr>
               ))}
             </tbody>
@@ -363,10 +334,10 @@ export function TariffsContent() {
       {/* ── FAQ ────────────────────────────────────────────────────────────── */}
       <section className={styles.faqSection}>
         <h2 className={styles.faqTitle}>
-          {t("pricing.faqTitle", "Часто задаваемые вопросы")}
+          {t("pricing.faqTitle")}
         </h2>
         <div className={styles.faqList}>
-          {FAQ_ITEMS.map((item, idx) => {
+          {FAQ_KEYS.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div
@@ -378,14 +349,14 @@ export function TariffsContent() {
                   className={styles.faqTrigger}
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
                 >
-                  <span>{item.q}</span>
+                  <span>{t(`pricing.faq.${item}.q`)}</span>
                   <ChevronDown
                     size={16}
                     className={cn(styles.faqChevron, isOpen && styles.faqChevronOpen)}
                   />
                 </button>
                 <div className={cn(styles.faqBody, isOpen && styles.faqBodyOpen)}>
-                  <p className={styles.faqAnswer}>{item.a}</p>
+                  <p className={styles.faqAnswer}>{t(`pricing.faq.${item}.a`)}</p>
                 </div>
               </div>
             );
@@ -396,13 +367,13 @@ export function TariffsContent() {
       {/* ── Bottom CTA ────────────────────────────────────────────────────── */}
       <section className={styles.bottomCta}>
         <h2 className={styles.bottomCtaTitle}>
-          {t("pricing.ctaTitle", "Готовы начать путешествие?")}
+          {t("pricing.ctaTitle")}
         </h2>
         <p className={styles.bottomCtaText}>
-          {t("pricing.ctaText", "Создайте первый маршрут бесплатно — без карты и без ограничений по времени.")}
+          {t("pricing.ctaText")}
         </p>
         <Link href="/auth" className={styles.bottomCtaBtn}>
-          {t("pricing.startFree", "Начать бесплатно")}
+          {t("pricing.startFree")}
           <ArrowRight size={16} />
         </Link>
       </section>

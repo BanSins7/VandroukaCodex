@@ -25,6 +25,7 @@ import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { TIER_FEATURES } from "@/types/subscription";
+import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn } from "@/lib/utils";
 import { useHotkey } from "@/hooks/useHotkey";
 import { useIsMobile } from "@/hooks/useMediaQuery";
@@ -179,16 +180,16 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       onClickCapture={handleShellClick}
     >
       {/* Sidebar */}
-      <aside className={styles.sidebar} aria-label="Основная навигация">
+      <aside className={styles.sidebar} aria-label={t("nav.mainNavigation")}>
         <div className={styles.sidebarHeader}>
-          <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label="Vandrouka — на главную">
+          <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label={t("nav.homeAria")}>
             <span className={styles.brandMark}>V</span>
             <span className={styles.brandText}>Vandrouka</span>
           </Link>
         </div>
 
         <nav className={styles.sidebarBody}>
-          <div className={styles.navSection}>{t("nav.navigation", "Навигация")}</div>
+          <div className={styles.navSection}>{t("nav.navigation")}</div>
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
             const href = ROUTE_TO_PATH[item.id];
@@ -216,7 +217,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           })}
 
           <div className={cn(styles.navSection, styles.navSectionMt)}>
-            {t("nav.other", "Прочее")}
+            {t("nav.other")}
           </div>
           {NAV_ITEMS.filter((n) => !n.primary).map((item) => {
             const Icon = item.icon;
@@ -247,15 +248,15 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           <div className={styles.footerBlock}>
             <div className={styles.footerBlockRow}>
               <span className={styles.planName}>
-                {t("home.yourPlan", "План")} {tierInfo.name}
+                {t("home.yourPlan")} {subscriptionTierName(t, tier)}
               </span>
               <Badge tone={tier === "FREE" ? "neutral" : "brand"} size="sm">
-                {tier === "FREE" ? "0 €" : `${tierInfo.price} €`}
+                {tier === "FREE" ? t("subscription.freePrice") : `${tierInfo.price} €`}
               </Badge>
             </div>
             {tier === "FREE" && (
               <Link href={hrefFor("/dashboard/settings")} className={styles.upgradeLink}>
-                {t("home.expandPlan", "Расширить")} →
+                {t("home.expandPlan")} →
               </Link>
             )}
           </div>
@@ -264,11 +265,11 @@ export function AppShellNext({ children }: { children: ReactNode }) {
             type="button"
             className={styles.userChip}
             onClick={() => setProfileOpen(true)}
-            aria-label={t("auth.profile", "Профиль")}
+            aria-label={t("auth.profile")}
           >
             <Avatar src={user?.avatar} name={user?.name} size="sm" />
             <div className={styles.userInfo}>
-              <span className={styles.userName}>{user?.name ?? t("common.guest", "Гость")}</span>
+              <span className={styles.userName}>{user?.name ?? t("common.guest")}</span>
               <span className={styles.userMeta}>{user?.email ?? "—"}</span>
             </div>
             <MoreVertical className={styles.userChevron} size={14} />
@@ -278,10 +279,10 @@ export function AppShellNext({ children }: { children: ReactNode }) {
             type="button"
             className={cn(styles.navItem, { [styles.hasDot]: unreadCount > 0 })}
             onClick={() => setNotificationsOpen(true)}
-            title={t("notifications.title", "Уведомления")}
+            title={t("notifications.title")}
           >
             <Bell />
-            <span className={styles.navLabel}>{t("notifications.title", "Уведомления")}</span>
+            <span className={styles.navLabel}>{t("notifications.title")}</span>
             {unreadCount > 0 && <Badge tone="brand" size="sm">{unreadCount}</Badge>}
           </button>
 

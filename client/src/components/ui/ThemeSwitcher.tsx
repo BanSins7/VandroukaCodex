@@ -2,6 +2,7 @@
 
 import { type ReactElement } from "react";
 import { Sun, Moon, Monitor } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
 import { cn } from "../../lib/utils";
 import styles from "./ThemeSwitcher.module.scss";
@@ -11,16 +12,17 @@ import styles from "./ThemeSwitcher.module.scss";
  * Use in Settings and Landing topbar.
  */
 export function ThemeSwitcher({ className }: { className?: string }) {
+  const { t } = useTranslation();
   const { preference, isHydrated, setPreference } = useTheme();
 
   const options: { id: ThemePreference; label: string; icon: ReactElement }[] = [
-    { id: "light",  label: "Светлая",     icon: <Sun /> },
-    { id: "system", label: "Системная",   icon: <Monitor /> },
-    { id: "dark",   label: "Тёмная",      icon: <Moon /> },
+    { id: "light", label: t("theme.light"), icon: <Sun /> },
+    { id: "system", label: t("theme.system"), icon: <Monitor /> },
+    { id: "dark", label: t("theme.dark"), icon: <Moon /> },
   ];
 
   return (
-    <div role="group" aria-label="Тема оформления" className={cn(styles.group, className)}>
+    <div role="group" aria-label={t("theme.label")} className={cn(styles.group, className)}>
       {options.map((opt) => (
         <button
           key={opt.id}

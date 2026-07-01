@@ -91,10 +91,10 @@ export const ROUTE_LEG_MODES: {
   mapColor: string;
 }[] = [
   { mode: "drive", labelKey: "tripWorkspace.route.drive", fallback: "На авто", mapColor: "#4D7895" },
-  { mode: "bus", labelKey: "tripWorkspace.route.bus", fallback: "Автобус", mapColor: "#0f766e" },
-  { mode: "train", labelKey: "tripWorkspace.route.train", fallback: "Поезд", mapColor: "#7c3aed" },
-  { mode: "flight", labelKey: "tripWorkspace.route.flight", fallback: "Самолёт", mapColor: "#0369a1" },
-  { mode: "walk", labelKey: "tripWorkspace.route.walk", fallback: "Пешком", mapColor: "#64748b" },
+  { mode: "bus", labelKey: "tripWorkspace.route.bus", fallback: "Автобус", mapColor: "#5F86A3" },
+  { mode: "train", labelKey: "tripWorkspace.route.train", fallback: "Поезд", mapColor: "#6F72B8" },
+  { mode: "flight", labelKey: "tripWorkspace.route.flight", fallback: "Самолёт", mapColor: "#3F6F91" },
+  { mode: "walk", labelKey: "tripWorkspace.route.walk", fallback: "Пешком", mapColor: "#6B7C8F" },
 ];
 
 export function legMapColor(mode: RouteLegMode): string {

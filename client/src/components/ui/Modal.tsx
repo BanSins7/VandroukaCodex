@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import styles from "./Modal.module.scss";
 
@@ -43,6 +44,7 @@ export function Modal({
   headerClassName,
   footerClassName,
 }: ModalProps) {
+  const { t } = useTranslation();
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Focus trap entry — only when the modal opens, not on every parent re-render.
@@ -97,7 +99,7 @@ export function Modal({
                 type="button"
                 className={styles.closeBtn}
                 onClick={onClose}
-                aria-label="Закрыть"
+                aria-label={t("common.close")}
               >
                 <X size={16} />
               </button>

@@ -12,6 +12,7 @@ import {
   LANGUAGE_COOKIE_KEY,
   LANGUAGE_STORAGE_KEY,
   SUPPORTED_LOCALES,
+  getBrowserLocale,
   getLocaleFromPath,
   isSupportedLocale,
 } from "./locales";
@@ -38,6 +39,7 @@ const initialLanguage =
   pathLanguage ??
   (isSupportedLocale(savedLanguage) ? savedLanguage : null) ??
   (isSupportedLocale(cookieLanguage) ? cookieLanguage : null) ??
+  getBrowserLocale() ??
   DEFAULT_LOCALE;
 
 // Инициализируем только один раз

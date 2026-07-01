@@ -14,6 +14,7 @@ import { useSubscriptionStore } from "../store/subscriptionStore";
 import { ACCENT_OPTIONS, useTheme, type AccentPreference } from "../contexts/ThemeContext";
 import { SubscriptionTier } from "../types/subscription";
 import { showToast } from "../lib/toast";
+import { subscriptionTierBenefits, subscriptionTierName } from "../lib/subscriptionI18n";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../lib/apiClient";
 import { cn } from "../lib/utils";
@@ -298,23 +299,23 @@ export function SettingsScreen() {
 
   const plans = [
     {
-      id: "FREE",
-      name: "Free",
+      id: SubscriptionTier.FREE,
+      name: subscriptionTierName(t, SubscriptionTier.FREE),
       price: 0,
-      features: [t("plans.basicAI"), t("plans.up5points"), t("plans.pdfExport")],
+      features: subscriptionTierBenefits(t, SubscriptionTier.FREE),
     },
     {
-      id: "PAID",
-      name: "Basic",
+      id: SubscriptionTier.PAID,
+      name: subscriptionTierName(t, SubscriptionTier.PAID),
       price: 5,
-      features: [t("plans.advancedAI"), t("plans.up15points"), t("plans.groupPlanning"), t("plans.prioritySupport")],
+      features: subscriptionTierBenefits(t, SubscriptionTier.PAID),
       featured: true,
     },
     {
-      id: "ESCORT",
-      name: "Pro",
+      id: SubscriptionTier.ESCORT,
+      name: subscriptionTierName(t, SubscriptionTier.ESCORT),
       price: 12,
-      features: [t("plans.unlimitedRoutes"), t("plans.personalRecs"), t("plans.calendarIntegration"), t("plans.vipSupport")],
+      features: subscriptionTierBenefits(t, SubscriptionTier.ESCORT),
     },
   ];
 
@@ -332,7 +333,7 @@ export function SettingsScreen() {
   return (
     <div className={styles.screen}>
       <div className={styles.layout}>
-        <aside className={styles.sidebar} aria-label={t("settings.title", "Settings")}>
+        <aside className={styles.sidebar} aria-label={t("settings.title")}>
           <div className={styles.mobileTabs} role="tablist">
             {navItems.map(({ key, icon: Icon, label }) => (
               <button
@@ -350,7 +351,7 @@ export function SettingsScreen() {
           </div>
 
           <div className={styles.navGroup}>
-            <span className={styles.navGroupLabel}>{t("settings.navAccount", "ACCOUNT")}</span>
+            <span className={styles.navGroupLabel}>{t("settings.navAccount")}</span>
             {navItems.map(({ key, icon: Icon, label }) => (
               <button
                 key={key}
@@ -367,8 +368,8 @@ export function SettingsScreen() {
         </aside>
 
         <main className={styles.main}>
-          <nav className={styles.breadcrumbs} aria-label={t("common.breadcrumb", "Breadcrumb")}>
-            <span>{t("settings.title", "Settings")}</span>
+          <nav className={styles.breadcrumbs} aria-label={t("common.breadcrumb")}>
+            <span>{t("settings.title")}</span>
             <span className={styles.breadcrumbSep} aria-hidden>›</span>
             <span>{sectionLabel}</span>
           </nav>
@@ -584,8 +585,8 @@ export function SettingsScreen() {
 
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
-              <h3>{t("settings.tour", "Тур по интерфейсу")}</h3>
-              <p>{t("settings.tour_desc", "Покажет основные элементы и научит создавать маршрут")}</p>
+              <h3>{t("settings.tour")}</h3>
+              <p>{t("settings.tour_desc")}</p>
             </div>
             <div className={styles.settingControl}>
               <Button
@@ -594,7 +595,7 @@ export function SettingsScreen() {
                 leftIcon={<Sparkles size={14} />}
                 onClick={handleStartTour}
               >
-                {t("settings.tourStart", "Запустить")}
+                {t("settings.tourStart")}
               </Button>
             </div>
           </div>

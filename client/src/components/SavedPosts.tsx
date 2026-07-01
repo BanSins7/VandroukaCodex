@@ -3,25 +3,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
-import { Bookmark, BookmarkX, BookOpen } from "lucide-react";
+import { Bookmark, BookmarkX } from "lucide-react";
 import { useBookmarksStore } from "../store/bookmarksStore";
 import { BLOG_POSTS, type BlogPost } from "../data/blogPosts";
 
 // Re-use PostCard and ArticleView from Blog.tsx via a local inline approach
-// to avoid circular imports — we duplicate the minimal card+article shell here
+// to avoid circular imports вЂ” we duplicate the minimal card+article shell here
 // using the same styles from Blog.module.scss.
 import styles from "./Blog.module.scss";
 import { Badge } from "./ui/Badge";
 import {
   Clock, Calendar, Tag, ArrowRight, ArrowLeft,
-  BookmarkCheck, TrendingUp,
+  BookmarkCheck,
 } from "lucide-react";
-import { CATEGORY_LABELS, type BlogCategory } from "../data/blogPosts";
+import { type BlogCategory } from "../data/blogPosts";
 
-// ── helpers (same as Blog.tsx) ────────────────────────────────────────────────
+// в”Ђв”Ђ helpers (same as Blog.tsx) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("ru-RU", {
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, {
     day: "numeric", month: "long", year: "numeric",
   });
 }
@@ -38,10 +38,10 @@ function categoryTone(cat: BlogCategory) {
   return map[cat];
 }
 
-// ── SavedPosts ────────────────────────────────────────────────────────────────
+// в”Ђв”Ђ SavedPosts в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
 export function SavedPosts() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { savedIds, toggleSave, isSaved } = useBookmarksStore();
   const [remotePosts, setRemotePosts] = useState<BlogPost[]>([]);
   const [openPost, setOpenPost] = useState<BlogPost | null>(null);
@@ -62,7 +62,7 @@ export function SavedPosts() {
     [allPosts, savedIds]
   );
 
-  // ── Article view ──
+  // в”Ђв”Ђ Article view в”Ђв”Ђ
   if (openPost) {
     const saved = isSaved(openPost.id);
     return (
@@ -77,7 +77,7 @@ export function SavedPosts() {
         >
           <div className={styles.articleNav}>
             <button type="button" className={styles.backBtn} onClick={() => setOpenPost(null)}>
-              <ArrowLeft size={16} aria-hidden="true" /> Назад к сохранённому
+              <ArrowLeft size={16} aria-hidden="true" /> {t("savedPosts.back")}
             </button>
             <button
               type="button"
@@ -88,7 +88,7 @@ export function SavedPosts() {
               {saved
                 ? <BookmarkCheck size={18} aria-hidden="true" />
                 : <Bookmark size={18} aria-hidden="true" />}
-              <span>{saved ? "Сохранено" : "Сохранить"}</span>
+              <span>{saved ? t("savedPosts.saved") : t("savedPosts.save")}</span>
             </button>
           </div>
 
@@ -104,18 +104,18 @@ export function SavedPosts() {
             <div className={styles.articleHeroOverlay} aria-hidden="true" />
             <div className={styles.articleHeroContent}>
               <Badge tone={categoryTone(openPost.category)} size="md">
-                {CATEGORY_LABELS[openPost.category]}
+                {t(`blog.categories.${openPost.category}`)}
               </Badge>
               <h1 className={styles.articleTitle}>{openPost.title}</h1>
               <div className={styles.articleHeroMeta}>
                 <span className={styles.articleAuthorName}>{openPost.author.name}</span>
                 <span className={styles.articleMetaDot} aria-hidden="true">·</span>
                 <span className={styles.articleMetaItem}>
-                  <Calendar size={13} aria-hidden="true" /> {formatDate(openPost.publishedAt)}
+                  <Calendar size={13} aria-hidden="true" /> {formatDate(openPost.publishedAt, i18n.language)}
                 </span>
                 <span className={styles.articleMetaDot} aria-hidden="true">·</span>
                 <span className={styles.articleMetaItem}>
-                  <Clock size={13} aria-hidden="true" /> {openPost.readingTime} мин
+                  <Clock size={13} aria-hidden="true" /> {t("blog.readingTime", { n: openPost.readingTime })}
                 </span>
               </div>
             </div>
@@ -138,7 +138,7 @@ export function SavedPosts() {
     );
   }
 
-  // ── List view ──
+  // в”Ђв”Ђ List view в”Ђв”Ђ
   return (
     <div className={styles.blog}>
       <header className={styles.pageHeader}>
@@ -146,8 +146,8 @@ export function SavedPosts() {
           <Bookmark size={22} />
         </div>
         <div>
-          <h1 className={styles.pageTitle}>Сохранённое</h1>
-          <p className={styles.pageSubtitle}>Статьи, которые вы отложили для чтения</p>
+          <h1 className={styles.pageTitle}>{t("savedPosts.title")}</h1>
+          <p className={styles.pageSubtitle}>{t("savedPosts.subtitle")}</p>
         </div>
       </header>
 
@@ -182,7 +182,7 @@ export function SavedPosts() {
                     />
                     <div className={styles.cardImageOverlay} aria-hidden="true" />
                     <Badge tone={categoryTone(post.category)} size="sm" className={styles.cardCategory}>
-                      {CATEGORY_LABELS[post.category]}
+                      {t(`blog.categories.${post.category}`)}
                     </Badge>
                   </div>
 
@@ -200,11 +200,11 @@ export function SavedPosts() {
                       <div className={styles.cardStats}>
                         <span className={styles.cardStat}>
                           <Calendar size={12} aria-hidden="true" />
-                          {formatDate(post.publishedAt)}
+                          {formatDate(post.publishedAt, i18n.language)}
                         </span>
                         <span className={styles.cardStat}>
                           <Clock size={12} aria-hidden="true" />
-                          {post.readingTime} мин
+                          {t("blog.readingTime", { n: post.readingTime })}
                         </span>
                       </div>
                     </div>
@@ -221,14 +221,14 @@ export function SavedPosts() {
                         <button
                           type="button"
                           className={styles.bookmarkBtn}
-                          aria-label="Убрать из сохранённого"
+                          aria-label={t("savedPosts.remove")}
                           aria-pressed={saved}
                           onClick={(e) => { e.stopPropagation(); toggleSave(post.id); }}
                         >
                           <BookmarkCheck size={16} aria-hidden="true" />
                         </button>
                         <button type="button" className={styles.readMore}>
-                          Читать <ArrowRight size={14} aria-hidden="true" />
+                          {t("blog.readMore")} <ArrowRight size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -248,13 +248,12 @@ export function SavedPosts() {
             aria-live="polite"
           >
             <BookmarkX size={36} className={styles.emptyIcon} aria-hidden="true" />
-            <p className={styles.emptyTitle}>Нет сохранённых статей</p>
+            <p className={styles.emptyTitle}>{t("savedPosts.emptyTitle")}</p>
             <p className={styles.emptyHint}>
-              Нажмите <Bookmark size={13} style={{ display: "inline", verticalAlign: "middle" }} /> на карточке статьи,
-              чтобы добавить её сюда
+              {t("savedPosts.emptyHintBefore")} <Bookmark size={13} style={{ display: "inline", verticalAlign: "middle" }} /> {t("savedPosts.emptyHintAfter")}
             </p>
             <a href="/dashboard/blog" className={styles.emptyReset}>
-              Перейти в блог
+              {t("savedPosts.goToBlog")}
             </a>
           </motion.div>
         )}
