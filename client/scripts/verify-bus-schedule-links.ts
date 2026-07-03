@@ -105,8 +105,13 @@ for (const c of cases) {
   if (action.actionUrl && /google\.com\/search/.test(action.actionUrl)) {
     errors.push(`actionUrl contains google.com/search: ${action.actionUrl}`);
   }
-  if (action.actionUrl && /(museum|castle|fortress|pushcha|industrial)/i.test(action.actionUrl)) {
-    errors.push(`actionUrl contains raw attraction title: ${action.actionUrl}`);
+  // Attraction titles must never appear as Yandex train/bus station params,
+  // but they ARE legitimate in Google Maps origin/destination (POI + city).
+  if (action.actionUrl) {
+    const isYandexSchedule = /travel\.yandex\.ru\/trains\/|rasp\.yandex\.by\/bus\//.test(action.actionUrl);
+    if (isYandexSchedule && /(museum|castle|fortress|pushcha|industrial)/i.test(action.actionUrl)) {
+      errors.push(`Yandex schedule URL contains raw attraction title: ${action.actionUrl}`);
+    }
   }
   if (mode === "bus" && action.actionUrl && action.actionType === "schedule" && !/rasp\.yandex|travel\.yandex/.test(action.actionUrl)) {
     errors.push(`bus schedule URL is not a Yandex URL: ${action.actionUrl}`);

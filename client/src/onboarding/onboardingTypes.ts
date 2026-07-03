@@ -105,6 +105,18 @@ export interface TransportSegment {
   toPlaceId?: string;
   fromLabel: string;
   toLabel: string;
+  /** Resolver city (for logic + subtitles), never the main card title. */
+  fromCity?: string;
+  toCity?: string;
+  /** Real route point titles (POI / attraction / origin) — used as card titles. */
+  fromTitle?: string;
+  toTitle?: string;
+  /** `{fromTitle} → {toTitle}` for the card main title. */
+  displayTitle?: string;
+  /** i18n key for the short subtitle line (e.g. transportLocalRouteCity). */
+  displaySubtitleKey?: string;
+  /** Whether both endpoints resolved to the same city. */
+  isSameCity?: boolean;
   mode: TransportMode;
   durationMinutes?: number;
   priceByn?: number;

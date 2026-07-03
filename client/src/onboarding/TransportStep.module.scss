@@ -288,6 +288,30 @@
   font-style: italic;
 }
 
+.segmentSummary {
+  border-style: dashed;
+  background: var(--c-bg-subtle);
+
+  strong {
+    color: var(--c-plum-brand);
+  }
+}
+
+.segmentLink {
+  align-self: start;
+  margin-top: $space-1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--c-plum-brand);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .scheduleList {
   display: grid;
   gap: $space-2;
@@ -331,6 +355,13 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+
+  &:disabled {
+    color: var(--c-text-faint);
+    border-color: var(--c-border);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
 }
 
 .modalFooter {

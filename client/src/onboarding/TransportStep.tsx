@@ -18,7 +18,6 @@ import {
 import {
   isSameCity,
   resolveTransportNode,
-  selectTransportDisplayNames,
 } from "@/lib/transportNodeResolver";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
@@ -160,12 +159,20 @@ function buildSegment(
     toPlaceId: source.toPlaceId,
     fromLabel: action.fromLabel,
     toLabel: action.toLabel,
+    fromCity: action.fromCity,
+    toCity: action.toCity,
+    fromTitle: action.fromTitle,
+    toTitle: action.toTitle,
+    displayTitle: action.displayTitle,
+    displaySubtitleKey: action.displaySubtitleKey,
+    isSameCity: action.isSameCity,
     mode,
     durationMinutes: idx === 0 ? 80 : 55,
     priceByn: idx === 0 ? 12 : 9,
     provider: providerForMode(mode, idx),
     actionType: action.actionType,
     actionUrl: action.actionUrl ?? "",
+    isValidLink: action.isValidLink,
     actionReasonKey: action.actionReasonKey,
     actionReasonFallback: action.actionReasonFallback,
     dateRequired: action.dateRequired,
@@ -202,6 +209,7 @@ export function TransportStep({
   );
   const [pendingSegment, setPendingSegment] = useState<TransportSegment | null>(null);
   const [scheduleByKey, setScheduleByKey] = useState<Record<string, ScheduleState>>({});
+  const [showSameCityDetail, setShowSameCityDetail] = useState(false);
   const fetchedKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -294,7 +302,6 @@ export function TransportStep({
 
         const fromNode = resolveTransportNode(segment.fromLabel);
         const toNode = resolveTransportNode(segment.toLabel);
-        const { from, to } = selectTransportDisplayNames(fromNode, toNode);
         if (isSameCity(fromNode, toNode)) {
           return { key, options: [], unavailable: true };
         }
@@ -302,10 +309,16 @@ export function TransportStep({
         const action: TransportSegmentAction = {
           fromLabel: segment.fromLabel,
           toLabel: segment.toLabel,
-          fromCity: fromNode.city ?? from,
-          toCity: toNode.city ?? to,
+          fromCity: fromNode.city ?? segment.fromLabel,
+          toCity: toNode.city ?? segment.toLabel,
+          fromTitle: segment.fromTitle ?? segment.fromLabel,
+          toTitle: segment.toTitle ?? segment.toLabel,
+          displayTitle: segment.displayTitle ?? `${segment.fromLabel} → ${segment.toLabel}`,
+          displaySubtitleKey: segment.displaySubtitleKey ?? "onboarding.transportActionHelp",
+          isSameCity: false,
           actionType: segment.actionType,
           actionUrl: segment.actionUrl,
+          isValidLink: !!segment.actionUrl,
         };
 
         const result = await fetchTransportSegmentSchedule(action, {
@@ -356,6 +369,36 @@ export function TransportStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mergedSegments]);
 
+  // Detect a long run of same-city segments (more than 3) to collapse into a
+  // single "Local route in {city}" summary card. The rest stay individually openable.
+  const sameCityCollapse = useMemo(() => {
+    if (mergedSegments.length <= 3) return null;
+    // Longest consecutive run of isSameCity === true.
+    let bestStart = -1;
+    let bestLen = 0;
+    let runStart = -1;
+    let runLen = 0;
+    mergedSegments.forEach((seg, idx) => {
+      if (seg.isSameCity) {
+        if (runStart === -1) runStart = idx;
+        runLen += 1;
+      } else {
+        if (runLen > bestLen) { bestLen = runLen; bestStart = runStart; }
+        runStart = -1;
+        runLen = 0;
+      }
+    });
+    if (runLen > bestLen) { bestLen = runLen; bestStart = runStart; }
+    if (bestLen <= 3) return null;
+    const city = mergedSegments[bestStart]?.fromCity ?? "";
+    return {
+      start: bestStart,
+      length: bestLen,
+      city,
+      stops: bestLen + 1,
+    };
+  }, [mergedSegments]);
+
   const openPendingSegment = () => {
     if (!pendingSegment?.actionUrl) return;
     window.open(pendingSegment.actionUrl, "_blank", "noopener,noreferrer");
@@ -402,29 +445,75 @@ export function TransportStep({
 
         {mergedSegments.length > 0 ? (
           <div className={styles.segmentList}>
-            {mergedSegments.map((segment, index) => (
-              <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
-                <div className={styles.segmentMain}>
-                  <span className={styles.segmentMode}>{t(`onboarding.transportMode${segment.mode}`, segment.mode)}</span>
-                  <strong>{segment.fromLabel} {"->"} {segment.toLabel}</strong>
-                  <small>{bookingStatusLabel(segment.actionType, t)}</small>
-                  {segment.actionReasonKey && (
-                    <small className={styles.segmentReason}>
-                      {t(segment.actionReasonKey, segment.actionReasonFallback)}
-                    </small>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className={styles.segmentAction}
-                  aria-label={`${transportActionLabel(segment.actionType, t)}: ${segment.fromLabel} -> ${segment.toLabel}`}
-                  onClick={() => setPendingSegment(segment)}
-                >
-                  <ExternalLink size={14} aria-hidden />
-                  {transportActionLabel(segment.actionType, t)}
-                </button>
-              </article>
-            ))}
+            {mergedSegments.map((segment, index) => {
+              const collapsed =
+                sameCityCollapse != null &&
+                !showSameCityDetail &&
+                index >= sameCityCollapse.start &&
+                index < sameCityCollapse.start + sameCityCollapse.length;
+
+              if (collapsed && index === sameCityCollapse!.start) {
+                return (
+                  <article
+                    key={`samecity-summary-${index}`}
+                    className={`${styles.segmentCard} ${styles.segmentSummary}`}
+                  >
+                    <div className={styles.segmentMain}>
+                      <strong>
+                        {t("onboarding.transportLocalRouteInCity", "", { city: sameCityCollapse!.city || "" })}
+                      </strong>
+                      <small>
+                        {t("onboarding.transportSameCityStopsCount", "{{count}} stops", {
+                          count: sameCityCollapse!.stops,
+                        })}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.segmentAction}
+                      onClick={() => setShowSameCityDetail(true)}
+                    >
+                      {t("onboarding.showAllSegments", "Show all segments")}
+                    </button>
+                  </article>
+                );
+              }
+              if (collapsed) return null; // hidden until expanded
+
+              const title = segment.displayTitle ||
+                `${segment.fromLabel} → ${segment.toLabel}`;
+              const subtitle = subtitleForSegment(segment, t);
+              const actionLabel = transportActionLabel(segment.actionType, segment.mode, t);
+              const actionDisabled = !segment.actionUrl;
+
+              return (
+                <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
+                  <div className={styles.segmentMain}>
+                    <strong>{title}</strong>
+                    <small>{subtitle}</small>
+                    {sameCityCollapse && index === sameCityCollapse.start + sameCityCollapse.length - 1 && (
+                      <button
+                        type="button"
+                        className={styles.segmentLink}
+                        onClick={() => setShowSameCityDetail(false)}
+                      >
+                        {t("onboarding.hideSegments", "Hide segments")}
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.segmentAction}
+                    disabled={actionDisabled}
+                    aria-label={`${actionLabel}: ${title}`}
+                    onClick={() => setPendingSegment(segment)}
+                  >
+                    <ExternalLink size={14} aria-hidden />
+                    {actionLabel}
+                  </button>
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className={styles.emptySegments}>
@@ -453,8 +542,8 @@ export function TransportStep({
       <Modal
         open={pendingSegment !== null}
         onClose={() => setPendingSegment(null)}
-        title={pendingSegment ? `${pendingSegment.fromLabel} -> ${pendingSegment.toLabel}` : undefined}
-        subtitle={pendingSegment?.provider}
+        title={pendingSegment ? (pendingSegment.displayTitle || `${pendingSegment.fromLabel} → ${pendingSegment.toLabel}`) : undefined}
+        subtitle={pendingSegment ? subtitleForSegment(pendingSegment, t) : undefined}
         size="sm"
         footer={
           pendingSegment ? (
@@ -464,7 +553,7 @@ export function TransportStep({
               </Button>
               {pendingSegment.actionUrl ? (
                 <Button size="sm" variant="primary" leftIcon={<ExternalLink size={14} />} onClick={openPendingSegment}>
-                  {transportActionLabel(pendingSegment.actionType, t)}
+                  {transportActionLabel(pendingSegment.actionType, pendingSegment.mode, t)}
                 </Button>
               ) : (
                 <Button size="sm" variant="outline" onClick={() => setPendingSegment(null)}>
@@ -565,18 +654,70 @@ function localeToYandex(locale: string): string {
   return "ru_RU";
 }
 
-// ── Action label helpers ──────────────────────────────────────────────────────
+// ── Action label / subtitle helpers ────────────────────────────────────────────
 
-function transportActionLabel(actionType: TransportSegment["actionType"], t: TFunction) {
+function transportActionLabel(
+  actionType: TransportSegment["actionType"],
+  mode: TransportSegment["mode"],
+  t: TFunction,
+): string {
   if (actionType === "book") return t("onboarding.transportActionBook", "Book");
   if (actionType === "kiwitaxi") return t("onboarding.transportActionOpenKiwitaxi", "Open Kiwitaxi");
-  if (actionType === "map") return t("onboarding.transportActionLocalRoute", "Open map route");
+  if (actionType === "map" || actionType === "local-route") {
+    return mode === "car"
+      ? t("onboarding.transportActionOpenCarRoute", "Open car route")
+      : t("onboarding.transportActionLocalRoute", "Open map route");
+  }
   if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
   if (actionType === "schedule-help") return t("onboarding.transportActionScheduleHelp", "Available with our help");
-  if (actionType === "local-route") return t("onboarding.transportActionLocalRoute", "Open map route");
-  if (actionType === "open-app") return t("onboarding.transportActionOpenApp", "Open App");
+  if (actionType === "open-app") {
+    return mode === "car"
+      ? t("onboarding.transportActionOpenCarRoute", "Open car route")
+      : t("onboarding.transportActionLocalRoute", "Open map route");
+  }
   if (actionType === "help") return t("onboarding.transportActionHelp", "Available with our help");
+  if (actionType === "unavailable") return t("onboarding.transportReasonSelectDate", "Select trip date first");
   return t("onboarding.transportActionUnavailable", "Not available yet");
+}
+
+/**
+ * Render the short subtitle line for a segment, using its `displaySubtitleKey`
+ * and feeding it the resolver city / fromCity / toCity as i18n interpolation
+ * params. This is the only place titles become a single short line — never a
+ * card main title.
+ */
+function subtitleForSegment(
+  segment: TransportSegment,
+  t: TFunction,
+): string {
+  const key = segment.displaySubtitleKey;
+  if (!key) {
+    // Fallback for older segments without the resolver-set key.
+    return bookingStatusLabel(segment.actionType, t);
+  }
+  const city = segment.fromCity || segment.toCity || "";
+  if (key === "onboarding.transportLocalRouteCity" && city) {
+    return t("onboarding.transportLocalRouteCity", "Local route · {{city}}", { city });
+  }
+  if (key === "onboarding.transportRouteByCarCities" && segment.fromCity && segment.toCity) {
+    return t("onboarding.transportRouteByCarCities", "Route by car · {{fromCity}} → {{toCity}}", {
+      fromCity: segment.fromCity,
+      toCity: segment.toCity,
+    });
+  }
+  if (key === "onboarding.transportTrainScheduleCities" && segment.fromCity && segment.toCity) {
+    return t("onboarding.transportTrainScheduleCities", "Train schedule · {{fromCity}} → {{toCity}}", {
+      fromCity: segment.fromCity,
+      toCity: segment.toCity,
+    });
+  }
+  if (key === "onboarding.transportBusScheduleCities" && segment.fromCity && segment.toCity) {
+    return t("onboarding.transportBusScheduleCities", "Bus schedule · {{fromCity}} → {{toCity}}", {
+      fromCity: segment.fromCity,
+      toCity: segment.toCity,
+    });
+  }
+  return t(key);
 }
 
 function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunction) {
