@@ -1,0 +1,2 @@
+ALTER TABLE trip_location_selections
+ADD COLUMN IF NOT EXISTS position INT NOT NULL DEFAULT 0;

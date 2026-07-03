@@ -389,9 +389,8 @@ authRouter.post("/reset-password", async (req, res) => {
 type EmailCodePurpose = "verify" | "login";
 
 function emailFromAddress(): string {
-  if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
   if (process.env.COMPANY_EMAIL?.trim()) return `Vandrouka <${process.env.COMPANY_EMAIL.trim()}>`;
-  if (process.env.SMTP_USER?.trim()) return `Vandrouka <${process.env.SMTP_USER.trim()}>`;
+  
   return "Vandrouka <noreply@vandrouka.by>";
 }
 
