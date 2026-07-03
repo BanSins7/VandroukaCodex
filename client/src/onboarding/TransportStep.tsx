@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Bus, Car, ExternalLink, Route, Split, Train } from "lucide-react";
@@ -10,13 +10,23 @@ import {
   catalogDisplayName,
   fetchCatalogLocationsByIds,
 } from "@/lib/catalogLocations";
-import { buildTransportSegmentActionUrl } from "@/lib/onboardingTransportLinks";
-import { getTransportRouteLabels } from "@/lib/tripTransportRoute";
+import {
+  fetchTransportSegmentSchedule,
+  resolveTransportSegmentAction,
+  type TransportSegmentAction,
+} from "@/lib/onboardingTransportLinks";
+import {
+  isSameCity,
+  resolveTransportNode,
+  selectTransportDisplayNames,
+} from "@/lib/transportNodeResolver";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   DepartureLocation,
   PreferredTransport,
   RouteStop,
+  TransportMode,
+  TransportScheduleOption,
   TransportSegment,
   TransportState,
   TravelDates,
@@ -51,122 +61,133 @@ function formatDuration(minutes?: number) {
   return `${hours}h ${mins}m`;
 }
 
-function makeSegments(
-  preferredTransport: PreferredTransport,
+function dayDateFromIndex(travelDates: TravelDates, idx: number): string {
+  const base = travelDates.departureDate ?? travelDates.startDate;
+  if (!base || !/^\d{4}-\d{2}-\d{2}$/.test(base)) return "";
+  const start = new Date(`${base}T00:00:00`);
+  if (Number.isNaN(start.getTime())) return "";
+  const day = new Date(start);
+  day.setDate(start.getDate() + idx);
+  return day.toISOString().slice(0, 10);
+}
+
+interface SegmentSource {
+  fromPlaceId: string;
+  fromPointRaw: unknown;
+  toPlaceId: string;
+  toPointRaw: unknown;
+}
+
+function makeSegmentSources(
   departureLocation: DepartureLocation,
   routeStops: RouteStop[],
-  travelDates: TravelDates,
-  locale: string,
   catalogById: Map<string, CatalogLocation>,
-): TransportSegment[] {
-  if (routeStops.length < 1) return [];
+  locale: string,
+): SegmentSource[] {
+  if (routeStops.length === 0) return [];
 
-  const routePlaceStops = routeStops.map((stop) => {
-    const place = catalogById.get(stop.placeId);
-    return {
-      placeId: stop.placeId,
-      label: place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId),
-    };
-  });
   const stops = [
     {
       placeId: "departure",
-      label: departureLocation.city?.trim() || departureLocation.label || "Minsk",
+      label:
+        departureLocation.city?.trim() ||
+        departureLocation.label?.split(",")[0]?.trim() ||
+        "Minsk",
+      lng: departureLocation.lng,
+      lat: departureLocation.lat,
     },
-    ...routePlaceStops,
+    ...routeStops.map((stop) => {
+      const place = catalogById.get(stop.placeId) ?? null;
+      return {
+        placeId: stop.placeId,
+        label: place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId),
+        lat: place?.coordinates?.[0],
+        lng: place?.coordinates?.[1],
+      };
+    }),
   ];
 
-  const pairs = stops.slice(0, -1).map((stop, idx) => ({
-    from: stop,
-    to: stops[idx + 1],
-    idx,
-  }));
-
-  return pairs.map(({ from, to, idx }) => {
-    const trainRoute = getTransportRouteLabels("train", from.label, to.label);
-    const busRoute = getTransportRouteLabels("bus", from.label, to.label);
-    const trainUrl = buildTransportSegmentActionUrl("train", from.label, to.label, travelDates, locale);
-    const busUrl = buildTransportSegmentActionUrl("bus", from.label, to.label, travelDates, locale);
-    const carUrl = buildTransportSegmentActionUrl("car", from.label, to.label, travelDates, locale);
-    const taxiUrl = buildTransportSegmentActionUrl("taxi", from.label, to.label, travelDates, locale);
-
-    if (preferredTransport === "train") {
-      return {
-        fromPlaceId: from.placeId,
-        toPlaceId: to.placeId,
-        fromLabel: trainRoute.from,
-        toLabel: trainRoute.to,
-        mode: "train",
-        durationMinutes: idx === 0 ? 80 : 55,
-        priceByn: idx === 0 ? 12 : 9,
-        provider: "Belarusian Railway",
-        actionType: "schedule",
-        actionUrl: trainUrl,
-      };
-    }
-
-    if (preferredTransport === "bus") {
-      return {
-        fromPlaceId: from.placeId,
-        toPlaceId: to.placeId,
-        fromLabel: busRoute.from,
-        toLabel: busRoute.to,
-        mode: "bus",
-        durationMinutes: idx === 0 ? 90 : 60,
-        priceByn: idx === 0 ? 10 : 8,
-        provider: idx === 0 ? "Intercity bus" : "Minibus",
-        actionType: "schedule",
-        actionUrl: busUrl,
-      };
-    }
-
-    if (preferredTransport === "mixed") {
-      const mixedMode = idx % 2 === 0 ? "train" : "taxi";
-      const mixedRoute = mixedMode === "train" ? trainRoute : { from: from.label, to: to.label };
-      return {
-        fromPlaceId: from.placeId,
-        toPlaceId: to.placeId,
-        fromLabel: mixedRoute.from,
-        toLabel: mixedRoute.to,
-        mode: mixedMode,
-        durationMinutes: idx === 0 ? 70 : 45,
-        priceByn: idx === 0 ? 14 : 30,
-        provider: idx === 0 ? "Regional train" : "Kiwitaxi",
-        actionType: idx === 0 ? "schedule" : "open-app",
-        actionUrl: idx === 0 ? trainUrl : taxiUrl,
-      };
-    }
-
-    return {
+  const sources: SegmentSource[] = [];
+  for (let i = 0; i < stops.length - 1; i += 1) {
+    const from = stops[i];
+    const to = stops[i + 1];
+    if (!from || !to) continue;
+    const fromPlace = catalogById.get(from.placeId) ?? null;
+    const toPlace = catalogById.get(to.placeId) ?? null;
+    sources.push({
       fromPlaceId: from.placeId,
+      fromPointRaw: fromPlace ?? {
+        label: from.label,
+        coordinates: from.lat != null && from.lng != null ? { lat: from.lat, lng: from.lng } : undefined,
+      },
       toPlaceId: to.placeId,
-      fromLabel: from.label,
-      toLabel: to.label,
-      mode: idx === 0 ? "car" : "taxi",
-      durationMinutes: idx === 0 ? 60 : 45,
-      priceByn: idx === 0 ? 15 : 30,
-      provider: idx === 0 ? "Google Maps" : "Kiwitaxi",
-      actionType: idx === 0 ? "open-app" : "open-app",
-      actionUrl: idx === 0 ? carUrl : taxiUrl,
-    };
-  });
+      toPointRaw: toPlace ?? {
+        label: to.label,
+        coordinates: to.lat != null && to.lng != null ? { lat: to.lat, lng: to.lng } : undefined,
+      },
+    });
+  }
+  return sources;
 }
 
-function transportActionLabel(actionType: TransportSegment["actionType"], t: TFunction) {
-  if (actionType === "book") return t("onboarding.transportActionBook", "Book");
-  if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
-  if (actionType === "open-app") return t("onboarding.transportActionOpenApp", "Open App");
-  if (actionType === "help") return t("onboarding.transportActionHelp", "Available with our help");
-  return t("onboarding.transportActionUnavailable", "Not available yet");
+function mixedModeForIndex(idx: number): TransportMode {
+  return idx % 2 === 0 ? "train" : "taxi";
 }
 
-function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunction) {
-  if (actionType === "book") return t("onboarding.transportBookingAvailable", "Booking available");
-  if (actionType === "schedule") return t("onboarding.transportScheduleAvailable", "Schedule available");
-  if (actionType === "open-app") return t("onboarding.transportOpenExternal", "Use provider app");
-  if (actionType === "help") return t("onboarding.transportHelpAvailable", "We can help arrange it");
-  return t("onboarding.transportNotAvailable", "Not available yet");
+function actionModeForSegment(preferred: PreferredTransport, idx: number): TransportMode {
+  if (preferred === "mixed") return mixedModeForIndex(idx);
+  return preferred;
 }
+
+function buildSegment(
+  preferredTransport: PreferredTransport,
+  source: SegmentSource,
+  travelDatesWithDay: TravelDates,
+  locale: string,
+  idx: number,
+): TransportSegment {
+  const mode = actionModeForSegment(preferredTransport, idx);
+  const action = resolveTransportSegmentAction(
+    mode,
+    source.fromPointRaw,
+    source.toPointRaw,
+    travelDatesWithDay,
+    locale,
+  );
+
+  return {
+    fromPlaceId: source.fromPlaceId,
+    toPlaceId: source.toPlaceId,
+    fromLabel: action.fromLabel,
+    toLabel: action.toLabel,
+    mode,
+    durationMinutes: idx === 0 ? 80 : 55,
+    priceByn: idx === 0 ? 12 : 9,
+    provider: providerForMode(mode, idx),
+    actionType: action.actionType,
+    actionUrl: action.actionUrl ?? "",
+    actionReasonKey: action.actionReasonKey,
+    actionReasonFallback: action.actionReasonFallback,
+    dateRequired: action.dateRequired,
+  };
+}
+
+function providerForMode(mode: TransportMode, idx: number): string {
+  if (mode === "train") return "Belarusian Railway";
+  if (mode === "bus") return idx === 0 ? "Intercity bus" : "Minibus";
+  if (mode === "taxi") return "Kiwitaxi";
+  if (mode === "car") return "Google Maps";
+  return "Mixed transport";
+}
+
+function scheduleFetchKey(segment: TransportSegment, dayDate: string): string {
+  return `${segment.fromPlaceId}|${segment.toPlaceId}|${segment.mode}|${segment.actionType}|${dayDate}`;
+}
+
+type ScheduleState = {
+  options: TransportScheduleOption[];
+  unavailable: boolean;
+};
 
 export function TransportStep({
   transport,
@@ -180,6 +201,8 @@ export function TransportStep({
     () => new Map(),
   );
   const [pendingSegment, setPendingSegment] = useState<TransportSegment | null>(null);
+  const [scheduleByKey, setScheduleByKey] = useState<Record<string, ScheduleState>>({});
+  const fetchedKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const ids = routeStops.map((stop) => stop.placeId).filter(Boolean);
@@ -200,17 +223,34 @@ export function TransportStep({
     };
   }, [routeStops]);
 
-  const segments = useMemo(
-    () => makeSegments(transport.preferredTransport, departureLocation, routeStops, travelDates, i18n.language, catalogById),
-    [catalogById, departureLocation, transport.preferredTransport, routeStops, travelDates, i18n.language],
+  const sources = useMemo(
+    () => makeSegmentSources(departureLocation, routeStops, catalogById, i18n.language),
+    [catalogById, departureLocation, routeStops, i18n.language],
   );
 
-  useEffect(() => {
-    onTransportChange({
-      preferredTransport: transport.preferredTransport,
-      segments,
+  const segmentDateBase = travelDates.departureDate ?? travelDates.startDate ?? null;
+
+  const segments = useMemo<TransportSegment[]>(() => {
+    if (sources.length === 0) return [];
+    return sources.map((source, idx) => {
+      const dayDate = dayDateFromIndex(travelDates, idx) || segmentDateBase || "";
+      const travelDatesWithDay: TravelDates = {
+        ...travelDates,
+        departureDate: dayDate || travelDates.departureDate,
+      };
+      return buildSegment(transport.preferredTransport, source, travelDatesWithDay, i18n.language, idx);
     });
-  }, [segments, transport.preferredTransport, onTransportChange]);
+  }, [sources, transport.preferredTransport, travelDates, segmentDateBase, i18n.language]);
+
+  // Push segments to parent (controlled component).
+  const lastEmittedRef = useRef<string>("");
+  useEffect(() => {
+    const signature = JSON.stringify(segments);
+    if (signature === lastEmittedRef.current) return;
+    lastEmittedRef.current = signature;
+    onTransportChange({ preferredTransport: transport.preferredTransport, segments });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segments]);
 
   const totals = useMemo(() => {
     return segments.reduce(
@@ -223,11 +263,98 @@ export function TransportStep({
   }, [segments]);
 
   const selectTransport = (preferredTransport: PreferredTransport) => {
-    onTransportChange({
-      preferredTransport,
-      segments: makeSegments(preferredTransport, departureLocation, routeStops, travelDates, i18n.language, catalogById),
-    });
+    fetchedKeysRef.current = new Set();
+    setScheduleByKey({});
+    onTransportChange({ preferredTransport, segments: [] });
   };
+
+  // Async live-schedule fetch for "schedule" / "schedule-help" segments.
+  useEffect(() => {
+    let cancelled = false;
+    const dateCache =
+      segmentDateBase && /^\d{4}-\d{2}-\d{2}$/.test(segmentDateBase) ? segmentDateBase : "";
+    if (!dateCache) return;
+
+    const runnable = segments.filter((segment, index) => {
+      const dayDate = dayDateFromIndex(travelDates, index) || dateCache;
+      const key = scheduleFetchKey(segment, dayDate);
+      if (fetchedKeysRef.current.has(key)) return false;
+      return (
+        segment.actionType === "schedule" || segment.actionType === "schedule-help"
+      );
+    });
+
+    if (runnable.length === 0) return;
+
+    void Promise.all(
+      runnable.map(async (segment, index) => {
+        const dayDate = dayDateFromIndex(travelDates, index) || dateCache;
+        const key = scheduleFetchKey(segment, dayDate);
+        fetchedKeysRef.current.add(key);
+
+        const fromNode = resolveTransportNode(segment.fromLabel);
+        const toNode = resolveTransportNode(segment.toLabel);
+        const { from, to } = selectTransportDisplayNames(fromNode, toNode);
+        if (isSameCity(fromNode, toNode)) {
+          return { key, options: [], unavailable: true };
+        }
+
+        const action: TransportSegmentAction = {
+          fromLabel: segment.fromLabel,
+          toLabel: segment.toLabel,
+          fromCity: fromNode.city ?? from,
+          toCity: toNode.city ?? to,
+          actionType: segment.actionType,
+          actionUrl: segment.actionUrl,
+        };
+
+        const result = await fetchTransportSegmentSchedule(action, {
+          date: dayDate,
+          mode: segment.mode === "bus" ? "bus" : "train",
+          lang: localeToYandex(i18n.language),
+        });
+        return { key, options: result.options, unavailable: result.unavailable };
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+      setScheduleByKey((prev) => {
+        const next = { ...prev };
+        for (const result of results) {
+          if (!result) continue;
+          next[result.key] = { options: result.options, unavailable: result.unavailable };
+        }
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [segments, segmentDateBase, i18n.language]);
+
+  // Merge live-schedule state into segments for rendering + emit.
+  const mergedSegments = useMemo<TransportSegment[]>(() => {
+    return segments.map((segment, idx) => {
+      const dayDate = dayDateFromIndex(travelDates, idx) || segmentDateBase || "";
+      const key = scheduleFetchKey(segment, dayDate);
+      const state = scheduleByKey[key];
+      if (!state) return segment;
+      return {
+        ...segment,
+        scheduleOptions: state.options.length ? state.options : undefined,
+        scheduleUnavailable: state.unavailable ? true : undefined,
+      };
+    });
+  }, [segments, scheduleByKey, travelDates, segmentDateBase]);
+
+  useEffect(() => {
+    const signature = JSON.stringify(mergedSegments);
+    if (signature === lastEmittedRef.current) return;
+    lastEmittedRef.current = signature;
+    onTransportChange({ preferredTransport: transport.preferredTransport, segments: mergedSegments });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mergedSegments]);
 
   const openPendingSegment = () => {
     if (!pendingSegment?.actionUrl) return;
@@ -273,14 +400,19 @@ export function TransportStep({
           {t("onboarding.transportRecommended")}
         </h2>
 
-        {segments.length > 0 ? (
+        {mergedSegments.length > 0 ? (
           <div className={styles.segmentList}>
-            {segments.map((segment, index) => (
+            {mergedSegments.map((segment, index) => (
               <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
                 <div className={styles.segmentMain}>
                   <span className={styles.segmentMode}>{t(`onboarding.transportMode${segment.mode}`, segment.mode)}</span>
                   <strong>{segment.fromLabel} {"->"} {segment.toLabel}</strong>
                   <small>{bookingStatusLabel(segment.actionType, t)}</small>
+                  {segment.actionReasonKey && (
+                    <small className={styles.segmentReason}>
+                      {t(segment.actionReasonKey, segment.actionReasonFallback)}
+                    </small>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -330,25 +462,131 @@ export function TransportStep({
               <Button size="sm" variant="ghost" onClick={() => setPendingSegment(null)}>
                 {t("common.cancel", "Отмена")}
               </Button>
-              <Button size="sm" variant="primary" leftIcon={<ExternalLink size={14} />} onClick={openPendingSegment}>
-                {transportActionLabel(pendingSegment.actionType, t)}
-              </Button>
+              {pendingSegment.actionUrl ? (
+                <Button size="sm" variant="primary" leftIcon={<ExternalLink size={14} />} onClick={openPendingSegment}>
+                  {transportActionLabel(pendingSegment.actionType, t)}
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => setPendingSegment(null)}>
+                  {t("common.close", "Закрыть")}
+                </Button>
+              )}
             </div>
           ) : undefined
         }
       >
         {pendingSegment && (
           <div className={styles.confirmBody}>
-            <p>
-              {t(
-                "onboarding.transportExternalConfirm",
-                "Откроем страницу провайдера. Проверка расписания и оформление билетов происходят там.",
-              )}
-            </p>
-            <span>{pendingSegment.actionUrl.replace(/^https:\/\//, "")}</span>
+            {pendingSegment.actionType === "local-route" || pendingSegment.actionType === "map" ? (
+              <p>
+                {t(
+                  "onboarding.transportSameCityHint",
+                  "Both points are in the same city — no train needed. Use city transport, taxi, or walking.",
+                )}
+              </p>
+            ) : pendingSegment.scheduleUnavailable ? (
+              <p>
+                {t(
+                  "onboarding.transportScheduleUnavailable",
+                  "Schedule unavailable",
+                )}
+              </p>
+            ) : pendingSegment.dateRequired ? (
+              <p>
+                {t(
+                  "onboarding.transportReasonSelectDate",
+                  "Select trip date first",
+                )}
+              </p>
+            ) : pendingSegment.actionType === "help" || pendingSegment.actionType === "schedule-help" ? (
+              <p>
+                {t(
+                  "onboarding.transportActionHelp",
+                  "Available with our help",
+                )}
+              </p>
+            ) : pendingSegment.actionType === "kiwitaxi" ? (
+              <p>
+                {t(
+                  "onboarding.transportKiwitaxiHint",
+                  "Opens the Kiwitaxi transfer page. Enter pickup and drop-off there to see real transfer offers.",
+                )}
+              </p>
+            ) : (
+              <p>
+                {t(
+                  "onboarding.transportExternalConfirm",
+                  "Откроем страницу провайдера. Проверка расписания и оформление билетов происходят там.",
+                )}
+              </p>
+            )}
+
+            {pendingSegment.actionReasonKey &&
+              (pendingSegment.actionType === "kiwitaxi" ||
+                pendingSegment.actionType === "map" ||
+                pendingSegment.actionType === "help" ||
+                pendingSegment.actionType === "unavailable") && (
+              <p className={styles.segmentReason}>
+                {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
+              </p>
+            )}
+
+            {pendingSegment.scheduleOptions && pendingSegment.scheduleOptions.length > 0 && (
+              <ul className={styles.scheduleList}>
+                {pendingSegment.scheduleOptions.slice(0, 3).map((option) => (
+                  <li key={option.id}>
+                    <strong>{option.title}</strong>
+                    <span>
+                      {option.departureTime?.slice(11, 16) ?? "--:--"} →{" "}
+                      {option.arrivalTime?.slice(11, 16) ?? "--:--"}
+                    </span>
+                    {option.price && (
+                      <span>{option.price.amount} {option.price.currency}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {pendingSegment.actionUrl && (
+              <span>{pendingSegment.actionUrl.replace(/^https:\/\//, "")}</span>
+            )}
           </div>
         )}
       </Modal>
     </div>
   );
+}
+
+function localeToYandex(locale: string): string {
+  if (locale.startsWith("en")) return "en_US";
+  if (locale.startsWith("be")) return "be_BY";
+  if (locale.startsWith("uk")) return "uk_UA";
+  return "ru_RU";
+}
+
+// ── Action label helpers ──────────────────────────────────────────────────────
+
+function transportActionLabel(actionType: TransportSegment["actionType"], t: TFunction) {
+  if (actionType === "book") return t("onboarding.transportActionBook", "Book");
+  if (actionType === "kiwitaxi") return t("onboarding.transportActionOpenKiwitaxi", "Open Kiwitaxi");
+  if (actionType === "map") return t("onboarding.transportActionLocalRoute", "Open map route");
+  if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
+  if (actionType === "schedule-help") return t("onboarding.transportActionScheduleHelp", "Available with our help");
+  if (actionType === "local-route") return t("onboarding.transportActionLocalRoute", "Open map route");
+  if (actionType === "open-app") return t("onboarding.transportActionOpenApp", "Open App");
+  if (actionType === "help") return t("onboarding.transportActionHelp", "Available with our help");
+  return t("onboarding.transportActionUnavailable", "Not available yet");
+}
+
+function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunction) {
+  if (actionType === "book") return t("onboarding.transportBookingAvailable", "Booking available");
+  if (actionType === "kiwitaxi") return t("onboarding.transportTransferProvider", "Transfer provider");
+  if (actionType === "map") return t("onboarding.transportSameCityRoute", "Same city route");
+  if (actionType === "schedule") return t("onboarding.transportScheduleAvailable", "Schedule available");
+  if (actionType === "schedule-help") return t("onboarding.transportScheduleHelpAvailable", "Available with our help");
+  if (actionType === "local-route") return t("onboarding.transportLocalRoute", "Local route");
+  if (actionType === "open-app") return t("onboarding.transportOpenExternal", "Use provider app");
+  if (actionType === "help") return t("onboarding.transportHelpAvailable", "We can help arrange it");
+  return t("onboarding.transportNotAvailable", "Not available yet");
 }

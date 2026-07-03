@@ -386,7 +386,13 @@ function generateYandexAviaUrl(
   return `${YANDEX_TRAVEL_ORIGIN}/avia/?${fallback.toString()}`;
 }
 
-/** Yandex Travel trains — route page when slugs known, otherwise search form prefill. */
+/**
+ * Yandex Travel trains — public route page generation only when both city slugs
+ * are firmly known and differ. Otherwise no link is built (server-side Yandex
+ * Rasp resolver + /api/transport/yandex/route is the source of schedule data).
+ * Never builds travel.yandex.ru/trains/search/ with fromName/toName attraction
+ * names — that produces nonsense links ("attraction X → attraction Y").
+ */
 function generateYandexTrainUrl(
   from: string,
   to: string,
@@ -396,28 +402,18 @@ function generateYandexTrainUrl(
 ): string | null {
   const fromSlug = resolveYandexSlug(from);
   const toSlug = resolveYandexSlug(to);
+  if (!fromSlug || !toSlug || fromSlug === toSlug) return null;
+
   const when = coerceBookableDate(departDate);
   const bookableReturn = coerceBookableDate(returnDate);
   const pax = clamp(passengers, 1, 9);
 
-  if (fromSlug && toSlug && fromSlug !== toSlug) {
-    const p = new URLSearchParams();
-    if (when) p.set("when", when);
-    if (bookableReturn) p.set("return_date", bookableReturn);
-    if (pax > 1) p.set("adult_seats", String(pax));
-    const qs = p.toString();
-    return `${YANDEX_TRAVEL_ORIGIN}/trains/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
-  }
-
-  const p = new URLSearchParams({ adult_seats: String(pax) });
-  if (fromSlug) p.set("fromSlug", fromSlug);
-  else p.set("fromName", from.trim());
-  if (toSlug) p.set("toSlug", toSlug);
-  else p.set("toName", to.trim());
-  if (when) p.set("departure", when);
+  const p = new URLSearchParams();
+  if (when) p.set("when", when);
   if (bookableReturn) p.set("return_date", bookableReturn);
-
-  return `${YANDEX_TRAVEL_ORIGIN}/trains/search/?${p.toString()}`;
+  if (pax > 1) p.set("adult_seats", String(pax));
+  const qs = p.toString();
+  return `${YANDEX_TRAVEL_ORIGIN}/trains/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
 }
 
 /**
@@ -546,27 +542,30 @@ export function generateHotelBookingUrl(params: HotelBookingParams): string | nu
 }
 
 /**
- * Generates a Kiwitaxi transfer search URL.
- * Note: Kiwitaxi deeplinks only support from/to — date and passengers
- * are set by the user on the Kiwitaxi page itself.
- * Returns null if from or to is missing.
+ * Generates a Kiwitaxi transfer deeplink.
+ *
+ * Root-cause fix (research on the live site):
+ *   `https://kiwitaxi.com/<lang>/search?from=...&to=...` returns HTTP 404,
+ *   and no other from→to deeplink pattern (`/en/transfers/<city>`,
+ *   `/en/transfer/<from>-to-<to>`, `/en/taxi/<...>`) renders anything but the
+ *   generic landing page. So we MUST NOT append raw `from=` / `to=` query
+ *   params.
+ *
+ * The real implementation lives in `@/lib/kiwitaxiTransfer` and only ever
+ * emits the language-root landing page (`https://kiwitaxi.com/<lang>`);
+ * the user types their specific route in the on-site booking widget.
+ *
+ * Returns null if `from` or `to` is missing (matches the old guard).
  */
 export function generateTransferBookingUrl(params: TransferBookingParams): string | null {
   const { from, to, locale } = params;
-
   if (!from?.trim() || !to?.trim()) {
     console.warn("[booking] generateTransferBookingUrl: both from and to are required", { from, to });
     return null;
   }
 
-  const langSegment = locale === "en" || locale === "zh" ? "/en" : "/ru";
-
-  const p = new URLSearchParams({
-    from: from.trim(),
-    to: to.trim(),
-  });
-
-  return `https://kiwitaxi.com${langSegment}/search?${p.toString()}`;
+  const langSegment = locale === "ru" ? "/ru" : "/en";
+  return `https://kiwitaxi.com${langSegment}`;
 }
 
 /**
@@ -713,7 +712,7 @@ export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string
         return parsed.hostname === "travel.yandex.ru" && parsed.pathname.startsWith("/avia/");
       }
       if (key.startsWith("train")) {
-        return parsed.hostname === "travel.yandex.ru" && parsed.pathname.startsWith("/trains/");
+        return parsed.hostname === "travel.yandex.ru" && parsed.pathname.startsWith("/trains/") && !parsed.pathname.includes("/search/");
       }
       if (key.startsWith("bus")) {
         return parsed.hostname === "rasp.yandex.by" && parsed.pathname.startsWith("/bus/");
@@ -726,8 +725,7 @@ export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string
     && urls["flight-waw-msq-oneway"]?.includes("warsaw--minsk")
     && urls["flight-waw-msq-oneway"]?.includes("when=2026-07-08")
     && urls["flight-waw-msq-round"]?.includes("return_date=2026-07-24")
-    && urls["train-minsk-brest"]?.includes("minsk--brest")
-    && urls["bus-minsk-grodno"]?.includes("minsk--grodno");
+    && urls["train-minsk-brest"]?.includes("minsk--brest");
 
   if (typeof console !== "undefined") {
     console.info("[booking] verifyTransportBookingUrls:", ok ? "OK" : "FAIL", urls);

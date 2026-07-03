@@ -86,7 +86,19 @@ export type PreferredTransport = "car" | "train" | "bus" | "mixed";
 
 export type TransportMode = "car" | "train" | "bus" | "taxi" | "mixed";
 
-export type TransportActionType = "book" | "schedule" | "open-app" | "help" | "unavailable";
+export type TransportActionType =
+  | "book"
+  | "schedule"
+  | "schedule-help"
+  | "local-route"
+  | "open-app"
+  | "help"
+  | "unavailable"
+  // Taxi / transfer provider actions (root-cause fix for broken Kiwitaxi links):
+  //   "kiwitaxi"   — generic Kiwitaxi landing page (no fake from/to query)
+  //   "map"        — same-city pair → Google Maps route instead of bad Kiwitaxi URL
+  | "kiwitaxi"
+  | "map";
 
 export interface TransportSegment {
   fromPlaceId?: string;
@@ -99,6 +111,36 @@ export interface TransportSegment {
   provider?: string;
   actionType: TransportActionType;
   actionUrl: string;
+  /** Human-readable reason injected by the resolver (i18n key), surfaced to UI. */
+  actionReasonKey?: string;
+  actionReasonFallback?: string;
+  /** Live schedule options from the Yandex Rasp server resolver, when fetched. */
+  scheduleOptions?: TransportScheduleOption[];
+  /** True when the API key was missing or upstream errored for this segment. */
+  scheduleUnavailable?: boolean;
+  /** True when date could not be resolved for this segment. */
+  dateRequired?: boolean;
+  /** True when actionUrl is a validated external link (schedule / booking / map). False/null for help/unavailable fallbacks. */
+  isValidLink?: boolean;
+  /** Optional transport-node warning surfaced from the resolver (i18n key). */
+  warning?: string;
+}
+
+export interface TransportScheduleOption {
+  id: string;
+  transportType: "train" | "bus" | "suburban" | "flight" | "unknown";
+  title: string;
+  carrier: string | null;
+  number: string | null;
+  departureTime: string | null;
+  arrivalTime: string | null;
+  durationMinutes: number;
+  price: { amount: number; currency: string; estimated: boolean } | null;
+  hasTransfers: boolean;
+  source: "yandex-rasp";
+  actionType: "schedule";
+  actionLabel: "Open schedule";
+  actionUrl: null;
 }
 
 export interface TransportState {
