@@ -176,6 +176,8 @@ function buildSegment(
     actionReasonKey: action.actionReasonKey,
     actionReasonFallback: action.actionReasonFallback,
     dateRequired: action.dateRequired,
+    navWarningKey: action.navWarningKey,
+    navPointType: action.navPointType,
   };
 }
 
@@ -491,6 +493,11 @@ export function TransportStep({
                   <div className={styles.segmentMain}>
                     <strong>{title}</strong>
                     <small>{subtitle}</small>
+                    {segment.navWarningKey && (
+                      <small className={styles.segmentNavWarning}>
+                        {t(segment.navWarningKey, "Navigation point may be approximate")}
+                      </small>
+                    )}
                     {sameCityCollapse && index === sameCityCollapse.start + sameCityCollapse.length - 1 && (
                       <button
                         type="button"

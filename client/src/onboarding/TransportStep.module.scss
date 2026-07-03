@@ -288,6 +288,12 @@
   font-style: italic;
 }
 
+.segmentNavWarning {
+  color: var(--c-text-faint);
+  font-size: $fs-11;
+  font-style: italic;
+}
+
 .segmentSummary {
   border-style: dashed;
   background: var(--c-bg-subtle);

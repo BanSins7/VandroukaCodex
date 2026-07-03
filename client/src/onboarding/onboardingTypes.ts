@@ -134,6 +134,10 @@ export interface TransportSegment {
   dateRequired?: boolean;
   /** True when actionUrl is a validated external link (schedule / booking / map). False/null for help/unavailable fallbacks. */
   isValidLink?: boolean;
+  /** i18n key for a navigation/access-point warning shown under the action. */
+  navWarningKey?: string;
+  /** Type of the chosen navigation endpoint (e.g. "parking", "query-fallback"). */
+  navPointType?: string;
   /** Optional transport-node warning surfaced from the resolver (i18n key). */
   warning?: string;
 }

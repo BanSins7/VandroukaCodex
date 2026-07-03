@@ -35,6 +35,11 @@ import {
   resolveTransportNode,
   type TransportNode,
 } from "@/lib/transportNodeResolver";
+import {
+  getBestNavigationPoint,
+  type NavEndpoint,
+  type NavPoint,
+} from "@/lib/navigationPoint";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   TransportMode,
@@ -58,19 +63,23 @@ function isFutureDate(value: string | undefined): boolean {
 }
 
 /**
- * Build a Google Maps directions URL. Prefers coordinates (`lat,lng`) and
- * falls back to an encoded `${title}, ${city}` label. NEVER builds
- * `origin=Minsk&destination=Minsk`: when both ends collapse to the same bare
- * city and no coordinates/title are available, returns null so the caller
- * renders a safe "Available with our help" fallback instead of a useless link.
+ * Build a Google Maps directions URL from two navigation endpoints.
+ * Coordinates (`lat,lng`) are preferred; otherwise the endpoint's text query
+ * is URL-encoded. NEVER builds `origin=Minsk&destination=Minsk` (same bare
+ * city): when both sides collapse to the same bare city and no
+ * coordinates/title are available, returns null so the caller renders a safe
+ * "Available with our help" fallback instead of a useless link.
+ *
+ * `dir_action=navigate` is added when BOTH ends are coordinates, so the Maps
+ * app opens turn-by-turn navigation directly.
  */
-function buildGoogleRouteUrl(
-  from: { title: string; city?: string; coordinates?: CoordLike },
-  to: { title: string; city?: string; coordinates?: CoordLike },
+function buildNavigationRouteUrl(
+  from: NavEndpoint,
+  to: NavEndpoint,
   travelmode: "driving" | "transit" = "driving",
 ): string | null {
-  const originEnc = mapEndpoint(from);
-  const destEnc = mapEndpoint(to);
+  const originEnc = endpointValue(from);
+  const destEnc = endpointValue(to);
   if (!originEnc || !destEnc) return null;
   if (sameBareCityOnly(originEnc, destEnc)) return null;
   const params = new URLSearchParams({
@@ -79,32 +88,68 @@ function buildGoogleRouteUrl(
     destination: destEnc,
     travelmode,
   });
+  if (from.kind === "coords" && to.kind === "coords") {
+    params.set("dir_action", "navigate");
+  }
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-type CoordLike = { lat: number; lng: number } | [number, number] | number[] | undefined;
+function endpointValue(e: NavEndpoint): string | null {
+  if (e.kind === "coords") return `${e.point.lat},${e.point.lng}`;
+  const q = (e as { query?: string }).query?.trim();
+  return q || null;
+}
 
-function hasCoords(c: CoordLike): c is { lat: number; lng: number } | [number, number] {
-  if (!c) return false;
-  if (Array.isArray(c)) {
-    return c.length >= 2 && typeof c[0] === "number" && typeof c[1] === "number" && Number.isFinite(c[0]) && Number.isFinite(c[1]);
+/**
+ * Resolve a route point to its navigation endpoint. When the input is a
+ * `CatalogLocation`, uses `getBestNavigationPoint` (access-point priority,
+ * large-area awareness). Otherwise (DepartureLocation / placeholder object),
+ * falls back to "POI title, city" text encoding if coordinates are missing.
+ */
+function resolveNavEndpoint(raw: unknown, fallbackTitle: string, city: string | undefined): NavEndpoint {
+  if (isCatalogLike(raw)) {
+    const nav = getBestNavigationPoint(raw as CatalogLocation);
+    return { ...nav.endpoint } as NavEndpoint;
   }
-  return typeof c.lat === "number" && typeof c.lng === "number" && Number.isFinite(c.lat) && Number.isFinite(c.lng);
+  // Non-catalog input: prefer explicit coordinates, else text query.
+  const obj = (raw as Record<string, unknown> | null) ?? {};
+  const coords = readCoords(obj.coordinates);
+  if (coords) {
+    return { kind: "coords", source: "coordinates", point: coords } as NavEndpoint;
+  }
+  const title = (typeof obj.label === "string" ? obj.label.trim() : "") || fallbackTitle;
+  const city_ = city || "";
+  const q = [title, city_].filter(Boolean).join(", ");
+  return { kind: "query", source: "query-fallback", query: q || fallbackTitle } as NavEndpoint;
 }
 
-function coordsToString(c: { lat: number; lng: number } | [number, number]): string {
-  if (Array.isArray(c)) return `${c[0]},${c[1]}`;
-  return `${c.lat},${c.lng}`;
+function isCatalogLike(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "nameKey" in (value as Record<string, unknown>) &&
+    "category" in (value as Record<string, unknown>)
+  );
 }
 
-function mapEndpoint(e: { title: string; city?: string; coordinates?: CoordLike }): string | null {
-  if (hasCoords(e.coordinates)) return coordsToString(e.coordinates);
-  const title = e.title?.trim();
-  const city = e.city?.trim();
-  if (!title && !city) return null;
-  // Avoid emitting a bare identical city on both sides (e.g. "Minsk" + "Minsk").
-  const parts = [title, city].filter((p) => p && p.trim()).filter(Boolean);
-  return parts.length ? parts.join(", ") : null;
+function readCoords(c: unknown): { lat: number; lng: number } | null {
+  if (Array.isArray(c) && c.length >= 2 && typeof c[0] === "number" && typeof c[1] === "number") {
+    return { lat: c[0], lng: c[1] };
+  }
+  if (c && typeof c === "object" && typeof (c as { lat?: number }).lat === "number" && typeof (c as { lng?: number }).lng === "number") {
+    return { lat: (c as { lat: number }).lat, lng: (c as { lng: number }).lng };
+  }
+  return null;
+}
+
+/**
+ * Aggregate navigation warnings from the two endpoints (when they came from
+ * a catalog-aware resolve). Returns the most severe warning key/fallback.
+ */
+function pickNavWarning(from: NavPoint | null, to: NavPoint | null): { key?: string; fallback?: string } {
+  const low = [from, to].find((n): n is NavPoint => !!n && (n.confidence === "low" || n.confidence === "medium") && !!n.warningKey);
+  if (low) return { key: low.warningKey, fallback: low.warningFallback };
+  return {};
 }
 
 function sameBareCityOnly(a: string, b: string): boolean {
@@ -202,6 +247,10 @@ export interface TransportSegmentAction {
   actionReasonFallback?: string;
   dateRequired?: boolean;
   isValidLink: boolean;
+  /** i18n key for a navigation/access-point warning shown under the action. */
+  navWarningKey?: string;
+  /** Type of the chosen navigation endpoint (e.g. "parking", "query-fallback"). */
+  navPointType?: string;
 }
 
 /**
@@ -244,15 +293,19 @@ export function resolveTransportSegmentAction(
   );
   const hasFutureDate = isFutureDate(segmentDate);
 
-  // Endpoint descriptor for the Google Maps car/map URL builder.
-  const fromEndpoint = { title: fromTitle, city: fromCity, coordinates: fromNode.coordinates };
-  const toEndpoint = { title: toTitle, city: toCity, coordinates: toNode.coordinates };
+  // Resolve navigation endpoints for the car/map URL builder. Catalog inputs
+  // use getBestNavigationPoint (access-point priority, large-area aware).
+  const fromNavRaw = isCatalogLike(fromRaw) ? getBestNavigationPoint(fromRaw as CatalogLocation) : null;
+  const toNavRaw = isCatalogLike(toRaw) ? getBestNavigationPoint(toRaw as CatalogLocation) : null;
+  const navFromEndpoint = fromNavRaw?.endpoint ?? resolveNavEndpoint(fromRaw, fromTitle, fromCity);
+  const navToEndpoint = toNavRaw?.endpoint ?? resolveNavEndpoint(toRaw, toTitle, toCity);
+  const navWarning = pickNavWarning(fromNavRaw, toNavRaw);
 
   if (mode === "car") {
-    // Use coordinates when possible; fallback to title + city. Never same-city
-    // bare duplicate. If a safe URL can't be built, fall to help instead of a
-    // nonsense link.
-    const url = buildGoogleRouteUrl(fromEndpoint, toEndpoint, "driving");
+    // Use the best navigation point (coords preferred, query fallback for
+    // low-confidence large areas). Never same-city bare duplicate. If a safe
+    // URL can't be built, fall to help instead of a nonsense link.
+    const url = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "driving");
     const subtitleKey = same ? "onboarding.transportLocalRouteCity"
       : (url ? "onboarding.transportRouteByCarCities" : "onboarding.transportActionHelp");
     return {
@@ -270,6 +323,8 @@ export function resolveTransportSegmentAction(
       isValidLink: !!url,
       actionReasonKey: url ? undefined : "onboarding.transportReasonNotBuilt",
       actionReasonFallback: url ? undefined : "We could not build a valid route link",
+      navWarningKey: navWarning.key,
+      navPointType: toNavRaw?.source,
     };
   }
 
@@ -300,7 +355,7 @@ export function resolveTransportSegmentAction(
 
   // Train / Bus path: same-city MUST NOT produce a train/bus schedule link.
   if (same) {
-    const mapUrl = buildGoogleRouteUrl(fromEndpoint, toEndpoint, "transit");
+    const mapUrl = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "transit");
     return {
       fromLabel: fromCity ?? fromTitle,
       toLabel: toCity ?? toTitle,
@@ -316,6 +371,8 @@ export function resolveTransportSegmentAction(
       isValidLink: !!mapUrl,
       actionReasonKey: "onboarding.transportReasonSameCity",
       actionReasonFallback: "This segment is better handled by local transport",
+      navWarningKey: navWarning.key,
+      navPointType: toNavRaw?.source,
     };
   }
 
