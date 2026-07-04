@@ -75,7 +75,7 @@
     border-width: 2px;
     background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
     box-shadow: 0 4px 14px color-mix(in srgb, var(--c-brand-ring) 75%, transparent);
-    font-size: 9px;
+    color: var(--c-text-inverse);
   }
 
   :global(.route-map-marker--restaurant .route-map-marker__dot) {
@@ -84,7 +84,7 @@
     border-width: 2px;
     background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
     box-shadow: 0 4px 14px color-mix(in srgb, var(--c-brand-ring) 80%, transparent);
-    font-size: 9px;
+    color: var(--c-text-inverse);
   }
 
   :global(.route-map-marker--accommodation.route-map-marker--active .route-map-marker__dot) {

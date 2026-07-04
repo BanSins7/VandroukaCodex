@@ -84,50 +84,50 @@
   overflow: hidden;
   border-radius: $radius-sm;
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--c-brand) 14%, transparent), transparent 58%),
+    radial-gradient(120px 70px at 18% 80%, color-mix(in srgb, var(--c-brand) 16%, transparent), transparent 70%),
+    radial-gradient(120px 70px at 82% 28%, color-mix(in srgb, #6f72b8 16%, transparent), transparent 70%),
     var(--c-bg-subtle);
 }
 
-.routeLoadingLine {
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  top: 46px;
-  height: 4px;
-  border-radius: $radius-full;
-  background: linear-gradient(90deg, var(--c-brand), #5f86a3, #6f72b8);
-  transform-origin: left center;
-  animation: routeLoadingDraw 1.6s ease-in-out infinite;
+.routeLoadingSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.routeLoadingPin {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-radius: $radius-full;
-  background: var(--c-surface);
-  border: 5px solid var(--c-brand);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--c-brand) 26%, transparent);
-  animation: routeLoadingPin 1.6s ease-in-out infinite;
+// Slow dashoffset "marching ants" along the route path — replaces the
+//['<{1} >scaleX' trick that produced a flickering hard edge at the right
+// side and looked unpolished. Dashoffset animates the drawn length, with a
+// soft-lit gradient stroke so the line reads as a flow, not a pulse.
+.routeLoadingPath {
+  stroke: url(#routeLoadingStroke);
+  stroke-dasharray: 6 10;
+  stroke-dashoffset: 0;
+  animation: routeLoadingDrawPath 1.4s linear infinite, routeLoadingGlow 2.2s ease-in-out infinite;
+  opacity: 0.9;
+}
 
-  &:nth-of-type(2) {
-    left: 18px;
-    top: 38px;
-  }
+.routeLoadingDot {
+  fill: var(--c-surface);
+  stroke: var(--c-brand);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 
-  &:nth-of-type(3) {
-    left: 48%;
-    top: 22px;
-    border-color: #5f86a3;
-    animation-delay: 0.18s;
-  }
+.routeLoadingDotA {
+  stroke: var(--c-brand);
+  animation: routeLoadingPinBob 1.6s ease-in-out infinite, routeLoadingPinPop 0.5s ease-out both;
+}
 
-  &:nth-of-type(4) {
-    right: 20px;
-    bottom: 20px;
-    border-color: #6f72b8;
-    animation-delay: 0.34s;
-  }
+.routeLoadingDotB {
+  stroke: #5f86a3;
+  animation: routeLoadingPinBob 1.6s ease-in-out infinite 0.18s, routeLoadingPinPop 0.5s ease-out 0.18s both;
+}
+
+.routeLoadingDotC {
+  stroke: #6f72b8;
+  animation: routeLoadingPinBob 1.6s ease-in-out infinite 0.36s, routeLoadingPinPop 0.5s ease-out 0.36s both;
 }
 
 .routeLoadingText {
@@ -456,6 +456,111 @@
   font-size: $fs-12;
   color: var(--c-text-faint);
   line-height: $lh-snug;
+}
+
+// ── Inline service stop row (food + lodging). Lives in the main route
+// stop list, between numbered attraction cards. Same width as the
+// attraction card above it (no left indent / no margin clipping), with a
+// lucide Bed / UtensilsCrossed icon in the slot where the numbered circle
+// would be, and the real place name + optional average check (grey).
+.serviceRow {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  // Mirror the attraction card body so widths match between attractions
+  // and service rows in the list and overlay cleanly on the map.
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin-bottom: $space-2;
+  padding: $space-3 $space-5 $space-3 $space-5;
+  border-radius: $radius-md;
+  border: 1px dashed transparent;
+  background: var(--c-bg-subtle);
+  font-size: $fs-13;
+  line-height: 1.2;
+}
+
+.serviceIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--c-bg-subtle) 78%, var(--c-text-muted));
+  color: var(--c-text-inverse);
+}
+
+.serviceName {
+  flex: 1;
+  min-width: 0;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.servicePrice {
+  flex-shrink: 0;
+  font-size: $fs-12;
+  color: var(--c-text-faint);
+  font-weight: $fw-regular;
+}
+
+.serviceRowLodging .serviceIcon {
+  background: #6f72b8;
+}
+
+.serviceRowFood .serviceIcon {
+  background: #d97706;
+}
+
+.serviceRowPending {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--c-border) 80%, transparent);
+  animation: serviceRowPulse 1.6s ease-in-out infinite;
+
+  .serviceName {
+    color: var(--c-text-faint);
+    font-style: italic;
+  }
+
+  .serviceIcon {
+    background: color-mix(in srgb, var(--c-bg-subtle) 30%, var(--c-border));
+    color: var(--c-text-faint);
+    animation: serviceIconPulse 1.6s ease-in-out infinite;
+  }
+
+  &:hover {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--c-brand) 40%, var(--c-border));
+    .serviceName { color: var(--c-text-muted); }
+  }
+}
+
+@keyframes serviceRowPulse {
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--c-border) 80%, transparent);
+    background: transparent;
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--c-brand) 36%, transparent);
+    background: color-mix(in srgb, var(--c-brand) 6%, transparent);
+  }
+}
+
+@keyframes serviceIconPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
 }
 
 .stopActions {
@@ -820,27 +925,45 @@
   }
 }
 
-@keyframes routeLoadingDraw {
+@keyframes routeLoadingDrawPath {
   0% {
-    transform: scaleX(0.2);
-    opacity: 0.45;
-  }
-  55% {
-    transform: scaleX(1);
-    opacity: 1;
+    stroke-dashoffset: 32;
   }
   100% {
-    transform: scaleX(1);
-    opacity: 0.55;
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes routeLoadingPin {
+@keyframes routeLoadingGlow {
   0%, 100% {
-    transform: translateY(0) scale(0.94);
+    opacity: 0.55;
   }
   50% {
-    transform: translateY(-4px) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes routeLoadingPinBob {
+  0%, 100% {
+    transform: translateY(0) scale(0.96);
+  }
+  50% {
+    transform: translateY(-3px) scale(1.04);
+  }
+}
+
+@keyframes routeLoadingPinPop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }
 

@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useMemo,
+  type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,8 @@ import {
   Clock,
   Banknote,
   Utensils,
+  Bed,
+  UtensilsCrossed,
 } from "lucide-react";
 import {
   DndContext,
@@ -245,6 +248,45 @@ function SortableStop({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Compact inline service stop row. Rendered in the flat onboarding stop list
+ * right after the route attraction it is anchored to. Full-width like the
+ * attraction card above it, no number, smaller visual weight, with a lucide
+ * Bed (lodging) or UtensilsCrossed (food) icon and the real place name — never
+ * a "Lunch near <area>" placeholder. Average check (when known) is shown as
+ * secondary grey text. When no service place has been resolved yet (async
+ * fetch in flight, network error, or no nearby candidate) a fallback
+ * suggestion row is rendered so the user always sees food + lodging cues
+ * beneath every tour point — including places just added via Discover.
+ */
+function ServiceStopRow({
+  place,
+  kind,
+  kindLabel,
+  pending,
+}: {
+  place: { id: string; name: string; priceLabel?: string } | null;
+  kind: "lodging" | "food";
+  kindLabel: string;
+  pending?: boolean;
+}) {
+  const Icon = kind === "lodging" ? Bed : UtensilsCrossed;
+  const rowClass = kind === "lodging" ? styles.serviceRowLodging : styles.serviceRowFood;
+  const name = place?.name?.trim() || kindLabel;
+  const price = place?.priceLabel;
+  return (
+    <div
+      className={`${styles.serviceRow} ${rowClass} ${pending ? styles.serviceRowPending : ""}`}
+      role="listitem"
+      aria-label={name}
+    >
+      <Icon size={14} className={styles.serviceIcon} aria-hidden />
+      <span className={styles.serviceName}>{pending ? kindLabel : name}</span>
+      {price && !pending ? <span className={styles.servicePrice}>{price}</span> : null}
     </div>
   );
 }
@@ -500,6 +542,67 @@ export function RoutePlanningStep({
     );
   }, [departureLocation, t]);
 
+  // ── Real service stops (lodging via OSM Overpass + food from catalog
+  // `food` category). Fetched once per change of effective route attraction
+  // set: exactly ONE lodging + ONE food stop is attached per attraction.
+  // The result drives `tripMapPlan` so the map and the stop list show actual
+  // place names instead of "Lunch near <area>" / "Accommodation near <area>".
+  const [serviceStopInputs, setServiceStopInputs] = useState<
+    import("@/lib/routeServicePlaces").ServiceStopPlaceInput[]
+  >([]);
+  // Reserved for a future skeleton/loading state on service rows. Currently
+  // `pending` is derived per-row from the absence of a resolved input, but
+  // this flag is kept in sync so consumers can render a global spinner.
+  const [, setServiceStopsLoading] = useState(false);
+  const lastServiceStopsKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    // Only resolve when real attraction pools exist. `routeRoutePlaces`
+    // excludes any prior service entries (routePlaceIds are attractions only).
+    const attractionCandidates = routePlaces.filter(
+      (place) => catalogServiceKind(place) == null,
+    );
+    if (attractionCandidates.length === 0) {
+      lastServiceStopsKeyRef.current = "";
+      setServiceStopInputs([]);
+      setServiceStopsLoading(false);
+      return;
+    }
+
+    const key = attractionCandidates
+      .map((p) => `${p.id}@${p.coordinates[0]},${p.coordinates[1]}`)
+      .join("|");
+    if (key === lastServiceStopsKeyRef.current) return;
+    lastServiceStopsKeyRef.current = key;
+    setServiceStopsLoading(true);
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const { resolveServiceStopsForRoute } = await import("@/lib/routeServicePlaces");
+        const anchors = attractionCandidates.map((p) => ({
+          id: p.id,
+          name: catalogDisplayName(p, locale),
+          coordinates: p.coordinates,
+        }));
+        const result = await resolveServiceStopsForRoute(anchors, locale);
+        if (cancelled) return;
+        setServiceStopInputs(result.inputs);
+        setServiceStopsLoading(false);
+      } catch (err) {
+        console.warn("[routePlanning] resolveServiceStopsForRoute failed:", err);
+        if (!cancelled) {
+          setServiceStopInputs([]);
+          setServiceStopsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routePlaces, locale]);
+
   const tripMapPlan = useMemo(() => {
     const places: RoutePlaceInput[] = routePlaces.map((place) => ({
       id: place.id,
@@ -511,8 +614,38 @@ export function RoutePlanningStep({
       region: place.region,
       type: catalogServiceKind(place) ?? "attraction",
     }));
+    // Append the real-per-attraction service-stop inputs (lodging + food).
+    // `buildRoutePlanFromPlaces` attaches each one to the day of its anchor
+    // attraction via `anchorId`, so we never insert the legacy placeholder
+    // service stops alongside them.
+    places.push(...serviceStopInputs);
     return buildRoutePlanFromPlaces(places, tripDays, routeEnhancementOptions);
-  }, [locale, routeEnhancementOptions, routePlaces, tripDays]);
+  }, [locale, routeEnhancementOptions, routePlaces, serviceStopInputs, tripDays]);
+
+  // Compact per-attraction service stops for the onboarding route list —
+  // one food + one lodging each, with real names. Mirrors the data shown on
+  // the map; projected into the SortableStop cards as compact chips below
+  // the main numbered attraction entry.
+  const serviceStopsByAttraction = useMemo(() => {
+    const map = new Map<string, {
+      id: string;
+      name: string;
+      kind: "lodging" | "food";
+      priceLabel?: string;
+    }[]>();
+    for (const input of serviceStopInputs) {
+      if (!input.anchorId) continue;
+      const arr = map.get(input.anchorId) ?? [];
+      arr.push({
+        id: input.id,
+        name: input.name,
+        kind: input.kind,
+        priceLabel: input.priceLabel,
+      });
+      map.set(input.anchorId, arr);
+    }
+    return map;
+  }, [serviceStopInputs]);
 
   const tripMapStops = useMemo((): TripMapStop[] => tripMapPlan.stops, [tripMapPlan.stops]);
 
@@ -1010,10 +1143,29 @@ export function RoutePlanningStep({
         {showRouteLoading && (
           <div className={styles.routeLoadingOverlay} role="status" aria-live="polite">
             <div className={styles.routeLoadingMap} aria-hidden>
-              <span className={styles.routeLoadingLine} />
-              <span className={styles.routeLoadingPin} />
-              <span className={styles.routeLoadingPin} />
-              <span className={styles.routeLoadingPin} />
+              <svg
+                className={styles.routeLoadingSvg}
+                viewBox="0 0 240 92"
+                fill="none"
+                preserveAspectRatio="none"
+              >
+                <defs>
+                  <linearGradient id="routeLoadingStroke" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="var(--c-brand)" />
+                    <stop offset="0.5" stopColor="#5f86a3" />
+                    <stop offset="1" stopColor="#6f72b8" />
+                  </linearGradient>
+                </defs>
+                <path
+                  className={styles.routeLoadingPath}
+                  d="M22 70 C 70 22, 120 50, 218 26"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                <circle className={`${styles.routeLoadingDot} ${styles.routeLoadingDotA}`} cx="22" cy="70" r="7" />
+                <circle className={`${styles.routeLoadingDot} ${styles.routeLoadingDotB}`} cx="120" cy="48" r="7" />
+                <circle className={`${styles.routeLoadingDot} ${styles.routeLoadingDotC}`} cx="218" cy="26" r="7" />
+              </svg>
             </div>
             <div className={styles.routeLoadingText}>
               <span>{loadingSteps[loadingStep] ?? loadingSteps[0]}</span>
@@ -1068,23 +1220,74 @@ export function RoutePlanningStep({
                 strategy={verticalListSortingStrategy}
               >
                 <div className={styles.stopsList}>
-                  {routeStops.length ? routeStops.map((stop) => {
-                    const place = catalogById.get(stop.placeId) ?? null;
-                    return (
-                      <SortableStop
-                        key={stop.placeId}
-                        stop={stop}
-                        place={place}
-                        locale={locale}
-                        onRemove={() =>
-                          removeFromRoute(stop.placeId)
-                        }
-                        onOpenDetails={() =>
-                          openDetails(stop.placeId)
-                        }
-                        />
-                      );
-                  }) : showRouteLoading ? (
+                  {routeStops.length ? (
+                    <>
+                      {(() => {
+                        const rows: ReactNode[] = [];
+                        // Per-attraction fallback labels. Shown when the
+                        // resolver is still loading OR no candidate was
+                        // found near this anchor, so the user always sees food
+                        // + lodging cues under every tour point — including
+                        // freshly-added Discover places.
+                        const foodKindLabel = locale === "en"
+                          ? "Suggest where to eat"
+                          : "Подобрать, где поесть";
+                        const lodgingKindLabel = locale === "en"
+                          ? "Suggest where to stay"
+                          : "Подобрать, где переночевать";
+                        routeStops.forEach((stop) => {
+                          const place = catalogById.get(stop.placeId) ?? null;
+                          rows.push(
+                            <SortableStop
+                              key={stop.placeId}
+                              stop={stop}
+                              place={place}
+                              locale={locale}
+                              onRemove={() =>
+                                removeFromRoute(stop.placeId)
+                              }
+                              onOpenDetails={() =>
+                                openDetails(stop.placeId)
+                              }
+                            />,
+                          );
+                          // Inline service stops (1 lodging + 1 food per
+                          // route attraction) — flat in the same list, no
+                          // number, compact. Mirrors the map hierarchy.
+                          const services =
+                            serviceStopsByAttraction.get(stop.placeId) ?? [];
+                          let lodging: { id: string; name: string; priceLabel?: string } | null = null;
+                          let food: { id: string; name: string; priceLabel?: string } | null = null;
+                          for (const svc of services) {
+                            if (svc.kind === "lodging" && !lodging) lodging = svc;
+                            else if (svc.kind === "food" && !food) food = svc;
+                          }
+                          // Fallback "suggestion" rows when no real place
+                          // resolved yet (or fetch still in flight). Always
+                          // exactly one row per kind per attraction.
+                          rows.push(
+                            <ServiceStopRow
+                              key={`svc-food-${stop.placeId}`}
+                              place={food}
+                              kind="food"
+                              kindLabel={foodKindLabel}
+                              pending={!food}
+                            />,
+                          );
+                          rows.push(
+                            <ServiceStopRow
+                              key={`svc-lodging-${stop.placeId}`}
+                              place={lodging}
+                              kind="lodging"
+                              kindLabel={lodgingKindLabel}
+                              pending={!lodging}
+                            />,
+                          );
+                        });
+                        return rows;
+                      })()}
+                    </>
+                  ) : showRouteLoading ? (
                     <div className={styles.routeSkeletonList} aria-hidden>
                       {Array.from({ length: 4 }).map((_, index) => (
                         <div key={index} className={styles.routeSkeletonCard}>
