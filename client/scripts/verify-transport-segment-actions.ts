@@ -149,7 +149,7 @@ const cases: Case[] = [
     date: "2026-07-15",
     expect: {
       isSameCity: false,
-      actionType: ["schedule"],
+      actionType: ["train-schedule"],
       displayTitleHasFrom: true,
       displayTitleHasTo: true,
       actionUrlNoAttractionNames: true,
@@ -183,7 +183,7 @@ const cases: Case[] = [
     date: "2026-07-15",
     expect: {
       isSameCity: false,
-      actionType: ["schedule", "schedule-help"],
+      actionType: ["bus-schedule"],
       actionUrlNoGoogleSearch: true,
       actionUrlNoAttractionNames: true,
       actionUrlNoFromNameToName: true,
@@ -222,7 +222,7 @@ const cases: Case[] = [
     to: FIXTURES.pushcha,
     date: "2026-07-15",
     expect: {
-      actionType: ["help", "schedule-help", "local-route", "unavailable", "station-selection-needed"],
+      actionType: ["bus-schedule", "help", "schedule-help", "local-route", "unavailable", "station-selection-needed"],
       actionUrlNoGoogleSearch: true,
       actionUrlNoAttractionNames: true,
     },
@@ -323,7 +323,7 @@ for (const c of cases) {
     fail(`missing date must set dateRequired=true`);
   }
   // Universal: same-city train/bus → local-route, never schedule
-  if ((c.mode === "train" || c.mode === "bus") && same && action.actionType === "schedule") {
+  if ((c.mode === "train" || c.mode === "bus") && same && ["schedule", "train-schedule", "bus-schedule"].includes(action.actionType)) {
     fail(`same-city ${c.mode} must not produce a schedule link`);
   }
   // Strict action model — BUS / TRAIN must NEVER use Google Maps driving as

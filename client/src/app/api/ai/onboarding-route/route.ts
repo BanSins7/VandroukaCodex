@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 import { orderPlacesFromDeparture } from "@/lib/routeGeo";
+import { convertCurrency } from "@/lib/currencyRates";
 
 type RoutePlace = {
   id: string;
@@ -99,6 +100,7 @@ function buildRouteQuery(body: RequestBody): string {
 
   return [
     body.message,
+    "include verified nearby hotels, hostels, restaurants and cafes as separate service candidates",
     body.context?.tripGoal ? `trip goal: ${body.context.tripGoal}` : "",
     body.context?.customTripGoal ? `custom user goal: ${body.context.customTripGoal}` : "",
     body.context?.departureCity ? `departure city: ${body.context.departureCity}` : "",
@@ -110,6 +112,44 @@ function buildRouteQuery(body: RequestBody): string {
       ? `budget allocation: transport ${body.context.budgetAllocation.transport ?? ""}%, stay ${body.context.budgetAllocation.stay ?? ""}%, food ${body.context.budgetAllocation.food ?? ""}%, fun ${body.context.budgetAllocation.fun ?? ""}%`
       : "",
   ].filter(Boolean).join("\n");
+}
+
+function serviceKind(place: RoutePlace): "accommodation" | "restaurant" | null {
+  const value = `${place.category} ${place.sourceCategory ?? ""}`.toLowerCase();
+  if (/(hotel|hostel|accommodation|lodging|stay|overnight)/.test(value)) return "accommodation";
+  if (/(food|restaurant|cafe|meal|lunch|dinner)/.test(value)) return "restaurant";
+  return null;
+}
+
+function budgetAwareAttractions(places: RoutePlace[], body: RequestBody): RoutePlace[] {
+  if (body.context?.budgetMode === "no-limit") return places;
+  const total = Number(body.context?.budgetAmount ?? 0);
+  if (!Number.isFinite(total) || total <= 0) return places.filter((place) => (place.entryFee ?? 0) <= 0);
+  const funPercent = Math.max(0, Number(body.context?.budgetAllocation?.fun ?? 0));
+  const funLimitByn = convertCurrency(
+    total * funPercent / 100,
+    body.context?.budgetCurrency ?? "BYN",
+    "BYN",
+  );
+  let spent = 0;
+  return [...places]
+    .sort((a, b) => (a.entryFee ?? 0) - (b.entryFee ?? 0) || b.rating - a.rating)
+    .filter((place) => {
+      const fee = Math.max(0, Number(place.entryFee ?? 0));
+      if (spent + fee > funLimitByn) return false;
+      spent += fee;
+      return true;
+    });
+}
+
+function budgetAllowsService(place: RoutePlace, body: RequestBody): boolean {
+  if (body.context?.budgetMode === "no-limit") return true;
+  const kind = serviceKind(place);
+  if (!kind) return true;
+  const allocation = body.context?.budgetAllocation;
+  return kind === "accommodation"
+    ? Number(allocation?.stay ?? 0) > 0
+    : Number(allocation?.food ?? 0) > 0;
 }
 
 const GOAL_TO_CATALOG_CATEGORY: Record<string, string> = {
@@ -273,9 +313,11 @@ function normalizeCommand(raw: unknown, allowed: Set<string>): { reply: string; 
 }
 
 function suggestRoute(places: RoutePlace[], body: RequestBody) {
+  const servicePlaces = places.filter((place) => serviceKind(place));
+  const attractionPlaces = budgetAwareAttractions(places.filter((place) => !serviceKind(place)), body);
   const maxStops = Math.min(Math.max(routeDays(body.context?.dateRange) + 1, 3), 6);
   const { route, recommended } = orderPlacesFromDeparture(
-    places,
+    attractionPlaces,
     {
       lat: body.context?.departureLat,
       lng: body.context?.departureLng,
@@ -294,12 +336,19 @@ function suggestRoute(places: RoutePlace[], body: RequestBody) {
       placeIds: routeIds,
     } satisfies RouteCommand,
     recommendedPlaceIds: recommendedIds,
+    servicePlaceIds: servicePlaces.slice(0, Math.max(4, routeDays(body.context?.dateRange) * 2)).map((place) => place.id),
     places,
   };
 }
 
 async function commandRoute(places: RoutePlace[], body: RequestBody) {
-  const allowed = new Set(places.map((place) => place.id));
+  const budgetEligibleIds = new Set([
+    ...budgetAwareAttractions(places.filter((place) => !serviceKind(place)), body).map((place) => place.id),
+    ...places.filter((place) => serviceKind(place) && budgetAllowsService(place, body)).map((place) => place.id),
+  ]);
+  const currentIds = new Set(body.currentRouteIds ?? []);
+  const actionablePlaces = places.filter((place) => budgetEligibleIds.has(place.id) || currentIds.has(place.id));
+  const allowed = new Set(actionablePlaces.map((place) => place.id));
   if (!places.length) {
     return {
       reply: "No matching catalog places found.",
@@ -324,7 +373,9 @@ async function commandRoute(places: RoutePlace[], body: RequestBody) {
 Hard rules:
 - Choose route stops ONLY from ALLOWED_ROUTE_PLACES.
 - Never invent ids, names, coordinates, cities, images, or new places.
-- Never invent hotel or restaurant names/prices. The app adds generic user-choice accommodation and meal search cards separately.
+- Hotel/restaurant points may be selected only when present in ALLOWED_ROUTE_PLACES.
+- Never invent hotel or restaurant names, prices, ids, or coordinates.
+- Treat the stated total budget and category allocations as hard limits. Prefer free/low-cost stops when limits are tight; never knowingly return a route whose known entry, food, stay, and transport estimates exceed them.
 - Never use general knowledge, web results, model memory, or places outside this list.
 - If no listed place fits, return mode "none".
 - Return strict JSON only, no markdown.
@@ -348,10 +399,13 @@ departure=${body.context?.departureCity ?? ""}
 departureLat=${body.context?.departureLat ?? ""}
 departureLng=${body.context?.departureLng ?? ""}
 dates=${body.context?.dateRange ?? ""}
+budgetMode=${body.context?.budgetMode ?? ""}
+budget=${body.context?.budgetAmount ?? ""} ${body.context?.budgetCurrency ?? "BYN"}
+budgetAllocation=${JSON.stringify(body.context?.budgetAllocation ?? {})}
 language=${body.context?.language ?? "ru"}
 
 ALLOWED_ROUTE_PLACES:
-${routePlacePromptBlock(places)}`;
+${routePlacePromptBlock(actionablePlaces)}`;
 
   const aiRes = await createChatCompletion({
     task: "route",
@@ -373,11 +427,13 @@ ${routePlacePromptBlock(places)}`;
 
   return {
     ...normalized,
-    recommendedPlaceIds: places
+    servicePlaceIds: actionablePlaces.filter((place) => serviceKind(place) && budgetEligibleIds.has(place.id)).slice(0, 12).map((place) => place.id),
+    recommendedPlaceIds: actionablePlaces
+      .filter((place) => !serviceKind(place) && budgetEligibleIds.has(place.id))
       .map((place) => place.id)
       .filter((id) => !normalized.command.placeIds.includes(id))
       .slice(0, 6),
-    places,
+    places: actionablePlaces,
   };
 }
 

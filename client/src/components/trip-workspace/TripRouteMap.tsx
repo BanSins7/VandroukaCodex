@@ -16,6 +16,7 @@ import { ORIGIN_STOP_ID } from "@/lib/routeLegRouting";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
+import { MapPointCard } from "./MapPointCard";
 
 function getBrandColor(): string {
   if (typeof window === "undefined") return "#4D7895";
@@ -33,7 +34,7 @@ function createLabelIcon(
   const label = catalogCleanName(name);
   const typeClass = stopType ? `route-map-marker--${stopType}` : "";
   const markerLabel =
-    isOrigin ? "" : stopType === "accommodation" ? "H" : stopType === "restaurant" ? "F" : labelIndex;
+    isOrigin ? "" : stopType === "accommodation" ? "🛏" : stopType === "restaurant" ? "🍴" : labelIndex;
   return L.divIcon({
     className: "",
     html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""} ${typeClass}">
@@ -164,9 +165,10 @@ interface TripRouteMapProps {
   legs: RouteLeg[];
   activeStopId: string | null;
   onStopSelect?: (stopId: string) => void;
+  onStopDetails?: (stopId: string) => void;
 }
 
-export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRouteMapProps) {
+export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDetails }: TripRouteMapProps) {
   const { t } = useTranslation();
   const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
   const stopsKey = useMemo(
@@ -349,10 +351,23 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect }: TripRo
               stop.type
             )}
             eventHandlers={{
-              click: () => onStopSelect?.(stop.id),
+              click: (event) => {
+                L.DomEvent.stopPropagation(event.originalEvent);
+                onStopSelect?.(stop.id);
+              },
             }}
           />
         ))}
+        {activeStop && activeStop.id !== ORIGIN_STOP_ID ? (
+          <MapPointCard
+            key={activeStop.id}
+            stop={activeStop}
+            onClose={() => onStopSelect?.("")}
+            onMoreInfo={activeStop.placeId && onStopDetails
+              ? () => onStopDetails(activeStop.placeId ?? activeStop.id)
+              : undefined}
+          />
+        ) : null}
       </MapContainer>
 
       {isGeometryLoading && (

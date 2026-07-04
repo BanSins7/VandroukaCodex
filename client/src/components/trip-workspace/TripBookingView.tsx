@@ -37,6 +37,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripBookings } from "@/hooks/useTripWorkspaceSections";
 import { TripBookingSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
+import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
 import styles from "./TripBookingView.module.scss";
 
 interface TripBookingViewProps {
@@ -228,6 +229,20 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const [checkoutOffer, setCheckoutOffer] = useState<TransportOffer | null>(null);
   const isCarPreferred = trip?.creationState?.transport?.preferredTransport === "car";
   const roadRoute = useMemo(() => getTripTransportEndpoints(trip, "train"), [trip]);
+  const roadCoordinates = useMemo(() => {
+    const points = trip?.routePoints ?? [];
+    const departure = trip?.creationState?.departureLocation;
+    const from = Number.isFinite(departure?.lat) && Number.isFinite(departure?.lng)
+      ? { lat: Number(departure?.lat), lng: Number(departure?.lng) }
+      : points[0]
+        ? { lat: points[0].coordinates[0], lng: points[0].coordinates[1] }
+        : null;
+    const destination = points[points.length - 1];
+    const to = destination
+      ? { lat: destination.coordinates[0], lng: destination.coordinates[1] }
+      : null;
+    return from && to ? { from, to } : null;
+  }, [trip]);
   const availableModes = useMemo(
     () => isBelarusDomesticTrip(trip)
       ? TRANSPORT_MODES.filter((tab) => tab.id !== "flight")
@@ -420,18 +435,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   }
 
   if (isCarPreferred) {
-    const mapsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({
-      api: "1",
-      origin: roadRoute.from,
-      destination: roadRoute.to,
-      travelmode: "driving",
-    }).toString()}`;
+    const mapsUrl = roadCoordinates
+      ? buildYandexMapsDirectionsUrl(roadCoordinates.from, roadCoordinates.to, "auto")
+      : null;
     const fuelUrl = `https://yandex.by/maps/?${new URLSearchParams({
       text: `АЗС по пути ${roadRoute.from} ${roadRoute.to}`,
     }).toString()}`;
-    const serviceUrl = `https://www.google.com/maps/search/?${new URLSearchParams({
-      api: "1",
-      query: `gas station between ${roadRoute.from} and ${roadRoute.to}`,
+    const serviceUrl = `https://yandex.ru/maps/?${new URLSearchParams({
+      text: `gas station between ${roadRoute.from} and ${roadRoute.to}`,
     }).toString()}`;
 
     return (
@@ -467,10 +478,10 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         </section>
 
         <section className={styles.carActionsGrid} aria-label={t("tripWorkspace.booking.carActions", "Действия для дороги")}>
-          <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(mapsUrl)}>
+          <button type="button" className={styles.carActionCard} disabled={!mapsUrl} onClick={() => mapsUrl && openExternalSearch(mapsUrl)}>
             <span className={styles.carActionIcon}><MapPin size={18} aria-hidden /></span>
             <strong>{t("tripWorkspace.booking.openRoadRoute", "Открыть маршрут")}</strong>
-            <span>{t("tripWorkspace.booking.openRoadRouteSub", "Google Maps, режим авто")}</span>
+            <span>{t("tripWorkspace.booking.openRoadRouteSub", "Yandex Maps, driving route")}</span>
           </button>
           <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(fuelUrl)}>
             <span className={styles.carActionIcon}><Fuel size={18} aria-hidden /></span>

@@ -299,7 +299,10 @@ export function TransportStep({
       const key = scheduleFetchKey(segment, dayDate);
       if (fetchedKeysRef.current.has(key)) return false;
       return (
-        segment.actionType === "schedule" || segment.actionType === "schedule-help"
+        segment.actionType === "schedule" ||
+        segment.actionType === "train-schedule" ||
+        segment.actionType === "bus-schedule" ||
+        segment.actionType === "schedule-help"
       );
     });
 
@@ -338,6 +341,8 @@ export function TransportStep({
           actionType: segment.actionType,
           actionUrl: segment.actionUrl,
           isValidLink: !!segment.actionUrl,
+          isValidPrimaryAction: segment.actionProvider === "yandex-rasp",
+          actionProvider: segment.actionProvider,
           // Forward curated Yandex station codes through to the API caller:
           // bus mode carries them on the segment, populated by the bus resolver.
           fromStationCode: useBusResolver
@@ -384,6 +389,14 @@ export function TransportStep({
         ...segment,
         scheduleOptions: state.options.length ? state.options : undefined,
         scheduleUnavailable: state.unavailable ? true : undefined,
+        actionType: state.unavailable ? "schedule-unavailable" : segment.actionType,
+        actionProvider: state.unavailable ? "none" : segment.actionProvider,
+        actionUrl: state.unavailable ? "" : segment.actionUrl,
+        actionReasonKey: state.unavailable
+          ? (segment.mode === "bus"
+            ? "onboarding.transportNoBusScheduleFound"
+            : "onboarding.transportNoTrainScheduleFound")
+          : segment.actionReasonKey,
       };
     });
   }, [segments, scheduleByKey, travelDates, segmentDateBase]);
@@ -518,6 +531,7 @@ export function TransportStep({
               const subtitle = subtitleForSegment(segment, t);
               const actionLabel = transportActionLabel(segment.actionType, segment.mode, t);
               const hasModalContent = !!segment.actionUrl ||
+                !!segment.scheduleOptions?.length ||
                 !!segment.secondaryActionUrl ||
                 segment.actionType === "schedule-help" ||
                 segment.actionType === "station-selection-needed" ||
@@ -663,7 +677,7 @@ export function TransportStep({
                   </p>
                 )}
               </>
-            ) : pendingSegment.scheduleUnavailable || pendingSegment.actionType === "schedule-help" ? (
+            ) : pendingSegment.scheduleUnavailable || pendingSegment.actionType === "schedule-unavailable" || pendingSegment.actionType === "schedule-help" ? (
               <>
                 <p>
                   {t(
@@ -747,7 +761,7 @@ export function TransportStep({
               <p className={styles.segmentReason}>
                 {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
               </p>
-            )
+            )}
 
             {pendingSegment.scheduleOptions && pendingSegment.scheduleOptions.length > 0 && (
               <ul className={styles.scheduleList}>
@@ -797,7 +811,8 @@ function transportActionLabel(
       ? t("onboarding.transportActionOpenCarRoute", "Open car route")
       : t("onboarding.transportActionLocalRoute", "Open map route");
   }
-  if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
+  if (["schedule", "train-schedule", "bus-schedule"].includes(actionType)) return t("onboarding.transportActionSchedule", "View schedule");
+  if (actionType === "schedule-unavailable") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
   if (actionType === "schedule-help") return t("onboarding.transportNoScheduleFound", "No schedule found");
   if (actionType === "station-selection-needed") return t("onboarding.transportActionManualStation", "Choose station manually");
   if (actionType === "open-app") {
@@ -875,7 +890,8 @@ function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunc
   if (actionType === "book") return t("onboarding.transportBookingAvailable", "Booking available");
   if (actionType === "kiwitaxi") return t("onboarding.transportTransferProvider", "Transfer provider");
   if (actionType === "map") return t("onboarding.transportSameCityRoute", "Same city route");
-  if (actionType === "schedule") return t("onboarding.transportScheduleAvailable", "Schedule available");
+  if (["schedule", "train-schedule", "bus-schedule"].includes(actionType)) return t("onboarding.transportScheduleAvailable", "Schedule available");
+  if (actionType === "schedule-unavailable") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
   if (actionType === "schedule-help") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
   if (actionType === "station-selection-needed") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
   if (actionType === "local-route") return t("onboarding.transportLocalRoute", "Local route");

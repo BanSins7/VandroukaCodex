@@ -77,6 +77,7 @@ function isTravelDateRangeValid(dates: TravelDates): boolean {
 
 const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
   selectedRouteStops: [],
+  servicePlaceIds: [],
   recommendedPlaceIds: [],
   selectedPlaceModalId: null,
   lastAlesyaQuery: "",

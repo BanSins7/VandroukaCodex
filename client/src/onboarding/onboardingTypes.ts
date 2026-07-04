@@ -77,6 +77,8 @@ export interface RouteStop {
 
 export interface RoutePlanningState {
   selectedRouteStops: RouteStop[];
+  /** Verified AI/RAG food and accommodation points shown separately on map. */
+  servicePlaceIds: string[];
   recommendedPlaceIds: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
@@ -89,6 +91,10 @@ export type TransportMode = "car" | "train" | "bus" | "taxi" | "mixed";
 export type TransportActionType =
   | "book"
   | "schedule"
+  | "train-schedule"
+  | "bus-schedule"
+  | "car-map-route"
+  | "schedule-unavailable"
   | "schedule-help"
   | "local-route"
   | "open-app"
@@ -134,7 +140,7 @@ export interface TransportSegment {
   secondaryActionLabelKey?: string;
   /** Provider that owns the primary action: "yandex-rasp" / "google-maps" / "none".
    *  Drives the strict action model (see validateTransportAction). */
-  actionProvider?: "yandex-rasp" | "google-maps" | "none";
+  actionProvider?: "yandex-rasp" | "yandex-maps" | "google-maps" | "none";
   /** Human-readable reason injected by the resolver (i18n key), surfaced to UI. */
   actionReasonKey?: string;
   actionReasonFallback?: string;

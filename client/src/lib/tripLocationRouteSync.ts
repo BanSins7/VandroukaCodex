@@ -16,6 +16,7 @@ export type RoutePlaceInput = {
   image?: string;
   city?: string;
   region?: string;
+  type?: "attraction" | "accommodation" | "restaurant";
 };
 
 export type RouteEnhancementOptions = {
@@ -24,6 +25,7 @@ export type RouteEnhancementOptions = {
   budgetAmount?: number;
   budgetCurrency?: string;
   budgetAllocation?: TripBudgetAllocation;
+  budgetMode?: "use-budget" | "no-limit";
   startDate?: string;
   endDate?: string;
 };
@@ -73,6 +75,20 @@ function slugPart(value: string): string {
       .replace(/^-+|-+$/g, "")
       .slice(0, 48) || "area"
   );
+}
+
+/** Keep generic service-search markers near an anchor, never directly on it. */
+function nearbyServiceCoordinates(
+  coordinates: [number, number],
+  day: number,
+  kind: "accommodation" | "lunch" | "dinner",
+): [number, number] {
+  const angle = (day * 137 + (kind === "accommodation" ? 20 : kind === "lunch" ? 140 : 260)) * Math.PI / 180;
+  const radius = kind === "accommodation" ? 0.007 : 0.0045;
+  return [
+    coordinates[0] + Math.sin(angle) * radius,
+    coordinates[1] + Math.cos(angle) * radius,
+  ];
 }
 
 function buildRestaurantSearchUrl(area: string): string {
@@ -217,7 +233,7 @@ function buildAccommodationStop(
     time: "21:00",
     name: serviceStopName("Accommodation", area, day),
     description: accommodationDescription(area, cost, budgetTooLow),
-    coordinates: anchor.coordinates,
+    coordinates: nearbyServiceCoordinates(anchor.coordinates, day, "accommodation"),
     tags: [
       {
         id: "accommodation",
@@ -265,7 +281,7 @@ function buildMealStop(
     time: type === "lunch" ? "13:00" : "18:30",
     name: serviceStopName(label, area, day),
     description: mealDescription(label, area, cost, budgetTooLow),
-    coordinates: anchor.coordinates,
+    coordinates: nearbyServiceCoordinates(anchor.coordinates, day, type),
     tags: [
       {
         id: type,
@@ -324,8 +340,13 @@ export function buildRoutePlanFromPlaces(
 } {
   const resolvedTripDays = clampDays(options.tripDays ?? tripDays);
   const travelers = normalizeCount(options.travelerCount);
-  const attractions = places.map((place, index) =>
-    attractionStop(place, index, places.length, resolvedTripDays)
+  const attractionPlaces = places.filter((place) => !place.type || place.type === "attraction");
+  const servicePlaces = places.filter((place) => place.type === "accommodation" || place.type === "restaurant");
+  const strictBudget = options.budgetMode === "use-budget";
+  const allowStay = !strictBudget || allocatedLimitByn("stay", options) > 0;
+  const allowFood = !strictBudget || allocatedLimitByn("food", options) > 0;
+  const attractions = attractionPlaces.map((place, index) =>
+    attractionStop(place, index, attractionPlaces.length, resolvedTripDays)
   );
   if (attractions.length === 0) return { stops: [], legs: [] };
 
@@ -342,24 +363,52 @@ export function buildRoutePlanFromPlaces(
   const perMealBudgetByn = foodLimitByn > 0 && totalMealSlots > 0 ? foodLimitByn / totalMealSlots : 0;
 
   const stops: RouteStop[] = [];
+  const allowedServicePlaces = servicePlaces.filter((place) =>
+    place.type === "accommodation" ? allowStay : allowFood
+  );
+  const verifiedServiceStops: RouteStop[] = allowedServicePlaces.map((place, index) => {
+    const day = Math.min(resolvedTripDays, Math.floor((index * resolvedTripDays) / Math.max(1, allowedServicePlaces.length)) + 1);
+    const type = place.type === "accommodation" ? "accommodation" : "restaurant";
+    return {
+      id: place.id,
+      placeId: place.id,
+      type,
+      day,
+      time: type === "accommodation" ? "21:00" : "13:00",
+      name: place.name,
+      description: place.description,
+      coordinates: place.coordinates,
+      image: place.image,
+      tags: [],
+      city: place.city,
+      region: place.region,
+      source: "site-places",
+      requiresUserChoice: false,
+    };
+  });
   for (let day = 1; day <= resolvedTripDays; day += 1) {
     const dayAttractions = attractions.filter((stop) => stop.day === day);
     stops.push(...dayAttractions);
+    const dayServices = verifiedServiceStops.filter((stop) => stop.day === day);
+    const hasVerifiedMeal = dayServices.some((stop) => stop.type === "restaurant");
+    const hasVerifiedStay = dayServices.some((stop) => stop.type === "accommodation");
 
     if (dayAttractions.length > 0) {
       const lunchAnchor = dayAttractions[Math.min(1, dayAttractions.length - 1)] ?? dayAttractions[0]!;
       const shouldAddLunch = resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
-      if (shouldAddLunch) {
+      if (allowFood && shouldAddLunch && !hasVerifiedMeal) {
         stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn, perMealBudgetByn));
       }
 
       const dinnerAnchor = dayAttractions[dayAttractions.length - 1]!;
-      if (day < resolvedTripDays) {
+      if (allowFood && day < resolvedTripDays && !hasVerifiedMeal) {
         stops.push(buildMealStop(dinnerAnchor, day, "dinner", options, totalFoodByn, perMealBudgetByn));
       }
     }
 
-    if (day < resolvedTripDays) {
+    stops.push(...dayServices);
+
+    if (allowStay && day < resolvedTripDays && !hasVerifiedStay) {
       stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn, perNightBudgetByn));
     }
   }

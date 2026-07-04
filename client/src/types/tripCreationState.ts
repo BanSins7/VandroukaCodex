@@ -24,6 +24,7 @@ export interface TripTravelDates {
 
 export interface TripRoutePlanning {
   selectedRouteStops: unknown[];
+  servicePlaceIds?: string[];
   recommendedPlaceIds: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
@@ -85,6 +86,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
   },
   routePlanning: {
     selectedRouteStops: [],
+    servicePlaceIds: [],
     recommendedPlaceIds: [],
     selectedPlaceModalId: null,
     lastAlesyaQuery: "",

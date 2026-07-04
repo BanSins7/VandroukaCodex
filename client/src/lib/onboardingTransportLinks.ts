@@ -26,10 +26,8 @@
  *   - `displaySubtitleKey`    — i18n key for the short subtitle line.
  */
 
-import {
-  generateTransportBookingUrl,
-} from "@/lib/bookingUrls";
 import { buildKiwitaxiTransferAction } from "@/lib/kiwitaxiTransfer";
+import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
 import {
   isSameCity,
   resolveBusTransportNode,
@@ -79,26 +77,12 @@ function buildNavigationRouteUrl(
   to: NavEndpoint,
   travelmode: "driving" | "transit" = "driving",
 ): string | null {
-  const originEnc = endpointValue(from);
-  const destEnc = endpointValue(to);
-  if (!originEnc || !destEnc) return null;
-  if (sameBareCityOnly(originEnc, destEnc)) return null;
-  const params = new URLSearchParams({
-    api: "1",
-    origin: originEnc,
-    destination: destEnc,
-    travelmode,
-  });
-  if (from.kind === "coords" && to.kind === "coords") {
-    params.set("dir_action", "navigate");
-  }
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
-}
-
-function endpointValue(e: NavEndpoint): string | null {
-  if (e.kind === "coords") return `${e.point.lat},${e.point.lng}`;
-  const q = (e as { query?: string }).query?.trim();
-  return q || null;
+  if (from.kind !== "coords" || to.kind !== "coords") return null;
+  return buildYandexMapsDirectionsUrl(
+    from.point,
+    to.point,
+    travelmode === "transit" ? "mt" : "auto",
+  );
 }
 
 /**
@@ -153,13 +137,6 @@ function pickNavWarning(from: NavPoint | null, to: NavPoint | null): { key?: str
   return {};
 }
 
-function sameBareCityOnly(a: string, b: string): boolean {
-  // Detect `origin=Minsk&destination=Minsk` (no extra parts beyond the city).
-  // Coordinates ("lat,lng") never match this check.
-  if (/,/.test(a) || /,/.test(b)) return false;
-  if (/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(a) || /^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(b)) return false;
-  return a.trim().toLowerCase() === b.trim().toLowerCase();
-}
 
 /**
  * Extract the route point display title (real POI / origin / city name) from
@@ -289,7 +266,7 @@ function resolveBusSegmentAction(input: BusSegmentInput): TransportSegmentAction
       displaySubtitleKey: subKey,
       isSameCity: true,
       actionType: "local-route",
-      actionProvider: mapUrl ? "google-maps" : "none",
+      actionProvider: mapUrl ? "yandex-maps" : "none",
       actionUrl: mapUrl,
       isValidLink: !!mapUrl,
       isValidPrimaryAction: !!mapUrl,
@@ -406,54 +383,8 @@ function resolveBusSegmentAction(input: BusSegmentInput): TransportSegmentAction
     };
   }
 
-  // 4. Intercity bus with both endpoints resolved.
-  //    Build the validated Yandex Rasp public URL (rasp.yandex.by/bus/…).
-  //    When the hub or endpoint didn't know a slug, `generateTransportBookingUrl`
-  //    returns null — caller then falls back to "schedule-help" + live fetch.
-  const bookingUrl = generateTransportBookingUrl({
-    mode: "bus",
-    from: fromHubTitle,
-    to: toHubTitle,
-    departDate: segmentDate,
-    passengers: 1,
-  });
-
-  if (!bookingUrl) {
-    // Slugs couldn't be resolved locally — the primary action must NOT be
-    // a Google Maps driving link (that would be a bus-schedule masquerading
-    // as a car route, which is forbidden). Manual station selection with a
-    // clear reason; the map fallback is secondary only.
-    return {
-      fromLabel: fromHubTitle,
-      toLabel: toHubTitle,
-      fromCity: fromBusNode.city,
-      toCity: toBusNode.city,
-      fromTitle: fromFinalTitle,
-      toTitle: toFinalTitle,
-      displayTitle: finalDisplayTitle,
-      displaySubtitleKey: busHubMapping
-        ? "onboarding.transportBusScheduleNearestHub"
-        : "onboarding.transportBusScheduleCities",
-      isSameCity: false,
-      actionType: "station-selection-needed",
-      actionProvider: "none",
-      actionUrl: null,
-      secondaryActionUrl: busMapFallback,
-      secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
-      isValidLink: false,
-      isValidPrimaryAction: true,
-      actionReasonKey: "onboarding.transportNoBusScheduleFound",
-      actionReasonFallback: "No bus schedule was found between the nearest reliable hubs.",
-      dateRequired: false,
-      fromBusHubTitle: fromHubTitle,
-      toBusHubTitle: toHubTitle,
-      busHubMapping,
-      fromStationCode: fromBusNode.yandexCode ?? null,
-      toStationCode: toBusNode.yandexCode ?? null,
-      _debug: { resolvedBy: "bus-segment-no-slug", sameCity: false, yandexTransportType: "bus" },
-    };
-  }
-
+  // Intercity bus with verified Yandex codes. Do not invent a public slug.
+  // The client fetches normalized options through the server-side API.
   return {
     fromLabel: fromHubTitle,
     toLabel: toHubTitle,
@@ -466,17 +397,19 @@ function resolveBusSegmentAction(input: BusSegmentInput): TransportSegmentAction
       ? "onboarding.transportBusScheduleNearestHub"
       : "onboarding.transportBusScheduleCities",
     isSameCity: false,
-    actionType: "schedule",
+    actionType: "bus-schedule",
     actionProvider: "yandex-rasp",
-    actionUrl: bookingUrl,
-    isValidLink: true,
+    actionUrl: null,
+    secondaryActionUrl: busMapFallback,
+    secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
+    isValidLink: false,
     isValidPrimaryAction: true,
     fromBusHubTitle: fromHubTitle,
     toBusHubTitle: toHubTitle,
     busHubMapping,
     fromStationCode: fromBusNode.yandexCode ?? null,
     toStationCode: toBusNode.yandexCode ?? null,
-    _debug: { resolvedBy: "bus-segment-slug-found", yandexTransportType: "bus" },
+    _debug: { resolvedBy: "bus-segment-yandex-codes", yandexTransportType: "bus" },
   };
 }
 
@@ -517,7 +450,7 @@ export interface TransportSegmentAction {
   secondaryActionLabelKey?: string;
   /** Strict action-model provider: "yandex-rasp" (train/bus schedule),
    *  "google-maps" (car / local-route), or "none" (schedule-unavailable/help). */
-  actionProvider?: "yandex-rasp" | "google-maps" | "none";
+  actionProvider?: "yandex-rasp" | "yandex-maps" | "google-maps" | "none";
   actionReasonKey?: string;
   actionReasonFallback?: string;
   dateRequired?: boolean;
@@ -615,7 +548,7 @@ export function resolveTransportSegmentAction(
       displaySubtitleKey: subtitleKey,
       isSameCity: same,
       actionType: url ? "open-app" : "help",
-      actionProvider: url ? "google-maps" : "none",
+      actionProvider: url ? "yandex-maps" : "none",
       actionUrl: url,
       isValidLink: !!url,
       isValidPrimaryAction: !!url,
@@ -695,7 +628,7 @@ export function resolveTransportSegmentAction(
       displaySubtitleKey: "onboarding.transportLocalRouteCity",
       isSameCity: true,
       actionType: "local-route",
-      actionProvider: mapUrl ? "google-maps" : "none",
+      actionProvider: mapUrl ? "yandex-maps" : "none",
       actionUrl: mapUrl,
       isValidLink: !!mapUrl,
       isValidPrimaryAction: !!mapUrl,
@@ -764,41 +697,7 @@ export function resolveTransportSegmentAction(
     };
   }
 
-  // Intercity train: build the validated-slug URL (becomes null if either
-  // city has no slug → caller falls back to "schedule-help" / live Yandex fetch).
-  const bookingUrl = generateTransportBookingUrl({
-    mode: "train",
-    from: fromCity,
-    to: toCity,
-    departDate: segmentDate,
-    passengers: 1,
-  });
-
-  if (!bookingUrl) {
-    return {
-      fromLabel: fromCity,
-      toLabel: toCity,
-      fromCity,
-      toCity,
-      fromTitle,
-      toTitle,
-      displayTitle,
-      displaySubtitleKey: "onboarding.transportTrainScheduleCities",
-      isSameCity: false,
-      actionType: "schedule-help",
-      actionProvider: "none",
-      actionUrl: null,
-      secondaryActionUrl: trainMapFallback,
-      secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
-      isValidLink: false,
-      isValidPrimaryAction: true,
-      actionReasonKey: "onboarding.transportNoTrainScheduleFound",
-      actionReasonFallback: "No train schedule was found between the nearest reliable stations.",
-      dateRequired: false,
-      _debug: { resolvedBy: "train-segment-no-slug", yandexTransportType: "train", sameCity: false },
-    };
-  }
-
+  // Intercity train: query Yandex server-side. Never manufacture public slugs.
   return {
     fromLabel: fromCity,
     toLabel: toCity,
@@ -809,12 +708,14 @@ export function resolveTransportSegmentAction(
     displayTitle,
     displaySubtitleKey: "onboarding.transportTrainScheduleCities",
     isSameCity: false,
-    actionType: "schedule",
+    actionType: "train-schedule",
     actionProvider: "yandex-rasp",
-    actionUrl: bookingUrl,
-    isValidLink: true,
+    actionUrl: null,
+    secondaryActionUrl: trainMapFallback,
+    secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
+    isValidLink: false,
     isValidPrimaryAction: true,
-    _debug: { resolvedBy: "train-segment-slug-found", yandexTransportType: "train" },
+    _debug: { resolvedBy: "train-segment-yandex-api", yandexTransportType: "train" },
   };
 }
 
@@ -880,7 +781,7 @@ export async function fetchTransportSegmentSchedule(
   let transportTypes: string;
   if (options.mode) {
     transportTypes = options.mode;
-  } else if (action.actionType === "schedule") {
+  } else if (["schedule", "train-schedule", "bus-schedule"].includes(action.actionType)) {
     // We don't know the mode from action alone when caller omitted mode —
     // pass mixed and let the server filter by station resolution. But if the
     // segment carries bus station codes, send bus.
@@ -1011,7 +912,7 @@ export function validateTransportAction(action: TransportSegmentAction): {
 
   // Rule: schedule → actionUrl MUST be Yandex; provider must be yandex-rasp;
   // Google Maps/Google Search driving/transit must never be the primary.
-  if (action.actionType === "schedule") {
+  if (["schedule", "train-schedule", "bus-schedule"].includes(action.actionType)) {
     if (hasGoogleMapsDriving || hasGoogleMapsTransit) {
       errors.push(
         `actionType="schedule" must NOT use Google Maps as primary: ${action.actionUrl}`,
@@ -1022,11 +923,7 @@ export function validateTransportAction(action: TransportSegmentAction): {
         `actionType="schedule" must NOT use Google Search: ${action.actionUrl}`,
       );
     }
-    if (!isYandexTrain && !isYandexBus && action.actionUrl) {
-      errors.push(
-        `actionType="schedule" URL must be a Yandex schedule URL: ${action.actionUrl}`,
-      );
-    }
+    // Normalized schedule options are rendered in-app; no public URL required.
     if (action.actionProvider && action.actionProvider !== "yandex-rasp") {
       errors.push(
         `actionType="schedule" provider must be "yandex-rasp", got "${action.actionProvider}"`,
@@ -1034,12 +931,11 @@ export function validateTransportAction(action: TransportSegmentAction): {
     }
   }
 
-  // Rule: local-route / open-app / map / car-map-route → Google Maps URL allowed.
-  // No provider restriction (google-maps is the canonical provider).
-  if (action.actionType === "local-route" || action.actionType === "open-app" || action.actionType === "map") {
-    if (action.actionUrl && !/google\.com\/maps\/dir/.test(action.actionUrl)) {
+  // Rule: local-route / open-app / map / car-map-route → approved map URL.
+  if (["local-route", "open-app", "map", "car-map-route"].includes(action.actionType)) {
+    if (action.actionUrl && !/(?:google\.com\/maps\/dir|yandex\.ru\/maps\/)/.test(action.actionUrl)) {
       errors.push(
-        `actionType="${action.actionType}" URL must be a Google Maps directions URL: ${action.actionUrl}`,
+        `actionType="${action.actionType}" URL must be an approved map directions URL: ${action.actionUrl}`,
       );
     }
   }

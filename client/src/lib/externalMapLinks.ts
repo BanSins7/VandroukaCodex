@@ -1,4 +1,5 @@
 import { buildGoogleMapsRouteUrl } from "./googleMapsRoute";
+import { buildYandexMapsRouteFromStops } from "./yandexMapsRoute";
 
 export type ExternalMapProvider = "google" | "yandex" | "apple";
 
@@ -45,12 +46,7 @@ export function buildExternalMapPlaceUrl(
 
 /** Yandex Maps — multi-stop driving route (lat,lon pairs joined with ~). */
 export function buildYandexMapsRouteUrl(stops: ReadonlyArray<MapRouteStop>): string | null {
-  const coords = normalizeRouteCoords(stops);
-  if (coords.length === 0) return null;
-  if (coords.length === 1) return buildYandexMapsPlaceUrl(coords[0]!);
-
-  const rtext = coords.map(([lat, lng]) => `${lat},${lng}`).join("~");
-  return `https://yandex.ru/maps/?rtext=${rtext}&rtt=auto`;
+  return buildYandexMapsRouteFromStops(stops, "auto");
 }
 
 /** Apple Maps — driving directions through all stops in order. */

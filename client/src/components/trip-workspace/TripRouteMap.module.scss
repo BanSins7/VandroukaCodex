@@ -129,6 +129,23 @@
     box-shadow: var(--shadow-sm);
     backdrop-filter: blur(6px);
   }
+
+  // Service points are dense. Keep icons visible; reveal labels on intent.
+  :global(.route-map-marker--accommodation .route-map-marker__label),
+  :global(.route-map-marker--restaurant .route-map-marker__label) {
+    max-width: 96px;
+    opacity: 0;
+    transform: translateY(-3px);
+    pointer-events: none;
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+
+  :global(.route-map-marker--accommodation:hover .route-map-marker__label),
+  :global(.route-map-marker--restaurant:hover .route-map-marker__label),
+  :global(.route-map-marker--active .route-map-marker__label) {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .vignette {

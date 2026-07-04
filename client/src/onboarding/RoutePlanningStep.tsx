@@ -97,7 +97,15 @@ interface OnboardingRouteAiResponse {
   reply?: string;
   command?: RouteCommand;
   recommendedPlaceIds?: string[];
+  servicePlaceIds?: string[];
   places?: ApiRoutePlace[];
+}
+
+function catalogServiceKind(place: CatalogLocation): "accommodation" | "restaurant" | null {
+  const value = `${place.category} ${place.sourceCategory ?? ""}`.toLowerCase();
+  if (/(hotel|hostel|accommodation|lodging|stay|overnight)/.test(value)) return "accommodation";
+  if (/(food|restaurant|cafe|meal|lunch|dinner)/.test(value)) return "restaurant";
+  return null;
 }
 
 function uniquePlaceIds(ids: string[]) {
@@ -426,7 +434,8 @@ export function RoutePlanningStep({
     const recommendedMissing = routePlanning.recommendedPlaceIds.filter(
       (id) => !catalogById.has(id),
     );
-    const ids = uniquePlaceIds([...missing, ...recommendedMissing]);
+    const serviceMissing = (routePlanning.servicePlaceIds ?? []).filter((id) => !catalogById.has(id));
+    const ids = uniquePlaceIds([...missing, ...recommendedMissing, ...serviceMissing]);
     if (ids.length === 0) return;
 
     let cancelled = false;
@@ -437,7 +446,7 @@ export function RoutePlanningStep({
     return () => {
       cancelled = true;
     };
-  }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds]);
+  }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds, routePlanning.servicePlaceIds]);
 
   const recommendedPlaces = useMemo(() => {
     const departure = {
@@ -461,10 +470,10 @@ export function RoutePlanningStep({
   ]);
 
   const routePlaces = useMemo(() => {
-    return routePlaceIds
+    return uniquePlaceIds([...routePlaceIds, ...(routePlanning.servicePlaceIds ?? [])])
       .map((id) => catalogById.get(id))
       .filter((place): place is CatalogLocation => place != null);
-  }, [catalogById, routePlaceIds]);
+  }, [catalogById, routePlaceIds, routePlanning.servicePlaceIds]);
 
   const startDate = resolveTravelDateString(travelDates.departureDate ?? travelDates.startDate);
   const endDate = resolveTravelDateString(travelDates.returnDate ?? travelDates.endDate);
@@ -476,10 +485,11 @@ export function RoutePlanningStep({
       budgetAmount,
       budgetCurrency,
       budgetAllocation,
+      budgetMode,
       startDate: startDate || undefined,
       endDate: endDate || undefined,
     }),
-    [budgetAllocation, budgetAmount, budgetCurrency, endDate, startDate, tripDays],
+    [budgetAllocation, budgetAmount, budgetCurrency, budgetMode, endDate, startDate, tripDays],
   );
 
   const originStop = useMemo(() => {
@@ -499,6 +509,7 @@ export function RoutePlanningStep({
       image: resolveCatalogImageSrc(place),
       city: place.city,
       region: place.region,
+      type: catalogServiceKind(place) ?? "attraction",
     }));
     return buildRoutePlanFromPlaces(places, tripDays, routeEnhancementOptions);
   }, [locale, routeEnhancementOptions, routePlaces, tripDays]);
@@ -555,6 +566,7 @@ export function RoutePlanningStep({
     function applyGeneratedRoute(
       nextRoutePlaceIds: string[],
       recommendedPlaceIds: string[],
+      servicePlaceIds: string[],
       apiPlaces: ApiRoutePlace[] = [],
     ) {
       if (cancelled || nextRoutePlaceIds.length === 0) return;
@@ -565,6 +577,7 @@ export function RoutePlanningStep({
           placeId,
           order,
         })),
+        servicePlaceIds: uniquePlaceIds(servicePlaceIds),
         recommendedPlaceIds: uniquePlaceIds(recommendedPlaceIds),
       });
     }
@@ -604,6 +617,7 @@ export function RoutePlanningStep({
             applyGeneratedRoute(
               nextRoutePlaceIds,
               uniquePlaceIds(data.recommendedPlaceIds ?? []),
+              uniquePlaceIds(data.servicePlaceIds ?? []),
               data.places ?? [],
             );
             return;
@@ -631,6 +645,7 @@ export function RoutePlanningStep({
         applyGeneratedRoute(
           route.map((place) => place.id),
           recommended.slice(0, 4).map((place) => place.id),
+          [],
         );
       } catch {
         const suggestions = await fetchCatalogSuggestionsForGoal(
@@ -654,6 +669,7 @@ export function RoutePlanningStep({
         applyGeneratedRoute(
           route.map((place) => place.id),
           recommended.slice(0, 4).map((place) => place.id),
+          [],
         );
       } finally {
         if (!cancelled) setInitialRouteLoading(false);
@@ -740,8 +756,10 @@ export function RoutePlanningStep({
   );
 
   const applyAlesyaRouteCommand = useCallback(
-    (command: RouteCommand, userText: string, recommendedPlaceIds: string[] = []) => {
-      const currentIds = routeStops.map((stop) => stop.placeId);
+    (command: RouteCommand, userText: string, recommendedPlaceIds: string[] = [], availableServiceIds: string[] = []) => {
+      const currentServiceIds = routePlanning.servicePlaceIds ?? [];
+      const currentIds = [...routeStops.map((stop) => stop.placeId), ...currentServiceIds];
+      const serviceIds = new Set([...currentServiceIds, ...availableServiceIds]);
       let nextIds = [...currentIds];
 
       if (command.mode === "append") {
@@ -776,10 +794,11 @@ export function RoutePlanningStep({
         recommendedPlaceIds: recommendedPlaceIds.length
           ? uniquePlaceIds(recommendedPlaceIds)
           : routePlanning.recommendedPlaceIds,
-        selectedRouteStops: nextIds.map((placeId, order) => ({
+        selectedRouteStops: nextIds.filter((id) => !serviceIds.has(id)).map((placeId, order) => ({
           placeId,
           order,
         })),
+        servicePlaceIds: nextIds.filter((id) => serviceIds.has(id)),
       });
 
       if (command.mode === "remove") {
@@ -884,7 +903,7 @@ export function RoutePlanningStep({
         body: JSON.stringify({
           action: "command",
           message: text,
-          currentRouteIds: routePlaceIds,
+          currentRouteIds: [...routePlaceIds, ...(routePlanning.servicePlaceIds ?? [])],
           recommendedPlaceIds: routePlanning.recommendedPlaceIds,
           context: {
             tripGoal: selectedTripGoal,
@@ -912,6 +931,7 @@ export function RoutePlanningStep({
         command,
         text,
         data.recommendedPlaceIds ?? [],
+        data.servicePlaceIds ?? [],
       );
       const finalText = [data.reply, actionNote]
         .filter(Boolean)
@@ -939,6 +959,7 @@ export function RoutePlanningStep({
     alesyaLoading,
     routePlaceIds,
     routePlanning.recommendedPlaceIds,
+    routePlanning.servicePlaceIds,
     selectedTripGoal,
     customTripGoal,
     budgetAllocation,
@@ -968,7 +989,8 @@ export function RoutePlanningStep({
             stops={mapStops}
             legs={mapLegs}
             activeStopId={activeMapStopId}
-            onStopSelect={setActiveMapStopId}
+            onStopSelect={(stopId) => setActiveMapStopId(stopId || null)}
+            onStopDetails={openDetails}
           />
         ) : (
           <div className={styles.mapContainer} />
