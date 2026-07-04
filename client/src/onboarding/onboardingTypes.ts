@@ -98,7 +98,12 @@ export type TransportActionType =
   //   "kiwitaxi"   — generic Kiwitaxi landing page (no fake from/to query)
   //   "map"        — same-city pair → Google Maps route instead of bad Kiwitaxi URL
   | "kiwitaxi"
-  | "map";
+  | "map"
+  // Schedule couldn't be built automatically — user picks Yandex stations
+  // manually so we never fall back to a Google Maps driving link as a
+  // Bus/Train primary action. Same provider/secondary-action rules as
+  // "schedule-help": no primary URL, optional Google Maps secondary.
+  | "station-selection-needed";
 
 export interface TransportSegment {
   fromPlaceId?: string;
@@ -123,6 +128,13 @@ export interface TransportSegment {
   provider?: string;
   actionType: TransportActionType;
   actionUrl: string;
+  /** Secondary/tertiary action URL (e.g. map fallback for Bus/Train schedule-unavailable). */
+  secondaryActionUrl?: string;
+  /** i18n key for the secondary action label (defaults to "Open map route"). */
+  secondaryActionLabelKey?: string;
+  /** Provider that owns the primary action: "yandex-rasp" / "google-maps" / "none".
+   *  Drives the strict action model (see validateTransportAction). */
+  actionProvider?: "yandex-rasp" | "google-maps" | "none";
   /** Human-readable reason injected by the resolver (i18n key), surfaced to UI. */
   actionReasonKey?: string;
   actionReasonFallback?: string;

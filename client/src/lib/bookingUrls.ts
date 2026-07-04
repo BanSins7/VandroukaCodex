@@ -110,6 +110,23 @@ const CITY_TO_YANDEX_SLUG: Record<string, string> = {
   "Заславль": "zaslavl", "Zaslavl": "zaslavl",
   "Слуцк": "slutsk", "Slutsk": "slutsk",
   "Солигорск": "salihorsk", "Salihorsk": "salihorsk",
+  // Curated Belarus bus hubs (verified rasp.yandex.by slugs on 2026-07-04 via
+  // busTransportNodes.ts). Without these the bus URL builder returned null
+  // and segments fell back to "schedule-help" with no usable primary link.
+  "Дзержинск": "dzerzhinsk", "Dzerzhinsk": "dzerzhinsk",
+  "Дзяржынск": "dzerzhinsk",
+  "Новогрудок": "novogrudok", "Novogrudok": "novogrudok",
+  "Навагрудак": "novogrudok",
+  "Кореличи": "korelichi", "Korelichi": "korelichi",
+  "Карэлічы": "korelichi", "Karelichy": "korelichi",
+  "Берёза": "bereza", "Bereza": "bereza",
+  "Бяроза": "bereza", "Byarosa": "bereza",
+  "Дрогичин": "drogichin", "Drogichin": "drogichin",
+  "Драгічын": "drogichin", "Drohiczyn": "drogichin",
+  "Иваново": "ivanovo", "Ivanovo": "ivanovo",
+  "Іванава": "ivanovo", "Ivanava": "ivanovo",
+  "Пинск": "pinsk", "Pinsk": "pinsk",
+  "Пінск": "pinsk",
   // Russia & neighbours
   "Москва": "moscow", "Moscow": "moscow",
   "Санкт-Петербург": "saint-petersburg", "Петербург": "saint-petersburg",

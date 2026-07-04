@@ -173,6 +173,9 @@ function buildSegment(
     provider: providerForMode(mode, idx),
     actionType: action.actionType,
     actionUrl: action.actionUrl ?? "",
+    secondaryActionUrl: action.secondaryActionUrl ?? undefined,
+    secondaryActionLabelKey: action.secondaryActionLabelKey,
+    actionProvider: action.actionProvider,
     isValidLink: action.isValidLink,
     actionReasonKey: action.actionReasonKey,
     actionReasonFallback: action.actionReasonFallback,
@@ -429,6 +432,12 @@ export function TransportStep({
     setPendingSegment(null);
   };
 
+  const openSecondaryAction = () => {
+    if (!pendingSegment?.secondaryActionUrl) return;
+    window.open(pendingSegment.secondaryActionUrl, "_blank", "noopener,noreferrer");
+    setPendingSegment(null);
+  };
+
   const dateRangeLabel = useMemo(() => {
     const startDate = travelDates.departureDate ?? travelDates.startDate;
     const endDate = travelDates.returnDate ?? travelDates.endDate;
@@ -508,7 +517,13 @@ export function TransportStep({
                 `${segment.fromLabel} → ${segment.toLabel}`;
               const subtitle = subtitleForSegment(segment, t);
               const actionLabel = transportActionLabel(segment.actionType, segment.mode, t);
-              const actionDisabled = !segment.actionUrl;
+              const hasModalContent = !!segment.actionUrl ||
+                !!segment.secondaryActionUrl ||
+                segment.actionType === "schedule-help" ||
+                segment.actionType === "station-selection-needed" ||
+                segment.actionType === "help" ||
+                segment.actionType === "unavailable";
+              const actionDisabled = !hasModalContent;
 
               return (
                 <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
@@ -584,11 +599,26 @@ export function TransportStep({
                 <Button size="sm" variant="primary" leftIcon={<ExternalLink size={14} />} onClick={openPendingSegment}>
                   {transportActionLabel(pendingSegment.actionType, pendingSegment.mode, t)}
                 </Button>
-              ) : (
-                <Button size="sm" variant="outline" onClick={() => setPendingSegment(null)}>
-                  {t("common.close", "Закрыть")}
+              ) : pendingSegment.actionType === "station-selection-needed" ? (
+                // Manual station picker not fully built — primary modal action
+                // is a non-link "Choose station manually" placeholder so the
+                // user-visible card text matches the spec while the UI is
+                // structured for the future station-search flow.
+                <Button size="sm" variant="primary" onClick={() => setPendingSegment(null)}>
+                  {t("onboarding.transportActionManualStation", "Choose station manually")}
                 </Button>
-              )}
+              ) : null}
+              {pendingSegment.secondaryActionUrl && !pendingSegment.actionUrl ? (
+                <Button size="sm" variant="secondary" leftIcon={<ExternalLink size={14} />} onClick={openSecondaryAction}>
+                  {t(
+                    pendingSegment.secondaryActionLabelKey ?? "onboarding.transportActionOpenMapRoute",
+                    "Open map route",
+                  )}
+                </Button>
+              ) : null}
+              <Button size="sm" variant="outline" onClick={() => setPendingSegment(null)}>
+                {t("common.close", "Закрыть")}
+              </Button>
             </div>
           ) : undefined
         }
@@ -602,13 +632,66 @@ export function TransportStep({
                   "Both points are in the same city — no train needed. Use city transport, taxi, or walking.",
                 )}
               </p>
-            ) : pendingSegment.scheduleUnavailable ? (
-              <p>
-                {t(
-                  "onboarding.transportScheduleUnavailable",
-                  "Schedule unavailable",
+            ) : pendingSegment.actionType === "station-selection-needed" ? (
+              <>
+                <p>
+                  {pendingSegment.mode === "train"
+                    ? t("onboarding.transportNoTrainScheduleFound", "No train schedule was found between the nearest reliable stations.")
+                    : t("onboarding.transportNoBusScheduleFound", "No bus schedule was found between the nearest reliable hubs.")}
+                </p>
+                {pendingSegment.actionReasonKey && (
+                  <p className={styles.segmentReason}>
+                    {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
+                  </p>
                 )}
-              </p>
+                {pendingSegment.secondaryActionUrl && (
+                  <p className={styles.segmentSecondaryAction}>
+                    <button
+                      type="button"
+                      className={styles.segmentSecondaryLink}
+                      onClick={openSecondaryAction}
+                    >
+                      <ExternalLink size={12} aria-hidden />
+                      {t(
+                        pendingSegment.secondaryActionLabelKey ?? "onboarding.transportActionOpenMapRoute",
+                        "Open map route",
+                      )}
+                    </button>
+                    <small>
+                      {t("onboarding.transportMapFallbackHint", "This map route is only a fallback")}
+                    </small>
+                  </p>
+                )}
+              </>
+            ) : pendingSegment.scheduleUnavailable || pendingSegment.actionType === "schedule-help" ? (
+              <>
+                <p>
+                  {t(
+                    "onboarding.transportScheduleUnavailable",
+                    "Schedule unavailable",
+                  )}
+                </p>
+                {pendingSegment.actionReasonKey && (
+                  <p className={styles.segmentReason}>
+                    {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
+                  </p>
+                )}
+                {pendingSegment.secondaryActionUrl && (
+                  <p className={styles.segmentSecondaryAction}>
+                    <button
+                      type="button"
+                      className={styles.segmentSecondaryLink}
+                      onClick={openSecondaryAction}
+                    >
+                      <ExternalLink size={12} aria-hidden />
+                      {t("onboarding.transportActionOpenMapRoute", "Open map route")}
+                    </button>
+                    <small>
+                      {t("onboarding.transportMapFallbackHint", "This map route is only a fallback")}
+                    </small>
+                  </p>
+                )}
+              </>
             ) : pendingSegment.dateRequired ? (
               <p>
                 {t(
@@ -616,14 +699,32 @@ export function TransportStep({
                   "Select trip date first",
                 )}
               </p>
-            ) : pendingSegment.actionType === "help" || pendingSegment.actionType === "schedule-help" ? (
-              <p>
-                {t(
-                  "onboarding.transportActionHelp",
-                  "Available with our help",
+            ) : pendingSegment.actionType === "help" ? (
+              <>
+                <p>
+                  {t(
+                    "onboarding.transportActionHelp",
+                    "Available with our help",
+                  )}
+                </p>
+                {pendingSegment.actionReasonKey && (
+                  <p className={styles.segmentReason}>
+                    {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
+                  </p>
                 )}
-              </p>
-            ) : pendingSegment.actionType === "kiwitaxi" ? (
+                {pendingSegment.secondaryActionUrl && (
+                  <p className={styles.segmentSecondaryAction}>
+                    <button
+                      type="button"
+                      className={styles.segmentSecondaryLink}
+                      onClick={openSecondaryAction}
+                    >
+                      <ExternalLink size={12} aria-hidden />
+                      {t("onboarding.transportActionOpenMapRoute", "Open map route")}
+                    </button>
+                  </p>
+                )}
+              </>              ) : pendingSegment.actionType === "kiwitaxi" ? (
               <p>
                 {t(
                   "onboarding.transportKiwitaxiHint",
@@ -640,15 +741,13 @@ export function TransportStep({
             )}
 
             {pendingSegment.actionReasonKey &&
+              !["schedule-help", "help", "unavailable"].includes(pendingSegment.actionType) &&
               (pendingSegment.actionType === "kiwitaxi" ||
-                pendingSegment.actionType === "map" ||
-                pendingSegment.actionType === "schedule-help" ||
-                pendingSegment.actionType === "help" ||
-                pendingSegment.actionType === "unavailable") && (
+                pendingSegment.actionType === "map") && (
               <p className={styles.segmentReason}>
                 {t(pendingSegment.actionReasonKey, pendingSegment.actionReasonFallback)}
               </p>
-            )}
+            )
 
             {pendingSegment.scheduleOptions && pendingSegment.scheduleOptions.length > 0 && (
               <ul className={styles.scheduleList}>
@@ -699,7 +798,8 @@ function transportActionLabel(
       : t("onboarding.transportActionLocalRoute", "Open map route");
   }
   if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
-  if (actionType === "schedule-help") return t("onboarding.transportActionScheduleHelp", "Open map route");
+  if (actionType === "schedule-help") return t("onboarding.transportNoScheduleFound", "No schedule found");
+  if (actionType === "station-selection-needed") return t("onboarding.transportActionManualStation", "Choose station manually");
   if (actionType === "open-app") {
     return mode === "car"
       ? t("onboarding.transportActionOpenCarRoute", "Open car route")
@@ -760,6 +860,14 @@ function subtitleForSegment(
       },
     );
   }
+  // Train mode with natural-POI endpoint — no station resolved yet. The card
+  // shows "Schedule unavailable" since the user must pick stations manually.
+  if (key === "onboarding.transportTrainScheduleNearestStation") {
+    return t(
+      "onboarding.transportTrainScheduleNearestStation",
+      "Schedule unavailable · no reliable railway station",
+    );
+  }
   return t(key);
 }
 
@@ -768,7 +876,8 @@ function bookingStatusLabel(actionType: TransportSegment["actionType"], t: TFunc
   if (actionType === "kiwitaxi") return t("onboarding.transportTransferProvider", "Transfer provider");
   if (actionType === "map") return t("onboarding.transportSameCityRoute", "Same city route");
   if (actionType === "schedule") return t("onboarding.transportScheduleAvailable", "Schedule available");
-  if (actionType === "schedule-help") return t("onboarding.transportScheduleHelpAvailable", "Available with our help");
+  if (actionType === "schedule-help") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
+  if (actionType === "station-selection-needed") return t("onboarding.transportScheduleUnavailable", "Schedule unavailable");
   if (actionType === "local-route") return t("onboarding.transportLocalRoute", "Local route");
   if (actionType === "open-app") return t("onboarding.transportOpenExternal", "Use provider app");
   if (actionType === "help") return t("onboarding.transportHelpAvailable", "We can help arrange it");

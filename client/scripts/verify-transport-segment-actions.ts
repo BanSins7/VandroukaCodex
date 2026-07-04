@@ -222,7 +222,7 @@ const cases: Case[] = [
     to: FIXTURES.pushcha,
     date: "2026-07-15",
     expect: {
-      actionType: ["help", "schedule-help", "local-route", "unavailable"],
+      actionType: ["help", "schedule-help", "local-route", "unavailable", "station-selection-needed"],
       actionUrlNoGoogleSearch: true,
       actionUrlNoAttractionNames: true,
     },
@@ -325,6 +325,32 @@ for (const c of cases) {
   // Universal: same-city train/bus → local-route, never schedule
   if ((c.mode === "train" || c.mode === "bus") && same && action.actionType === "schedule") {
     fail(`same-city ${c.mode} must not produce a schedule link`);
+  }
+  // Strict action model — BUS / TRAIN must NEVER use Google Maps driving as
+  // a primary action (apart from same-city local-route / car). Catches the
+  // whole class of regressions described in the spec.
+  if ((c.mode === "train" || c.mode === "bus") && action.actionUrl) {
+    const isGoogleMapsDriving =
+      /google\.com\/maps\/dir/.test(action.actionUrl) &&
+      /travelmode=driving/.test(action.actionUrl);
+    const allowed = ["local-route", "open-app", "map", "kiwitaxi"];
+    if (isGoogleMapsDriving && !allowed.includes(action.actionType)) {
+      fail(`${c.mode} actionType="${action.actionType}" uses Google Maps driving as primary: ${action.actionUrl}`);
+    }
+  }
+  if ((c.mode === "train" || c.mode === "bus") && action.actionUrl) {
+    const isGoogleMapsTransit =
+      /google\.com\/maps\/dir/.test(action.actionUrl) &&
+      /travelmode=transit/.test(action.actionUrl);
+    if (isGoogleMapsTransit && action.actionType !== "local-route") {
+      fail(`${c.mode} actionType="${action.actionType}" uses Google Maps transit as primary (only local-route allowed)`);
+    }
+  }
+  if (action.actionUrl && /google\.com\/search/.test(action.actionUrl)) {
+    fail(`actionUrl must never be a Google Search link: ${action.actionUrl}`);
+  }
+  if (action.actionUrl && /fromName=|toName=|\/trains\/search/i.test(action.actionUrl)) {
+    fail(`actionUrl contains fromName=/toName=/trains/search: ${action.actionUrl}`);
   }
 
   if (errors.length) failures += errors.length;

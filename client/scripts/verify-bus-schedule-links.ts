@@ -147,7 +147,7 @@ const cases: Case[] = [
     to: "Belovezhskaya Pushcha",
     mode: "bus",
     date: "2026-07-15",
-    expectActionType: ["help", "schedule-help", "unavailable", "local-route", "map"],
+    expectActionType: ["help", "schedule-help", "unavailable", "local-route", "map", "station-selection-needed"],
     expectHubFrom: "Brest",
     description: "Uncertain endpoints → help/map fallback, never a fake bus link",
   },
@@ -204,6 +204,37 @@ for (const c of cases) {
   }
   if (mode === "bus" && action.actionUrl && action.actionType === "schedule" && !/rasp\.yandex|travel\.yandex/.test(action.actionUrl)) {
     errors.push(`bus schedule URL is not a Yandex URL: ${action.actionUrl}`);
+  }
+  //---- Strict action model: Bus/Train must NEVER use Google Maps driving as
+  // the PRIMARY action for any non-local-route action. Google Maps may appear
+  // only as a *secondary* fallback (label "Open map route").
+  const hasGoogleMapsDrivingPrimary = action.actionUrl
+    && /google\.com\/maps\/dir/.test(action.actionUrl)
+    && /travelmode=driving/.test(action.actionUrl);
+  const allowedForPrimaryMap = ["local-route", "open-app", "map", "kiwitaxi"];
+  if (
+    (mode === "bus" || mode === "train") &&
+    hasGoogleMapsDrivingPrimary &&
+    !allowedForPrimaryMap.includes(action.actionType)
+  ) {
+    errors.push(`${mode} actionType="${action.actionType}" must not use Google Maps driving as primary: ${action.actionUrl}`);
+  }
+  // Any non-local/no-schedule action types MUST have null primary URL.
+  if (
+    ["schedule-help", "station-selection-needed", "help", "unavailable"].includes(
+      action.actionType,
+    ) &&
+    action.actionUrl
+  ) {
+    errors.push(`${action.actionType} must have null primary actionUrl, got: ${action.actionUrl}`);
+  }
+  // Schedule action MUST be Yandex (not Google Maps).
+  if (
+    action.actionType === "schedule" &&
+    action.actionUrl &&
+    !/rasp\.yandex\.by\/bus\/|travel\.yandex\.ru\/trains\//.test(action.actionUrl)
+  ) {
+    errors.push(`schedule URL must be Yandex, got: ${action.actionUrl}`);
   }
   if (!dateStr && action.actionUrl) {
     errors.push(`missing date should produce no actionUrl, got ${action.actionUrl}`);
