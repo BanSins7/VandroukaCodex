@@ -17,6 +17,7 @@ import {
 } from "@/lib/onboardingTransportLinks";
 import {
   isSameCity,
+  resolveBusTransportNode,
   resolveTransportNode,
 } from "@/lib/transportNodeResolver";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
@@ -178,6 +179,11 @@ function buildSegment(
     dateRequired: action.dateRequired,
     navWarningKey: action.navWarningKey,
     navPointType: action.navPointType,
+    fromBusHubTitle: action.fromBusHubTitle,
+    toBusHubTitle: action.toBusHubTitle,
+    busHubMapping: action.busHubMapping,
+    fromStationCode: action.fromStationCode,
+    toStationCode: action.toStationCode,
   };
 }
 
@@ -302,9 +308,17 @@ export function TransportStep({
         const key = scheduleFetchKey(segment, dayDate);
         fetchedKeysRef.current.add(key);
 
-        const fromNode = resolveTransportNode(segment.fromLabel);
-        const toNode = resolveTransportNode(segment.toLabel);
-        if (isSameCity(fromNode, toNode)) {
+        // Bus mode uses the dedicated bus resolver so the curated bus hub table
+        // resolves natural POIs ("Dzerzhinskaya Hill" → "Dzerzhinsk") before
+        // the Yandex schedule fetch. Other modes use the generic resolver.
+        const useBusResolver = segment.mode === "bus";
+        const fromNode = useBusResolver
+          ? resolveBusTransportNode(segment.fromLabel)
+          : resolveTransportNode(segment.fromLabel);
+        const toNode = useBusResolver
+          ? resolveBusTransportNode(segment.toLabel)
+          : resolveTransportNode(segment.toLabel);
+        if (isSameCity(fromNode as never, toNode as never)) {
           return { key, options: [], unavailable: true };
         }
 
@@ -321,6 +335,14 @@ export function TransportStep({
           actionType: segment.actionType,
           actionUrl: segment.actionUrl,
           isValidLink: !!segment.actionUrl,
+          // Forward curated Yandex station codes through to the API caller:
+          // bus mode carries them on the segment, populated by the bus resolver.
+          fromStationCode: useBusResolver
+            ? (fromNode as { yandexCode?: string }).yandexCode ?? null
+            : null,
+          toStationCode: useBusResolver
+            ? (toNode as { yandexCode?: string }).yandexCode ?? null
+            : null,
         };
 
         const result = await fetchTransportSegmentSchedule(action, {
@@ -620,6 +642,7 @@ export function TransportStep({
             {pendingSegment.actionReasonKey &&
               (pendingSegment.actionType === "kiwitaxi" ||
                 pendingSegment.actionType === "map" ||
+                pendingSegment.actionType === "schedule-help" ||
                 pendingSegment.actionType === "help" ||
                 pendingSegment.actionType === "unavailable") && (
               <p className={styles.segmentReason}>
@@ -676,7 +699,7 @@ function transportActionLabel(
       : t("onboarding.transportActionLocalRoute", "Open map route");
   }
   if (actionType === "schedule") return t("onboarding.transportActionSchedule", "Open schedule");
-  if (actionType === "schedule-help") return t("onboarding.transportActionScheduleHelp", "Available with our help");
+  if (actionType === "schedule-help") return t("onboarding.transportActionScheduleHelp", "Open map route");
   if (actionType === "open-app") {
     return mode === "car"
       ? t("onboarding.transportActionOpenCarRoute", "Open car route")
@@ -723,6 +746,19 @@ function subtitleForSegment(
       fromCity: segment.fromCity,
       toCity: segment.toCity,
     });
+  }
+  // Bus mode with one or both endpoints resolved to a nearest practical bus
+  // hub (the card title still shows the real POI names; subtitle indicates
+  // the action refers to the nearest hub corridor).
+  if (key === "onboarding.transportBusScheduleNearestHub" && segment.fromBusHubTitle && segment.toBusHubTitle) {
+    return t(
+      "onboarding.transportBusScheduleNearestHub",
+      "Bus schedule · nearest hub {{fromHub}} → {{toHub}}",
+      {
+        fromHub: segment.fromBusHubTitle,
+        toHub: segment.toBusHubTitle,
+      },
+    );
   }
   return t(key);
 }

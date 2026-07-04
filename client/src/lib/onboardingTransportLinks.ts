@@ -32,6 +32,7 @@ import {
 import { buildKiwitaxiTransferAction } from "@/lib/kiwitaxiTransfer";
 import {
   isSameCity,
+  resolveBusTransportNode,
   resolveTransportNode,
   type TransportNode,
 } from "@/lib/transportNodeResolver";
@@ -194,24 +195,256 @@ function extractPointTitle(raw: unknown, locale: string): string {
   return "";
 }
 
-function subtitleKey(actionType: TransportActionType, mode: TransportModeResolvable, same: boolean): string {
-  if (same) return "onboarding.transportLocalRouteCity";
-  if (actionType === "schedule") {
-    return mode === "bus" ? "onboarding.transportBusScheduleCities"
-      : mode === "train" ? "onboarding.transportTrainScheduleCities"
-      : mode === "car" ? "onboarding.transportRouteByCarCities"
-      : "onboarding.transportLocalRouteCity";
-  }
-  if (actionType === "schedule-help" || actionType === "help") return "onboarding.transportActionHelp";
-  if (actionType === "unavailable") return "onboarding.transportReasonSelectDate";
-  if (actionType === "local-route" || actionType === "map") return "onboarding.transportLocalRouteCity";
-  if (actionType === "open-app") {
-    return mode === "car" ? "onboarding.transportRouteByCarCities" : "onboarding.transportOpenExternal";
-  }
-  return "onboarding.transportActionHelp";
+interface BusSegmentInput {
+  fromRaw: unknown;
+  toRaw: unknown;
+  fromTitle: string;
+  toTitle: string;
+  displayTitle: string;
+  same: boolean;
+  segmentDate: string | undefined;
+  hasFutureDate: boolean;
+  navFromEndpoint: NavEndpoint;
+  navToEndpoint: NavEndpoint;
+  navWarning: { key?: string; fallback?: string };
+  toNavRaw: NavPoint | null;
 }
 
-type TransportModeResolvable = "car" | "train" | "bus" | "taxi" | "mixed";
+/**
+ * Resolve a single Bus-mode segment using the dedicated bus resolver
+ * (resolveBusTransportNode + curated Belarus bus hub table).
+ *
+ * Outcomes (per spec):
+ *   1. Same-city route       → actionType "local-route" / "map",
+ *                              subtitle "Local route · {city}", Google Maps
+ *                              transit/driving fallback URL.
+ *   2. Valid intercity route → actionType "schedule", Yandex Rasp public
+ *                              schedule URL (rasp.yandex.by/bus/…). Yandex
+ *                              station codes are passed through so the
+ *                              server-side resolver uses them when known.
+ *   3. Unresolved/unsupported→ actionType "schedule-help" / "help", with a
+ *                              clear reason in actionReasonKey/Fallback.
+ *
+ * Calls to /api/transport/yandex/route (live Yandex Rasp request) happen
+ * later via `fetchTransportSegmentSchedule` — this function only classifies
+ * the segment synchronously and builds the public URL.
+ */
+function resolveBusSegmentAction(input: BusSegmentInput): TransportSegmentAction {
+  const {
+    fromRaw, toRaw,
+    fromTitle, toTitle,
+    segmentDate, hasFutureDate,
+    navFromEndpoint, navToEndpoint, navWarning, toNavRaw,
+  } = input;
+
+  const fromBusNode = resolveBusTransportNode(fromRaw);
+  const toBusNode = resolveBusTransportNode(toRaw);
+
+  // Card titles use REAL route point POI names, never the resolved hub.
+  const fromFinalTitle = fromTitle || fromBusNode.originalPointTitle || fromBusNode.displayName || "";
+  const toFinalTitle = toTitle || toBusNode.originalPointTitle || toBusNode.displayName || "";
+  const finalDisplayTitle = fromFinalTitle && toFinalTitle
+    ? `${fromFinalTitle} → ${toFinalTitle}`
+    : (fromFinalTitle || toFinalTitle);
+
+  // Re-check same-city using the bus resolver. The original generic-resolver
+  // `same` flag may not know about a hub mapping; bus nodes keep their hub
+  // title in `city`, so this is the authoritative check.
+  const busSameCity =
+    !!fromBusNode.city &&
+    !!toBusNode.city &&
+    fromBusNode.city.toLowerCase() === toBusNode.city.toLowerCase();
+
+  const busHubMapping =
+    fromBusNode.isNearestHubMapping === true || toBusNode.isNearestHubMapping === true;
+  const fromHubTitle = fromBusNode.city ?? fromBusNode.displayName ?? fromFinalTitle;
+  const toHubTitle = toBusNode.city ?? toBusNode.displayName ?? toFinalTitle;
+
+  // DEV-only debug log (no production exposure). The runtime check + the
+  // explicit `if` guard are sufficient; no eslint-disable needed since this
+  // is a deliberate dev-only instrumentation block.
+  if (typeof process !== "undefined" && process.env?.NODE_ENV === "development") {
+    console.debug("[bus-mode]", {
+      from: { original: fromFinalTitle, hub: fromBusNode.city, confidence: fromBusNode.confidence, yandexCode: fromBusNode.yandexCode ?? null },
+      to: { original: toFinalTitle, hub: toBusNode.city, confidence: toBusNode.confidence, yandexCode: toBusNode.yandexCode ?? null },
+      sameCity: busSameCity,
+      hasFutureDate,
+      hubMapping: busHubMapping,
+    });
+  }
+
+  // 1. Same-city bus route → local map route (no Yandex intercity bus).
+  if (busSameCity) {
+    const mapUrl = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "transit")
+      ?? buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "driving");
+    const subKey = "onboarding.transportLocalRouteCity";
+    return {
+      fromLabel: fromHubTitle,
+      toLabel: toHubTitle,
+      fromCity: fromBusNode.city,
+      toCity: toBusNode.city,
+      fromTitle: fromFinalTitle,
+      toTitle: toFinalTitle,
+      displayTitle: finalDisplayTitle,
+      displaySubtitleKey: subKey,
+      isSameCity: true,
+      actionType: "local-route",
+      actionUrl: mapUrl,
+      isValidLink: !!mapUrl,
+      actionReasonKey: "onboarding.transportReasonSameCity",
+      actionReasonFallback: "This segment is better handled by local transport",
+      navWarningKey: navWarning.key,
+      navPointType: toNavRaw?.source,
+      fromBusHubTitle: fromHubTitle,
+      toBusHubTitle: toHubTitle,
+      busHubMapping,
+    };
+  }
+
+  // 2. Missing/invalid date (date required before schedule fetch).
+  if (!hasFutureDate || !segmentDate) {
+    return {
+      fromLabel: fromHubTitle,
+      toLabel: toHubTitle,
+      fromCity: fromBusNode.city,
+      toCity: toBusNode.city,
+      fromTitle: fromFinalTitle,
+      toTitle: toFinalTitle,
+      displayTitle: finalDisplayTitle,
+      displaySubtitleKey: "onboarding.transportReasonSelectDate",
+      isSameCity: false,
+      actionType: "unavailable",
+      actionUrl: null,
+      isValidLink: false,
+      dateRequired: true,
+      actionReasonKey: "onboarding.transportReasonSelectDate",
+      actionReasonFallback: "Select trip date first",
+      fromBusHubTitle: fromHubTitle,
+      toBusHubTitle: toHubTitle,
+      busHubMapping,
+      fromStationCode: fromBusNode.yandexCode ?? null,
+      toStationCode: toBusNode.yandexCode ?? null,
+    };
+  }
+
+  // 3. Unresolved endpoints (no bus hub found near either side) → help.
+  //    Only happens AFTER real resolution attempts (including curated mapping
+  //    and nearest-hub heuristic) have failed — never a premature fallback.
+  if (!fromBusNode.canQueryYandexBus && !toBusNode.canQueryYandexBus) {
+    return {
+      fromLabel: fromHubTitle,
+      toLabel: toHubTitle,
+      fromCity: fromBusNode.city,
+      toCity: toBusNode.city,
+      fromTitle: fromFinalTitle,
+      toTitle: toFinalTitle,
+      displayTitle: finalDisplayTitle,
+      displaySubtitleKey: "onboarding.transportActionHelp",
+      isSameCity: false,
+      actionType: "help",
+      actionUrl: null,
+      isValidLink: false,
+      actionReasonKey: "onboarding.transportBusStationNotFound",
+      actionReasonFallback: "No reliable bus station found",
+      fromBusHubTitle: fromHubTitle,
+      toBusHubTitle: toHubTitle,
+      busHubMapping,
+    };
+  }
+  if (!fromBusNode.canQueryYandexBus || !toBusNode.canQueryYandexBus) {
+    // One side resolved (hub), the other not — still help with clear reason.
+    const missingSide = !fromBusNode.canQueryYandexBus ? "from" : "to";
+    return {
+      fromLabel: fromHubTitle,
+      toLabel: toHubTitle,
+      fromCity: fromBusNode.city,
+      toCity: toBusNode.city,
+      fromTitle: fromFinalTitle,
+      toTitle: toFinalTitle,
+      displayTitle: finalDisplayTitle,
+      displaySubtitleKey: "onboarding.transportActionHelp",
+      isSameCity: false,
+      actionType: "schedule-help",
+      actionUrl: null,
+      isValidLink: false,
+      actionReasonKey: "onboarding.transportBusStationNotFound",
+      actionReasonFallback: missingSide === "from"
+        ? "No reliable bus station found near origin"
+        : "No reliable bus station found near destination",
+      fromBusHubTitle: fromHubTitle,
+      toBusHubTitle: toHubTitle,
+      busHubMapping,
+    };
+  }
+
+  // 4. Intercity bus with both endpoints resolved.
+  //    Build the validated Yandex Rasp public URL (rasp.yandex.by/bus/…).
+  //    When the hub or endpoint didn't know a slug, `generateTransportBookingUrl`
+  //    returns null — caller then falls back to "schedule-help" + live fetch.
+  const bookingUrl = generateTransportBookingUrl({
+    mode: "bus",
+    from: fromHubTitle,
+    to: toHubTitle,
+    departDate: segmentDate,
+    passengers: 1,
+  });
+
+  if (!bookingUrl) {
+    // Slugs couldn't be resolved locally — still attempt a live schedule
+    // fetch server-side (station codes looked up from city titles). Provide a
+    // Google Maps driving fallback URL so the card's action button is not
+    // disabled (page doesn't look broken). The live Yandex schedule result
+    // (from the fetch effect) will appear in the modal alongside the map.
+    const mapFallbackUrl =
+      buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "driving");
+    return {
+      fromLabel: fromHubTitle,
+      toLabel: toHubTitle,
+      fromCity: fromBusNode.city,
+      toCity: toBusNode.city,
+      fromTitle: fromFinalTitle,
+      toTitle: toFinalTitle,
+      displayTitle: finalDisplayTitle,
+      displaySubtitleKey: busHubMapping
+        ? "onboarding.transportBusScheduleNearestHub"
+        : "onboarding.transportBusScheduleCities",
+      isSameCity: false,
+      actionType: "schedule-help",
+      actionUrl: mapFallbackUrl,
+      isValidLink: !!mapFallbackUrl,
+      actionReasonKey: "onboarding.transportReasonBusNotBuilt",
+      actionReasonFallback: "We could not build a valid bus schedule link",
+      dateRequired: false,
+      fromBusHubTitle: fromHubTitle,
+      toBusHubTitle: toHubTitle,
+      busHubMapping,
+      fromStationCode: fromBusNode.yandexCode ?? null,
+      toStationCode: toBusNode.yandexCode ?? null,
+    };
+  }
+
+  return {
+    fromLabel: fromHubTitle,
+    toLabel: toHubTitle,
+    fromCity: fromBusNode.city,
+    toCity: toBusNode.city,
+    fromTitle: fromFinalTitle,
+    toTitle: toFinalTitle,
+    displayTitle: finalDisplayTitle,
+    displaySubtitleKey: busHubMapping
+      ? "onboarding.transportBusScheduleNearestHub"
+      : "onboarding.transportBusScheduleCities",
+    isSameCity: false,
+    actionType: "schedule",
+    actionUrl: bookingUrl,
+    isValidLink: true,
+    fromBusHubTitle: fromHubTitle,
+    toBusHubTitle: toHubTitle,
+    busHubMapping,
+    fromStationCode: fromBusNode.yandexCode ?? null,
+    toStationCode: toBusNode.yandexCode ?? null,
+  };
+}
 
 export type TransportModeResolved = Exclude<TransportMode, "mixed">;
 
@@ -251,6 +484,17 @@ export interface TransportSegmentAction {
   navWarningKey?: string;
   /** Type of the chosen navigation endpoint (e.g. "parking", "query-fallback"). */
   navPointType?: string;
+  /** Bus-mode resolved node titles (e.g. "Minsk", "Dzerzhinsk") — used in
+   * subtitle when the card POI title differs from the resolved bus hub.
+   * Kept for the subtitle interpolation when hub mapping is in use. */
+  fromBusHubTitle?: string;
+  toBusHubTitle?: string;
+  /** True when either bus endpoint is a 'nearest city' hub mapping for a
+   * rural/nature POI — subtitle uses 'nearest hub' formatting. */
+  busHubMapping?: boolean;
+  /** Yandex station code (when known from curated table) — passed to server. */
+  fromStationCode?: string | null;
+  toStationCode?: string | null;
 }
 
 /**
@@ -353,7 +597,31 @@ export function resolveTransportSegmentAction(
     };
   }
 
-  // Train / Bus path: same-city MUST NOT produce a train/bus schedule link.
+  // ── BUS MODE ────────────────────────────────────────────────────────────
+  // Bus mode uses the dedicated bus resolver + curated bus hub table so that
+  // natural POIs (Dzerzhinskaya Hill, Naliboki Forest, Novogrudok Castle Hill
+  // Viewpoint, Sporovsky Reserve, Zvanets Reserve, Warbler Ecotrail) map to
+  // their nearest practical bus hub instead of unconditionally falling back
+  // to "Available with our help".
+  if (mode === "bus") {
+    return resolveBusSegmentAction({
+      fromRaw,
+      toRaw,
+      fromTitle,
+      toTitle,
+      displayTitle,
+      same,
+      segmentDate,
+      hasFutureDate,
+      navFromEndpoint,
+      navToEndpoint,
+      navWarning,
+      toNavRaw,
+    });
+  }
+
+  // ── TRAIN MODE (and unknown → train fallback) ────────────────────────────
+  // Train path: same-city MUST NOT produce a train schedule link.
   if (same) {
     const mapUrl = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "transit");
     return {
@@ -415,11 +683,10 @@ export function resolveTransportSegmentAction(
     };
   }
 
-  // Intercity train/bus: build the validated-slug URL (becomes null if either
+  // Intercity train: build the validated-slug URL (becomes null if either
   // city has no slug → caller falls back to "schedule-help" / live Yandex fetch).
-  const urlMode: "bus" | "train" = mode === "bus" ? "bus" : "train";
   const bookingUrl = generateTransportBookingUrl({
-    mode: urlMode,
+    mode: "train",
     from: fromCity,
     to: toCity,
     departDate: segmentDate,
@@ -427,7 +694,6 @@ export function resolveTransportSegmentAction(
   });
 
   if (!bookingUrl) {
-    const subKey = subtitleKey("schedule-help", urlMode, false);
     return {
       fromLabel: fromCity,
       toLabel: toCity,
@@ -436,20 +702,17 @@ export function resolveTransportSegmentAction(
       fromTitle,
       toTitle,
       displayTitle,
-      displaySubtitleKey: subKey,
+      displaySubtitleKey: "onboarding.transportTrainScheduleCities",
       isSameCity: false,
       actionType: "schedule-help",
       actionUrl: null,
       isValidLink: false,
       actionReasonKey: "onboarding.transportReasonNotBuilt",
-      actionReasonFallback: urlMode === "bus"
-        ? "We could not build a valid bus schedule link"
-        : "We could not build a valid schedule link",
-      dateRequired: !hasFutureDate,
+      actionReasonFallback: "We could not build a valid schedule link",
+      dateRequired: false,
     };
   }
 
-  const subKey = subtitleKey("schedule", urlMode, false);
   return {
     fromLabel: fromCity,
     toLabel: toCity,
@@ -458,7 +721,7 @@ export function resolveTransportSegmentAction(
     fromTitle,
     toTitle,
     displayTitle,
-    displaySubtitleKey: subKey,
+    displaySubtitleKey: "onboarding.transportTrainScheduleCities",
     isSameCity: false,
     actionType: "schedule",
     actionUrl: bookingUrl,
@@ -474,6 +737,12 @@ export function resolveTransportSegmentAction(
  *
  * Returns either schedule options or an error-state shape the UI can render
  * as "Schedule unavailable" / "No schedule options found".
+ *
+ * Bus mode is dispatched through the server route with `mode=bus` (server
+ * maps that to Yandex `transport_types=bus`). `fromStationCode` /
+ * `toStationCode` from the bus resolver are passed through when available so
+ * the server uses the curated Yandex station codes directly (no per-render
+ * station lookup needed).
  */
 export async function fetchTransportSegmentSchedule(
   action: TransportSegmentAction,
@@ -488,12 +757,20 @@ export async function fetchTransportSegmentSchedule(
   warningKey?: string;
   warningFallback?: string;
 }> {
-  if (!action.fromCity || !action.toCity) {
+  if (!action.fromCity && !action.fromStationCode) {
     return {
       options: [],
       unavailable: true,
       warningKey: "onboarding.transportReasonStationNotFound",
       warningFallback: "Station/City not found — available with our help",
+    };
+  }
+  if (!action.toCity && !action.toStationCode) {
+    return {
+      options: [],
+      unavailable: true,
+      warningKey: "onboarding.transportBusStationNotFound",
+      warningFallback: "No reliable bus station found near destination",
     };
   }
 
@@ -506,14 +783,34 @@ export async function fetchTransportSegmentSchedule(
     };
   }
 
-  const transportTypes = options.mode ?? (action.actionType === "schedule" ? "train" : "mixed");
+  // Determine server transport_types param.
+  // - options.mode wins when explicitly provided (caller knows mode).
+  // - otherwise action.actionType === "schedule" implies a Yandex schedule
+  //   attempt; bus sends `bus`, train sends `train`, mixed/unresolved sends
+  //   `train,bus,suburban` so the server can pick the best corridor.
+  let transportTypes: string;
+  if (options.mode) {
+    transportTypes = options.mode;
+  } else if (action.actionType === "schedule") {
+    // We don't know the mode from action alone when caller omitted mode —
+    // pass mixed and let the server filter by station resolution. But if the
+    // segment carries bus station codes, send bus.
+    transportTypes = action.fromStationCode || action.toStationCode
+      ? "bus"
+      : "train";
+  } else {
+    transportTypes = "train,bus,suburban";
+  }
+
   const params = new URLSearchParams({
-    from: action.fromCity,
-    to: action.toCity,
+    from: action.fromCity ?? "",
+    to: action.toCity ?? "",
     date: options.date,
     transportTypes,
     lang: options.lang ?? "ru_RU",
   });
+  if (action.fromStationCode) params.set("fromStationCode", action.fromStationCode);
+  if (action.toStationCode) params.set("toStationCode", action.toStationCode);
 
   try {
     const res = await fetch(`/api/transport/yandex/route?${params.toString()}`, {
@@ -532,7 +829,7 @@ export async function fetchTransportSegmentSchedule(
         options: [],
         unavailable: true,
         warningKey: "onboarding.transportNoScheduleFound",
-        warningFallback: "No schedule options found",
+        warningFallback: "No bus schedule options found",
       };
     }
     const data = (await res.json()) as {
@@ -545,7 +842,7 @@ export async function fetchTransportSegmentSchedule(
         options: [],
         unavailable: true,
         warningKey: "onboarding.transportNoScheduleFound",
-        warningFallback: "No schedule options found",
+        warningFallback: "No bus schedule options found",
       };
     }
     return { options: data.options, unavailable: false };

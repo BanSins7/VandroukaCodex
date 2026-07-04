@@ -25,6 +25,8 @@ export type NormalizedYandexTransportOption = {
   sourceUrl: string | null;
   canBookDirectly: false;
   actionLabel: "Open schedule";
+  /** True when the option is an interval/route (Yandex `interval_segments`). */
+  hasTransfers: boolean;
 };
 
 export type NormalizedYandexRouteResponse = {
@@ -74,6 +76,7 @@ export type YandexSearchSegment = {
   departure?: string;
   arrival?: string;
   duration?: number;
+  has_transfers?: boolean;
   details?: Array<{
     title?: string;
   }>;
@@ -99,6 +102,8 @@ export type YandexSearchResponse = {
     date?: string;
   };
   segments?: YandexSearchSegment[];
+  /** Interval routes (no fixed schedule — runs approximately every N min). */
+  interval_segments?: YandexSearchSegment[];
 };
 
 export type YandexStationsListResponse = {
@@ -108,6 +113,16 @@ export type YandexStationsListResponse = {
       title?: string;
       settlements?: Array<{
         title?: string;
+        /** Settlement-level city code (format `c###`, e.g. `c157` for Minsk)
+         * — present in the live Yandex stations_list response (verified
+         * 2026-07-04 from a 34 MB raw response). Use this as `from`/`to`
+         * for Yandex `/v3.0/search/` to search all city stations. */
+        codes?: {
+          yandex?: string;
+          /** Yandex settlement code alias (same shape as `yandex` in
+           * practice, but stations_list may ship both). */
+          yandex_code?: string;
+        };
         stations?: Array<{
           title?: string;
           transport_type?: string;

@@ -140,6 +140,17 @@ export interface TransportSegment {
   navPointType?: string;
   /** Optional transport-node warning surfaced from the resolver (i18n key). */
   warning?: string;
+  /** Bus-mode: title of the resolved bus hub on the from side (e.g.
+   * "Dzerzhinsk") — used in subtitle when card POI title differs. */
+  fromBusHubTitle?: string;
+  /** Bus-mode: title of the resolved bus hub on the to side. */
+  toBusHubTitle?: string;
+  /** Bus-mode: true when at least one endpoint is a nearest-hub mapping
+   * (subtitle shows "nearest hub …"). */
+  busHubMapping?: boolean;
+  /** Verified Yandex station code (bus resolver) for the API caller, when known. */
+  fromStationCode?: string | null;
+  toStationCode?: string | null;
 }
 
 export interface TransportScheduleOption {

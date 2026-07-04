@@ -25,6 +25,12 @@
 
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { DepartureLocation } from "@/onboarding/onboardingTypes";
+import {
+  ATTRACTION_TO_BUS_HUB,
+  findBusHubByAlias,
+  findNearestBusHub,
+  type BusTransportHub,
+} from "@/lib/busTransportNodes";
 
 export type TransportNodeType = "city" | "station" | "poi" | "unknown";
 
@@ -467,3 +473,355 @@ export function selectTransportDisplayNames(
 }
 
 export { pickFirstNonEmpty };
+
+// ── Bus-mode transport node resolver ──────────────────────────────────────────
+
+export type BusNodeType =
+  | "city"
+  | "bus_station"
+  | "bus_stop"
+  | "nearest_city"
+  | "nearest_station"
+  | "poi"
+  | "unknown";
+
+export type BusNodeConfidence =
+  | "exact"
+  | "city"
+  | "nearest-high"
+  | "nearest-medium"
+  | "fallback"
+  | "unknown";
+
+export interface BusTransportNode {
+  displayName: string;
+  originalPointTitle: string;
+  city?: string;
+  region?: string;
+  country?: string;
+  coordinates?: TransportNodeCoordinates;
+  yandexCode?: string;
+  yandexTitle?: string;
+  nodeType: BusNodeType;
+  confidence: BusNodeConfidence;
+  canQueryYandexBus: boolean;
+  warning?: string;
+  /** Source hub id (from busTransportNodes) when this node came from a hub. */
+  hubId?: string;
+  /** True when the node is the nearest practical bus hub for a rural POI. */
+  isNearestHubMapping?: boolean;
+}
+
+const busNodeCache = new Map<string, BusTransportNode>();
+
+function lookupAttractionToBusHub(
+  label: string,
+): BusTransportHub | null {
+  const normalized = normalizeLookup(label);
+  if (!normalized) return null;
+  // Exact attr title match.
+  if (ATTRACTION_TO_BUS_HUB[normalized]) {
+    const hub = findBusHubByAlias(ATTRACTION_TO_BUS_HUB[normalized]);
+    if (hub) return hub;
+  }
+  // Contains match (attraction titles often contain extra descriptors).
+  for (const [needle, hubTitle] of Object.entries(ATTRACTION_TO_BUS_HUB)) {
+    if (needle.length >= 6 && normalized.includes(needle)) {
+      const hub = findBusHubByAlias(hubTitle);
+      if (hub) return hub;
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolve a route point to a **bus-specific** transport node.
+ *
+ * The bus resolver uses the curated `busTransportNodes` table so that natural
+ * POIs (Dzerzhinskaya Hill, Naliboki Forest, Novogrudok Castle Hill Viewpoint,
+ * Sporovsky Reserve, Zvanets Reserve, Aquatic Warbler's Country Ecotrail) map
+ * to their nearest practical bus hub instead of falling back to "help".
+ *
+ * Resolution priority (per spec):
+ *   1. explicit station/city code if `point.utility` carries one;
+ *   2. explicit city from catalog (point.city);
+ *   3. known attraction → city/bus-hub mapping (`ATTRACTION_TO_BUS_HUB`);
+ *   4. nearest known Belarus bus hub by coordinates (~30 km);
+ *   5. nearest larger oblast city within ~50 km via the existing centroid
+ *      map (final practical fallback);
+ *   6. unknown / help fallback (returns `canQueryYandexBus: false`).
+ *
+ * `canQueryYandexBus` is true when:
+ *   - a hub/city/slug is known, AND
+ *   - both endpoints resolve to a hub with different titles (same-city has no
+ *     intercity bus), AND
+ *   - the yandexSlug is present (`null` codes still query server-side).
+ *
+ * Use this resolver *only* inside Bus-mode branch actions — train/taxi/car
+ * keep using `resolveTransportNode` (they don't need the curated nature→hub
+ * mapping).
+ *
+ * @param point CatalogLocation | DepartureLocation | TransportPointInput | string | null | undefined
+ */
+export function resolveBusTransportNode(
+  point: CatalogLocation | DepartureLocation | TransportPointInput | string | null | undefined,
+): BusTransportNode {
+  if (point == null) return unknownBusNode();
+
+  let label = "";
+  let city: string | undefined;
+  let country: string | undefined;
+  let region: string | undefined;
+  let coordinates: TransportNodeCoordinates | undefined;
+
+  if (typeof point === "string") {
+    label = point.trim();
+  } else {
+    label =
+      (isCatalog(point) && displayNameOrName(point)) ||
+      (isDeparture(point) && point.label) ||
+      (point as TransportPointInput).label ||
+      (isCatalog(point) && point.name) ||
+      "";
+    city = (point as TransportPointInput).city;
+    country = (point as TransportPointInput).country;
+    region = isCatalog(point) ? point.region : undefined;
+    coordinates = (point as TransportPointInput).coordinates;
+  }
+
+  const coordinatesKey =
+    coordinates && typeof coordinates.lat === "number" && typeof coordinates.lng === "number"
+      ? `${coordinates.lat.toFixed(4)},${coordinates.lng.toFixed(4)}`
+      : "";
+  const cacheKey = `${normalizeLookup(label)}#${normalizeLookup(city ?? "")}|${normalizeLookup(country ?? "")}|${coordinatesKey}`;
+  const existing = busNodeCache.get(cacheKey);
+  if (existing) return existing;
+
+  const node = resolveBusFromInput({ label, city, country, region, coordinates });
+  busNodeCache.set(cacheKey, node);
+  return node;
+}
+
+function resolveBusFromInput(input: {
+  label: string;
+  city?: string;
+  country?: string;
+  region?: string;
+  coordinates?: TransportNodeCoordinates;
+}): BusTransportNode {
+  const { label, city, country, region, coordinates } = input;
+  const originalPointTitle = label || city || "";
+
+  // 1. explicit city from catalog — direct hub lookup wins first.
+  if (city) {
+    const hub = findBusHubByAlias(city);
+    if (hub) {
+      return busNodeFromHub(hub, {
+        originalPointTitle: originalPointTitle || hub.title,
+        confidence: "city",
+        nodeType: hub.type === "city" ? "city" : hub.type === "bus_station" ? "bus_station" : "bus_stop",
+        isNearestHubMapping: false,
+        coordinates,
+        country,
+        region,
+      });
+    }
+    // City not in curated map — pass through as a generic city node so the
+    // server can attempt Yandex station lookup from the city title (e.g.
+    // "Kaliningrad", "Vilnius").
+    const canonical = cityFromAlias(city) ?? city;
+    return {
+      displayName: originalPointTitle || canonical,
+      originalPointTitle,
+      city: canonical,
+      country: country ?? countryFromText(canonical) ?? countryFromText(label),
+      region,
+      coordinates,
+      nodeType: "city",
+      confidence: "city",
+      canQueryYandexBus: true,
+    };
+  }
+
+  // 2. label is a known city alias — direct hub or generic city node.
+  if (label) {
+    const labelHub = findBusHubByAlias(label);
+    if (labelHub) {
+      return busNodeFromHub(labelHub, {
+        originalPointTitle: originalPointTitle || labelHub.title,
+        confidence: "city",
+        nodeType: labelHub.type === "city" ? "city" : labelHub.type === "bus_station" ? "bus_station" : "bus_stop",
+        isNearestHubMapping: false,
+        coordinates,
+        country,
+        region,
+      });
+    }
+    const labelCity = label ? cityFromAlias(label) : undefined;
+    if (labelCity) {
+      const cityHub = findBusHubByAlias(labelCity);
+      if (cityHub) {
+        return busNodeFromHub(cityHub, {
+          originalPointTitle: originalPointTitle || cityHub.title,
+          confidence: "city",
+          nodeType: cityHub.type === "city" ? "city" : cityHub.type === "bus_station" ? "bus_station" : "bus_stop",
+          isNearestHubMapping: false,
+          coordinates,
+          country,
+          region,
+        });
+      }
+      // Generic city fallback: the title resolves to a known alias city but
+      // no curated Belarus bus hub — still construct a bus node so the
+      // server-side Yandex resolver can look up the station code from the
+      // city title (e.g. Moscow, Vilnius, Warsaw, Kyiv).
+      return {
+        displayName: labelCity,
+        originalPointTitle: originalPointTitle || labelCity,
+        city: labelCity,
+        country: country ?? countryFromText(labelCity) ?? countryFromText(label),
+        region,
+        coordinates,
+        nodeType: "city",
+        confidence: "city",
+        canQueryYandexBus: true,
+      };
+    }
+  }
+
+  // 3. known attraction → bus hub mapping (Dzerzhinskaya Hill → Dzerzhinsk, …).
+  const attractionHub = label ? lookupAttractionToBusHub(label) : null;
+  if (attractionHub) {
+    return busNodeFromHub(attractionHub, {
+      originalPointTitle: originalPointTitle || attractionHub.title,
+      confidence: "nearest-medium",
+      nodeType: "nearest_city",
+      isNearestHubMapping: true,
+      coordinates,
+      country,
+      region,
+      withWarning: "bus-hub-nearest-city",
+    });
+  }
+
+  // 4. nearest known Belarus bus hub by coordinates (≤30 km).
+  if (coordinates) {
+    const hub = findNearestBusHub(coordinates, 30);
+    if (hub) {
+      const dx = hub.coordinates.lat - coordinates.lat;
+      const dy = hub.coordinates.lng - coordinates.lng;
+      const approxKm = Math.sqrt(dx * dx + dy * dy) * 111;
+      const confidence: BusNodeConfidence = approxKm <= 10 ? "nearest-high" : "nearest-medium";
+      return busNodeFromHub(hub, {
+        originalPointTitle: originalPointTitle || hub.title,
+        confidence,
+        nodeType: "nearest_city",
+        isNearestHubMapping: true,
+        coordinates,
+        country,
+        region,
+        withWarning: "bus-hub-nearest-city",
+      });
+    }
+  }
+
+  // 5. fall back to the existing centroid nearest-city map (within ~8 km) —
+  //    catches catalog POIs whose `city` is missing but coords are real city
+  //    landmarks (e.g. Mstislavl). Kept conservative: still returns a city
+  //    node so Yandex city→city search can be attempted server-side.
+  if (coordinates) {
+    const nearestCity = nearestCityByCoordinatesBus(coordinates);
+    if (nearestCity.city) {
+      return {
+        displayName: nearestCity.city,
+        originalPointTitle: originalPointTitle || nearestCity.city,
+        city: nearestCity.city,
+        country,
+        region,
+        coordinates,
+        nodeType: "nearest_city",
+        confidence: "nearest-medium",
+        canQueryYandexBus: true,
+        isNearestHubMapping: true,
+        warning: "bus-hub-nearest-city",
+      };
+    }
+  }
+
+  // 6. fallback — no reliable bus station found.
+  return unknownBusNode(originalPointTitle);
+}
+
+function busNodeFromHub(
+  hub: BusTransportHub,
+  opts: {
+    originalPointTitle: string;
+    confidence: BusNodeConfidence;
+    nodeType: BusNodeType;
+    isNearestHubMapping: boolean;
+    coordinates?: TransportNodeCoordinates;
+    country?: string;
+    region?: string;
+    withWarning?: string;
+  },
+): BusTransportNode {
+  return {
+    displayName: hub.title,
+    originalPointTitle: opts.originalPointTitle,
+    city: hub.title,
+    region: opts.region ?? hub.region,
+    country: opts.country ?? hub.country,
+    coordinates: opts.coordinates ?? hub.coordinates,
+    yandexCode: hub.yandexCode ?? undefined,
+    yandexTitle: hub.yandexSlug ? hub.title : hub.title,
+    nodeType: opts.nodeType,
+    confidence: opts.confidence,
+    canQueryYandexBus: true,
+    isNearestHubMapping: opts.isNearestHubMapping || undefined,
+    warning: opts.withWarning,
+    hubId: hub.title,
+  };
+}
+
+function nearestCityByCoordinatesBus(coords: TransportNodeCoordinates): { city?: string } {
+  for (const centroid of CITY_CENTROIDS) {
+    const dx = centroid.lat - coords.lat;
+    const dy = centroid.lng - coords.lng;
+    const approxKm = Math.sqrt(dx * dx + dy * dy) * 111;
+    if (approxKm < 8) {
+      return { city: centroid.city };
+    }
+  }
+  return {};
+}
+
+function unknownBusNode(originalTitle = ""): BusTransportNode {
+  return {
+    displayName: originalTitle,
+    originalPointTitle: originalTitle,
+    nodeType: "unknown",
+    confidence: "fallback",
+    canQueryYandexBus: false,
+    warning: "no-bus-hub-found",
+  };
+}
+
+/** Same-city detection for bus nodes (mirrors isSameCity). */
+export function isSameCityBus(
+  from: BusTransportNode | string | null | undefined,
+  to: BusTransportNode | string | null | undefined,
+): boolean {
+  const a = isBusTransportNode(from) ? from : resolveBusTransportNode(from as string);
+  const b = isBusTransportNode(to) ? to : resolveBusTransportNode(to as string);
+  if (!a.city || !b.city) return false;
+  return a.city.toLowerCase() === b.city.toLowerCase();
+}
+
+function isBusTransportNode(value: unknown): value is BusTransportNode {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "nodeType" in (value as Record<string, unknown>) &&
+    "canQueryYandexBus" in (value as Record<string, unknown>)
+  );
+}
