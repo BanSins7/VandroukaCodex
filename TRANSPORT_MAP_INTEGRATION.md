@@ -102,6 +102,54 @@ Stops with missing coordinates are skipped. If departure has no coords, it's ski
 If the preferred mode resolves successfully, no fallback card shows.
 If a later route build succeeds after fallback, `useIframe` resets to false (recovery).
 
+## ⚠️ KNOWN UNRESOLVED — `ymaps.route()` always rejects with `{}`
+
+REFERÍR — friend needs to investigate. As of commit `<pushed-next>`, EVERY `ymaps.route()` call rejects with `{}` (empty Error object, no `.message`, no `.code`, no enumerable properties) regardless of:
+- routingMode (`auto` AND `masstransit` both reject)
+- coordinate format (object `{type, point:[lat,lng]}` AND flat `[lat,lng]` array — both reject)
+- viaPoint vs wayPoint (fails both ways)
+- reverseGeocoding on/off
+
+### Key observations
+
+1. The JS API script **loads successfully** — `ymaps` global exists, `ymaps.Map()` constructs OK, `ymaps.ready()` resolves OK. Map tiles render. So apikey bootstrap is fine.
+2. The map **container itself** works — empty Yandex map is visible.
+3. ONLY the routing call rejects with `{}`.
+4. The exact same Minsk→Mir route, opened in a browser tab via `https://yandex.ru/maps/?rtext=53.9,27.55~53.5,26.5&rtt=auto`, **works fine** — shows "1 ч 19 мин, 102 км". So Yandex CAN route between these coordinates when requested at yandex.ru/maps/.
+5. The API key `285efb6d-3ea0-41ba-9413-6ced73aaffb8` was originally registered as `YANDEX_RASP_API_KEY` for the Yandex.Rasp HTTP XML/JSON API. It MAY not be authorized for the JS API routing endpoints which follow stricter referer restrictions.
+
+### Most likely root causes (rank-most-likely first)
+
+**A. API key referer restriction for the JS routing backend.** Yandex developer cabinet at https://developer.tech.yandex.ru lets you whitelist referer domains per key. The key may be:
+- Not whitelisted for any referer → bootstrap OK, routing fails
+- Whitelisted for `*.vandrouka.com` → works on prod, fails on `localhost` (where the dev server runs)
+- Whitelisted for `localhost` only — check the cabinet
+
+**B. Developer-cabinet enablement per service.** The cabinet lets you enable specific Yandex services per key (JS API, Geocoder, Static, Routing, Suggest, etc.). The "JavaScript API" service may be enabled but Routing service disabled. The route request hits a different internal endpoint than script bootstrap.
+
+**C. Coordinate order mismatch.** Default `coordorder=latlong` per Yandex docs. Our coords are `[lat, lng]`. So this should be fine — but still worth verifying via `console.log(JSON.stringify(window.ymaps.meta.coordOrder))` in the browser.
+
+### What friend should do (in priority order)
+
+1. **Check the Yandex developer cabinet** at https://developer.tech.yandex.ru — log in, find the key `285efb6d-3ea0-41ba-9413-6ced73aaffb8`, enable the "JavaScript API и её компоненты" + "HTTPAPI Геокодера" services if not enabled. If the key is restricted by HTTP referer, ensure both `localhost` (dev) AND the production domain are in the whitelist.
+
+2. **Run the included geocode smoke test (commit `<pushed-next>` adds `console.log` diagnostics to YandexTransportMap.tsx).** Open the onboarding step 8 with browser devtools console; observe the diagnostic logs:
+   - If `geocode` smoke test ALSO rejects → referer restriction is confirmed (both endpoints blocked). Fix in cabinet.
+   - If `geocode` resolves but `route` doesn't → routing service specifically disabled in cabinet. Enable routing.
+   - If both resolve but the route still doesn't show on the map → check `console.log` for `[YandexTransportMap] route resolved` and inspect whether `multiRoute.options.set("mapStateAutoApply", true)` actually fires. Inspect `multiRoute.getBounds()` etc. Fall back to manual `map.setBounds()`.
+
+3. **Verify the key by registering a fresh key dedicated JS API + Routing in the cabinet** if existing restrictions can't be lifted.
+
+4. **Test domain-based restriction via HOST header**: configure Next dev server with a fake hostname (e.g. `vandrouka.local`) pointed at 127.0.0.1 via `hosts` file and check whether routing works. If yes → referer restriction confirmed.
+
+5. **Drop JS API routing entirely** if the cabinet cannot be configured: show only the base yandex map (with `Placemark`s per stop) + a prominent "Open in Yandex Maps" link. Use the JS API ONLY for the spatial map view (tiles + placemarks — these don't hit the routing backend); forget `ymaps.route()`. The static "Open in Yandex Maps" link (currently used as fallback) carries the actual route. This is the recommended fallback if cabinet fixes don't pan out — currently the operative fallback already does this.
+
+### Current behavior under unresolved failure
+
+User sees: empty base Yandex map (no route, just tiles) + fallback card "Open in Yandex Maps" link. The link works — opens the route on yandex.ru/maps in a new tab. So users always get to see their route, just not in-page interactive.
+
+Console displays diagnostic logs (geocode probe, route rejection details) so the cause can be pinned down in 1-2 minutes by reading the console.
+
 ## Routing mode caveat
 
 `yandexRoutingMode()` in `TransportStep.tsx` maps `train`/`bus` → `"masstransit"`. Yandex's masstransit multiroute rejects for many rural Belarus POIs (`{}` empty error). Currently we retry with `"auto"`. If a UX oracle wants to always show car routes for visual consistency (matches our map's spatial context purpose), revert `yandexRoutingMode` to always return `"auto"` — the transport-mode-specific deep links (Yandex.Rasp / bus schedules) are already presented separately via the segment modal that Alesya will re-wire into the destinations panel.

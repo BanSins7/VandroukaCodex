@@ -19,6 +19,10 @@ interface YmapsGlobal {
     points: (string | number[] | YmapsRoutePoint)[],
     params: YmapsRouteParams,
   ) => Promise<YmapsMultiRoute>;
+  geocode: (
+    request: string | number[] | { type: string; boundedBy: [[number, number], [number, number]] },
+    options?: { results?: number; kind?: string },
+  ) => Promise<unknown>;
   multiRouter: {
     MultiRoute: new (
       model: YmapsMultiRouteModel,
@@ -373,13 +377,33 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
     buildRoute(preferredMode)
       .then((multiRoute) => {
+        console.log("[YandexTransportMap] route resolved (mode=" + preferredMode + ")");
         attachRoute(multiRoute);
       })
       .catch((err) => {
-        // Yandex's masstransit returns `{}` (empty) when it can't route
-        // between arbitrary rural coordinates. Silently retry with "auto"
-        // (car route) — most universally available across all areas.
-        console.warn(`[YandexTransportMap] route("${preferredMode}") rejected (will retry "auto"):` , err);
+        // Diagnostic: stringify the rejection to learn what Yandex actually says.
+        const detail =
+          err && typeof err === "object"
+            ? "message=" + (err && (err as { message?: string }).message)
+              + " code=" + (err && (err as { code?: unknown }).code)
+              + " keys=" + Object.keys(err || {}).join(",")
+            : String(err);
+        console.warn(`[YandexTransportMap] route("${preferredMode}") rejected (will retry auto): ${detail}`);
+
+        // Extra diagnostic — try ymaps.geocode as a smoke test.
+        // If geocode works but route doesn't, referer is fine and the issue
+        // is route-specific (quota, area coverage, etc).
+        if (window.ymaps && typeof window.ymaps.geocode === "function" && stops.length > 0) {
+          const probe = stops[0];
+          window.ymaps.geocode(probe.coordinates, { results: 1 })
+            .then((res: unknown) => {
+              console.log("[YandexTransportMap] geocode smoke test OK (referer is valid):", res);
+            })
+            .catch((geoErr: unknown) => {
+              console.error("[YandexTransportMap] geocode also rejected — referer likely restricted:", geoErr);
+            });
+        }
+
         if (preferredMode === "auto") {
           // Already auto — give up and show fallback card.
           setUseIframe(true);
@@ -388,6 +412,7 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         buildRoute("auto")
           .then((multiRoute) => {
             if (!attachRoute(multiRoute)) return;
+            console.log("[YandexTransportMap] route(\"auto\") retry resolved");
           })
           .catch((err2) => {
             console.error("[YandexTransportMap] route(\"auto\") retry rejected:", err2);
