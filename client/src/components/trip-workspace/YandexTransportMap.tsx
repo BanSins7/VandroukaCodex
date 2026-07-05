@@ -16,7 +16,7 @@ interface YmapsGlobal {
   ready: (cb: () => void) => void;
   Map: new (id: string, options: YmapsMapOptions) => YmapsMap;
   route: (
-    points: (string | YmapsRoutePoint)[],
+    points: (string | number[] | YmapsRoutePoint)[],
     params: YmapsRouteParams,
   ) => Promise<YmapsMultiRoute>;
   multiRouter: {
@@ -38,6 +38,7 @@ interface YmapsMap {
   geoObjects: YmapsGeoObjectCollection;
   destroy: () => void;
   setCenter: (center: [number, number], zoom?: number) => void;
+  setBounds: (bounds: [[number, number], [number, number]], options?: { checkZoomRange?: boolean; duration?: number }) => void;
   container: HTMLElement;
 }
 
@@ -63,6 +64,9 @@ interface YmapsRouteParams {
   routingMode?: "auto" | "masstransit" | "pedestrian";
   mapStateAutoApply?: boolean;
   avoidTrafficJams?: boolean;
+  reverseGeocoding?: boolean;
+  viaIndexes?: number[];
+  zoomMargin?: number | number[];
 }
 
 interface YmapsMultiRoute extends YmapsGeoObject {
@@ -74,7 +78,7 @@ interface YmapsMultiRoute extends YmapsGeoObject {
 }
 
 interface YmapsMultiRouteModel {
-  referencePoints: (string | YmapsRoutePoint)[];
+  referencePoints: (string | number[] | YmapsRoutePoint)[];
   params: YmapsRouteParams;
 }
 
@@ -217,12 +221,15 @@ function yandexRouteKey(stops: StopDef[], routingMode: YandexRoutingMode): strin
   return `${pts}::${routingMode}`;
 }
 
-function coordinatesToReferencePoints(stops: StopDef[]): (string | YmapsRoutePoint)[] {
-  return stops.map((stop, index) => {
-    const point = `${stop.coordinates[0]},${stop.coordinates[1]}`;
-    if (index === 0 || index === stops.length - 1) return point;
-    return { type: "viaPoint", point } as YmapsRoutePoint;
-  });
+function coordinatesToReferencePoints(stops: StopDef[]): (number[] | YmapsRoutePoint)[] {
+  // Yandex expects coordinate arrays [lat, lng] (NOT "lat,lng" strings,
+  // which get interpreted as addresses and geocoded). Use wayPoint for
+  // all stops so each gets a numbered placemark matching the destinations
+  // panel; viaPoint is silent pass-through (wrong for tourist stops).
+  return stops.map((stop) => ({
+    type: "wayPoint",
+    point: [stop.coordinates[0], stop.coordinates[1]],
+  } as YmapsRoutePoint));
 }
 
 function buildIframeUrl(stops: StopDef[], routingMode: YandexRoutingMode): string | null {
@@ -249,7 +256,6 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
   const multiRouteRef = useRef<YmapsMultiRoute | null>(null);
   const [useIframe, setUseIframe] = useState(false);
   const [mapReady, setMapReady] = useState(false);
-  const [mapInitFailed, setMapInitFailed] = useState(false);
   const routeKeyRef = useRef("");
   const mountAliveRef = useRef(true);
 
@@ -287,8 +293,8 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         controls: ["zoomControl", "fullscreenControl"],
       });
       mapRef.current = map;
-    } catch {
-      setMapInitFailed(true);
+    } catch (err) {
+      console.error("[YandexTransportMap] map init failed:", err);
       setUseIframe(true);
     }
   }, [containerId, mapReady]);
@@ -321,6 +327,7 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         multiRoute: true,
         routingMode: mapRoutingMode(routingMode),
         mapStateAutoApply: true,
+        reverseGeocoding: true,
       })
       .then((multiRoute) => {
         if (!mapRef.current || !mountAliveRef.current) {
@@ -332,12 +339,33 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
           return;
         }
         multiRouteRef.current = multiRoute;
+        // Ensure auto-fit (the param flag is unreliable across builds).
+        try {
+          multiRoute.options?.set?.("mapStateAutoApply", true);
+        } catch {
+          // options may be undefined on MultiRoute guards; ignore.
+        }
         mapRef.current!.geoObjects.add(multiRoute as unknown as YmapsGeoObject);
+        // Recover from earlier fallback if this route resolves successfully.
+        if (useIframe) setUseIframe(false);
+
+        // Force-fit map bounds to the route so it's never invisible off-screen.
+        try {
+          const bounds = (multiRoute as unknown as { getBounds?: () => [[number, number], [number, number]] }).getBounds?.();
+          if (bounds && mapRef.current) {
+            mapRef.current!.setBounds(bounds, { checkZoomRange: true });
+          }
+        } catch {
+          // MultiRoute.getBounds may not exist on all builds — auto-fit will fall back.
+        }
       })
-      .catch(() => {
+      .catch((err) => {
+        // Surface real Yandex error (network / no route / coords invalid) so
+        // it doesn't silently leave an empty map.
+        console.error("[YandexTransportMap] route() rejected:", err);
         setUseIframe(true);
       });
-  }, [stops, routingMode, mapReady]);
+  }, [stops, routingMode, mapReady, useIframe]);
 
   // ── iframe URL ──────────────────────────────────────────────────────────
 
@@ -371,6 +399,16 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
   return (
     <div className={`${styles.root} ${className ?? ""}`}>
+      {/* Map container always mounted so ymaps.Map survives fallback toggles.
+          Hidden visually when the fallback card is showing. */}
+      <div
+        ref={containerRef}
+        id={containerId}
+        className={`${styles.mapContainer} ${showFallback ? styles.hidden : ""}`}
+      />
+      {!mapReady && !showFallback ? (
+        <div className={styles.loading}>{t("common.loading")}</div>
+      ) : null}
       {showFallback ? (
         <div className={styles.fallback}>
           <ExternalLink size={28} aria-hidden />
@@ -385,15 +423,7 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
             {t("onboarding.transportOpenInYandex")}
           </a>
         </div>
-      ) : !mapReady ? (
-        <div className={styles.loading}>{t("common.loading")}</div>
-      ) : (
-        <div
-          ref={containerRef}
-          id={containerId}
-          className={styles.mapContainer}
-        />
-      )}
+      ) : null}
     </div>
   );
 }
