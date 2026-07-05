@@ -9,6 +9,7 @@ import {
 } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
 import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBriefForAlesya";
+import { buildAlesyaBudgetPromptBlock } from "@/lib/alesyaBudgetGuard";
 
 export type AlesyaIntent =
   | "greeting"
@@ -66,12 +67,13 @@ export function detectAlesyaIntent(question: string): AlesyaIntent {
   if (/саммари|summary|что у нас|что по поезд|итог|статус поезд|кратко|обзор|расскаж.*поездк|по\s*поездк|дай\s*самм|сводк/i.test(q)) {
     return "summary";
   }
-  if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер/i.test(q)) return "hotels";
+  if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер|гостиниц|хостел|проживан/i.test(q)) return "hotels";
   // Food before activities — «добавь локацию покушать» is food, not sightseeing
   if (FOOD_PATTERN.test(q)) return "food";
   if (/бюджет|разбит|split|сколько|стоим|деньг|учесть диет/i.test(q)) return "budget";
   if (/маршрут|route|измени|оптимиз|замк/i.test(q)) return "route";
-  if (/транспорт|доехать|поезд|bus|автобус|как добра|рейс/i.test(q)) return "transport";
+  if (/транспорт|доехать|поезд|bus|автобус|как добра|рейс|яндекс распис|билет/i.test(q)) return "transport";
+  if (/азс|заправ|топлив|fuel|gas|аптек|сервис|services?|рядом|по пути/i.test(q)) return "activities";
   if (/мест|локац|что посмотрет|активност|иде/i.test(q)) return "activities";
   if (/помощ|что умеешь|help|подскаж/i.test(q)) return "help";
 
@@ -256,6 +258,9 @@ export function checkWidgetReadiness(
     }
 
     case "activities":
+      if (/азс|заправ|топлив|fuel|gas|аптек|сервис|services?|рядом|по пути/i.test(question)) {
+        return { ready: true, clarifyingQuestion: null };
+      }
       return { ready: true, clarifyingQuestion: null };
 
     case "summary":
@@ -363,7 +368,9 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
     places: collectPlacesForContext(trip),
     bookingsCount: trip.bookings?.length ?? 0,
     tripBrief,
+    budgetGuard: buildAlesyaBudgetPromptBlock(trip),
     recentThread: recentThread(messages),
+    locale: typeof document !== "undefined" ? document.documentElement.lang : "ru",
   };
 }
 

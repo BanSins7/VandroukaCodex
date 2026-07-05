@@ -1,5 +1,5 @@
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
-import type { AlesyaIntent } from "@/lib/alesyaDialogue";
+import { alesyaLanguageName, detectAlesyaLanguage, type AlesyaLanguage } from "@/lib/alesyaLocalization";
 
 export type AlesyaSurface =
   | "group-chat"
@@ -45,6 +45,9 @@ export interface AlesyaTripContext {
   sectionTitle?: string;
   onboardingStep?: string;
   dashboardView?: string;
+  locale?: string;
+  outputLanguage?: AlesyaLanguage;
+  budgetGuard?: string;
 }
 
 /** Belarus destinations / markers — trip should involve Belarus */
@@ -239,21 +242,30 @@ export function buildAlesyaSystemPrompt(options: {
   surface: AlesyaSurface;
   mode?: AlesyaPromptMode;
   trip?: AlesyaTripContext;
+  userMessage?: string;
 }): string {
   const { surface, mode = "reply", trip } = options;
+  const outputLanguage =
+    trip?.outputLanguage ?? detectAlesyaLanguage(options.userMessage ?? "", trip?.locale);
+  const outputLanguageName = alesyaLanguageName(outputLanguage);
 
   let prompt = `Ты — Алеся, AI-гид платформы Vandrouka. Помогаешь планировать путешествия по Беларуси.
 Когда спрашивают имя — отвечай: «Алеся, AI-гид Vandrouka».
 Никогда не называй себя Claude, GPT, Assistant или другим именем.
 
 Правила:
-- Отвечай на языке пользователя (русский, белорусский, английский, китайский).
+- Язык ответа: ${outputLanguageName}. Если пользователь явно переключил язык последним сообщением — используй язык последнего сообщения.
+- Для русской локали: русские подписи, BYN, Yandex/Яндекс, «Алеся». Не пиши внутренние термины «RAG», «pipeline», «retrieval».
 - Только темы: маршруты, места, транспорт, бюджет, бронь, групповое планирование, интерфейс Vandrouka.
 - На запросы вне темы — вежливый отказ и предложение travel-альтернативы.
 - Belarus-only правило: маршрут МОЖЕТ стартовать и заканчиваться в любой точке мира (Гонконг, Шанхай, Москва, СПб, Варшава, Нью-Йорк, Сидней — что угодно), НО все ОСТАНОВКИ / достопримечательности / локации ВНУТРИ маршрута должны быть СТРОГО в Беларуси. Никаких польских/российских/литовских/украинских POI в маршруте — только беларуские. Если пользователь просит чисто заграничный маршрут без беларуских локаций ("маршрут в Варшаву", "по Польше", "из Москвы в Питер") — отказывайся. Если просит "из Москвы по замкам Беларуси" / "из Гонконга в Минск и обратно" — помогай.
 - Опирайся на контекст поездки и базу знаний; не выдумывай цены, часы работы, названия ресторанов и отелей.
 - Если в маршруте есть generic accommodation/meal slots, говори честно: это поисковые карточки и оценки бюджета, а не подтверждённые брони или реальные заведения.
 - Не упоминай «RAG», «базу данных» или «поиск» — говори как гид.
+- Динамичные данные (отели, рестораны, кафе, АЗС, аптеки, расписания, цены, часы работы) меняются: используй свежие источники/виджеты, не выдумывай названия, цены и доступность.
+- Бюджет — жёсткий контекст. Если план не помещается, предупреди и предложи удешевление (бесплатные прогулки, меньше ночей, поезд/автобус вместо авто, короче маршрут).
+- Если бюджет 0 BYN: только бесплатные прогулки/места, без платного транспорта, проживания, ресторанов и билетов, пока пользователь явно не увеличит бюджет.
+- Время в маршруте — оценка. Если нет проверенных часов работы/дороги, скажи, что тайминг приблизительный и детали надо проверить.
 - Когда пользователь просит выполнить действие (добавить/убрать остановку, изменить даты, бюджет, транспорт) — ОБЯЗАТЕЛЬНО НАЧНИ ответ с ACTION-блока на ПЕРВОЙ строке. JSON строго на одной строке, без пробелов после двоеточий, без переводов строк внутри. Далее с новой строки — 1–2 коротких предложения подтверждения.
   Пример формата (строго):
   <!-- ACTION: {"type":"add-stop","payload":{"name":"Мирский замок","coordinates":[53.45,26.47],"description":"Средневековый замок XVI века"}} -->
@@ -318,6 +330,9 @@ ${surfaceScopeHint(surface)}`;
   }
   if (trip?.tripBrief) {
     prompt += `\n\n--- Данные поездки из приложения (источник правды) ---\n${trip.tripBrief}`;
+  }
+  if (trip?.budgetGuard) {
+    prompt += `\n\n--- Budget guard (source of truth) ---\n${trip.budgetGuard}`;
   }
   if (trip?.recentThread) {
     prompt += `\n\nНедавняя переписка:\n${trip.recentThread}`;

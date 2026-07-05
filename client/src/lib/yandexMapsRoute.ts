@@ -64,3 +64,37 @@ export function buildYandexMapsRouteFromStops(
     points.slice(1, -1),
   );
 }
+
+export function buildYandexMapsRouteSearchUrl(
+  stops: ReadonlyArray<{ coordinates: [number, number] }>,
+  query: string,
+  mode: YandexMapsRouteMode = "auto",
+): string | null {
+  const text = query.trim();
+  if (!text) return null;
+
+  const points = stops
+    .map(({ coordinates: [lat, lng] }) => ({ lat, lng }))
+    .filter(isValidCoordinate);
+
+  if (points.length >= 2) {
+    const params = new URLSearchParams({
+      rtext: points.map(routePoint).join("~"),
+      rtt: mode,
+      text,
+    });
+    return `https://yandex.ru/maps/?${params.toString()}`;
+  }
+
+  if (points.length === 1) {
+    const [point] = points;
+    const params = new URLSearchParams({
+      ll: `${point.lng},${point.lat}`,
+      z: "13",
+      text,
+    });
+    return `https://yandex.ru/maps/?${params.toString()}`;
+  }
+
+  return `https://yandex.ru/maps/?${new URLSearchParams({ text }).toString()}`;
+}

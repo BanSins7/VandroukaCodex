@@ -37,7 +37,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripBookings } from "@/hooks/useTripWorkspaceSections";
 import { TripBookingSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
-import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
+import { buildYandexMapsRouteFromStops, buildYandexMapsRouteSearchUrl } from "@/lib/yandexMapsRoute";
 import styles from "./TripBookingView.module.scss";
 
 interface TripBookingViewProps {
@@ -229,19 +229,17 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   const [checkoutOffer, setCheckoutOffer] = useState<TransportOffer | null>(null);
   const isCarPreferred = trip?.creationState?.transport?.preferredTransport === "car";
   const roadRoute = useMemo(() => getTripTransportEndpoints(trip, "train"), [trip]);
-  const roadCoordinates = useMemo(() => {
+  const roadMapStops = useMemo(() => {
     const points = trip?.routePoints ?? [];
     const departure = trip?.creationState?.departureLocation;
-    const from = Number.isFinite(departure?.lat) && Number.isFinite(departure?.lng)
-      ? { lat: Number(departure?.lat), lng: Number(departure?.lng) }
-      : points[0]
-        ? { lat: points[0].coordinates[0], lng: points[0].coordinates[1] }
-        : null;
-    const destination = points[points.length - 1];
-    const to = destination
-      ? { lat: destination.coordinates[0], lng: destination.coordinates[1] }
-      : null;
-    return from && to ? { from, to } : null;
+    const stops: Array<{ coordinates: [number, number] }> = [];
+    if (Number.isFinite(departure?.lat) && Number.isFinite(departure?.lng)) {
+      stops.push({ coordinates: [Number(departure?.lat), Number(departure?.lng)] });
+    }
+    for (const point of points) {
+      stops.push({ coordinates: point.coordinates });
+    }
+    return stops;
   }, [trip]);
   const availableModes = useMemo(
     () => isBelarusDomesticTrip(trip)
@@ -435,15 +433,17 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
   }
 
   if (isCarPreferred) {
-    const mapsUrl = roadCoordinates
-      ? buildYandexMapsDirectionsUrl(roadCoordinates.from, roadCoordinates.to, "auto")
-      : null;
-    const fuelUrl = `https://yandex.by/maps/?${new URLSearchParams({
-      text: `АЗС по пути ${roadRoute.from} ${roadRoute.to}`,
-    }).toString()}`;
-    const serviceUrl = `https://yandex.ru/maps/?${new URLSearchParams({
-      text: `gas station between ${roadRoute.from} and ${roadRoute.to}`,
-    }).toString()}`;
+    const mapsUrl = buildYandexMapsRouteFromStops(roadMapStops, "auto");
+    const fuelUrl = buildYandexMapsRouteSearchUrl(
+      roadMapStops,
+      `АЗС по пути ${roadRoute.from} ${roadRoute.to}`,
+      "auto"
+    );
+    const serviceUrl = buildYandexMapsRouteSearchUrl(
+      roadMapStops,
+      `кафе шиномонтаж автосервис по пути ${roadRoute.from} ${roadRoute.to}`,
+      "auto"
+    );
 
     return (
       <div className={styles.root} data-trip-id={tripId}>

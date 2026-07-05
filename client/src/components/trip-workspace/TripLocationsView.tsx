@@ -58,7 +58,10 @@ function categoryLabel(category: CatalogLocation["category"], t: TFunction) {
 }
 
 function mapsUrl(coords: [number, number]): string {
-  return `https://www.google.com/maps/search/?api=1&query=${coords[0]},${coords[1]}`;
+  return `https://yandex.ru/maps/?${new URLSearchParams({
+    ll: `${coords[1]},${coords[0]}`,
+    z: "14",
+  }).toString()}`;
 }
 
 function LocationImage({

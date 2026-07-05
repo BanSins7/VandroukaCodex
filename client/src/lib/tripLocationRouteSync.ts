@@ -5,8 +5,7 @@ import { saveTripRoute } from "@/hooks/useTripWorkspaceSections";
 import { catalogDisplayName } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import { convertCurrency } from "@/lib/currencyRates";
-import { generateHotelBookingUrl } from "@/lib/bookingUrls";
-import { stopDayAndTime } from "@/lib/tripTravelDates";
+import { scheduleRouteSlots } from "@/lib/tripTravelDates";
 
 export type RoutePlaceInput = {
   id: string;
@@ -92,8 +91,8 @@ function nearbyServiceCoordinates(
 }
 
 function buildRestaurantSearchUrl(area: string): string {
-  const query = `restaurants near ${area}, Belarus`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const query = `кафе ресторан ${area} Беларусь`;
+  return `https://yandex.ru/maps/?${new URLSearchParams({ text: query }).toString()}`;
 }
 
 function allocatedLimitByn(category: "stay" | "food", options: RouteEnhancementOptions): number {
@@ -162,14 +161,13 @@ function mealDescription(label: string, area: string, cost: RouteStopCost, budge
   return `${base} Food budget is tight; choose a cheaper option or adjust the plan.`;
 }
 
-function attractionStop(place: RoutePlaceInput, index: number, total: number, tripDays: number): RouteStop {
-  const { day, time } = stopDayAndTime(index, total, tripDays);
+function attractionStop(place: RoutePlaceInput, index: number, slot: { day: number; time: string; visitMinutes: number }): RouteStop {
   return {
     id: place.id,
     type: "attraction",
     placeId: place.id,
-    day,
-    time,
+    day: slot.day,
+    time: slot.time,
     name: place.name,
     description: place.description,
     coordinates: place.coordinates,
@@ -180,6 +178,7 @@ function attractionStop(place: RoutePlaceInput, index: number, total: number, tr
     region: place.region,
     source: "site-places",
     requiresUserChoice: false,
+    estimatedDurationMinutes: slot.visitMinutes,
   };
 }
 
@@ -217,14 +216,13 @@ function buildAccommodationStop(
   const cost = estimateAccommodationNight(travelers, perNightBudgetByn);
   const stayLimit = allocatedLimitByn("stay", options);
   const budgetTooLow = stayLimit > 0 && totalAccommodationByn > stayLimit;
-  const actionUrl =
-    generateHotelBookingUrl({
-      city: area,
-      checkIn: options.startDate,
-      checkOut: options.endDate,
-      guests: travelers,
-      rooms,
-    }) ?? undefined;
+  const params = new URLSearchParams({
+    text: `отели гостиницы ${area} Беларусь ${travelers} гостей`,
+  });
+  if (options.startDate) params.set("checkin", options.startDate);
+  if (options.endDate) params.set("checkout", options.endDate);
+  if (rooms > 1) params.set("rooms", String(rooms));
+  const actionUrl = `https://yandex.ru/maps/?${params.toString()}`;
 
   return {
     id: `accommodation-day-${day}-${slugPart(area)}`,
@@ -345,9 +343,11 @@ export function buildRoutePlanFromPlaces(
   const strictBudget = options.budgetMode === "use-budget";
   const allowStay = !strictBudget || allocatedLimitByn("stay", options) > 0;
   const allowFood = !strictBudget || allocatedLimitByn("food", options) > 0;
-  const attractions = attractionPlaces.map((place, index) =>
-    attractionStop(place, index, attractionPlaces.length, resolvedTripDays)
+  const slots = scheduleRouteSlots(
+    attractionPlaces.map((place) => ({ coordinates: place.coordinates, durationMinutes: 120 })),
+    resolvedTripDays
   );
+  const attractions = attractionPlaces.map((place, index) => attractionStop(place, index, slots[index]!));
   if (attractions.length === 0) return { stops: [], legs: [] };
 
   const nights = Math.max(0, resolvedTripDays - 1);
@@ -422,12 +422,13 @@ export function buildRoutePlanFromPlaces(
 
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
+    const sameDay = stop.day === next.day;
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
       mode: "drive" as const,
-      duration: "-",
+      duration: sameDay ? "≈30–90 мин" : "следующий день",
       distance: "-",
     };
   });

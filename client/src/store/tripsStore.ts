@@ -53,6 +53,8 @@ export type ChatAttachment =
         location?: string;
         rating?: number;
         nights?: number;
+        url?: string;
+        source?: string;
       }>;
     }
   | {
@@ -65,6 +67,8 @@ export type ChatAttachment =
         rating: number;
         image: string;
         tag?: string;
+        url?: string;
+        source?: string;
       }>;
     }
   | {
@@ -77,6 +81,8 @@ export type ChatAttachment =
         duration: string;
         price: string;
         tag?: string;
+        url?: string;
+        source?: string;
       }>;
     }
   | {
@@ -96,6 +102,8 @@ export type ChatAttachment =
         duration: string;
         price: string;
         image: string;
+        url?: string;
+        source?: string;
       }>;
     }
   | {

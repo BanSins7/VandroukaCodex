@@ -131,7 +131,7 @@ export function BudgetStep({
             />
             <div className={styles.sliderLabels}>
               <span>{t("onboarding.min")} {formatAmount(sliderMin, budgetCurrency)}</span>
-              <span>{t("onboarding.max")} {formatAmount(sliderMax, budgetCurrency)}+</span>
+              <span>{t("onboarding.max")} {formatAmount(sliderMax, budgetCurrency)}</span>
             </div>
           </div>
 

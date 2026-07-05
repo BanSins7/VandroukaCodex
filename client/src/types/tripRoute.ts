@@ -12,6 +12,10 @@ export type RouteStopType =
   | "accommodation"
   | "restaurant"
   | "transport"
+  | "fuel"
+  | "walk"
+  | "note"
+  | "service"
   | "start"
   | "custom";
 

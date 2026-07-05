@@ -2,6 +2,7 @@ import type { Trip } from "@/store/tripsStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { applyAlesyaRouteToTrip, type RouteStopPayload } from "./alesyaRouteReply";
 import { api } from "./apiClient";
+import { ALESYA_BUDGET_MAX_BYN, ALESYA_BUDGET_MIN_BYN } from "@/lib/alesyaBudgetGuard";
 
 export type AlesyaActionType =
   | "add-stop"
@@ -149,11 +150,17 @@ export async function executeAlesyaAction(
 
       case "set-budget": {
         const amount = Number(action.payload.amount);
-        if (!Number.isFinite(amount) || amount <= 0) {
+        if (!Number.isFinite(amount) || amount < 0) {
           return { action, success: false, error: "Invalid budget amount" };
         }
         const currency = String(action.payload.currency ?? "BYN");
-        await api.patch(`/trips/${tripId}`, { totalBudget: amount, currency });
+        const clamped = Math.max(ALESYA_BUDGET_MIN_BYN, Math.min(ALESYA_BUDGET_MAX_BYN, Math.round(amount)));
+        await api.patch(`/trips/${tripId}`, { totalBudget: clamped, currency });
+        await api.patch(`/trips/${tripId}/creation`, {
+          budgetMode: "use-budget",
+          budgetAmount: clamped,
+          budgetCurrency: currency,
+        });
         return { action, success: true };
       }
 
@@ -224,6 +231,12 @@ export async function executeAlesyaAction(
                 tripId,
                 departure: departure?.label,
                 preferredTransport: transport || undefined,
+                budgetPlanned: trip.creationState?.budgetAmount ?? trip.totalBudget,
+                budgetAmount: trip.creationState?.budgetAmount ?? trip.totalBudget,
+                budgetCurrency: trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN",
+                memberCount: Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1),
+                startDate: trip.startDate ?? trip.creationState?.travelDates?.departureDate,
+                endDate: trip.endDate ?? trip.creationState?.travelDates?.returnDate,
                 routePoints: [],
               },
             }),

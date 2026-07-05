@@ -6,6 +6,7 @@ import {
   formatSourcesFooter,
   type AlesyaTripContext,
 } from "@/lib/alesyaCore";
+import { detectAlesyaLanguage } from "@/lib/alesyaLocalization";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
 export async function POST(req: NextRequest) {
@@ -54,12 +55,16 @@ export async function POST(req: NextRequest) {
       recentThread: aiContext?.recentThread,
       clarifyingHint: aiContext?.clarifyingHint,
       sectionTitle: aiContext?.sectionTitle,
+      locale: aiContext?.locale,
+      outputLanguage: detectAlesyaLanguage(userMessage, aiContext?.locale),
+      budgetGuard: aiContext?.budgetGuard,
     };
 
     let systemPrompt = buildAlesyaSystemPrompt({
       surface: "group-chat",
       mode,
       trip,
+      userMessage,
     });
 
     if (aiContext?.catalogFoodBrief) {

@@ -5,14 +5,15 @@ import { api } from "@/lib/apiClient";
 import {
   ALESYA_IMAGES,
   buildActivityGridCard,
-  buildBudgetSplitCard,
   buildQuickPicksCard,
-  buildRestaurantPickCard,
   buildTransportCard,
 } from "@/lib/alesyaCardAssets";
 import type { ApiRoutePlace } from "@/lib/catalogLocations";
 import { apiRoutePlaceToCatalog, catalogDisplayName } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import { estimateAlesyaTripBudget } from "@/lib/alesyaBudgetGuard";
+import { detectAlesyaLanguage, localizeAlesyaLabel } from "@/lib/alesyaLocalization";
+import { collectAlesyaRouteStops, fetchLiveServices, yandexServiceSearchUrl } from "@/lib/alesyaLiveServices";
 
 async function searchCatalog(
   query: string,
@@ -124,6 +125,37 @@ function collectRouteStopNames(trip: Trip): string[] {
   return names.slice(0, 8);
 }
 
+function serviceKindFromQuestion(question: string): "hotel" | "restaurant" | "cafe" | "gas" | "pharmacy" | "transport" | "service" {
+  const q = question.toLowerCase();
+  if (/отел|hotel|гостиниц|жиль|ночев|проживан|хостел|hostel/.test(q)) return "hotel";
+  if (/азс|заправ|топлив|fuel|gas/.test(q)) return "gas";
+  if (/аптек|pharmacy/.test(q)) return "pharmacy";
+  if (/поезд|автобус|расписан|билет|транспорт|transport/.test(q)) return "transport";
+  if (/кафе|кофе|cafe/.test(q)) return "cafe";
+  if (/ресторан|еда|обед|ужин|food|restaurant/.test(q)) return "restaurant";
+  return "service";
+}
+
+function liveQueryFor(kind: ReturnType<typeof serviceKindFromQuestion>, stopNames: string[]): string {
+  const route = stopNames.length ? `по маршруту ${stopNames.join(" → ")}` : "в Беларуси";
+  switch (kind) {
+    case "hotel":
+      return `отели гостиницы проживание ${route}`;
+    case "gas":
+      return `АЗС заправки ${route}`;
+    case "pharmacy":
+      return `аптеки ${route}`;
+    case "transport":
+      return `поезд автобус расписание билеты ${route}`;
+    case "cafe":
+      return `кафе ${route}`;
+    case "restaurant":
+      return `рестораны кафе ${route}`;
+    default:
+      return `сервисы рядом ${route}`;
+  }
+}
+
 export interface FoodAlongRouteResult {
   attachment: ChatAttachment | null;
   catalogBrief: string;
@@ -138,6 +170,28 @@ export async function buildFoodAlongRoute(
   const stops = collectRouteStopNames(trip);
   if (!stops.length) {
     return { attachment: null, catalogBrief: "" };
+  }
+
+  const language = detectAlesyaLanguage(question, locale);
+  const live = await fetchLiveServices({ kind: "restaurant", trip, question, limit: 6 });
+  if (live.length) {
+    return {
+      attachment: {
+        type: "activity-grid",
+        title: "Где поесть по маршруту",
+        items: live.slice(0, 6).map((item, index) => ({
+          id: `live-food-${index}`,
+          title: item.title,
+          image: ALESYA_IMAGES.draniki,
+          duration: localizeAlesyaLabel("routeEstimate", language),
+          price: "цены уточнить",
+          tag: localizeAlesyaLabel("liveSearch", language),
+          url: item.url ?? yandexServiceSearchUrl(trip, item.query),
+          source: item.source,
+        })),
+      },
+      catalogBrief: `Живые варианты еды по маршруту:\n${live.map((item) => `• ${item.title}: ${item.url ?? item.query}`).join("\n")}`,
+    };
   }
 
   const lines: string[] = [];
@@ -195,9 +249,49 @@ export async function buildDynamicWidgetAttachment(
   const city = tripCityQuery(trip);
   const nights = tripNights(trip);
   const people = memberCount(trip);
+  const budget = estimateAlesyaTripBudget(trip);
+  const language = detectAlesyaLanguage(question, locale);
+  const routeStops = collectAlesyaRouteStops(trip).map((stop) => stop.name);
 
   switch (kind) {
     case "hotel-vote": {
+      const liveHotels = await fetchLiveServices({ kind: "hotel", trip, question, limit: 6 });
+      if (budget.totalBudgetByn === 0) {
+        return {
+          type: "activity-grid",
+          title: "0 BYN: ночёвки не добавляю",
+          items: [
+            {
+              id: "zero-budget-walks",
+              title: "Бесплатная прогулка вместо проживания",
+              image: ALESYA_IMAGES.minsk,
+              duration: "1 день",
+              price: "0 BYN",
+              tag: localizeAlesyaLabel("budgetWarning", language),
+              url: yandexServiceSearchUrl(trip, `бесплатная прогулка ${city} Беларусь`, "pd"),
+              source: "Yandex",
+            },
+          ],
+        };
+      }
+      if (liveHotels.length) {
+        return {
+          type: "hotel-vote",
+          hotels: liveHotels.slice(0, 3).map((item, i) => ({
+            id: `live-hotel-${i}`,
+            name: item.title,
+            stars: 0,
+            rating: undefined,
+            nights,
+            price: "цены проверить",
+            badge: i === 0 ? localizeAlesyaLabel("hotelSource", language) : undefined,
+            image: ALESYA_IMAGES.hotel,
+            location: routeStops[0] ?? city,
+            url: item.url ?? yandexServiceSearchUrl(trip, item.query),
+            source: item.source,
+          })),
+        };
+      }
       const rawPlaces = [
         ...(await searchCatalog(`${city} отель гостиница проживание ${question}`, { limit: 8 })),
         ...(await searchCatalog(`${city} агроусадьба санаторий проживание`, { limit: 8 })),
@@ -242,6 +336,43 @@ export async function buildDynamicWidgetAttachment(
     }
 
     case "restaurant-pick": {
+      const kind = serviceKindFromQuestion(question);
+      const live = await fetchLiveServices({ kind, trip, question, limit: 6 });
+      if (live.length) {
+        const query = liveQueryFor(kind, routeStops);
+        if (kind === "restaurant" || kind === "cafe") {
+          return {
+            type: "restaurant-pick",
+            restaurants: live.slice(0, 3).map((item, i) => ({
+              id: `live-restaurant-${i}`,
+              name: item.title,
+              cuisine: kind === "cafe" ? "Кафе" : "Еда по маршруту",
+              price: "цены уточнить",
+              rating: 0,
+              image: ALESYA_IMAGES.draniki,
+              tag: localizeAlesyaLabel("liveSearch", language),
+              url: item.url ?? yandexServiceSearchUrl(trip, query),
+              source: item.source,
+            })),
+          };
+        }
+
+        return {
+          type: "activity-grid",
+          title: kind === "gas" ? "АЗС по маршруту" : kind === "pharmacy" ? "Сервисы по маршруту" : "Сервисы по маршруту",
+          items: live.slice(0, 6).map((item, i) => ({
+            id: `live-service-${i}`,
+            title: item.title,
+            image: kind === "gas" ? ALESYA_IMAGES.train : ALESYA_IMAGES.minsk,
+            duration: localizeAlesyaLabel("routeEstimate", language),
+            price: "актуально в источнике",
+            tag: localizeAlesyaLabel("liveSearch", language),
+            url: item.url ?? yandexServiceSearchUrl(trip, item.query),
+            source: item.source,
+          })),
+        };
+      }
+
       if (isFoodAlongRouteRequest(question) || collectRouteStopNames(trip).length >= 2) {
         const along = await buildFoodAlongRoute(trip, question, locale);
         if (along.attachment) return along.attachment;
@@ -279,6 +410,27 @@ export async function buildDynamicWidgetAttachment(
     }
 
     case "activity-grid": {
+      const kind = serviceKindFromQuestion(question);
+      if (kind !== "service") {
+        const live = await fetchLiveServices({ kind, trip, question, limit: 6 });
+        if (live.length) {
+          const query = liveQueryFor(kind, routeStops);
+          return {
+            type: "activity-grid",
+            title: kind === "gas" ? "АЗС по маршруту" : "Актуальные варианты по маршруту",
+            items: live.slice(0, 4).map((item, i) => ({
+              id: `live-activity-${i}`,
+              title: item.title,
+              image: ALESYA_IMAGES.minsk,
+              duration: localizeAlesyaLabel("routeEstimate", language),
+              price: "проверьте в источнике",
+              tag: localizeAlesyaLabel("liveSearch", language),
+              url: item.url ?? yandexServiceSearchUrl(trip, query),
+              source: item.source,
+            })),
+          };
+        }
+      }
       const goal = trip.creationState?.selectedTripGoal ?? "culture";
       const category =
         goal === "nature" ? "nature" : goal === "gastro" ? "food" : "culture";
@@ -304,13 +456,10 @@ export async function buildDynamicWidgetAttachment(
     }
 
     case "budget-split": {
-      const total =
-        trip.totalBudget ||
-        trip.creationState?.budgetAmount ||
-        0;
-      const currency = trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
+      const total = budget.totalBudgetByn;
+      const currency = "BYN";
       const alloc = trip.creationState?.budgetAllocation;
-      const effectiveTotal = total > 0 ? total : people * 400;
+      const effectiveTotal = total;
 
       const shares = alloc
         ? [
@@ -346,6 +495,23 @@ export async function buildDynamicWidgetAttachment(
     case "transport": {
       const from = trip.creationState?.departureLocation?.label ?? "Минск";
       const to = trip.route?.destination ?? trip.route?.points?.[0]?.name ?? "Мир";
+      const live = await fetchLiveServices({ kind: "transport", trip, question, limit: 4 });
+      if (live.length) {
+        return {
+          type: "transport",
+          options: live.slice(0, 3).map((item, i) => ({
+            id: `live-transport-${i}`,
+            mode: item.title,
+            from,
+            to,
+            duration: localizeAlesyaLabel("routeEstimate", language),
+            price: "проверьте расписание",
+            image: ALESYA_IMAGES.train,
+            url: item.url ?? yandexServiceSearchUrl(trip, item.query, "mt"),
+            source: item.source,
+          })),
+        };
+      }
       const places = await searchCatalog(`${from} ${to} транспорт`, { limit: 2 });
       if (places.length >= 1) {
         return {

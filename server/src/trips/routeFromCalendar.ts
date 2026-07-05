@@ -38,6 +38,13 @@ function parseEventTime(linesJson: unknown): string {
   return match?.[1] ?? "10:00";
 }
 
+function stopIdFromCalendarEventId(eventId: string, tripId: string): string | null {
+  const scopedPrefix = `cal-stop-${tripId}-`;
+  if (eventId.startsWith(scopedPrefix)) return eventId.slice(scopedPrefix.length);
+  if (eventId.startsWith("cal-stop-")) return eventId.slice("cal-stop-".length);
+  return null;
+}
+
 /** Apply calendar chronology back to route_stops, route_legs, and location selections. */
 export async function syncRouteFromCalendarInTx(
   client: DbClient,
@@ -58,8 +65,8 @@ export async function syncRouteFromCalendarInTx(
 
   const stopOrder: Array<{ stopId: string; day: number; time: string }> = [];
   for (const event of eventsRes.rows) {
-    if (!event.id.startsWith("cal-stop-")) continue;
-    const stopId = event.id.slice("cal-stop-".length);
+    const stopId = stopIdFromCalendarEventId(event.id, tripId);
+    if (!stopId) continue;
     stopOrder.push({
       stopId,
       day: dayNumberFromTripStart(tripStartDate, toDateKey(event.date)),
