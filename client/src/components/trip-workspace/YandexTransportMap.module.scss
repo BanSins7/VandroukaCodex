@@ -36,3 +36,53 @@
   text-align: center;
   padding: $space-4;
 }
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: $space-3;
+  padding: $space-6;
+  text-align: center;
+  color: var(--c-text-subtle);
+
+  svg {
+    color: var(--c-plum-brand);
+  }
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-15;
+    font-weight: $fw-bold;
+  }
+
+  span {
+    max-width: 320px;
+    font-size: $fs-12;
+    line-height: $lh-snug;
+  }
+}
+
+.fallbackLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  margin-top: $space-2;
+  padding: $space-3 $space-5;
+  border: 1px solid var(--c-plum-border);
+  border-radius: $radius-full;
+  background: var(--c-surface);
+  color: var(--c-plum-brand);
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(242, 229, 237, 0.5);
+  }
+}

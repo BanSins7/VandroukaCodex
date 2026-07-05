@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { ExternalLink } from "lucide-react";
 import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
 import styles from "./YandexTransportMap.module.scss";
 
@@ -366,20 +367,25 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
   // ── render ──────────────────────────────────────────────────────────────
 
-  const showIframe = useIframe && stops.length >= 2 && !!iframeUrl;
-  const loading = !mapReady && !showIframe && !mapInitFailed;
+  const showFallback = useIframe && stops.length >= 2 && !!iframeUrl;
 
   return (
     <div className={`${styles.root} ${className ?? ""}`}>
-      {showIframe ? (
-        <iframe
-          className={styles.iframe}
-          src={iframeUrl!}
-          title="Yandex Maps route"
-          allow="geolocation"
-          referrerPolicy="no-referrer"
-        />
-      ) : loading ? (
+      {showFallback ? (
+        <div className={styles.fallback}>
+          <ExternalLink size={28} aria-hidden />
+          <strong>{t("onboarding.transportMapFallbackHint")}</strong>
+          <a
+            className={styles.fallbackLink}
+            href={iframeUrl!}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ExternalLink size={14} aria-hidden />
+            {t("onboarding.transportOpenInYandex")}
+          </a>
+        </div>
+      ) : !mapReady ? (
         <div className={styles.loading}>{t("common.loading")}</div>
       ) : (
         <div

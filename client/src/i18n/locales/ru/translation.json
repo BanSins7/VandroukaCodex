@@ -2726,6 +2726,7 @@
     "transportNearestRailwayStation": "Ближайшая ж/д станция",
     "transportActionManualStation": "Выбрать станцию вручную",
     "transportMapFallbackHint": "Этот маршрут по карте — только запасной вариант",
+    "transportOpenInYandex": "Открыть в Яндекс.Картах",
     "transportTrainNotUsefulSameCity": "Поезд не имеет смысла внутри одного города.",
     "transportBusNotNeededSameCity": "Межгородской автобус внутри одного города не нужен.",
     "transportNoScheduleBetweenHubs": "Не найдено расписание между ближайшими надёжными хабами",

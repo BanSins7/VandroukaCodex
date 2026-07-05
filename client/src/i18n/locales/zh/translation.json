@@ -2726,6 +2726,7 @@
     "transportNearestRailwayStation": "最近火车站",
     "transportActionManualStation": "手动选择车站",
     "transportMapFallbackHint": "此地图路线仅为备用方案",
+    "transportOpenInYandex": "在 Yandex Maps 中打开",
     "transportTrainNotUsefulSameCity": "同一城市内火车没有意义。",
     "transportBusNotNeededSameCity": "同一城市内不需要城际巴士。",
     "transportNoScheduleBetweenHubs": "在最近可靠枢纽之间未找到时刻表",

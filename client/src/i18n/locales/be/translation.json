@@ -2726,6 +2726,7 @@
     "transportNearestRailwayStation": "Бліжэйшая чыгуначная станцыя",
     "transportActionManualStation": "Выбраць станцыю ўручную",
     "transportMapFallbackHint": "Гэты маршрут па карце — толькі запасны варыянт",
+    "transportOpenInYandex": "Адкрыць у Яндекс.Картах",
     "transportTrainNotUsefulSameCity": "Цягнік не мае сэнсу ў адным горадзе.",
     "transportBusNotNeededSameCity": "Міжгародні аўтобус у адным горадзе не патрэбны.",
     "transportNoScheduleBetweenHubs": "Не знойдзены расклад паміж бліжэйшымі надзейнымі хабамі",
