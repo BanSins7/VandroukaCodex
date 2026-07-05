@@ -93,6 +93,26 @@
   line-height: $lh-tight;
 }
 
+.transportMain {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: $space-4;
+  align-items: stretch;
+}
+
+.mapSide {
+  position: relative;
+  min-height: 420px;
+  border: 1px solid rgba(70, 47, 63, 0.07);
+  border-radius: $radius-md;
+  overflow: hidden;
+  background: var(--c-bg-subtle);
+}
+
+.destinationsSide {
+  min-width: 0;
+}
+
 .routeCard {
   display: flex;
   flex-direction: column;
@@ -473,6 +493,14 @@
 
   .transportGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .transportMain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mapSide {
+    min-height: 320px;
   }
 
   .routeCard {

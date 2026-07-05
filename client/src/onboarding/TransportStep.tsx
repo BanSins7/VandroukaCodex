@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Bus, Car, ExternalLink, Route, Split, Train } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Button, Modal } from "@/components/ui";
 import {
   catalogCleanName,
@@ -20,6 +21,7 @@ import {
   resolveBusTransportNode,
   resolveTransportNode,
 } from "@/lib/transportNodeResolver";
+import { TransportDestinationsPanel } from "@/components/trip-workspace/TransportDestinationsPanel";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type {
   DepartureLocation,
@@ -32,6 +34,14 @@ import type {
   TravelDates,
 } from "./onboardingTypes";
 import styles from "./TransportStep.module.scss";
+
+const YandexTransportMap = dynamic(
+  () =>
+    import("@/components/trip-workspace/YandexTransportMap").then(
+      (m) => ({ default: m.YandexTransportMap }),
+    ),
+  { ssr: false },
+);
 
 interface TransportStepProps {
   transport: TransportState;
@@ -137,6 +147,13 @@ function mixedModeForIndex(idx: number): TransportMode {
 function actionModeForSegment(preferred: PreferredTransport, idx: number): TransportMode {
   if (preferred === "mixed") return mixedModeForIndex(idx);
   return preferred;
+}
+
+function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" | "pedestrian" {
+  if (preferred === "car") return "auto";
+  if (preferred === "train" || preferred === "bus") return "masstransit";
+  // mixed → default to auto (segments alternate train/taxi, map shows overview)
+  return "auto";
 }
 
 function buildSegment(
@@ -280,6 +297,30 @@ export function TransportStep({
       { duration: 0, price: 0 },
     );
   }, [segments]);
+
+  const mapStops = useMemo(() => {
+    const stops: { coordinates: [number, number]; name: string }[] = [];
+    if (departureLocation.lat != null && departureLocation.lng != null) {
+      stops.push({
+        coordinates: [departureLocation.lat, departureLocation.lng],
+        name:
+          departureLocation.city?.trim() ||
+          departureLocation.label?.split(",")[0]?.trim() ||
+          t("onboarding.departurePoint"),
+      });
+    }
+    for (const stop of routeStops) {
+      const place = catalogById.get(stop.placeId) ?? null;
+      const lat = place?.coordinates?.[0];
+      const lng = place?.coordinates?.[1];
+      if (lat == null || lng == null) continue;
+      stops.push({
+        coordinates: [lat, lng],
+        name: place ? catalogDisplayName(place, i18n.language) : catalogCleanName(stop.placeId),
+      });
+    }
+    return stops;
+  }, [catalogById, departureLocation, routeStops, i18n.language, t]);
 
   const selectTransport = (preferredTransport: PreferredTransport) => {
     fetchedKeysRef.current = new Set();
@@ -484,103 +525,30 @@ export function TransportStep({
         })}
       </div>
 
-      <section className={styles.recommendations}>
-        <h2 className={styles.sectionTitle}>
-          {t("onboarding.transportRecommended")}
-        </h2>
-
-        {mergedSegments.length > 0 ? (
-          <div className={styles.segmentList}>
-            {mergedSegments.map((segment, index) => {
-              const collapsed =
-                sameCityCollapse != null &&
-                !showSameCityDetail &&
-                index >= sameCityCollapse.start &&
-                index < sameCityCollapse.start + sameCityCollapse.length;
-
-              if (collapsed && index === sameCityCollapse!.start) {
-                return (
-                  <article
-                    key={`samecity-summary-${index}`}
-                    className={`${styles.segmentCard} ${styles.segmentSummary}`}
-                  >
-                    <div className={styles.segmentMain}>
-                      <strong>
-                        {t("onboarding.transportLocalRouteInCity", "", { city: sameCityCollapse!.city || "" })}
-                      </strong>
-                      <small>
-                        {t("onboarding.transportSameCityStopsCount", "{{count}} stops", {
-                          count: sameCityCollapse!.stops,
-                        })}
-                      </small>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.segmentAction}
-                      onClick={() => setShowSameCityDetail(true)}
-                    >
-                      {t("onboarding.showAllSegments", "Show all segments")}
-                    </button>
-                  </article>
-                );
-              }
-              if (collapsed) return null; // hidden until expanded
-
-              const title = segment.displayTitle ||
-                `${segment.fromLabel} → ${segment.toLabel}`;
-              const subtitle = subtitleForSegment(segment, t);
-              const actionLabel = transportActionLabel(segment.actionType, segment.mode, t);
-              const hasModalContent = !!segment.actionUrl ||
-                !!segment.scheduleOptions?.length ||
-                !!segment.secondaryActionUrl ||
-                segment.actionType === "schedule-help" ||
-                segment.actionType === "station-selection-needed" ||
-                segment.actionType === "help" ||
-                segment.actionType === "unavailable";
-              const actionDisabled = !hasModalContent;
-
-              return (
-                <article key={`${segment.fromPlaceId}-${segment.toPlaceId}-${index}`} className={styles.segmentCard}>
-                  <div className={styles.segmentMain}>
-                    <strong>{title}</strong>
-                    <small>{subtitle}</small>
-                    {segment.navWarningKey && (
-                      <small className={styles.segmentNavWarning}>
-                        {t(segment.navWarningKey, "Navigation point may be approximate")}
-                      </small>
-                    )}
-                    {sameCityCollapse && index === sameCityCollapse.start + sameCityCollapse.length - 1 && (
-                      <button
-                        type="button"
-                        className={styles.segmentLink}
-                        onClick={() => setShowSameCityDetail(false)}
-                      >
-                        {t("onboarding.hideSegments", "Hide segments")}
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.segmentAction}
-                    disabled={actionDisabled}
-                    aria-label={`${actionLabel}: ${title}`}
-                    onClick={() => setPendingSegment(segment)}
-                  >
-                    <ExternalLink size={14} aria-hidden />
-                    {actionLabel}
-                  </button>
-                </article>
-              );
-            })}
+      {mergedSegments.length > 0 ? (
+        <section className={styles.transportMain}>
+          <div className={styles.mapSide}>
+            <YandexTransportMap
+              stops={mapStops}
+              routingMode={yandexRoutingMode(transport.preferredTransport)}
+            />
           </div>
-        ) : (
-          <div className={styles.emptySegments}>
-            <Route size={26} aria-hidden />
-            <strong>{t("onboarding.transportNotAvailable", "Not available yet")}</strong>
-            <span>{t("onboarding.transportNeedsRoute", "Добавьте хотя бы одну точку маршрута, чтобы увидеть транспорт.")}</span>
+          <div className={styles.destinationsSide}>
+            <TransportDestinationsPanel
+              departureLocation={departureLocation}
+              routeStops={routeStops}
+              catalogById={catalogById}
+              locale={i18n.language}
+            />
           </div>
-        )}
-      </section>
+        </section>
+      ) : (
+        <section className={styles.emptySegments}>
+          <Route size={26} aria-hidden />
+          <strong>{t("onboarding.transportNotAvailable", "Not available yet")}</strong>
+          <span>{t("onboarding.transportNeedsRoute", "Добавьте хотя бы одну точку маршрута, чтобы увидеть транспорт.")}</span>
+        </section>
+      )}
 
       <section className={styles.totalsCard}>
         <div>
