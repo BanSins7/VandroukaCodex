@@ -208,6 +208,41 @@ export async function fetchCatalogSuggestionsForGoal(
     .slice(0, limit);
 }
 
+/**
+ * Fetch catalog food places near a coordinate, sorted by distance and capped.
+ * Used by the onboarding service-stop resolver to attach a real restaurant
+ * (with actual name from the project database) to each tour attraction.
+ */
+export async function fetchCatalogFoodNear(
+  coordinates: [number, number],
+  limit = 12,
+): Promise<CatalogLocation[]> {
+  const params = new URLSearchParams();
+  params.set("category", "food");
+  params.set("limit", String(Math.min(limit * 4, 48)));
+  params.set("page", "1");
+
+  const res = await api.get<{ items?: CatalogLocation[] }>(
+    `/locations/catalog?${params.toString()}`,
+    { skipAuth: true },
+  );
+
+  const items = res.items ?? [];
+  return [...items]
+    .sort(
+      (a, b) =>
+        haversineKmFromDeparture(
+          { lat: coordinates[0], lng: coordinates[1] },
+          a.coordinates,
+        ) -
+        haversineKmFromDeparture(
+          { lat: coordinates[0], lng: coordinates[1] },
+          b.coordinates,
+        ),
+    )
+    .slice(0, limit);
+}
+
 export function buildRoutePointsFromCatalog(
   places: CatalogLocation[],
   locale = "ru",

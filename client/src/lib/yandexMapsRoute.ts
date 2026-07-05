@@ -10,13 +10,25 @@ function isValidCoordinate(point: RouteCoordinate): boolean {
     && point.lng <= 180;
 }
 
+/**
+ * Encode one coordinate as Yandex Maps `rtext` point.
+ *
+ * IMPORTANT — Yandex Maps rtext parameter uses **`latitude,longitude`** order,
+ * NOT `longitude,latitude`. Verified empirically against
+ * https://yandex.ru/maps/?rtext=53.9,27.55~53.5,26.5&rtt=auto (Minsk→Mir),
+ * which opens a correct 102 km car route; the inverted order
+ * (`lng,lat`, e.g. `26.5,53.5`) drops the user in the Arabian peninsula /
+ * East Africa because Yandex reads the first number as latitude. The
+ * official Maps URL constructor (the one used by the "share route" button on
+ * the Yandex web UI) emits `lat,lng` pairs separated by `~`.
+ */
 function routePoint(point: RouteCoordinate): string {
-  // Yandex Maps rtext uses longitude,latitude order.
-  return `${point.lng},${point.lat}`;
+  return `${point.lat},${point.lng}`;
 }
 
 /** Builds a coordinate-only Yandex Maps route. Text queries are rejected so
- * attraction titles can never silently become incorrect navigation points. */
+ * attraction titles can never silently become incorrect navigation points.
+ * Points are joined with `~`; Yandex supports multi-waypoint routes this way. */
 export function buildYandexMapsDirectionsUrl(
   from: RouteCoordinate,
   to: RouteCoordinate,
@@ -42,8 +54,9 @@ export function isValidYandexMapsDirectionsUrl(value: string): boolean {
     const points = (url.searchParams.get("rtext") ?? "").split("~");
     if (points.length < 2) return false;
     return points.every((value) => {
-      const [lngRaw, latRaw, ...extra] = value.split(",");
-      if (extra.length || lngRaw == null || latRaw == null) return false;
+      // rtext uses lat,lng order (see routePoint comment for the research).
+      const [latRaw, lngRaw, ...extra] = value.split(",");
+      if (extra.length || latRaw == null || lngRaw == null) return false;
       return isValidCoordinate({ lat: Number(latRaw), lng: Number(lngRaw) });
     });
   } catch {

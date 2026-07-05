@@ -2726,6 +2726,7 @@
     "transportNearestRailwayStation": "Nearest railway station",
     "transportActionManualStation": "Choose station manually",
     "transportMapFallbackHint": "This map route is only a fallback",
+    "transportOpenInYandex": "Open in Yandex Maps",
     "transportTrainNotUsefulSameCity": "Train is not useful inside one city.",
     "transportBusNotNeededSameCity": "Intercity bus is not needed inside one city.",
     "transportNoScheduleBetweenHubs": "No schedule found between nearest reliable hubs",

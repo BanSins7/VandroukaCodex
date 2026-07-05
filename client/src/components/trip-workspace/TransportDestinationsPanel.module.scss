@@ -1,0 +1,188 @@
+@use "../../styles/tokens" as *;
+
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+  padding: $space-5;
+  gap: $space-3;
+}
+
+// ── departure origin ──────────────────────────────────────────────────────
+
+.originRow {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-2 0;
+  color: var(--c-text-faint);
+  font-size: $fs-13;
+}
+
+.originDot {
+  width: 9px;
+  height: 9px;
+  border-radius: $radius-full;
+  background: var(--c-brand-hover);
+  flex-shrink: 0;
+}
+
+.originLabel {
+  font-weight: $fw-semibold;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.originTag {
+  font-size: $fs-11;
+  color: var(--c-text-muted);
+  flex-shrink: 0;
+}
+
+// ── stop list ─────────────────────────────────────────────────────────────
+
+.stopList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.stopItem {
+  display: flex;
+  flex-direction: column;
+  padding: $space-1 0;
+  border-radius: $radius-sm;
+  transition: background $dur-fast $ease-out;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-bg-subtle) 60%, transparent);
+  }
+}
+
+// ── attraction stop card ──────────────────────────────────────────────────
+
+.stopCard {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-2 $space-2 $space-2 0;
+}
+
+.stopLeft {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.stopIndex {
+  width: 28px;
+  height: 28px;
+  border-radius: $radius-full;
+  background: var(--c-plum-brand);
+  color: var(--c-text-inverse);
+  font-size: $fs-13;
+  font-weight: $fw-bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stopInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.stopName {
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  color: var(--c-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stopMeta {
+  font-size: $fs-12;
+  color: var(--c-text-faint);
+}
+
+// ── + suggestion rows ─────────────────────────────────────────────────────
+
+.suggestRow {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-left: calc(28px + $space-3);
+  margin-right: 0;
+  padding: 3px 9px;
+  border-radius: $radius-full;
+  border: 1px dashed color-mix(in srgb, var(--c-border) 64%, transparent);
+  background: transparent;
+  color: var(--c-text-faint);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  line-height: 1.2;
+
+  &:hover {
+    border-style: solid;
+    border-color: var(--c-plum-brand);
+    color: var(--c-plum-brand);
+    .suggestIcon { color: var(--c-plum-brand); }
+  }
+}
+
+.suggestIcon {
+  flex-shrink: 0;
+  color: var(--c-text-faint);
+}
+
+.suggestLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestFood:hover {
+  border-color: #d97706;
+  color: #d97706;
+  .suggestIcon { color: #d97706; }
+}
+
+.suggestStay:hover {
+  border-color: #6f72b8;
+  color: #6f72b8;
+  .suggestIcon { color: #6f72b8; }
+}
+
+// ── empty + footer ────────────────────────────────────────────────────────
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: $space-8 $space-4;
+  text-align: center;
+  color: var(--c-text-faint);
+  font-size: $fs-13;
+}
+
+.suggestFooter {
+  margin-top: $space-3;
+  text-align: center;
+  font-size: $fs-12;
+  color: var(--c-text-muted);
+  font-style: italic;
+}

@@ -16,6 +16,13 @@ export type RoutePlaceInput = {
   city?: string;
   region?: string;
   type?: "attraction" | "accommodation" | "restaurant";
+  /**
+   * For service places (lodging/food), the id of the route attraction the
+   * service stop is anchored to. Used by `buildRoutePlanFromPlaces` to place
+   * service stops on the same trip day as their anchor attraction instead of
+   * distributing them by array index.
+   */
+  anchorId?: string;
 };
 
 export type RouteEnhancementOptions = {
@@ -366,8 +373,21 @@ export function buildRoutePlanFromPlaces(
   const allowedServicePlaces = servicePlaces.filter((place) =>
     place.type === "accommodation" ? allowStay : allowFood
   );
+
+  // ── Day assignment: anchor each service place to its attraction's day.
+  // When `anchorId` is provided, we use the day of the attraction whose `id`
+  // matches the anchor; otherwise fall back to spreading across days as
+  // before. The anchor-aware path is critical so real (catalog/OSM) service
+  // places land on the same day as the tour point they were picked against,
+  // not by array index.
+  const attractionDayById = new Map(attractions.map((stop) => [stop.placeId ?? stop.id, stop.day]));
   const verifiedServiceStops: RouteStop[] = allowedServicePlaces.map((place, index) => {
-    const day = Math.min(resolvedTripDays, Math.floor((index * resolvedTripDays) / Math.max(1, allowedServicePlaces.length)) + 1);
+    const anchorDay = place.anchorId
+      ? attractionDayById.get(place.anchorId)
+      : undefined;
+    const day =
+      anchorDay ??
+      Math.min(resolvedTripDays, Math.floor((index * resolvedTripDays) / Math.max(1, allowedServicePlaces.length)) + 1);
     const type = place.type === "accommodation" ? "accommodation" : "restaurant";
     return {
       id: place.id,
@@ -386,30 +406,65 @@ export function buildRoutePlanFromPlaces(
       requiresUserChoice: false,
     };
   });
+
+  // Track which place.id was already used so duplicates (two attractions
+  // anchored to the same OSM polling result, for example) are collapsed.
+  const usedServiceIds = new Set<string>();
+
   for (let day = 1; day <= resolvedTripDays; day += 1) {
     const dayAttractions = attractions.filter((stop) => stop.day === day);
     stops.push(...dayAttractions);
+
     const dayServices = verifiedServiceStops.filter((stop) => stop.day === day);
-    const hasVerifiedMeal = dayServices.some((stop) => stop.type === "restaurant");
-    const hasVerifiedStay = dayServices.some((stop) => stop.type === "accommodation");
+    const verifiedMealsOnDay = dayServices.filter(
+      (stop) => stop.type === "restaurant",
+    );
+    const verifiedStaysOnDay = dayServices.filter(
+      (stop) => stop.type === "accommodation",
+    );
 
     if (dayAttractions.length > 0) {
-      const lunchAnchor = dayAttractions[Math.min(1, dayAttractions.length - 1)] ?? dayAttractions[0]!;
-      const shouldAddLunch = resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
-      if (allowFood && shouldAddLunch && !hasVerifiedMeal) {
+      // Spec: strictly ONE food place per tour point (no separate dinner slot).
+      // Insert a generic "lunch near X" placeholder only when no verified
+      // restaurant stop exists for this day; otherwise skip the placeholder
+      // entirely so the route shows the real place name only.
+      const lunchAnchor =
+        dayAttractions[Math.min(1, dayAttractions.length - 1)] ??
+        dayAttractions[0]!;
+      const shouldAddLunch =
+        resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
+      if (allowFood && shouldAddLunch && verifiedMealsOnDay.length === 0) {
         stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn, perMealBudgetByn));
-      }
-
-      const dinnerAnchor = dayAttractions[dayAttractions.length - 1]!;
-      if (allowFood && day < resolvedTripDays && !hasVerifiedMeal) {
-        stops.push(buildMealStop(dinnerAnchor, day, "dinner", options, totalFoodByn, perMealBudgetByn));
       }
     }
 
-    stops.push(...dayServices);
+    for (const stop of verifiedMealsOnDay) {
+      if (usedServiceIds.has(stop.id)) continue;
+      usedServiceIds.add(stop.id);
+      stops.push(stop);
+    }
 
-    if (allowStay && day < resolvedTripDays && !hasVerifiedStay) {
-      stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn, perNightBudgetByn));
+    if (
+      allowStay &&
+      day < resolvedTripDays &&
+      verifiedStaysOnDay.length === 0
+    ) {
+      stops.push(
+        buildAccommodationStop(
+          anchorForDay(attractions, day),
+          day,
+          options,
+          totalAccommodationByn,
+          perNightBudgetByn,
+        ),
+      );
+    }
+
+    for (const stop of verifiedStaysOnDay) {
+      if (stop.day !== day) continue;
+      if (usedServiceIds.has(stop.id)) continue;
+      usedServiceIds.add(stop.id);
+      stops.push(stop);
     }
   }
 

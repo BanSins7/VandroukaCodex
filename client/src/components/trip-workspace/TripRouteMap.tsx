@@ -24,6 +24,18 @@ function getBrandColor(): string {
 }
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
+/**
+ * Inline lucide-style SVG paths for service-stop marker icons. Inlined
+ * (not imported from lucide-react) because Leaflet divIcons render via raw
+ * HTML strings, not React subtrees. Sized for 23 px accommodation/restaurant
+ * marker dots — lighter stroke-width and tighter viewBox expanse so they sit
+ * cleanly inside the small circle without clipping or visual overflow.
+ */
+const LODGING_MARKER_SVG =
+  '<svg width="13" height="11" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 2v11"/><path d="M1 7h16a1.5 1.5 0 0 1 1.5 1.5v5"/><path d="M1 13h18"/><path d="M5 7v6"/></svg>';
+const FOOD_MARKER_SVG =
+  '<svg width="12" height="12" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 8.5 6 6 2"/><path d="M4 11 1.5 16.5l6.5-6.5 6.5 6.5L12 11"/><path d="M8 17h2"/><path d="M6 17H5"/></svg>';
+
 function createLabelIcon(
   name: string,
   active: boolean,
@@ -34,12 +46,18 @@ function createLabelIcon(
   const label = catalogCleanName(name);
   const typeClass = stopType ? `route-map-marker--${stopType}` : "";
   const markerLabel =
-    isOrigin ? "" : stopType === "accommodation" ? "🛏" : stopType === "restaurant" ? "🍴" : labelIndex;
+    isOrigin
+      ? ""
+      : stopType === "accommodation"
+        ? LODGING_MARKER_SVG
+        : stopType === "restaurant"
+          ? FOOD_MARKER_SVG
+          : labelIndex;
   return L.divIcon({
     className: "",
     html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""} ${typeClass}">
       <div class="route-map-marker__dot">${markerLabel}</div>
-      <div class="route-map-marker__label">${label.replace(/"/g, "&quot;")}</div>
+      <div class="route-map-marker__label">${label.replace(/"/g, String.fromCharCode(34))}</div>
     </div>`,
     iconSize: [128, 48],
     iconAnchor: [64, 48],
@@ -339,25 +357,33 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           return layers;
         })}
 
-        {stops.map((stop, index) => (
-          <Marker
-            key={stop.id}
-            position={stop.coordinates}
-            icon={createLabelIcon(
-              stop.name,
-              stop.id === activeStopId,
-              hasOriginStop ? index : index + 1,
-              stop.id === ORIGIN_STOP_ID,
-              stop.type
-            )}
-            eventHandlers={{
-              click: (event) => {
-                L.DomEvent.stopPropagation(event.originalEvent);
-                onStopSelect?.(stop.id);
-              },
-            }}
-          />
-        ))}
+        {stops.map((stop, index) => {
+          // Attraction markers sit above service stops on the map: the main
+          // numbered route points are always clickable & readable, while
+          // lodging/food markers stay below for visual hierarchy. Leaflet
+          // zIndexOffset uses 1000-unit steps where default markers are at 0.
+          const isService = stop.type === "accommodation" || stop.type === "restaurant";
+          return (
+            <Marker
+              key={stop.id}
+              position={stop.coordinates}
+              icon={createLabelIcon(
+                stop.name,
+                stop.id === activeStopId,
+                hasOriginStop ? index : index + 1,
+                stop.id === ORIGIN_STOP_ID,
+                stop.type
+              )}
+              zIndexOffset={isService ? -500 : 0}
+              eventHandlers={{
+                click: (event) => {
+                  L.DomEvent.stopPropagation(event.originalEvent);
+                  onStopSelect?.(stop.id);
+                },
+              }}
+            />
+          );
+        })}
         {activeStop && activeStop.id !== ORIGIN_STOP_ID ? (
           <MapPointCard
             key={activeStop.id}
