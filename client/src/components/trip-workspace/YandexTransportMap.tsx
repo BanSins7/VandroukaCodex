@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
 import styles from "./YandexTransportMap.module.scss";
 
@@ -91,6 +92,106 @@ const LOAD_TIMEOUT_MS = 10000;
 const MAP_CONTAINER_ID_PREFIX = "yandex-transport-map-";
 let uidCounter = 0;
 
+// ── module-level Yandex API loader singleton ──────────────────────────────
+// Survives StrictMode dev double-mounts + component remounts + hot reloads.
+// Promise resolves to `true` on success, `false` on failure (→ iframe fallback).
+
+type LoadState =
+  | { status: "idle" }
+  | { status: "loading"; promise: Promise<boolean> }
+  | { status: "loaded" }
+  | { status: "failed" };
+
+let loadState: LoadState = { status: "idle" };
+
+function loadYandexApi(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+
+  // Already loaded globally (e.g., by another component instance, or hot reload
+  // preserved window.ymaps).
+  if (window.ymaps) {
+    loadState = { status: "loaded" };
+    return new Promise((resolve) => {
+      window.ymaps!.ready(() => resolve(true));
+    });
+  }
+
+  // Already loading → return the same promise.
+  if (loadState.status === "loading") return loadState.promise;
+
+  // Already succeeded earlier (shouldn't happen without window.ymaps, but guard).
+  if (loadState.status === "loaded") return Promise.resolve(true);
+  if (loadState.status === "failed") return Promise.resolve(false);
+
+  // Look for an existing script tag injected before (by another mount).
+  const existing = document.querySelector<HTMLScriptElement>(
+    "script[data-yandex-maps]",
+  );
+  if (existing && window.ymaps) {
+    loadState = { status: "loaded" };
+    return new Promise((resolve) => {
+      window.ymaps!.ready(() => resolve(true));
+    });
+  }
+
+  const key = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY?.trim();
+  if (!key) {
+    loadState = { status: "failed" };
+    return Promise.resolve(false);
+  }
+
+  const promise = new Promise<boolean>((resolve) => {
+    let settled = false;
+
+    const tag = document.createElement("script");
+    tag.type = "text/javascript";
+    tag.src = `${YANDEX_API_SRC}?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
+    tag.dataset["yandexMaps"] = "1";
+    tag.async = true;
+
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      if (tag.parentNode) tag.parentNode.removeChild(tag);
+      loadState = { status: "failed" };
+      resolve(false);
+    }, LOAD_TIMEOUT_MS);
+
+    tag.onload = () => {
+      clearTimeout(timeout);
+      if (settled) return;
+      if (!window.ymaps) {
+        settled = true;
+        loadState = { status: "failed" };
+        resolve(false);
+        return;
+      }
+      // "api is already enabled" warning may log here but `ymaps.ready()` still
+      // resolves with the cached namespace. Treat as success.
+      window.ymaps.ready(() => {
+        if (settled) return;
+        settled = true;
+        loadState = { status: "loaded" };
+        resolve(true);
+      });
+    };
+
+    tag.onerror = () => {
+      clearTimeout(timeout);
+      if (settled) return;
+      settled = true;
+      if (tag.parentNode) tag.parentNode.removeChild(tag);
+      loadState = { status: "failed" };
+      resolve(false);
+    };
+
+    document.head.appendChild(tag);
+  });
+
+  loadState = { status: "loading", promise };
+  return promise;
+}
+
 // ── helpers ──────────────────────────────────────────────────────────────
 
 interface StopDef {
@@ -140,88 +241,55 @@ function buildIframeUrl(stops: StopDef[], routingMode: YandexRoutingMode): strin
 // ── component ────────────────────────────────────────────────────────────
 
 export function YandexTransportMap({ stops, routingMode, className }: YandexTransportMapProps) {
+  const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [containerId] = useState(() => `${MAP_CONTAINER_ID_PREFIX}${++uidCounter}`);
   const mapRef = useRef<YmapsMap | null>(null);
   const multiRouteRef = useRef<YmapsMultiRoute | null>(null);
   const [useIframe, setUseIframe] = useState(false);
   const [mapReady, setMapReady] = useState(false);
-  const apiKeyRef = useRef<string | null>(null);
+  const [mapInitFailed, setMapInitFailed] = useState(false);
   const routeKeyRef = useRef("");
-  const scriptLoadedRef = useRef(false);
   const mountAliveRef = useRef(true);
 
-  // ── read API key ────────────────────────────────────────────────────────
+  // ── load Yandex Maps API (module-level singleton) ───────────────────────
 
   useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_YANDEX_MAPS_API_KEY?.trim();
-    apiKeyRef.current = key || null;
-    if (!key) setUseIframe(true);
-  }, []);
+    let cancelled = false;
+    mountAliveRef.current = true;
 
-  // ── inject Yandex Maps API script ───────────────────────────────────────
-
-  useEffect(() => {
-    if (useIframe) return;
-    if (scriptLoadedRef.current) return;
-
-    const key = apiKeyRef.current;
-    if (!key) return;
-
-    const el = document.querySelector(`script[data-yandex-maps]`);
-    if (el) {
-      scriptLoadedRef.current = true;
-      return;
-    }
-
-    const tag = document.createElement("script");
-    tag.type = "text/javascript";
-    tag.src = `${YANDEX_API_SRC}?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
-    tag.dataset["yandexMaps"] = "1";
-    tag.async = true;
-
-    const timeout = setTimeout(() => {
-      if (!window.ymaps) setUseIframe(true);
-    }, LOAD_TIMEOUT_MS);
-
-    tag.onload = () => {
-      clearTimeout(timeout);
-      scriptLoadedRef.current = true;
-      if (window.ymaps) {
-        window.ymaps.ready(() => {
-          if (!mountAliveRef.current) return;
-          setMapReady(true);
-        });
-      } else {
-        setUseIframe(true);
-      }
-    };
-
-    tag.onerror = () => {
-      clearTimeout(timeout);
-      setUseIframe(true);
-    };
-
-    document.head.appendChild(tag);
+    loadYandexApi().then((ok) => {
+      if (cancelled || !mountAliveRef.current) return;
+      if (ok) setMapReady(true);
+      else setUseIframe(true);
+    });
 
     return () => {
-      clearTimeout(timeout);
-      if (tag.parentNode) tag.parentNode.removeChild(tag);
+      cancelled = true;
+      mountAliveRef.current = false;
     };
-  }, [useIframe]);
+  }, []);
 
   // ── create / recreate map instance ──────────────────────────────────────
 
   const initMap = useCallback(() => {
     if (!mapReady || !containerRef.current || !window.ymaps) return;
-    if (mapRef.current) mapRef.current.destroy();
+    if (mapRef.current) {
+      mapRef.current.destroy();
+      mapRef.current = null;
+    }
 
-    const map = new window.ymaps.Map(containerId, {
-      center: [53.9, 27.55],
-      zoom: 7,
-      controls: ["zoomControl", "fullscreenControl"],
-    });
-    mapRef.current = map;
+    try {
+      const map = new window.ymaps.Map(containerId, {
+        center: [53.9, 27.55],
+        zoom: 7,
+        controls: ["zoomControl", "fullscreenControl"],
+      });
+      mapRef.current = map;
+    } catch {
+      setMapInitFailed(true);
+      setUseIframe(true);
+    }
   }, [containerId, mapReady]);
 
   useEffect(() => {
@@ -231,11 +299,14 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
   // ── build / replace route when stops or mode change ─────────────────────
 
   useEffect(() => {
+    if (!mapReady || !window.ymaps || !mapRef.current || stops.length < 2) {
+      routeKeyRef.current = "";
+      return;
+    }
+
     const key = yandexRouteKey(stops, routingMode);
     if (key === routeKeyRef.current) return;
     routeKeyRef.current = key;
-
-    if (!window.ymaps || !mapRef.current || stops.length < 2) return;
 
     const prev = multiRouteRef.current;
     if (prev) {
@@ -265,14 +336,14 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
       .catch(() => {
         setUseIframe(true);
       });
-  }, [stops, routingMode]);
+  }, [stops, routingMode, mapReady]);
 
   // ── iframe URL ──────────────────────────────────────────────────────────
 
-  const iframeUrl = useRef<string | null>(null);
-  if (useIframe && stops.length >= 2) {
-    iframeUrl.current = buildIframeUrl(stops, routingMode);
-  }
+  const iframeUrl = useMemo<string | null>(() => {
+    if (!useIframe || stops.length < 2) return null;
+    return buildIframeUrl(stops, routingMode);
+  }, [useIframe, stops, routingMode]);
 
   // ── cleanup ─────────────────────────────────────────────────────────────
 
@@ -295,16 +366,21 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
   // ── render ──────────────────────────────────────────────────────────────
 
+  const showIframe = useIframe && stops.length >= 2 && !!iframeUrl;
+  const loading = !mapReady && !showIframe && !mapInitFailed;
+
   return (
     <div className={`${styles.root} ${className ?? ""}`}>
-      {useIframe && iframeUrl.current ? (
+      {showIframe ? (
         <iframe
           className={styles.iframe}
-          src={iframeUrl.current}
+          src={iframeUrl!}
           title="Yandex Maps route"
           allow="geolocation"
           referrerPolicy="no-referrer"
         />
+      ) : loading ? (
+        <div className={styles.loading}>{t("common.loading")}</div>
       ) : (
         <div
           ref={containerRef}

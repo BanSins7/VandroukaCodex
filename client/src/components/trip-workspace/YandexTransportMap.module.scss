@@ -25,3 +25,14 @@
   border: none;
   border-radius: inherit;
 }
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--c-text-subtle);
+  font-size: $fs-13;
+  text-align: center;
+  padding: $space-4;
+}
