@@ -93,14 +93,18 @@ Stops with missing coordinates are skipped. If departure has no coords, it's ski
 - Value: `285efb6d-3ea0-41ba-9413-6ced73aaffb8` (same as `YANDEX_RASP_API_KEY`).
 - Loaded by `YandexTransportMap` dynamic script injection: `https://api-maps.yandex.ru/2.1/?apikey=...&lang=ru_RU`.
 
-## Fallback
+## Fallback behavior (multi-stage)
 
-If Yandex Maps JS API:
-- fails to load within 10s, OR
-- `ymaps.route()` rejects, OR
-- SSR / no `window`
+1. **API не вантажиться**: 10s timeout → fallback card "Open in Yandex Maps" (opens `buildYandexMapsDirectionsUrl` in new tab — Yandex blocks iframe embed via `X-Frame-Options: DENY`).
+2. **`ymaps.route()` rejects with preferred routingMode**: silent retry with `routingMode: "auto"` (car). Yandex masstransit fails with `{}` (empty error) for arbitrary rural POIs in Belarus — auto route is universally available.
+3. **`auto` retry also rejects**: fallback card.
 
-→ `YandexTransportMap` renders a readonly `<iframe>` pointed at `buildYandexMapsDirectionsUrl(...)` so users still see a route on a real Yandex map, just not interactive.
+If the preferred mode resolves successfully, no fallback card shows.
+If a later route build succeeds after fallback, `useIframe` resets to false (recovery).
+
+## Routing mode caveat
+
+`yandexRoutingMode()` in `TransportStep.tsx` maps `train`/`bus` → `"masstransit"`. Yandex's masstransit multiroute rejects for many rural Belarus POIs (`{}` empty error). Currently we retry with `"auto"`. If a UX oracle wants to always show car routes for visual consistency (matches our map's spatial context purpose), revert `yandexRoutingMode` to always return `"auto"` — the transport-mode-specific deep links (Yandex.Rasp / bus schedules) are already presented separately via the segment modal that Alesya will re-wire into the destinations panel.
 
 ## Verification
 

@@ -305,6 +305,21 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
   // ── build / replace route when stops or mode change ─────────────────────
 
+  const buildRoute = useCallback(
+    (mode: "auto" | "masstransit" | "pedestrian"): Promise<YmapsMultiRoute> => {
+      return window.ymaps!.route(
+        coordinatesToReferencePoints(stops),
+        {
+          multiRoute: true,
+          routingMode: mode,
+          mapStateAutoApply: true,
+          reverseGeocoding: true,
+        },
+      );
+    },
+    [stops],
+  );
+
   useEffect(() => {
     if (!mapReady || !window.ymaps || !mapRef.current || stops.length < 2) {
       routeKeyRef.current = "";
@@ -322,50 +337,64 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
       multiRouteRef.current = null;
     }
 
-    window.ymaps
-      .route(coordinatesToReferencePoints(stops), {
-        multiRoute: true,
-        routingMode: mapRoutingMode(routingMode),
-        mapStateAutoApply: true,
-        reverseGeocoding: true,
-      })
-      .then((multiRoute) => {
-        if (!mapRef.current || !mountAliveRef.current) {
-          multiRoute.model?.destroy?.();
-          return;
-        }
-        if (routeKeyRef.current !== key) {
-          multiRoute.model?.destroy?.();
-          return;
-        }
-        multiRouteRef.current = multiRoute;
-        // Ensure auto-fit (the param flag is unreliable across builds).
-        try {
-          multiRoute.options?.set?.("mapStateAutoApply", true);
-        } catch {
-          // options may be undefined on MultiRoute guards; ignore.
-        }
-        mapRef.current!.geoObjects.add(multiRoute as unknown as YmapsGeoObject);
-        // Recover from earlier fallback if this route resolves successfully.
-        if (useIframe) setUseIframe(false);
+    const attachRoute = (multiRoute: YmapsMultiRoute) => {
+      if (!mapRef.current || !mountAliveRef.current) {
+        multiRoute.model?.destroy?.();
+        return false;
+      }
+      if (routeKeyRef.current !== key) {
+        multiRoute.model?.destroy?.();
+        return false;
+      }
+      multiRouteRef.current = multiRoute;
+      // Ensure auto-fit (the param flag is unreliable across builds).
+      try {
+        multiRoute.options?.set?.("mapStateAutoApply", true);
+      } catch {
+        // options may be undefined on MultiRoute guards; ignore.
+      }
+      mapRef.current!.geoObjects.add(multiRoute as unknown as YmapsGeoObject);
+      // Recover from earlier fallback if this route resolves successfully.
+      setUseIframe((cur) => (cur ? false : cur));
 
-        // Force-fit map bounds to the route so it's never invisible off-screen.
-        try {
-          const bounds = (multiRoute as unknown as { getBounds?: () => [[number, number], [number, number]] }).getBounds?.();
-          if (bounds && mapRef.current) {
-            mapRef.current!.setBounds(bounds, { checkZoomRange: true });
-          }
-        } catch {
-          // MultiRoute.getBounds may not exist on all builds — auto-fit will fall back.
+      // Force-fit map bounds to the route so it's never invisible off-screen.
+      try {
+        const bounds = (multiRoute as unknown as { getBounds?: () => [[number, number], [number, number]] }).getBounds?.();
+        if (bounds && mapRef.current) {
+          mapRef.current!.setBounds(bounds, { checkZoomRange: true });
         }
+      } catch {
+        // MultiRoute.getBounds may not exist on all builds — auto-fit will fall back.
+      }
+      return true;
+    };
+
+    const preferredMode = mapRoutingMode(routingMode);
+
+    buildRoute(preferredMode)
+      .then((multiRoute) => {
+        attachRoute(multiRoute);
       })
       .catch((err) => {
-        // Surface real Yandex error (network / no route / coords invalid) so
-        // it doesn't silently leave an empty map.
-        console.error("[YandexTransportMap] route() rejected:", err);
-        setUseIframe(true);
+        // Yandex's masstransit returns `{}` (empty) when it can't route
+        // between arbitrary rural coordinates. Silently retry with "auto"
+        // (car route) — most universally available across all areas.
+        console.warn(`[YandexTransportMap] route("${preferredMode}") rejected (will retry "auto"):` , err);
+        if (preferredMode === "auto") {
+          // Already auto — give up and show fallback card.
+          setUseIframe(true);
+          return;
+        }
+        buildRoute("auto")
+          .then((multiRoute) => {
+            if (!attachRoute(multiRoute)) return;
+          })
+          .catch((err2) => {
+            console.error("[YandexTransportMap] route(\"auto\") retry rejected:", err2);
+            setUseIframe(true);
+          });
       });
-  }, [stops, routingMode, mapReady, useIframe]);
+  }, [stops, routingMode, mapReady, buildRoute]);
 
   // ── iframe URL ──────────────────────────────────────────────────────────
 

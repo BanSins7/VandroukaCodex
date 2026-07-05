@@ -149,10 +149,15 @@ function actionModeForSegment(preferred: PreferredTransport, idx: number): Trans
   return preferred;
 }
 
-function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" | "pedestrian" {
-  if (preferred === "car") return "auto";
+// Map shows one overview route through all stops. Try the user's preferred mode
+// (auto / masstransit) and silently fall back to "auto" if Yandex rejects
+// routing between the given coordinates under the preferred mode. Yandex's
+// masstransit routing is unreliable for arbitrary rural POIs (returns `{}` →
+// empty reject); the car route is most universally available. The
+// destinations panel still numbers every stop; transport-mode-specific deep
+// links (Yandex.Rasp / bus schedules) are presented separately.
+function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" {
   if (preferred === "train" || preferred === "bus") return "masstransit";
-  // mixed → default to auto (segments alternate train/taxi, map shows overview)
   return "auto";
 }
 
