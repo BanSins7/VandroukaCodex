@@ -1877,6 +1877,13 @@
       "estimated": "预估",
       "confirmed": "已确认",
       "ledgerTitle": "费用明细",
+      "possibleExpenses": "可能的费用",
+      "possibleExpensesHint": "住宿、餐饮和额外行程点",
+      "iVisited": "我去过这个地方",
+      "actualSpend": "您花了多少钱？",
+      "visitSaved": "费用已保存",
+      "restoreExpense": "恢复",
+      "noPossibleExpenses": "暂时没有新的可能费用",
       "day": "第 {{day}} 天",
       "onTrack": "正常",
       "overBudget": "超支",
@@ -3186,7 +3193,12 @@
       "empty": "No trips yet. Create your first route to see it here.",
       "openTrip": "Open {{name}}",
       "datesNotSet": "Dates not set",
-      "untitled": "Untitled trip"
+      "untitled": "Untitled trip",
+      "delete": "Delete trip",
+      "deleteConfirm": "Are you sure?",
+      "deleteConfirmText": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleteConfirmBtn": "Delete"
     },
     "friends": {
       "title": "Friends",

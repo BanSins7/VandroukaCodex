@@ -125,24 +125,117 @@
   grid-column: 1;
 }
 
-.perPersonCard {
+.possibleCard {
   grid-column: 2;
   grid-row: 1;
-  background: var(--c-brand);
-  border-color: transparent;
-  color: var(--c-text-inverse);
-
-  h2 {
-    color: var(--c-text-inverse);
-    opacity: 0.88;
-    font-size: $fs-13;
-    font-weight: $fw-medium;
-  }
+  min-height: 0;
 
   @media (max-width: $bp-lg - 1) {
     grid-column: 1;
     grid-row: auto;
   }
+}
+
+.possibleHint {
+  margin: $space-2 0 0;
+  color: var(--c-text-muted);
+  font-size: $fs-11;
+}
+
+.possibleList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  max-height: 300px;
+  margin: 0;
+  padding: 0 $space-2 0 0;
+  overflow-y: auto;
+  @include scrollbar-thin;
+}
+
+.placeExpense {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: $space-4;
+  padding: $space-5;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-bg-subtle);
+  transition: opacity .2s ease, filter .2s ease;
+
+  > button:last-child { grid-column: 1 / -1; }
+}
+
+.placeExpenseDismissed {
+  opacity: .42;
+  filter: grayscale(.7);
+
+  .placeMain strong { text-decoration: line-through; }
+}
+
+.placeIcon {
+  @include flex-center;
+  width: 36px;
+  height: 36px;
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--c-brand) 13%, var(--c-surface));
+  color: var(--c-brand);
+}
+
+.placeMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: $space-6;
+
+  strong { @include truncate; color: var(--c-text); font-size: $fs-13; }
+  span { color: var(--c-text-muted); font-size: $fs-11; }
+  b { margin-top: $space-2; color: var(--c-brand); font-size: $fs-13; }
+}
+
+.dismissExpense {
+  position: absolute;
+  top: $space-3;
+  right: $space-3;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 0;
+  border-radius: $radius-full;
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+
+  &:hover { background: var(--c-surface); color: var(--c-danger); }
+}
+
+.restoreExpense {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  border: 0;
+  background: transparent;
+  color: var(--c-brand);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+}
+
+.possibleEmpty { color: var(--c-text-muted); font-size: $fs-12; }
+
+.visitAmount {
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+
+  strong { text-align: center; color: var(--c-brand); font-size: $fs-28; }
+  input { width: 100%; accent-color: var(--c-brand); }
+  div { @include flex-between; color: var(--c-text-muted); font-size: $fs-11; }
 }
 
 .categoriesCard {
@@ -166,8 +259,10 @@
 }
 
 .ledgerCard {
-  grid-column: 1 / -1;
+  grid-column: 2;
   min-height: 0;
+
+  @media (max-width: $bp-lg - 1) { grid-column: 1; }
 }
 
 .totalAmount {

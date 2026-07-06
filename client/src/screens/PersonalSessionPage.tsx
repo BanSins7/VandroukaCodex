@@ -11,12 +11,13 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  MoreVertical,
   Newspaper,
   Plus,
   Search,
   Sparkles,
-  UserRound,
   Trash2,
+  UserRound,
   UsersRound,
   X,
 } from "lucide-react";
@@ -199,10 +200,40 @@ function ContextPills() {
   );
 }
 
-function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: string) => void }) {
+function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tripId: string) => void; onDelete: (tripId: string) => void }) {
   const { t, i18n } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function closeOnOutsideClick(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [menuOpen]);
+
   return (
     <article className={styles.tripCard}>
+      <div className={styles.tripCardMenu}>
+        <button
+          type="button"
+          className={cn(styles.menuDots, menuOpen && styles.menuDotsOpen)}
+          aria-label={t("personal.trips.delete")}
+          onClick={() => setMenuOpen((v) => !v)}
+          ref={menuRef}
+        >
+          <MoreVertical size={16} />
+        </button>
+        {menuOpen && (
+          <button type="button" className={styles.menuDelete} onClick={() => { onDelete(trip.id); setMenuOpen(false); }}>
+            <Trash2 size={14} />{t("common.delete")}
+          </button>
+        )}
+      </div>
       <div
         className={styles.tripImage}
         role="button"
@@ -246,9 +277,11 @@ function TripCard({ trip, onOpen }: { trip: TripCardModel; onOpen: (tripId: stri
 function TripsView({
   tripCards,
   onOpenTrip,
+  onDeleteTrip,
 }: {
   tripCards: TripCardModel[];
   onOpenTrip: (tripId: string) => void;
+  onDeleteTrip: (tripId: string) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -260,7 +293,7 @@ function TripsView({
           <strong>{t("personal.trips.createTitle")}</strong>
           <span>{t("personal.trips.createText")}</span>
         </ActionButton>
-        {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} />)}
+        {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} onDelete={onDeleteTrip} />)}
         {!tripCards.length && (
           <p className={styles.emptyState}>{t("personal.trips.empty")}</p>
         )}
@@ -472,6 +505,7 @@ export function PersonalSessionPage({
   );
   const trips = useTripsStore((s) => s.trips);
   const setActiveTrip = useTripsStore((s) => s.setActiveTrip);
+  const deleteTrip = useTripsStore((s) => s.deleteTrip);
   const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
   const { user } = useAuthStore();
   const profile = useProfileStore((state) => state.profile);
@@ -492,9 +526,11 @@ export function PersonalSessionPage({
   const newsArticles = useNewsStore((state) => state.articles);
   const loadRemoteNews = useNewsStore((state) => state.loadRemoteNews);
   const fetchArticle = useNewsStore((state) => state.fetchArticle);
-  const [friendModalOpen, setFriendModalOpen] = useState(false);
-  const [inviteStatus, setInviteStatus] = useState("");
-  const newsItems = newsArticles;
+   const [friendModalOpen, setFriendModalOpen] = useState(false);
+   const [inviteStatus, setInviteStatus] = useState("");
+   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+   const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<string | null>(null);
+   const newsItems = newsArticles;
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
     initialArticleId ? newsItems.find((article) => article.id === initialArticleId) ?? null : null,
   );
@@ -618,6 +654,18 @@ export function PersonalSessionPage({
     router.push(hrefFor(ENDPOINTS.trip(tripId)));
   }
 
+  function confirmDeleteTrip(tripId: string) {
+    setDeleteConfirmTrip(tripId);
+    setDeleteConfirmOpen(true);
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deleteConfirmTrip) return;
+    await deleteTrip(deleteConfirmTrip);
+    setDeleteConfirmOpen(false);
+    setDeleteConfirmTrip(null);
+  }
+
   function switchView(next: View) {
     setActiveArticle(null);
     router.push(
@@ -727,7 +775,7 @@ export function PersonalSessionPage({
               </div>
             )}
           </div>
-          {view === "trips" && <TripsView tripCards={tripCards} onOpenTrip={openTrip} />}
+          {view === "trips" && <TripsView tripCards={tripCards} onOpenTrip={openTrip} onDeleteTrip={confirmDeleteTrip} />}
           {view === "friends" && (
             <FriendsView
               friends={friends}
@@ -753,6 +801,18 @@ export function PersonalSessionPage({
             onCreateInviteLink={makeFriendInviteLink}
             inviter={{ name: profile.name || user?.name || t("personal.profile.traveler"), email: profile.email || user?.email || "traveler@vandrouka.local" }}
           />
+        )}
+        {deleteConfirmOpen && deleteConfirmTrip && (
+          <div className={styles.modalBackdrop} role="presentation" onMouseDown={() => setDeleteConfirmOpen(false)}>
+            <div className={styles.deleteConfirmCard} onMouseDown={(e) => e.stopPropagation()}>
+              <h2>{t("personal.trips.deleteConfirm")}</h2>
+              <p>{t("personal.trips.deleteConfirmText", { name: deleteConfirmTrip })}</p>
+              <div className={styles.deleteConfirmActions}>
+                <button type="button" className={styles.deleteCancelBtn} onClick={() => setDeleteConfirmOpen(false)}>{t("personal.trips.cancel")}</button>
+                <button type="button" className={styles.deleteBtn} onClick={handleDeleteConfirm}>{t("personal.trips.deleteConfirmBtn")}</button>
+              </div>
+            </div>
+          </div>
         )}
         <nav className={styles.mobileBottomNav}>
           <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>{t("personal.news.title")}</span></button>

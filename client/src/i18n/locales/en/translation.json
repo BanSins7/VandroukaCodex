@@ -1877,6 +1877,13 @@
       "estimated": "Estimated",
       "confirmed": "Confirmed",
       "ledgerTitle": "Cost details",
+      "possibleExpenses": "Possible expenses",
+      "possibleExpensesHint": "Accommodation, food and extra route stops",
+      "iVisited": "I visited this place",
+      "actualSpend": "How much did you spend?",
+      "visitSaved": "Expense saved",
+      "restoreExpense": "Restore",
+      "noPossibleExpenses": "No new possible expenses yet",
       "day": "Day {{day}}",
       "onTrack": "On track",
       "overBudget": "Over budget",
@@ -3180,7 +3187,12 @@
       "empty": "No trips yet. Create your first route to see it here.",
       "openTrip": "Open {{name}}",
       "datesNotSet": "Dates not set",
-      "untitled": "Untitled trip"
+      "untitled": "Untitled trip",
+      "delete": "Delete trip",
+      "deleteConfirm": "Are you sure?",
+      "deleteConfirmText": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleteConfirmBtn": "Delete"
     },
     "friends": {
       "title": "Friends",

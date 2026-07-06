@@ -69,21 +69,19 @@ export async function resolveServiceStopsForRoute(
   );
 
   // ── Food (project catalog) ──────────────────────────────────────────────
-  // Fetch the catalog food pool once and batch-resolve best per anchor by
-  // distance. Removes N food fetches; one pool serves every anchor of the
-  // route, which keeps the generator cheap on the client.
+  // Fetch catalog food near EACH anchor independently so every attraction gets
+  // food picked from its own vicinity — not a single pool biased to whichever
+  // anchor happened to seed it. De-duplicate selected food names across the
+  // batch so each attraction still gets a distinct nearby restaurant.
   const usedFoodNames = new Set<string>();
-  let foodPool: CatalogLocation[] | null = null;
   const foodPerAnchor: (CatalogLocation | null)[] = [];
 
   for (const anchor of anchors) {
-    if (!foodPool) {
-      try {
-        foodPool = await fetchCatalogFoodNear(anchor.coordinates, 36);
-      } catch (err) {
-        console.warn("[serviceStops] fetchCatalogFoodNear failed:", err);
-        foodPool = [];
-      }
+    let foodPool: CatalogLocation[] = [];
+    try {
+      foodPool = await fetchCatalogFoodNear(anchor.coordinates, 36);
+    } catch (err) {
+      console.warn("[serviceStops] fetchCatalogFoodNear failed:", err);
     }
     if (foodPool.length === 0) {
       foodPerAnchor.push(null);

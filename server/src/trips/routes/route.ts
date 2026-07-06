@@ -19,6 +19,7 @@ const stopSchema = z.object({
     .optional(),
   placeId: z.string().nullable().optional(),
   place_id: z.string().nullable().optional(),
+  anchorId: z.string().nullable().optional(),
   day: z.number().int(),
   time: z.string(),
   name: z.string(),

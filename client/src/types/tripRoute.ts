@@ -39,6 +39,10 @@ export interface RouteStop {
   type?: RouteStopType;
   placeId?: string;
   place_id?: string;
+  /** For service stops (accommodation/restaurant): the id of the attraction
+   *  they are anchored to. Used by the route map to draw a thin connector line
+   *  from the service stop back to its parent attraction. */
+  anchorId?: string;
   day: number;
   time: string;
   name: string;

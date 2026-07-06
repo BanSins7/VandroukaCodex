@@ -388,6 +388,7 @@ export function buildRoutePlanFromPlaces(
     return {
       id: place.id,
       placeId: place.id,
+      anchorId: place.anchorId,
       type,
       day,
       time: type === "accommodation" ? "21:00" : "13:00",

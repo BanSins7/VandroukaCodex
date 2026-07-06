@@ -2,6 +2,7 @@
 
 import { MapContainer, TileLayer, Marker, Polyline, useMap } from "react-leaflet";
 import { X } from "lucide-react";
+import type { ReactElement } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -357,6 +358,65 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           return layers;
         })}
 
+        {/* Thin connector lines from service stops (food/lodging) back to
+            their nearest attraction on the same day — visually clear that
+            these are auxiliary points belonging to a specific tour stop. */}
+        {(() => {
+          const serviceStops = stops.filter(
+            (s) => s.type === "accommodation" || s.type === "restaurant"
+          );
+          if (serviceStops.length === 0) return null;
+          const brandColor = getBrandColor();
+          const attractionStops = stops.filter(
+            (s) =>
+              s.type === "attraction" ||
+              s.type === "start" ||
+              s.type === "custom" ||
+              !s.type
+          );
+          const connectors: ReactElement[] = [];
+          for (const service of serviceStops) {
+            // Prefer explicit anchorId; otherwise nearest attraction same day.
+            let anchor: RouteStop | undefined;
+            if (service.anchorId) {
+              anchor = attractionStops.find(
+                (a) => a.id === service.anchorId || a.placeId === service.anchorId
+              );
+            }
+            if (!anchor) {
+              const sameDay = attractionStops.filter((a) => a.day === service.day);
+              const pool = sameDay.length > 0 ? sameDay : attractionStops;
+              anchor = pool
+                .map((a) => ({
+                  a,
+                  d:
+                    (a.coordinates[0] - service.coordinates[0]) ** 2 +
+                    (a.coordinates[1] - service.coordinates[1]) ** 2,
+                }))
+                .sort((x, y) => x.d - y.d)[0]?.a;
+            }
+            if (!anchor) continue;
+            const connectorColor =
+              service.type === "accommodation"
+                ? "color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted))"
+                : "color-mix(in srgb, var(--c-brand) 55%, #7b6fb0)";
+            connectors.push(
+              <Polyline
+                key={`svc-${service.id}`}
+                positions={[service.coordinates, anchor.coordinates]}
+                pathOptions={{
+                  color: connectorColor,
+                  weight: 1.5,
+                  opacity: 0.55,
+                  dashArray: "3 5",
+                  lineCap: "round",
+                }}
+              />
+            );
+          }
+          return connectors;
+        })()}
+
         {stops.map((stop, index) => {
           // Attraction markers sit above service stops on the map: the main
           // numbered route points are always clickable & readable, while
@@ -396,12 +456,19 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
         ) : null}
       </MapContainer>
 
-      {isGeometryLoading && (
-        <div className={styles.routeStatus} role="status" aria-live="polite">
-          <span className={styles.routeStatusSpinner} aria-hidden />
-          {t("tripWorkspace.route.mapBuilding")}
+  {isGeometryLoading && (
+    <div className={styles.loadingOverlay} role="status" aria-live="polite">
+      <div className={styles.loadingShimmer}>
+        <div className={styles.loadingRing} />
+        <div className={styles.loadingBar}>
+          <span />
+          <span />
+          <span />
         </div>
-      )}
+        <span className={styles.loadingLabel}>{t("tripWorkspace.route.mapBuilding")}</span>
+      </div>
+    </div>
+  )}
 
       {!isGeometryLoading && routeError && (
         <div className={styles.routeStatus} role="alert">

@@ -144,6 +144,18 @@ export async function createTripBudgetExpense(tripId: string, payload: Record<st
   return api.post(`/trips/${tripId}/budget/expenses`, payload);
 }
 
+export async function updateTripBudgetExpense(
+  tripId: string,
+  expenseId: string,
+  payload: Record<string, unknown>
+) {
+  return api.patch(`/trips/${tripId}/budget/expenses/${expenseId}`, payload);
+}
+
+export async function deleteTripBudgetExpense(tripId: string, expenseId: string) {
+  return api.delete(`/trips/${tripId}/budget/expenses/${expenseId}`);
+}
+
 export async function saveTripNote(tripId: string, noteId: string, payload: Record<string, unknown>) {
   return api.patch(`/trips/${tripId}/notes/${noteId}`, payload);
 }

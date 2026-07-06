@@ -101,7 +101,6 @@ async function fetchOverpass(
   const headers: Record<string, string> = {
     "Content-Type": "application/x-www-form-urlencoded",
     Accept: "application/json",
-    "User-Agent": NOMINATIM_USER_AGENT_FALLBACK,
   };
 
   let lastError: unknown;
@@ -115,6 +114,7 @@ async function fetchOverpass(
           headers,
           body: `data=${encodeURIComponent(query)}`,
           signal: controller.signal,
+          mode: "cors",
         });
         if (!response.ok) {
           lastError = new Error(`Overpass ${endpoint} -> ${response.status}`);

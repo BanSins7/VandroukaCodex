@@ -129,6 +129,7 @@ const expensePatchSchema = z.object({
   paidBy: z.string().optional(),
   split_with: z.array(z.string()).optional(),
   splitWith: z.array(z.string()).optional(),
+  estimated: z.boolean().optional(),
 });
 
 budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
@@ -164,6 +165,7 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
   if (newCategoryId !== undefined) { setClauses.push(`category_id = $${idx++}`); params.push(newCategoryId); }
   if (paidBy !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(paidBy); }
   if (splitWith !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(splitWith); }
+  if (parsed.data.estimated !== undefined) { setClauses.push(`estimated = $${idx++}`); params.push(parsed.data.estimated); }
 
   if (setClauses.length > 0) {
     params.push(req.params.expenseId, tripId);

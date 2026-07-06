@@ -117,57 +117,7 @@
   color: var(--c-text-faint);
 }
 
-// ── + suggestion rows ─────────────────────────────────────────────────────
-
-.suggestRow {
-  display: flex;
-  align-items: center;
-  gap: $space-2;
-  margin-left: calc(28px + $space-3);
-  margin-right: 0;
-  padding: 3px 9px;
-  border-radius: $radius-full;
-  border: 1px dashed color-mix(in srgb, var(--c-border) 64%, transparent);
-  background: transparent;
-  color: var(--c-text-faint);
-  font-size: $fs-12;
-  font-weight: $fw-medium;
-  line-height: 1.2;
-
-  &:hover {
-    border-style: solid;
-    border-color: var(--c-plum-brand);
-    color: var(--c-plum-brand);
-    .suggestIcon { color: var(--c-plum-brand); }
-  }
-}
-
-.suggestIcon {
-  flex-shrink: 0;
-  color: var(--c-text-faint);
-}
-
-.suggestLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.suggestFood:hover {
-  border-color: #d97706;
-  color: #d97706;
-  .suggestIcon { color: #d97706; }
-}
-
-.suggestStay:hover {
-  border-color: #6f72b8;
-  color: #6f72b8;
-  .suggestIcon { color: #6f72b8; }
-}
-
-// ── empty + footer ────────────────────────────────────────────────────────
+// ── empty state ──────────────────────────────────────────────────────────
 
 .empty {
   display: flex;
@@ -177,12 +127,4 @@
   text-align: center;
   color: var(--c-text-faint);
   font-size: $fs-13;
-}
-
-.suggestFooter {
-  margin-top: $space-3;
-  text-align: center;
-  font-size: $fs-12;
-  color: var(--c-text-muted);
-  font-style: italic;
 }

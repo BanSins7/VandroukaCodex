@@ -1,4 +1,9 @@
 {
+  "auth": {
+    "signInAs": "Sign in as",
+    "signInAsHint": "Choose an account and confirm with your password or a code.",
+    "forgetAccount": "Forget {{name}} account"
+  },
   "common": {
     "send": "Send",
     "saveFailed": "Failed to save",

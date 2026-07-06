@@ -1877,6 +1877,13 @@
       "estimated": "Ацэнка",
       "confirmed": "Пацверджана",
       "ledgerTitle": "Дэталі выдаткаў",
+      "possibleExpenses": "Магчымыя выдаткі",
+      "possibleExpensesHint": "Начлег, ежа і дадатковыя пункты маршруту",
+      "iVisited": "Я наведаў гэтае месца",
+      "actualSpend": "Колькі вы патрацілі?",
+      "visitSaved": "Выдатак захаваны",
+      "restoreExpense": "Вярнуць",
+      "noPossibleExpenses": "Новых магчымых выдаткаў пакуль няма",
       "day": "Дзень {{day}}",
       "onTrack": "Па плане",
       "overBudget": "Над бюджэтам",
@@ -3186,7 +3193,12 @@
       "empty": "No trips yet. Create your first route to see it here.",
       "openTrip": "Open {{name}}",
       "datesNotSet": "Dates not set",
-      "untitled": "Untitled trip"
+      "untitled": "Untitled trip",
+      "delete": "Delete trip",
+      "deleteConfirm": "Are you sure?",
+      "deleteConfirmText": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
+      "cancel": "Cancel",
+      "deleteConfirmBtn": "Delete"
     },
     "friends": {
       "title": "Friends",

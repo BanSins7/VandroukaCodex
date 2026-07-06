@@ -138,12 +138,14 @@ async function insertGeneratedExpense(args: {
 }): Promise<void> {
   if (!args.paidBy || !Number.isFinite(args.amount) || args.amount <= 0) return;
   await ensureBudgetCategory(args.tripId, args.categoryId);
-  await query(
+  const inserted = await query<{ ok: number }>(
     `INSERT INTO budget_expenses (
        id, trip_id, category_id, title, amount, currency, paid_by, split_with,
        estimated, source, day, item_type
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     ON CONFLICT (id) DO NOTHING
+     RETURNING 1 AS ok`,
     [
       args.id,
       args.tripId,
@@ -159,11 +161,16 @@ async function insertGeneratedExpense(args: {
       args.itemType,
     ]
   );
-  await query(
-    `UPDATE budget_categories SET spent_amount = spent_amount + $1
-     WHERE trip_id = $2 AND id = $3`,
-    [args.amount, args.tripId, args.categoryId]
-  );
+  // Only bump spent_amount when we actually inserted the row — skipping the
+  // bump on conflict prevents double-counting when two concurrent budget
+  // section loads race for the same generated-expense id.
+  if (inserted.length > 0) {
+    await query(
+      `UPDATE budget_categories SET spent_amount = spent_amount + $1
+       WHERE trip_id = $2 AND id = $3`,
+      [args.amount, args.tripId, args.categoryId]
+    );
+  }
 }
 
 function stopTypeToBudgetCategory(stopType: string): string {

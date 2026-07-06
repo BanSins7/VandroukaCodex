@@ -154,17 +154,17 @@
 .deleteBtn {
   position: absolute;
   right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
+  bottom: 7px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: none;
-  background: transparent;
+  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
   color: var(--c-text-faint);
-  border-radius: $radius-sm;
+  border-radius: $radius-full;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
   cursor: pointer;
   opacity: 0;
   transition: opacity $dur-fast $ease-out, color $dur-fast $ease-out;

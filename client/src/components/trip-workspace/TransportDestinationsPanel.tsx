@@ -2,7 +2,6 @@
 
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
 import {
   catalogCleanName,
   catalogDisplayName,
@@ -39,14 +38,6 @@ export function TransportDestinationsPanel({
   locale,
 }: TransportDestinationsPanelProps) {
   const { t } = useTranslation();
-
-  const foodHint = locale === "en"
-    ? "Add food stop here"
-    : "Добавить место для еды";
-
-  const lodgingHint = locale === "en"
-    ? "Add lodging near"
-    : "Добавить ночлег рядом";
 
   const getPlace = useCallback(
     (placeId: string): CatalogLocation | null =>
@@ -94,18 +85,6 @@ export function TransportDestinationsPanel({
                     ) : null}
                   </div>
                 </article>
-
-                {/* + Food suggestion */}
-                <div className={`${styles.suggestRow} ${styles.suggestFood}`}>
-                  <Plus size={13} className={styles.suggestIcon} aria-hidden />
-                  <span className={styles.suggestLabel}>{foodHint}</span>
-                </div>
-
-                {/* + Lodging suggestion */}
-                <div className={`${styles.suggestRow} ${styles.suggestStay}`}>
-                  <Plus size={13} className={styles.suggestIcon} aria-hidden />
-                  <span className={styles.suggestLabel}>{lodgingHint}</span>
-                </div>
               </li>
             );
           })}
@@ -115,12 +94,6 @@ export function TransportDestinationsPanel({
           <span>{t("onboarding.transportNeedsRoute")}</span>
         </div>
       )}
-
-      {routeStops.length > 0 ? (
-        <p className={styles.suggestFooter}>
-          {t("onboarding.transportMapSuggestHint")}
-        </p>
-      ) : null}
     </div>
   );
 }

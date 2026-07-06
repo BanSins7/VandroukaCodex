@@ -185,6 +185,93 @@
   animation: route-map-spin 0.8s linear infinite;
 }
 
+// ── Loading overlay (stylized shimmer) ────────────────────────────────────
+
+.loadingOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.loadingShimmer {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 22px 28px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--c-map-control-bg) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-brand) 22%, transparent);
+  box-shadow: 0 14px 44px color-mix(in srgb, var(--c-brand-ring) 32%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  animation: loadingBubble 0.4s cubic-bezier(.2, .9, .24, 1.2) both;
+}
+
+.loadingRing {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid color-mix(in srgb, var(--c-brand-ring) 42%, transparent);
+  border-top-color: var(--c-brand);
+  border-right-color: color-mix(in srgb, var(--c-brand) 72%, #fff);
+  animation: route-map-spin 0.72s cubic-bezier(.45, 0, .55, 1) infinite;
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 999px;
+    background: radial-gradient(
+      circle at center,
+      color-mix(in srgb, var(--c-brand) 16%, transparent) 0%,
+      transparent 70%
+    );
+    animation: loadingPulse 1.8s ease-in-out infinite;
+  }
+}
+
+.loadingBar {
+  display: flex;
+  gap: 5px;
+
+  span {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c-brand) 78%, transparent);
+    animation: loadingDot 1.2s ease-in-out infinite;
+
+    &:nth-child(2) { animation-delay: 0.18s; }
+    &:nth-child(3) { animation-delay: 0.36s; }
+  }
+}
+
+.loadingLabel {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--c-map-control-text);
+  opacity: 0.86;
+}
+
+@keyframes loadingBubble {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes loadingDot {
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.42; }
+  50% { transform: translateY(-4px) scale(1.24); opacity: 1; }
+}
+
+@keyframes loadingPulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
 .routeStatusRetry {
   border: none;
   background: transparent;

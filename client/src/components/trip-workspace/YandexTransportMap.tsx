@@ -479,8 +479,9 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
             .then((res: unknown) => {
               console.log("[YandexTransportMap] geocode smoke test OK (referer is valid):", res);
             })
-            .catch((geoErr: unknown) => {
-              console.error("[YandexTransportMap] geocode also rejected — referer likely restricted:", geoErr);
+            .catch(() => {
+              // Geocode smoke test failed — referer/API key restricted (expected in dev).
+              // Not actionable; route fallback will handle it.
             });
         }
 
@@ -495,7 +496,15 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
             console.log("[YandexTransportMap] route(\"auto\") retry resolved");
           })
           .catch((err2) => {
-            console.error("[YandexTransportMap] route(\"auto\") retry rejected:", err2);
+            // Auto mode also rejected — show fallback card with external link.
+            // Yandex often returns empty {} for rural POI pairs or quota/referer
+            // restrictions on the API key, so this is expected for many routes.
+            const detail2 =
+              err2 && typeof err2 === "object"
+                ? "message=" + (err2 as { message?: string }).message
+                  + " code=" + (err2 as { code?: unknown }).code
+                : String(err2);
+            console.warn(`[YandexTransportMap] route("auto") retry also rejected (showing fallback): ${detail2}`);
             setUseIframe(true);
           });
       });

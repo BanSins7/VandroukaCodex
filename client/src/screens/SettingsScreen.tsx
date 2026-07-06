@@ -475,17 +475,6 @@ export function SettingsScreen() {
           </AnimatePresence>
           )}
 
-          {/* Language */}
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <h3>{t("settings.language")}</h3>
-              <p>{t("settings.chooseLanguage")}</p>
-            </div>
-            <div className={styles.settingControl}>
-              <LanguageSwitcher />
-            </div>
-          </div>
-
           {/* Logout — скрыт в гостевом режиме: гостю не из чего выходить. */}
           {!isGuest && (
             <div className={styles.settingRow}>
@@ -506,6 +495,16 @@ export function SettingsScreen() {
           {activeSection === "preferences" && (
             <section className={styles.section} aria-labelledby="settings-preferences">
               <h2 id="settings-preferences" className="sr-only">{t("settings.preferences")}</h2>
+
+          <div className={styles.settingRow}>
+            <div className={styles.settingInfo}>
+              <h3>{t("settings.language")}</h3>
+              <p>{t("settings.chooseLanguage")}</p>
+            </div>
+            <div className={styles.settingControl}>
+              <LanguageSwitcher />
+            </div>
+          </div>
 
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>

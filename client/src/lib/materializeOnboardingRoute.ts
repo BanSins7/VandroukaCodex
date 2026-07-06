@@ -17,6 +17,7 @@ import { api } from "@/lib/apiClient";
 import { getAttractionById } from "@/constants/attractions";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
+import { resolveServiceStopsForRoute } from "@/lib/routeServicePlaces";
 
 function parseOnboardingStops(stops: unknown[]): OnboardingRouteStop[] {
   return stops
@@ -105,10 +106,29 @@ export async function materializeOnboardingRoute(
   if (routePlaces.length === 0) return null;
 
   const tripDays = options?.tripDays ?? 3;
+  const locale = options?.locale ?? "ru";
+
+  // ── Resolve lodging/food from OSM/catalog and merge into route places ────
+  const servicePlaces = await resolveServiceStopsForRoute(
+    orderedIds.map((id, index) => {
+      const place = catalogById.get(id);
+      const stop = orderedStops[index];
+      return {
+        id: stop?.placeId ?? id,
+        name: place ? (locale.startsWith("en") || locale.startsWith("zh") ? place.nameEn || place.name : place.name) : stop?.title ?? id,
+        coordinates: place?.coordinates ?? stop?.coordinates ?? [0, 0],
+      };
+    }),
+    locale,
+  );
+
+  // Merge service inputs into routePlaces (attractions first, then services)
+  const allPlaces: RoutePlaceInput[] = [...routePlaces, ...servicePlaces.inputs];
+
   const catalogLocationIds = routePlaces
     .filter((place) => catalogById.has(place.id))
     .map((place) => place.id);
-  const plan = buildRoutePlanFromPlaces(routePlaces, tripDays, options);
+  const plan = buildRoutePlanFromPlaces(allPlaces, tripDays, options);
   const routePoints = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
     if (catalogPlace) return buildRoutePointsFromCatalog([catalogPlace], options?.locale);
@@ -124,11 +144,11 @@ export async function materializeOnboardingRoute(
       console.warn("[onboarding-route] location selections sync failed", error);
     }
   }
-  await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays, options);
+  await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, options);
 
   let persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   if (!persisted) {
-    await syncLocationSelectionsToRoute(tripId, routePlaces, tripDays, options);
+    await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, options);
     persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   }
   if (!persisted) {
@@ -149,7 +169,10 @@ export async function buildRoutePlanFromOnboardingStops(
   locale = "ru",
   options: RouteEnhancementOptions = {},
 ) {
-  const orderedIds = parseOnboardingStops(stops).map((stop) => stop.placeId);
+  const orderedStops = parseOnboardingStops(stops);
+  const orderedIds = orderedStops.map((stop) => stop.placeId);
+  if (orderedIds.length === 0) return null;
+
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
   const catalogById = new Map(catalogPlaces.map((place) => [place.id, place]));
   const routePlaces = orderedIds.flatMap((id) => {
@@ -159,5 +182,21 @@ export async function buildRoutePlanFromOnboardingStops(
     return attractionPlace ? [attractionPlace] : [];
   });
   if (routePlaces.length === 0) return null;
-  return buildRoutePlanFromPlaces(routePlaces, tripDays, options);
+
+  // Resolve and merge lodging/food from OSM/catalog
+  const servicePlaces = await resolveServiceStopsForRoute(
+    orderedIds.map((id, index) => {
+      const place = catalogById.get(id);
+      const stop = orderedStops[index];
+      return {
+        id: stop?.placeId ?? id,
+        name: place ? (locale.startsWith("en") || locale.startsWith("zh") ? place.nameEn || place.name : place.name) : stop?.title ?? id,
+        coordinates: place?.coordinates ?? stop?.coordinates ?? [0, 0],
+      };
+    }),
+    locale,
+  );
+
+  const allPlaces = [...routePlaces, ...servicePlaces.inputs];
+  return buildRoutePlanFromPlaces(allPlaces, tripDays, options);
 }

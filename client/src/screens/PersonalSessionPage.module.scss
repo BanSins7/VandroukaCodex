@@ -453,6 +453,131 @@
   box-shadow: var(--shadow-sm);
 }
 
+.tripCardMenu {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.menuDots {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 0;
+  background: color-mix(in srgb, var(--c-plum-surface) 82%, transparent);
+  color: var(--c-plum-text);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 150ms ease, transform 150ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-plum-surface) 94%, transparent);
+    transform: scale(1.08);
+  }
+
+  &.menuDotsOpen {
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-brand-strong);
+  }
+}
+
+.menuDelete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--c-plum-surface);
+  color: var(--c-danger);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  animation: menuFadeIn 120ms ease both;
+  white-space: nowrap;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-danger) 12%, var(--c-plum-surface));
+  }
+}
+
+@keyframes menuFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.deleteConfirmCard {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 16px;
+  padding: 28px;
+  border-radius: 20px;
+  background: var(--c-plum-surface);
+  box-shadow: var(--shadow-xl);
+  animation: modalSheet 220ms ease both;
+
+  h2 {
+    color: var(--c-plum-text);
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+
+  p {
+    color: var(--c-plum-text-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+.deleteConfirmActions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.deleteCancelBtn {
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid var(--c-plum-border);
+  background: var(--c-plum-surface);
+  color: var(--c-plum-text);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease;
+
+  &:hover {
+    background: var(--c-plum-brand-soft);
+  }
+}
+
+.deleteBtn {
+  min-height: 42px;
+  padding: 0 24px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--c-danger);
+  color: var(--c-text-inverse);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-danger) 85%, white);
+    transform: translateY(-1px);
+  }
+}
+
 .tripBodyHitArea {
   display: block;
   width: 100%;

@@ -31,6 +31,42 @@ export interface User {
   onboardingStep?: number;
 }
 
+export type RecentAccount = Pick<User, "id" | "email" | "name" | "avatar">;
+
+const RECENT_ACCOUNTS_KEY = "vandrouka-recent-accounts";
+
+export function readRecentAccounts(): RecentAccount[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value = JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY) ?? "[]");
+    return Array.isArray(value)
+      ? value.filter((account) => account?.id && account?.email && account?.name).slice(0, 5)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberAccount(user: User) {
+  if (typeof window === "undefined" || user.isGuest || !user.email) return;
+  const account: RecentAccount = {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    ...(user.avatar ? { avatar: user.avatar } : {}),
+  };
+  const accounts = [account, ...readRecentAccounts().filter((item) => item.id !== user.id)].slice(0, 5);
+  localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+export function forgetRecentAccount(id: string) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(
+    RECENT_ACCOUNTS_KEY,
+    JSON.stringify(readRecentAccounts().filter((account) => account.id !== id)),
+  );
+}
+
 export interface RegisterResult {
   ok?: boolean;
   verificationRequired?: boolean;
@@ -90,6 +126,7 @@ export const useAuthStore = create<AuthState>()(
           }>("/auth/login", { email, password }, { skipAuth: true });
 
           initTokens(data.accessToken, data.refreshToken);
+          rememberAccount(data.user);
           clearPersistedTripsForAuth();
           set({
             user: data.user,
@@ -111,6 +148,7 @@ export const useAuthStore = create<AuthState>()(
 
           if (data.accessToken && data.refreshToken && data.user) {
             initTokens(data.accessToken, data.refreshToken);
+            rememberAccount(data.user);
             clearPersistedTripsForAuth();
             set({
               user: data.user,
@@ -132,6 +170,7 @@ export const useAuthStore = create<AuthState>()(
 
       loginWithOAuth: ({ accessToken, refreshToken, user }) => {
         initTokens(accessToken, refreshToken);
+        rememberAccount(user);
         clearPersistedTripsForAuth();
         set({
           user,
@@ -165,6 +204,7 @@ export const useAuthStore = create<AuthState>()(
             api.post<T>(path, body, opts)
           );
           initTokens(data.accessToken, data.refreshToken);
+          rememberAccount(data.user);
           clearPersistedTripsForAuth();
           set({
             user: data.user,
@@ -286,6 +326,7 @@ export const useAuthStore = create<AuthState>()(
                 api.post<T>(path, body, opts)
               );
               initTokens(data.accessToken, data.refreshToken);
+              rememberAccount(data.user);
               set({
                 user: data.user,
                 isAuthenticated: true,
@@ -315,6 +356,7 @@ export const useAuthStore = create<AuthState>()(
               const data = await res.json();
               if (!data.accessToken || !data.refreshToken || !data.user) return false;
               initTokens(data.accessToken, data.refreshToken);
+              rememberAccount(data.user);
               set({
                 user: data.user,
                 isAuthenticated: true,

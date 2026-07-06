@@ -106,3 +106,99 @@
 
   @include focus-ring;
 }
+
+.recentAccounts {
+  display: grid;
+  gap: $space-2;
+}
+
+.recentAccountsTitle {
+  margin: 0;
+  color: var(--c-text);
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+}
+
+.recentAccountsList {
+  display: grid;
+  gap: $space-2;
+}
+
+.recentAccount {
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-bg-subtle);
+}
+
+.recentAccountMain {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { background: var(--c-bg-hover); }
+  @include focus-ring;
+}
+
+.recentAccountAvatar,
+.recentAccountAvatarFallback {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+}
+
+.recentAccountAvatar { object-fit: cover; }
+
+.recentAccountAvatarFallback {
+  display: grid;
+  place-items: center;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+}
+
+.recentAccountIdentity {
+  display: grid;
+  min-width: 0;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong { font-size: $fs-14; }
+  span { color: var(--c-text-muted); font-size: $fs-12; }
+}
+
+.recentAccountRemove {
+  display: grid;
+  width: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--c-border);
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+
+  &:hover { color: var(--c-danger); background: var(--c-danger-soft); }
+  @include focus-ring;
+}
+
+.recentAccountsHint {
+  margin: 0;
+  color: var(--c-text-subtle);
+  font-size: $fs-12;
+}

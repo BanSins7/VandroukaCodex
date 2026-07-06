@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Lock, Mail, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowRight, Lock, Mail, RotateCcw, ShieldCheck, UserRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -12,7 +12,7 @@ import { authPageStyles } from "@/components/auth/AuthPageShell";
 import { Button, Input, SegmentedControl } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
-import { useAuthStore } from "@/store/authStore";
+import { forgetRecentAccount, readRecentAccounts, useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 
 type LoginMode = "password" | "magic";
@@ -60,6 +60,7 @@ export function SimpleLoginScreen() {
   const [codeSent, setCodeSent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
+  const [recentAccounts, setRecentAccounts] = useState(readRecentAccounts);
 
   const oauthError = searchParams.get("error") === "oauth";
   const redirect = safePostAuthRedirect(searchParams.get("redirect"));
@@ -281,6 +282,53 @@ export function SimpleLoginScreen() {
         <h1 className={authPageStyles.heading}>{t("auth.loginHeading")}</h1>
         <p className={authPageStyles.sub}>{t("auth.loginSub")}</p>
       </div>
+
+      {recentAccounts.length > 0 && (
+        <section className={formStyles.recentAccounts} aria-labelledby="recent-accounts-title">
+          <h2 id="recent-accounts-title" className={formStyles.recentAccountsTitle}>
+            {t("auth.signInAs")}
+          </h2>
+          <div className={formStyles.recentAccountsList}>
+            {recentAccounts.map((account) => (
+              <div className={formStyles.recentAccount} key={account.id}>
+                <button
+                  type="button"
+                  className={formStyles.recentAccountMain}
+                  onClick={() => {
+                    setEmail(account.email);
+                    setLoginMode("password");
+                    setStatus("idle");
+                    setMessage("");
+                  }}
+                >
+                  {account.avatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className={formStyles.recentAccountAvatar} src={account.avatar} alt="" />
+                  ) : (
+                    <span className={formStyles.recentAccountAvatarFallback}><UserRound size={18} /></span>
+                  )}
+                  <span className={formStyles.recentAccountIdentity}>
+                    <strong>{account.name}</strong>
+                    <span>{account.email}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={formStyles.recentAccountRemove}
+                  aria-label={t("auth.forgetAccount", { name: account.name })}
+                  onClick={() => {
+                    forgetRecentAccount(account.id);
+                    setRecentAccounts(readRecentAccounts());
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className={formStyles.recentAccountsHint}>{t("auth.signInAsHint")}</p>
+        </section>
+      )}
 
       <SegmentedControl
         fullWidth
