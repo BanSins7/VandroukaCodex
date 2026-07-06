@@ -970,8 +970,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const stopNumber = String(index).padStart(2, "0");
     const stopMarker =
       stop.type === "accommodation" ? "H" : stop.type === "restaurant" ? "F" : stopNumber;
-    const ServiceIcon = stop.type === "accommodation" ? BedDouble : stop.type === "restaurant" ? Utensils : null;
-
     return (
       <article
         key={stop.id}
@@ -1014,44 +1012,26 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               <span className={styles.stopIndex}>{stopMarker}</span>
             </div>
           </div>
-        ) : (
-          <div className={styles.stopImageFallback}>
-            <div className={styles.stopImageOverlay}>
-              <ExternalMapsMenu
-                isOpen={mapsMenuStopId === stop.id}
-                onToggle={() =>
-                  setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
-                }
-                onClose={() => setMapsMenuStopId(null)}
-                onSelect={(provider) => openStopInExternalMap(stop, provider)}
-                t={t}
-              />
-              <span className={styles.stopIndex}>{stopMarker}</span>
-            </div>
-            {ServiceIcon ? (
-              <div className={styles.serviceStopIcon} aria-hidden>
-                <ServiceIcon size={24} />
-              </div>
-            ) : (
-            <button
-              type="button"
-              className={styles.addPhotoInline}
-              onClick={(e) => {
-                e.stopPropagation();
-                openPhotoPicker(stop.id);
-              }}
-            >
-              <ImagePlus size={15} aria-hidden />
-              {t("tripWorkspace.route.addPhoto")}
-            </button>
-            )}
-          </div>
-        )}
+        ) : null}
 
         <div className={styles.stopCardBody}>
           <div className={styles.stopCardTop}>
             <span className={styles.stopMeta}>{formatDayTime(stop.day, displayTime, t)}</span>
             <div className={styles.stopTopActions}>
+              {!photoSrc && (
+                <>
+                  <ExternalMapsMenu
+                    isOpen={mapsMenuStopId === stop.id}
+                    onToggle={() =>
+                      setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
+                    }
+                    onClose={() => setMapsMenuStopId(null)}
+                    onSelect={(provider) => openStopInExternalMap(stop, provider)}
+                    t={t}
+                  />
+                  <span className={styles.stopIndex}>{stopMarker}</span>
+                </>
+              )}
               <button
                 type="button"
                 className={styles.menuBtn}

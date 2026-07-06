@@ -433,6 +433,26 @@ function generateYandexTrainUrl(
   return `${YANDEX_TRAVEL_ORIGIN}/trains/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
 }
 
+function generateYandexTrainSearchFallback(
+  from: string,
+  to: string,
+  departDate?: string,
+  returnDate?: string,
+  passengers = 1
+): string {
+  const p = new URLSearchParams({
+    fromName: from.trim(),
+    toName: to.trim(),
+  });
+  const when = coerceBookableDate(departDate);
+  const bookableReturn = coerceBookableDate(returnDate);
+  const pax = clamp(passengers, 1, 9);
+  if (when) p.set("when", when);
+  if (bookableReturn) p.set("return_date", bookableReturn);
+  if (pax > 1) p.set("adult_seats", String(pax));
+  return `${YANDEX_TRAVEL_ORIGIN}/trains/?${p.toString()}`;
+}
+
 /**
  * Yandex Rasp buses (BY). Travel stopped intercity bus sales; schedule + purchase links live on Rasp.
  */
@@ -447,6 +467,16 @@ function generateYandexBusUrl(from: string, to: string, departDate?: string): st
 
   const qs = p.toString();
   return `${YANDEX_RASP_ORIGIN}/bus/${fromSlug}--${toSlug}/${qs ? `?${qs}` : ""}`;
+}
+
+function generateYandexBusSearchFallback(from: string, to: string, departDate?: string): string {
+  const p = new URLSearchParams({
+    fromName: from.trim(),
+    toName: to.trim(),
+  });
+  const when = coerceBookableDate(departDate);
+  if (when) p.set("when", when);
+  return `${YANDEX_RASP_ORIGIN}/search/?${p.toString()}`;
 }
 
 /** Google Flights — fallback when Yandex avia URL cannot be built. */
@@ -613,10 +643,13 @@ export function generateTransportBookingUrl(params: TransportBookingParams): str
   }
 
   if (mode === "train") {
-    return generateYandexTrainUrl(from, to, departDate, returnDate, passengers);
+    return (
+      generateYandexTrainUrl(from, to, departDate, returnDate, passengers) ??
+      generateYandexTrainSearchFallback(from, to, departDate, returnDate, passengers)
+    );
   }
 
-  return generateYandexBusUrl(from, to, departDate);
+  return generateYandexBusUrl(from, to, departDate) ?? generateYandexBusSearchFallback(from, to, departDate);
 }
 
 export type TransportBookingProvider = "yandex-travel" | "yandex-rasp" | "google-flights" | "aviasales";

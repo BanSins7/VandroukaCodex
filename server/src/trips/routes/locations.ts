@@ -71,7 +71,7 @@ function mapCatalogRow(r: CatalogRow) {
     price: r.price,
     durationKey: r.duration_key ?? undefined,
     duration: r.duration,
-    image: hasStoredPhoto ? catalogPhotoPublicPath(r.id) : r.image,
+    image: hasStoredPhoto ? catalogPhotoPublicPath(r.id) : (r.image?.trim() ?? ""),
     hasStoredPhoto,
     coordinates: [Number(r.lat), Number(r.lng)] as [number, number],
     city: r.city ?? undefined,
@@ -86,6 +86,33 @@ function mapCatalogRow(r: CatalogRow) {
     nameZh: names.zh,
   };
 }
+
+const CATEGORY_GROUPS: Record<string, string[]> = {
+  culture: [
+    "castle",
+    "church",
+    "estate",
+    "fortress",
+    "industrial",
+    "memorial",
+    "museum",
+    "palace",
+    "interactive-museum",
+    "beverage-museum",
+    "children-railway",
+  ],
+  food: [
+    "restaurant",
+    "cafe",
+    "market",
+    "farm-tasting",
+    "food-workshop",
+    "food-production-tour",
+    "beverage-production-tour",
+  ],
+  nature: ["nature", "active-recreation"],
+  entertainment: ["theatre", "circus", "zoo", "water-park", "karting", "active-recreation"],
+};
 
 catalogRouter.get("/", optionalAuth, async (req, res) => {
   const idsRaw = typeof req.query.ids === "string" ? req.query.ids : "";
@@ -131,8 +158,14 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const conditions = ["lc.is_active = true"];
 
   if (category && category !== "all") {
-    params.push(category);
-    conditions.push(`lc.category = $${params.length}`);
+    const group = CATEGORY_GROUPS[category];
+    if (group?.length) {
+      params.push(group);
+      conditions.push(`lc.category = ANY($${params.length}::text[])`);
+    } else {
+      params.push(category);
+      conditions.push(`lc.category = $${params.length}`);
+    }
   }
 
   if (q) {

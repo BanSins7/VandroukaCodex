@@ -26,12 +26,12 @@ export function CatalogImage({ place, alt, fallback, iconSize = 28, ...props }: 
     if (usesStoredPhoto) {
       return peekCatalogPhotoObjectUrl(place.id) ?? catalogPhotoApiUrl(place.id);
     }
-    return resolveCatalogImageSrc(place);
+    return resolveCatalogImageSrc(place) || "";
   });
 
   useEffect(() => {
     if (!usesStoredPhoto) {
-      setSrc(resolveCatalogImageSrc(place));
+      setSrc(resolveCatalogImageSrc(place) || "");
       return;
     }
 

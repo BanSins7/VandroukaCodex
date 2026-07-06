@@ -55,6 +55,7 @@ const BELARUS_STEMS = [
   "беларус", "belarus", "белорус", "минск", "брест", "витебск", "гомель", "гродно",
   "могилев", "могилёв", "полоцк", "орша", "мозыр", "солигорск", "лида", "пинск",
   "баранович", "бобруйск", "мир", "несвиж", "беловеж", "свитяз", "браслав",
+  "геродотов", "геродот", "море геродота", "припят", "полесь",
   "naroch", "нароч", "grodno", "minsk", "brest",
 ];
 
@@ -181,6 +182,18 @@ const GREETING_PATTERN =
 
 const SECTION_HELP_PATTERN =
   /(где кнопк|как добавить|как приглас|как изменить|что здесь|как работает|покажи где|где найти|как открыть|как пользоваться|highlight|show me where)/i;
+
+const ROUTE_ACTION_PATTERN =
+  /\b(добавь|добавить|включи|включить|закинь|убери|убрать|удали|удалить|замени|заменить|перестрой|переделай|rebuild|add|remove|include)\b/i;
+
+const ROUTE_CONTEXT_PATTERN =
+  /\b(туда|сюда|маршрут|route|stop|точк|локац|мест|поездк|trip)\b/i;
+
+function isAmbiguousRouteEdit(message: string, surface: AlesyaSurface): boolean {
+  if (surface !== "group-chat" && surface !== "trip-section" && surface !== "onboarding") return false;
+  if (!ROUTE_ACTION_PATTERN.test(message)) return false;
+  return ROUTE_CONTEXT_PATTERN.test(message) || /@\s*алес|@\s*ales/i.test(message);
+}
 
 export const ALESYA_OUTSIDE_BELARUS_REPLY =
   "Я специализируюсь только на путешествиях по Беларуси 🇧🇾 Могу помочь спланировать маршрут по нашей стране — замки, природа, города. Куда хотите поехать внутри Беларуси?";
@@ -374,6 +387,10 @@ export async function classifyAlesyaScope(
 
   if (isExplicitOffTopic(trimmed)) {
     return scopeTypeToResult("off-topic");
+  }
+
+  if (isAmbiguousRouteEdit(trimmed, surface)) {
+    return scopeTypeToResult("route");
   }
 
   if (isGreeting(trimmed)) {

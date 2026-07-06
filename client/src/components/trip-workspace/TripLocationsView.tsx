@@ -52,7 +52,7 @@ function truncateDescription(text: string, max = 140): string {
   return `${text.slice(0, max).trim()}…`;
 }
 
-function categoryLabel(category: CatalogLocation["category"], t: TFunction) {
+function categoryLabel(category: string, t: TFunction) {
   const item = LOCATION_CATEGORIES.find((c) => c.id === category);
   return item ? t(item.labelKey) : category;
 }

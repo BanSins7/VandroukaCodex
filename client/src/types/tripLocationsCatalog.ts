@@ -10,13 +10,13 @@ export interface CatalogLocation {
   names?: CatalogNames;
   descriptionKey: string;
   description: string;
-  category: Exclude<LocationCategory, "all">;
+  category: string;
   rating: number;
   priceKey?: string;
   price: string;
   durationKey?: string;
   duration: string;
-  image: string;
+  image?: string;
   hasStoredPhoto?: boolean;
   coordinates: [number, number];
   city?: string;

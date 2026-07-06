@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
+import { needsProfileSetup } from "@/lib/postAuthRedirect";
 
 type State = "loading" | "success" | "error" | "auth_required";
 
@@ -28,7 +29,7 @@ function JoinTripInner() {
     `/auth?redirect=${encodeURIComponent(joinPath)}`,
     locale
   );
-  const { isAuthenticated, isGuest } = useAuthStore();
+  const { isAuthenticated, isGuest, user } = useAuthStore();
   const fetchTrips = useTripsStore((s) => s.fetchTrips);
   const setActiveTrip = useTripsStore((s) => s.setActiveTrip);
 
@@ -46,6 +47,12 @@ function JoinTripInner() {
       setState("auth_required");
       return;
     }
+    if (needsProfileSetup(user)) {
+      router.replace(
+        withLocale(`/register?redirect=${encodeURIComponent(joinPath)}`, locale)
+      );
+      return;
+    }
 
     setState("loading");
     api
@@ -61,7 +68,7 @@ function JoinTripInner() {
         setErrorMsg(err instanceof ApiError ? err.message : t("join.joinError"));
         setState("error");
       });
-  }, [token, isAuthenticated, isGuest, fetchTrips, setActiveTrip, t, router, locale]);
+  }, [token, isAuthenticated, isGuest, user, fetchTrips, setActiveTrip, t, router, locale, joinPath]);
 
   return (
     <AuthExperienceShell hideAlesyaFab>
