@@ -242,6 +242,40 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
 
 /** Repair trips created while route persistence was unavailable. Existing routes are untouched. */
 export async function backfillMissingRoutesFromSelections(): Promise<void> {
+  const creationRows = await query<{
+    trip_id: string;
+    owner_id: string;
+    creation_state_json: unknown;
+  }>(
+    `SELECT t.id AS trip_id, t.owner_id, t.creation_state_json
+     FROM trips t
+     WHERE NOT EXISTS (SELECT 1 FROM route_stops rs WHERE rs.trip_id = t.id)
+       AND jsonb_array_length(COALESCE(t.creation_state_json #> '{routePlanning,selectedRouteStops}', '[]'::jsonb)) > 0`
+  );
+
+  for (const row of creationRows) {
+    const state = parseCreationState(row.creation_state_json);
+    const rawStops = state?.routePlanning.selectedRouteStops ?? [];
+    const locationIds = rawStops.flatMap((raw) => {
+      if (!raw || typeof raw !== "object") return [];
+      const placeId = (raw as Record<string, unknown>).placeId;
+      return typeof placeId === "string" && placeId.trim() ? [placeId] : [];
+    });
+    for (const [position, locationId] of [...new Set(locationIds)].entries()) {
+      await query(
+        `INSERT INTO trip_location_selections (
+           trip_id, catalog_location_id, added_by, lat, lng, name, description, position
+         )
+         SELECT $1, lc.id, $2, lc.lat, lc.lng,
+                COALESCE(NULLIF(lc.name_ru, ''), lc.name), lc.description, $3
+         FROM location_catalog lc
+         WHERE lc.id = $4
+         ON CONFLICT (trip_id, catalog_location_id) DO NOTHING`,
+        [row.trip_id, row.owner_id, position, locationId]
+      );
+    }
+  }
+
   const rows = await query<{ trip_id: string }>(
     `SELECT DISTINCT tls.trip_id
      FROM trip_location_selections tls
