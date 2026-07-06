@@ -332,7 +332,10 @@
     "carrier": "Перевозчик",
     "scheduleBasedRoute": "Маршрут по расписанию",
     "routeGeometryUnavailable": "Геометрия маршрута недоступна",
-    "minutesShort": "мин"
+    "minutesShort": "мин",
+    "zoomIn": "Приблизить",
+    "zoomOut": "Отдалить",
+    "locate": "Показать моё местоположение"
   },
   "groups": {
     "title": "Мои группы",
@@ -537,7 +540,22 @@
     "noNotifications": "Нет уведомлений",
     "markAllRead": "Прочитать все",
     "close": "Закрыть уведомления",
-    "delete": "Удалить уведомление"
+    "delete": "Удалить уведомление",
+    "generated": {
+      "routeTitle": "Маршрут готов",
+      "routeMessage": "AI-гид Алеся составила маршрут «{{destination}}»: {{count}} точек · {{duration}}",
+      "memberTitle": "Новый участник",
+      "memberMessage": "{{name}} присоединился к поездке «{{trip}}»",
+      "inviteTitle": "Приглашение отправлено",
+      "inviteMessage": "Ожидаем ответа от {{email}} для поездки «{{trip}}»",
+      "chatTitle": "Новое сообщение в чате",
+      "chatMessage": "«{{trip}}»: {{message}}",
+      "subscriptionTitle": "Подписка активна",
+      "subscriptionFreeMessage": "Тариф {{tier}} активен. Обновите его для группового планирования.",
+      "subscriptionPaidMessage": "Тариф {{tier}} активен. Все функции доступны.",
+      "welcomeTitle": "Добро пожаловать в Vandrouka!",
+      "welcomeMessage": "Создайте первую поездку и попросите AI-гида Алесю составить маршрут по Беларуси."
+    }
   },
   "settings": {
     "title": "Настройки",
@@ -592,6 +610,7 @@
     "emailChangeNote": "Для смены email — поддержка",
     "accentColor": "Основной цвет",
     "accentColorDesc": "Акцент для кнопок, ссылок, статусов и активных элементов",
+    "accentCornflower": "Васильковый",
     "paymentCurrency": "Валюта оплаты",
     "paymentCurrencyDesc": "Выберите валюту для оплаты подписки через bePaid",
     "notificationsSaved": "Настройки уведомлений сохранены"
@@ -1979,7 +1998,17 @@
           "name": "Zerno",
           "description": "Отличный specialty coffee рядом с площадью Победы."
         }
-      }
+      },
+      "ticketsTitle": "Билеты в Оперный театр",
+      "ticketsBody": "«Лебединое озеро» — пт 19:00, партер от 45 BYN (2 места), балкон от 28 BYN (4 места).",
+      "ticketsAction": "К бронированию",
+      "restaurantsTitle": "Рестораны рядом с маршрутом",
+      "restaurantsBody": "Vasilki — драники и белорусская кухня. Kamyanitsa — уютный зал у Троицкого. Grand Café — для праздничного ужина.",
+      "restaurantsAction": "К локациям",
+      "sectionTodo": "Список дел",
+      "sectionPlaces": "Локации",
+      "sectionTodoHint": "Список дел",
+      "sectionPlacesHint": "Локации"
     },
     "calendar": {
       "today": "Сегодня",
@@ -2783,7 +2812,53 @@
     "summaryOpeningPlanner": "Открываем планировщик…",
     "summaryCompleteFailed": "Не удалось сохранить поездку. Проверьте интернет и попробуйте снова.",
     "summaryCompleteNoTrip": "Поездка не создана. Попробуйте ещё раз.",
-    "cancel": "Отмена"
+    "cancel": "Отмена",
+    "transport": {
+      "onboarding.transportActionOpenMapRoute": "Открыть маршрут на карте",
+      "onboarding.transportExternalConfirm": "Откроем страницу провайдера. Проверка расписания и оформление билетов происходят там."
+    }
+  },
+  "aiCards": {
+    "accommodationOptions": "Проживание · нужны реальные варианты",
+    "mirExcursion": "Экскурсия к Мирскому замку",
+    "halfDay": "Полдня",
+    "excursionIncluded": "Гид, трансфер из Минска и входные билеты включены.",
+    "belarusianCuisine": "Белорусская",
+    "draniki": "Драники",
+    "traditionalCuisine": "Народная",
+    "familyFriendly": "Для семьи",
+    "europeanCuisine": "Европейская",
+    "cityCenter": "Центр",
+    "tomorrowIdeas": "Идеи на завтра",
+    "upperTown": "Верхний город",
+    "hours": "{{count}} ч",
+    "nationalMuseum": "Национальный музей",
+    "belovezhskaya": "Беловежская пуща",
+    "days": "{{count}} день",
+    "walk": "Прогулка",
+    "culture": "Культура",
+    "nature": "Природа",
+    "svityaz": "Озеро Свитязь",
+    "relax": "Отдых",
+    "excursions": "Экскурсии",
+    "perPerson": "{{amount}} / чел.",
+    "nesvizhPalace": "Несвижский дворец",
+    "radziwillPearl": "Жемчужина Радзивиллов",
+    "tipWeekdayMorning": "Лучшее время — утро в будни",
+    "tipOnlineTicket": "Онлайн-билет сэкономит 20 минут",
+    "tipDranikiCafe": "Рядом есть кафе с драниками",
+    "accommodationBooking": "Бронирование проживания",
+    "pendingConfirmation": "Ожидает подтверждения",
+    "datesNotSelected": "Даты не выбраны",
+    "priceOnRequest": "Цена уточняется",
+    "arriveMinsk": "Прилёт в Минск",
+    "castleExcursion": "Экскурсия к замкам",
+    "hotelCheckout": "Выезд из отеля",
+    "julyDate": "{{day}} июл.",
+    "promptHotels": "Подбери отели 4–5 звёзд в центре",
+    "promptFood": "Рестораны с белорусской кухней",
+    "promptBudget": "Разбей бюджет на четверых",
+    "promptTransport": "Как добраться до замков?"
   },
   "languageSwitcher": {
     "title": "Language",
@@ -3119,7 +3194,11 @@
       "travelBuddies": "My Travel Buddies",
       "shared": "{{count}} shared",
       "noMatch": "No friends match {{query}}.",
-      "empty": "No friends yet. Invite someone to plan together."
+      "empty": "No friends yet. Invite someone to plan together.",
+      "inviteInvalid": "Ссылка-приглашение недействительна.",
+      "inviteInvalidOrExpired": "Ссылка-приглашение недействительна или истекла.",
+      "alreadyFriends": "{{name}} уже в друзьях.",
+      "friendAdded": "{{name}} добавлен в друзья."
     },
     "news": {
       "title": "News",

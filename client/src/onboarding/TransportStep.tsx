@@ -110,9 +110,9 @@ function makeSegmentSources(
       const place = catalogById.get(stop.placeId) ?? null;
       return {
         placeId: stop.placeId,
-        label: place ? catalogDisplayName(place, locale) : catalogCleanName(stop.placeId),
-        lat: place?.coordinates?.[0],
-        lng: place?.coordinates?.[1],
+        label: place ? catalogDisplayName(place, locale) : stop.title || catalogCleanName(stop.placeId),
+        lat: place?.coordinates?.[0] ?? stop.coordinates?.[0],
+        lng: place?.coordinates?.[1] ?? stop.coordinates?.[1],
       };
     }),
   ];
@@ -159,6 +159,23 @@ function actionModeForSegment(preferred: PreferredTransport, idx: number): Trans
 function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" {
   if (preferred === "train" || preferred === "bus") return "masstransit";
   return "auto";
+}
+
+const DEPARTURE_CITY_COORDINATES: Record<string, [number, number]> = {
+  minsk: [53.9006, 27.559],
+  brest: [52.0975, 23.7341],
+  grodno: [53.6694, 23.8131],
+  vitebsk: [55.1904, 30.2049],
+  gomel: [52.4345, 30.9754],
+  mogilev: [53.9007, 30.3314],
+};
+
+function departureCoordinates(location: DepartureLocation): [number, number] | null {
+  if (Number.isFinite(location.lat) && Number.isFinite(location.lng)) {
+    return [Number(location.lat), Number(location.lng)];
+  }
+  const city = (location.city || location.label.split(",")[0] || "").trim().toLowerCase();
+  return DEPARTURE_CITY_COORDINATES[city] ?? null;
 }
 
 function buildSegment(
@@ -244,9 +261,13 @@ export function TransportStep({
   const [scheduleByKey, setScheduleByKey] = useState<Record<string, ScheduleState>>({});
   const [showSameCityDetail, setShowSameCityDetail] = useState(false);
   const fetchedKeysRef = useRef<Set<string>>(new Set());
+  const orderedRouteStops = useMemo(
+    () => [...routeStops].sort((a, b) => a.order - b.order),
+    [routeStops],
+  );
 
   useEffect(() => {
-    const ids = routeStops.map((stop) => stop.placeId).filter(Boolean);
+    const ids = orderedRouteStops.map((stop) => stop.placeId).filter(Boolean);
     if (ids.length === 0) return;
 
     let cancelled = false;
@@ -262,11 +283,11 @@ export function TransportStep({
     return () => {
       cancelled = true;
     };
-  }, [routeStops]);
+  }, [orderedRouteStops]);
 
   const sources = useMemo(
-    () => makeSegmentSources(departureLocation, routeStops, catalogById, i18n.language),
-    [catalogById, departureLocation, routeStops, i18n.language],
+    () => makeSegmentSources(departureLocation, orderedRouteStops, catalogById, i18n.language),
+    [catalogById, departureLocation, orderedRouteStops, i18n.language],
   );
 
   const segmentDateBase = travelDates.departureDate ?? travelDates.startDate ?? null;
@@ -305,27 +326,28 @@ export function TransportStep({
 
   const mapStops = useMemo(() => {
     const stops: { coordinates: [number, number]; name: string }[] = [];
-    if (departureLocation.lat != null && departureLocation.lng != null) {
+    const departureCoords = departureCoordinates(departureLocation);
+    if (departureCoords) {
       stops.push({
-        coordinates: [departureLocation.lat, departureLocation.lng],
+        coordinates: departureCoords,
         name:
           departureLocation.city?.trim() ||
           departureLocation.label?.split(",")[0]?.trim() ||
           t("onboarding.departurePoint"),
       });
     }
-    for (const stop of routeStops) {
+    for (const stop of orderedRouteStops) {
       const place = catalogById.get(stop.placeId) ?? null;
-      const lat = place?.coordinates?.[0];
-      const lng = place?.coordinates?.[1];
+      const lat = place?.coordinates?.[0] ?? stop.coordinates?.[0];
+      const lng = place?.coordinates?.[1] ?? stop.coordinates?.[1];
       if (lat == null || lng == null) continue;
       stops.push({
         coordinates: [lat, lng],
-        name: place ? catalogDisplayName(place, i18n.language) : catalogCleanName(stop.placeId),
+        name: place ? catalogDisplayName(place, i18n.language) : stop.title || catalogCleanName(stop.placeId),
       });
     }
     return stops;
-  }, [catalogById, departureLocation, routeStops, i18n.language, t]);
+  }, [catalogById, departureLocation, orderedRouteStops, i18n.language, t]);
 
   const selectTransport = (preferredTransport: PreferredTransport) => {
     fetchedKeysRef.current = new Set();
@@ -541,7 +563,7 @@ export function TransportStep({
           <div className={styles.destinationsSide}>
             <TransportDestinationsPanel
               departureLocation={departureLocation}
-              routeStops={routeStops}
+              routeStops={orderedRouteStops}
               catalogById={catalogById}
               locale={i18n.language}
             />

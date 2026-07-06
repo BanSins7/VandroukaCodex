@@ -73,6 +73,11 @@ export type OnboardingStep =
 export interface RouteStop {
   placeId: string;
   order: number;
+  /** Snapshot used by later onboarding steps when catalog API is unavailable. */
+  title?: string;
+  coordinates?: [number, number];
+  city?: string;
+  duration?: string;
 }
 
 export interface RoutePlanningState {

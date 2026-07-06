@@ -5,11 +5,10 @@ import { Check, Globe } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   DEFAULT_LOCALE,
-  LANGUAGE_COOKIE_KEY,
-  LANGUAGE_STORAGE_KEY,
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
   isSupportedLocale,
+  persistLocale,
   withLocale,
   type AppLocale,
 } from "@/i18n/locales";
@@ -32,9 +31,8 @@ export function LanguageSwitcher() {
       : DEFAULT_LOCALE;
 
   const changeLanguage = (lng: AppLocale) => {
-    i18n.changeLanguage(lng);
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, lng);
-    document.cookie = `${LANGUAGE_COOKIE_KEY}=${lng};path=/;max-age=31536000;samesite=lax`;
+    persistLocale(lng);
+    void i18n.changeLanguage(lng);
     if (isAuthenticated && !isGuest) {
       updateProfile({ language: lng });
     }

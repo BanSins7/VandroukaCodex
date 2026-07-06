@@ -1,0 +1,141 @@
+{
+  "profileScreen": {
+    "cancelChanges": "取消更改",
+    "travelPreferences": "旅行偏好",
+    "editing": "编辑",
+    "preferences": {
+      "food": "食品",
+      "foodDesc": "未来路线的膳食和饮食说明。",
+      "activityLevel": "活动水平",
+      "activityDesc": "这条路线每天都会给人一种充满活力的感觉。",
+      "pace": "佩斯",
+      "paceDesc": "安静的时间和忙碌的计划之间的平衡。",
+      "budgetStyle": "预算风格",
+      "budgetDesc": "酒店、餐饮和接送的首选消费基调。",
+      "transport": "交通",
+      "transportDesc": "您喜欢在不同地点之间移动的方式。",
+      "accessibility": "无障碍",
+      "accessibilityDesc": "重要的舒适性或移动性细节。",
+      "packingNotes": "包装说明",
+      "packingDesc": "保存旅行准备提醒。"
+    },
+    "pace": {
+      "Relaxed": "轻松",
+      "Balanced": "平衡",
+      "Packed": "包装好的"
+    },
+    "budgetStyle": {
+      "Saver": "节省者",
+      "Balanced": "平衡",
+      "Premium": "高级版"
+    },
+    "transport": {
+      "Train": "火车",
+      "Bus": "巴士",
+      "Walking": "步行",
+      "Car": "汽车",
+      "Flight": "航班",
+      "Bike": "自行车"
+    },
+    "security": {
+      "emailVerification": "邮箱验证",
+      "emailConfirmed": "已确认的帐户电子邮件。",
+      "emailNotConfirmed": "电子邮件未确认。",
+      "verified": "已验证",
+      "verify": "验证",
+      "googleAccount": "Google 帐户",
+      "googleConnected": "Google 登录已连接。",
+      "googleReady": "OAuth 环境准备就绪后，连接 Google。",
+      "disconnect": "断开连接",
+      "connect": "连接",
+      "activeSessions": "活跃会话",
+      "logoutAllOthers": "注销所有其他人",
+      "revoke": "撤销",
+      "logoutCurrent": "注销当前会话",
+      "currentBrowser": "当前浏览器",
+      "unknownLocation": "未知",
+      "now": "现在"
+    },
+    "billing": {
+      "currentPlan": "目前计划",
+      "upgrade": "升级",
+      "pickPlan": "选择计划",
+      "paymentMethod": "付款方式",
+      "cardLabel": "卡标签",
+      "cardPlaceholder": "签证尾号为4242",
+      "invoices": "发票",
+      "noInvoicesTitle": "还没有发票",
+      "noInvoicesText": "结帐集成后，已付发票将显示在此处。"
+    },
+    "invoiceStatus": {
+      "Paid": "付费",
+      "Open": "打开"
+    },
+    "notifications": {
+      "email": "电子邮件通知",
+      "emailDesc": "旅行摘要和帐户更新。",
+      "push": "推送通知",
+      "pushDesc": "活跃行程的快速提醒。",
+      "tripReminders": "行程提醒",
+      "tripRemindersDesc": "日期、转移、清单。",
+      "friendInvites": "好友/群组邀请",
+      "friendInvitesDesc": "社会规划活动。",
+      "alesyaSuggestions": "Alesya 建议",
+      "alesyaSuggestionsDesc": "AI 辅助路线轻推。"
+    },
+    "privacy": {
+      "profileVisibility": "个人资料可见性",
+      "sharedTripsVisibility": "共享行程可见性",
+      "friendDiscovery": "好友发现",
+      "friendDiscoveryDesc": "让朋友通过电子邮件/姓名找到您。",
+      "analytics": "产品分析",
+      "analyticsDesc": "分享产品质量的匿名使用情况。",
+      "savePrivacy": "保存隐私",
+      "exportData": "导出我的数据"
+    },
+    "visibility": {
+      "Public": "公共",
+      "Friends": "朋友",
+      "Private": "私人",
+      "InviteOnly": "仅限受邀者"
+    },
+    "support": {
+      "faq": "常见问题解答",
+      "fastAnswers": "快速解答",
+      "faqItems": {
+        "createTrip": {
+          "question": "如何创建旅行？",
+          "answer": "返回“我的行程”，按“新建行程”，然后按照行程创建流程进行操作。"
+        },
+        "inviteFriends": {
+          "question": "我如何邀请朋友？",
+          "answer": "从仪表板打开“朋友”，使用“添加朋友”，然后添加或复制邀请链接。"
+        },
+        "invoices": {
+          "question": "发票存储在哪里？",
+          "answer": "付款提供商集成后，发票将显示在计划和账单中。"
+        }
+      },
+      "requestType": "请求类型",
+      "message": "留言",
+      "sendRequest": "发送请求",
+      "recentRequests": "最近的请求",
+      "noTickets": "尚无支持票。",
+      "types": {
+        "bug": "错误报告",
+        "support": "联系支持人员",
+        "feedback": "反馈意见"
+      },
+      "typeValues": {
+        "Bug report": "错误报告",
+        "Contact support": "联系支持人员",
+        "Feedback": "反馈意见"
+      }
+    },
+    "ticketStatus": {
+      "Open": "打开",
+      "Resolved": "已解决"
+    }
+  }
+}
+

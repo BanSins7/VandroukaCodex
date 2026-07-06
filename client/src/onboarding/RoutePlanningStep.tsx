@@ -517,6 +517,36 @@ export function RoutePlanningStep({
       .filter((place): place is CatalogLocation => place != null);
   }, [catalogById, routePlaceIds, routePlanning.servicePlaceIds]);
 
+  // Persist route-point essentials in onboarding state. Transport step must
+  // not lose all coordinates when catalog refetch fails or backend is offline.
+  useEffect(() => {
+    let changed = false;
+    const hydrated = routeStops.map((stop) => {
+      const place = catalogById.get(stop.placeId);
+      if (!place) return stop;
+      const title = catalogDisplayName(place, locale);
+      const coordinates = place.coordinates;
+      const sameCoordinates = stop.coordinates?.[0] === coordinates[0]
+        && stop.coordinates?.[1] === coordinates[1];
+      if (
+        stop.title === title
+        && sameCoordinates
+        && stop.city === place.city
+        && stop.duration === place.duration
+      ) return stop;
+      changed = true;
+      return {
+        ...stop,
+        title,
+        coordinates,
+        city: place.city,
+        duration: place.duration,
+      };
+    });
+    if (!changed) return;
+    onRoutePlanningChange({ ...routePlanning, selectedRouteStops: hydrated });
+  }, [catalogById, locale, onRoutePlanningChange, routePlanning, routeStops]);
+
   const startDate = resolveTravelDateString(travelDates.departureDate ?? travelDates.startDate);
   const endDate = resolveTravelDateString(travelDates.returnDate ?? travelDates.endDate);
   const tripDays = tripDurationDays(startDate, endDate);
@@ -1134,7 +1164,7 @@ export function RoutePlanningStep({
             type="button"
             className={styles.mapCtrlBtn}
             onClick={handleLocate}
-            aria-label="Locate"
+                aria-label={t("map.locate")}
           >
             <Navigation size={14} />
           </button>

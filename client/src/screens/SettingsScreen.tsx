@@ -544,8 +544,8 @@ export function SettingsScreen() {
                       type="button"
                       className={cn(styles.accentButton, accent === key && styles.accentActive)}
                       onClick={() => setAccent(key)}
-                      title={option.label}
-                      aria-label={option.label}
+                      title={t("settings.accentCornflower")}
+                      aria-label={t("settings.accentCornflower")}
                       aria-pressed={accent === key}
                     >
                       <span

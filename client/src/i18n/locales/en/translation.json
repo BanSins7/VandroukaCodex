@@ -332,7 +332,10 @@
     "carrier": "Carrier",
     "scheduleBasedRoute": "Schedule-based route",
     "routeGeometryUnavailable": "Route geometry unavailable",
-    "minutesShort": "min"
+    "minutesShort": "min",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "locate": "Show my location"
   },
   "groups": {
     "title": "My Groups",
@@ -537,7 +540,22 @@
     "noNotifications": "No notifications",
     "markAllRead": "Mark all as read",
     "close": "Close notifications",
-    "delete": "Delete notification"
+    "delete": "Delete notification",
+    "generated": {
+      "routeTitle": "Route ready",
+      "routeMessage": "AI Guide built “{{destination}}” with {{count}} stops · {{duration}}",
+      "memberTitle": "New traveler",
+      "memberMessage": "{{name}} joined “{{trip}}”",
+      "inviteTitle": "Invitation sent",
+      "inviteMessage": "Waiting for {{email}} to respond about “{{trip}}”",
+      "chatTitle": "New chat message",
+      "chatMessage": "“{{trip}}”: {{message}}",
+      "subscriptionTitle": "Subscription active",
+      "subscriptionFreeMessage": "{{tier}} is active. Upgrade for group planning.",
+      "subscriptionPaidMessage": "{{tier}} is active. All features are available.",
+      "welcomeTitle": "Welcome to Vandrouka!",
+      "welcomeMessage": "Create your first trip and ask AI Guide Alesya to plan a route around Belarus."
+    }
   },
   "settings": {
     "title": "Settings",
@@ -592,6 +610,7 @@
     "emailChangeNote": "Contact support to change email",
     "accentColor": "Accent color",
     "accentColorDesc": "Accent for buttons, links, statuses, and active elements",
+    "accentCornflower": "Cornflower blue",
     "paymentCurrency": "Payment currency",
     "paymentCurrencyDesc": "Currency for subscription checkout via bePaid",
     "notificationsSaved": "Notification settings saved"
@@ -1979,7 +1998,17 @@
           "name": "Zerno",
           "description": "Great specialty coffee near Victory Square."
         }
-      }
+      },
+      "ticketsTitle": "Opera tickets",
+      "ticketsBody": "\"Swan Lake\" — Fri 19:00, stalls from 45 BYN (2 seats), balcony from 28 BYN (4 seats).",
+      "ticketsAction": "To booking",
+      "restaurantsTitle": "Restaurants along the route",
+      "restaurantsBody": "Vasilki — draniki and Belarusian cuisine. Kamyanitsa — a cozy hall near Trinity Suburb. Grand Café — for a festive dinner.",
+      "restaurantsAction": "To locations",
+      "sectionTodo": "To Do",
+      "sectionPlaces": "Places",
+      "sectionTodoHint": "To Do",
+      "sectionPlacesHint": "Places"
     },
     "calendar": {
       "today": "Today",
@@ -2783,7 +2812,53 @@
     "summaryOpeningPlanner": "Opening planner…",
     "summaryCompleteFailed": "Could not save the trip. Check your connection and try again.",
     "summaryCompleteNoTrip": "Trip was not created. Please try again.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "transport": {
+      "onboarding.transportActionOpenMapRoute": "Open map route",
+      "onboarding.transportExternalConfirm": "Opening provider page. Schedule verification and booking happen there."
+    }
+  },
+  "aiCards": {
+    "accommodationOptions": "Accommodation · real options needed",
+    "mirExcursion": "Mir Castle excursion",
+    "halfDay": "Half day",
+    "excursionIncluded": "Guide, transfer from Minsk and admission included.",
+    "belarusianCuisine": "Belarusian",
+    "draniki": "Draniki",
+    "traditionalCuisine": "Traditional",
+    "familyFriendly": "Family-friendly",
+    "europeanCuisine": "European",
+    "cityCenter": "City centre",
+    "tomorrowIdeas": "Ideas for tomorrow",
+    "upperTown": "Upper Town",
+    "hours": "{{count}} h",
+    "nationalMuseum": "National Museum",
+    "belovezhskaya": "Belovezhskaya Pushcha",
+    "days": "{{count}} day",
+    "walk": "Walk",
+    "culture": "Culture",
+    "nature": "Nature",
+    "svityaz": "Lake Svityaz",
+    "relax": "Relax",
+    "excursions": "Excursions",
+    "perPerson": "{{amount}} / person",
+    "nesvizhPalace": "Nesvizh Palace",
+    "radziwillPearl": "Pearl of the Radziwills",
+    "tipWeekdayMorning": "Best on a weekday morning",
+    "tipOnlineTicket": "An online ticket saves 20 minutes",
+    "tipDranikiCafe": "A draniki café is nearby",
+    "accommodationBooking": "Accommodation booking",
+    "pendingConfirmation": "Awaiting confirmation",
+    "datesNotSelected": "Dates not selected",
+    "priceOnRequest": "Price on request",
+    "arriveMinsk": "Arrival in Minsk",
+    "castleExcursion": "Castle excursion",
+    "hotelCheckout": "Hotel check-out",
+    "julyDate": "{{day}} Jul",
+    "promptHotels": "Find 4–5-star hotels in the city centre",
+    "promptFood": "Restaurants serving Belarusian cuisine",
+    "promptBudget": "Split the budget between four people",
+    "promptTransport": "How do we get to the castles?"
   },
   "languageSwitcher": {
     "title": "Language",
@@ -3113,7 +3188,11 @@
       "travelBuddies": "My Travel Buddies",
       "shared": "{{count}} shared",
       "noMatch": "No friends match {{query}}.",
-      "empty": "No friends yet. Invite someone to plan together."
+      "empty": "No friends yet. Invite someone to plan together.",
+      "inviteInvalid": "Invite link is invalid.",
+      "inviteInvalidOrExpired": "Invite link is invalid or expired.",
+      "alreadyFriends": "{{name}} is already in friends.",
+      "friendAdded": "{{name}} added to friends."
     },
     "news": {
       "title": "News",

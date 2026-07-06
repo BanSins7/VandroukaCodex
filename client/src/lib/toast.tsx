@@ -2,6 +2,7 @@ import { type CSSProperties } from "react";
 import toast, { Toaster as HotToaster, ToastBar, type ToasterProps } from "react-hot-toast";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 /**
  * Toast system — themed via CSS variables so that both light and dark
@@ -38,7 +39,9 @@ const CLOSE_BTN: CSSProperties = {
   marginLeft: 4,
 };
 
-export const Toaster = (props: Partial<ToasterProps> = {}) => (
+export const Toaster = (props: Partial<ToasterProps> = {}) => {
+  const { t } = useTranslation();
+  return (
   <HotToaster
     position="bottom-right"
     gutter={8}
@@ -57,27 +60,27 @@ export const Toaster = (props: Partial<ToasterProps> = {}) => (
     }}
     {...props}
   >
-    {(t) => (
+    {(toastItem) => (
       <motion.div
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={{ left: 0, right: 0.5 }}
         onDragEnd={(_, info) => {
-          if (info.offset.x > 50) toast.dismiss(t.id);
+          if (info.offset.x > 50) toast.dismiss(toastItem.id);
         }}
         style={{ display: "flex", alignItems: "center" }}
       >
-        <ToastBar toast={t} style={t.style as CSSProperties}>
+        <ToastBar toast={toastItem} style={toastItem.style as CSSProperties}>
           {({ icon, message }) => (
             <>
               {icon}
               {message}
-              {t.type !== "loading" && (
+              {toastItem.type !== "loading" && (
                 <button
                   type="button"
                   style={CLOSE_BTN}
-                  onClick={() => toast.dismiss(t.id)}
-                  aria-label="Закрыть уведомление"
+                  onClick={() => toast.dismiss(toastItem.id)}
+                  aria-label={t("notifications.close")}
                 >
                   <X size={12} />
                 </button>
@@ -88,7 +91,8 @@ export const Toaster = (props: Partial<ToasterProps> = {}) => (
       </motion.div>
     )}
   </HotToaster>
-);
+  );
+};
 
 export const showToast = {
   success: (message: string) => toast.success(message),

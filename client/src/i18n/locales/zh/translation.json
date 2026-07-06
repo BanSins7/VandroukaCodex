@@ -332,7 +332,10 @@
     "carrier": "承运方",
     "scheduleBasedRoute": "基于时刻表的路线",
     "routeGeometryUnavailable": "路线几何不可用",
-    "minutesShort": "分钟"
+    "minutesShort": "分钟",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "locate": "显示我的位置"
   },
   "groups": {
     "title": "我的团队",
@@ -537,7 +540,22 @@
     "noNotifications": "暂无通知",
     "markAllRead": "全部标为已读",
     "close": "关闭通知",
-    "delete": "删除通知"
+    "delete": "删除通知",
+    "generated": {
+      "routeTitle": "路线已生成",
+      "routeMessage": "AI 导游 Alesya 已规划“{{destination}}”：{{count}} 个站点 · {{duration}}",
+      "memberTitle": "新成员",
+      "memberMessage": "{{name}} 已加入“{{trip}}”",
+      "inviteTitle": "邀请已发送",
+      "inviteMessage": "正在等待 {{email}} 回复“{{trip}}”邀请",
+      "chatTitle": "新的聊天消息",
+      "chatMessage": "“{{trip}}”：{{message}}",
+      "subscriptionTitle": "订阅已生效",
+      "subscriptionFreeMessage": "{{tier}} 套餐已生效。升级后可使用团队规划。",
+      "subscriptionPaidMessage": "{{tier}} 套餐已生效。所有功能均可使用。",
+      "welcomeTitle": "欢迎使用 Vandrouka！",
+      "welcomeMessage": "创建首次旅行，并请 AI 导游 Alesya 规划白俄罗斯路线。"
+    }
   },
   "settings": {
     "title": "设置",
@@ -592,6 +610,7 @@
     "emailChangeNote": "Contact support to change email",
     "accentColor": "Accent color",
     "accentColorDesc": "Accent for buttons, links, statuses, and active elements",
+    "accentCornflower": "矢车菊蓝",
     "paymentCurrency": "Payment currency",
     "paymentCurrencyDesc": "Currency for subscription checkout via bePaid",
     "notificationsSaved": "Notification settings saved"
@@ -1979,7 +1998,17 @@
           "name": "Zerno",
           "description": "Victory Square 附近出色的精品咖啡。"
         }
-      }
+      },
+      "ticketsTitle": "歌剧 院门票",
+      "ticketsBody": "《天鹅湖》—周五 19:00,池座 45 BYN 起(2 席),楼座 28 BYN 起(4 席)。",
+      "ticketsAction": "去预订",
+      "restaurantsTitle": "路线沿途餐厅",
+      "restaurantsBody": "Vasilki — 土豆饼与白俄罗斯菜。Kamyanitsa — 三一区附近的温馨大厅。Grand Café — 适合节日晚餐。",
+      "restaurantsAction": "去景点",
+      "sectionTodo": "待办",
+      "sectionPlaces": "景点",
+      "sectionTodoHint": "待办",
+      "sectionPlacesHint": "景点"
     },
     "calendar": {
       "today": "今天",
@@ -2783,7 +2812,53 @@
     "summaryOpeningPlanner": "正在打开规划器…",
     "summaryCompleteFailed": "无法保存行程。请检查网络连接后重试。",
     "summaryCompleteNoTrip": "行程未创建。请重试。",
-    "cancel": "取消"
+    "cancel": "取消",
+    "transport": {
+      "onboarding.transportActionOpenMapRoute": "打开地图路线",
+      "onboarding.transportExternalConfirm": "将打开供应商页面。时刻表验证和预订在那里进行。"
+    }
+  },
+  "aiCards": {
+    "accommodationOptions": "住宿 · 需要真实选项",
+    "mirExcursion": "米尔城堡之旅",
+    "halfDay": "半天",
+    "excursionIncluded": "包含导游、明斯克接送和门票。",
+    "belarusianCuisine": "白俄罗斯菜",
+    "draniki": "土豆饼",
+    "traditionalCuisine": "传统菜",
+    "familyFriendly": "适合家庭",
+    "europeanCuisine": "欧洲菜",
+    "cityCenter": "市中心",
+    "tomorrowIdeas": "明日灵感",
+    "upperTown": "上城",
+    "hours": "{{count}} 小时",
+    "nationalMuseum": "国家博物馆",
+    "belovezhskaya": "别洛韦日森林",
+    "days": "{{count}} 天",
+    "walk": "漫步",
+    "culture": "文化",
+    "nature": "自然",
+    "svityaz": "斯维佳济湖",
+    "relax": "休闲",
+    "excursions": "游览",
+    "perPerson": "{{amount}} / 人",
+    "nesvizhPalace": "涅斯维日宫",
+    "radziwillPearl": "拉齐维乌家族的明珠",
+    "tipWeekdayMorning": "工作日上午体验最佳",
+    "tipOnlineTicket": "在线购票可节省 20 分钟",
+    "tipDranikiCafe": "附近有土豆饼咖啡馆",
+    "accommodationBooking": "住宿预订",
+    "pendingConfirmation": "等待确认",
+    "datesNotSelected": "未选择日期",
+    "priceOnRequest": "价格待确认",
+    "arriveMinsk": "抵达明斯克",
+    "castleExcursion": "城堡之旅",
+    "hotelCheckout": "酒店退房",
+    "julyDate": "7月{{day}}日",
+    "promptHotels": "查找市中心的四至五星级酒店",
+    "promptFood": "供应白俄罗斯菜的餐厅",
+    "promptBudget": "将预算分摊给四个人",
+    "promptTransport": "如何前往城堡？"
   },
   "languageSwitcher": {
     "title": "Language",
@@ -3119,7 +3194,11 @@
       "travelBuddies": "My Travel Buddies",
       "shared": "{{count}} shared",
       "noMatch": "No friends match {{query}}.",
-      "empty": "No friends yet. Invite someone to plan together."
+      "empty": "No friends yet. Invite someone to plan together.",
+      "inviteInvalid": "邀请链接无效。",
+      "inviteInvalidOrExpired": "邀请链接无效或已过期。",
+      "alreadyFriends": "{{name}} 已在你的好友列表。",
+      "friendAdded": "已添加 {{name}} 为好友。"
     },
     "news": {
       "title": "News",

@@ -15,6 +15,16 @@ declare global {
 interface YmapsGlobal {
   ready: (cb: () => void) => void;
   Map: new (id: string, options: YmapsMapOptions) => YmapsMap;
+  Placemark: new (
+    coordinates: [number, number],
+    properties?: Record<string, unknown>,
+    options?: Record<string, unknown>,
+  ) => YmapsGeoObject;
+  Polyline: new (
+    coordinates: [number, number][],
+    properties?: Record<string, unknown>,
+    options?: Record<string, unknown>,
+  ) => YmapsGeoObject;
   route: (
     points: (string | number[] | YmapsRoutePoint)[],
     params: YmapsRouteParams,
@@ -258,10 +268,24 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
   const [containerId] = useState(() => `${MAP_CONTAINER_ID_PREFIX}${++uidCounter}`);
   const mapRef = useRef<YmapsMap | null>(null);
   const multiRouteRef = useRef<YmapsMultiRoute | null>(null);
+  const overviewObjectsRef = useRef<YmapsGeoObject[]>([]);
   const [useIframe, setUseIframe] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const routeKeyRef = useRef("");
   const mountAliveRef = useRef(true);
+
+  const validStops = useMemo(
+    () => stops.filter((stop) => {
+      const [lat, lng] = stop.coordinates;
+      return Number.isFinite(lat)
+        && Number.isFinite(lng)
+        && lat >= -90
+        && lat <= 90
+        && lng >= -180
+        && lng <= 180;
+    }),
+    [stops],
+  );
 
   // ── load Yandex Maps API (module-level singleton) ───────────────────────
 
@@ -307,12 +331,68 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
     initMap();
   }, [initMap]);
 
+  // Always draw every route point independently from Yandex router. Router
+  // may reject because of key quota/referer or rural coverage; map must still
+  // show complete ordered itinerary instead of becoming empty.
+  useEffect(() => {
+    const map = mapRef.current;
+    const ymaps = window.ymaps;
+    if (!mapReady || !map || !ymaps || validStops.length === 0) return;
+
+    for (const object of overviewObjectsRef.current) map.geoObjects.remove(object);
+    overviewObjectsRef.current = [];
+
+    const line = new ymaps.Polyline(
+      validStops.map((stop) => stop.coordinates),
+      { hintContent: validStops.map((stop) => stop.name).join(" → ") },
+      {
+        strokeColor: "#4D7895",
+        strokeWidth: 4,
+        strokeOpacity: 0.48,
+        strokeStyle: "shortdash",
+      },
+    );
+    map.geoObjects.add(line);
+    overviewObjectsRef.current.push(line);
+
+    validStops.forEach((stop, index) => {
+      const marker = new ymaps.Placemark(
+        stop.coordinates,
+        {
+          iconContent: String(index + 1),
+          hintContent: stop.name,
+          balloonContentHeader: stop.name,
+        },
+        {
+          preset: index === 0 ? "islands#darkBlueCircleIcon" : "islands#blueCircleIcon",
+        },
+      );
+      map.geoObjects.add(marker);
+      overviewObjectsRef.current.push(marker);
+    });
+
+    const lats = validStops.map((stop) => stop.coordinates[0]);
+    const lngs = validStops.map((stop) => stop.coordinates[1]);
+    const bounds: [[number, number], [number, number]] = [
+      [Math.min(...lats), Math.min(...lngs)],
+      [Math.max(...lats), Math.max(...lngs)],
+    ];
+    if (validStops.length === 1) map.setCenter(validStops[0]!.coordinates, 12);
+    else map.setBounds(bounds, { checkZoomRange: true, duration: 250 });
+
+    return () => {
+      if (!mapRef.current) return;
+      for (const object of overviewObjectsRef.current) mapRef.current.geoObjects.remove(object);
+      overviewObjectsRef.current = [];
+    };
+  }, [mapReady, validStops]);
+
   // ── build / replace route when stops or mode change ─────────────────────
 
   const buildRoute = useCallback(
     (mode: "auto" | "masstransit" | "pedestrian"): Promise<YmapsMultiRoute> => {
       return window.ymaps!.route(
-        coordinatesToReferencePoints(stops),
+        coordinatesToReferencePoints(validStops),
         {
           multiRoute: true,
           routingMode: mode,
@@ -321,16 +401,16 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         },
       );
     },
-    [stops],
+    [validStops],
   );
 
   useEffect(() => {
-    if (!mapReady || !window.ymaps || !mapRef.current || stops.length < 2) {
+    if (!mapReady || !window.ymaps || !mapRef.current || validStops.length < 2) {
       routeKeyRef.current = "";
       return;
     }
 
-    const key = yandexRouteKey(stops, routingMode);
+    const key = yandexRouteKey(validStops, routingMode);
     if (key === routeKeyRef.current) return;
     routeKeyRef.current = key;
 
@@ -393,8 +473,8 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         // Extra diagnostic — try ymaps.geocode as a smoke test.
         // If geocode works but route doesn't, referer is fine and the issue
         // is route-specific (quota, area coverage, etc).
-        if (window.ymaps && typeof window.ymaps.geocode === "function" && stops.length > 0) {
-          const probe = stops[0];
+        if (window.ymaps && typeof window.ymaps.geocode === "function" && validStops.length > 0) {
+          const probe = validStops[0];
           window.ymaps.geocode(probe.coordinates, { results: 1 })
             .then((res: unknown) => {
               console.log("[YandexTransportMap] geocode smoke test OK (referer is valid):", res);
@@ -419,14 +499,14 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
             setUseIframe(true);
           });
       });
-  }, [stops, routingMode, mapReady, buildRoute]);
+  }, [validStops, routingMode, mapReady, buildRoute]);
 
   // ── iframe URL ──────────────────────────────────────────────────────────
 
   const iframeUrl = useMemo<string | null>(() => {
-    if (!useIframe || stops.length < 2) return null;
-    return buildIframeUrl(stops, routingMode);
-  }, [useIframe, stops, routingMode]);
+    if (!useIframe || validStops.length < 2) return null;
+    return buildIframeUrl(validStops, routingMode);
+  }, [useIframe, validStops, routingMode]);
 
   // ── cleanup ─────────────────────────────────────────────────────────────
 
@@ -441,6 +521,10 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         }
       }
       if (mapRef.current) {
+        for (const object of overviewObjectsRef.current) mapRef.current.geoObjects.remove(object);
+        overviewObjectsRef.current = [];
+      }
+      if (mapRef.current) {
         mapRef.current.destroy();
         mapRef.current = null;
       }
@@ -449,16 +533,16 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
   // ── render ──────────────────────────────────────────────────────────────
 
-  const showFallback = useIframe && stops.length >= 2 && !!iframeUrl;
+  const showFallback = useIframe && validStops.length >= 2 && !!iframeUrl;
 
   return (
     <div className={`${styles.root} ${className ?? ""}`}>
-      {/* Map container always mounted so ymaps.Map survives fallback toggles.
-          Hidden visually when the fallback card is showing. */}
+      {/* Map remains visible during fallback: ordered markers + overview line
+          still represent complete route even when routing backend rejects. */}
       <div
         ref={containerRef}
         id={containerId}
-        className={`${styles.mapContainer} ${showFallback ? styles.hidden : ""}`}
+        className={styles.mapContainer}
       />
       {!mapReady && !showFallback ? (
         <div className={styles.loading}>{t("common.loading")}</div>

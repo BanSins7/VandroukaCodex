@@ -314,7 +314,7 @@ export function DepartureStep({
                 type="button"
                 className={styles.mapCtrlBtn}
                 onClick={handleZoomIn}
-                aria-label="Zoom in"
+                aria-label={t("map.zoomIn")}
               >
                 <Plus size={14} />
               </button>
@@ -322,7 +322,7 @@ export function DepartureStep({
                 type="button"
                 className={styles.mapCtrlBtn}
                 onClick={handleZoomOut}
-                aria-label="Zoom out"
+                aria-label={t("map.zoomOut")}
               >
                 <Minus size={14} />
               </button>
@@ -330,7 +330,7 @@ export function DepartureStep({
                 type="button"
                 className={styles.mapCtrlBtn}
                 onClick={handleLocate}
-                aria-label="Locate"
+                aria-label={t("map.locate")}
               >
                 <Navigation size={14} />
               </button>

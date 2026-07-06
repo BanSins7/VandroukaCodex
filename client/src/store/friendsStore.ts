@@ -31,6 +31,10 @@ interface InvitePayload {
   createdAt: string;
 }
 
+export type AcceptInviteResult =
+  | { ok: true; code: "remote" | "already" | "added"; friend: FriendModel; message?: string }
+  | { ok: false; code: "invalid" | "expired"; message?: string };
+
 interface FriendsStoreState {
   friends: FriendModel[];
   outgoingInvites: FriendInvite[];
@@ -38,7 +42,7 @@ interface FriendsStoreState {
   addFriend: (friend: FriendModel) => void;
   removeFriend: (friendId: string) => void;
   createInviteLink: (origin: string, inviter: { name: string; email: string; avatar: string }) => Promise<FriendInvite>;
-  acceptInvite: (encodedInvite: string) => Promise<{ ok: boolean; message: string; friend?: FriendModel }>;
+  acceptInvite: (encodedInvite: string) => Promise<AcceptInviteResult>;
 }
 
 function makeId(prefix: string) {
@@ -117,18 +121,18 @@ export const useFriendsStore = create<FriendsStoreState>()(
             `/friends/invites/${encodeURIComponent(encodedInvite)}/accept`,
           );
           get().addFriend(remote.friend);
-          return { ok: true, message: remote.message, friend: remote.friend };
+          return { ok: true, code: "remote", friend: remote.friend, message: remote.message };
         } catch {
           // Fall through to legacy local invite parser.
         }
         try {
           const payload = decodeInvite(encodedInvite);
-          if (!payload.token || !payload.inviterName) return { ok: false, message: "Invite link is invalid." };
+          if (!payload.token || !payload.inviterName) return { ok: false, code: "invalid" };
 
           const existing = get().friends.find(
             (friend) => friend.inviteToken === payload.token || (payload.inviterEmail && friend.email === payload.inviterEmail),
           );
-          if (existing) return { ok: true, message: `${existing.name} is already in friends.`, friend: existing };
+          if (existing) return { ok: true, code: "already", friend: existing };
 
           const friend: FriendModel = {
             id: `invite-${payload.token}`,
@@ -141,9 +145,9 @@ export const useFriendsStore = create<FriendsStoreState>()(
             inviteToken: payload.token,
           };
           get().addFriend(friend);
-          return { ok: true, message: `${friend.name} added to friends.`, friend };
+          return { ok: true, code: "added", friend };
         } catch {
-          return { ok: false, message: "Invite link is invalid or expired." };
+          return { ok: false, code: "expired" };
         }
       },
     }),

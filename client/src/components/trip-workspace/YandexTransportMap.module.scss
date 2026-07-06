@@ -19,11 +19,6 @@
   }
 }
 
-.hidden {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .loading {
   position: absolute;
   inset: 0;
@@ -37,12 +32,21 @@
 
 .fallback {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  bottom: $space-4;
+  z-index: 2;
+  width: min(360px, calc(100% - #{$space-6}));
+  transform: translateX(-50%);
   display: grid;
   align-content: center;
   justify-items: center;
   gap: $space-3;
-  padding: $space-6;
+  padding: $space-4 $space-5;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(12px);
   text-align: center;
   color: var(--c-text-subtle);
 

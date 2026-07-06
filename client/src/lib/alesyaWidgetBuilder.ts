@@ -13,6 +13,9 @@ import {
 import type { ApiRoutePlace } from "@/lib/catalogLocations";
 import { apiRoutePlaceToCatalog, catalogDisplayName } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import i18n from "@/i18n/config";
+
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 
 async function searchCatalog(
   query: string,
@@ -164,7 +167,7 @@ export async function buildFoodAlongRoute(
       image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
       duration: pick.duration || "1–1.5 ч",
       price: pick.price || (pick.entryFee ? `${pick.entryFee} BYN` : "уточните"),
-      tag: "Еда",
+      tag: t("tripWorkspace.budget.categories.food"),
     });
   }
 
@@ -179,7 +182,7 @@ export async function buildFoodAlongRoute(
   return {
     attachment: {
       type: "activity-grid",
-      title: "Где поесть по маршруту",
+      title: t("aiCards.foodAlongRoute"),
       items: items.slice(0, 6),
     },
     catalogBrief: `Рестораны из каталога Vandrouka (называй ТОЛЬКО их):\n${lines.join("\n")}`,
@@ -225,7 +228,7 @@ export async function buildDynamicWidgetAttachment(
               rating: p.rating,
               nights,
               price: hotelPriceLabel(p),
-              badge: i === 0 ? "Из каталога" : undefined,
+              badge: i === 0 ? t("aiCards.fromCatalog") : undefined,
               image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.hotel,
               location: p.city ?? city,
             };
@@ -235,8 +238,8 @@ export async function buildDynamicWidgetAttachment(
       return {
         type: "activity-grid",
         title: nightLimit
-          ? `Проживание до ${Math.round(nightLimit)} BYN/ночь`
-          : "Проживание в каталоге",
+          ? t("aiCards.accommodationUnder", { amount: Math.round(nightLimit) })
+          : t("aiCards.accommodationCatalog"),
         items: [],
       };
     }
@@ -265,7 +268,7 @@ export async function buildDynamicWidgetAttachment(
               price: p.price || "$$",
               rating: p.rating,
               image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
-              tag: i === 0 ? "Топ" : undefined,
+              tag: i === 0 ? t("aiCards.topPick") : undefined,
             };
           }),
         };
@@ -273,7 +276,7 @@ export async function buildDynamicWidgetAttachment(
       // No mock restaurants — honest empty state via activity grid title
       return {
         type: "activity-grid",
-        title: "Рестораны в каталоге",
+        title: t("aiCards.restaurantsCatalog"),
         items: [],
       };
     }
@@ -286,7 +289,7 @@ export async function buildDynamicWidgetAttachment(
       if (places.length >= 2) {
         return {
           type: "activity-grid",
-          title: "Идеи для поездки",
+          title: t("aiCards.tripIdeas"),
           items: places.slice(0, 4).map((p) => {
             const cat = apiRoutePlaceToCatalog(p);
             return {
@@ -314,32 +317,32 @@ export async function buildDynamicWidgetAttachment(
 
       const shares = alloc
         ? [
-            { id: "b1", label: "Транспорт", share: alloc.transport },
-            { id: "b2", label: "Проживание", share: alloc.stay },
-            { id: "b3", label: "Еда", share: alloc.food },
-            { id: "b4", label: "Развлечения", share: alloc.fun },
+            { id: "b1", label: t("tripWorkspace.budget.categories.transport"), share: alloc.transport },
+            { id: "b2", label: t("tripWorkspace.budget.categories.accommodation"), share: alloc.stay },
+            { id: "b3", label: t("tripWorkspace.budget.categories.food"), share: alloc.food },
+            { id: "b4", label: t("tripWorkspace.budget.categories.activities"), share: alloc.fun },
           ]
         : [
-            { id: "b1", label: "Проживание", share: 40 },
-            { id: "b2", label: "Транспорт", share: 20 },
-            { id: "b3", label: "Еда", share: 25 },
-            { id: "b4", label: "Экскурсии", share: 15 },
+            { id: "b1", label: t("tripWorkspace.budget.categories.accommodation"), share: 40 },
+            { id: "b2", label: t("tripWorkspace.budget.categories.transport"), share: 20 },
+            { id: "b3", label: t("tripWorkspace.budget.categories.food"), share: 25 },
+            { id: "b4", label: t("aiCards.excursions"), share: 15 },
           ];
 
       return {
         type: "budget-split",
         currency,
-        total: `${effectiveTotal.toLocaleString("ru-RU")} ${currency}`,
+        total: `${effectiveTotal.toLocaleString(locale)} ${currency}`,
         lines: shares.map((s) => {
           const amount = Math.round((effectiveTotal * s.share) / 100);
           return {
             id: s.id,
             label: s.label,
-            amount: `${amount.toLocaleString("ru-RU")} ${currency}`,
+            amount: `${amount.toLocaleString(locale)} ${currency}`,
             share: `${s.share}%`,
           };
         }),
-        perPerson: `${Math.round(effectiveTotal / people).toLocaleString("ru-RU")} ${currency} / чел`,
+        perPerson: t("aiCards.perPerson", { amount: `${Math.round(effectiveTotal / people).toLocaleString(locale)} ${currency}` }),
       };
     }
 

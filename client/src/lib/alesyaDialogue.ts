@@ -9,6 +9,7 @@ import {
 } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
 import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBriefForAlesya";
+import i18n from "@/i18n/config";
 
 export type AlesyaIntent =
   | "greeting"
@@ -143,7 +144,7 @@ export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatA
     case "hotel-vote":
       return {
         type: "activity-grid",
-        title: "Проживание — нужны реальные варианты",
+        title: i18n.t("aiCards.accommodationOptions"),
         items: [],
       };
     case "restaurant-pick":

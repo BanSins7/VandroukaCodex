@@ -332,7 +332,10 @@
     "carrier": "Перавозчык",
     "scheduleBasedRoute": "Маршрут паводле раскладу",
     "routeGeometryUnavailable": "Геаметрыя маршруту недаступная",
-    "minutesShort": "хв"
+    "minutesShort": "хв",
+    "zoomIn": "Павялічыць",
+    "zoomOut": "Паменшыць",
+    "locate": "Паказаць маё месцазнаходжанне"
   },
   "groups": {
     "title": "Мае групы",
@@ -537,7 +540,22 @@
     "noNotifications": "Няма апавяшчэнняў",
     "markAllRead": "Прачытаць усё",
     "close": "Закрыць апавяшчэнні",
-    "delete": "Выдаліць апавяшчэнне"
+    "delete": "Выдаліць апавяшчэнне",
+    "generated": {
+      "routeTitle": "Маршрут гатовы",
+      "routeMessage": "AI-гід Алеся склала маршрут «{{destination}}»: {{count}} пунктаў · {{duration}}",
+      "memberTitle": "Новы ўдзельнік",
+      "memberMessage": "{{name}} далучыўся да паездкі «{{trip}}»",
+      "inviteTitle": "Запрашэнне адпраўлена",
+      "inviteMessage": "Чакаем адказу ад {{email}} наконт паездкі «{{trip}}»",
+      "chatTitle": "Новае паведамленне ў чаце",
+      "chatMessage": "«{{trip}}»: {{message}}",
+      "subscriptionTitle": "Падпіска актыўная",
+      "subscriptionFreeMessage": "Тарыф {{tier}} актыўны. Абнавіце яго для супольнага планавання.",
+      "subscriptionPaidMessage": "Тарыф {{tier}} актыўны. Усе функцыі даступныя.",
+      "welcomeTitle": "Вітаем у Vandrouka!",
+      "welcomeMessage": "Стварыце першую паездку і папрасіце AI-гіда Алесю скласці маршрут па Беларусі."
+    }
   },
   "settings": {
     "title": "Налады",
@@ -592,6 +610,7 @@
     "emailChangeNote": "Contact support to change email",
     "accentColor": "Accent color",
     "accentColorDesc": "Accent for buttons, links, statuses, and active elements",
+    "accentCornflower": "Васільковы",
     "paymentCurrency": "Payment currency",
     "paymentCurrencyDesc": "Currency for subscription checkout via bePaid",
     "notificationsSaved": "Notification settings saved"
@@ -1979,7 +1998,17 @@
           "name": "Zerno",
           "description": "Выдатны specialty coffee каля плошчы Перамогі."
         }
-      }
+      },
+      "ticketsTitle": "Білеты ў Оперны тэатр",
+      "ticketsBody": "«Лебядзінае возера» — пт 19:00, партер ад 45 BYN (2 месцы), балкон ад 28 BYN (4 месцы).",
+      "ticketsAction": "Да бронявання",
+      "restaurantsTitle": "Рэстараны блізу маршруту",
+      "restaurantsBody": "Vasilki — дранікі і беларуская кухня. Kamyanitsa — ўтульная заля ля Траецкага. Grand Café — для святочнай вячэры.",
+      "restaurantsAction": "Да лакцый",
+      "sectionTodo": "Спіс спраў",
+      "sectionPlaces": "Лакацыі",
+      "sectionTodoHint": "Спіс спраў",
+      "sectionPlacesHint": "Лакацыі"
     },
     "calendar": {
       "today": "Сёння",
@@ -2783,7 +2812,53 @@
     "summaryOpeningPlanner": "Адкрываем планіроўшчык…",
     "summaryCompleteFailed": "Не атрымалася захаваць паездку. Праверце інтэрнет і паспрабуйце зноў.",
     "summaryCompleteNoTrip": "Паездка не створана. Паспрабуйце яшчэ раз.",
-    "cancel": "Адмена"
+    "cancel": "Адмена",
+    "transport": {
+      "onboarding.transportActionOpenMapRoute": "Адкрыць маршрутную карту",
+      "onboarding.transportExternalConfirm": "Адкрываем старонку прадстаўніка. Праверка раскладу і афармленне білетаў адбываюцца там."
+    }
+  },
+  "aiCards": {
+    "accommodationOptions": "Пражыванне · патрэбныя рэальныя варыянты",
+    "mirExcursion": "Экскурсія да Мірскага замка",
+    "halfDay": "Паўдня",
+    "excursionIncluded": "Гід, трансфер з Мінска і ўваходныя білеты ўключаны.",
+    "belarusianCuisine": "Беларуская",
+    "draniki": "Дранікі",
+    "traditionalCuisine": "Народная",
+    "familyFriendly": "Для сям’і",
+    "europeanCuisine": "Еўрапейская",
+    "cityCenter": "Цэнтр",
+    "tomorrowIdeas": "Ідэі на заўтра",
+    "upperTown": "Верхні горад",
+    "hours": "{{count}} г",
+    "nationalMuseum": "Нацыянальны музей",
+    "belovezhskaya": "Белавежская пушча",
+    "days": "{{count}} дзень",
+    "walk": "Шпацыр",
+    "culture": "Культура",
+    "nature": "Прырода",
+    "svityaz": "Возера Свіцязь",
+    "relax": "Адпачынак",
+    "excursions": "Экскурсіі",
+    "perPerson": "{{amount}} / чал.",
+    "nesvizhPalace": "Нясвіжскі палац",
+    "radziwillPearl": "Жамчужына Радзівілаў",
+    "tipWeekdayMorning": "Лепшы час — раніца ў будні",
+    "tipOnlineTicket": "Анлайн-білет зэканоміць 20 хвілін",
+    "tipDranikiCafe": "Побач ёсць кавярня з дранікамі",
+    "accommodationBooking": "Браніраванне жылля",
+    "pendingConfirmation": "Чакае пацвярджэння",
+    "datesNotSelected": "Даты не выбраны",
+    "priceOnRequest": "Кошт удакладняецца",
+    "arriveMinsk": "Прылёт у Мінск",
+    "castleExcursion": "Экскурсія да замкаў",
+    "hotelCheckout": "Выезд з гатэля",
+    "julyDate": "{{day}} ліп.",
+    "promptHotels": "Падбяры гатэлі 4–5 зорак у цэнтры",
+    "promptFood": "Рэстараны з беларускай кухняй",
+    "promptBudget": "Падзялі бюджэт на чацвярых",
+    "promptTransport": "Як дабрацца да замкаў?"
   },
   "languageSwitcher": {
     "title": "Language",
@@ -3119,7 +3194,11 @@
       "travelBuddies": "My Travel Buddies",
       "shared": "{{count}} shared",
       "noMatch": "No friends match {{query}}.",
-      "empty": "No friends yet. Invite someone to plan together."
+      "empty": "No friends yet. Invite someone to plan together.",
+      "inviteInvalid": "Спасылка-запрашэнне несапраўдная.",
+      "inviteInvalidOrExpired": "Спасылка-запрашэнне несапраўдная або мінула тэрмін.",
+      "alreadyFriends": "{{name}} ужо ў сябрах.",
+      "friendAdded": "{{name}} дададзены ў сябры."
     },
     "news": {
       "title": "News",

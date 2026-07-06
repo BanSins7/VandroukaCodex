@@ -12,6 +12,7 @@ import { resolveActiveTripNavKey } from "./tripWorkspaceNavConfig";
 import { stripLocaleFromPath } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import styles from "./TripWorkspaceShell.module.scss";
+import { useTranslation } from "react-i18next";
 
 interface TripWorkspaceShellProps {
   tripId: string;
@@ -19,6 +20,7 @@ interface TripWorkspaceShellProps {
 }
 
 function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const mobile = useTripWorkspaceMobile();
 
@@ -52,7 +54,7 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
         <button
           type="button"
           className={styles.backdrop}
-          aria-label="Close"
+          aria-label={t("common.close")}
           onClick={mobile.closeNav}
         />
       )}

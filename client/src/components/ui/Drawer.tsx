@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
 import styles from "./Drawer.module.scss";
+import { useTranslation } from "react-i18next";
 
 export interface DrawerProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function Drawer({
   className,
   bodyClassName,
 }: DrawerProps) {
+  const { t } = useTranslation();
   const drawerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function Drawer({
               <div className={styles.title}>{title}</div>
               {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
             </div>
-            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
+            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t("common.close")}>
               <X size={16} />
             </button>
           </div>

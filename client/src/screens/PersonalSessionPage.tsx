@@ -581,7 +581,18 @@ export function PersonalSessionPage({
     if (!invite) return;
 
     void acceptInvite(invite).then((result) => {
-      setInviteStatus(result.message);
+      const friendly =
+        result.message ||
+        (result.ok
+          ? result.code === "already"
+            ? t("personal.friends.alreadyFriends", { name: result.friend.name })
+            : result.code === "added"
+              ? t("personal.friends.friendAdded", { name: result.friend.name })
+              : ""
+          : result.code === "expired"
+            ? t("personal.friends.inviteInvalidOrExpired")
+            : t("personal.friends.inviteInvalid"));
+      setInviteStatus(friendly);
       params.delete("invite");
       const cleanSearch = params.toString();
       const cleanPath = stripLocaleFromPath(window.location.pathname).replace(/\/$/, "") || "/";

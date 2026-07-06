@@ -77,8 +77,12 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
         items.push({
           id: `route-${trip.id}`,
           type: "route",
-          title: "Маршрут построен",
-          message: `AI-гид составила маршрут «${trip.route.destination}» — ${trip.route.points.length} точек, ${trip.route.totalDuration}`,
+          title: t("notifications.generated.routeTitle"),
+          message: t("notifications.generated.routeMessage", {
+            destination: trip.route.destination,
+            count: trip.route.points.length,
+            duration: trip.route.totalDuration,
+          }),
           timestamp: trip.updatedAt,
           read: false,
         });
@@ -90,8 +94,8 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
         items.push({
           id: `member-${trip.id}-${lastMember.id}`,
           type: "group",
-          title: "Новый участник",
-          message: `${lastMember.name} присоединился к поездке «${trip.name}»`,
+          title: t("notifications.generated.memberTitle"),
+          message: t("notifications.generated.memberMessage", { name: lastMember.name, trip: trip.name }),
           timestamp: lastMember.joinedAt,
           read: true,
         });
@@ -103,8 +107,8 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
         items.push({
           id: `invite-${trip.id}-${invite.email}`,
           type: "group",
-          title: "Приглашение отправлено",
-          message: `Ожидаем ответа от ${invite.email} для поездки «${trip.name}»`,
+          title: t("notifications.generated.inviteTitle"),
+          message: t("notifications.generated.inviteMessage", { email: invite.email, trip: trip.name }),
           timestamp: new Date(invite.sentAt).toISOString(),
           read: true,
         });
@@ -129,8 +133,11 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
           items.push({
             id: `chat-${trip.id}-${last.id}`,
             type: "chat",
-            title: "Новое сообщение в чате",
-            message: `Поездка «${trip.name}»: ${last.text.slice(0, 60)}${last.text.length > 60 ? "…" : ""}`,
+            title: t("notifications.generated.chatTitle"),
+            message: t("notifications.generated.chatMessage", {
+              trip: trip.name,
+              message: `${last.text.slice(0, 60)}${last.text.length > 60 ? "…" : ""}`,
+            }),
             timestamp: last.timestamp,
             read: false,
           });
@@ -143,8 +150,13 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
       items.push({
         id: `subscription-${tier}`,
         type: "payment",
-        title: "Подписка активна",
-        message: `Тариф ${tier} активирован. ${tier === "FREE" ? "Обновите план для доступа к групповому планированию." : "Все функции доступны."}`,
+        title: t("notifications.generated.subscriptionTitle"),
+        message: t(
+          tier === "FREE"
+            ? "notifications.generated.subscriptionFreeMessage"
+            : "notifications.generated.subscriptionPaidMessage",
+          { tier },
+        ),
         timestamp: new Date(subscription.startDate).toISOString(),
         read: true,
       });
@@ -155,8 +167,8 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
       items.push({
         id: "welcome",
         type: "system",
-        title: "Добро пожаловать в Vandrouka!",
-        message: "Создайте первую поездку и попросите AI-гида составить маршрут по Беларуси.",
+        title: t("notifications.generated.welcomeTitle"),
+        message: t("notifications.generated.welcomeMessage"),
         timestamp: new Date().toISOString(),
         read: false,
       });
@@ -166,7 +178,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
     return items.sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [trips, user, tier, subscription]);
+  }, [trips, user, tier, subscription, t, i18n.language]);
 
   // Локальное состояние для read/delete поверх сгенерированных
   const [readIds, setReadIds] = useState<Set<string>>(new Set());

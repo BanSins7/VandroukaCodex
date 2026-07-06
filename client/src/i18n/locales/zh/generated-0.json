@@ -1,0 +1,127 @@
+{
+  "registration": {
+    "stepAccount": "账户",
+    "stepIdentity": "公司简介",
+    "stepPreferences": "旅行方式",
+    "stepPrivacy": "通知",
+    "stepWelcome": "欢迎",
+    "accountTitle": "创建您的帐户",
+    "accountSub": "电子邮件和密码 — 然后我们将设置您的旅行者个人资料。",
+    "identityTitle": "告诉我们关于你的事",
+    "identitySub": "添加照片、姓名、城市和时区，以便 Alesya 可以个性化您的旅行。",
+    "preferencesTitle": "你喜欢怎样旅行？",
+    "preferencesSub": "节奏、预算和交通——您可以随时更改这些。",
+    "privacyTitle": "通知和隐私",
+    "privacySub": "选择 Vandrouka 可以发送的内容以及谁可以查看您的个人资料。",
+    "welcomeTitle": "欢迎，{{name}}！",
+    "welcomeSub": "您的个人资料已准备好。开始您的第一次旅行或探索仪表板。",
+    "welcomeHint": "您可以随时在“设置”中编辑个人资料详细信息。",
+    "welcomeDone": "个人资料完整 — 欢迎来到 Vandrouka！",
+    "createAccount": "创建帐户并继续",
+    "creating": "正在创建帐户...",
+    "finish": "转到仪表板",
+    "passwordMismatch": "密码不匹配",
+    "nameRequired": "输入你的名字",
+    "homeCityRequired": "输入您的家乡城市",
+    "languageRequired": "选择语言",
+    "timezoneRequired": "选择时区",
+    "homeCity": "家乡城市",
+    "homeCityPlaceholder": "明斯克, BY",
+    "avatarLabel": "个人资料照片",
+    "avatarHint": "点击上传个人资料照片",
+    "language": "语言",
+    "timezone": "时区",
+    "bio": "简短的个人简介",
+    "food": "食物偏好",
+    "activityLevel": "活动水平",
+    "pace": "行程配速",
+    "budgetStyle": "预算风格",
+    "transport": "首选交通",
+    "notifyEmail": "电子邮件通知",
+    "notifyEmailDesc": "旅行摘要和帐户更新。",
+    "notifyPush": "推送通知",
+    "notifyPushDesc": "活跃行程的快速提醒。",
+    "notifyTrips": "行程提醒",
+    "notifyTripsDesc": "日期、转移和清单。",
+    "notifyFriends": "好友邀请",
+    "notifyFriendsDesc": "社会规划活动。",
+    "notifyAlesya": "Alesya 建议",
+    "notifyAlesyaDesc": "AI 路线提示和提示。",
+    "profileVisibility": "个人资料可见性",
+    "tripsVisibility": "共享行程可见性",
+    "activityLow": "低",
+    "activityMedium": "中等",
+    "activityHigh": "高",
+    "paceRelaxed": "轻松",
+    "paceBalanced": "平衡",
+    "pacePacked": "包装好的",
+    "budgetSaver": "节省者",
+    "budgetBalanced": "平衡",
+    "budgetPremium": "高级版",
+    "transportTrain": "火车",
+    "transportBus": "巴士",
+    "transportWalking": "步行",
+    "transportCar": "汽车",
+    "transportFlight": "航班",
+    "transportBike": "自行车",
+    "visibilityPublic": "公共",
+    "visibilityFriends": "朋友",
+    "visibilityPrivate": "私人",
+    "visibilityInviteOnly": "仅限受邀者"
+  },
+  "nav": {
+    "mainNavigation": "主导航",
+    "homeAria": "Vandrouka 家"
+  },
+  "subscription": {
+    "tiers": {
+      "free": "免费",
+      "paid": "付费",
+      "escort": "护航"
+    }
+  },
+  "chat": {
+    "suggestionsLabel": "试试这个",
+    "preview": "预览",
+    "expandPanel": "展开面板",
+    "collapsePanel": "折叠面板",
+    "routePoints": "路线点",
+    "tripBudget": "旅行预算",
+    "userLocationMeta": "用户位置：{{city}}",
+    "travelOnlyReply": "我只能帮助规划白俄罗斯周边的旅行。",
+    "suggestWeekendPrompt": "规划从 明斯克 到 布列斯特 的周末路线",
+    "suggestWeekendLabel": "明斯克 -> 布列斯特",
+    "suggestCastlesPrompt": "显示格罗德诺及其周边地区有趣的城堡",
+    "suggestCastlesLabel": "格罗德诺城堡",
+    "suggestNaturePrompt": "维捷布斯克附近的自然景观",
+    "suggestNatureLabel": "维捷布斯克自然",
+    "suggestFoodPrompt": "明斯克一日美食之旅",
+    "suggestFoodLabel": "美食之旅",
+    "quick": {
+      "budget": {
+        "label": "预算",
+        "fill": "我的预算："
+      },
+      "days": {
+        "label": "天数",
+        "fill": "天数："
+      },
+      "company": {
+        "label": "公司简介",
+        "fill": "旅行时携带："
+      },
+      "interests": {
+        "label": "兴趣",
+        "fill": "我的兴趣："
+      },
+      "food": {
+        "label": "食品",
+        "fill": "食物偏好："
+      },
+      "from": {
+        "label": "来自"
+      }
+    }
+  }
+}
+

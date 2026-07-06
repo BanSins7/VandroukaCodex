@@ -271,7 +271,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
           />
 
           <section className={styles.section}>
-            <h2>{note.todoSection}</h2>
+            <h2>{note.todoSection || t("tripWorkspace.notes.sectionTodo", "To Do")}</h2>
             <ul className={styles.todoList}>
               {note.todos.map((item) => (
                 <li key={item.id}>
@@ -324,7 +324,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
 
           {note.places.length > 0 && (
             <section className={styles.section}>
-              <h2>{note.placesSection}</h2>
+              <h2>{note.placesSection || t("tripWorkspace.notes.sectionPlaces", "Places")}</h2>
               <div className={styles.placeGrid}>
                 {note.places.map((place) => {
                   const Icon = place.icon;
@@ -353,17 +353,19 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
             <section key={block.id} className={styles.alesyaBlock}>
               <div className={styles.alesyaBlockHead}>
                 <Sparkles size={14} aria-hidden />
-                <h3>{block.title}</h3>
+                <h3>{block.titleKey ? t(block.titleKey, block.title ?? "") : block.title}</h3>
               </div>
-              <p>{block.body}</p>
-              {block.actionSection && block.actionLabel && (
+              <p>{block.bodyKey ? t(block.bodyKey, block.body ?? "") : block.body}</p>
+              {block.actionSection && (
                 <Button
                   size="sm"
                   variant="outline"
                   rightIcon={<ArrowRight size={14} />}
                   onClick={() => navigateSection(block.actionSection!)}
                 >
-                  {block.actionLabel}
+                  {block.actionLabelKey
+                    ? t(block.actionLabelKey, block.actionLabel ?? "")
+                    : block.actionLabel}
                 </Button>
               )}
             </section>

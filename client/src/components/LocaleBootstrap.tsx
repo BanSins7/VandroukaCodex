@@ -5,20 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import i18n from "@/i18n/config";
 import {
   DEFAULT_LOCALE,
-  LANGUAGE_COOKIE_KEY,
   LANGUAGE_STORAGE_KEY,
   getBrowserLocale,
   getLocaleFromPath,
   isSupportedLocale,
+  persistLocale,
+  readCookieLocale,
   withLocale,
 } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
-
-function persistLocale(locale: string) {
-  localStorage.setItem(LANGUAGE_STORAGE_KEY, locale);
-  document.cookie = `${LANGUAGE_COOKIE_KEY}=${locale};path=/;max-age=31536000;samesite=lax`;
-}
 
 export function LocaleBootstrap() {
   const pathname = usePathname();
@@ -30,11 +26,11 @@ export function LocaleBootstrap() {
   useEffect(() => {
     const localeFromPath = getLocaleFromPath(window.location.pathname);
     const storedLocale = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    const cookieLocale = document.cookie.match(new RegExp(`(?:^|; )${LANGUAGE_COOKIE_KEY}=([^;]+)`))?.[1];
+    const cookieLocale = readCookieLocale();
     const locale =
       localeFromPath ??
+      cookieLocale ??
       (isSupportedLocale(storedLocale) ? storedLocale : null) ??
-      (isSupportedLocale(cookieLocale) ? cookieLocale : null) ??
       getBrowserLocale() ??
       DEFAULT_LOCALE;
 

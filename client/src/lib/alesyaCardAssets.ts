@@ -1,4 +1,7 @@
 import type { ChatAttachment } from "@/store/tripsStore";
+import i18n from "@/i18n/config";
+
+const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 
 /** Reliable Unsplash crops for Belarus-travel themed mock cards */
 export const ALESYA_IMAGES = {
@@ -17,7 +20,7 @@ export const ALESYA_IMAGES = {
 export function buildHotelVoteCard(): ChatAttachment {
   return {
     type: "activity-grid",
-    title: "Проживание — нужны реальные варианты",
+    title: t("aiCards.accommodationOptions"),
     items: [],
   };
 }
@@ -25,11 +28,11 @@ export function buildHotelVoteCard(): ChatAttachment {
 export function buildExcursionCard(): ChatAttachment {
   return {
     type: "excursion",
-    title: "Экскурсия к замку Мира",
+    title: t("aiCards.mirExcursion"),
     image: ALESYA_IMAGES.castle,
-    duration: "Полдня",
+    duration: t("aiCards.halfDay"),
     price: "$45/чел",
-    description: "Гид, трансфер из Минска и входные билеты включены.",
+    description: t("aiCards.excursionIncluded"),
   };
 }
 
@@ -40,29 +43,29 @@ export function buildRestaurantPickCard(): ChatAttachment {
       {
         id: "r1",
         name: "Kamyanitsa",
-        cuisine: "Белорусская",
+        cuisine: t("aiCards.belarusianCuisine"),
         price: "$$",
         rating: 4.8,
         image: ALESYA_IMAGES.draniki,
-        tag: "Драники",
+        tag: t("aiCards.draniki"),
       },
       {
         id: "r2",
         name: "Vasilki",
-        cuisine: "Народная",
+        cuisine: t("aiCards.traditionalCuisine"),
         price: "$",
         rating: 4.6,
         image: ALESYA_IMAGES.brewery,
-        tag: "Семейное",
+        tag: t("aiCards.familyFriendly"),
       },
       {
         id: "r3",
         name: "Grand Café",
-        cuisine: "Европейская",
+        cuisine: t("aiCards.europeanCuisine"),
         price: "$$$",
         rating: 4.7,
         image: ALESYA_IMAGES.minsk,
-        tag: "Центр",
+        tag: t("aiCards.cityCenter"),
       },
     ],
   };
@@ -71,39 +74,39 @@ export function buildRestaurantPickCard(): ChatAttachment {
 export function buildActivityGridCard(): ChatAttachment {
   return {
     type: "activity-grid",
-    title: "Идеи на завтра",
+    title: t("aiCards.tomorrowIdeas"),
     items: [
       {
         id: "a1",
-        title: "Верхний город",
+        title: t("aiCards.upperTown"),
         image: ALESYA_IMAGES.minsk,
-        duration: "2 ч",
+        duration: t("aiCards.hours", { count: 2 }),
         price: "Бесплатно",
-        tag: "Прогулка",
+        tag: t("aiCards.walk"),
       },
       {
         id: "a2",
-        title: "Национальный музей",
+        title: t("aiCards.nationalMuseum"),
         image: ALESYA_IMAGES.museum,
-        duration: "3 ч",
+        duration: t("aiCards.hours", { count: 3 }),
         price: "$8",
-        tag: "Культура",
+        tag: t("aiCards.culture"),
       },
       {
         id: "a3",
-        title: "Беловежская пуща",
+        title: t("aiCards.belovezhskaya"),
         image: ALESYA_IMAGES.forest,
-        duration: "1 день",
+        duration: t("aiCards.days", { count: 1 }),
         price: "$55",
-        tag: "Природа",
+        tag: t("aiCards.nature"),
       },
       {
         id: "a4",
-        title: "Озеро Свитязь",
+        title: t("aiCards.svityaz"),
         image: ALESYA_IMAGES.lake,
-        duration: "Полдня",
+        duration: t("aiCards.halfDay"),
         price: "$35",
-        tag: "Релакс",
+        tag: t("aiCards.relax"),
       },
     ],
   };
@@ -115,12 +118,12 @@ export function buildBudgetSplitCard(): ChatAttachment {
     currency: "USD",
     total: "$2 400",
     lines: [
-      { id: "b1", label: "Отели", amount: "$960", share: "40%" },
-      { id: "b2", label: "Транспорт", amount: "$480", share: "20%" },
-      { id: "b3", label: "Еда", amount: "$600", share: "25%" },
-      { id: "b4", label: "Экскурсии", amount: "$360", share: "15%" },
+      { id: "b1", label: t("tripWorkspace.budget.categories.accommodation"), amount: "$960", share: "40%" },
+      { id: "b2", label: t("tripWorkspace.budget.categories.transport"), amount: "$480", share: "20%" },
+      { id: "b3", label: t("tripWorkspace.budget.categories.food"), amount: "$600", share: "25%" },
+      { id: "b4", label: t("aiCards.excursions"), amount: "$360", share: "15%" },
     ],
-    perPerson: "$600 / чел",
+    perPerson: t("aiCards.perPerson", { amount: "$600" }),
   };
 }
 
@@ -153,22 +156,22 @@ export function buildTransportCard(): ChatAttachment {
 export function buildPlaceSpotlightCard(): ChatAttachment {
   return {
     type: "place-spotlight",
-    title: "Несвижский дворец",
-    subtitle: "Жемчужина Радзивиллов",
+    title: t("aiCards.nesvizhPalace"),
+    subtitle: t("aiCards.radziwillPearl"),
     image: ALESYA_IMAGES.castle,
     rating: 4.9,
-    tips: ["Лучшее время — утро в будни", "Билет онлайн сэкономит 20 мин", "Рядом кафе с драниками"],
-    cta: "Добавить в маршрут",
+    tips: [t("aiCards.tipWeekdayMorning"), t("aiCards.tipOnlineTicket"), t("aiCards.tipDranikiCafe")],
+    cta: t("planner.addToRoute"),
   };
 }
 
 export function buildBookingCard(): ChatAttachment {
   return {
     type: "booking",
-    title: "Бронирование проживания",
-    status: "Ожидает подтверждения",
-    date: "Даты не выбраны",
-    amount: "цена уточняется",
+    title: t("aiCards.accommodationBooking"),
+    status: t("aiCards.pendingConfirmation"),
+    date: t("aiCards.datesNotSelected"),
+    amount: t("aiCards.priceOnRequest"),
     image: ALESYA_IMAGES.hotel,
   };
 }
@@ -177,9 +180,9 @@ export function buildCalendarCard(): ChatAttachment {
   return {
     type: "calendar",
     events: [
-      { title: "Прилёт в Минск", date: "15 июл", time: "14:00" },
-      { title: "Экскурсия к замкам", date: "17 июл", time: "09:00" },
-      { title: "Выезд из отеля", date: "19 июл", time: "11:00" },
+      { title: t("aiCards.arriveMinsk"), date: t("aiCards.julyDate", { day: 15 }), time: "14:00" },
+      { title: t("aiCards.castleExcursion"), date: t("aiCards.julyDate", { day: 17 }), time: "09:00" },
+      { title: t("aiCards.hotelCheckout"), date: t("aiCards.julyDate", { day: 19 }), time: "11:00" },
     ],
   };
 }
@@ -206,10 +209,10 @@ export function buildQuickPicksCard(): ChatAttachment {
   return {
     type: "quick-picks",
     items: [
-      { id: "q1", label: "Отели", prompt: "подбери отели 4-5 звёзд в центре", image: ALESYA_IMAGES.hotel },
-      { id: "q2", label: "Еда", prompt: "рестораны с белорусской кухней", image: ALESYA_IMAGES.draniki },
-      { id: "q3", label: "Бюджет", prompt: "разбей бюджет на четверых", image: ALESYA_IMAGES.minsk },
-      { id: "q4", label: "Транспорт", prompt: "как добраться до замков", image: ALESYA_IMAGES.train },
+      { id: "q1", label: t("booking.hotels"), prompt: t("aiCards.promptHotels"), image: ALESYA_IMAGES.hotel },
+      { id: "q2", label: t("tripWorkspace.budget.categories.food"), prompt: t("aiCards.promptFood"), image: ALESYA_IMAGES.draniki },
+      { id: "q3", label: t("tripWorkspace.cards.budget"), prompt: t("aiCards.promptBudget"), image: ALESYA_IMAGES.minsk },
+      { id: "q4", label: t("tripWorkspace.cards.transport"), prompt: t("aiCards.promptTransport"), image: ALESYA_IMAGES.train },
     ],
   };
 }

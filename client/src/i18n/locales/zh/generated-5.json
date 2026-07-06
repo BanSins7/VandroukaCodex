@@ -1,0 +1,135 @@
+{
+  "profileScreen": {
+    "danger": {
+      "deleteToken": "删除",
+      "exportFirst": "先导出数据",
+      "exportFirstDesc": "在进行破坏性操作之前下载配置文件/首选项。",
+      "exportData": "导出数据",
+      "logoutAllDevices": "注销所有设备",
+      "logoutAllDevicesDesc": "在本地结束当前浏览器会话。服务器令牌撤销应在后端进行。",
+      "logout": "退出",
+      "deleteAccount": "删除帐户",
+      "deleteAccountDesc": "类型 {{token}}。本地持久配置文件重置；连接时应运行后端帐户删除。",
+      "deleteLocal": "删除本地帐户"
+    },
+    "status": {
+      "nameRequired": "姓名必填。",
+      "validEmailRequired": "需要有效的电子邮件。",
+      "profileSaved": "个人资料已保存。",
+      "preferencesSaved": "已保存旅行偏好。",
+      "verificationComplete": "验证标记为完成。",
+      "googleDisconnected": "Google 已断开连接。",
+      "googleConnected": "Google 本地连接。",
+      "otherSessionsRemoved": "其他会话已删除。",
+      "loggedOut": "已退出。",
+      "planSelected": "已选择 {{plan}} 计划。",
+      "notificationsSaved": "已保存通知设置。",
+      "privacySaved": "已保存隐私设置。",
+      "exportDownloaded": "配置文件导出已下载。",
+      "supportMinChars": "至少写8个字符。",
+      "supportCreated": "已创建支持票证。",
+      "dataExported": "数据导出。",
+      "typeDeleteFirst": "首先输入 {{token}}。",
+      "localDeleted": "本地配置文件已删除，会话已关闭。",
+      "avatarUpdated": "头像已更新。",
+      "coverUpdated": "封面已更新。"
+    }
+  },
+  "personal": {
+    "location": {
+      "use": "使用我的位置",
+      "unavailable": "位置不可用",
+      "blocked": "位置被封锁",
+      "detecting": "检测..."
+    },
+    "weather": {
+      "cloudy": "{{value}}？多云"
+    },
+    "status": {
+      "planned": "计划中的",
+      "in-progress": "进行中",
+      "completed": "已完成"
+    },
+    "trips": {
+      "title": "我的旅行",
+      "all": "所有行程",
+      "new": "新旅程",
+      "createAria": "创造新旅程",
+      "createTitle": "创造新旅程",
+      "createText": "开始计划你的下一次冒险",
+      "empty": "还没有旅行。创建您的第一条路线并在此处查看。",
+      "openTrip": "打开{{name}}",
+      "datesNotSet": "日期未定",
+      "untitled": "无题旅行"
+    },
+    "friends": {
+      "title": "朋友",
+      "fallbackName": "新朋友",
+      "initialsFallback": "核因子",
+      "invitePending": "邀请待定",
+      "linkCopied": "邀请链接已复制。",
+      "addTravelBuddy": "添加旅伴",
+      "inviteLink": "邀请链接",
+      "inviteLinkDesc": "复制一次，发送到任何地方。打开后，{{name}} 即可作为旅行伙伴进行连接。",
+      "copyInviteLink": "复制邀请链接",
+      "namePlaceholder": "米拉·罗西",
+      "emailPlaceholder": "朋友@example.com",
+      "sendInvite": "发送邀请",
+      "searchPlaceholder": "找朋友...",
+      "addFriend": "添加好友",
+      "travelBuddies": "我的旅行伙伴",
+      "shared": "{{count}} 共享",
+      "noMatch": "没有好友匹配 {{query}}。",
+      "empty": "还没有朋友。邀请某人一起计划。"
+    },
+    "news": {
+      "title": "新闻动态",
+      "back": "返回新闻",
+      "empty": "还没有新闻文章。请尽快回来查看旅行更新。",
+      "featured": "精选",
+      "fallbackTitle": "来自 Vandrouka 的旅行更新",
+      "fallbackDesc": "为您的下一次旅行提供新鲜路线、提示和灵感。",
+      "latest": "最新更新"
+    },
+    "plan": {
+      "openSettings": "打开计划设置",
+      "upgrade": "升级计划"
+    },
+    "profile": {
+      "traveler": "Vandrouka 旅行者",
+      "initialsFallback": "室速",
+      "view": "查看个人资料",
+      "yourProfile": "您的个人资料",
+      "helpCenter": "帮助中心",
+      "short": "公司简介"
+    }
+  },
+  "qr": {
+    "inviteTitle": "邀请二维码",
+    "copyLink": "复制链接",
+    "hint": "使用手机摄像头扫描二维码即可加入行程",
+    "downloadPng": "下载PNG"
+  },
+  "faqPage": {
+    "title": "常见问题",
+    "subtitle": "关于 Vandrouka、计划、账户和旅行计划的答案。"
+  },
+  "aboutPage": {
+    "label": "关于平台",
+    "title": "Vandrouka 是白俄罗斯的路线建设者",
+    "subtitle": "AI 将指南、交互式地图、预算规划和团体旅行工具集于一处。",
+    "missionTitle": "我们的使命",
+    "missionText1": "白俄罗斯有着深厚的历史、独特的自然风光和温馨的当地文化。 Vandrouka 帮助旅行者以更少的摩擦发现它。",
+    "missionText2": "该平台将规划、路线详细信息和协作整合到一个专注的旅行工作空间中。",
+    "techTitle": "技术",
+    "techText": "Vandrouka 使用 Next.js、React 和 TypeScript。地图基于 OpenStreetMap，而 AI 功能通过语言模型 API 工作。",
+    "teamTitle": "团队",
+    "ctaTitle": "准备好计划旅行了吗？",
+    "ctaText": "免费开始，并在几分钟内使用 AI 指南构建一条路线。",
+    "ctaButton": "免费开始"
+  },
+  "savedPosts": {
+    "title": "已保存"
+  }
+}
+

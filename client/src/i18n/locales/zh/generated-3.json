@@ -1,0 +1,129 @@
+{
+  "catalog": {
+    "categories": {
+      "estate": "庄园"
+    }
+  },
+  "itinerary": {
+    "dropHint": "按住并拖动此处的活动",
+    "unscheduled": "无日期"
+  },
+  "legal": {
+    "emailPrivacy": "隐私@vandrouka.by",
+    "emailLegal": "法律@vandrouka.by"
+  },
+  "onboarding": {
+    "tripGoalCustomTitle": "添加您自己的愿望",
+    "tripGoalCustomPlaceholder": "例如：靠近水边的安静地方、上镜的咖啡馆、苏联现代主义......",
+    "tripNameFromGoal": "{{city}} — {{goal}}"
+  },
+  "languageSwitcher": {
+    "title": "语言",
+    "optionAria": "切换语言为 {{language}}",
+    "selected": "已选择"
+  },
+  "contacts": {
+    "label": "联系方式",
+    "title": "联系我们",
+    "subtitle": "有问题、想法或需要帮助吗？给我们留言，我们将在一个工作日内回复。",
+    "email": "电子邮件",
+    "address": "地址",
+    "addressValue": "白俄罗斯明斯克",
+    "hours": "工作时间",
+    "hoursValue": "周一至周五，9:00-18:00 (GMT+3)",
+    "support": "支持",
+    "sentTitle": "消息已发送！",
+    "sentText": "我们已收到您的留言，并将在 1 个工作日内回复。",
+    "sendAnother": "再发送一个",
+    "name": "名称",
+    "namePlaceholder": "你的名字",
+    "emailPlaceholder": "你的@email.com",
+    "subject": "主题",
+    "subjectPlaceholder": "请求主题",
+    "message": "留言",
+    "messagePlaceholder": "描述您的问题或想法...",
+    "sending": "正在发送...",
+    "send": "发送消息",
+    "error": "无法发送消息"
+  },
+  "profileScreen": {
+    "profile": "公司简介",
+    "profileCenter": "简介中心",
+    "backToDashboard": "返回仪表板",
+    "sectionsAria": "型材截面",
+    "traveler": "旅行者",
+    "initialsFallback": "室速",
+    "emailNotSet": "电子邮件未设置",
+    "homeCityNotSet": "未设置家乡城市",
+    "avatarAria": "{{name}} 头像",
+    "changeCover": "更换封面",
+    "notSet": "未设置",
+    "datesTbd": "日期待定",
+    "untitledTrip": "无题旅行",
+    "nav": {
+      "overview": "概述",
+      "preferences": "旅行偏好",
+      "security": "安全性",
+      "billing": "计划和计费",
+      "notifications": "通知",
+      "privacy": "隐私",
+      "support": "帮助与支持",
+      "danger": "危险区域"
+    },
+    "navShort": {
+      "overview": "概述",
+      "preferences": "首选项",
+      "security": "安全性",
+      "billing": "计费",
+      "notifications": "警报",
+      "privacy": "隐私",
+      "support": "帮助",
+      "danger": "危险"
+    },
+    "fields": {
+      "name": "名称",
+      "email": "电子邮件",
+      "homeCity": "家乡城市",
+      "language": "语言",
+      "timezone": "时区",
+      "bio": "简介"
+    },
+    "friend": {
+      "fallbackName": "新朋友",
+      "initialsFallback": "核因子",
+      "invitePending": "邀请待定",
+      "addFriend": "添加好友",
+      "travelBuddy": "旅伴",
+      "inviteLink": "邀请链接",
+      "inviteLinkDesc": "复制它并发送到任何地方。打开后，{{name}} 作为旅行伙伴进行连接。",
+      "copyInviteLink": "复制邀请链接",
+      "linkCopied": "邀请链接已复制。",
+      "namePlaceholder": "米拉·罗西",
+      "emailPlaceholder": "朋友@example.com",
+      "sendInvite": "发送邀请"
+    },
+    "stats": {
+      "trips": "行程",
+      "countries": "国家",
+      "places": "地点",
+      "badges": "徽章"
+    },
+    "aboutTraveler": "关于旅行者",
+    "quickEdit": "快速编辑",
+    "bioEmpty": "告诉其他旅客您的旅行风格、最喜欢的地方以及感觉合适的节奏。",
+    "recentTrips": "最近的旅行",
+    "viewAll": "查看全部",
+    "noTripsTitle": "还没有行程",
+    "noTripsText": "从仪表板创建您的第一次旅行。",
+    "friends": "朋友",
+    "noFriendsTitle": "还没有朋友",
+    "noFriendsText": "通过邀请添加的朋友将显示在此处。",
+    "achievements": "成就",
+    "unlockedCount": "{{count}} 已解锁",
+    "noBadgesTitle": "还没有徽章",
+    "noBadgesText": "完成旅程以解锁成就。",
+    "saveProfile": "保存个人资料",
+    "savePreferences": "保存首选项"
+  }
+}
+

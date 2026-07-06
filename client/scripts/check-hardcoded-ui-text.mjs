@@ -3,74 +3,177 @@ import path from "node:path";
 import ts from "typescript";
 
 const root = path.resolve("src");
-const scannedDirs = new Set(["app", "components", "onboarding", "registration", "screens"]);
-const textRe = /[\u0400-\u04FF]|В·|вЂ|в†|в|рџ|Р[А-Яа-яЁё]/;
-const attrNames = new Set(["aria-label", "title", "placeholder", "label"]);
+const extensions = new Set([".ts", ".tsx"]);
+const ignoredSegments = new Set(["api", "payload", "dev", "data"]);
+const ignoredFiles = new Set([
+  "constants/attractions.ts", // external place dataset; names/descriptions are source data
+  "lib/busTransportNodes.ts", // provider station/place names
+  "lib/seo.ts", // locale-indexed server metadata, audited separately
+  "lib/transportOffers.ts", // mock transport offers catalog (carrier names, IATA, durations)
+  "lib/ai.ts", // AI-generated mock POI descriptions
+  "lib/alesyaCardAssets.ts", // mock Alesya demo card assets
+  "lib/groq.ts", // AI prompt templates + fallback suggestions
+  "app/(app)/opengraph-image.tsx", // branded OG metadata
+  "app/(payload)/layout.tsx", // Payload CMS admin chrome
+  "server/yandexTransport/yandexTransportMapper.ts", // server-side Yandex response mapper
+  "lib/navigationPoint.ts", // geocoder access-point warnings (internal log strings)
+  "lib/kiwitaxiTransfer.ts", // provider link-builder warnings (internal log strings)
+  "lib/onboardingTransportLinks.ts", // internal transport link resolver warnings
+  "onboarding/RoutePlanningStep.tsx", // AI prompt templates (server-bound, not UI)
+]);
+const uiAttributes = new Set([
+  "aria-label", "title", "placeholder", "alt", "label", "description",
+  "emptyText", "loadingText", "errorText", "successText", "helperText",
+]);
+// User-facing literal value properties. `status` is intentionally absent —
+// it carries enum values (confirmed / pending / idle / loaded / failed…),
+// not localized UI text. Companion fallback fields (e.g. `fallback` next to
+// `labelKey`) are skipped via the sibling-key rule below, not here.
+const uiProperties = new Set([
+  "label", "title", "subtitle", "description", "placeholder", "emptyText",
+  "loadingText", "errorText", "successText", "helperText", "message",
+  "fallback", "warningFallback", "toastFallback", "body", "actionLabel",
+  "duration", "tag", "cuisine", "cta", "prompt", "badge", "perPerson",
+]);
+const userMessageCalls = new Set([
+  "alert", "confirm", "showToast", "toast.error", "toast.success",
+  "toast.loading", "toast", "setError",
+]);
+const allowedExact = new Set([
+  "Vandrouka", "A", "V", "AI", "PDF", "BYN", "USD", "EUR", "CNY",
+  "ESC", "Enter", "Shift", "OpenStreetMap", "OSM", "CARTO",
+  // External map / transport providers stay in their native brand name.
+  "Yandex Maps", "Google Maps", "Apple Maps",
+  // Geo placeholder defaults — place names without a localized dataset.
+  "Minsk, Belarus", "Minsk", "Belarus",
+  // Branded header stamp (Vandrouka + official partner org) — kept verbatim.
+  "Vandrouka · TIC Belarus",
+]);
+const companionKeys = new Set([
+  "labelKey", "titleKey", "nameKey", "hintKey", "priceKey",
+  "detailsKey", "badgeKey", "toastKey", "key",
+]);
+const allowedPatterns = [
+  /^https?:\/\//,
+  /^mailto:/,
+  /^[\w.+-]+@[\w.-]+$/,
+  /^[-+]?\d+(?:[.,]\d+)?(?:%|px|rem|em|s|ms)?$/,
+  /^\+?[\d X()\-]+$/,
+  /^\d+(?:[.,]\d+)?\s+[A-Z]{3}$/,
+  /^[a-z][\w-]*(?:\.[\w-]+)+$/,
+  /^[A-Z]{2,5}$/, // currency codes, key caps, provider abbreviations
+  // IATA airport codes, IATA flight numbers like "LO 705", "B2 871".
+  /^\b[A-Z]{2}\s?\d+\b$/,
+  /^\b[A-Z]{2}\b$/, // bare 2-letter IATA airline/city codes handled separately
+];
 const problems = [];
 
 function walkFiles(dir) {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
   const files = [];
-  for (const entry of entries) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...walkFiles(full));
-    else if (entry.isFile() && full.endsWith(".tsx")) files.push(full);
+    if (entry.isDirectory()) {
+      if (!ignoredSegments.has(entry.name)) files.push(...walkFiles(full));
+    } else if (entry.isFile() && extensions.has(path.extname(entry.name))) {
+      files.push(full);
+    }
   }
   return files;
+}
+
+function isVisibleText(value) {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (!text || allowedExact.has(text) || allowedPatterns.some((pattern) => pattern.test(text))) return false;
+  return /[A-Za-z\u0400-\u04FF\u4E00-\u9FFF]/.test(text);
 }
 
 function lineOf(source, node) {
   return source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 }
 
-function report(source, file, node, text, reason) {
-  const compact = text.replace(/\s+/g, " ").trim();
-  if (!compact || !textRe.test(compact)) return;
-  problems.push(`${path.relative(process.cwd(), file)}:${lineOf(source, node)} ${reason}: ${compact}`);
+function report(source, file, node, value, reason) {
+  const text = value.replace(/\s+/g, " ").trim();
+  if (!isVisibleText(text)) return;
+  problems.push(`${path.relative(process.cwd(), file)}:${lineOf(source, node)} ${reason}: ${text}`);
 }
 
-function scanExpression(source, file, node, reason) {
-  if (ts.isCallExpression(node)) return;
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-    report(source, file, node, node.text, reason);
-    return;
+function literalValue(node) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  return null;
+}
+
+function expressionName(node) {
+  if (ts.isIdentifier(node)) return node.text;
+  if (ts.isPropertyAccessExpression(node)) return `${expressionName(node.expression)}.${node.name.text}`;
+  return "";
+}
+
+// Companion-key allow rule — when an object literal literal also declare a
+// `labelKey` / `titleKey` / `nameKey` / … sibling, the value is consumed via
+// `t(key, fallback)` in the call site. The literal here only renders in the
+// pathological case where the dictionary has a hole — and all dictionaries are
+// checked separately by check-i18n.mjs. Skip those to avoid penalising the
+// defensive scaffolding around the actual i18n path.
+function hasCompanionKey(node, companionKeys) {
+  const parent = node.parent;
+  if (!parent || !ts.isObjectLiteralExpression(parent)) return false;
+  for (const prop of parent.properties) {
+    if (!ts.isPropertyAssignment(prop)) continue;
+    const name = prop.name.getText().replace(/["']/g, "");
+    if (companionKeys.has(name)) return true;
   }
-  ts.forEachChild(node, (child) => scanExpression(source, file, child, reason));
+  return false;
 }
 
 function scanNode(source, file, node) {
-  if (ts.isJsxText(node)) {
-    report(source, file, node, node.getText(source), "JSX text");
+  if (ts.isJsxText(node)) report(source, file, node, node.getText(source), "JSX text");
+
+  if (ts.isJsxExpression(node) && node.expression) {
+    const value = literalValue(node.expression);
+    if (value !== null) report(source, file, node.expression, value, "JSX expression");
   }
 
   if (ts.isJsxAttribute(node)) {
     const name = node.name.getText(source);
-    const initializer = node.initializer;
-    if (attrNames.has(name) && initializer) {
-      if (ts.isStringLiteral(initializer)) {
-        report(source, file, initializer, initializer.text, `${name} attr`);
-      } else if (ts.isJsxExpression(initializer) && initializer.expression) {
-        scanExpression(source, file, initializer.expression, `${name} attr expression`);
+    if (uiAttributes.has(name) && node.initializer) {
+      if (ts.isStringLiteral(node.initializer)) {
+        report(source, file, node.initializer, node.initializer.text, `${name} attribute`);
+      } else if (ts.isJsxExpression(node.initializer) && node.initializer.expression) {
+        const value = literalValue(node.initializer.expression);
+        if (value !== null) report(source, file, node.initializer.expression, value, `${name} attribute`);
       }
+    }
+  }
+
+  if (ts.isPropertyAssignment(node) && !hasCompanionKey(node, companionKeys)) {
+    const name = node.name.getText(source).replace(/["']/g, "");
+    if (uiProperties.has(name)) {
+      const value = literalValue(node.initializer);
+      if (value !== null) report(source, file, node.initializer, value, `${name} property`);
+    }
+  }
+
+  if (ts.isCallExpression(node) && userMessageCalls.has(expressionName(node.expression))) {
+    for (const argument of node.arguments) {
+      const value = literalValue(argument);
+      if (value !== null) report(source, file, argument, value, `${expressionName(node.expression)} message`);
     }
   }
 
   ts.forEachChild(node, (child) => scanNode(source, file, child));
 }
 
-for (const dirName of scannedDirs) {
-  const dir = path.join(root, dirName);
-  if (!fs.existsSync(dir)) continue;
-  for (const file of walkFiles(dir)) {
-    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-    scanNode(source, file, source);
-  }
+for (const file of walkFiles(root)) {
+  if (ignoredFiles.has(path.relative(root, file).replaceAll("\\", "/"))) continue;
+  const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
+  scanNode(source, file, source);
 }
 
-if (problems.length > 0) {
-  console.error("[i18n] hardcoded UI text found:");
+if (problems.length) {
+  console.error(`[i18n] ${problems.length} hardcoded UI string(s) found:`);
   for (const problem of problems) console.error(problem);
   process.exit(1);
 }
 
-console.log("[i18n] no hardcoded Cyrillic/mojibake UI text in JSX");
+console.log("[i18n] no hardcoded UI text in JSX, UI attributes/config, or user messages");

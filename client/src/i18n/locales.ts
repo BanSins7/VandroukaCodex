@@ -6,6 +6,19 @@ export const DEFAULT_LOCALE: AppLocale = "ru";
 export const LANGUAGE_STORAGE_KEY = "language";
 export const LANGUAGE_COOKIE_KEY = "vandrouka.language";
 
+export function readCookieLocale(cookie = typeof document !== "undefined" ? document.cookie : ""): AppLocale | null {
+  const match = cookie.match(new RegExp(`(?:^|; )${LANGUAGE_COOKIE_KEY}=([^;]+)`));
+  const value = match ? decodeURIComponent(match[1]) : null;
+  return isSupportedLocale(value) ? value : null;
+}
+
+export function persistLocale(locale: AppLocale) {
+  if (typeof document === "undefined") return;
+  localStorage.setItem(LANGUAGE_STORAGE_KEY, locale);
+  document.cookie = `${LANGUAGE_COOKIE_KEY}=${locale};path=/;max-age=31536000;samesite=lax`;
+  document.documentElement.lang = locale;
+}
+
 export const LOCALE_LABELS: Record<AppLocale, { name: string; flag: string }> = {
   ru: { name: "Русский", flag: "🇷🇺" },
   be: { name: "Беларуская", flag: "🇧🇾" },

@@ -213,7 +213,7 @@ export function DatesStep({
             type="button"
             className={styles.monthChevron}
             onClick={() => moveMonth(-1)}
-            aria-label="Previous month"
+              aria-label={t("calendar.prevMonth")}
           >
             <ChevronLeft size={16} />
           </button>
@@ -222,7 +222,7 @@ export function DatesStep({
             type="button"
             className={styles.monthChevron}
             onClick={() => moveMonth(1)}
-            aria-label="Next month"
+              aria-label={t("calendar.nextMonth")}
           >
             <ChevronRight size={16} />
           </button>

@@ -55,10 +55,10 @@ export function TransportDestinationsPanel({
   );
 
   const getName = useCallback(
-    (place: CatalogLocation | null, placeId: string): string =>
+    (place: CatalogLocation | null, stop: RouteStop): string =>
       place
         ? catalogDisplayName(place, locale)
-        : catalogCleanName(placeId),
+        : stop.title || catalogCleanName(stop.placeId),
     [locale],
   );
 
@@ -77,7 +77,7 @@ export function TransportDestinationsPanel({
         <ul className={styles.stopList}>
           {routeStops.map((stop) => {
             const place = getPlace(stop.placeId);
-            const name = getName(place, stop.placeId);
+            const name = getName(place, stop);
 
             return (
               <li key={stop.placeId} className={styles.stopItem}>
@@ -87,9 +87,9 @@ export function TransportDestinationsPanel({
                   </div>
                   <div className={styles.stopInfo}>
                     <span className={styles.stopName}>{name}</span>
-                    {place?.duration ? (
+                    {place?.duration || stop.duration ? (
                       <span className={styles.stopMeta}>
-                        {place.duration}
+                        {place?.duration || stop.duration}
                       </span>
                     ) : null}
                   </div>

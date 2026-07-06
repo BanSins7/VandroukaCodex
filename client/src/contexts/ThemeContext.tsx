@@ -28,13 +28,11 @@ export type AccentPreference = "blue";
 export const ACCENT_OPTIONS: Record<
   AccentPreference,
   {
-    label: string;
     light: { brand: string; hover: string; soft: string; text: string; ring: string };
     dark: { brand: string; hover: string; soft: string; text: string; ring: string };
   }
 > = {
   blue: {
-    label: "Cornflower",
     light: { brand: "#4D7895", hover: "#3C637D", soft: "#E9F3FA", text: "#274B60", ring: "rgba(77, 120, 149, 0.22)" },
     dark: { brand: "#9BC3DA", hover: "#B7D7E8", soft: "rgba(155, 195, 218, 0.16)", text: "#D7ECF6", ring: "rgba(155, 195, 218, 0.30)" },
   },

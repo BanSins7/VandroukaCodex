@@ -1,0 +1,169 @@
+{
+  "tripWorkspace": {
+    "chat": {
+      "tripSummary": {
+        "budgetValue": "~{{amount}} {{currency}}"
+      }
+    },
+    "assistant": {
+      "title": "Alesya",
+      "welcome": {
+        "settings": "«{{tripName}}» 的设置。在此编辑姓名、日期、目的地并管理参与者。"
+      },
+      "spots": {
+        "settingsSave": "保存",
+        "settingsMembers": "参加者"
+      },
+      "hints": {
+        "settingsSave": "保存姓名、日期、目的地和组织者注释。",
+        "settingsMembers": "参与者列表和快速邀请。"
+      },
+      "prompts": {
+        "editDates": "如何更改日期？",
+        "inviteFriends": "如何邀请好友？"
+      }
+    },
+    "settings": {
+      "title": "行程设置",
+      "subtitle": "基本信息、日期和参与者。",
+      "navTrip": "旅行",
+      "basicInfo": "一般",
+      "tripDetails": "行程详情",
+      "scheduleSection": "时间表",
+      "dates": "旅行日期",
+      "nameDesc": "这次旅行如何出现在您的工作空间中。",
+      "destinationDesc": "主要路线或目的地。",
+      "descriptionDesc": "计划和目标的简要概述。",
+      "datesDesc": "旅行的开始和结束。",
+      "noteDesc": "所有行程参与者都可以看到。",
+      "tripModeDesc": "单独规划或共享团队工作空间。",
+      "name": "名称",
+      "namePlaceholder": "例如布雷斯特的周末",
+      "nameRequired": "输入行程名称",
+      "destination": "目的地",
+      "destinationPlaceholder": "明斯克 → 布列斯特",
+      "description": "描述",
+      "descriptionPlaceholder": "简要描述计划和目标",
+      "organizerNote": "主办方备注",
+      "tripMode": "行程形式",
+      "modeSolo": "独奏",
+      "modeGroup": "集团",
+      "participants": "参加者",
+      "openGroup": "更多群组",
+      "manageGroup": "管理群组和状态",
+      "noMembers": "还没有参与者 - 邀请朋友。",
+      "pendingInvites": "待处理的邀请",
+      "readOnlyHint": "只有旅行组织者可以编辑设置。",
+      "saved": "设置已保存",
+      "saveError": "保存设置失败",
+      "removeError": "删除参与者失败",
+      "dateError": "开始日期不能晚于结束日期"
+    },
+    "locations": {
+      "askAlesyaShort": "@Alesya",
+      "places": {
+        "mirCastle": {
+          "name": "米尔城堡"
+        },
+        "nesvizhPalace": {
+          "name": "涅斯维日宫"
+        },
+        "nationalLibrary": {
+          "name": "国家图书馆"
+        },
+        "braslavLakes": {
+          "name": "布拉斯拉夫湖"
+        },
+        "brestFortress": {
+          "name": "布列斯特要塞"
+        },
+        "zybitskaya": {
+          "name": "兹比斯卡亚街"
+        },
+        "gorkyPark": {
+          "name": "高尔基公园"
+        },
+        "kamyanitsa": {
+          "name": "卡米亚尼察"
+        }
+      }
+    },
+    "route": {
+      "myLocation": "我的位置",
+      "fromMyLocation": "从您所在的位置",
+      "toFirstStop": "至 {{stop}}",
+      "originTravel": "前往第一站的路线",
+      "originAria": "开始： {{location}}",
+      "originAriaWithTravel": "{{location}}。 {{travel}}",
+      "mapBuilding": "建设路线...",
+      "mapError": "无法加载路线几何图形。"
+    },
+    "notes": {
+      "places": {
+        "vasilki": {
+          "name": "瓦西尔基"
+        },
+        "zerno": {
+          "name": "泽尔诺"
+        }
+      }
+    },
+    "calendar": {
+      "createEventTitle": "新活动",
+      "createEventTitleLabel": "标题",
+      "createEventTimeLabel": "时间",
+      "createEventNotesLabel": "注释（可选）",
+      "createEventNotesPlaceholder": "地点、详情……",
+      "createEventSave": "添加",
+      "defaultEventTitle": "新活动",
+      "eventCreated": "已添加活动",
+      "createEventError": "无法添加活动",
+      "titleRequired": "输入活动标题",
+      "guestCreateHint": "登录以添加日历事件",
+      "guestDragHint": "登录以保存日历更改",
+      "events": {
+        "nesvizh": {
+          "title": "涅斯维日宫"
+        },
+        "braslav": {
+          "title": "布拉斯拉夫湖"
+        },
+        "museum": {
+          "title": "伟大的卫国战争博物馆"
+        }
+      }
+    }
+  },
+  "tripChecklist": {
+    "title": "旅行清单",
+    "remaining": "{{count}} 左",
+    "mine": "我的",
+    "placeholder": "需要做什么？",
+    "completed": "已完成 ({{count}})",
+    "addError": "无法添加任务",
+    "updateError": "无法更新任务",
+    "deleteError": "无法删除任务",
+    "uncheck": "取消选中任务",
+    "markDone": "标记为已完成",
+    "delete": "删除任务"
+  },
+  "publicLayout": {
+    "faq": "常见问题解答",
+    "tagline": "白俄罗斯旅行计划",
+    "product": "产品展示",
+    "catalog": "目录",
+    "company": "公司简介"
+  },
+  "catalog": {
+    "categories": {
+      "castle": "城堡",
+      "palace": "宫殿",
+      "church": "教堂",
+      "nature": "自然",
+      "museum": "博物馆",
+      "fortress": "要塞",
+      "industrial": "工业"
+    }
+  }
+}
+
