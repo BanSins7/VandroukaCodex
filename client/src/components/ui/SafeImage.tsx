@@ -97,8 +97,11 @@ export function SafeImage({
       alt=""
       aria-label={label}
       className={cn(fill && styles.fillImg, className)}
-      onError={() => setFailed(true)}
       {...imgProps}
+      onError={(event) => {
+        imgProps.onError?.(event);
+        setFailed(true);
+      }}
     />
   );
 }

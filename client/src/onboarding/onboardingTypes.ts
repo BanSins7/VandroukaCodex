@@ -89,9 +89,9 @@ export interface RoutePlanningState {
   lastAlesyaQuery: string;
 }
 
-export type PreferredTransport = "car" | "train" | "bus" | "mixed";
+export type PreferredTransport = "car" | "train" | "bus" | "flight" | "mixed";
 
-export type TransportMode = "car" | "train" | "bus" | "taxi" | "mixed";
+export type TransportMode = "car" | "train" | "bus" | "flight" | "taxi" | "mixed";
 
 export type TransportActionType =
   | "book"
@@ -145,7 +145,7 @@ export interface TransportSegment {
   secondaryActionLabelKey?: string;
   /** Provider that owns the primary action: "yandex-rasp" / "google-maps" / "none".
    *  Drives the strict action model (see validateTransportAction). */
-  actionProvider?: "yandex-rasp" | "yandex-maps" | "google-maps" | "none";
+  actionProvider?: "yandex-rasp" | "yandex-travel" | "yandex-maps" | "google-maps" | "none";
   /** Human-readable reason injected by the resolver (i18n key), surfaced to UI. */
   actionReasonKey?: string;
   actionReasonFallback?: string;

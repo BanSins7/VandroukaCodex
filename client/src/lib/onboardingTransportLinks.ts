@@ -27,6 +27,7 @@
  */
 
 import { buildKiwitaxiTransferAction } from "@/lib/kiwitaxiTransfer";
+import { generateTransportBookingUrl } from "@/lib/bookingUrls";
 import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
 import {
   isSameCity,
@@ -449,8 +450,9 @@ export interface TransportSegmentAction {
   /** i18n key for the secondary action label. */
   secondaryActionLabelKey?: string;
   /** Strict action-model provider: "yandex-rasp" (train/bus schedule),
-   *  "google-maps" (car / local-route), or "none" (schedule-unavailable/help). */
-  actionProvider?: "yandex-rasp" | "yandex-maps" | "google-maps" | "none";
+   *  "yandex-travel" (flight), "google-maps" (car / local-route),
+   *  or "none" (schedule-unavailable/help). */
+  actionProvider?: "yandex-rasp" | "yandex-travel" | "yandex-maps" | "google-maps" | "none";
   actionReasonKey?: string;
   actionReasonFallback?: string;
   dateRequired?: boolean;
@@ -529,6 +531,33 @@ export function resolveTransportSegmentAction(
   const navFromEndpoint = fromNavRaw?.endpoint ?? resolveNavEndpoint(fromRaw, fromTitle, fromCity);
   const navToEndpoint = toNavRaw?.endpoint ?? resolveNavEndpoint(toRaw, toTitle, toCity);
   const navWarning = pickNavWarning(fromNavRaw, toNavRaw);
+
+  if (mode === "flight") {
+    const url = generateTransportBookingUrl({
+      mode: "flight",
+      from: fromCity || fromTitle,
+      to: toCity || toTitle,
+      departDate: segmentDate,
+      passengers: 1,
+    });
+    return {
+      fromLabel: fromNode.displayName || fromCity || fromTitle,
+      toLabel: toNode.displayName || toCity || toTitle,
+      fromCity,
+      toCity,
+      fromTitle,
+      toTitle,
+      displayTitle,
+      displaySubtitleKey: url ? "onboarding.transportFlightSchedule" : "onboarding.transportActionHelp",
+      isSameCity: same,
+      actionType: url ? "book" : "schedule-help",
+      actionUrl: url,
+      actionProvider: url ? "yandex-travel" : "none",
+      isValidLink: Boolean(url),
+      isValidPrimaryAction: Boolean(url),
+      dateRequired: !segmentDate,
+    };
+  }
 
   if (mode === "car") {
     // Use the best navigation point (coords preferred, query fallback for

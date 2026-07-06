@@ -161,6 +161,56 @@ const GOAL_TO_CATALOG_CATEGORY: Record<string, string> = {
   family: "entertainment",
 };
 
+type CatalogApiItem = {
+  id: string;
+  name: string;
+  displayName?: string | null;
+  names?: RoutePlace["names"];
+  nameRu?: string | null;
+  nameEn?: string;
+  nameBe?: string | null;
+  nameZh?: string | null;
+  description: string;
+  category: string;
+  sourceCategory?: string;
+  rating: number;
+  price: string;
+  duration: string;
+  image: string;
+  coordinates: [number, number];
+  city?: string;
+  region?: string;
+  entryFee?: number;
+  workingHours?: string;
+  bestSeason?: string;
+};
+
+function catalogItemToRoutePlace(item: CatalogApiItem): RoutePlace {
+  return {
+    id: item.id,
+    name: item.name,
+    displayName: item.displayName ?? item.name,
+    names: item.names ?? null,
+    nameRu: item.nameRu ?? item.names?.ru ?? null,
+    nameEn: item.nameEn ?? null,
+    nameBe: item.nameBe ?? item.names?.be ?? null,
+    nameZh: item.nameZh ?? item.names?.zh ?? null,
+    description: item.description,
+    category: item.category,
+    sourceCategory: item.sourceCategory ?? null,
+    rating: item.rating,
+    price: item.price,
+    duration: item.duration,
+    image: item.image,
+    coordinates: item.coordinates,
+    city: item.city ?? null,
+    region: item.region ?? null,
+    entryFee: item.entryFee ?? null,
+    workingHours: item.workingHours ?? null,
+    bestSeason: item.bestSeason ?? null,
+  };
+}
+
 async function fetchCatalogPlacesFallback(body: RequestBody, limit = 24): Promise<RoutePlace[]> {
   const category = GOAL_TO_CATALOG_CATEGORY[body.context?.tripGoal ?? "culture"] ?? "culture";
   const url = new URL(`${backendOrigin()}/api/locations/catalog`);
@@ -171,59 +221,88 @@ async function fetchCatalogPlacesFallback(body: RequestBody, limit = 24): Promis
   try {
     const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10000) });
     if (!res.ok) return [];
-    const data = (await res.json()) as {
-      items?: Array<{
-        id: string;
-        name: string;
-        displayName?: string | null;
-        names?: RoutePlace["names"];
-        nameRu?: string | null;
-        nameEn?: string;
-        nameBe?: string | null;
-        nameZh?: string | null;
-        description: string;
-        category: string;
-        sourceCategory?: string;
-        rating: number;
-        price: string;
-        duration: string;
-        image: string;
-        coordinates: [number, number];
-        city?: string;
-        region?: string;
-        entryFee?: number;
-        workingHours?: string;
-        bestSeason?: string;
-        hasStoredPhoto?: boolean;
-      }>;
-    };
-
-    return (data.items ?? []).map((item) => ({
-      id: item.id,
-      name: item.name,
-      displayName: item.displayName ?? item.name,
-      names: item.names ?? null,
-      nameRu: item.nameRu ?? item.names?.ru ?? null,
-      nameEn: item.nameEn ?? null,
-      nameBe: item.nameBe ?? item.names?.be ?? null,
-      nameZh: item.nameZh ?? item.names?.zh ?? null,
-      description: item.description,
-      category: item.category,
-      sourceCategory: item.sourceCategory ?? null,
-      rating: item.rating,
-      price: item.price,
-      duration: item.duration,
-      image: item.image,
-      coordinates: item.coordinates,
-      city: item.city ?? null,
-      region: item.region ?? null,
-      entryFee: item.entryFee ?? null,
-      workingHours: item.workingHours ?? null,
-      bestSeason: item.bestSeason ?? null,
-    }));
+    const data = (await res.json()) as { items?: CatalogApiItem[] };
+    return (data.items ?? []).map(catalogItemToRoutePlace);
   } catch {
     return [];
   }
+}
+
+function commandSearchHint(message?: string): { q: string; category: string; label: string } | null {
+  const text = (message ?? "").toLowerCase().replace(/ё/g, "е");
+  if (!/(добав|включ|закин|докин|постав|add|include)/i.test(text)) return null;
+  if (/(замок|castle)/i.test(text)) return { q: /castle/i.test(text) ? "castle" : "замок", category: "culture", label: "замок" };
+  if (/(дворец|palace)/i.test(text)) return { q: /palace/i.test(text) ? "palace" : "дворец", category: "culture", label: "дворец" };
+  if (/(музе|museum)/i.test(text)) return { q: /museum/i.test(text) ? "museum" : "музей", category: "culture", label: "музей" };
+  return null;
+}
+
+async function fetchCatalogPlacesByHint(hint: { q: string; category: string }, limit = 18): Promise<RoutePlace[]> {
+  const url = new URL(`${backendOrigin()}/api/locations/catalog`);
+  url.searchParams.set("q", hint.q);
+  url.searchParams.set("category", hint.category);
+  url.searchParams.set("limit", String(Math.min(limit, 36)));
+  url.searchParams.set("page", "1");
+
+  try {
+    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: CatalogApiItem[] };
+    return (data.items ?? []).map(catalogItemToRoutePlace);
+  } catch {
+    return [];
+  }
+}
+
+function mergeRoutePlaces(primary: RoutePlace[], secondary: RoutePlace[]): RoutePlace[] {
+  const seen = new Set<string>();
+  const result: RoutePlace[] = [];
+  for (const place of [...primary, ...secondary]) {
+    if (seen.has(place.id)) continue;
+    seen.add(place.id);
+    result.push(place);
+  }
+  return result;
+}
+
+function deterministicAddCommand(
+  candidates: RoutePlace[],
+  body: RequestBody,
+  hint: { label: string } | null
+) {
+  if (!hint) return null;
+  const current = new Set(body.currentRouteIds ?? []);
+  const eligible = budgetAwareAttractions(
+    candidates.filter((place) => !serviceKind(place) && !current.has(place.id)),
+    body
+  );
+  const place = eligible[0];
+  if (!place) {
+    const suggestions = candidates
+      .filter((candidate) => !current.has(candidate.id))
+      .slice(0, 3)
+      .map((candidate) => candidate.displayName ?? candidate.name)
+      .filter(Boolean)
+      .join(", ");
+    return {
+      reply: suggestions
+        ? `Не добавила ${hint.label}: бюджет/маршрут не подходит. Можно попробовать: ${suggestions}.`
+        : `Не нашла подходящий ${hint.label} в каталоге. Попробуйте конкретное название.`,
+      command: { mode: "none", placeIds: [] } satisfies RouteCommand,
+      recommendedPlaceIds: candidates.slice(0, 6).map((candidate) => candidate.id),
+      places: candidates,
+    };
+  }
+
+  return {
+    reply: `Добавила ${place.displayName ?? place.name} в маршрут.`,
+    command: { mode: "append", placeIds: [place.id] } satisfies RouteCommand,
+    recommendedPlaceIds: candidates
+      .filter((candidate) => candidate.id !== place.id)
+      .slice(0, 6)
+      .map((candidate) => candidate.id),
+    places: candidates,
+  };
 }
 
 async function fetchRoutePlaces(body: RequestBody, limit = 60): Promise<RoutePlace[]> {
@@ -441,7 +520,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as RequestBody;
     const action = body.action === "command" ? "command" : "suggest";
+    const hint = action === "command" ? commandSearchHint(body.message) : null;
     let places = await fetchRoutePlaces(body, action === "command" ? 60 : 24);
+    let hintPlaces: RoutePlace[] = [];
+    if (hint) {
+      hintPlaces = await fetchCatalogPlacesByHint(hint, 18);
+      places = mergeRoutePlaces(hintPlaces, places);
+    }
     if (places.length === 0) {
       places = await fetchCatalogPlacesFallback(body, action === "command" ? 60 : 24);
     }
@@ -450,7 +535,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(suggestRoute(places, body));
     }
 
-    return NextResponse.json(await commandRoute(places, body));
+    const result = await commandRoute(places, body);
+    if (result.command.mode === "none") {
+      const deterministic = deterministicAddCommand(hintPlaces.length ? hintPlaces : places, body, hint);
+      if (deterministic) {
+        return NextResponse.json(deterministic);
+      }
+    }
+    return NextResponse.json(result);
   } catch (error) {
     console.error("[onboarding-route] error:", error);
     return NextResponse.json(

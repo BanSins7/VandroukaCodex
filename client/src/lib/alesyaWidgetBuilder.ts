@@ -135,7 +135,7 @@ function serviceKindFromQuestion(question: string): "hotel" | "restaurant" | "ca
   if (/аптек|pharmacy/.test(q)) return "pharmacy";
   if (/поезд|автобус|расписан|билет|транспорт|transport/.test(q)) return "transport";
   if (/кафе|кофе|cafe/.test(q)) return "cafe";
-  if (/ресторан|еда|обед|ужин|food|restaurant/.test(q)) return "restaurant";
+  if (/ресторан|еда|питан|диет|аллерг|обед|ужин|food|diet|dietary|allerg|restaurant/.test(q)) return "restaurant";
   return "service";
 }
 

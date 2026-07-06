@@ -129,6 +129,29 @@ function getTripFinalCity(trip: Trip | undefined): string {
   return getTripDestinationCity(trip);
 }
 
+function belarusCityFromTripPoint(point: { name?: string; city?: string; region?: string } | undefined): string | undefined {
+  const direct = firstNonEmpty(point?.city, point?.region, point?.name);
+  const key = cityAliasKey(direct);
+  return key ? BELARUS_CITY_LABELS[key] : undefined;
+}
+
+function getBelarusFlightDestinationCity(trip: Trip | undefined): string {
+  const candidates: Array<string | undefined> = [
+    getTripFinalCity(trip),
+    getTripDestinationCity(trip),
+    ...((trip?.route?.points ?? []) as Array<{ name?: string; city?: string; region?: string }>).map(belarusCityFromTripPoint),
+    ...((trip?.routePoints ?? []) as Array<{ name?: string; city?: string; region?: string }>).map(belarusCityFromTripPoint),
+    ...(trip?.locationPreviews ?? []).map((point) => point.name),
+  ];
+
+  for (const candidate of candidates) {
+    const key = cityAliasKey(candidate);
+    if (key && BELARUS_CITY_LABELS[key]) return BELARUS_CITY_LABELS[key];
+  }
+
+  return BELARUS_CITY_LABELS.minsk;
+}
+
 function findAlternateStop(trip: Trip | undefined, exclude: string): string | undefined {
   for (const point of trip?.route?.points ?? []) {
     if (point.name && !citiesEquivalent(point.name, exclude)) return point.name;
@@ -185,6 +208,14 @@ function cityAliasKey(input: string | undefined | null): string | undefined {
 function looksLikeBelarusCountry(input: string | undefined | null): boolean {
   const normalized = normalizeLookup(input);
   return normalized.includes("belarus") || normalized.includes("беларус");
+}
+
+function departureLooksForeign(trip: Trip | undefined): boolean {
+  const departure = trip?.creationState?.departureLocation;
+  const city = getDepartureCity(trip);
+  if (cityAliasKey(city)) return false;
+  if (looksLikeBelarusCountry(departure?.country) || looksLikeBelarusCountry(departure?.label)) return false;
+  return Boolean(city.trim() && resolveIATA(city, ""));
 }
 
 function toTrainCityLabel(input: string): string {
@@ -247,13 +278,21 @@ export function getTripTransportEndpoints(
   const departureCity = getDepartureCity(trip);
   let destinationCity = getTripDestinationCity(trip);
 
+  if (mode === "flight" && departureLooksForeign(trip)) {
+    destinationCity = getBelarusFlightDestinationCity(trip);
+  }
+
   if (citiesEquivalent(departureCity, destinationCity)) {
     destinationCity =
       findAlternateStop(trip, departureCity) ?? domesticFallback(mode);
   }
 
   if (mode === "flight") {
-    return getTransportRouteLabels("flight", departureCity, destinationCity);
+    const labels = getTransportRouteLabels("flight", departureCity, destinationCity);
+    if (labels.from === labels.to) {
+      return getTransportRouteLabels("flight", departureCity, BELARUS_CITY_LABELS.minsk);
+    }
+    return labels;
   }
 
   if (mode === "bus") {

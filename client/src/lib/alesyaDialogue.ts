@@ -52,9 +52,9 @@ function recentThread(messages: GroupMessage[], limit = 10): string {
 }
 
 const FOOD_PATTERN =
-  /покушать|поесть|покуш|кушать|перекус|пообеда|позавтрак|голод|столов|кафе|диет|еда|ресторан|кухн|обед|ужин|dinner|food|dranik|драник|закусить|перекусить/i;
+  /покушать|поесть|покуш|кушать|перекус|пообеда|позавтрак|голод|столов|кафе|диет|питан|аллерг|без\s+глютен|без\s+лактоз|без\s+молок|еда|ресторан|кухн|обед|ужин|dinner|food|diet|diets|dietary|allergy|allergies|vegan|vegetarian|dranik|драник|закусить|перекусить/i;
 
-const ROUTE_POINT_NAMES_PATTERN = /замк|маршрут|останов|после|добав|точк/i;
+const ROUTE_POINT_NAMES_PATTERN = /замок|замк|дворец|музе|маршрут|останов|после|добав|точк/i;
 
 export function detectAlesyaIntent(question: string): AlesyaIntent {
   const q = question
@@ -71,8 +71,8 @@ export function detectAlesyaIntent(question: string): AlesyaIntent {
   if (/5\s*зв|отел|hotel|звезд|ночев|жиль|номер|гостиниц|хостел|проживан/i.test(q)) return "hotels";
   // Food before activities — «добавь локацию покушать» is food, not sightseeing
   if (FOOD_PATTERN.test(q)) return "food";
-  if (/бюджет|разбит|split|сколько|стоим|деньг|учесть диет/i.test(q)) return "budget";
-  if (/маршрут|route|измени|оптимиз|замк/i.test(q)) return "route";
+  if (/бюджет|разбит|split|сколько|стоим|деньг/i.test(q)) return "budget";
+  if (/маршрут|route|измени|оптимиз|замок|замк|дворец|музе/i.test(q)) return "route";
   if (/транспорт|доехать|поезд|bus|автобус|как добра|рейс|яндекс распис|билет/i.test(q)) return "transport";
   if (/азс|заправ|топлив|fuel|gas|аптек|сервис|services?|рядом|по пути/i.test(q)) return "activities";
   if (/мест|локац|что посмотрет|активност|иде/i.test(q)) return "activities";
@@ -105,7 +105,7 @@ function hasHotelPreferences(messages: GroupMessage[], question: string): boolea
 
 function hasFoodPreferences(messages: GroupMessage[], question: string): boolean {
   const blob = [question, ...recentUserTexts(messages)].join(" ").toLowerCase();
-  return /(белорус|веган|без глютен|детск|семей|бюджет|не дорог|$$|драник|мяс)/i.test(blob);
+  return /(белорус|веган|вегетари|диет|питан|аллерг|без глютен|без лактоз|детск|семей|бюджет|не дорог|\$\$|драник|мяс|diet|dietary|allerg|vegan|vegetarian)/i.test(blob);
 }
 
 function hasBudgetContext(messages: GroupMessage[], question: string): boolean {

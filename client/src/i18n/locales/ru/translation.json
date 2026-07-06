@@ -1372,9 +1372,9 @@
     "openBooking": "Перейти к бронированию",
     "aiGuideHint": "Напишите @AI Гид — распределит места с учётом предпочтений",
     "aiQuickActions": [
-      "Optimize route",
-      "Consider diets",
-      "Split budget"
+      "Оптимизировать маршрут",
+      "Учесть питание",
+      "Разделить бюджет"
     ]
   },
   "tripWorkspace": {
@@ -1428,9 +1428,9 @@
       "alesyaTyping": "Алеся печатает…",
       "alesyaHint": "Тегайте @Алеся в чате",
       "quickActions": [
-        "Optimize route",
-        "Consider diets",
-        "Split budget"
+        "Оптимизировать маршрут",
+        "Учесть питание",
+        "Разделить бюджет"
       ],
       "mockAction": "{{label}} — скоро",
       "actionSaved": "{{label}}",
@@ -1481,28 +1481,28 @@
         },
         "alesyaItems": [
           {
-            "label": "Optimize route",
-            "prompt": "optimize the route for fewer transfers"
+            "label": "Оптимизировать маршрут",
+            "prompt": "оптимизируй маршрут с меньшим количеством переездов"
           },
           {
-            "label": "Find hotels",
-            "prompt": "suggest 4–5 star hotels in the city center"
+            "label": "Найти отели",
+            "prompt": "подбери отели по маршруту с учётом бюджета"
           },
           {
-            "label": "Pick restaurants",
-            "prompt": "restaurants with Belarusian cuisine"
+            "label": "Подобрать еду",
+            "prompt": "подбери рестораны и кафе по маршруту с учётом питания"
           },
           {
-            "label": "Compare transport",
-            "prompt": "how to get to the castles"
+            "label": "Сравнить транспорт",
+            "prompt": "как добраться между точками маршрута"
           },
           {
-            "label": "Split budget",
-            "prompt": "split the budget for our group"
+            "label": "Разделить бюджет",
+            "prompt": "раздели бюджет для нашей группы"
           },
           {
-            "label": "Trip summary",
-            "prompt": "give me a short trip summary"
+            "label": "Сводка поездки",
+            "prompt": "дай краткую сводку поездки"
           }
         ]
       }
@@ -2713,6 +2713,7 @@
     "transportCar": "Авто",
     "transportTrain": "Поезд",
     "transportBus": "Автобус",
+    "transportFlight": "Самолёт",
     "transportMixed": "Смешанный",
     "providerBelarusianRailway": "Белорусская железная дорога",
     "providerIntercityBus": "Междугородний автобус",
@@ -2756,6 +2757,7 @@
     "transportLocalRoute": "Локальный маршрут",
     "transportLocalRouteCity": "Локальный транспорт · {{city}}",
     "transportRouteByCarCities": "Маршрут на авто · {{fromCity}} → {{toCity}}",
+    "transportFlightSchedule": "Поиск авиабилетов · {{fromCity}} → {{toCity}}",
     "transportTrainScheduleCities": "Расписание поездов · {{fromCity}} → {{toCity}}",
     "transportBusScheduleCities": "Расписание автобусов · {{fromCity}} → {{toCity}}",
     "transportBusScheduleNearestHub": "Расписание автобусов · ближайший хаб {{fromHub}} → {{toHub}}",

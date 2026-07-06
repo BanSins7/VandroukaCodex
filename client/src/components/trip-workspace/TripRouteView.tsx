@@ -558,6 +558,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [routeMapsMenuOpen, setRouteMapsMenuOpen] = useState(false);
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
   const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
+  const [failedStopImageIds, setFailedStopImageIds] = useState<Set<string>>(() => new Set());
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
   const [mobileView, setMobileView] = useState<"map" | "list">("list");
   const [menuStop, setMenuStop] = useState<RouteStop | null>(null);
@@ -779,6 +780,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       if (prev[photoStopId]) URL.revokeObjectURL(prev[photoStopId]);
       return { ...prev, [photoStopId]: url };
     });
+    setFailedStopImageIds((prev) => {
+      if (!prev.has(photoStopId)) return prev;
+      const next = new Set(prev);
+      next.delete(photoStopId);
+      return next;
+    });
     showToast.success(t("tripWorkspace.route.photoAdded"));
     setPhotoStopId(null);
   };
@@ -966,7 +973,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const isActive = stop.id === activeStopId;
     const displayTime = stopTimes[stop.id] ?? stop.time;
     const isServiceStop = stop.type === "accommodation" || stop.type === "restaurant";
-    const photoSrc = isServiceStop ? "" : stopPhotos[stop.id] ?? stop.image;
+    const rawPhotoSrc = isServiceStop ? "" : stopPhotos[stop.id] ?? stop.image;
+    const photoSrc = failedStopImageIds.has(stop.id) ? "" : rawPhotoSrc;
     const stopNumber = String(index).padStart(2, "0");
     const stopMarker =
       stop.type === "accommodation" ? "H" : stop.type === "restaurant" ? "F" : stopNumber;
@@ -998,6 +1006,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               fill
               className={styles.stopImage}
               loading="eager"
+              onError={() =>
+                setFailedStopImageIds((prev) => {
+                  if (prev.has(stop.id)) return prev;
+                  return new Set(prev).add(stop.id);
+                })
+              }
             />
             <div className={styles.stopImageOverlay}>
               <ExternalMapsMenu
@@ -1391,7 +1405,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       >
         {detailStop && (() => {
           const isServiceStop = detailStop.type === "accommodation" || detailStop.type === "restaurant";
-          const detailPhoto = isServiceStop ? "" : stopPhotos[detailStop.id] ?? detailStop.image;
+          const rawDetailPhoto = isServiceStop ? "" : stopPhotos[detailStop.id] ?? detailStop.image;
+          const detailPhoto = failedStopImageIds.has(detailStop.id) ? "" : rawDetailPhoto;
           const DetailIcon =
             detailStop.id === ORIGIN_STOP_ID
               ? MapPin
@@ -1410,6 +1425,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                     fill
                     className={styles.stopDetailImage}
                     loading="eager"
+                    onError={() =>
+                      setFailedStopImageIds((prev) => {
+                        if (prev.has(detailStop.id)) return prev;
+                        return new Set(prev).add(detailStop.id);
+                      })
+                    }
                   />
                 </div>
               ) : (

@@ -25,6 +25,7 @@ export const travelDatesSchema = z.object({
 
 export const routePlanningSchema = z.object({
   selectedRouteStops: z.array(z.unknown()),
+  servicePlaceIds: z.array(z.string()).optional().default([]),
   recommendedPlaceIds: z.array(z.string()),
   selectedPlaceModalId: z.string().nullable(),
   lastAlesyaQuery: z.string(),
@@ -90,6 +91,7 @@ export function defaultTripCreationState(
     },
     routePlanning: {
       selectedRouteStops: [],
+      servicePlaceIds: [],
       recommendedPlaceIds: [],
       selectedPlaceModalId: null,
       lastAlesyaQuery: "",

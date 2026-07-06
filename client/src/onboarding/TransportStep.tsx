@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Bus, Car, ExternalLink, Route, Split, Train } from "lucide-react";
+import { Bus, Car, ExternalLink, Plane, Route, Split, Train } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Button, Modal } from "@/components/ui";
 import {
@@ -61,6 +61,12 @@ const TRANSPORT_OPTIONS: {
   { key: "bus", labelKey: "onboarding.transportBus", icon: Bus },
   { key: "mixed", labelKey: "onboarding.transportMixed", icon: Split },
 ];
+
+const FLIGHT_TRANSPORT_OPTION: {
+  key: PreferredTransport;
+  labelKey: string;
+  icon: typeof Car;
+} = { key: "flight", labelKey: "onboarding.transportFlight", icon: Plane };
 
 function formatDuration(minutes?: number) {
   if (!minutes) return "";
@@ -145,6 +151,7 @@ function mixedModeForIndex(idx: number): TransportMode {
 }
 
 function actionModeForSegment(preferred: PreferredTransport, idx: number): TransportMode {
+  if (preferred === "flight") return idx === 0 ? "flight" : "train";
   if (preferred === "mixed") return mixedModeForIndex(idx);
   return preferred;
 }
@@ -157,7 +164,7 @@ function actionModeForSegment(preferred: PreferredTransport, idx: number): Trans
 // destinations panel still numbers every stop; transport-mode-specific deep
 // links (Yandex.Rasp / bus schedules) are presented separately.
 function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" {
-  if (preferred === "train" || preferred === "bus") return "masstransit";
+  if (preferred === "train" || preferred === "bus" || preferred === "flight") return "masstransit";
   return "auto";
 }
 
@@ -170,12 +177,30 @@ const DEPARTURE_CITY_COORDINATES: Record<string, [number, number]> = {
   mogilev: [53.9007, 30.3314],
 };
 
+const BELARUS_DEPARTURE_ALIASES = new Set([
+  "minsk", "минск", "мінск",
+  "brest", "брест", "брэст",
+  "grodno", "hrodna", "гродно", "гродна",
+  "vitebsk", "витебск", "віцебск",
+  "gomel", "homel", "гомель",
+  "mogilev", "могилев", "могилёв", "магілёў",
+]);
+
 function departureCoordinates(location: DepartureLocation): [number, number] | null {
   if (Number.isFinite(location.lat) && Number.isFinite(location.lng)) {
     return [Number(location.lat), Number(location.lng)];
   }
   const city = (location.city || location.label.split(",")[0] || "").trim().toLowerCase();
   return DEPARTURE_CITY_COORDINATES[city] ?? null;
+}
+
+function isBelarusDeparture(location: DepartureLocation): boolean {
+  const country = `${location.country ?? ""} ${location.label ?? ""}`.toLowerCase();
+  const city = (location.city || location.label.split(",")[0] || "").trim().toLowerCase();
+  return country.includes("belarus") ||
+    country.includes("беларус") ||
+    BELARUS_DEPARTURE_ALIASES.has(city) ||
+    Boolean(DEPARTURE_CITY_COORDINATES[city]);
 }
 
 function buildSegment(
@@ -230,6 +255,7 @@ function buildSegment(
 }
 
 function providerForMode(mode: TransportMode, idx: number, t: TFunction): string {
+  if (mode === "flight") return "Yandex Travel";
   if (mode === "train") return t("onboarding.providerBelarusianRailway");
   if (mode === "bus") return t(idx === 0 ? "onboarding.providerIntercityBus" : "onboarding.providerMinibus");
   if (mode === "taxi") return "Kiwitaxi";
@@ -254,6 +280,10 @@ export function TransportStep({
   onTransportChange,
 }: TransportStepProps) {
   const { t, i18n } = useTranslation();
+  const transportOptions = useMemo(
+    () => (isBelarusDeparture(departureLocation) ? TRANSPORT_OPTIONS : [FLIGHT_TRANSPORT_OPTION, ...TRANSPORT_OPTIONS]),
+    [departureLocation]
+  );
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
     () => new Map(),
   );
@@ -534,7 +564,7 @@ export function TransportStep({
       </div>
 
       <div className={styles.transportGrid}>
-        {TRANSPORT_OPTIONS.map((option) => {
+        {transportOptions.map((option) => {
           const Icon = option.icon;
           const active = transport.preferredTransport === option.key;
           return (
@@ -833,6 +863,12 @@ function subtitleForSegment(
   }
   if (key === "onboarding.transportRouteByCarCities" && segment.fromCity && segment.toCity) {
     return t("onboarding.transportRouteByCarCities", {
+      fromCity: segment.fromCity,
+      toCity: segment.toCity,
+    });
+  }
+  if (key === "onboarding.transportFlightSchedule" && segment.fromCity && segment.toCity) {
+    return t("onboarding.transportFlightSchedule", {
       fromCity: segment.fromCity,
       toCity: segment.toCity,
     });

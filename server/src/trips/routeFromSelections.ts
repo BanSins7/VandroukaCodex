@@ -6,6 +6,7 @@ import { rebuildCalendarFromRouteInTx } from "./calendarFromRoute.js";
 import { ensureTripTravelDatesInTx, tripDurationDays } from "../lib/tripTravelDates.js";
 import { parseCreationState } from "./creationState.js";
 import { buildEnhancedRoutePlanFromPlaces, type RoutePlaceInput } from "./routeEnhancements.js";
+import { catalogPhotoPublicPath } from "../catalog/photos.js";
 
 type SelectedRow = {
   catalog_location_id: string;
@@ -14,6 +15,7 @@ type SelectedRow = {
   name: string;
   description: string;
   image: string | null;
+  has_stored_photo: boolean | null;
   city: string | null;
   region: string | null;
 };
@@ -93,6 +95,7 @@ function selectedLocationsQuery(): string {
                  COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
                  COALESCE(lc.description, tls.description) AS description,
                  lc.image,
+                 lc.has_stored_photo,
                  lc.city,
                  lc.region
           FROM trip_location_selections tls
@@ -112,10 +115,24 @@ function selectedRowsToRoutePlaces(rows: SelectedRow[]): RoutePlaceInput[] {
     description: row.description,
     lat: Number(row.lat),
     lng: Number(row.lng),
-    image: row.image,
+    image: normalizedCatalogImage(row),
     city: row.city,
     region: row.region,
   }));
+}
+
+function normalizedCatalogImage(row: SelectedRow): string | null {
+  if (row.has_stored_photo) {
+    return catalogPhotoPublicPath(row.catalog_location_id);
+  }
+
+  const image = row.image?.trim();
+  if (!image) return null;
+
+  // Persist only browser-resolvable images. Plain filenames/notes from imports
+  // become broken card photos, so let the UI render the text-only card instead.
+  if (/^(https?:\/\/|\/|data:image\/)/i.test(image)) return image;
+  return null;
 }
 
 async function travelerCountForTrip(client: DbClient, tripId: string): Promise<number> {
