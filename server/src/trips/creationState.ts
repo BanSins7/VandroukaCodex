@@ -47,6 +47,7 @@ export const tripCreationStateSchema = z.object({
   budgetAllocation: budgetAllocationSchema,
   departureLocation: departureLocationSchema,
   selectedTripGoal: z.string(),
+  selectedTripGoals: z.array(z.string()).optional(),
   customTripGoal: z.string().default(""),
   travelDates: travelDatesSchema,
   routePlanning: routePlanningSchema,
@@ -80,6 +81,7 @@ export function defaultTripCreationState(
       source: "default",
     },
     selectedTripGoal: "culture",
+    selectedTripGoals: ["culture"],
     customTripGoal: "",
     travelDates: {
       departureDate: "auto +7 days",

@@ -209,6 +209,7 @@ export interface OnboardingState {
   budgetAllocation: BudgetAllocation;
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
+  selectedTripGoals: TripGoal[];
   customTripGoal: string;
   travelDates: TravelDates;
   routePlanning: RoutePlanningState;

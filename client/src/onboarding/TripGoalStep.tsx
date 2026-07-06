@@ -6,7 +6,7 @@ import type { TripGoal } from "./onboardingTypes";
 import styles from "./TripGoalStep.module.scss";
 
 interface TripGoalStepProps {
-  selectedTripGoal: TripGoal;
+  selectedTripGoals: TripGoal[];
   customTripGoal: string;
   onSelectTripGoal: (goal: TripGoal) => void;
   onCustomTripGoalChange: (value: string) => void;
@@ -24,7 +24,7 @@ const GOAL_ICONS: Record<TripGoal, React.ReactNode> = {
 };
 
 export function TripGoalStep({
-  selectedTripGoal,
+  selectedTripGoals,
   customTripGoal,
   onSelectTripGoal,
   onCustomTripGoalChange,
@@ -38,7 +38,7 @@ export function TripGoalStep({
 
       <div className={styles.grid}>
         {GOAL_KEYS.map((key) => {
-          const isActive = selectedTripGoal === key;
+          const isActive = selectedTripGoals.includes(key);
           return (
             <button
               key={key}

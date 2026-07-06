@@ -44,6 +44,7 @@ import { catalogCleanName } from "@/lib/catalogLocations";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
 
 const TOTAL_STEPS = 9;
+const ONBOARDING_LOCAL_DRAFT_KEY = "vandrouka.onboarding.draft.v1";
 
 const STEP_MAP: Record<OnboardingStep, { num: number; labelKey: string }> = {
   tripType:      { num: 1, labelKey: "onboarding.stepLabelTripType" },
@@ -109,6 +110,7 @@ function toCreationState(state: OnboardingState): TripCreationState {
       lng: state.departureLocation.lng,
     },
     selectedTripGoal: state.selectedTripGoal,
+    selectedTripGoals: state.selectedTripGoals,
     customTripGoal: state.customTripGoal,
     travelDates: {
       ...state.travelDates,
@@ -187,6 +189,7 @@ function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
       lng: cs.departureLocation.lng,
     },
     selectedTripGoal: cs.selectedTripGoal as TripGoal,
+    selectedTripGoals: ((cs.selectedTripGoals?.length ? cs.selectedTripGoals : [cs.selectedTripGoal]) as TripGoal[]),
     customTripGoal: typeof cs.customTripGoal === "string" ? cs.customTripGoal : "",
     travelDates: {
       ...cs.travelDates,
@@ -227,6 +230,7 @@ export function OnboardingFlow() {
     budgetAllocation: { ...DEFAULT_ALLOCATION },
     departureLocation: { ...DEFAULT_DEPARTURE },
     selectedTripGoal: "culture",
+    selectedTripGoals: ["culture"],
     customTripGoal: "",
     travelDates: { ...DEFAULT_TRAVEL_DATES },
     routePlanning: { ...DEFAULT_ROUTE_PLANNING },
@@ -241,12 +245,55 @@ export function OnboardingFlow() {
   const resumeAttemptedRef = useRef(false);
   const tripsLoadedRef = useRef(false);
   const isCompletingRef = useRef(false);
+  const localDraftLoadedRef = useRef(false);
+  const hasLocalDraftRef = useRef(false);
   const [isOpeningPlanner, setIsOpeningPlanner] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
 
   useEffect(() => {
     draftTripIdRef.current = draftTripId;
   }, [draftTripId]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(ONBOARDING_LOCAL_DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { state?: Partial<OnboardingState>; draftTripId?: string | null };
+        if (saved.state) {
+          hasLocalDraftRef.current = true;
+          setState((current) => ({
+            ...current,
+            ...saved.state,
+            budgetAllocation: { ...current.budgetAllocation, ...saved.state?.budgetAllocation },
+            departureLocation: { ...current.departureLocation, ...saved.state?.departureLocation },
+            travelDates: { ...current.travelDates, ...saved.state?.travelDates },
+            routePlanning: { ...current.routePlanning, ...saved.state?.routePlanning },
+            transport: { ...current.transport, ...saved.state?.transport },
+            selectedTripGoals: saved.state.selectedTripGoals?.length
+              ? saved.state.selectedTripGoals
+              : [saved.state.selectedTripGoal ?? current.selectedTripGoal],
+          }));
+        }
+        if (saved.draftTripId) {
+          draftTripIdRef.current = saved.draftTripId;
+          setDraftTripId(saved.draftTripId);
+        }
+      }
+    } catch (error) {
+      console.warn("[onboarding] local draft restore failed", error);
+    } finally {
+      localDraftLoadedRef.current = true;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!localDraftLoadedRef.current || isCompletingRef.current) return;
+    try {
+      localStorage.setItem(ONBOARDING_LOCAL_DRAFT_KEY, JSON.stringify({ state, draftTripId }));
+    } catch (error) {
+      console.warn("[onboarding] local draft save failed", error);
+    }
+  }, [draftTripId, state]);
 
   useEffect(() => {
     if (!isHydrated || !isAuthenticated) return;
@@ -258,6 +305,8 @@ export function OnboardingFlow() {
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !tripsLoadedRef.current || resumeAttemptedRef.current) return;
     resumeAttemptedRef.current = true;
+
+    if (hasLocalDraftRef.current) return;
 
     const draft = findIncompleteOnboardingDraft(trips);
     if (!draft?.creationState) return;
@@ -392,6 +441,7 @@ export function OnboardingFlow() {
     departureLocation: state.departureLocation.label,
     departureSource: state.departureLocation.source,
     selectedTripGoal: state.selectedTripGoal,
+    selectedTripGoals: state.selectedTripGoals,
     customTripGoal: state.customTripGoal,
     startDate: state.travelDates.startDate ?? state.travelDates.departureDate,
     endDate: state.travelDates.endDate ?? state.travelDates.returnDate,
@@ -409,7 +459,7 @@ export function OnboardingFlow() {
     routeStopIds: state.routePlanning.selectedRouteStops.map((s) => s.placeId),
     preferredTransport: state.transport.preferredTransport,
     transportSegments: state.transport.segments,
-  }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.customTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
+  }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.selectedTripGoals, state.customTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
     setState((s) => {
@@ -489,7 +539,12 @@ export function OnboardingFlow() {
   }, []);
 
   const handleTripGoalChange = useCallback((goal: TripGoal) => {
-    setState((s) => ({ ...s, selectedTripGoal: goal }));
+    setState((s) => {
+      const selected = s.selectedTripGoals.includes(goal)
+        ? (s.selectedTripGoals.length > 1 ? s.selectedTripGoals.filter((item) => item !== goal) : s.selectedTripGoals)
+        : [...s.selectedTripGoals, goal];
+      return { ...s, selectedTripGoals: selected, selectedTripGoal: selected[0] ?? goal };
+    });
   }, []);
 
   const handleCustomTripGoalChange = useCallback((customTripGoal: string) => {
@@ -660,6 +715,7 @@ export function OnboardingFlow() {
         throw new Error(t("onboarding.summaryCompleteNoTrip"));
       }
 
+      localStorage.removeItem(ONBOARDING_LOCAL_DRAFT_KEY);
       router.push(`/dashboard/trip/${tripId}`);
     } catch (error) {
       console.warn("[onboarding] complete onboarding failed", error);
@@ -710,6 +766,7 @@ export function OnboardingFlow() {
             }
           }
           useTripsStore.getState().setActiveTrip(fallbackTripId);
+          localStorage.removeItem(ONBOARDING_LOCAL_DRAFT_KEY);
           router.push(`/dashboard/trip/${fallbackTripId}`);
           return;
         } catch (patchError) {
@@ -816,7 +873,7 @@ export function OnboardingFlow() {
 
       {state.step === "tripGoal" && (
         <TripGoalStep
-          selectedTripGoal={state.selectedTripGoal}
+          selectedTripGoals={state.selectedTripGoals}
           customTripGoal={state.customTripGoal}
           onSelectTripGoal={handleTripGoalChange}
           onCustomTripGoalChange={handleCustomTripGoalChange}
