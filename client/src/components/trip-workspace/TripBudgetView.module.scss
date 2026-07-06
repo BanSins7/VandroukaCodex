@@ -175,13 +175,20 @@
   .placeMain strong { text-decoration: line-through; }
 }
 
-.placeIcon {
+.placeImage {
   @include flex-center;
   width: 36px;
   height: 36px;
+  overflow: hidden;
   border-radius: $radius-md;
   background: color-mix(in srgb, var(--c-brand) 13%, var(--c-surface));
   color: var(--c-brand);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .placeMain {

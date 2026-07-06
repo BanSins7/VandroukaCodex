@@ -241,11 +241,19 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     source: string | null;
     day: number | null;
     item_type: string | null;
+    image: string | null;
     created_at: string;
   }>(
-    `SELECT id, category_id, title, paid_by, amount, currency, split_with,
-            estimated, source, day, item_type, created_at
-     FROM budget_expenses WHERE trip_id = $1 ORDER BY created_at DESC`,
+    `SELECT be.id, be.category_id, be.title, be.paid_by, be.amount, be.currency, be.split_with,
+            be.estimated, be.source, be.day, be.item_type, be.created_at,
+            COALESCE(rs.image, lc.image) AS image
+     FROM budget_expenses be
+     LEFT JOIN route_stops rs
+       ON rs.trip_id = be.trip_id AND be.id = 'route-plan-stop-' || rs.id
+     LEFT JOIN location_catalog lc
+       ON be.id = 'route-fee-' || lc.id
+     WHERE be.trip_id = $1
+     ORDER BY be.created_at DESC`,
     [tripId]
   );
 
@@ -329,6 +337,7 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
       day: e.day ?? undefined,
       item_type: e.item_type ?? undefined,
       itemType: e.item_type ?? undefined,
+      image: e.image ?? undefined,
       split_with: e.split_with,
       splitWith: e.split_with,
       created_at: e.created_at,

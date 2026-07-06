@@ -32,6 +32,7 @@ import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
 import { mountLanding } from "./landing.js";
+import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
@@ -140,6 +141,7 @@ async function main() {
   await runStartupTask("dev user seed", ensureSerafimDevUser);
   await runStartupTask("AI guide user seed", ensureAiGuideUser);
   await runStartupTask("trip calendar backfill", seedCalendarsForRoutedTrips);
+  await runStartupTask("missing trip route backfill", backfillMissingRoutesFromSelections);
   await runStartupTask("friends shared_count backfill", backfillAllSharedCounts);
 
   server.listen(PORT, () => {

@@ -52,6 +52,7 @@ type BudgetExpense = {
   source?: string;
   day?: number | null;
   itemType?: string | null;
+  image?: string;
 };
 
 type ApiBudget = {
@@ -76,6 +77,7 @@ type ApiBudget = {
     day?: number | null;
     item_type?: string | null;
     itemType?: string | null;
+    image?: string | null;
   }>;
 };
 
@@ -242,6 +244,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         source: expense.source ?? undefined,
         day: expense.day ?? null,
         itemType: expense.itemType ?? expense.item_type ?? null,
+        image: expense.image ?? undefined,
       }))
     );
   }, [apiBudget, isGuest, trip?.currency, trip?.creationState?.budgetCurrency]);
@@ -712,7 +715,9 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               const dismissed = Boolean(dismissedExpenses[expense.id]);
               return (
                 <li key={expense.id} className={cn(styles.placeExpense, dismissed && styles.placeExpenseDismissed)}>
-                  <div className={styles.placeIcon}><MapPin size={17} /></div>
+                  <div className={styles.placeImage}>
+                    {expense.image ? <img src={expense.image} alt="" /> : <MapPin size={18} />}
+                  </div>
                   <div className={styles.placeMain}>
                     <strong>{expense.title}</strong>
                     <span>{expense.day ? t("tripWorkspace.budget.day", { day: expense.day }) : expenseCategoryLabel(expense.categoryId)}</span>

@@ -240,6 +240,24 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
   return selected.length > 0;
 }
 
+/** Repair trips created while route persistence was unavailable. Existing routes are untouched. */
+export async function backfillMissingRoutesFromSelections(): Promise<void> {
+  const rows = await query<{ trip_id: string }>(
+    `SELECT DISTINCT tls.trip_id
+     FROM trip_location_selections tls
+     WHERE NOT EXISTS (
+       SELECT 1 FROM route_stops rs WHERE rs.trip_id = tls.trip_id
+     )
+     ORDER BY tls.trip_id`
+  );
+
+  let repaired = 0;
+  for (const row of rows) {
+    if (await rebuildRouteFromLocationSelections(row.trip_id)) repaired += 1;
+  }
+  if (repaired > 0) console.log(`[route] repaired ${repaired} trip(s) from saved selections`);
+}
+
 export async function rebuildRouteFromLocationSelectionsInTx(
   client: DbClient,
   tripId: string
