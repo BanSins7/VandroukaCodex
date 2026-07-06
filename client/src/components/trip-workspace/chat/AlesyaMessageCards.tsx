@@ -119,6 +119,7 @@ function HotelVoteCard({
         const isFeatured = Boolean(hotel.badge) || index === 0;
         const rating = hotel.rating ?? hotel.stars;
         const nights = hotel.nights ?? 4;
+        const source = hotel.source ?? hotel.badge;
 
         return (
           <motion.button
@@ -126,6 +127,9 @@ function HotelVoteCard({
             type="button"
             className={cn(styles.hotelCard, isVoted && styles.selected)}
             onClick={() => {
+              if (hotel.url) {
+                window.open(hotel.url, "_blank", "noopener,noreferrer");
+              }
               setVotedId(hotel.id);
               onAction(`${voteLabel}: ${hotel.name}`);
             }}
@@ -146,9 +150,10 @@ function HotelVoteCard({
             <h4 className={styles.hotelName}>{hotel.name}</h4>
             {hotel.location && (
               <p className={styles.hotelMeta}>
-                {hotel.location} • {rating}★
+                {hotel.location}{rating > 0 ? ` • ${rating}★` : ""}
               </p>
             )}
+            {source && <p className={styles.hotelMeta}>{source}</p>}
             <div className={styles.hotelFooter}>
               <div className={styles.hotelPriceBlock}>
                 <span className={styles.hotelPriceLabel}>
@@ -244,6 +249,9 @@ function RestaurantPickCard({
               type="button"
               className={cn(styles.voteOption, styles.voteWithImage, isPicked && styles.selected)}
               onClick={() => {
+                if (r.url) {
+                  window.open(r.url, "_blank", "noopener,noreferrer");
+                }
                 setPickedId(r.id);
                 onAction(`${pickLabel}: ${r.name}`);
               }}
@@ -256,10 +264,20 @@ function RestaurantPickCard({
                 </div>
                 <p className={styles.voteMeta}>
                   <span>{r.cuisine}</span>
+                  {r.source && (
+                    <>
+                      <span className={styles.voteMetaSep} aria-hidden>·</span>
+                      <span>{r.source}</span>
+                    </>
+                  )}
                   <span className={styles.voteMetaSep} aria-hidden>·</span>
                   <span>{r.price}</span>
-                  <span className={styles.voteMetaSep} aria-hidden>·</span>
-                  <span className={styles.voteMetaRating}>★ {r.rating}</span>
+                  {r.rating > 0 && (
+                    <>
+                      <span className={styles.voteMetaSep} aria-hidden>·</span>
+                      <span className={styles.voteMetaRating}>★ {r.rating}</span>
+                    </>
+                  )}
                 </p>
               </div>
               <span className={cn(styles.voteChip, isPicked && styles.done)}>
@@ -296,6 +314,9 @@ function ActivityGridCard({
               type="button"
               className={cn(styles.activityCard, isOn && styles.on)}
               onClick={() => {
+                if (item.url) {
+                  window.open(item.url, "_blank", "noopener,noreferrer");
+                }
                 setSelected((prev) => {
                   const next = new Set(prev);
                   if (next.has(item.id)) next.delete(item.id);
@@ -310,6 +331,7 @@ function ActivityGridCard({
                 {item.tag && <span className={styles.activityTag}>{item.tag}</span>}
                 <h4>{item.title}</h4>
                 <p>{item.duration} · {item.price}</p>
+                {item.source && <p>{item.source}</p>}
               </div>
             </button>
           );
@@ -392,6 +414,9 @@ function TransportCard({
               type="button"
               className={cn(styles.voteOption, styles.voteWithImage, isOn && styles.selected)}
               onClick={() => {
+                if (opt.url) {
+                  window.open(opt.url, "_blank", "noopener,noreferrer");
+                }
                 setSelectedId(opt.id);
                 onAction(`${bookLabel}: ${opt.mode}`);
               }}
@@ -402,6 +427,7 @@ function TransportCard({
                 <p className={styles.voteMeta}>{opt.from} → {opt.to}</p>
                 <p className={styles.voteMeta}>{opt.duration}</p>
                 <p className={styles.votePrice}>{opt.price}</p>
+                {opt.source && <p className={styles.voteMeta}>{opt.source}</p>}
               </div>
               <span className={cn(styles.voteChip, isOn && styles.done)}>
                 {isOn ? <><Check size={13} />{bookLabel}</> : bookLabel}

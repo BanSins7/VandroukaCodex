@@ -46,7 +46,7 @@ import { catalogCleanName } from "@/lib/catalogLocations";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { useTripBookings, useTripRoute, saveLocationSelections, useTripLocations } from "@/hooks/useTripWorkspaceSections";
+import { useTripBookings, useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
 import type { SavedTransportBooking } from "@/types/tripTransportBooking";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
@@ -62,6 +62,7 @@ import {
   buildExternalMapRouteUrl,
   type ExternalMapProvider,
 } from "@/lib/externalMapLinks";
+import { buildYandexMapsRouteSearchUrl } from "@/lib/yandexMapsRoute";
 import {
   buildOriginLegSegments,
   buildOriginStop,
@@ -136,8 +137,6 @@ const MAP_PROVIDER_OPTIONS: Array<{
   fallback: string;
 }> = [
   { provider: "yandex", labelKey: "tripWorkspace.route.yandexMaps", fallback: "Яндекс Карты" },
-  { provider: "google", labelKey: "tripWorkspace.route.googleMaps", fallback: "Google Maps" },
-  { provider: "apple", labelKey: "tripWorkspace.route.appleMaps", fallback: "Apple Maps" },
 ];
 
 function cleanRouteStopName(stop: RouteStop): RouteStop {
@@ -158,6 +157,22 @@ function hasVisitStops(stops: RouteStop[]): boolean {
 function routePointLooksLikeVisit(point: { id: string; name?: string; description?: string }): boolean {
   const haystack = `${point.id} ${point.name ?? ""} ${point.description ?? ""}`.toLowerCase();
   return !/(accommodation|lunch|dinner|restaurant|meal|hotel|overnight)/i.test(haystack);
+}
+
+function parseClockMinutes(value: string): number | null {
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return null;
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function stopChronologyValue(stop: RouteStop, timeOverride?: string): number | null {
+  const minutes = parseClockMinutes(timeOverride ?? stop.time);
+  if (minutes == null) return null;
+  return stop.day * 24 * 60 + minutes;
 }
 
 interface ExternalMapsMenuProps {
@@ -739,7 +754,16 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const handleFindLunch = () => {
     setAlesyaDismissed(true);
-    router.push(href("locations", "category=food"));
+    const url = buildYandexMapsRouteSearchUrl(
+      routeMapStops,
+      t("tripWorkspace.route.findLunchQuery", "кафе ресторан по пути"),
+      "auto"
+    );
+    if (url) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      router.push(href("locations", "category=food"));
+    }
     showToast.success(t("tripWorkspace.route.findLunchDone", "Подобрали места для обеда по маршруту"));
   };
 
@@ -769,11 +793,55 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setDraftTime(stopTimes[stop.id] ?? stop.time);
   };
 
-  const saveStopTime = () => {
+  const saveStopTime = async () => {
     if (!editTimeStop || !draftTime.trim()) return;
-    setStopTimes((prev) => ({ ...prev, [editTimeStop.id]: draftTime.trim() }));
+    const normalized = draftTime.trim();
+    const nextTimeValue = stopChronologyValue(editTimeStop, normalized);
+    if (nextTimeValue == null) {
+      showToast.error(t("tripWorkspace.route.invalidTime", "Введите корректное время"));
+      return;
+    }
+
+    const stopIndex = stops.findIndex((stop) => stop.id === editTimeStop.id);
+    const previous = stopIndex > 0 ? stops[stopIndex - 1] : null;
+    const next = stopIndex >= 0 ? stops[stopIndex + 1] : null;
+    const previousValue = previous ? stopChronologyValue(previous, stopTimes[previous.id] ?? previous.time) : null;
+    const nextValue = next ? stopChronologyValue(next, stopTimes[next.id] ?? next.time) : null;
+
+    if (previousValue != null && nextTimeValue <= previousValue) {
+      showToast.error(t("tripWorkspace.route.timeBeforePrevious", "Время должно быть позже предыдущей точки"));
+      return;
+    }
+    if (nextValue != null && nextTimeValue >= nextValue) {
+      showToast.error(t("tripWorkspace.route.timeAfterNext", "Время должно быть раньше следующей точки"));
+      return;
+    }
+
+    const previousStops = stops;
+    const previousTime = stopTimes[editTimeStop.id] ?? editTimeStop.time;
+    const nextStops = stops.map((stop) =>
+      stop.id === editTimeStop.id ? { ...stop, time: normalized } : stop
+    );
+    setStops(nextStops);
+    setStopTimes((prev) => ({ ...prev, [editTimeStop.id]: normalized }));
     setEditTimeStop(null);
-    showToast.success(t("tripWorkspace.route.timeSaved", "Время обновлено"));
+
+    if (isGuest) {
+      showToast.success(t("tripWorkspace.route.timeSaved", "Время обновлено"));
+      return;
+    }
+
+    try {
+      await ensureTripOnServer(tripId);
+      await saveTripRoute(tripId, { stops: nextStops, legs });
+      dispatchItineraryUpdated(tripId);
+      void refetch();
+      showToast.success(t("tripWorkspace.route.timeSaved", "Время обновлено"));
+    } catch {
+      setStops(previousStops);
+      setStopTimes((prev) => ({ ...prev, [editTimeStop.id]: previousTime }));
+      showToast.error(t("tripWorkspace.route.timeSaveError", "Не удалось сохранить время"));
+    }
   };
 
   const removeStopFromRoute = async (stop: RouteStop) => {
@@ -1085,7 +1153,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               label={t("tripWorkspace.route.openRouteInMaps", "Маршрут в картах")}
               ariaLabel={t(
                 "tripWorkspace.route.openRouteInMapsAria",
-                "Открыть весь маршрут в Яндекс, Google или Apple Картах"
+                "Открыть весь маршрут в Яндекс Картах"
               )}
             />
           )}

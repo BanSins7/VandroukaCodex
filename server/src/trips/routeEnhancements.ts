@@ -6,6 +6,10 @@ export type RouteStopType =
   | "accommodation"
   | "restaurant"
   | "transport"
+  | "fuel"
+  | "walk"
+  | "note"
+  | "service"
   | "start"
   | "custom";
 
@@ -137,6 +141,53 @@ function stopDayAndTime(index: number, total: number, tripDays: number): { day: 
   };
 }
 
+function formatTime(minutes: number): string {
+  const safe = Math.max(0, Math.min(23 * 60 + 59, Math.round(minutes)));
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+function distanceKm(a: Pick<RoutePlaceInput, "lat" | "lng">, b: Pick<RoutePlaceInput, "lat" | "lng">): number {
+  if (![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return 0;
+  const radius = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+  const s1 = Math.sin(dLat / 2);
+  const s2 = Math.sin(dLng / 2);
+  const h = s1 * s1 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * s2 * s2;
+  return 2 * radius * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function travelMinutes(previous: RoutePlaceInput | undefined, next: RoutePlaceInput): number {
+  if (!previous) return 0;
+  const km = distanceKm(previous, next);
+  if (km <= 0) return 15;
+  return Math.max(15, Math.round((km / 55) * 60 + 10));
+}
+
+function scheduleAttractions(places: RoutePlaceInput[], tripDays: number): Array<{ day: number; time: string; visitMinutes: number }> {
+  const days = Math.max(1, Math.min(14, Math.round(tripDays || 3)));
+  const startMinutes = 9 * 60 + 30;
+  const latestStart = 17 * 60 + 30;
+  const dayEnd = 19 * 60;
+  let day = 1;
+  let cursor = startMinutes;
+
+  return places.map((place, index) => {
+    const move = travelMinutes(places[index - 1], place);
+    const visit = 120;
+    const proposed = cursor + (index === 0 ? 0 : move);
+    if (proposed + visit > dayEnd && day < days) {
+      day += 1;
+      cursor = startMinutes;
+    } else {
+      cursor = proposed;
+    }
+    const slot = { day, time: formatTime(Math.min(cursor, latestStart)), visitMinutes: visit };
+    cursor = Math.min(dayEnd, cursor + visit + 30);
+    return slot;
+  });
+}
+
 function areaLabel(place: RoutePlaceInput | PlannedRouteStop): string {
   return place.city?.trim() || place.region?.trim() || place.name;
 }
@@ -157,18 +208,17 @@ function buildHotelSearchUrl(params: {
   rooms: number;
 }): string {
   const search = new URLSearchParams({
-    ss: params.city,
-    group_adults: String(Math.max(1, params.guests)),
-    no_rooms: String(Math.max(1, params.rooms)),
+    text: `отели гостиницы ${params.city} Беларусь ${Math.max(1, params.guests)} гостей`,
   });
   if (params.startDate) search.set("checkin", params.startDate);
   if (params.endDate) search.set("checkout", params.endDate);
-  return `https://www.booking.com/searchresults.html?${search.toString()}`;
+  if (params.rooms > 1) search.set("rooms", String(Math.max(1, params.rooms)));
+  return `https://yandex.ru/maps/?${search.toString()}`;
 }
 
 function buildRestaurantSearchUrl(area: string): string {
-  const query = `restaurants near ${area}, Belarus`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  const query = `кафе ресторан ${area} Беларусь`;
+  return `https://yandex.ru/maps/?${new URLSearchParams({ text: query }).toString()}`;
 }
 
 function allocatedLimitByn(category: "stay" | "food", options: RouteEnhancementOptions): number {
@@ -354,14 +404,13 @@ function anchorForDay(attractions: PlannedRouteStop[], day: number): PlannedRout
   );
 }
 
-function attractionStop(place: RoutePlaceInput, index: number, total: number, tripDays: number): PlannedRouteStop {
-  const { day, time } = stopDayAndTime(index, total, tripDays);
+function attractionStop(place: RoutePlaceInput, index: number, slot: { day: number; time: string; visitMinutes: number }): PlannedRouteStop {
   return {
     id: place.id,
     type: "attraction",
     placeId: place.id,
-    day,
-    time,
+    day: slot.day,
+    time: slot.time,
     name: place.name,
     description: place.description,
     lat: place.lat,
@@ -374,7 +423,7 @@ function attractionStop(place: RoutePlaceInput, index: number, total: number, tr
     region: place.region,
     source: "site-places",
     requiresUserChoice: false,
-    estimatedDurationMinutes: null,
+    estimatedDurationMinutes: slot.visitMinutes,
   };
 }
 
@@ -384,7 +433,8 @@ export function buildEnhancedRoutePlanFromPlaces(
 ): PlannedRoute {
   const tripDays = clampDays(options.tripDays);
   const travelers = normalizeCount(options.travelerCount);
-  const attractions = places.map((place, index) => attractionStop(place, index, places.length, tripDays));
+  const slots = scheduleAttractions(places, tripDays);
+  const attractions = places.map((place, index) => attractionStop(place, index, slots[index]!));
   if (attractions.length === 0) return { stops: [], legs: [] };
 
   const nights = Math.max(0, tripDays - 1);
@@ -434,7 +484,7 @@ export function buildEnhancedRoutePlanFromPlaces(
       fromStopId: stop.id,
       toStopId: next.id,
       mode: "drive" as const,
-      duration: "-",
+      duration: stop.day === next.day ? "≈30–90 мин" : "следующий день",
       distance: "-",
       via: null,
     };

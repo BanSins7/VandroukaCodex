@@ -48,6 +48,14 @@ export interface AIContext {
   activities?: string[];
   currentRoute?: string;
   routePoints?: string[];   // names of points in the current route (for AI context)
+  memberCount?: number;
+  startDate?: string;
+  endDate?: string;
+  departure?: string;
+  preferredTransport?: string;
+  budgetPlanned?: number;
+  budgetAmount?: number;
+  budgetCurrency?: string;
 }
 
 // ── Classify intent ───────────────────────────────────────────────────────────

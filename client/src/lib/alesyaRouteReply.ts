@@ -49,6 +49,14 @@ export async function generateRouteForTrip(
 
   const context: AIContext = {
     tripId: trip.id,
+    memberCount,
+    startDate: trip.startDate ?? trip.creationState?.travelDates?.departureDate ?? undefined,
+    endDate: trip.endDate ?? trip.creationState?.travelDates?.returnDate ?? undefined,
+    departure: trip.creationState?.departureLocation?.label,
+    preferredTransport: trip.creationState?.transport?.preferredTransport,
+    budgetPlanned: trip.creationState?.budgetAmount ?? trip.totalBudget,
+    budgetAmount: trip.creationState?.budgetAmount ?? trip.totalBudget,
+    budgetCurrency: trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN",
     group: {
       memberCount,
       startDate: trip.startDate ?? trip.creationState?.travelDates?.departureDate,

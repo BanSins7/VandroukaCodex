@@ -102,8 +102,84 @@ function extractTransportPreference(context: unknown): string | null {
   return (transport?.preferredTransport as string) ?? (ctx.preferredTransport as string) ?? null;
 }
 
+function numberFromContext(context: unknown, keys: string[]): number {
+  if (!context || typeof context !== "object") return 0;
+  const ctx = context as Record<string, unknown>;
+  for (const key of keys) {
+    const value = ctx[key];
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim()) {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+  return 0;
+}
+
+function budgetByn(context: unknown): number {
+  return Math.max(0, Math.min(5000, Math.round(numberFromContext(context, ["budgetPlanned", "budgetAmount", "totalBudget"]))));
+}
+
+function memberCount(context: unknown): number {
+  return Math.max(1, Math.round(numberFromContext(context, ["memberCount", "travelerCount"]) || 1));
+}
+
+function routeDays(context: unknown): number {
+  if (!context || typeof context !== "object") return 3;
+  const ctx = context as Record<string, unknown>;
+  const start = typeof ctx.startDate === "string" ? ctx.startDate : "";
+  const end = typeof ctx.endDate === "string" ? ctx.endDate : "";
+  if (!start || !end) return 3;
+  const ms = new Date(`${end.slice(0, 10)}T00:00:00`).getTime() - new Date(`${start.slice(0, 10)}T00:00:00`).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return 3;
+  return Math.max(1, Math.min(14, Math.round(ms / 86_400_000) + 1));
+}
+
+function routeBudgetEstimate(selectedPlaces: RoutePlace[], context: unknown) {
+  const people = memberCount(context);
+  const days = routeDays(context);
+  const nights = Math.max(0, days - 1);
+  const transportPref = extractTransportPreference(context) ?? "mixed";
+  const zero = budgetByn(context) === 0;
+  const transport = zero
+    ? 0
+    : transportPref === "car"
+      ? Math.max(35, selectedPlaces.length * 22)
+      : selectedPlaces.length * 12 * people;
+  const accommodation = zero ? 0 : nights * people * 70;
+  const food = zero ? 0 : days * people * 28;
+  const activities = zero ? 0 : selectedPlaces.reduce((sum, place) => sum + (place.entryFee ?? 0), 0);
+  const reserve = zero ? 0 : Math.round((transport + accommodation + food + activities) * 0.1);
+  return {
+    transport: Math.round(transport),
+    accommodation: Math.round(accommodation),
+    food: Math.round(food),
+    activities: Math.round(activities),
+    reserve,
+    total: Math.round(transport + accommodation + food + activities + reserve),
+  };
+}
+
+function filterPlacesForBudget(places: RoutePlace[], context: unknown): RoutePlace[] {
+  const budget = budgetByn(context);
+  if (budget === 0) {
+    return places.filter((place) => !place.entryFee || place.entryFee <= 0).slice(0, 24);
+  }
+  if (budget < 600) {
+    return places.filter((place) => (place.entryFee ?? 0) <= 10).slice(0, 36);
+  }
+  return places;
+}
+
+function hasReturnHome(context: unknown, userMessage: string): boolean {
+  if (!context || typeof context !== "object") return /обратно|назад|return|домой/i.test(userMessage);
+  const ctx = context as Record<string, unknown>;
+  return Boolean(ctx.departure) || /обратно|назад|return|домой/i.test(userMessage);
+}
+
 async function selectRouteIds(userMessage: string, places: RoutePlace[], context: unknown): Promise<string[]> {
-  const allowed = new Set(places.map((place) => place.id));
+  const budgetFilteredPlaces = filterPlacesForBudget(places, context);
+  const allowed = new Set(budgetFilteredPlaces.map((place) => place.id));
   if (!isAiConfigured() || !places.length) return [];
 
   const ctx = context && typeof context === "object" ? context as Record<string, unknown> : {};
@@ -123,6 +199,7 @@ async function selectRouteIds(userMessage: string, places: RoutePlace[], context
 
   const ragBlock = ragResult.ragSkipped ? "" : `\nKnowledge base:\n${ragResult.prompt}`;
 
+  const budget = budgetByn(context);
   const prompt = `You generate Belarus trip routes for Vandrouka.
 
 ABSOLUTE rules (violation = critical failure):
@@ -132,13 +209,15 @@ ABSOLUTE rules (violation = critical failure):
 4. Return strict JSON only: {"placeIds":["exact-id-from-list"]}.
 5. Pick 3-6 points that form a logical geographic route (minimize backtracking).
 6. Prioritize places near each other and the departure city to form a coherent loop or line.${transportNote}
+7. Budget is hard context: total=${budget} BYN. If budget is 0, select only free places and no paid attractions. If budget is small, prefer cheap/free places and fewer transfers.
+8. If departure exists, route must be treated as a round trip: include a return-home note in reasoning, but placeIds still use catalog POIs only.
 
 Trip context:
 ${contextBlock}
 ${ragBlock}
 
 ALLOWED_ROUTE_PLACES (id; name; city; region; category; rating; duration; entryFee; workingHours):
-${routePlacePromptBlock(places)}`;
+${routePlacePromptBlock(budgetFilteredPlaces)}`;
 
   const res = await createChatCompletion({
     task: "route",
@@ -156,7 +235,7 @@ ${routePlacePromptBlock(places)}`;
   return selected.length ? selected : [];
 }
 
-function buildRoute(userMessage: string, selectedPlaces: RoutePlace[]) {
+function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: unknown = {}) {
   const destination = selectedPlaces.length
     ? selectedPlaces.map((place) => place.city || place.name).filter(Boolean).slice(0, 3).join(" → ")
     : "";
@@ -164,7 +243,16 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[]) {
   return {
     destination,
     description: selectedPlaces.length
-      ? "Маршрут построен только из проверенных мест каталога Vandrouka."
+      ? [
+          "Маршрут построен только из проверенных мест каталога Vandrouka.",
+          budgetByn(context) === 0
+            ? "Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены."
+            : null,
+          hasReturnHome(context, userMessage)
+            ? "Финальный переезд обратно к месту отправления нужно учесть в транспорте и времени."
+            : "Если нужно возвращаться домой, уточните место возвращения — добавлю обратный плечо.",
+          "Время и цены — оценка, проверяйте расписания, часы работы и источники перед поездкой.",
+        ].filter(Boolean).join(" ")
       : "Не удалось подобрать подходящие места из каталога. Попробуйте уточнить запрос — например, «замки Беларуси» или «природа Браславских озёр».",
     totalDuration: selectedPlaces.length <= 3 ? "1 день" : "2–3 дня",
     points: selectedPlaces.map((place) => ({
@@ -177,13 +265,7 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[]) {
       estimatedCost: place.entryFee ?? 0,
       image: place.image,
     })),
-    budget: {
-      transport: selectedPlaces.length * 20,
-      accommodation: selectedPlaces.length > 3 ? 120 : 0,
-      food: selectedPlaces.length * 25,
-      activities: selectedPlaces.reduce((sum, place) => sum + (place.entryFee ?? 0), 0),
-      total: selectedPlaces.length * 45 + (selectedPlaces.length > 3 ? 120 : 0),
-    },
+    budget: routeBudgetEstimate(selectedPlaces, context),
     source: "rag-location-catalog",
     query: userMessage,
   };
@@ -197,7 +279,7 @@ export async function POST(req: NextRequest) {
     const selectedSet = new Set(selectedIds);
     const selectedPlaces = places.filter((place) => selectedSet.has(place.id));
 
-    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces) });
+    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces, context) });
   } catch (error) {
     console.error("Route generation error:", error);
     return NextResponse.json({

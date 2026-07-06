@@ -4,6 +4,7 @@ import { retrieveRagContext } from "./retriever.js";
 import { indexKnowledgeBase } from "./indexer.js";
 import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
+import { searchLiveServices } from "./liveServices.js";
 
 export const ragRouter = Router();
 
@@ -27,6 +28,13 @@ const routePlacesSchema = z.object({
   includeIds: z.array(z.string()).max(40).optional(),
   departureLat: z.number().finite().optional(),
   departureLng: z.number().finite().optional(),
+});
+
+const liveServicesSchema = z.object({
+  kind: z.enum(["hotel", "restaurant", "cafe", "gas", "pharmacy", "transport", "attraction", "service"]),
+  routeStops: z.array(z.string().min(1).max(160)).max(12).default([]),
+  userQuery: z.string().max(500).optional(),
+  limit: z.number().int().min(1).max(12).optional(),
 });
 
 ragRouter.post("/context", requireServiceAuth, async (req, res) => {
@@ -63,6 +71,21 @@ ragRouter.post("/route-places", requireServiceAuth, async (req, res) => {
   } catch (err) {
     console.error("[rag] route places retrieve error:", err);
     res.status(500).json({ error: "Route places retrieval failed" });
+  }
+});
+
+ragRouter.post("/live-services", requireServiceAuth, async (req, res) => {
+  const parsed = liveServicesSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload" });
+  }
+
+  try {
+    const items = await searchLiveServices(parsed.data);
+    res.json({ items });
+  } catch (err) {
+    console.error("[rag] live services error:", err);
+    res.status(500).json({ error: "Live service lookup failed" });
   }
 });
 

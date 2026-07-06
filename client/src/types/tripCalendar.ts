@@ -1,4 +1,13 @@
-export type CalendarEventType = "flight" | "hotel" | "activity";
+export type CalendarEventType =
+  | "flight"
+  | "hotel"
+  | "activity"
+  | "walk"
+  | "route-stop"
+  | "restaurant"
+  | "fuel"
+  | "note"
+  | "transport";
 
 export interface CalendarEvent {
   id: string;

@@ -12,7 +12,6 @@ import {
   checkWidgetReadiness,
   detectAlesyaIntent,
   mergeAiReplyWithWidgets,
-  widgetForIntent,
 } from "@/lib/alesyaDialogue";
 import { attachRouteWidgetIfReady } from "@/lib/alesyaRouteReply";
 import { classifyAlesyaScopeRemote } from "@/lib/alesyaCore";
@@ -257,6 +256,30 @@ async function finalizeAlesyaReply(
   return attachRouteWidgetIfReady(reply, question, trip, messages);
 }
 
+async function executeActionsInReply(reply: AlesyaReply, trip: Trip): Promise<AlesyaReply> {
+  const extracted = extractAlesyaActions(reply.text);
+  if (!extracted.actions.length && !extracted.truncated) return reply;
+
+  const next: AlesyaReply = {
+    ...reply,
+    text: stripActionsFromReply(reply.text),
+  };
+
+  for (const action of extracted.actions) {
+    const result = await executeAlesyaAction(action, trip);
+    if (!result.success) {
+      console.warn("[Alesya] action failed:", action.type, result.error);
+    }
+  }
+
+  if (extracted.truncated) {
+    const hint = "_(Команда обрезалась — повторите запрос короче, я применю изменение.)_";
+    next.text = next.text ? `${next.text}\n\n${hint}` : hint;
+  }
+
+  return next;
+}
+
 export interface TriggerAlesyaReplyOptions {
   text: string;
   trip: Trip;
@@ -281,24 +304,10 @@ export async function triggerAlesyaReply({
 
   try {
     const freshTrip = await resolveTripForAlesya(trip, livePersist);
-    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
-
-    // Extract and execute actions from AI reply
-    const extracted = extractAlesyaActions(response.text);
-    if (extracted.actions.length || extracted.truncated) {
-      response.text = stripActionsFromReply(response.text);
-      for (const action of extracted.actions) {
-        const result = await executeAlesyaAction(action, freshTrip);
-        if (!result.success) {
-          console.warn("[Alesya] action failed:", action.type, result.error);
-        }
-      }
-      if (extracted.truncated) {
-        const hint =
-          "_(Не успела дописать команду — повтори запрос покороче или явнее, я доведу до конца.)_";
-        response.text = response.text ? `${response.text}\n\n${hint}` : hint;
-      }
-    }
+    const response = await executeActionsInReply(
+      await resolveAlesyaResponse(question, freshTrip, recentMessages, true),
+      freshTrip
+    );
 
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
@@ -351,7 +360,10 @@ export async function invokeAlesyaWidget({
 
   try {
     const freshTrip = await resolveTripForAlesya(trip, livePersist);
-    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, true);
+    const response = await executeActionsInReply(
+      await resolveAlesyaResponse(question, freshTrip, recentMessages, true),
+      freshTrip
+    );
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] widget invoke failed:", err);
@@ -377,11 +389,13 @@ export async function fetchTripSectionAlesyaReply(
     ...buildDialogueAiContext(trip, []),
     mode: "reply",
     sectionTitle,
+    locale: typeof document !== "undefined" ? document.documentElement.lang : "ru",
   };
 
   const result = await fetchAiText(question, aiContext);
   if (result) {
-    return { text: result.text, sources: result.sources };
+    const reply = await executeActionsInReply({ text: result.text }, trip);
+    return { text: reply.text, sources: result.sources };
   }
 
   return {

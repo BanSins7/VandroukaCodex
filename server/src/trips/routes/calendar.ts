@@ -103,7 +103,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
 const eventSchema = z.object({
   id: z.string().optional(),
   date: z.string(),
-  type: z.enum(["flight", "hotel", "activity"]),
+  type: z.enum(["flight", "hotel", "activity", "walk", "route-stop", "restaurant", "fuel", "note", "transport"]),
   title: z.string(),
   title_key: z.string().optional(),
   tag: z.string().optional(),
