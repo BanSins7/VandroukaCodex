@@ -37,7 +37,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
 
   const section = getTripSectionFromPath(pathname, tripId);
   const context = useMemo(
-    () => getTripAlesyaContext(section, trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка"), t),
+    () => getTripAlesyaContext(section, trip?.name ?? t("tripWorkspace.currentTrip"), t),
     [section, trip?.name, t]
   );
 
@@ -48,7 +48,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
 
   const contextLabel = context
-    ? t("tripWorkspace.assistant.context", "Контекст: {{section}}", {
+    ? t("tripWorkspace.assistant.context", {
         section: t(context.titleKey, context.titleFallback),
       })
     : "";
@@ -60,7 +60,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
         id: "welcome",
         role: "assistant",
         content: t(context.welcomeKey, {
-          tripName: trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка"),
+          tripName: trip?.name ?? t("tripWorkspace.currentTrip"),
           defaultValue: context.welcomeFallback,
         }),
       },
@@ -122,7 +122,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
         }
       } catch {
         pushAssistantReply(
-          t("onboarding.alesyaError", "Не удалось получить ответ. Попробуйте ещё раз.")
+          t("onboarding.alesyaError")
         );
       } finally {
         setTyping(false);
@@ -136,7 +136,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
     const spot = findSpotlight(context, spotlightId);
     if (!spot) return;
     highlightSpot(spotlightId);
-    pushAssistantReply(t(spot.hintKey, spot.hintFallback));
+    pushAssistantReply(t(spot.hintKey));
   };
 
   if (!context) return null;
@@ -159,8 +159,8 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
       panelId="trip-alesya-panel"
       quickPrompts={context.quickPrompts.map((prompt) => ({
         id: prompt.key,
-        label: t(prompt.key, prompt.fallback),
-        onClick: () => void handleUserMessage(t(prompt.key, prompt.fallback)),
+        label: t(prompt.key),
+        onClick: () => void handleUserMessage(t(prompt.key)),
       }))}
       toolbar={
         <>
@@ -171,7 +171,7 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
               className={cn(widgetStyles.chipBtn, activeSpotId === spot.id && widgetStyles.chipBtnActive)}
               onClick={() => handleSpotClick(spot.id)}
             >
-              {t(spot.labelKey, spot.fallback)}
+              {t(spot.labelKey)}
             </button>
           ))}
         </>

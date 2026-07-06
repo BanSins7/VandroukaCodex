@@ -25,7 +25,6 @@ export type BudgetCategoryId =
 export interface BudgetCategory {
   id: BudgetCategoryId;
   labelKey: string;
-  fallback: string;
   icon: LucideIcon;
   spent: number;
   limit: number;
@@ -54,55 +53,46 @@ const BUDGET_CATEGORY_DEFINITIONS: Omit<BudgetCategory, "spent" | "limit">[] = [
   {
     id: "transport",
     labelKey: "tripWorkspace.budget.categories.transport",
-    fallback: "Транспорт",
     icon: Plane,
   },
   {
     id: "accommodation",
     labelKey: "tripWorkspace.budget.categories.accommodation",
-    fallback: "Проживание",
     icon: BedDouble,
   },
   {
     id: "food",
     labelKey: "tripWorkspace.budget.categories.food",
-    fallback: "Еда и напитки",
     icon: UtensilsCrossed,
   },
   {
     id: "activities",
     labelKey: "tripWorkspace.budget.categories.activities",
-    fallback: "Активности",
     icon: Ticket,
   },
   {
     id: "insurance",
     labelKey: "tripWorkspace.budget.categories.insurance",
-    fallback: "Страховка",
     icon: Shield,
   },
   {
     id: "souvenirs",
     labelKey: "tripWorkspace.budget.categories.souvenirs",
-    fallback: "Сувениры",
     icon: Gift,
   },
   {
     id: "connectivity",
     labelKey: "tripWorkspace.budget.categories.connectivity",
-    fallback: "Связь и интернет",
     icon: Smartphone,
   },
   {
     id: "shopping",
     labelKey: "tripWorkspace.budget.categories.shopping",
-    fallback: "Шопинг",
     icon: ShoppingBag,
   },
   {
     id: "other",
     labelKey: "tripWorkspace.budget.categories.other",
-    fallback: "Прочее",
     icon: MoreHorizontal,
   },
 ];

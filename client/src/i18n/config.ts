@@ -14,6 +14,7 @@ import generatedBE3 from "./locales/be/generated-3.json";
 import generatedBE4 from "./locales/be/generated-4.json";
 import generatedBE5 from "./locales/be/generated-5.json";
 import generatedBE6 from "./locales/be/generated-6.json";
+import generatedBE7 from "./locales/be/generated-7.json";
 import generatedZH0 from "./locales/zh/generated-0.json";
 import generatedZH1 from "./locales/zh/generated-1.json";
 import generatedZH2 from "./locales/zh/generated-2.json";
@@ -21,6 +22,9 @@ import generatedZH3 from "./locales/zh/generated-3.json";
 import generatedZH4 from "./locales/zh/generated-4.json";
 import generatedZH5 from "./locales/zh/generated-5.json";
 import generatedZH6 from "./locales/zh/generated-6.json";
+import generatedZH7 from "./locales/zh/generated-7.json";
+import generatedRU7 from "./locales/ru/generated-7.json";
+import generatedEN7 from "./locales/en/generated-7.json";
 import {
   DEFAULT_LOCALE,
   LANGUAGE_COOKIE_KEY,
@@ -43,10 +47,10 @@ function mergeTranslations(base: Record<string, unknown>, overlay: Record<string
 }
 
 const resources = {
-  ru: { translation: translationRU },
-  en: { translation: translationEN },
-  be: { translation: [generatedBE0, generatedBE1, generatedBE2, generatedBE3, generatedBE4, generatedBE5, generatedBE6].reduce(mergeTranslations, translationBE) },
-  zh: { translation: [generatedZH0, generatedZH1, generatedZH2, generatedZH3, generatedZH4, generatedZH5, generatedZH6].reduce(mergeTranslations, translationZH) },
+  ru: { translation: mergeTranslations(translationRU, generatedRU7) },
+  en: { translation: mergeTranslations(translationEN, generatedEN7) },
+  be: { translation: [generatedBE0, generatedBE1, generatedBE2, generatedBE3, generatedBE4, generatedBE5, generatedBE6, generatedBE7].reduce(mergeTranslations, translationBE) },
+  zh: { translation: [generatedZH0, generatedZH1, generatedZH2, generatedZH3, generatedZH4, generatedZH5, generatedZH6, generatedZH7].reduce(mergeTranslations, translationZH) },
 };
 
 const pathLanguage =

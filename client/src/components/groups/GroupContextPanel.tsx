@@ -29,18 +29,18 @@ import styles from "./GroupContextPanel.module.scss";
 
 export type ContextTab = "plan" | "group" | "booking";
 
-const TABS: { key: ContextTab; icon: typeof Route; labelKey: string; fallback: string }[] = [
-  { key: "plan", icon: Route, labelKey: "groupsMessenger.tabPlan", fallback: "План" },
-  { key: "group", icon: Users, labelKey: "groupsMessenger.tabGroup", fallback: "Группа" },
-  { key: "booking", icon: BookOpen, labelKey: "groupsMessenger.tabBooking", fallback: "Бронь" },
+const TABS: { key: ContextTab; icon: typeof Route; labelKey: string }[] = [
+  { key: "plan", icon: Route, labelKey: "groupsMessenger.tabPlan" },
+  { key: "group", icon: Users, labelKey: "groupsMessenger.tabGroup" },
+  { key: "booking", icon: BookOpen, labelKey: "groupsMessenger.tabBooking" },
 ];
 
-const PROGRESS_STEPS: { key: TripProgressStep; icon: typeof Route; labelKey: string; fallback: string }[] = [
-  { key: "invite", icon: Users, labelKey: "groupsMessenger.stepInvite", fallback: "Пригласить" },
-  { key: "places", icon: MapPin, labelKey: "groupsMessenger.stepPlaces", fallback: "Места" },
-  { key: "route", icon: Route, labelKey: "groupsMessenger.stepRoute", fallback: "Маршрут" },
-  { key: "budget", icon: Receipt, labelKey: "groupsMessenger.stepBudget", fallback: "Смета" },
-  { key: "book", icon: Calendar, labelKey: "groupsMessenger.stepBook", fallback: "Бронь" },
+const PROGRESS_STEPS: { key: TripProgressStep; icon: typeof Route; labelKey: string }[] = [
+  { key: "invite", icon: Users, labelKey: "groupsMessenger.stepInvite" },
+  { key: "places", icon: MapPin, labelKey: "groupsMessenger.stepPlaces" },
+  { key: "route", icon: Route, labelKey: "groupsMessenger.stepRoute" },
+  { key: "budget", icon: Receipt, labelKey: "groupsMessenger.stepBudget" },
+  { key: "book", icon: Calendar, labelKey: "groupsMessenger.stepBook" },
 ];
 
 interface GroupContextPanelProps {
@@ -92,7 +92,7 @@ export function GroupContextPanel({
   if (!trip) {
     return (
       <aside className={cn(styles.panel, variant === "sheet" && styles.sheet)}>
-        <div className={styles.empty}>{t("groupsMessenger.noTripTitle", "Выберите группу")}</div>
+        <div className={styles.empty}>{t("groupsMessenger.noTripTitle")}</div>
       </aside>
     );
   }
@@ -100,19 +100,19 @@ export function GroupContextPanel({
   return (
     <aside
       className={cn(styles.panel, variant === "sheet" && styles.sheet)}
-      aria-label={t("groupsMessenger.contextPanel", "План поездки")}
+      aria-label={t("groupsMessenger.contextPanel")}
     >
       <div className={styles.panelHeader}>
-        <h2>{t("groupsMessenger.contextPanel", "План поездки")}</h2>
+        <h2>{t("groupsMessenger.contextPanel")}</h2>
         {onClose && (
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t("common.close", "Закрыть")}>
+          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t("common.close")}>
             <X size={18} />
           </button>
         )}
       </div>
 
       <div className={styles.tabs} role="tablist">
-        {TABS.map(({ key, icon: Icon, labelKey, fallback }) => (
+        {TABS.map(({ key, icon: Icon, labelKey }) => (
           <button
             key={key}
             type="button"
@@ -122,7 +122,7 @@ export function GroupContextPanel({
             onClick={() => onTabChange(key)}
           >
             <Icon size={14} />
-            <span>{t(labelKey, fallback)}</span>
+            <span>{t(labelKey)}</span>
           </button>
         ))}
       </div>
@@ -137,12 +137,12 @@ export function GroupContextPanel({
 
             <div className={styles.progressBlock}>
               <div className={styles.progressHeader}>
-                <span>{t("groupsMessenger.progressTitle", "Прогресс")}</span>
+                <span>{t("groupsMessenger.progressTitle")}</span>
                 <strong>{progress.percent}%</strong>
               </div>
               <ProgressBar value={progress.percent} className={styles.progressBar} size="lg" />
               <div className={styles.progressSteps}>
-                {PROGRESS_STEPS.map(({ key, icon: Icon, labelKey, fallback }) => (
+                {PROGRESS_STEPS.map(({ key, icon: Icon, labelKey }) => (
                   <span
                     key={key}
                     className={cn(
@@ -150,10 +150,10 @@ export function GroupContextPanel({
                       progress.steps[key] && styles.progressStepDone,
                       progress.currentStep === key && !progress.steps[key] && styles.progressStepCurrent
                     )}
-                    title={t(labelKey, fallback)}
+                    title={t(labelKey)}
                   >
                     <Icon size={12} />
-                    <span>{t(labelKey, fallback)}</span>
+                    <span>{t(labelKey)}</span>
                   </span>
                 ))}
               </div>
@@ -166,8 +166,8 @@ export function GroupContextPanel({
                     <Bot size={16} />
                   </div>
                   <div className={styles.alisaInfo}>
-                    <strong>{t("groupsMessenger.alisaTitle", "Алиса в группе")}</strong>
-                    <p>{t("groupsMessenger.alisaSub", "Соберёт маршрут с учётом предпочтений всех")}</p>
+                    <strong>{t("groupsMessenger.alisaTitle")}</strong>
+                    <p>{t("groupsMessenger.alisaSub")}</p>
                   </div>
                 </div>
                 <div className={styles.alisaActions}>
@@ -181,10 +181,10 @@ export function GroupContextPanel({
                 <button
                   type="button"
                   className={styles.alisaMore}
-                  onClick={() => onAskAlisa(t("groupsMessenger.alisaHelp", "Помоги спланировать поездку"))}
+                  onClick={() => onAskAlisa(t("groupsMessenger.alisaHelp"))}
                 >
                   <ArrowRight size={14} />
-                  {t("groupsMessenger.alisaHelp", "Помоги спланировать поездку")}
+                  {t("groupsMessenger.alisaHelp")}
                 </button>
               </div>
             )}
@@ -193,11 +193,11 @@ export function GroupContextPanel({
               <div className={styles.planCard}>
                 <div className={styles.planCardHead}>
                   <Route size={14} />
-                  <span>{t("groupsMessenger.tabRoute", "Маршрут")}</span>
+                  <span>{t("groupsMessenger.tabRoute")}</span>
                 </div>
                 <div className={styles.planCardStat}>
                   <strong>{routePoints.length}</strong>
-                  <span>{t("groupsMessenger.routePoints", "точек")}</span>
+                  <span>{t("groupsMessenger.routePoints")}</span>
                 </div>
                 {trip.route?.totalDuration && (
                   <p className={styles.planCardMeta}>{trip.route.totalDuration}</p>
@@ -205,14 +205,14 @@ export function GroupContextPanel({
                 {routePoints.length > 0 && (
                   <Link href="/dashboard/map" className={styles.planCardLink}>
                     <MapPin size={12} />
-                    {t("groupsMessenger.viewOnMap", "На карте")}
+                    {t("groupsMessenger.viewOnMap")}
                   </Link>
                 )}
               </div>
               <div className={styles.planCard}>
                 <div className={styles.planCardHead}>
                   <Receipt size={14} />
-                  <span>{t("groupsMessenger.tabEstimate", "Смета")}</span>
+                  <span>{t("groupsMessenger.tabEstimate")}</span>
                 </div>
                 <div className={styles.planCardStat}>
                   <strong>{estimate.total > 0 ? `${estimate.total}` : "—"}</strong>
@@ -220,13 +220,13 @@ export function GroupContextPanel({
                 </div>
                 {estimate.total > 0 && (
                   <p className={styles.planCardMeta}>
-                    {t("groupsMessenger.perPerson", "На человека")}: {estimate.perPerson} BYN
+                    {t("groupsMessenger.perPerson")}: {estimate.perPerson} BYN
                   </p>
                 )}
                 {estimate.total > 0 && (
                   <Link href="/dashboard/estimates" className={styles.planCardLink}>
                     <ArrowRight size={12} />
-                    {t("groupsMessenger.details", "Детали")}
+                    {t("groupsMessenger.details")}
                   </Link>
                 )}
               </div>
@@ -247,17 +247,17 @@ export function GroupContextPanel({
                 ))}
                 {routePoints.length > 6 && (
                   <li className={styles.pointMore}>
-                    +{routePoints.length - 6} {t("groupsMessenger.morePoints", "ещё")}
+                    +{routePoints.length - 6} {t("groupsMessenger.morePoints")}
                   </li>
                 )}
               </ol>
             ) : (
-              <p className={styles.hint}>{t("groupsMessenger.noRoute", "Добавьте места в чате или планировщике")}</p>
+              <p className={styles.hint}>{t("groupsMessenger.noRoute")}</p>
             )}
 
             {activePolls.length > 0 && (
               <div className={styles.pollBlock}>
-                <h3>{t("groupsMessenger.activePolls", "Голосования")}</h3>
+                <h3>{t("groupsMessenger.activePolls")}</h3>
                 <ul>
                   {activePolls.map((m) => (
                     <li key={m.id}>{m.poll?.question}</li>
@@ -268,15 +268,15 @@ export function GroupContextPanel({
 
             <div className={styles.ctaRow}>
               <Link href="/dashboard/planner" className={styles.cta}>
-                {t("groupsMessenger.openPlanner", "Планировщик")}
+                {t("groupsMessenger.openPlanner")}
               </Link>
               <Link href="/dashboard/map" className={styles.ctaOutline}>
                 <MapPin size={14} />
-                {t("groupsMessenger.onMap", "Карта")}
+                {t("groupsMessenger.onMap")}
               </Link>
               <Link href="/dashboard/estimates" className={styles.ctaOutline}>
                 <Receipt size={14} />
-                {t("groupsMessenger.fullEstimate", "Полная смета")}
+                {t("groupsMessenger.fullEstimate")}
               </Link>
             </div>
           </div>
@@ -299,7 +299,7 @@ export function GroupContextPanel({
             <div className={styles.checklistSection}>
               <div className={styles.checklistHeader}>
                 <CheckSquare size={14} />
-                <h3>{t("groupsMessenger.tabChecklist", "Чек-лист")}</h3>
+                <h3>{t("groupsMessenger.tabChecklist")}</h3>
               </div>
               <TripChecklist tripId={trip.id} members={trip.members ?? []} />
             </div>
@@ -313,19 +313,19 @@ export function GroupContextPanel({
               <p>
                 {trip.startDate && trip.endDate
                   ? `${trip.startDate} — ${trip.endDate}`
-                  : t("groupsMessenger.bookingHint", "Забронируйте жильё и билеты для группы")}
+                  : t("groupsMessenger.bookingHint")}
               </p>
               {estimate.participantCount > 1 && (
                 <span className={styles.bookingMeta}>
-                  {t("groupsMessenger.participants", "Участников")}: {estimate.participantCount}
+                  {t("groupsMessenger.participants")}: {estimate.participantCount}
                 </span>
               )}
             </div>
             {!trip.startDate && (
-              <p className={styles.hint}>{t("groupsMessenger.bookingDatesHint", "Укажите даты в деталях группы")}</p>
+              <p className={styles.hint}>{t("groupsMessenger.bookingDatesHint")}</p>
             )}
             <Link href="/dashboard/booking" className={styles.cta}>
-              {t("groupsMessenger.openBooking", "Перейти к бронированию")}
+              {t("groupsMessenger.openBooking")}
             </Link>
           </div>
         )}

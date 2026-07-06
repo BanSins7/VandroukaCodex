@@ -62,7 +62,7 @@ export function GroupManagement({
   );
   const { user } = useAuthStore();
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
+    t("authGate.descGroup")
   );
 
   const activeTrip = trips.find((t) => t.id === activeTripId) ?? null;
@@ -124,7 +124,7 @@ export function GroupManagement({
     updateTrip(activeTrip.id, { name: editedName });
     onUpdateGroup?.(editedName);
     setIsEditingName(false);
-    showToast.success(t("groupsExtra.nameUpdated", "Название обновлено"));
+    showToast.success(t("groupsExtra.nameUpdated"));
   };
 
   const handleSaveDetails = () => {
@@ -135,19 +135,19 @@ export function GroupManagement({
     if (editedStartDate) {
       const d = new Date(editedStartDate);
       if (isNaN(d.getTime())) {
-        showToast.error(t("groupsExtra.dateInvalid", "Введите корректную дату начала"));
+        showToast.error(t("groupsExtra.dateInvalid"));
         return;
       }
     }
     if (editedEndDate) {
       const d = new Date(editedEndDate);
       if (isNaN(d.getTime())) {
-        showToast.error(t("groupsExtra.dateInvalid", "Введите корректную дату окончания"));
+        showToast.error(t("groupsExtra.dateInvalid"));
         return;
       }
     }
     if (editedStartDate && editedEndDate && editedStartDate > editedEndDate) {
-      showToast.error(t("groupsExtra.dateError", "Дата начала не может быть позже даты окончания"));
+      showToast.error(t("groupsExtra.dateError"));
       return;
     }
     updateTrip(activeTrip.id, {
@@ -156,7 +156,7 @@ export function GroupManagement({
       endDate: editedEndDate || undefined,
     });
     setIsEditingDetails(false);
-    showToast.success(t("groupsExtra.detailsUpdated", "Детали поездки обновлены"));
+    showToast.success(t("groupsExtra.detailsUpdated"));
   };
 
   const handleStartEditDetails = () => {
@@ -173,9 +173,9 @@ export function GroupManagement({
     try {
       await updateTrip(activeTrip.id, { note: editedNote });
       setIsEditingNote(false);
-      showToast.success(t("groupsExtra.noteSaved", "Заметка сохранена"));
+      showToast.success(t("groupsExtra.noteSaved"));
     } catch {
-      showToast.error(t("common.saveFailed", "Не удалось сохранить"));
+      showToast.error(t("common.saveFailed"));
     } finally {
       setNoteSaving(false);
     }
@@ -185,7 +185,7 @@ export function GroupManagement({
     if (!ensureAuth()) return;
     if (!activeTrip || !isOrganizer) return;
     removeMember(activeTrip.id, memberId);
-    showToast.success(t("groupsExtra.memberRemoved", "Участник удалён из группы"));
+    showToast.success(t("groupsExtra.memberRemoved"));
   };
 
   const handleAddEmail = () => {
@@ -193,11 +193,11 @@ export function GroupManagement({
     if (!email || !email.includes("@")) return;
     if (inviteEmails.includes(email)) return;
     if (allMembers.some((m) => m.email.toLowerCase() === email)) {
-      showToast.error(t("groupsExtra.alreadyMember", "Этот пользователь уже в группе"));
+      showToast.error(t("groupsExtra.alreadyMember"));
       return;
     }
     if (currentCount + inviteEmails.length >= maxMembers) {
-      showToast.error(t("groupsExtra.limitReached", "Достигнут лимит: {{max}} участников", { max: maxMembers }));
+      showToast.error(t("groupsExtra.limitReached", { max: maxMembers }));
       return;
     }
     setInviteEmails([...inviteEmails, email]);
@@ -219,9 +219,9 @@ export function GroupManagement({
       await sendInvites(activeTrip.id, inviteEmails);
       setInviteEmails([]);
       handleCloseInvite();
-      showToast.success(t("groupsExtra.invitesSent", "Приглашения отправлены ({{count}})", { count: inviteEmails.length }));
+      showToast.success(t("groupsExtra.invitesSent", { count: inviteEmails.length }));
     } catch {
-      showToast.error(t("groupsExtra.inviteError", "Ошибка при отправке приглашений"));
+      showToast.error(t("groupsExtra.inviteError"));
     }
   };
 
@@ -229,7 +229,7 @@ export function GroupManagement({
     if (!ensureAuth()) return;
     if (!activeTrip) return;
     removePendingInvite(activeTrip.id, email);
-    showToast.success(t("groupsExtra.inviteCancelled", "Приглашение отозвано"));
+    showToast.success(t("groupsExtra.inviteCancelled"));
   };
 
   const handleCopyInviteLink = () => {
@@ -238,10 +238,10 @@ export function GroupManagement({
     const link = buildTripJoinLink(activeTrip.id);
     void copyTextToClipboard(link)
       .then(() => {
-        showToast.success(t("groupsExtra.linkCopied", "Ссылка скопирована"));
+        showToast.success(t("groupsExtra.linkCopied"));
       })
       .catch(() => {
-        showToast.error(t("groupsExtra.linkCopyError", "Не удалось скопировать ссылку"));
+        showToast.error(t("groupsExtra.linkCopyError"));
       });
   };
 
@@ -320,7 +320,7 @@ export function GroupManagement({
             <div className={styles.stats}>
               <span className={styles.statItem}>
                 <UsersIcon size={14} />
-                {currentCount} / {maxMembers} {t("groups.members", "участников")}
+                {currentCount} / {maxMembers} {t("groups.members")}
               </span>
               {(activeTrip?.startDate || activeTrip?.endDate) && (
                 <span className={styles.statItem}>
@@ -330,7 +330,7 @@ export function GroupManagement({
                 </span>
               )}
               <span className={cn(styles.statusBadge, currentCount >= maxMembers ? styles.full : styles.active)}>
-                {currentCount >= maxMembers ? t("groupsExtra.groupFull", "Группа заполнена") : t("groupsExtra.groupActive", "Активна")}
+                {currentCount >= maxMembers ? t("groupsExtra.groupFull") : t("groupsExtra.groupActive")}
               </span>
             </div>
           </div>
@@ -338,7 +338,7 @@ export function GroupManagement({
         <div className={styles.headerActions}>
           {onOpenChat && (
             <Button type="button" onClick={() => ensureAuth(() => onOpenChat())} variant="outline" size="md">
-              <MessageCircle size={18} /> {t("groupsExtra.openChat", "Открыть чат")}
+              <MessageCircle size={18} /> {t("groupsExtra.openChat")}
             </Button>
           )}
           <Button
@@ -347,7 +347,7 @@ export function GroupManagement({
             disabled={currentCount >= maxMembers}
             size="md"
           >
-            <Plus size={18} /> {t("groupsExtra.invite", "Пригласить")}
+            <Plus size={18} /> {t("groupsExtra.invite")}
           </Button>
         </div>
       </div>
@@ -357,9 +357,9 @@ export function GroupManagement({
       {(activeTab === undefined || activeTab === 'info') && (
         <div className={styles.detailsSection}>
         <div className={styles.sectionHeader}>
-          <h2>{t("groupsExtra.tripDetails", "Детали поездки")}</h2>
+          <h2>{t("groupsExtra.tripDetails")}</h2>
           {isOrganizer && !isEditingDetails && (
-            <button type="button" className={styles.editIconBtn} onClick={() => ensureAuth(handleStartEditDetails)} aria-label={t("groupsExtra.editDetails", "Редактировать детали поездки")} title={t("groupsExtra.editDetails", "Редактировать")}>
+            <button type="button" className={styles.editIconBtn} onClick={() => ensureAuth(handleStartEditDetails)} aria-label={t("groupsExtra.editDetails")} title={t("groupsExtra.editDetails")}>
               <Edit2 size={15} />
             </button>
           )}
@@ -368,19 +368,19 @@ export function GroupManagement({
         {isEditingDetails ? (
           <div className={styles.detailsForm}>
             <div className={styles.formGroup}>
-              <label htmlFor="trip-desc" className={styles.formLabel}>{t("groupsExtra.descriptionLabel", "Описание")}</label>
+              <label htmlFor="trip-desc" className={styles.formLabel}>{t("groupsExtra.descriptionLabel")}</label>
               <textarea
                 id="trip-desc"
                 className={styles.formTextarea}
                 value={editedDescription}
                 onChange={(e) => setEditedDescription(e.target.value)}
-                placeholder={t("groupsExtra.descriptionPlaceholder", "Расскажите о поездке…")}
+                placeholder={t("groupsExtra.descriptionPlaceholder")}
                 rows={3}
               />
             </div>
             <div className={styles.formRow}>
               <div className={styles.formGroup}>
-                <label htmlFor="trip-start" className={styles.formLabel}>{t("groupsExtra.startDate", "Дата начала")}</label>
+                <label htmlFor="trip-start" className={styles.formLabel}>{t("groupsExtra.startDate")}</label>
                 <input
                   id="trip-start"
                   type="date"
@@ -390,7 +390,7 @@ export function GroupManagement({
                 />
               </div>
               <div className={styles.formGroup}>
-                <label htmlFor="trip-end" className={styles.formLabel}>{t("groupsExtra.endDate", "Дата окончания")}</label>
+                <label htmlFor="trip-end" className={styles.formLabel}>{t("groupsExtra.endDate")}</label>
                 <input
                   id="trip-end"
                   type="date"
@@ -403,10 +403,10 @@ export function GroupManagement({
             </div>
             <div className={styles.formActions}>
               <Button type="button" size="sm" onClick={handleSaveDetails}>
-                <Check size={14} /> {t("common.save", "Сохранить")}
+                <Check size={14} /> {t("common.save")}
               </Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setIsEditingDetails(false)}>
-                {t("common.cancel", "Отмена")}
+                {t("common.cancel")}
               </Button>
             </div>
           </div>
@@ -415,7 +415,7 @@ export function GroupManagement({
             {activeTrip?.description ? (
               <p className={styles.detailsDesc}>{activeTrip.description}</p>
             ) : (
-              <p className={styles.detailsEmpty}>{t("groupsExtra.noDescription", "Описание не добавлено")}</p>
+              <p className={styles.detailsEmpty}>{t("groupsExtra.noDescription")}</p>
             )}
             <div className={styles.detailsMeta}>
               {activeTrip?.startDate ? (
@@ -425,7 +425,7 @@ export function GroupManagement({
                   {activeTrip.endDate && ` — ${formatDate(activeTrip.endDate)}`}
                 </span>
               ) : (
-                <span className={styles.detailsEmpty}>{t("groupsExtra.noDates", "Даты не указаны")}</span>
+                <span className={styles.detailsEmpty}>{t("groupsExtra.noDates")}</span>
               )}
             </div>
           </div>
@@ -438,15 +438,15 @@ export function GroupManagement({
         <div className={styles.sectionHeader}>
           <h2 className={styles.noteSectionTitle}>
             <StickyNote size={15} />
-            {t("groupsExtra.groupNote", "Заметка организатора")}
+            {t("groupsExtra.groupNote")}
           </h2>
           {isOrganizer && !isEditingNote && (
             <button
               type="button"
               className={styles.editIconBtn}
               onClick={() => { setEditedNote(activeTrip?.note ?? ""); setIsEditingNote(true); }}
-              title={t("groupsExtra.editNote", "Редактировать заметку")}
-              aria-label={t("groupsExtra.editNote", "Редактировать заметку")}
+              title={t("groupsExtra.editNote")}
+              aria-label={t("groupsExtra.editNote")}
             >
               <Edit2 size={14} />
             </button>
@@ -460,7 +460,7 @@ export function GroupManagement({
               value={editedNote}
               onChange={(e) => setEditedNote(e.target.value)}
               rows={4}
-              placeholder={t("groupsExtra.notePlaceholder", "Добавьте заметку для участников группы...")}
+              placeholder={t("groupsExtra.notePlaceholder")}
             />
             <div className={styles.noteActions}>
               <Button
@@ -469,7 +469,7 @@ export function GroupManagement({
                 onClick={handleSaveNote}
                 disabled={noteSaving}
               >
-                <Check size={14} /> {noteSaving ? "..." : t("common.save", "Сохранить")}
+                <Check size={14} /> {noteSaving ? "..." : t("common.save")}
               </Button>
               <Button
                 type="button"
@@ -477,7 +477,7 @@ export function GroupManagement({
                 variant="outline"
                 onClick={() => setIsEditingNote(false)}
               >
-                {t("common.cancel", "Отмена")}
+                {t("common.cancel")}
               </Button>
             </div>
           </div>
@@ -485,8 +485,8 @@ export function GroupManagement({
           <p className={activeTrip?.note ? styles.noteText : styles.noteEmpty}>
             {activeTrip?.note || (
               isOrganizer
-                ? t("groupsExtra.noteEmptyOrganizer", "Добавьте заметку для участников группы...")
-                : t("groupsExtra.noteEmptyMember", "Организатор пока не добавил заметку")
+                ? t("groupsExtra.noteEmptyOrganizer")
+                : t("groupsExtra.noteEmptyMember")
             )}
           </p>
         )}
@@ -498,13 +498,13 @@ export function GroupManagement({
         <div className={styles.inviteLinkContent}>
           <LinkIcon size={16} className={styles.inviteLinkIcon} />
           <div>
-            <div className={styles.inviteLinkTitle}>{t("groupsExtra.inviteLink", "Ссылка-приглашение")}</div>
-            <div className={styles.inviteLinkSub}>{t("groupsExtra.inviteLinkHint", "Поделитесь ссылкой, чтобы пригласить участников")}</div>
+            <div className={styles.inviteLinkTitle}>{t("groupsExtra.inviteLink")}</div>
+            <div className={styles.inviteLinkSub}>{t("groupsExtra.inviteLinkHint")}</div>
           </div>
         </div>
         <div className={styles.inviteLinkActions}>
           <button type="button" className={styles.copyLinkBtn} onClick={handleCopyInviteLink}>
-            <Copy size={14} /> {t("groupsExtra.copyLink", "Скопировать")}
+            <Copy size={14} /> {t("groupsExtra.copyLink")}
           </button>
           {activeTrip && (
             <button type="button" className={styles.qrBtn} onClick={() => ensureAuth(() => setQrOpen(true))} title={t("qr.inviteTitle")}>
@@ -518,7 +518,7 @@ export function GroupManagement({
       {(activeTab === undefined || activeTab === 'members') && (
         <div className={styles.membersSection}>
         <div className={styles.sectionHeader}>
-          <h2>{t("groupsExtra.membersTitle", "Участники")} ({allMembers.length})</h2>
+          <h2>{t("groupsExtra.membersTitle")} ({allMembers.length})</h2>
         </div>
         <div className={styles.membersGrid}>
           {allMembers.map((member, index) => (
@@ -550,7 +550,7 @@ export function GroupManagement({
               </div>
               <div className={styles.memberFooter}>
                 <span className={cn(styles.roleLabel, member.role === "organizer" ? styles.admin : styles.member)}>
-                  {member.role === "organizer" ? t("groupsExtra.organizer", "Организатор") : t("groupsExtra.member", "Участник")}
+                  {member.role === "organizer" ? t("groupsExtra.organizer") : t("groupsExtra.member")}
                 </span>
                 <div className={styles.memberActions}>
                   <button
@@ -568,7 +568,7 @@ export function GroupManagement({
                       type="button"
                       onClick={() => handleRemoveMember(member.id)}
                       className={styles.removeBtn}
-                      title={t("common.delete", "Удалить из группы")}
+                      title={t("common.delete")}
                       aria-label={`${t("common.delete")} ${member.name}`}
                     >
                       <UserX size={16} />
@@ -667,10 +667,10 @@ export function GroupManagement({
         if (group.length === 0) return null;
         const label =
           status === "pending"
-            ? t("groupsExtra.pendingTitle", "Ожидают подтверждения")
+            ? t("groupsExtra.pendingTitle")
             : status === "accepted"
-            ? t("groupsExtra.acceptedTitle", "Приняли приглашение")
-            : t("groupsExtra.declinedTitle", "Отклонили приглашение");
+            ? t("groupsExtra.acceptedTitle")
+            : t("groupsExtra.declinedTitle");
         return (
           <div key={status} className={styles.pendingSection}>
             <div className={styles.sectionHeader}>
@@ -690,19 +690,19 @@ export function GroupManagement({
                   </div>
                   <div className={styles.pendingInfo}>
                     <h4>{invite.email}</h4>
-                    <p>{t("groupsExtra.inviteSent", "Приглашение отправлено")} {invite.sentAt}</p>
+                    <p>{t("groupsExtra.inviteSent")} {invite.sentAt}</p>
                   </div>
                   <div className={styles.pendingStatus}>
-                    {status === "pending" && <><Clock size={16} /><span>{t("groupsExtra.pending", "Ожидает")}</span></>}
-                    {status === "accepted" && <><Check size={16} /><span>{t("groupsExtra.accepted", "Принято")}</span></>}
-                    {status === "declined" && <><X size={16} /><span>{t("groupsExtra.declined", "Отклонено")}</span></>}
+                    {status === "pending" && <><Clock size={16} /><span>{t("groupsExtra.pending")}</span></>}
+                    {status === "accepted" && <><Check size={16} /><span>{t("groupsExtra.accepted")}</span></>}
+                    {status === "declined" && <><X size={16} /><span>{t("groupsExtra.declined")}</span></>}
                   </div>
                   {isOrganizer && status === "pending" && (
                     <button
                       type="button"
                       onClick={() => handleCancelInvite(invite.email)}
                       className={styles.removeBtn}
-                      title={t("groupsExtra.inviteCancelled", "Отозвать приглашение")}
+                      title={t("groupsExtra.inviteCancelled")}
                       aria-label={`${t("groupsExtra.inviteCancelled")} ${invite.email}`}
                     >
                       <X size={14} />
@@ -735,10 +735,10 @@ export function GroupManagement({
             >
               <div className={styles.panelHeader}>
                 <div>
-                  <h2>{t("groupsExtra.inviteTitle", "Пригласить участников")}</h2>
-                  <p>{t("groupsExtra.inviteSubtitle", "Добавьте email адреса для отправки приглашений")}</p>
+                  <h2>{t("groupsExtra.inviteTitle")}</h2>
+                  <p>{t("groupsExtra.inviteSubtitle")}</p>
                 </div>
-                <button type="button" onClick={handleCloseInvite} className={styles.closeBtn} aria-label={t("common.close", "Закрыть")} title={t("common.close", "Закрыть")}>
+                <button type="button" onClick={handleCloseInvite} className={styles.closeBtn} aria-label={t("common.close")} title={t("common.close")}>
                   <X size={24} />
                 </button>
               </div>
@@ -746,11 +746,11 @@ export function GroupManagement({
               <div className={styles.panelContent}>
                 {/* Remaining slots */}
                 <div className={styles.slotsInfo}>
-                  {t("groupsExtra.freeSlotsLabel", "Свободных мест:")} <strong>{maxMembers - currentCount - inviteEmails.length}</strong> {t("common.of", "из")} {maxMembers}
+                  {t("groupsExtra.freeSlotsLabel")} <strong>{maxMembers - currentCount - inviteEmails.length}</strong> {t("common.of")} {maxMembers}
                 </div>
 
                 <div className={styles.inputGroup}>
-                  <label htmlFor="invite-email">{t("groupsExtra.emailLabel", "Email адрес")}</label>
+                  <label htmlFor="invite-email">{t("groupsExtra.emailLabel")}</label>
                   <div className={styles.inputRow}>
                     <input
                       id="invite-email"
@@ -775,7 +775,7 @@ export function GroupManagement({
 
                 {inviteEmails.length > 0 && (
                   <div className={styles.emailList}>
-                    <label>{t("groupsExtra.addedCount", "Добавлено")} ({inviteEmails.length})</label>
+                    <label>{t("groupsExtra.addedCount")} ({inviteEmails.length})</label>
                     <div className={styles.emails}>
                       {inviteEmails.map((email) => (
                         <motion.div
@@ -805,8 +805,8 @@ export function GroupManagement({
                 <div className={styles.infoBox}>
                   <Shield size={18} />
                   <div>
-                    <strong>{t("groupsExtra.privacyTitle", "Приватность")}</strong>
-                    <p>{t("groupsExtra.privacyText", "Приглашённые участники получат email с защищённой ссылкой для присоединения к группе.")}</p>
+                    <strong>{t("groupsExtra.privacyTitle")}</strong>
+                    <p>{t("groupsExtra.privacyText")}</p>
                   </div>
                 </div>
               </div>
@@ -818,7 +818,7 @@ export function GroupManagement({
                   disabled={inviteEmails.length === 0}
                   size="lg"
                 >
-                  <Mail size={20} /> {t("groupsExtra.sendInvites", "Отправить")} {inviteEmails.length > 0 && `(${inviteEmails.length})`}
+                  <Mail size={20} /> {t("groupsExtra.sendInvites")} {inviteEmails.length > 0 && `(${inviteEmails.length})`}
                 </Button>
               </div>
             </motion.div>

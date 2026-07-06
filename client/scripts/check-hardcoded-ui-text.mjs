@@ -9,10 +9,7 @@ const ignoredFiles = new Set([
   "constants/attractions.ts", // external place dataset; names/descriptions are source data
   "lib/busTransportNodes.ts", // provider station/place names
   "lib/seo.ts", // locale-indexed server metadata, audited separately
-  "lib/transportOffers.ts", // mock transport offers catalog (carrier names, IATA, durations)
-  "lib/ai.ts", // AI-generated mock POI descriptions
-  "lib/alesyaCardAssets.ts", // mock Alesya demo card assets
-  "lib/groq.ts", // AI prompt templates + fallback suggestions
+  "lib/transportOffers.ts", // schedule data + key-backed localized details/badges
   "app/(app)/opengraph-image.tsx", // branded OG metadata
   "app/(payload)/layout.tsx", // Payload CMS admin chrome
   "server/yandexTransport/yandexTransportMapper.ts", // server-side Yandex response mapper
@@ -22,7 +19,7 @@ const ignoredFiles = new Set([
   "onboarding/RoutePlanningStep.tsx", // AI prompt templates (server-bound, not UI)
 ]);
 const uiAttributes = new Set([
-  "aria-label", "title", "placeholder", "alt", "label", "description",
+  "aria-label", "ariaLabel", "title", "placeholder", "alt", "label", "description",
   "emptyText", "loadingText", "errorText", "successText", "helperText",
 ]);
 // User-facing literal value properties. `status` is intentionally absent —
@@ -48,10 +45,6 @@ const allowedExact = new Set([
   "Minsk, Belarus", "Minsk", "Belarus",
   // Branded header stamp (Vandrouka + official partner org) — kept verbatim.
   "Vandrouka · TIC Belarus",
-]);
-const companionKeys = new Set([
-  "labelKey", "titleKey", "nameKey", "hintKey", "priceKey",
-  "detailsKey", "badgeKey", "toastKey", "key",
 ]);
 const allowedPatterns = [
   /^https?:\/\//,
@@ -114,17 +107,6 @@ function expressionName(node) {
 // pathological case where the dictionary has a hole — and all dictionaries are
 // checked separately by check-i18n.mjs. Skip those to avoid penalising the
 // defensive scaffolding around the actual i18n path.
-function hasCompanionKey(node, companionKeys) {
-  const parent = node.parent;
-  if (!parent || !ts.isObjectLiteralExpression(parent)) return false;
-  for (const prop of parent.properties) {
-    if (!ts.isPropertyAssignment(prop)) continue;
-    const name = prop.name.getText().replace(/["']/g, "");
-    if (companionKeys.has(name)) return true;
-  }
-  return false;
-}
-
 function scanNode(source, file, node) {
   if (ts.isJsxText(node)) report(source, file, node, node.getText(source), "JSX text");
 
@@ -145,9 +127,9 @@ function scanNode(source, file, node) {
     }
   }
 
-  if (ts.isPropertyAssignment(node) && !hasCompanionKey(node, companionKeys)) {
+  if (ts.isPropertyAssignment(node)) {
     const name = node.name.getText(source).replace(/["']/g, "");
-    if (uiProperties.has(name)) {
+    if (uiProperties.has(name) || /Fallback$/.test(name)) {
       const value = literalValue(node.initializer);
       if (value !== null) report(source, file, node.initializer, value, `${name} property`);
     }
@@ -160,10 +142,17 @@ function scanNode(source, file, node) {
     }
   }
 
+  if (ts.isCallExpression(node) && expressionName(node.expression) === "t" && node.arguments.length > 1) {
+    const value = literalValue(node.arguments[1]);
+    if (value !== null) report(source, file, node.arguments[1], value, "translation fallback");
+  }
+
   ts.forEachChild(node, (child) => scanNode(source, file, child));
 }
 
-for (const file of walkFiles(root)) {
+const files = walkFiles(root);
+files.push(path.join(root, "payload", "components", "Dashboard.tsx"));
+for (const file of [...new Set(files)]) {
   if (ignoredFiles.has(path.relative(root, file).replaceAll("\\", "/"))) continue;
   const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);

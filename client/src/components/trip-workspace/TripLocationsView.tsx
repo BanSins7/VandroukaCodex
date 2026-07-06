@@ -54,7 +54,7 @@ function truncateDescription(text: string, max = 140): string {
 
 function categoryLabel(category: CatalogLocation["category"], t: TFunction) {
   const item = LOCATION_CATEGORIES.find((c) => c.id === category);
-  return item ? t(item.labelKey, item.fallback) : category;
+  return item ? t(item.labelKey) : category;
 }
 
 function mapsUrl(coords: [number, number]): string {
@@ -357,11 +357,11 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           });
           dispatchItineraryUpdated(tripId);
           await refetch();
-          showToast.info(t("tripWorkspace.locations.removedFromRoute", "{{name}} убрано из маршрута", { name }));
+          showToast.info(t("tripWorkspace.locations.removedFromRoute", { name }));
         } catch {
           skipServerSyncRef.current = false;
           applyRoutePoints(previousIds);
-          showToast.error(t("tripWorkspace.locations.saveError", "Не удалось сохранить локации"));
+          showToast.error(t("tripWorkspace.locations.saveError"));
         } finally {
           setSavingRoute(false);
           skipServerSyncRef.current = false;
@@ -373,7 +373,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           placeId: place.id,
           placeName: name,
         });
-        showToast.info(t("tripWorkspace.locations.removedFromRoute", "{{name}} убрано из маршрута", { name }));
+        showToast.info(t("tripWorkspace.locations.removedFromRoute", { name }));
       }
       return;
     }
@@ -400,11 +400,11 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         });
         dispatchItineraryUpdated(tripId);
         await refetch();
-        showToast.success(t("tripWorkspace.locations.addedToRoute", "{{name}} добавлено в маршрут", { name }));
+        showToast.success(t("tripWorkspace.locations.addedToRoute", { name }));
       } catch {
         skipServerSyncRef.current = false;
         applyRoutePoints(previousIds);
-        showToast.error(t("tripWorkspace.locations.saveError", "Не удалось сохранить локации"));
+        showToast.error(t("tripWorkspace.locations.saveError"));
       } finally {
         setSavingRoute(false);
         skipServerSyncRef.current = false;
@@ -421,7 +421,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           image: place.image,
         },
       });
-      showToast.success(t("tripWorkspace.locations.addedToRoute", "{{name}} добавлено в маршрут", { name }));
+      showToast.success(t("tripWorkspace.locations.addedToRoute", { name }));
     }
   };
 
@@ -449,15 +449,15 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       <header className={styles.header}>
         <div className={styles.headerText}>
           <div className={styles.titleRow}>
-            <h1 className={styles.title}>{t("tripWorkspace.locations.title", "Интересные места")}</h1>
+            <h1 className={styles.title}>{t("tripWorkspace.locations.title")}</h1>
             {inRouteCount > 0 && (
               <Badge tone="brand" size="sm">
-                {t("tripWorkspace.locations.inRouteCount", "{{count}} в маршруте", { count: inRouteCount })}
+                {t("tripWorkspace.locations.inRouteCount", { count: inRouteCount })}
               </Badge>
             )}
           </div>
           <p className={styles.subtitle}>
-            {t("tripWorkspace.locations.subtitle", "Найдите и добавьте лучшие локации в ваш маршрут.")}
+            {t("tripWorkspace.locations.subtitle")}
           </p>
         </div>
 
@@ -466,20 +466,20 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("tripWorkspace.locations.searchPlaceholder", "Поиск локаций...")}
+              placeholder={t("tripWorkspace.locations.searchPlaceholder")}
               iconLeft={<Search size={16} />}
-              aria-label={t("tripWorkspace.locations.searchPlaceholder", "Поиск локаций...")}
+              aria-label={t("tripWorkspace.locations.searchPlaceholder")}
             />
           </div>
           {inRouteCount > 0 && (
             <Button size="sm" variant="outline" leftIcon={<Route size={15} />} onClick={goToRoute}>
-              {t("tripWorkspace.locations.openRoute", "Маршрут")}
+              {t("tripWorkspace.locations.openRoute")}
             </Button>
           )}
         </div>
       </header>
 
-      <div className={styles.filters} role="tablist" aria-label={t("tripWorkspace.locations.filtersLabel", "Категории")}>
+      <div className={styles.filters} role="tablist" aria-label={t("tripWorkspace.locations.filtersLabel")}>
         {LOCATION_CATEGORIES.map((item) => (
           <button
             key={item.id}
@@ -489,7 +489,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             className={cn(styles.filterBtn, category === item.id && styles.filterBtnActive)}
             onClick={() => setCategoryFilter(item.id)}
           >
-            {t(item.labelKey, item.fallback)}
+            {t(item.labelKey)}
           </button>
         ))}
       </div>
@@ -536,7 +536,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     onClick={(e) => {
                       e.stopPropagation();
                       goToBudget();
-                      showToast.info(t("tripWorkspace.locations.priceHint", "Стоимость: {{price}}", { price: priceLabel }));
+                      showToast.info(t("tripWorkspace.locations.priceHint", { price: priceLabel }));
                     }}
                   >
                     <Banknote size={14} aria-hidden />
@@ -548,7 +548,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     onClick={(e) => {
                       e.stopPropagation();
                       goToCalendar();
-                      showToast.info(t("tripWorkspace.locations.durationHint", "Время: {{duration}}", { duration: durationLabel }));
+                      showToast.info(t("tripWorkspace.locations.durationHint", { duration: durationLabel }));
                     }}
                   >
                     <Clock size={14} aria-hidden />
@@ -567,8 +567,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   disabled={savingRoute}
                 >
                   {isAdded
-                    ? t("tripWorkspace.locations.removeFromRoute", "Убрать из маршрута")
-                    : t("tripWorkspace.locations.addToRoute", "Добавить в маршрут")}
+                    ? t("tripWorkspace.locations.removeFromRoute")
+                    : t("tripWorkspace.locations.addToRoute")}
                 </Button>
               </div>
             </article>
@@ -577,9 +577,9 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       </div>
 
       {totalCount > 0 && (
-        <nav className={styles.pagination} aria-label={t("tripWorkspace.locations.pagination", "Страницы каталога")}>
+        <nav className={styles.pagination} aria-label={t("tripWorkspace.locations.pagination")}>
           <p className={styles.paginationSummary}>
-            {t("tripWorkspace.locations.pageRange", "{{from}}–{{to}} из {{total}}", {
+            {t("tripWorkspace.locations.pageRange", {
               from: rangeStart,
               to: rangeEnd,
               total: totalCount,
@@ -593,10 +593,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               onClick={() => goToPage(page - 1)}
               disabled={page <= 1 || pageFetching}
             >
-              {t("common.back", "Назад")}
+              {t("common.back")}
             </Button>
             <span className={styles.paginationPage}>
-              {t("tripWorkspace.locations.pageOf", "Стр. {{page}} / {{total}}", {
+              {t("tripWorkspace.locations.pageOf", {
                 page,
                 total: totalPages,
               })}
@@ -608,7 +608,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               onClick={() => goToPage(page + 1)}
               disabled={page >= totalPages || pageFetching}
             >
-              {t("common.next", "Далее")}
+              {t("common.next")}
             </Button>
           </div>
         </nav>
@@ -616,21 +616,21 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
 
       {catalogError && !pageFetching && (
         <div className={styles.empty}>
-          <p>{t("tripWorkspace.locations.loadError", "Не удалось загрузить каталог локаций.")}</p>
+          <p>{t("tripWorkspace.locations.loadError")}</p>
           <p className={styles.emptyHint}>
-            {t("tripWorkspace.locations.loadErrorHint", "Проверьте, что backend запущен: cd server && npm run dev")}
+            {t("tripWorkspace.locations.loadErrorHint")}
           </p>
           <Button size="sm" variant="primary" onClick={() => void refetchCatalog()}>
-            {t("common.retry", "Повторить")}
+            {t("common.retry")}
           </Button>
         </div>
       )}
 
       {!catalogError && filtered.length === 0 && !pageFetching && (
         <div className={styles.empty}>
-          <p>{t("tripWorkspace.locations.noResults", "Ничего не найдено")}</p>
+          <p>{t("tripWorkspace.locations.noResults")}</p>
           <Button size="sm" variant="outline" onClick={clearFilters}>
-            {t("tripWorkspace.locations.clearFilters", "Сбросить фильтры")}
+            {t("tripWorkspace.locations.clearFilters")}
           </Button>
         </div>
       )}
@@ -648,14 +648,14 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               {routePointIds.has(detailPlace.id) ? (
                 <>
                   <Button variant="primary" block rightIcon={<ArrowRight size={16} />} onClick={goToRoute}>
-                    {t("tripWorkspace.locations.openRoute", "Открыть маршрут")}
+                    {t("tripWorkspace.locations.openRoute")}
                   </Button>
                   <button
                     type="button"
                     className={styles.sheetRemoveLink}
                     onClick={() => void handleToggleRoute(detailPlace)}
                   >
-                    {t("tripWorkspace.locations.removeFromRoute", "Убрать из маршрута")}
+                    {t("tripWorkspace.locations.removeFromRoute")}
                   </button>
                 </>
               ) : (
@@ -667,7 +667,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     void handleToggleRoute(detailPlace).then(() => setDetailPlace(null));
                   }}
                 >
-                  {t("tripWorkspace.locations.addToRoute", "Добавить в маршрут")}
+                  {t("tripWorkspace.locations.addToRoute")}
                 </Button>
               )}
             </div>
@@ -687,7 +687,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 type="button"
                 className={styles.sheetClose}
                 onClick={() => setDetailPlace(null)}
-                aria-label={t("common.close", "Закрыть")}
+                aria-label={t("common.close")}
               >
                 <X size={18} />
               </button>
@@ -726,17 +726,17 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               <div className={styles.sheetActions}>
                 <button type="button" className={styles.sheetAction} onClick={() => openMaps(detailPlace)}>
                   <ExternalLink size={18} />
-                  <span>{t("tripWorkspace.locations.openMaps", "На карте")}</span>
+                  <span>{t("tripWorkspace.locations.openMaps")}</span>
                 </button>
                 {(detailPlace.category === "food" || detailPlace.price.includes("BYN")) && (
                   <button type="button" className={styles.sheetAction} onClick={goToBooking}>
                     <Banknote size={18} />
-                    <span>{t("tripWorkspace.locations.bookVisit", "Бронировать")}</span>
+                    <span>{t("tripWorkspace.locations.bookVisit")}</span>
                   </button>
                 )}
                 <button type="button" className={styles.sheetAction} onClick={goToChat}>
                   <MessageSquare size={18} />
-                  <span>{t("tripWorkspace.locations.askAlesyaShort", "@Алеся")}</span>
+                  <span>{t("tripWorkspace.locations.askAlesyaShort")}</span>
                 </button>
               </div>
             </div>

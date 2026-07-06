@@ -254,10 +254,10 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
 
         <div className={styles.actions}>
           <button type="button" className={styles.skipBtn} onClick={() => finish(true)}>
-            {t("tour.skip", "Пропустить")}
+            {t("tour.skip")}
           </button>
           <button type="button" className={styles.nextBtn} onClick={handleNext}>
-            {isLast ? t("tour.done", "Готово") : t("tour.next", "Далее")}
+            {isLast ? t("tour.done") : t("tour.next")}
             {!isLast && <ChevronRight size={14} />}
           </button>
         </div>

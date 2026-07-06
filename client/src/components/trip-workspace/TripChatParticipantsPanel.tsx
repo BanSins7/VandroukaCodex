@@ -72,15 +72,15 @@ export function TripChatParticipantsPanel({
     <>
       <aside
         className={cn(styles.panel, variant === "sheet" && styles.sheet, open && styles.open)}
-        aria-label={t("tripWorkspace.chat.participantsPanel.title", "Участники")}
+        aria-label={t("tripWorkspace.chat.participantsPanel.title")}
       >
         <div className={styles.header}>
-          <h2>{t("tripWorkspace.chat.participantsPanel.title", "Участники")}</h2>
+          <h2>{t("tripWorkspace.chat.participantsPanel.title")}</h2>
           <button
             type="button"
             className={styles.closeBtn}
             onClick={onClose}
-            aria-label={t("tripWorkspace.chat.participantsPanel.close", "Скрыть")}
+            aria-label={t("tripWorkspace.chat.participantsPanel.close")}
           >
             <X size={16} aria-hidden />
           </button>
@@ -91,14 +91,14 @@ export function TripChatParticipantsPanel({
             <div className={styles.summary}>
               <div className={styles.summaryStat}>
                 <span className={styles.summaryLabel}>
-                  {t("tripWorkspace.chat.participantsPanel.memberCount", "{{count}} в группе", {
+                  {t("tripWorkspace.chat.participantsPanel.memberCount", {
                     count: members.length,
                   })}
                 </span>
               </div>
               <div className={styles.summaryStat}>
                 <span className={styles.summaryLabel}>
-                  {t("tripWorkspace.chat.participantsPanel.readiness", "Готовность")}
+                  {t("tripWorkspace.chat.participantsPanel.readiness")}
                 </span>
                 <strong className={styles.summaryValue}>{avgReadiness}%</strong>
                 <ProgressBar value={avgReadiness} size="sm" className={styles.summaryBar} />
@@ -106,7 +106,7 @@ export function TripChatParticipantsPanel({
               {pendingCount > 0 && (
                 <div className={styles.summaryStat}>
                   <span className={styles.summaryLabel}>
-                    {t("tripWorkspace.chat.participantsPanel.pendingInvites", "{{count}} ожидают", {
+                    {t("tripWorkspace.chat.participantsPanel.pendingInvites", {
                       count: pendingCount,
                     })}
                   </span>
@@ -121,12 +121,11 @@ export function TripChatParticipantsPanel({
                 <Users size={22} aria-hidden />
               </div>
               <p className={styles.soloTitle}>
-                {t("tripWorkspace.chat.participantsPanel.soloTitle", "Пока только вы")}
+                {t("tripWorkspace.chat.participantsPanel.soloTitle")}
               </p>
               <p className={styles.soloHint}>
                 {t(
-                  "tripWorkspace.chat.participantsPanel.soloHint",
-                  "Пригласите друзей, чтобы планировать вместе."
+                  "tripWorkspace.chat.participantsPanel.soloHint"
                 )}
               </p>
               <TripInviteControls tripId={tripId} variant="panel" className={styles.soloInvite} />
@@ -152,14 +151,14 @@ export function TripChatParticipantsPanel({
                         {member.role === "organizer" && (
                           <span className={styles.organizer}>
                             <Crown size={11} aria-hidden />
-                            {t("tripWorkspace.participants.organizer", "Организатор")}
+                            {t("tripWorkspace.participants.organizer")}
                           </span>
                         )}
                       </div>
                       <div className={styles.memberMeta}>
                         {isOnline(member.id) && (
                           <span className={styles.online}>
-                            {t("tripWorkspace.chat.participantsPanel.online", "В сети")}
+                            {t("tripWorkspace.chat.participantsPanel.online")}
                           </span>
                         )}
                         {member.location && <span className={styles.location}>{member.location}</span>}

@@ -346,7 +346,7 @@ function DiscoverCard({
           onOpenDetails();
         }
       }}
-      aria-label={`${t("onboarding.openDetails", "Open details")}: ${name}`}
+      aria-label={`${t("onboarding.openDetails")}: ${name}`}
     >
       <div
         className={styles.discoverImgWrap}
@@ -447,11 +447,11 @@ export function RoutePlanningStep({
   const showRouteLoading = initialRouteLoading && routeStops.length === 0;
   const loadingSteps = useMemo(
     () => [
-      t("onboarding.routeLoading.building", "Alesya is building your route"),
-      t("onboarding.routeLoading.selectingPlaces", "Selecting verified places"),
-      t("onboarding.routeLoading.addingStaysFood", "Adding stays and food stops"),
-      t("onboarding.routeLoading.checkingBudget", "Checking budget"),
-      t("onboarding.routeLoading.preparingMap", "Preparing map points"),
+      t("onboarding.routeLoading.building"),
+      t("onboarding.routeLoading.selectingPlaces"),
+      t("onboarding.routeLoading.addingStaysFood"),
+      t("onboarding.routeLoading.checkingBudget"),
+      t("onboarding.routeLoading.preparingMap"),
     ],
     [t],
   );
@@ -568,7 +568,7 @@ export function RoutePlanningStep({
     if (!departureLocation.label?.trim()) return null;
     return buildOriginStop(
       departureLocation,
-      t("tripWorkspace.route.myLocation", "МОЕ МЕСТОПОЛОЖЕНИЕ"),
+      t("tripWorkspace.route.myLocation"),
     );
   }, [departureLocation, t]);
 
@@ -1237,7 +1237,7 @@ export function RoutePlanningStep({
               </div>
             )}
             <div className={styles.routeHeader}>
-              <span className={styles.sectionLabel}>{t("onboarding.currentRouteStops", "Current route stops")}</span>
+              <span className={styles.sectionLabel}>{t("onboarding.currentRouteStops")}</span>
               <span className={styles.routeCount}>{routeStops.length}</span>
             </div>
             <DndContext
@@ -1332,8 +1332,8 @@ export function RoutePlanningStep({
                   ) : (
                     <div className={styles.emptyStops}>
                       <Sparkles size={24} aria-hidden />
-                      <strong>{t("onboarding.routeEmptyTitle", "No route stops yet")}</strong>
-                      <span>{t("onboarding.routeEmptyHint", "Ask Alesya or add places from recommendations.")}</span>
+                      <strong>{t("onboarding.routeEmptyTitle")}</strong>
+                      <span>{t("onboarding.routeEmptyHint")}</span>
                     </div>
                   )}
                 </div>

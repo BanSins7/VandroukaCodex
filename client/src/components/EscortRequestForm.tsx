@@ -60,14 +60,14 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
   const [transfer, setTransfer] = useState<TransferData>({ transferDate: "", pickup: "", destination: "", passengerCount: "1", preferences: "" });
 
   const tabs: { id: Subtype; icon: React.ReactNode; label: string }[] = [
-    { id: "flight", icon: <Plane size={16} />, label: t("escort.subtype.flight", "Авиабилеты") },
-    { id: "hotel", icon: <Hotel size={16} />, label: t("escort.subtype.hotel", "Отель") },
-    { id: "transfer", icon: <Car size={16} />, label: t("escort.subtype.transfer", "Трансфер") },
+    { id: "flight", icon: <Plane size={16} />, label: t("escort.subtype.flight") },
+    { id: "hotel", icon: <Hotel size={16} />, label: t("escort.subtype.hotel") },
+    { id: "transfer", icon: <Car size={16} />, label: t("escort.subtype.transfer") },
   ];
 
   const handleSubmit = async () => {
-    if (!contact.name.trim()) { showToast.error(t("escort.fieldRequired", "Укажите ваше имя")); return; }
-    if (!contact.email.trim() || !contact.email.includes("@")) { showToast.error(t("escort.emailRequired", "Укажите корректный email")); return; }
+    if (!contact.name.trim()) { showToast.error(t("escort.fieldRequired")); return; }
+    if (!contact.email.trim() || !contact.email.includes("@")) { showToast.error(t("escort.emailRequired")); return; }
 
     const formFields: Record<string, string> = subtype === "flight" ? { ...flight } : subtype === "hotel" ? { ...hotel } : { ...transfer };
 
@@ -82,7 +82,7 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
       });
       setSuccess(true);
     } catch {
-      showToast.error(t("escort.error", "Не удалось отправить заявку. Попробуйте снова."));
+      showToast.error(t("escort.error"));
     } finally {
       setLoading(false);
     }
@@ -92,16 +92,16 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
     <Modal
       open
       onClose={onClose}
-      title={t("escort.formTitle", "Заявка на сопровождение")}
-      subtitle={t("escort.formSubtitle", "Менеджер свяжется с вами в течение 24 часов")}
+      title={t("escort.formTitle")}
+      subtitle={t("escort.formSubtitle")}
       size="md"
     >
       {success ? (
         <div className={styles.success}>
           <div className={styles.successIcon}><Check size={28} /></div>
-          <h3 className={styles.successTitle}>{t("escort.success", "Заявка отправлена!")}</h3>
-          <p className={styles.successDesc}>{t("escort.successDesc", "Наш менеджер свяжется с вами в течение 24 часов по указанному email или телефону.")}</p>
-          <button className={styles.successClose} onClick={onClose}>{t("common.close", "Закрыть")}</button>
+          <h3 className={styles.successTitle}>{t("escort.success")}</h3>
+          <p className={styles.successDesc}>{t("escort.successDesc")}</p>
+          <button className={styles.successClose} onClick={onClose}>{t("common.close")}</button>
         </div>
       ) : (
         <div className={styles.form}>
@@ -123,82 +123,82 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
           {/* Subtype-specific fields */}
           {subtype === "flight" && (
             <div className={styles.grid}>
-              <Field label={t("booking.from", "Откуда")}>
+              <Field label={t("booking.from")}>
                 <input className={styles.input} value={flight.fromCity} onChange={e => setFlight(p => ({ ...p, fromCity: e.target.value }))} placeholder={t("booking.placeholderMinsk")} />
               </Field>
-              <Field label={t("booking.to", "Куда")}>
+              <Field label={t("booking.to")}>
                 <input className={styles.input} value={flight.toCity} onChange={e => setFlight(p => ({ ...p, toCity: e.target.value }))} placeholder={t("booking.placeholderBerlin")} />
               </Field>
-              <Field label={t("booking.date", "Дата вылета")}>
+              <Field label={t("booking.date")}>
                 <input className={styles.input} type="date" value={flight.departDate} onChange={e => setFlight(p => ({ ...p, departDate: e.target.value }))} />
               </Field>
-              <Field label={t("booking.returnDate", "Обратно")}>
+              <Field label={t("booking.returnDate")}>
                 <input className={styles.input} type="date" value={flight.returnDate} onChange={e => setFlight(p => ({ ...p, returnDate: e.target.value }))} />
               </Field>
-              <Field label={t("booking.passengers", "Пассажиры")}>
+              <Field label={t("booking.passengers")}>
                 <input className={styles.input} type="number" min="1" max="20" value={flight.passengers} onChange={e => setFlight(p => ({ ...p, passengers: e.target.value }))} />
               </Field>
-              <Field label={t("escort.preferences", "Пожелания")} wide>
-                <textarea className={styles.textarea} value={flight.preferences} onChange={e => setFlight(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.preferencesHint", "Класс, багаж, прочие пожелания...")} rows={2} />
+              <Field label={t("escort.preferences")} wide>
+                <textarea className={styles.textarea} value={flight.preferences} onChange={e => setFlight(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.preferencesHint")} rows={2} />
               </Field>
             </div>
           )}
 
           {subtype === "hotel" && (
             <div className={styles.grid}>
-              <Field label={t("booking.city", "Город")} wide>
+              <Field label={t("booking.city")} wide>
                 <input className={styles.input} value={hotel.city} onChange={e => setHotel(p => ({ ...p, city: e.target.value }))} placeholder={t("booking.placeholderWarsaw")} />
               </Field>
-              <Field label={t("booking.checkIn", "Заезд")}>
+              <Field label={t("booking.checkIn")}>
                 <input className={styles.input} type="date" value={hotel.checkIn} onChange={e => setHotel(p => ({ ...p, checkIn: e.target.value }))} />
               </Field>
-              <Field label={t("booking.checkOut", "Выезд")}>
+              <Field label={t("booking.checkOut")}>
                 <input className={styles.input} type="date" value={hotel.checkOut} min={hotel.checkIn || undefined} onChange={e => setHotel(p => ({ ...p, checkOut: e.target.value }))} />
               </Field>
-              <Field label={t("booking.guests", "Гостей")}>
+              <Field label={t("booking.guests")}>
                 <input className={styles.input} type="number" min="1" max="20" value={hotel.guests} onChange={e => setHotel(p => ({ ...p, guests: e.target.value }))} />
               </Field>
-              <Field label={t("booking.rooms", "Номеров")}>
+              <Field label={t("booking.rooms")}>
                 <input className={styles.input} type="number" min="1" max="10" value={hotel.rooms} onChange={e => setHotel(p => ({ ...p, rooms: e.target.value }))} />
               </Field>
-              <Field label={t("escort.preferences", "Пожелания")} wide>
-                <textarea className={styles.textarea} value={hotel.preferences} onChange={e => setHotel(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.hotelHint", "Звёздность, район, завтрак...")} rows={2} />
+              <Field label={t("escort.preferences")} wide>
+                <textarea className={styles.textarea} value={hotel.preferences} onChange={e => setHotel(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.hotelHint")} rows={2} />
               </Field>
             </div>
           )}
 
           {subtype === "transfer" && (
             <div className={styles.grid}>
-              <Field label={t("escort.transferDate", "Дата")}>
+              <Field label={t("escort.transferDate")}>
                 <input className={styles.input} type="date" value={transfer.transferDate} onChange={e => setTransfer(p => ({ ...p, transferDate: e.target.value }))} />
               </Field>
-              <Field label={t("escort.passengerCount", "Пассажиры")}>
+              <Field label={t("escort.passengerCount")}>
                 <input className={styles.input} type="number" min="1" max="20" value={transfer.passengerCount} onChange={e => setTransfer(p => ({ ...p, passengerCount: e.target.value }))} />
               </Field>
-              <Field label={t("escort.pickup", "Откуда")} wide>
-                <input className={styles.input} value={transfer.pickup} onChange={e => setTransfer(p => ({ ...p, pickup: e.target.value }))} placeholder={t("escort.pickupHint", "Аэропорт, адрес...")} />
+              <Field label={t("escort.pickup")} wide>
+                <input className={styles.input} value={transfer.pickup} onChange={e => setTransfer(p => ({ ...p, pickup: e.target.value }))} placeholder={t("escort.pickupHint")} />
               </Field>
-              <Field label={t("escort.destination", "Куда")} wide>
-                <input className={styles.input} value={transfer.destination} onChange={e => setTransfer(p => ({ ...p, destination: e.target.value }))} placeholder={t("escort.destinationHint", "Отель, адрес...")} />
+              <Field label={t("escort.destination")} wide>
+                <input className={styles.input} value={transfer.destination} onChange={e => setTransfer(p => ({ ...p, destination: e.target.value }))} placeholder={t("escort.destinationHint")} />
               </Field>
-              <Field label={t("escort.preferences", "Пожелания")} wide>
-                <textarea className={styles.textarea} value={transfer.preferences} onChange={e => setTransfer(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.transferHint", "Тип авто, пожелания...")} rows={2} />
+              <Field label={t("escort.preferences")} wide>
+                <textarea className={styles.textarea} value={transfer.preferences} onChange={e => setTransfer(p => ({ ...p, preferences: e.target.value }))} placeholder={t("escort.transferHint")} rows={2} />
               </Field>
             </div>
           )}
 
           {/* Divider */}
-          <div className={styles.divider}>{t("escort.contactSection", "Контактные данные")}</div>
+          <div className={styles.divider}>{t("escort.contactSection")}</div>
 
           {/* Contact */}
           <div className={styles.grid}>
-            <Field label={t("escort.contact.name", "Ваше имя")} wide>
-              <input className={styles.input} value={contact.name} onChange={e => setContact(p => ({ ...p, name: e.target.value }))} placeholder={t("escort.namePlaceholder", "Как к вам обращаться")} />
+            <Field label={t("escort.contact.name")} wide>
+              <input className={styles.input} value={contact.name} onChange={e => setContact(p => ({ ...p, name: e.target.value }))} placeholder={t("escort.namePlaceholder")} />
             </Field>
-            <Field label={t("escort.contact.email", "Email")}>
+            <Field label={t("escort.contact.email")}>
               <input className={styles.input} type="email" value={contact.email} onChange={e => setContact(p => ({ ...p, email: e.target.value }))} placeholder="you@example.com" />
             </Field>
-            <Field label={t("escort.contact.phone", "Телефон / Telegram")}>
+            <Field label={t("escort.contact.phone")}>
               <input className={styles.input} value={contact.phone} onChange={e => setContact(p => ({ ...p, phone: e.target.value }))} placeholder="+375 XX XXX XX XX" />
             </Field>
           </div>
@@ -210,7 +210,7 @@ export function EscortRequestForm({ tripId, onClose }: Props) {
             disabled={loading}
           >
             {loading ? <Loader2 size={16} className={styles.spin} /> : <Send size={16} />}
-            {loading ? t("escort.sending", "Отправка...") : t("escort.submit", "Отправить заявку")}
+            {loading ? t("escort.sending") : t("escort.submit")}
           </button>
         </div>
       )}

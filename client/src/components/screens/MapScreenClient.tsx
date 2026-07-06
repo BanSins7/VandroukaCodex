@@ -9,7 +9,7 @@ const MapView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <Loader className="map-loading-placeholder" fullPage ariaLabel="Загрузка карты" />
+      <Loader className="map-loading-placeholder" fullPage />
     ),
   }
 );

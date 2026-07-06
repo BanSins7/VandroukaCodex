@@ -17,20 +17,19 @@ export interface TripNavItem {
   key: TripNavKey;
   icon: LucideIcon;
   labelKey: string;
-  fallback: string;
   /** URL segment after /dashboard/trip/[tripId]; omit for chat root */
   section?: string;
 }
 
 export const TRIP_NAV_ITEMS: TripNavItem[] = [
-  { key: "chat", icon: MessageSquare, labelKey: "tripWorkspace.nav.chat", fallback: "Обсуждение" },
-  { key: "route", icon: Route, labelKey: "tripWorkspace.nav.route", fallback: "Маршрут", section: "route" },
-  { key: "locations", icon: MapPin, labelKey: "tripWorkspace.nav.locations", fallback: "Локации", section: "locations" },
-  { key: "budget", icon: Receipt, labelKey: "tripWorkspace.nav.budget", fallback: "Бюджет", section: "budget" },
-  { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", fallback: "Календарь", section: "calendar" },
-  { key: "booking", icon: BookOpen, labelKey: "tripWorkspace.nav.booking", fallback: "Бронирование", section: "booking" },
-  { key: "notes", icon: NotebookPen, labelKey: "tripWorkspace.nav.notes", fallback: "Заметки", section: "notes" },
-  { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", fallback: "Настройки", section: "settings" },
+  { key: "chat", icon: MessageSquare, labelKey: "tripWorkspace.nav.chat" },
+  { key: "route", icon: Route, labelKey: "tripWorkspace.nav.route", section: "route" },
+  { key: "locations", icon: MapPin, labelKey: "tripWorkspace.nav.locations", section: "locations" },
+  { key: "budget", icon: Receipt, labelKey: "tripWorkspace.nav.budget", section: "budget" },
+  { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", section: "calendar" },
+  { key: "booking", icon: BookOpen, labelKey: "tripWorkspace.nav.booking", section: "booking" },
+  { key: "notes", icon: NotebookPen, labelKey: "tripWorkspace.nav.notes", section: "notes" },
+  { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", section: "settings" },
 ];
 
 /** Primary tabs shown in the mobile bottom bar */

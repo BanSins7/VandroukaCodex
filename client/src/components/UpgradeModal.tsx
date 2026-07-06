@@ -106,7 +106,7 @@ export function UpgradeModal({
                 className={styles.upgradeBtn}
                 rightIcon={loading ? <Loader2 size={18} className={styles.spin} /> : <ArrowRight size={18} />}
               >
-                {loading ? t('subscription.processing', 'Обработка...') : t('subscription.upgradeTo', { plan: tierName })}
+                {loading ? t('subscription.processing') : t('subscription.upgradeTo', { plan: tierName })}
               </Button>
             </div>
           </motion.div>

@@ -29,10 +29,10 @@ export function AuthRequiredModal({ open, onClose, description }: AuthRequiredMo
       open={open}
       onClose={onClose}
       size="sm"
-      title={t("authGate.title", "Нужен аккаунт")}
+      title={t("authGate.title")}
     >
       <p style={{ margin: "0 0 16px", lineHeight: 1.5 }}>
-        {description ?? t("authGate.desc", "Для этой функции нужно войти в аккаунт.")}
+        {description ?? t("authGate.desc")}
       </p>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <Button
@@ -44,10 +44,10 @@ export function AuthRequiredModal({ open, onClose, description }: AuthRequiredMo
             router.push(withLocale("/auth", locale));
           }}
         >
-          {t("authGate.login", "Войти / Зарегистрироваться")}
+          {t("authGate.login")}
         </Button>
         <Button variant="outline" block leftIcon={<UserPlus size={16} />} onClick={onClose}>
-          {t("authGate.continueGuest", "Продолжить без аккаунта")}
+          {t("authGate.continueGuest")}
         </Button>
       </div>
     </Modal>

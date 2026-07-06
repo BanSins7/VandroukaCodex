@@ -702,10 +702,10 @@ export function MapView() {
             type="button"
             className={styles.mobileBackButton}
             onClick={() => router.back()}
-            aria-label={t("map.goBack", "Назад")}
+            aria-label={t("map.goBack")}
           >
             <ChevronLeft size={20} />
-            <span className={styles.mobileBackLabel}>{t("map.goBack", "Назад")}</span>
+            <span className={styles.mobileBackLabel}>{t("map.goBack")}</span>
           </button>
         )}
 

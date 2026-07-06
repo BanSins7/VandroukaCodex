@@ -114,7 +114,7 @@ function tripStayNightLimit(trip: Trip, nights: number, people: number): number 
 function hotelPriceLabel(place: ApiRoutePlace): string {
   const price = place.price?.trim();
   if (price && !/уточ/i.test(price)) return price;
-  return "цена уточняется";
+  return t("aiCards.priceOnRequest");
 }
 
 function collectRouteStopNames(trip: Trip): string[] {
@@ -181,7 +181,7 @@ export async function buildFoodAlongRoute(
     return {
       attachment: {
         type: "activity-grid",
-        title: "Где поесть по маршруту",
+        title: t("aiCards.foodAlongRoute"),
         items: live.slice(0, 6).map((item, index) => ({
           id: `live-food-${index}`,
           title: item.title,
@@ -262,13 +262,13 @@ export async function buildDynamicWidgetAttachment(
       if (budget.totalBudgetByn === 0) {
         return {
           type: "activity-grid",
-          title: "0 BYN: ночёвки не добавляю",
+          title: t("aiCards.zeroBudgetNoStay"),
           items: [
             {
               id: "zero-budget-walks",
-              title: "Бесплатная прогулка вместо проживания",
+              title: t("aiCards.freeWalkInsteadOfStay"),
               image: ALESYA_IMAGES.minsk,
-              duration: "1 день",
+              duration: t("aiCards.days", { count: 1 }),
               price: "0 BYN",
               tag: localizeAlesyaLabel("budgetWarning", language),
               url: yandexServiceSearchUrl(trip, `бесплатная прогулка ${city} Беларусь`, "pd"),
@@ -523,7 +523,7 @@ export async function buildDynamicWidgetAttachment(
             const cat = apiRoutePlaceToCatalog(p);
             return {
               id: p.id,
-              mode: i === 0 ? "Поезд / автобус" : "Тур / трансфер",
+              mode: t(i === 0 ? "aiCards.trainOrBus" : "aiCards.tourOrTransfer"),
               from,
               to: catalogDisplayName(cat, locale),
               duration: p.duration || "2–4 ч",

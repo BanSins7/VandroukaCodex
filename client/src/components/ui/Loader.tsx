@@ -1,4 +1,7 @@
+"use client";
+
 import { HTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import styles from "./Loader.module.scss";
 
@@ -16,20 +19,22 @@ export interface LoaderProps extends HTMLAttributes<HTMLDivElement> {
 export function Loader({
   size = "md",
   label,
-  ariaLabel = "Загрузка",
+  ariaLabel,
   fullPage = false,
   inline = false,
   className,
   ...rest
 }: LoaderProps) {
+  const { t } = useTranslation();
   const showVisibleLabel = Boolean(label);
+  const accessibleLabel = ariaLabel ?? t("common.loading");
 
   return (
     <div
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label={showVisibleLabel ? undefined : ariaLabel}
+      aria-label={showVisibleLabel ? undefined : accessibleLabel}
       className={cn(
         styles.root,
         fullPage && styles.fullPage,
@@ -42,7 +47,7 @@ export function Loader({
       {showVisibleLabel ? (
         <p className={styles.label}>{label}</p>
       ) : (
-        <span className={styles.srOnly}>{ariaLabel}</span>
+        <span className={styles.srOnly}>{accessibleLabel}</span>
       )}
     </div>
   );

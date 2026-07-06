@@ -227,7 +227,7 @@ export function ProfileRegistrationFlow() {
         setVerificationEmail(nextEmail);
         setVerificationCode("");
         setVerificationPending(true);
-        setVerificationMessage(result.message ?? t("auth.verifyCodeSent", "Код отправлен на почту."));
+        setVerificationMessage(result.message ?? t("auth.verifyCodeSent"));
         setAccount((current) => ({ ...current, email: nextEmail }));
         return;
       }
@@ -249,7 +249,7 @@ export function ProfileRegistrationFlow() {
     setError("");
     setVerificationMessage("");
     if (!/^\d{6}$/.test(verificationCode)) {
-      setError(t("auth.verifyCodeInvalid", "Введите 6 цифр из письма."));
+      setError(t("auth.verifyCodeInvalid"));
       return;
     }
 
@@ -295,7 +295,7 @@ export function ProfileRegistrationFlow() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
-      setVerificationMessage(data.message ?? t("auth.verifyCodeSent", "Новый код отправлен."));
+      setVerificationMessage(data.message ?? t("auth.verifyCodeSent"));
       setVerificationCode("");
     } catch (err) {
       setError((err as Error).message || t("auth.verifyError"));
@@ -366,12 +366,12 @@ export function ProfileRegistrationFlow() {
           <div className={styles.stepIntro}>
             <h1>
               {verificationPending
-                ? t("auth.verifyCodeTitle", "Введите код из письма")
+                ? t("auth.verifyCodeTitle")
                 : t("registration.accountTitle")}
             </h1>
             <p>
               {verificationPending
-                ? t("auth.verifyCodeSub", "Мы отправили 6-значный код на вашу электронную почту.")
+                ? t("auth.verifyCodeSub")
                 : t("registration.accountSub")}
             </p>
           </div>
@@ -409,7 +409,7 @@ export function ProfileRegistrationFlow() {
                 <span>{verificationEmail || account.email}</span>
               </div>
               <Input
-                label={t("auth.verifyCodeLabel", "Код подтверждения")}
+                label={t("auth.verifyCodeLabel")}
                 value={verificationCode}
                 onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="000000"
@@ -431,7 +431,7 @@ export function ProfileRegistrationFlow() {
               isLoading={isLoading || verifying}
             >
               {verificationPending
-                ? t("auth.verifyCodeSubmit", "Подтвердить email")
+                ? t("auth.verifyCodeSubmit")
                 : isLoading
                   ? t("registration.creating")
                   : t("registration.createAccount")}
@@ -445,7 +445,7 @@ export function ProfileRegistrationFlow() {
                 isLoading={resendingCode}
                 onClick={() => void handleResendVerificationCode()}
               >
-                {t("auth.verifyCodeResend", "Отправить код еще раз")}
+                {t("auth.verifyCodeResend")}
               </Button>
             )}
           </div>
@@ -552,18 +552,18 @@ export function ProfileRegistrationFlow() {
                 value={prefs.activityLevel}
                 onChange={(event) => setPrefs({ ...prefs, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}
               >
-                <option value="Low">{t("registration.activityLow", "Low")}</option>
-                <option value="Medium">{t("registration.activityMedium", "Medium")}</option>
-                <option value="High">{t("registration.activityHigh", "High")}</option>
+                <option value="Low">{t("registration.activityLow")}</option>
+                <option value="Medium">{t("registration.activityMedium")}</option>
+                <option value="High">{t("registration.activityHigh")}</option>
               </Select>
               <Select
                 label={t("registration.pace")}
                 value={prefs.pace}
                 onChange={(event) => setPrefs({ ...prefs, pace: event.target.value as TravelPreferences["pace"] })}
               >
-                <option value="Relaxed">{t("registration.paceRelaxed", "Relaxed")}</option>
-                <option value="Balanced">{t("registration.paceBalanced", "Balanced")}</option>
-                <option value="Packed">{t("registration.pacePacked", "Packed")}</option>
+                <option value="Relaxed">{t("registration.paceRelaxed")}</option>
+                <option value="Balanced">{t("registration.paceBalanced")}</option>
+                <option value="Packed">{t("registration.pacePacked")}</option>
               </Select>
             </div>
             <Select
@@ -571,9 +571,9 @@ export function ProfileRegistrationFlow() {
               value={prefs.budgetStyle}
               onChange={(event) => setPrefs({ ...prefs, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}
             >
-              <option value="Saver">{t("registration.budgetSaver", "Saver")}</option>
-              <option value="Balanced">{t("registration.budgetBalanced", "Balanced")}</option>
-              <option value="Premium">{t("registration.budgetPremium", "Premium")}</option>
+              <option value="Saver">{t("registration.budgetSaver")}</option>
+              <option value="Balanced">{t("registration.budgetBalanced")}</option>
+              <option value="Premium">{t("registration.budgetPremium")}</option>
             </Select>
             <div>
               <span className={styles.transportLabel}>{t("registration.transport")}</span>
@@ -640,18 +640,18 @@ export function ProfileRegistrationFlow() {
                 value={privacyDraft.profileVisibility}
                 onChange={(event) => setPrivacyDraft({ ...privacyDraft, profileVisibility: event.target.value as PrivacySettings["profileVisibility"] })}
               >
-                <option value="Public">{t("registration.visibilityPublic", "Public")}</option>
-                <option value="Friends">{t("registration.visibilityFriends", "Friends")}</option>
-                <option value="Private">{t("registration.visibilityPrivate", "Private")}</option>
+                <option value="Public">{t("registration.visibilityPublic")}</option>
+                <option value="Friends">{t("registration.visibilityFriends")}</option>
+                <option value="Private">{t("registration.visibilityPrivate")}</option>
               </Select>
               <Select
                 label={t("registration.tripsVisibility")}
                 value={privacyDraft.sharedTripsVisibility}
                 onChange={(event) => setPrivacyDraft({ ...privacyDraft, sharedTripsVisibility: event.target.value as PrivacySettings["sharedTripsVisibility"] })}
               >
-                <option value="Friends">{t("registration.visibilityFriends", "Friends")}</option>
-                <option value="Invite-only">{t("registration.visibilityInviteOnly", "Invite-only")}</option>
-                <option value="Private">{t("registration.visibilityPrivate", "Private")}</option>
+                <option value="Friends">{t("registration.visibilityFriends")}</option>
+                <option value="Invite-only">{t("registration.visibilityInviteOnly")}</option>
+                <option value="Private">{t("registration.visibilityPrivate")}</option>
               </Select>
             </div>
           </div>

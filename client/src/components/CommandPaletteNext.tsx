@@ -36,8 +36,8 @@ export function CommandPaletteNext({ isOpen, onClose }: Props) {
       const Icon = n.icon;
       return {
         id: `nav:${n.id}`,
-        label: `${t("command.navPrefix", "Перейти: ")}${t(n.label)}`,
-        group: t("command.navGroup", "Навигация"),
+        label: `${t("command.navPrefix")}${t(n.label)}`,
+        group: t("command.navGroup"),
         hint: n.hint ? t(n.hint) : undefined,
         icon: <Icon />,
         run: () => router.push(ROUTE_TO_PATH[n.id]),
@@ -107,7 +107,7 @@ export function CommandPaletteNext({ isOpen, onClose }: Props) {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("command.searchPlaceholder", "Поиск по командам…")}
+            placeholder={t("command.searchPlaceholder")}
             className={styles.input}
             spellCheck={false}
             autoComplete="off"
@@ -117,7 +117,7 @@ export function CommandPaletteNext({ isOpen, onClose }: Props) {
 
         <div className={styles.list}>
           {grouped.length === 0 ? (
-            <div className={styles.empty}>{t("command.empty", "Ничего не найдено")}</div>
+            <div className={styles.empty}>{t("command.empty")}</div>
           ) : (
             grouped.map(([group, items]) => (
               <div key={group}>
@@ -146,12 +146,12 @@ export function CommandPaletteNext({ isOpen, onClose }: Props) {
         </div>
 
         <div className={styles.footer}>
-          <span>{t("command.footerHint", "Быстрая навигация")}</span>
+          <span>{t("command.footerHint")}</span>
           <span className={styles.keys}>
             <Kbd>↑</Kbd><Kbd>↓</Kbd>
-            <span>{t("command.select", "выбор")}</span>
+            <span>{t("command.select")}</span>
             <Kbd><CornerDownLeft size={10} /></Kbd>
-            <span>{t("command.open", "открыть")}</span>
+            <span>{t("command.open")}</span>
           </span>
         </div>
       </div>

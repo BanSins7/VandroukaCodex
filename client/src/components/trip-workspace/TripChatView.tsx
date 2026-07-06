@@ -94,7 +94,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   }, [searchParams, pathname, router]);
 
   const participants = [
-    { id: user?.id ?? "me", name: user?.name ?? t("common.you", "Вы"), avatar: user?.avatar },
+    { id: user?.id ?? "me", name: user?.name ?? t("common.you"), avatar: user?.avatar },
     ...(trip?.members ?? []).filter((m) => m.id !== user?.id),
   ];
 
@@ -111,7 +111,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
               type="button"
               className={styles.menuBtn}
               onClick={mobile.openNav}
-              aria-label={t("tripWorkspace.nav.menu", "Меню")}
+              aria-label={t("tripWorkspace.nav.menu")}
             >
               <Menu size={20} />
             </button>
@@ -124,7 +124,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
               participantsOpen && styles.participantsBtnActive
             )}
             onClick={toggleParticipantsPanel}
-            aria-label={t("tripWorkspace.chat.participantsPanel.toggle", "Участники чата")}
+            aria-label={t("tripWorkspace.chat.participantsPanel.toggle")}
             aria-expanded={participantsOpen}
           >
             <AvatarGroup max={4}>
@@ -136,11 +136,11 @@ export function TripChatView({ tripId }: TripChatViewProps) {
           <div className={messengerStyles.headerInfo}>
             <div className={messengerStyles.headerTitleRow}>
               <span className={messengerStyles.headerTitle}>
-                {trip?.name ?? t("tripWorkspace.chat.title", "Групповое обсуждение")}
+                {trip?.name ?? t("tripWorkspace.chat.title")}
               </span>
             </div>
             <div className={messengerStyles.headerMeta}>
-              <span>{t("tripWorkspace.chat.active", "{{count}} участников в чате", { count: activeCount })}</span>
+              <span>{t("tripWorkspace.chat.active", { count: activeCount })}</span>
             </div>
           </div>
         </div>
@@ -155,7 +155,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
             <div className={styles.liveLocationsBar} role="status">
               <MapPin size={14} aria-hidden />
               <span>
-                {t("tripWorkspace.chat.liveLocations", "{{count}} делятся локацией", {
+                {t("tripWorkspace.chat.liveLocations", {
                   count: liveLocations.length,
                 })}
               </span>
@@ -196,7 +196,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
           <button
             type="button"
             className={panelStyles.sheetBackdrop}
-            aria-label={t("tripWorkspace.chat.participantsPanel.close", "Скрыть")}
+            aria-label={t("tripWorkspace.chat.participantsPanel.close")}
             onClick={closeParticipantsPanel}
           />
           <TripChatParticipantsPanel

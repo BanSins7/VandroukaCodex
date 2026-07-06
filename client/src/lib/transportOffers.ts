@@ -1,5 +1,6 @@
 import { CITY_TO_IATA } from "@/lib/bookingUrls";
 import type { TransportMode, TransportOffer } from "@/types/tripTransportBooking";
+import i18n from "@/i18n/config";
 
 const CATALOG: TransportOffer[] = [
   {
@@ -315,7 +316,7 @@ function generatePlanningOffers(mode: TransportMode, from: string, to: string): 
       {
         id: `gen-flt-3-${key}`,
         mode,
-        carrier: "Перевозчик с пересадкой",
+        carrier: i18n.t("transportOffers.carrierWithConnection"),
         from: fromLabel,
         to: toLabel,
         departTime: "13:20",
@@ -368,7 +369,7 @@ function generatePlanningOffers(mode: TransportMode, from: string, to: string): 
     {
       id: `gen-bus-1-${key}`,
       mode,
-      carrier: "Междугородний автобус",
+      carrier: i18n.t("transportOffers.intercityBus"),
       from: fromLabel,
       to: toLabel,
       departTime: "09:00",
@@ -384,7 +385,7 @@ function generatePlanningOffers(mode: TransportMode, from: string, to: string): 
     {
       id: `gen-bus-2-${key}`,
       mode,
-      carrier: "Междугородний автобус",
+      carrier: i18n.t("transportOffers.intercityBus"),
       from: fromLabel,
       to: toLabel,
       departTime: "15:15",

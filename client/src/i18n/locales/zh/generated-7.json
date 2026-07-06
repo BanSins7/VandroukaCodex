@@ -1,0 +1,235 @@
+{
+  "common": {
+    "send": "发送",
+    "saveFailed": "保存失败",
+    "day": "日",
+    "days": "日",
+    "dismiss": "关闭",
+    "share": "分享",
+    "more": "更多"
+  },
+  "alesya": {
+    "context": {
+      "trips": "我的旅行",
+      "news": "新闻动态",
+      "friends": "朋友"
+    },
+    "dashboardWelcome": "你好！我是 Alesya。我可以帮你规划路线、预算和交通，并建议从哪里开始。",
+    "prompt": {
+      "planDays": "计划3天",
+      "optimizeRoute": "优化路线",
+      "budget": "关于预算的想法"
+    }
+  },
+  "auth": {
+    "guestTitle": "登录以保存路线",
+    "guestHint": "创建帐户并访问路线历史记录、组、估算并导出至 PDF。"
+  },
+  "escort": {
+    "bannerTitle": "个人支持",
+    "bannerDesc": "提出请求 - 我们的经理将负责整个预订",
+    "requestBtn": "留下请求",
+    "subtype": {
+      "flight": "航班",
+      "hotel": "酒店",
+      "transfer": "转乘"
+    },
+    "fieldRequired": "请输入您的姓名",
+    "emailRequired": "请输入正确的email",
+    "error": "提交申请失败。再试一次。",
+    "formTitle": "申请支持",
+    "formSubtitle": "经理将在24小时内与您联系",
+    "success": "申请已发送！",
+    "successDesc": "我们的经理将在 24 小时内通过指定的 email 或电话号码与您联系。",
+    "preferences": "愿望",
+    "preferencesHint": "舱位、行李、其他愿望...",
+    "hotelHint": "星级、地区、早餐...",
+    "transferDate": "日期",
+    "passengerCount": "乘客",
+    "pickup": "从哪里来",
+    "pickupHint": "机场、地址...",
+    "destination": "哪里",
+    "destinationHint": "酒店、地址...",
+    "transferHint": "汽车类型、愿望...",
+    "contactSection": "联系方式",
+    "contact": {
+      "name": "你的名字",
+      "email": "电子邮箱",
+      "phone": "电话/电报"
+    },
+    "namePlaceholder": "如何联系您",
+    "sending": "正在发送...",
+    "submit": "发送请求"
+  },
+  "groupChatExtra": {
+    "createPoll": "创建调查",
+    "stopLocation": "停止广播某个位置",
+    "shareLocation": "分享位置",
+    "removeOption": "删除选项",
+    "addOption": "添加一个选项"
+  },
+  "groupsExtra": {
+    "dateInvalid": "请输入有效的开始日期",
+    "noteSaved": "注释已保存",
+    "groupNote": "主办方备注",
+    "editNote": "编辑备注",
+    "notePlaceholder": "为群组成员添加注释...",
+    "noteEmptyOrganizer": "为群组成员添加注释...",
+    "noteEmptyMember": "主办方尚未添加备注",
+    "acceptedTitle": "接受邀请",
+    "declinedTitle": "拒绝了邀请",
+    "accepted": "已接受",
+    "declined": "被拒绝"
+  },
+  "groupsMessenger": {
+    "alisaHelp": "帮助计划旅行",
+    "viewOnMap": "在地图上",
+    "details": "详情",
+    "tripReady": "准备好",
+    "tripSoon": "即将推出",
+    "tripPlanning": "规划",
+    "tripStarting": "首页",
+    "daysLeft": "左 {{days}} d．",
+    "progress": "进展",
+    "activeTrips": "活跃",
+    "pastTrips": "已完成",
+    "pastTrip": "已完成行程"
+  },
+  "map": {
+    "goBack": "返回"
+  },
+  "smartTips": {
+    "prefsTitle": "参与者的偏好",
+    "prefsDesc": "{{count}} 成员未表明偏好",
+    "fillPrefs": "填写",
+    "datesTitle": "旅行日期",
+    "datesDesc": "输入旅行日期以预订住宿和门票",
+    "setDates": "指定日期",
+    "optimizeTitle": "Alesya 可以帮忙",
+    "optimizeDesc": "可以考虑所有参与者的偏好来优化路线",
+    "askAlisa": "询问 Alesya",
+    "budgetTitle": "行程预估",
+    "budgetDesc": "添加地点价格以计算您的总预算",
+    "addPrices": "添加价格",
+    "readyTitle": "旅行准备好了！",
+    "readyDesc": "所有阶段均已完成。可以预定住宿和门票。",
+    "startBooking": "开始预订"
+  },
+  "overview": "概述",
+  "onboarding": {
+    "openDetails": "更多信息",
+    "transportMapSuggestHint": "Alesya 将最终确定路线。",
+    "bestSeason": "最佳季节",
+    "transportActionOpenMapRoute": "打开地图路线",
+    "transportExternalConfirm": "让我们打开提供商的页面。在那里检查时刻表并签发门票。"
+  },
+  "tripWorkspace": {
+    "booking": {
+      "openSaved": "打开",
+      "openSchedule": "前往日程表",
+      "carTitle": "自驾路线",
+      "carSubtitle": "驾车旅行不需要车票。我们保存有用的道路操作：路线、加油站和沿途的服务。",
+      "carMode": "已选择私家车",
+      "carHint": "交通预订区是隐藏的，因此不提供汽车路线的巴士或火车。",
+      "carActions": "道路行动",
+      "openRoadRoute": "开放航线",
+      "openRoadRouteSub": "Yandex 地图、行车路线",
+      "findFuel": "沿途加油站",
+      "findFuelSub": "在 Yandex 地图中搜索",
+      "roadServices": "附近的服务",
+      "roadServicesSub": "燃料、咖啡、帮助",
+      "carAlesyaHint": "我可以告诉您{{route}}沿线的停车、加油和吃饭地点。",
+      "demoHint": "以下示例适用于团体计划。 {{provider}} 的时间表和票务。",
+      "openProvider": "转到{{provider}}"
+    },
+    "budget": {
+      "budgetSaveError": "未能节省预算",
+      "budgetUpdated": "预算已更新",
+      "budgetInvalid": "请输入正确的预算金额",
+      "setTotalFirst": "首先，输入您的总预算。",
+      "categoryLimitUpdated": "类别限制已更新",
+      "expenseSaveError": "未能节省开支",
+      "editBudget": "设定预算",
+      "quickAdjust": "快速设置",
+      "categoryChart": "预算类别图",
+      "spent": "花费了",
+      "chartEmpty": "设置预算限制或添加费用以填充图表。",
+      "ledgerEmpty": "还没有任何费用",
+      "ledgerEmptyHint": "添加第一笔费用，它会出现在这里",
+      "editBudgetHint": "更改总体限制和类别分布",
+      "totalBudgetLimit": "总限额",
+      "categoryLimits": "按类别限制",
+      "distributeEvenly": "平均分配",
+      "saveLimit": "保存限额",
+      "categoryLimitLabel": "类别限制"
+    },
+    "calendar": {
+      "createEventTypeLabel": "事件类型"
+    },
+    "locations": {
+      "loadError": "无法加载位置目录。",
+      "loadErrorHint": "检查后端是否正在运行： cd server && npm run dev"
+    },
+    "notes": {
+      "deleteError": "删除笔记失败",
+      "createError": "创建笔记失败"
+    },
+    "route": {
+      "walk": "步行",
+      "alesyaHintDynamic": "从 {{from}} 到 {{to}} 周围 {{duration}}。沿途寻找午餐地点？",
+      "alesyaHintGeneric": "正在寻找车站附近的午餐地点？",
+      "findLunchQuery": "沿途的咖啡馆餐厅",
+      "invalidTime": "输入正确的时间",
+      "timeBeforePrevious": "时间必须晚于前一点",
+      "timeAfterNext": "时间必须早于下一个点",
+      "timeSaveError": "未能节省时间",
+      "removeStopError": "无法将停止点与目录匹配",
+      "viewList": "列表",
+      "viewMap": "地图",
+      "addFirstStop": "添加第一站",
+      "exportPdfEmpty": "路线依然空荡荡",
+      "exportPdfError": "无法导出 PDF"
+    },
+    "settings": {
+      "exportSection": "出口",
+      "exportPdfDesc": "下载格式为 PDF 的路线图。"
+    },
+    "nav": {
+      "subtitle": "旅行计划"
+    },
+    "backToTrips": "所有行程",
+    "cards": {
+      "apply": "申请"
+    },
+    "chat": {
+      "routeApplied": "路线已更新",
+      "alesyaRouteApplied": "完成 - **{{count}}** 在路线上停靠。查看“路线”部分。"
+    }
+  },
+  "subscription": {
+    "processing": "处理中..."
+  },
+  "notSpecified": "尚未设定",
+  "fromDate": "来自 {{date}}",
+  "untilDate": "直到 {{date}}",
+  "flexibleDates": "灵活的日期",
+  "duration": "{{days}} 天 {{nights}} 夜",
+  "budgetValue": "~{{amount}} {{currency}}",
+  "budgetTracked": "{{amount}} {{currency}} 跟踪",
+  "routeEmpty": "在路线中添加停靠点 — Alesya 将更新摘要",
+  "routeMore": "{{route}} 和 {{count}} 更多",
+  "departure": "来自",
+  "route": "路线",
+  "dates": "日期",
+  "transport": "交通",
+  "goal": "行程目标",
+  "budget": "预算",
+  "title": "行程概览",
+  "subtitle": "“{{name}}”的关键信息",
+  "alesyaTitle": "你能问什么Alesya",
+  "alesyaHint": "在聊天中点击主题或标签@Alesya - 她会建议酒店、食物、路线、交通和预算选项。",
+  "estimatesExtra": {
+    "citySplit": "按出发城市",
+    "splitNoteCity": "交通按出发城市计算。其余费用均摊。"
+  }
+}

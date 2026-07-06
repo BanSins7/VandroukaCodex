@@ -60,16 +60,16 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
     setNotes((items) => items.filter((n) => n.id !== noteId));
     if (!isGuest) {
       void deleteTripNote(tripId, noteId).then(() => refetch()).catch(() => {
-        showToast.error(t("tripWorkspace.notes.deleteError", "Не удалось удалить заметку"));
+        showToast.error(t("tripWorkspace.notes.deleteError"));
       });
     }
-    showToast.success(t("tripWorkspace.notes.deleted", "Заметка удалена"));
+    showToast.success(t("tripWorkspace.notes.deleted"));
   };
 
   const handleCreate = () => {
     const title = trip?.name
-      ? t("tripWorkspace.notes.newTripNote", "{{name}} — новая заметка", { name: trip.name })
-      : t("tripWorkspace.notes.newNote", "Новая заметка");
+      ? t("tripWorkspace.notes.newTripNote", { name: trip.name })
+      : t("tripWorkspace.notes.newNote");
     void createTripNote(tripId, title)
       .then((created: TripNote) => {
         setNotes((items) => [created, ...items]);
@@ -77,7 +77,7 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
       })
       .catch(() => {
         if (!isGuest) {
-          showToast.error(t("tripWorkspace.notes.createError", "Не удалось создать заметку"));
+          showToast.error(t("tripWorkspace.notes.createError"));
           return;
         }
         const note = createEmptyNote(title);
@@ -88,15 +88,15 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
 
   const formatEditedLabel = (note: TripNote) => {
     if (note.editedMinutesAgo === 0) {
-      return t("tripWorkspace.notes.editedNow", "Только что");
+      return t("tripWorkspace.notes.editedNow");
     }
     if (note.editedMinutesAgo < 60) {
-      return t("tripWorkspace.notes.editedAgo", "Изменено {{count}} мин. назад", {
+      return t("tripWorkspace.notes.editedAgo", {
         count: note.editedMinutesAgo,
       });
     }
     const hours = Math.round(note.editedMinutesAgo / 60);
-    return t("tripWorkspace.notes.editedHours", "Изменено {{count}} ч. назад", { count: hours });
+    return t("tripWorkspace.notes.editedHours", { count: hours });
   };
 
   if (selectedNote) {
@@ -119,9 +119,9 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.listHeader}>
         <div>
-          <h1 className={styles.listTitle}>{t("tripWorkspace.notes.listTitle", "Заметки")}</h1>
+          <h1 className={styles.listTitle}>{t("tripWorkspace.notes.listTitle")}</h1>
           <p className={styles.listSubtitle}>
-            {t("tripWorkspace.notes.listSubtitle", "Общие списки, идеи и чек-листы группы")}
+            {t("tripWorkspace.notes.listSubtitle")}
           </p>
         </div>
         <Button
@@ -131,7 +131,7 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
           data-alesya-target="notes-create"
           onClick={handleCreate}
         >
-          {t("tripWorkspace.notes.create", "Новая заметка")}
+          {t("tripWorkspace.notes.create")}
         </Button>
       </header>
 
@@ -147,19 +147,19 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
                   <h2 className={styles.noteCardTitle}>{note.title}</h2>
                 </div>
                 <p className={styles.noteCardPreview}>
-                  {note.preview || note.intro || t("tripWorkspace.notes.emptyPreview", "Пустая заметка")}
+                  {note.preview || note.intro || t("tripWorkspace.notes.emptyPreview")}
                 </p>
                 <div className={styles.noteCardFooter}>
                   <div className={styles.noteCardMeta}>
                     <span>
-                      {t("tripWorkspace.notes.todoCount", "{{count}} пунктов", {
+                      {t("tripWorkspace.notes.todoCount", {
                         count: note.todos.length,
                       })}
                     </span>
                     {note.alesyaBlocks.length > 0 && (
                       <span className={styles.noteCardAlesya}>
                         <Sparkles size={12} aria-hidden />
-                        {t("tripWorkspace.notes.alesyaResults", "Ответы Алеи")}
+                        {t("tripWorkspace.notes.alesyaResults")}
                       </span>
                     )}
                   </div>
@@ -172,9 +172,9 @@ export function TripNotesView({ tripId }: TripNotesViewProps) {
 
         {notes.length === 0 && (
           <div className={styles.listEmpty}>
-            <p>{t("tripWorkspace.notes.listEmpty", "Заметок пока нет")}</p>
+            <p>{t("tripWorkspace.notes.listEmpty")}</p>
             <Button variant="outline" leftIcon={<Plus size={14} />} onClick={handleCreate}>
-              {t("tripWorkspace.notes.createFirst", "Создать первую")}
+              {t("tripWorkspace.notes.createFirst")}
             </Button>
           </div>
         )}

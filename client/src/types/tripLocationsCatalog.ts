@@ -31,10 +31,10 @@ export interface CatalogLocation {
   nameZh?: string;
 }
 
-export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string; fallback: string }[] = [
-  { id: "all", labelKey: "tripWorkspace.locations.filters.all", fallback: "Все" },
-  { id: "culture", labelKey: "tripWorkspace.locations.filters.culture", fallback: "Культура" },
-  { id: "food", labelKey: "tripWorkspace.locations.filters.food", fallback: "Еда" },
-  { id: "nature", labelKey: "tripWorkspace.locations.filters.nature", fallback: "Природа" },
-  { id: "entertainment", labelKey: "tripWorkspace.locations.filters.entertainment", fallback: "Развлечения" },
+export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string }[] = [
+  { id: "all", labelKey: "tripWorkspace.locations.filters.all" },
+  { id: "culture", labelKey: "tripWorkspace.locations.filters.culture" },
+  { id: "food", labelKey: "tripWorkspace.locations.filters.food" },
+  { id: "nature", labelKey: "tripWorkspace.locations.filters.nature" },
+  { id: "entertainment", labelKey: "tripWorkspace.locations.filters.entertainment" },
 ];

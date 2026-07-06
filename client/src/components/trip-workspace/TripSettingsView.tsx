@@ -107,7 +107,7 @@ function buildTripRoutePlanExport(trip: Trip, stops: RouteStop[], legs: RouteLeg
       time: stop.time,
       name: stop.name,
       description: stop.description,
-      tags: stop.tags?.map((tag) => tag.fallback || tag.labelKey).filter(Boolean),
+      tags: stop.tags?.map((tag) => tag.labelKey).filter(Boolean),
     })),
     legs: legs.map((leg) => ({
       mode: leg.mode,
@@ -189,12 +189,12 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const handleSave = async () => {
     if (!trip || !form || !isOrganizer) return;
     if (form.startDate && form.endDate && form.startDate > form.endDate) {
-      showToast.error(t("tripWorkspace.settings.dateError", "Дата начала не может быть позже даты окончания"));
+      showToast.error(t("tripWorkspace.settings.dateError"));
       return;
     }
     const trimmedName = form.name.trim();
     if (!trimmedName) {
-      showToast.error(t("tripWorkspace.settings.nameRequired", "Укажите название поездки"));
+      showToast.error(t("tripWorkspace.settings.nameRequired"));
       return;
     }
 
@@ -228,9 +228,9 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       const saved = { ...form, name: trimmedName, destination, description: form.description.trim(), note: form.note.trim() };
       setBaseline(saved);
       setForm(saved);
-      showToast.success(t("tripWorkspace.settings.saved", "Настройки сохранены"));
+      showToast.success(t("tripWorkspace.settings.saved"));
     } catch {
-      showToast.error(t("tripWorkspace.settings.saveError", "Не удалось сохранить настройки"));
+      showToast.error(t("tripWorkspace.settings.saveError"));
     } finally {
       setSaving(false);
     }
@@ -241,9 +241,9 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     setRemovingId(member.id);
     try {
       await removeMember(trip.id, member.id);
-      showToast.success(t("tripWorkspace.group.memberRemoved", "Участник удалён"));
+      showToast.success(t("tripWorkspace.group.memberRemoved"));
     } catch {
-      showToast.error(t("tripWorkspace.settings.removeError", "Не удалось удалить участника"));
+      showToast.error(t("tripWorkspace.settings.removeError"));
     } finally {
       setRemovingId(null);
     }
@@ -254,11 +254,11 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     setDeleting(true);
     try {
       await deleteTrip(trip.id);
-      showToast.success(t("trips.deleted", "Поездка удалена"));
+      showToast.success(t("trips.deleted"));
       setDeleteOpen(false);
       router.push(withLocale("/dashboard/trips", locale));
     } catch {
-      showToast.error(t("tripWorkspace.settings.deleteTripError", "Не удалось удалить поездку"));
+      showToast.error(t("tripWorkspace.settings.deleteTripError"));
     } finally {
       setDeleting(false);
     }
@@ -281,7 +281,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       });
       const stops = Array.isArray(route.stops) ? route.stops : [];
       if (stops.length === 0) {
-        showToast.error(t("tripWorkspace.route.exportPdfEmpty", "Маршрут пока пустой"));
+        showToast.error(t("tripWorkspace.route.exportPdfEmpty"));
         return;
       }
       await exportTripRoutePlanToPDF(
@@ -290,7 +290,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
         locale
       );
     } catch {
-      showToast.error(t("tripWorkspace.route.exportPdfError", "Не удалось экспортировать PDF"));
+      showToast.error(t("tripWorkspace.route.exportPdfError"));
     } finally {
       setExportingPdf(false);
     }
@@ -300,25 +300,25 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     {
       key: "general",
       icon: ClipboardList,
-      label: t("tripWorkspace.settings.basicInfo", "Основное"),
+      label: t("tripWorkspace.settings.basicInfo"),
     },
     {
       key: "participants",
       icon: Users,
-      label: t("tripWorkspace.settings.participants", "Участники"),
+      label: t("tripWorkspace.settings.participants"),
     },
   ];
 
   const sectionLabel =
     activeSection === "general"
-      ? t("tripWorkspace.settings.basicInfo", "Основное")
-      : t("tripWorkspace.settings.participants", "Участники");
+      ? t("tripWorkspace.settings.basicInfo")
+      : t("tripWorkspace.settings.participants");
 
   if (!trip || !form) {
     return (
       <div className={styles.root}>
         <div className={styles.loadingWrap}>
-          <Loader label={t("common.loading", "Загрузка…")} />
+          <Loader label={t("common.loading")} />
         </div>
       </div>
     );
@@ -329,7 +329,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   return (
     <div className={styles.root} data-trip-id={tripId}>
       <div className={styles.layout}>
-        <aside className={styles.sidebar} aria-label={t("tripWorkspace.settings.title", "Настройки поездки")}>
+        <aside className={styles.sidebar} aria-label={t("tripWorkspace.settings.title")}>
           <div className={styles.mobileTabs} role="tablist">
             {navItems.map(({ key, icon: Icon, label }) => (
               <button
@@ -348,7 +348,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
           <div className={styles.navGroup}>
             <span className={styles.navGroupLabel}>
-              {t("tripWorkspace.settings.navTrip", "ПОЕЗДКА")}
+              {t("tripWorkspace.settings.navTrip")}
             </span>
             {navItems.map(({ key, icon: Icon, label }) => (
               <button
@@ -366,8 +366,8 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
         </aside>
 
         <main className={styles.main}>
-          <nav className={styles.breadcrumbs} aria-label={t("common.breadcrumb", "Breadcrumb")}>
-            <span>{t("tripWorkspace.nav.settings", "Настройки")}</span>
+          <nav className={styles.breadcrumbs} aria-label={t("common.breadcrumb")}>
+            <span>{t("tripWorkspace.nav.settings")}</span>
             <span className={styles.breadcrumbSep} aria-hidden>
               ›
             </span>
@@ -380,10 +380,10 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
               {isOrganizer && activeSection === "general" && (
                 <div className={styles.headerActions} data-alesya-target="settings-save">
                   <Button type="button" variant="outline" disabled={!isDirty || saving} onClick={handleReset}>
-                    {t("common.cancel", "Отмена")}
+                    {t("common.cancel")}
                   </Button>
                   <Button type="button" variant="primary" disabled={!isDirty || saving} onClick={() => void handleSave()}>
-                    {saving ? t("common.loading", "Загрузка…") : t("common.save", "Сохранить")}
+                    {saving ? t("common.loading") : t("common.save")}
                   </Button>
                 </div>
               )}
@@ -394,32 +394,32 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
             <section className={styles.section} aria-labelledby="trip-settings-general">
               {!isOrganizer && (
                 <p className={styles.readOnlyHint}>
-                  {t("tripWorkspace.settings.readOnlyHint", "Редактировать может только организатор поездки.")}
+                  {t("tripWorkspace.settings.readOnlyHint")}
                 </p>
               )}
 
               <h2 id="trip-settings-general" className={styles.sectionTitle}>
-                {t("tripWorkspace.settings.tripDetails", "Trip details")}
+                {t("tripWorkspace.settings.tripDetails")}
               </h2>
               <div className={styles.sectionDivider} />
 
               <SettingsRow
-                label={t("tripWorkspace.settings.name", "Название")}
-                description={t("tripWorkspace.settings.nameDesc", "How this trip appears in your workspace.")}
+                label={t("tripWorkspace.settings.name")}
+                description={t("tripWorkspace.settings.nameDesc")}
               >
                 <Input
                   className={styles.unlabeledField}
                   value={form.name}
                   onChange={(e) => patchField("name", e.target.value)}
                   disabled={fieldsDisabled}
-                  placeholder={t("tripWorkspace.settings.namePlaceholder", "Например, выходные в Бресте")}
-                  aria-label={t("tripWorkspace.settings.name", "Название")}
+                  placeholder={t("tripWorkspace.settings.namePlaceholder")}
+                  aria-label={t("tripWorkspace.settings.name")}
                 />
               </SettingsRow>
 
               <SettingsRow
-                label={t("tripWorkspace.settings.destination", "Направление")}
-                description={t("tripWorkspace.settings.destinationDesc", "Primary route or destination.")}
+                label={t("tripWorkspace.settings.destination")}
+                description={t("tripWorkspace.settings.destinationDesc")}
               >
                 <Input
                   className={styles.unlabeledField}
@@ -427,30 +427,30 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   onChange={(e) => patchField("destination", e.target.value)}
                   disabled={fieldsDisabled}
                   iconLeft={<MapPin size={15} />}
-                  placeholder={t("tripWorkspace.settings.destinationPlaceholder", "Минск → Брест")}
-                  aria-label={t("tripWorkspace.settings.destination", "Направление")}
+                  placeholder={t("tripWorkspace.settings.destinationPlaceholder")}
+                  aria-label={t("tripWorkspace.settings.destination")}
                 />
               </SettingsRow>
 
               <SettingsRow
-                label={t("tripWorkspace.settings.tripMode", "Формат поездки")}
-                description={t("tripWorkspace.settings.tripModeDesc", "Solo planning or shared group workspace.")}
+                label={t("tripWorkspace.settings.tripMode")}
+                description={t("tripWorkspace.settings.tripModeDesc")}
               >
                 <Select
                   className={styles.unlabeledField}
                   value={form.workspaceMode}
                   onChange={(e) => patchField("workspaceMode", e.target.value as "solo" | "group")}
                   disabled={fieldsDisabled}
-                  aria-label={t("tripWorkspace.settings.tripMode", "Формат поездки")}
+                  aria-label={t("tripWorkspace.settings.tripMode")}
                 >
-                  <option value="solo">{t("tripWorkspace.settings.modeSolo", "Соло")}</option>
-                  <option value="group">{t("tripWorkspace.settings.modeGroup", "Группа")}</option>
+                  <option value="solo">{t("tripWorkspace.settings.modeSolo")}</option>
+                  <option value="group">{t("tripWorkspace.settings.modeGroup")}</option>
                 </Select>
               </SettingsRow>
 
               <SettingsRow
-                label={t("tripWorkspace.settings.description", "Описание")}
-                description={t("tripWorkspace.settings.descriptionDesc", "Brief summary of plans and goals.")}
+                label={t("tripWorkspace.settings.description")}
+                description={t("tripWorkspace.settings.descriptionDesc")}
                 stacked
                 wide
               >
@@ -460,19 +460,19 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   onChange={(e) => patchField("description", e.target.value)}
                   disabled={fieldsDisabled}
                   rows={3}
-                  placeholder={t("tripWorkspace.settings.descriptionPlaceholder", "Кратко о планах и целях поездки")}
-                  aria-label={t("tripWorkspace.settings.description", "Описание")}
+                  placeholder={t("tripWorkspace.settings.descriptionPlaceholder")}
+                  aria-label={t("tripWorkspace.settings.description")}
                 />
               </SettingsRow>
 
               <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
-                {t("tripWorkspace.settings.scheduleSection", "Schedule")}
+                {t("tripWorkspace.settings.scheduleSection")}
               </h2>
               <div className={styles.sectionDivider} />
 
               <SettingsRow
-                label={t("tripWorkspace.settings.dates", "Trip dates")}
-                description={t("tripWorkspace.settings.datesDesc", "Start and end of the trip.")}
+                label={t("tripWorkspace.settings.dates")}
+                description={t("tripWorkspace.settings.datesDesc")}
                 wide
               >
                 <div className={styles.datePair}>
@@ -482,7 +482,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                     value={form.startDate}
                     onChange={(e) => patchField("startDate", e.target.value)}
                     disabled={fieldsDisabled}
-                    aria-label={t("tripWorkspace.group.startDate", "Начало")}
+                    aria-label={t("tripWorkspace.group.startDate")}
                   />
                   <Input
                     className={styles.unlabeledField}
@@ -490,14 +490,14 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                     value={form.endDate}
                     onChange={(e) => patchField("endDate", e.target.value)}
                     disabled={fieldsDisabled}
-                    aria-label={t("tripWorkspace.group.endDate", "Конец")}
+                    aria-label={t("tripWorkspace.group.endDate")}
                   />
                 </div>
               </SettingsRow>
 
               <SettingsRow
-                label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
-                description={t("tripWorkspace.settings.noteDesc", "Visible to all trip participants.")}
+                label={t("tripWorkspace.settings.organizerNote")}
+                description={t("tripWorkspace.settings.noteDesc")}
                 stacked
                 wide
               >
@@ -507,22 +507,22 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   onChange={(e) => patchField("note", e.target.value)}
                   disabled={fieldsDisabled}
                   rows={3}
-                  placeholder={t("tripWorkspace.group.notePlaceholder", "Напишите важное для участников…")}
-                  aria-label={t("tripWorkspace.settings.organizerNote", "Заметка организатора")}
+                  placeholder={t("tripWorkspace.group.notePlaceholder")}
+                  aria-label={t("tripWorkspace.settings.organizerNote")}
                 />
               </SettingsRow>
 
               <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
-                {t("tripWorkspace.settings.exportSection", "Экспорт")}
+                {t("tripWorkspace.settings.exportSection")}
               </h2>
               <div className={styles.sectionDivider} />
               <div className={styles.dangerZone}>
                 <div className={styles.dangerCopy}>
                   <p className={styles.dangerTitle}>
-                    {t("tripWorkspace.route.exportPdf", "PDF")}
+                    {t("tripWorkspace.route.exportPdf")}
                   </p>
                   <p className={styles.dangerDesc}>
-                    {t("tripWorkspace.settings.exportPdfDesc", "Скачать маршрут-план в формате PDF.")}
+                    {t("tripWorkspace.settings.exportPdfDesc")}
                   </p>
                 </div>
                 <Button
@@ -532,25 +532,24 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   onClick={() => void handleExportPdf()}
                 >
                   <Download size={15} aria-hidden />
-                  {exportingPdf ? t("common.loading", "Загрузка…") : t("tripWorkspace.route.exportPdf", "PDF")}
+                  {exportingPdf ? t("common.loading") : t("tripWorkspace.route.exportPdf")}
                 </Button>
               </div>
 
               {canDeleteTrip && (
                 <>
                   <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
-                    {t("tripWorkspace.settings.dangerZone", "Опасная зона")}
+                    {t("tripWorkspace.settings.dangerZone")}
                   </h2>
                   <div className={styles.sectionDivider} />
                   <div className={styles.dangerZone}>
                     <div className={styles.dangerCopy}>
                       <p className={styles.dangerTitle}>
-                        {t("tripWorkspace.settings.deleteTripTitle", "Удалить поездку")}
+                        {t("tripWorkspace.settings.deleteTripTitle")}
                       </p>
                       <p className={styles.dangerDesc}>
                         {t(
-                          "tripWorkspace.settings.deleteTripDesc",
-                          "Маршрут, бронирования, бюджет и все данные поездки будут удалены без возможности восстановления."
+                          "tripWorkspace.settings.deleteTripDesc"
                         )}
                       </p>
                     </div>
@@ -561,7 +560,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                       onClick={() => setDeleteOpen(true)}
                     >
                       <Trash2 size={15} aria-hidden />
-                      {t("tripWorkspace.settings.deleteTripAction", "Удалить поездку")}
+                      {t("tripWorkspace.settings.deleteTripAction")}
                     </Button>
                   </div>
                 </>
@@ -573,10 +572,10 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
             <section className={styles.section} aria-labelledby="trip-settings-participants">
               <div className={styles.contentHeader} style={{ marginBottom: 0 }}>
                 <h2 id="trip-settings-participants" className={styles.sectionTitle} style={{ margin: 0 }}>
-                  {t("tripWorkspace.settings.participants", "Участники")}
+                  {t("tripWorkspace.settings.participants")}
                 </h2>
                 <Link href={groupHref} className={styles.groupLink}>
-                  {t("tripWorkspace.settings.openGroup", "Подробнее в группе")}
+                  {t("tripWorkspace.settings.openGroup")}
                   <ArrowUpRight size={14} />
                 </Link>
               </div>
@@ -584,7 +583,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
               {members.length === 0 ? (
                 <p className={styles.emptyHint}>
-                  {t("tripWorkspace.settings.noMembers", "Пока нет участников — пригласите друзей.")}
+                  {t("tripWorkspace.settings.noMembers")}
                 </p>
               ) : (
                 <ul className={styles.membersList} data-alesya-target="settings-members">
@@ -597,7 +596,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                           {member.role === "organizer" && (
                             <Badge tone="brand" size="sm">
                               <Crown size={10} style={{ marginRight: 4, verticalAlign: -1 }} />
-                              {t("tripWorkspace.participants.organizer", "Организатор")}
+                              {t("tripWorkspace.participants.organizer")}
                             </Badge>
                           )}
                         </div>
@@ -611,7 +610,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                           <button
                             type="button"
                             className={styles.iconBtn}
-                            aria-label={t("tripWorkspace.group.removeMember", "Удалить участника")}
+                            aria-label={t("tripWorkspace.group.removeMember")}
                             disabled={removingId === member.id}
                             onClick={() => void handleRemoveMember(member)}
                           >
@@ -627,14 +626,14 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
               {pendingInvites.length > 0 && (
                 <>
                   <h3 className={styles.subsectionTitle}>
-                    {t("tripWorkspace.settings.pendingInvites", "Ожидают приглашения")}
+                    {t("tripWorkspace.settings.pendingInvites")}
                   </h3>
                   <ul className={styles.pendingList}>
                     {pendingInvites.map((invite) => (
                       <li key={invite.email} className={styles.pendingRow}>
                         <span>{invite.email}</span>
                         <Badge tone="neutral" size="sm">
-                          {t("tripWorkspace.group.statsPending", "Ожидают ответа")}
+                          {t("tripWorkspace.group.statsPending")}
                         </Badge>
                       </li>
                     ))}
@@ -643,13 +642,13 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
               )}
 
               <h3 className={styles.subsectionTitle}>
-                {t("tripWorkspace.group.inviteTitle", "Пригласить в поездку")}
+                {t("tripWorkspace.group.inviteTitle")}
               </h3>
               <TripInviteControls tripId={tripId} variant="inline" />
 
               <Link href={groupHref} className={styles.groupLink}>
                 <Settings2 size={14} />
-                {t("tripWorkspace.settings.manageGroup", "Управление группой и статусами")}
+                {t("tripWorkspace.settings.manageGroup")}
                 <ArrowUpRight size={14} />
               </Link>
             </section>
@@ -660,28 +659,26 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       <Modal
         open={deleteOpen}
         onClose={() => !deleting && setDeleteOpen(false)}
-        title={t("tripWorkspace.settings.deleteTripConfirmTitle", "Удалить поездку?")}
+        title={t("tripWorkspace.settings.deleteTripConfirmTitle")}
         subtitle={t(
-          "tripWorkspace.settings.deleteTripConfirmMessage",
-          "«{{name}}» и все связанные данные будут удалены навсегда.",
-          { name: trip.name }
+          "tripWorkspace.settings.deleteTripConfirmMessage", { name: trip.name }
         )}
         size="sm"
         footer={
           <div className={styles.modalFooter}>
             <Button type="button" variant="outline" disabled={deleting} onClick={() => setDeleteOpen(false)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button type="button" variant="danger" disabled={deleting} onClick={() => void handleDeleteTrip()}>
               {deleting
-                ? t("common.loading", "Загрузка…")
-                : t("tripWorkspace.settings.deleteTripConfirm", "Удалить навсегда")}
+                ? t("common.loading")
+                : t("tripWorkspace.settings.deleteTripConfirm")}
             </Button>
           </div>
         }
       >
         <span className={styles.dangerDesc}>
-          {t("tripWorkspace.settings.deleteTripDesc", "Маршрут, бронирования, бюджет и все данные поездки будут удалены без возможности восстановления.")}
+          {t("tripWorkspace.settings.deleteTripDesc")}
         </span>
       </Modal>
     </div>

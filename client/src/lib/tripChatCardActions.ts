@@ -70,17 +70,17 @@ export async function handleTripChatCardAction(
   options?: TripChatCardActionOptions
 ): Promise<CardActionResult> {
   const { verb, target } = parseActionLabel(label);
-  const addToRoute = t("tripWorkspace.cards.addToRoute", "В маршрут");
-  const vote = t("tripWorkspace.cards.vote", "Голос");
-  const pick = t("tripWorkspace.cards.pick", "Выбрать");
-  const applyRoute = t("tripWorkspace.cards.applyRoute", "Применить маршрут");
-  const applyBudget = t("tripWorkspace.cards.applyBudget", "Применить бюджет");
-  const apply = t("tripWorkspace.cards.apply", "Применить");
-  const book = t("tripWorkspace.cards.book", "Забронировать");
+  const addToRoute = t("tripWorkspace.cards.addToRoute");
+  const vote = t("tripWorkspace.cards.vote");
+  const pick = t("tripWorkspace.cards.pick");
+  const applyRoute = t("tripWorkspace.cards.applyRoute");
+  const applyBudget = t("tripWorkspace.cards.applyBudget");
+  const apply = t("tripWorkspace.cards.apply");
+  const book = t("tripWorkspace.cards.book");
   const mockMode = options?.mockMode ?? false;
 
   const alesyaAdded = (name: string) =>
-    t("tripWorkspace.chat.alesyaAddedToRoute", "Ок, **{{name}}** добавила в маршрут.", { name });
+    t("tripWorkspace.chat.alesyaAddedToRoute", { name });
 
   try {
     if (verb === addToRoute || label.startsWith(addToRoute)) {
@@ -92,12 +92,12 @@ export async function handleTripChatCardAction(
     }
 
     if (verb === vote || label.startsWith(vote)) {
-      const option = target || t("tripWorkspace.chat.hotelOptionFallback", "отель");
+      const option = target || t("tripWorkspace.chat.hotelOptionFallback");
       if (!mockMode && target) {
         await appendRouteStop(
           tripId,
           target,
-          t("tripWorkspace.chat.hotelStopNote", "Проживание — выбор группы")
+          t("tripWorkspace.chat.hotelStopNote")
         );
       }
       return { ok: true, alesyaText: alesyaAdded(option) };
@@ -115,14 +115,12 @@ export async function handleTripChatCardAction(
       const stops = parseRouteStopsPayload(target);
       if (!mockMode && stops.length > 0) {
         await replaceRouteStops(tripId, stops);
-        showToast.success(t("tripWorkspace.chat.routeApplied", "Маршрут обновлён"));
+        showToast.success(t("tripWorkspace.chat.routeApplied"));
       }
       return {
         ok: true,
         alesyaText: t(
-          "tripWorkspace.chat.alesyaRouteApplied",
-          "Готово — **{{count}}** остановок в маршруте. Загляните в раздел «Маршрут».",
-          { count: stops.length || 0 }
+          "tripWorkspace.chat.alesyaRouteApplied", { count: stops.length || 0 }
         ),
       };
     }
@@ -133,13 +131,12 @@ export async function handleTripChatCardAction(
       if (!mockMode && Number.isFinite(parsed) && parsed > 0) {
         await saveTripBudget(tripId, { total_budget: parsed });
         useTripsStore.getState().updateTrip(tripId, { totalBudget: parsed });
-        showToast.success(t("tripWorkspace.chat.budgetApplied", "Бюджет обновлён"));
+        showToast.success(t("tripWorkspace.chat.budgetApplied"));
       }
       return {
         ok: true,
         alesyaText: t(
-          "tripWorkspace.chat.alesyaBudgetApplied",
-          "Готово, обновила разбивку бюджета под ваш выбор."
+          "tripWorkspace.chat.alesyaBudgetApplied"
         ),
       };
     }
@@ -148,8 +145,7 @@ export async function handleTripChatCardAction(
       return {
         ok: true,
         alesyaText: t(
-          "tripWorkspace.chat.alesyaBudgetApplied",
-          "Готово, обновила разбивку бюджета под ваш выбор."
+          "tripWorkspace.chat.alesyaBudgetApplied"
         ),
       };
     }
@@ -159,20 +155,18 @@ export async function handleTripChatCardAction(
       return {
         ok: true,
         alesyaText: t(
-          "tripWorkspace.chat.alesyaOpenSection",
-          "Принято. Загляните в раздел «{{section}}», там можно оформить бронь.",
-          { section: t(`tripWorkspace.nav.${section}`, section) }
+          "tripWorkspace.chat.alesyaOpenSection", { section: t(`tripWorkspace.nav.${section}`, section) }
         ),
       };
     }
 
     return {
       ok: true,
-      alesyaText: t("tripWorkspace.chat.alesyaActionAck", "Ок, учла: {{label}}", { label }),
+      alesyaText: t("tripWorkspace.chat.alesyaActionAck", { label }),
     };
   } catch (err) {
     console.error("[tripChatCardActions]", err);
-    showToast.error(t("tripWorkspace.chat.actionFailed", "Не удалось выполнить действие"));
+    showToast.error(t("tripWorkspace.chat.actionFailed"));
     return { ok: false };
   }
 }

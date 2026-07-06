@@ -38,7 +38,7 @@ export function BookingHub() {
   );
   const destination = activeTrip?.route?.destination;
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descBooking", "Бронирование билетов и отелей доступно только в аккаунте.")
+    t("authGate.descBooking")
   );
 
   const [activeTab, setActiveTab] = useState<BookingType>("tickets");
@@ -87,11 +87,11 @@ export function BookingHub() {
         <div className={styles.escortBanner}>
           <div className={styles.escortBannerIcon}><Headphones size={20} /></div>
           <div className={styles.escortBannerBody}>
-            <h3 className={styles.escortBannerTitle}>{t("escort.bannerTitle", "Персональное сопровождение")}</h3>
-            <p className={styles.escortBannerDesc}>{t("escort.bannerDesc", "Оставьте заявку — наш менеджер возьмёт на себя всё бронирование")}</p>
+            <h3 className={styles.escortBannerTitle}>{t("escort.bannerTitle")}</h3>
+            <p className={styles.escortBannerDesc}>{t("escort.bannerDesc")}</p>
           </div>
           <button className={styles.escortBannerBtn} onClick={() => setShowEscortForm(true)}>
-            {t("escort.requestBtn", "Оставить заявку")} <ArrowRight size={14} />
+            {t("escort.requestBtn")} <ArrowRight size={14} />
           </button>
         </div>
       )}

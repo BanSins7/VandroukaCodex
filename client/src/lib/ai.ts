@@ -3,6 +3,8 @@
  * API ключи хранятся на сервере — клиент их не видит.
  */
 
+import i18n from "@/i18n/config";
+
 export interface RoutePoint {
   name: string;
   description: string;
@@ -84,10 +86,10 @@ export async function generateTripMeta(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ firstMessage }),
     });
-    if (!res.ok) return { name: "Новое путешествие", description: "" };
+    if (!res.ok) return { name: i18n.t("aiFallback.newTrip"), description: "" };
     return res.json();
   } catch {
-    return { name: "Новое путешествие", description: "" };
+    return { name: i18n.t("aiFallback.newTrip"), description: "" };
   }
 }
 
@@ -110,23 +112,23 @@ export async function generateRoute(
   } catch (error) {
     console.error("Error generating route:", error);
     return {
-      destination: "Минск",
-      description: "Классический маршрут по столице Беларуси",
-      totalDuration: "1 день",
+      destination: i18n.t("aiFallback.minsk"),
+      description: i18n.t("aiFallback.classicMinskRoute"),
+      totalDuration: i18n.t("aiFallback.oneDay"),
       points: [
         {
-          name: "Площадь Независимости",
-          description: "Одна из крупнейших площадей Европы",
+          name: i18n.t("aiFallback.independenceSquare"),
+          description: i18n.t("aiFallback.independenceSquareDescription"),
           coordinates: [53.8938, 27.5474],
-          category: "культура",
-          estimatedTime: "30 минут",
+          category: i18n.t("aiFallback.culture"),
+          estimatedTime: i18n.t("aiFallback.thirtyMinutes"),
         },
         {
-          name: "Верхний город",
-          description: "Исторический центр Минска",
+          name: i18n.t("aiFallback.upperTown"),
+          description: i18n.t("aiFallback.upperTownDescription"),
           coordinates: [53.9045, 27.5615],
-          category: "культура",
-          estimatedTime: "1 час",
+          category: i18n.t("aiFallback.culture"),
+          estimatedTime: i18n.t("aiFallback.oneHour"),
         },
       ],
     };

@@ -1,4 +1,5 @@
 import type { AlesyaNoteBlock, TripNote } from "@/types/tripNotes";
+import i18n from "@/i18n/config";
 
 export type NoteCommandId =
   | "todo"
@@ -13,7 +14,6 @@ export type NoteCommandId =
 export interface NoteCommand {
   id: NoteCommandId;
   labelKey: string;
-  fallback: string;
   keywords: string[];
 }
 
@@ -21,49 +21,41 @@ export const NOTE_COMMANDS: NoteCommand[] = [
   {
     id: "todo",
     labelKey: "tripWorkspace.notes.commands.todo",
-    fallback: "Добавить пункт списка",
     keywords: ["todo", "task", "пункт", "список"],
   },
   {
     id: "tickets",
     labelKey: "tripWorkspace.notes.commands.tickets",
-    fallback: "Найти билеты (Алеся)",
     keywords: ["tickets", "билет", "театр", "opera"],
   },
   {
     id: "restaurant",
     labelKey: "tripWorkspace.notes.commands.restaurant",
-    fallback: "Подобрать рестораны (Алеся)",
     keywords: ["restaurant", "ресторан", "еда", "ужин", "обед"],
   },
   {
     id: "hotel",
     labelKey: "tripWorkspace.notes.commands.hotel",
-    fallback: "Перейти к бронированию отеля",
     keywords: ["hotel", "отель", "бронь", "booking"],
   },
   {
     id: "budget",
     labelKey: "tripWorkspace.notes.commands.budget",
-    fallback: "Открыть бюджет",
     keywords: ["budget", "бюджет", "деньги"],
   },
   {
     id: "route",
     labelKey: "tripWorkspace.notes.commands.route",
-    fallback: "Открыть маршрут",
     keywords: ["route", "маршрут"],
   },
   {
     id: "calendar",
     labelKey: "tripWorkspace.notes.commands.calendar",
-    fallback: "Открыть календарь",
     keywords: ["calendar", "календарь", "расписание"],
   },
   {
     id: "locations",
     labelKey: "tripWorkspace.notes.commands.locations",
-    fallback: "Каталог локаций",
     keywords: ["locations", "места", "локации", "place"],
   },
 ];
@@ -75,7 +67,7 @@ export function filterNoteCommands(query: string): NoteCommand[] {
     (cmd) =>
       cmd.id.includes(q) ||
       cmd.keywords.some((kw) => kw.includes(q) || q.includes(kw)) ||
-      cmd.fallback.toLowerCase().includes(q)
+      i18n.t(cmd.labelKey).toLowerCase().includes(q)
   );
 }
 
@@ -84,7 +76,6 @@ export interface NoteCommandResult {
   navigateSection?: string;
   focusTodo?: boolean;
   toastKey?: string;
-  toastFallback?: string;
 }
 
 function appendBlock(note: TripNote, block: AlesyaNoteBlock): TripNote {
@@ -113,7 +104,6 @@ export function runNoteCommand(commandId: NoteCommandId, note: TripNote): NoteCo
           actionSection: "booking",
         }),
         toastKey: "tripWorkspace.notes.ticketsFound",
-        toastFallback: "Алеся нашла билеты — результат добавлен в заметку",
       };
 
     case "restaurant":
@@ -127,7 +117,6 @@ export function runNoteCommand(commandId: NoteCommandId, note: TripNote): NoteCo
           actionSection: "locations",
         }),
         toastKey: "tripWorkspace.notes.restaurantsFound",
-        toastFallback: "Алеся подобрала рестораны",
       };
 
     case "hotel":

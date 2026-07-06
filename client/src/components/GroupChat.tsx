@@ -264,8 +264,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const canTriggerAlesya = alesyaBranding || mockMode || canUse("canAccessGroupChat");
   const aiMentionPrefix = alesyaBranding ? `@${ALESYA_NAME}` : "@AI Гид";
   const aiGuideHint = alesyaBranding
-    ? t("tripWorkspace.chat.alesyaHint", "Тегайте @Алеся в чате")
-    : t("groupsMessenger.aiGuideHint", "Напишите @AI Гид — распределит места с учётом предпочтений");
+    ? t("tripWorkspace.chat.alesyaHint")
+    : t("groupsMessenger.aiGuideHint");
 
   const handleAlesyaTypingChange = useCallback(
     (typing: boolean) => {
@@ -510,7 +510,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         addGroupMessage(activeTrip.id, {
           id: messageId,
           userId: currentUserId,
-          userName: user?.name ?? t("common.you", "Вы"),
+          userName: user?.name ?? t("common.you"),
           userAvatar: user?.avatar,
           text,
           timestamp: new Date().toISOString(),
@@ -686,11 +686,11 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const connectionPillText = (() => {
     switch (connectionPillVariant) {
       case "connecting":
-        return t("groupChatExtra.wsConnecting", "Соединение…");
+        return t("groupChatExtra.wsConnecting");
       case "reconnecting":
-        return t("groupChatExtra.wsReconnecting", "Ожидание…");
+        return t("groupChatExtra.wsReconnecting");
       case "offline":
-        return t("groupChatExtra.wsOffline", "Нет сети");
+        return t("groupChatExtra.wsOffline");
       default:
         return "";
     }
@@ -698,21 +698,21 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
 
   const headerStatusText = (() => {
     if (!wsEligible) {
-      return t("tripWorkspace.chat.alesyaHint", "Тегайте @Алеся в чате");
+      return t("tripWorkspace.chat.alesyaHint");
     }
     if (connectionState === "connecting") {
-      return t("groupChatExtra.wsConnecting", "Соединение…");
+      return t("groupChatExtra.wsConnecting");
     }
     if (connectionState === "reconnecting") {
-      return t("groupChatExtra.wsReconnecting", "Ожидание…");
+      return t("groupChatExtra.wsReconnecting");
     }
     if (connectionState === "offline") {
-      return t("groupChatExtra.wsOffline", "Нет сети");
+      return t("groupChatExtra.wsOffline");
     }
     if (connected) {
       return t("groupChatExtra.onlineStatus", { online: onlineCount, total: allParticipants.length });
     }
-    return t("groupChatExtra.wsConnecting", "Соединение…");
+    return t("groupChatExtra.wsConnecting");
   })();
 
   const renderToolbar = (compact = false) => (
@@ -722,11 +722,11 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("groupChatExtra.searchPlaceholder", "Поиск по чату")}
-          aria-label={t("groupChatExtra.searchPlaceholder", "Поиск по чату")}
+          placeholder={t("groupChatExtra.searchPlaceholder")}
+          aria-label={t("groupChatExtra.searchPlaceholder")}
         />
         {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label={t("common.clear", "Очистить")}>
+          <button type="button" onClick={() => setQuery("")} aria-label={t("common.clear")}>
             <X size={14} />
           </button>
         )}
@@ -736,8 +736,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           type="button"
           className={cn(styles.toolbarBtn, showPollComposer && styles.active)}
           onClick={() => setShowPollComposer(true)}
-          title={t("groupChatExtra.createPoll", "Создать опрос")}
-          aria-label={t("groupChatExtra.createPoll", "Создать опрос")}
+          title={t("groupChatExtra.createPoll")}
+          aria-label={t("groupChatExtra.createPoll")}
         >
           <BarChart2 size={15} />
         </button>
@@ -746,8 +746,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             type="button"
             className={cn(styles.toolbarBtn, isSharingLocation && styles.locationActive)}
             onClick={handleToggleLocation}
-            title={isSharingLocation ? t("groupChatExtra.stopLocation", "Остановить трансляцию локации") : t("groupChatExtra.shareLocation", "Поделиться локацией")}
-            aria-label={isSharingLocation ? t("groupChatExtra.stopLocation", "Остановить трансляцию локации") : t("groupChatExtra.shareLocation", "Поделиться локацией")}
+            title={isSharingLocation ? t("groupChatExtra.stopLocation") : t("groupChatExtra.shareLocation")}
+            aria-label={isSharingLocation ? t("groupChatExtra.stopLocation") : t("groupChatExtra.shareLocation")}
           >
             {isSharingLocation ? <MapPinOff size={15} /> : <MapPin size={15} />}
           </button>
@@ -769,7 +769,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       footer={
         <div className={styles.pollActions}>
           <button type="button" className={styles.pollCancel} onClick={resetPollComposer}>
-            {t("common.cancel", "Отмена")}
+            {t("common.cancel")}
           </button>
           <button
             type="button"
@@ -777,7 +777,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             onClick={handleSubmitPoll}
             disabled={isSubmittingPoll || !pollQuestion.trim() || pollOptions.filter(Boolean).length < 2}
           >
-            {t("groupChatExtra.createPoll", "Создать опрос")}
+            {t("groupChatExtra.createPoll")}
           </button>
         </div>
       }
@@ -808,7 +808,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 type="button"
                 className={styles.pollRemoveOption}
                 onClick={() => setPollOptions(pollOptions.filter((_, i) => i !== idx))}
-                aria-label={t("groupChatExtra.removeOption", "Удалить вариант")}
+                aria-label={t("groupChatExtra.removeOption")}
               >
                 <X size={13} />
               </button>
@@ -821,7 +821,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             className={styles.pollAddOption}
             onClick={() => setPollOptions([...pollOptions, ""])}
           >
-            <Plus size={13} /> {t("groupChatExtra.addOption", "Добавить вариант")}
+            <Plus size={13} /> {t("groupChatExtra.addOption")}
           </button>
         )}
       </div>
@@ -873,7 +873,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         await wsDeleteMessage(message.id);
       }
     } catch {
-      showToast.error(t("groupChatExtra.deleteError", "Не удалось удалить сообщение"));
+      showToast.error(t("groupChatExtra.deleteError"));
     } finally {
       setDeletingId(null);
     }
@@ -906,7 +906,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       }
       cancelEditMessage();
     } catch {
-      showToast.error(t("groupChatExtra.editError", "Не удалось сохранить изменения"));
+      showToast.error(t("groupChatExtra.editError"));
     } finally {
       setIsSavingEdit(false);
     }
@@ -917,7 +917,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       await onCardAction(label);
       return;
     }
-    showToast.success(t("tripWorkspace.chat.actionSaved", "{{label}}", { label }));
+    showToast.success(t("tripWorkspace.chat.actionSaved", { label }));
   };
 
   const renderPinnedTripSummary = () => {
@@ -934,7 +934,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             <Info size={16} />
           </div>
           <div className={styles.messageContent}>
-            <span className={styles.userName}>{t("groupChatExtra.systemSender", "System")}</span>
+            <span className={styles.userName}>{t("groupChatExtra.systemSender")}</span>
             <div className={styles.messageWrapper}>
               <div className={cn(styles.bubble, styles.otherBubble, styles.systemSummaryBubble)}>
                 <TripSummarySystemCard
@@ -944,7 +944,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 {groupMessagesLoading && (
                   <div className={styles.tripSummaryLoadingOverlay} role="status" aria-live="polite">
                     <Loader2 size={16} className={styles.spin} aria-hidden />
-                    <span>{t("groupChatExtra.loadingMore", "Загрузка…")}</span>
+                    <span>{t("groupChatExtra.loadingMore")}</span>
                   </div>
                 )}
               </div>
@@ -974,7 +974,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       return (
         <div key={message.id} className={styles.messageBlock}>
           {showDay && <div className={styles.dayDivider}>{formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}</div>}
-          <p className={styles.deletedMessage}>{t("groupChatExtra.messageDeleted", "Сообщение удалено")}</p>
+          <p className={styles.deletedMessage}>{t("groupChatExtra.messageDeleted")}</p>
         </div>
       );
     }
@@ -986,7 +986,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !==
           formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
 
-      const systemName = message.userName ?? t("groupChatExtra.systemSender", "System");
+      const systemName = message.userName ?? t("groupChatExtra.systemSender");
 
       return (
         <div key={message.id} className={cn(styles.messageBlock, styles.messageBlockOther, styles.messageBlockSummary)}>
@@ -1097,7 +1097,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     />
                     <div className={styles.editActions}>
                       <button type="button" className={styles.editCancel} onClick={cancelEditMessage}>
-                        {t("common.cancel", "Отмена")}
+                        {t("common.cancel")}
                       </button>
                       <button
                         type="button"
@@ -1105,7 +1105,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         onClick={() => void handleSaveEdit()}
                         disabled={isSavingEdit || !editDraft.trim()}
                       >
-                        {isSavingEdit ? <Loader2 size={14} className={styles.spin} /> : t("common.save", "Сохранить")}
+                        {isSavingEdit ? <Loader2 size={14} className={styles.spin} /> : t("common.save")}
                       </button>
                     </div>
                   </div>
@@ -1144,8 +1144,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         setReplyingTo(message);
                         textareaRef.current?.focus();
                       }}
-                      title={t("groupChatExtra.reply", "Ответить")}
-                      aria-label={t("groupChatExtra.reply", "Ответить")}
+                      title={t("groupChatExtra.reply")}
+                      aria-label={t("groupChatExtra.reply")}
                     >
                       <Reply size={14} />
                     </button>
@@ -1154,8 +1154,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         type="button"
                         className={styles.actionButton}
                         onClick={() => startEditMessage(message)}
-                        title={t("groupChatExtra.edit", "Редактировать")}
-                        aria-label={t("groupChatExtra.edit", "Редактировать")}
+                        title={t("groupChatExtra.edit")}
+                        aria-label={t("groupChatExtra.edit")}
                       >
                         <Pencil size={14} />
                       </button>
@@ -1166,8 +1166,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         className={styles.actionButton}
                         onClick={() => void handleDeleteMessage(message)}
                         disabled={deletingId === message.id}
-                        title={t("groupChatExtra.delete", "Удалить")}
-                        aria-label={t("groupChatExtra.delete", "Удалить")}
+                        title={t("groupChatExtra.delete")}
+                        aria-label={t("groupChatExtra.delete")}
                       >
                         {deletingId === message.id ? <Loader2 size={14} className={styles.spin} /> : <Trash2 size={14} />}
                       </button>
@@ -1176,8 +1176,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       type="button"
                       className={styles.actionButton}
                       onClick={() => setShowReactionsFor((current) => (current === message.id ? null : message.id))}
-                      title={t("groupChatExtra.reaction", "Реакция")}
-                      aria-label={t("groupChatExtra.reaction", "Реакция")}
+                      title={t("groupChatExtra.reaction")}
+                      aria-label={t("groupChatExtra.reaction")}
                     >
                       <Smile size={14} />
                     </button>
@@ -1213,7 +1213,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               <span className={styles.time} title={format(new Date(message.timestamp), "d MMMM yyyy, HH:mm", { locale: DATE_FNS_LOCALES[normalizeAppLocale(i18n.language)] })}>
                 {formatMessageTime(message.timestamp)}
                 {message.editedAt && (
-                  <span className={styles.editedLabel}>{t("groupChatExtra.edited", "изм.")}</span>
+                  <span className={styles.editedLabel}>{t("groupChatExtra.edited")}</span>
                 )}
               </span>
               {isOwn && (
@@ -1276,8 +1276,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                       type="button"
                       className={styles.closeButton}
                       onClick={() => setFullscreen((v) => !v)}
-                      aria-label={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
-                      title={fullscreen ? t("groupChatExtra.exitFullscreen", "Свернуть") : t("groupChatExtra.fullscreen", "На весь экран")}
+                      aria-label={fullscreen ? t("groupChatExtra.exitFullscreen") : t("groupChatExtra.fullscreen")}
+                      title={fullscreen ? t("groupChatExtra.exitFullscreen") : t("groupChatExtra.fullscreen")}
                     >
                       {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
                     </button>
@@ -1332,10 +1332,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     {loadingMore ? (
                       <>
                         <Loader2 size={14} className={styles.spin} />
-                        {t("groupChatExtra.loadingMore", "Загрузка…")}
+                        {t("groupChatExtra.loadingMore")}
                       </>
                     ) : (
-                      t("groupChatExtra.loadOlder", "Загрузить ранние сообщения")
+                      t("groupChatExtra.loadOlder")
                     )}
                   </button>
                 </div>
@@ -1416,8 +1416,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   <div className={styles.typingBubble}>
                     <span>
                       {alesyaBranding
-                        ? t("tripWorkspace.chat.alesyaTyping", "Алеся печатает…")
-                        : t("chat.aiGuideTyping", "AI Гид печатает")}
+                        ? t("tripWorkspace.chat.alesyaTyping")
+                        : t("chat.aiGuideTyping")}
                     </span>
                     <div className={styles.dots}>
                       <span className={styles.dot} />
@@ -1455,7 +1455,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   exit={{ opacity: 0, y: 12, scale: 0.92 }}
                   transition={{ duration: 0.18 }}
                   onClick={scrollToBottom}
-                  aria-label={t("groupChatExtra.scrollToBottom", "К свежим сообщениям")}
+                  aria-label={t("groupChatExtra.scrollToBottom")}
                 >
                   <ArrowDown size={14} aria-hidden />
                   {unreadSinceScroll > 0 ? (
@@ -1514,7 +1514,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         <div className={styles.mentionInfo}>
                           <span className={cn(styles.mentionName, participant.id === AI_GUIDE_ID && styles.aiName)}>{participant.name}</span>
                           <span className={styles.mentionHandle}>
-                            {participant.id === AI_GUIDE_ID ? t("chat.aiGuideHint", "Задайте вопрос AI-гиду") : `@${participant.name.toLowerCase().replace(/\s+/g, "")}`}
+                            {participant.id === AI_GUIDE_ID ? t("chat.aiGuideHint") : `@${participant.name.toLowerCase().replace(/\s+/g, "")}`}
                           </span>
                         </div>
                       </button>
@@ -1529,7 +1529,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                 <div className={styles.alisaBar}>
                   <div className={styles.alisaBarLabel}>
                     {alesyaBranding ? <Sparkles size={14} /> : <Bot size={14} />}
-                    <span>{alesyaBranding ? ALESYA_NAME : t("groupsMessenger.alisaBar", "Алиса")}</span>
+                    <span>{alesyaBranding ? ALESYA_NAME : t("groupsMessenger.alisaBar")}</span>
                   </div>
                   <div className={styles.alisaBarActions}>
                     {aiQuickActionItems.map((action) => (

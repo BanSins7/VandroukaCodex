@@ -58,7 +58,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
   const listedTrips = useMemo(() => getListedTrips(trips), [trips]);
 
   return (
-    <nav className={cn(styles.nav, className)} aria-label={t("tripWorkspace.nav.label", "Навигация поездки")}>
+    <nav className={cn(styles.nav, className)} aria-label={t("tripWorkspace.nav.label")}>
       <div className={styles.sidebarTop}>
         <button
           type="button"
@@ -69,7 +69,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
           }}
         >
           <strong>Vandrouka</strong>
-          <span>{t("tripWorkspace.nav.subtitle", "Travel Planner")}</span>
+          <span>{t("tripWorkspace.nav.subtitle")}</span>
         </button>
 
         {listedTrips.length > 0 && (
@@ -83,7 +83,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
                   aria-expanded={tripPickerOpen}
                 >
                   <div className={styles.tripCurrentMain}>
-                    <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
+                    <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip")}</span>
                     {trip?.startDate && trip?.endDate && (
                       <span className={styles.tripCurrentDates}>
                         {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
@@ -115,7 +115,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
               </>
             ) : (
               <div className={styles.tripCurrentMain}>
-                <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</span>
+                <span className={styles.tripCurrentName}>{trip?.name ?? t("tripWorkspace.currentTrip")}</span>
                 {trip?.startDate && trip?.endDate && (
                   <span className={styles.tripCurrentDates}>
                     {formatDisplayDate(trip.startDate)} – {formatDisplayDate(trip.endDate)}
@@ -128,7 +128,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
 
         <button type="button" className={styles.newTripButton} onClick={handleNewTrip}>
           <Plus size={18} />
-          {t("tripWorkspace.newTrip", "Новая поездка")}
+          {t("tripWorkspace.newTrip")}
         </button>
 
         <div className={styles.links}>
@@ -153,9 +153,9 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
                 <span className={styles.linkIcon}>
                   <Icon size={18} strokeWidth={2} />
                 </span>
-                <span className={styles.linkLabel}>{t(item.labelKey, item.fallback)}</span>
+                <span className={styles.linkLabel}>{t(item.labelKey)}</span>
                 {unread > 0 && !isActive && (
-                  <span className={styles.unreadBadge} aria-label={t("tripWorkspace.chat.unread", "{{count}} непрочитанных", { count: unread })}>
+                  <span className={styles.unreadBadge} aria-label={t("tripWorkspace.chat.unread", { count: unread })}>
                     {unread > 99 ? "99+" : unread}
                   </span>
                 )}
@@ -168,7 +168,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
       <div className={styles.sidebarBottom}>
         <Link href={hrefFor("/dashboard/trips")} className={styles.backLink} onClick={() => onNavigate?.()}>
           <ArrowLeft size={16} />
-          {t("tripWorkspace.backToTrips", "Все поездки")}
+          {t("tripWorkspace.backToTrips")}
         </Link>
       </div>
     </nav>

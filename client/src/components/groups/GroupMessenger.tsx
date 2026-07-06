@@ -34,16 +34,16 @@ function MessengerEmpty({ onSwitchTrip, showMobileTripSwitcher }: Pick<GroupMess
       <div className={styles.emptyIcon}>
         <Users size={28} />
       </div>
-      <h3>{t("groupsMessenger.noTripTitle", "Выберите группу")}</h3>
-      <p>{t("groupsMessenger.noTripSub", "Создайте группу или выберите из списка слева")}</p>
+      <h3>{t("groupsMessenger.noTripTitle")}</h3>
+      <p>{t("groupsMessenger.noTripSub")}</p>
       <ul className={styles.emptySteps}>
-        <li>{t("groupsMessenger.emptyStep1", "Пригласите друзей")}</li>
-        <li>{t("groupsMessenger.emptyStep2", "Обсудите места в чате")}</li>
-        <li>{t("groupsMessenger.emptyStep3", "Алиса соберёт маршрут и смету")}</li>
+        <li>{t("groupsMessenger.emptyStep1")}</li>
+        <li>{t("groupsMessenger.emptyStep2")}</li>
+        <li>{t("groupsMessenger.emptyStep3")}</li>
       </ul>
       {showMobileTripSwitcher && onSwitchTrip && (
         <button type="button" className={styles.emptyCta} onClick={onSwitchTrip}>
-          {t("groupsMessenger.openGroups", "Открыть группы")}
+          {t("groupsMessenger.openGroups")}
         </button>
       )}
     </div>
@@ -62,7 +62,7 @@ function MessengerConnected({
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId)!);
   const { user } = useAuthStore();
   const { ensureAuth } = useAuthGate(
-    t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
+    t("authGate.descGroup")
   );
   const chatCtx = useOptionalGroupChatState();
   const connected = chatCtx?.connected ?? false;
@@ -74,7 +74,7 @@ function MessengerConnected({
   const participants = useMemo(() => {
     const members = activeTrip.members ?? [];
     return [
-      { id: user?.id ?? "me", name: user?.name ?? t("common.you", "Вы"), avatar: user?.avatar },
+      { id: user?.id ?? "me", name: user?.name ?? t("common.you"), avatar: user?.avatar },
       ...members
         .filter((m) => m.id !== user?.id)
         .map((m) => ({ id: m.id, name: m.name, avatar: m.avatar })),
@@ -94,10 +94,10 @@ function MessengerConnected({
 
   // Статус поездки
   const tripStatus = useMemo(() => {
-    if (progress.percent === 100) return { label: t("groupsMessenger.tripReady", "Готова"), icon: CheckCircle2, color: "success" };
-    if (daysLeft !== null && daysLeft <= 3) return { label: t("groupsMessenger.tripSoon", "Скоро"), icon: Calendar, color: "warning" };
-    if (progress.percent >= 60) return { label: t("groupsMessenger.tripPlanning", "Планирование"), icon: Route, color: "info" };
-    return { label: t("groupsMessenger.tripStarting", "Начало"), icon: Users, color: "default" };
+    if (progress.percent === 100) return { label: t("groupsMessenger.tripReady"), icon: CheckCircle2, color: "success" };
+    if (daysLeft !== null && daysLeft <= 3) return { label: t("groupsMessenger.tripSoon"), icon: Calendar, color: "warning" };
+    if (progress.percent >= 60) return { label: t("groupsMessenger.tripPlanning"), icon: Route, color: "info" };
+    return { label: t("groupsMessenger.tripStarting"), icon: Users, color: "default" };
   }, [progress.percent, daysLeft, t]);
 
   const StatusIcon = tripStatus.icon;
@@ -112,7 +112,7 @@ function MessengerConnected({
               type="button"
               className={styles.tripSwitchBtn}
               onClick={onSwitchTrip}
-              aria-label={t("groupsMessenger.switchTrip", "Сменить группу")}
+              aria-label={t("groupsMessenger.switchTrip")}
             >
               <Users size={16} />
             </button>
@@ -121,7 +121,7 @@ function MessengerConnected({
             type="button"
             className={styles.avatarBtn}
             onClick={() => onOpenContext("group")}
-            aria-label={t("groupsMessenger.openMembers", "Участники")}
+            aria-label={t("groupsMessenger.openMembers")}
           >
             <AvatarGroup max={3}>
               {participants.map((p) => (
@@ -140,11 +140,11 @@ function MessengerConnected({
             <div className={styles.headerMeta}>
               <span>
                 {connected
-                  ? t("groupsMessenger.onlineStatus", "{{online}} онлайн из {{total}}", {
+                  ? t("groupsMessenger.onlineStatus", {
                       online: onlineCount,
                       total: participants.length,
                     })
-                  : t("groupsMessenger.offlineStatus", "Офлайн")}
+                  : t("groupsMessenger.offlineStatus")}
               </span>
               {activeTrip.startDate && activeTrip.endDate && (
                 <span className={styles.metaDivider}>•</span>
@@ -154,7 +154,7 @@ function MessengerConnected({
                   {formatDisplayDate(activeTrip.startDate, i18n.language)} — {formatDisplayDate(activeTrip.endDate, i18n.language)}
                   {daysLeft !== null && daysLeft > 0 && (
                     <span className={cn(styles.daysLeft, daysLeft <= 3 && styles.urgent)}>
-                      {' '}{t("groupsMessenger.daysLeft", "осталось {{days}} д.", { count: daysLeft })}
+                      {' '}{t("groupsMessenger.daysLeft", { count: daysLeft })}
                     </span>
                   )}
                 </span>
@@ -168,19 +168,19 @@ function MessengerConnected({
             type="button"
             className={styles.actionBtn}
             onClick={() => ensureAuth(onInvite)}
-            title={t("groupsExtra.invite", "Пригласить")}
+            title={t("groupsExtra.invite")}
           >
             <Plus size={18} />
-            <span className={styles.actionLabel}>{t("groupsExtra.invite", "Пригласить")}</span>
+            <span className={styles.actionLabel}>{t("groupsExtra.invite")}</span>
           </button>
           <button
             type="button"
             className={cn(styles.actionBtn, styles.contextBtn)}
             onClick={() => onOpenContext("plan")}
-            title={t("groupsMessenger.contextPanel", "План поездки")}
+            title={t("groupsMessenger.contextPanel")}
           >
             <LayoutGrid size={18} />
-            <span className={styles.actionLabel}>{t("groupsMessenger.tabPlan", "План")}</span>
+            <span className={styles.actionLabel}>{t("groupsMessenger.tabPlan")}</span>
           </button>
         </div>
       </header>
@@ -188,7 +188,7 @@ function MessengerConnected({
       {/* Прогресс бар */}
       <div className={styles.progressStrip}>
         <div className={styles.progressInfo}>
-          <span className={styles.progressLabel}>{t("groupsMessenger.progress", "Прогресс")}</span>
+          <span className={styles.progressLabel}>{t("groupsMessenger.progress")}</span>
           <span className={styles.progressValue}>{progress.percent}%</span>
         </div>
         <ProgressBar value={progress.percent} className={styles.progressBar} />
@@ -201,7 +201,7 @@ function MessengerConnected({
         <button type="button" className={styles.statPill} onClick={() => onOpenContext("plan")}>
           <Route size={13} />
           <span>{pointCount}</span>
-          <span className={styles.statLabel}>{t("groupsMessenger.routePoints", "точек")}</span>
+          <span className={styles.statLabel}>{t("groupsMessenger.routePoints")}</span>
         </button>
         <button type="button" className={styles.statPill} onClick={() => onOpenContext("plan")}>
           <Receipt size={13} />
@@ -212,12 +212,12 @@ function MessengerConnected({
           <button type="button" className={styles.statPill} onClick={() => onOpenContext("plan")}>
             <Wallet size={13} />
             <span>{estimate.perPerson}</span>
-            <span className={styles.statLabel}>{t("groupsMessenger.perPerson", "на чел.")}</span>
+            <span className={styles.statLabel}>{t("groupsMessenger.perPerson")}</span>
           </button>
         )}
         <button type="button" className={styles.statPill} onClick={() => onOpenContext("plan")}>
           <MapPin size={13} />
-          <span className={styles.statLabel}>{t("groupsMessenger.onMap", "Карта")}</span>
+          <span className={styles.statLabel}>{t("groupsMessenger.onMap")}</span>
         </button>
       </div>
 

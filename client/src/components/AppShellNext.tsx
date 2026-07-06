@@ -290,10 +290,10 @@ export function AppShellNext({ children }: { children: ReactNode }) {
             type="button"
             className={styles.navItem}
             onClick={toggleCollapsed}
-            title={t("nav.collapseSidebar", "Свернуть боковую панель")}
+            title={t("nav.collapseSidebar")}
           >
             {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
-            <span className={styles.navLabel}>{t("nav.collapse", "Свернуть")}</span>
+            <span className={styles.navLabel}>{t("nav.collapse")}</span>
           </button>
         </div>
       </aside>
@@ -361,10 +361,10 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 className={styles.tabFab}
-                aria-label={t("home.createRoute", "Создать маршрут")}
+                aria-label={t("home.createRoute")}
                 onClick={async () => {
                   const { createTrip, setActiveTrip } = useTripsStore.getState();
-                  const id = await createTrip("Новое путешествие");
+                  const id = await createTrip(t("aiFallback.newTrip"));
                   setActiveTrip(id);
                   // Небольшая задержка чтобы store успел обновиться до рендера ChatScreen
                   await new Promise((r) => setTimeout(r, 50));
@@ -395,7 +395,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               type="button"
               className={cn(styles.tabBtn, moreOpen && styles.active)}
               onClick={() => setMoreOpen((v) => !v)}
-              aria-label={t("nav.more", "Ещё")}
+              aria-label={t("nav.more")}
             >
               <MoreHorizontal />
             </button>
@@ -428,7 +428,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               >
                 <div className={styles.moreHandle} />
                 <div className={styles.moreHeader}>
-                  <span>{t("nav.more", "Ещё")}</span>
+                  <span>{t("nav.more")}</span>
                 </div>
 
                 {/* Профиль/вход — доступен с мобильного через шапку drawer'а.
@@ -443,17 +443,17 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                   </span>
                   <div className={styles.moreProfileBody}>
                     <span className={styles.moreProfileName}>
-                      {user?.name ?? t("common.guest", "Гость")}
+                      {user?.name ?? t("common.guest")}
                     </span>
                     <span className={styles.moreProfileHint}>
                       {isGuest
-                        ? t("auth.guestTitle", "Войдите, чтобы сохранить маршруты")
+                        ? t("auth.guestTitle")
                         : (user?.email ?? "—")}
                     </span>
                   </div>
                   {isGuest && (
                     <Badge tone="brand" size="sm">
-                      {t("auth.login", "Войти")}
+                      {t("auth.login")}
                     </Badge>
                   )}
                 </button>

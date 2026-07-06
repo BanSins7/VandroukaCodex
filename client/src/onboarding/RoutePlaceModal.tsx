@@ -243,7 +243,7 @@ export function RoutePlaceModal({
                     <div className={styles.statItem}>
                       <Calendar size={15} />
                       <span className={styles.statLabel}>
-                        {t("onboarding.bestSeason", "Best season")}
+                        {t("onboarding.bestSeason")}
                       </span>
                       <span className={styles.statValue}>{place.bestSeason}</span>
                     </div>

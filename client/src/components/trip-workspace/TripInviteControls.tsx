@@ -29,7 +29,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const addPendingInvite = useTripsStore((s) => s.addPendingInvite);
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
+    t("authGate.descGroup")
   );
 
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -43,12 +43,12 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const addEmail = (): boolean => {
     const email = emailInput.trim().toLowerCase();
     if (!email || !email.includes("@")) {
-      showToast.error(t("tripWorkspace.group.invalidEmail", "Введите корректный email"));
+      showToast.error(t("tripWorkspace.group.invalidEmail"));
       return false;
     }
     if (inviteEmails.includes(email)) return false;
     if (members.some((m) => m.email.toLowerCase() === email)) {
-      showToast.error(t("tripWorkspace.group.alreadyMember", "Этот пользователь уже в группе"));
+      showToast.error(t("tripWorkspace.group.alreadyMember"));
       return false;
     }
     setInviteEmails((prev) => [...prev, email]);
@@ -66,11 +66,11 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
 
     for (const email of batch) {
       if (!email.includes("@")) {
-        showToast.error(t("tripWorkspace.group.invalidEmail", "Введите корректный email"));
+        showToast.error(t("tripWorkspace.group.invalidEmail"));
         return null;
       }
       if (members.some((m) => m.email.toLowerCase() === email)) {
-        showToast.error(t("tripWorkspace.group.alreadyMember", "Этот пользователь уже в группе"));
+        showToast.error(t("tripWorkspace.group.alreadyMember"));
         return null;
       }
     }
@@ -105,10 +105,10 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
       setEmailInput("");
       setInviteOpen(false);
       showToast.success(
-        t("tripWorkspace.group.invitesSent", "Приглашения отправлены ({{count}})", { count })
+        t("tripWorkspace.group.invitesSent", { count })
       );
     } catch {
-      showToast.error(t("tripWorkspace.group.inviteError", "Не удалось отправить приглашения"));
+      showToast.error(t("tripWorkspace.group.inviteError"));
     } finally {
       setSending(false);
     }
@@ -119,10 +119,10 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
     const link = buildTripJoinLink(trip.id);
     void copyTextToClipboard(link)
       .then(() => {
-        showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
+        showToast.success(t("tripWorkspace.group.linkCopied"));
       })
       .catch(() => {
-        showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
+        showToast.error(t("tripWorkspace.group.linkCopyError"));
       });
   };
 
@@ -140,7 +140,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           onClick={openInviteModal}
           data-alesya-target="group-invite"
         >
-          {t("tripWorkspace.group.invite", "Пригласить")}
+          {t("tripWorkspace.group.invite")}
         </Button>
         <Button
           type="button"
@@ -150,15 +150,15 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           leftIcon={<Copy size={14} />}
           onClick={handleCopyLink}
         >
-          {t("tripWorkspace.group.copyLink", "Скопировать ссылку")}
+          {t("tripWorkspace.group.copyLink")}
         </Button>
       </div>
 
       <Modal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title={t("tripWorkspace.group.inviteTitle", "Пригласить в поездку")}
-        subtitle={t("tripWorkspace.group.inviteHint", "Добавьте email участников или отправьте ссылку.")}
+        title={t("tripWorkspace.group.inviteTitle")}
+        subtitle={t("tripWorkspace.group.inviteHint")}
         size="sm"
         className={styles.inviteModal}
         headerClassName={modalStyles.headerCompact}
@@ -167,10 +167,10 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-              {t("tripWorkspace.group.copyLink", "Скопировать ссылку")}
+              {t("tripWorkspace.group.copyLink")}
             </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>
-              {sending ? t("common.loading", "Загрузка…") : t("tripWorkspace.group.sendInvites", "Отправить приглашения")}
+              {sending ? t("common.loading") : t("tripWorkspace.group.sendInvites")}
             </Button>
           </div>
         }
@@ -190,7 +190,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
             }}
           />
           <Button type="button" variant="outline" onClick={addEmail}>
-            {t("tripWorkspace.group.addEmail", "Добавить")}
+            {t("tripWorkspace.group.addEmail")}
           </Button>
         </div>
         {inviteEmails.length > 0 && (

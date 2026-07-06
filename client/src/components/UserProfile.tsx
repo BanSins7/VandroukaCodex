@@ -69,23 +69,23 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
   const stats = useMemo(() => {
     return [
       {
-        label: t("homeExtra.trips", "Поездок"),
+        label: t("homeExtra.trips"),
         value: String(trips.length || 0),
         icon: Calendar,
       },
       {
-        label: t("planner.budget", "Бюджет"),
+        label: t("planner.budget"),
         value: totalBudget > 0 ? `${totalBudget}` : "—",
         icon: Receipt,
         suffix: totalBudget > 0 ? "BYN" : undefined,
       },
       {
-        label: t("homeExtra.members", "Участников"),
+        label: t("homeExtra.members"),
         value: totalMembers ? String(totalMembers) : "—",
         icon: Users,
       },
       {
-        label: t("home.routePoints", "Точек"),
+        label: t("home.routePoints"),
         value: routePoints.length ? String(routePoints.length) : "—",
         icon: MapPin,
       },
@@ -93,10 +93,10 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
   }, [trips.length, totalBudget, totalMembers, routePoints.length, t]);
 
   const achievements = useMemo(() => [
-    { id: 1, name: t("profile.ach1", "Первая поездка"), icon: "🎉", unlocked: trips.length >= 1 },
-    { id: 2, name: t("profile.ach2", "3 маршрута"), icon: "🗺️", unlocked: trips.length >= 3 },
-    { id: 3, name: t("profile.ach3", "Планировщик"), icon: "📋", unlocked: trips.some((tr) => tr.routePoints.length >= 3) },
-    { id: 4, name: t("profile.ach4", "Исследователь"), icon: "🏰", unlocked: trips.some((tr) => tr.routePoints.length >= 5) },
+    { id: 1, name: t("profile.ach1"), icon: "🎉", unlocked: trips.length >= 1 },
+    { id: 2, name: t("profile.ach2"), icon: "🗺️", unlocked: trips.length >= 3 },
+    { id: 3, name: t("profile.ach3"), icon: "📋", unlocked: trips.some((tr) => tr.routePoints.length >= 3) },
+    { id: 4, name: t("profile.ach4"), icon: "🏰", unlocked: trips.some((tr) => tr.routePoints.length >= 5) },
   ], [trips, t]);
 
   const tripsWithGroups = useMemo(
@@ -111,7 +111,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
     if (!editName.trim()) return;
     updateProfile({ name: editName });
     setIsEditing(false);
-    showToast.success(t("profile.updated", "Профиль обновлён"));
+    showToast.success(t("profile.updated"));
   };
 
   const handleStartEdit = () => {
@@ -148,8 +148,8 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                 type="button"
                 onClick={onClose}
                 className={styles.closeButton}
-                aria-label={t("common.close", "Закрыть")}
-                title={t("common.close", "Закрыть")}
+                aria-label={t("common.close")}
+                title={t("common.close")}
               >
                 <X size={20} />
               </button>
@@ -162,14 +162,14 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   variant="avatar"
                   src={user?.avatar ?? `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.email ?? "user"}`}
                   name={user?.name}
-                  alt={user?.name ?? t("auth.profile", "Профиль")}
+                  alt={user?.name ?? t("auth.profile")}
                   className={styles.avatar}
                 />
                 <button
                   type="button"
                   className={styles.cameraButton}
-                  aria-label={t("profile.changePhoto", "Изменить фото")}
-                  title={t("profile.changePhoto", "Изменить фото")}
+                  aria-label={t("profile.changePhoto")}
+                  title={t("profile.changePhoto")}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
                 >
@@ -217,24 +217,24 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                 <div className={styles.guestBanner}>
                   <div className={styles.guestEmoji}>👋</div>
                   <h2 className={styles.guestTitle}>
-                    {t("auth.guestTitle", "Войдите, чтобы сохранить маршруты")}
+                    {t("auth.guestTitle")}
                   </h2>
                   <p className={styles.guestSubtitle}>
-                    {t("auth.guestHint", "Создайте аккаунт и получите доступ к истории маршрутов, группам, смете и экспорту в PDF.")}
+                    {t("auth.guestHint")}
                   </p>
                   <div className={styles.guestActions}>
                     <Button
                       onClick={() => { onClose(); router.push(withLocale("/register", locale)); }}
                     >
                       <UserPlus size={16} />
-                      {t("auth.register", "Создать аккаунт")}
+                      {t("auth.register")}
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => { onClose(); router.push(withLocale("/auth", locale)); }}
                     >
                       <LogIn size={16} />
-                      {t("auth.login", "Войти")}
+                      {t("auth.login")}
                     </Button>
                   </div>
                 </div>
@@ -251,29 +251,29 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           className={styles.nameInput}
-                          aria-label={t("auth.name", "Имя")}
-                          placeholder={t("auth.name", "Имя")}
+                          aria-label={t("auth.name")}
+                          placeholder={t("auth.name")}
                         />
                         <input
                           type="email"
                           value={editEmail}
                           onChange={(e) => setEditEmail(e.target.value)}
                           className={styles.emailInput}
-                          aria-label={t("auth.email", "Email")}
-                          placeholder={t("auth.email", "Email")}
+                          aria-label={t("auth.email")}
+                          placeholder={t("auth.email")}
                         />
                         <textarea
                           value={editBio}
                           onChange={(e) => setEditBio(e.target.value)}
                           className={styles.bioTextarea}
                           rows={2}
-                          aria-label={t("profile.bio", "О себе")}
-                          placeholder={t("profile.bioPlaceholder", "Расскажите о себе…")}
+                          aria-label={t("profile.bio")}
+                          placeholder={t("profile.bioPlaceholder")}
                         />
                       </div>
                     ) : (
                       <div className={styles.infoDisplay}>
-                        <h1>{user?.name ?? t("common.traveler", "Путешественник")}</h1>
+                        <h1>{user?.name ?? t("common.traveler")}</h1>
                         <p className={styles.email}>{user?.email ?? "—"}</p>
                         {editBio && <p className={styles.bio}>{editBio}</p>}
                       </div>
@@ -282,15 +282,15 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   {isEditing ? (
                     <div className={styles.editActions}>
                       <Button size="sm" onClick={handleSave}>
-                        <Save size={16} /> {t("common.save", "Сохранить")}
+                        <Save size={16} /> {t("common.save")}
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setIsEditing(false)}>
-                        {t("common.cancel", "Отмена")}
+                        {t("common.cancel")}
                       </Button>
                     </div>
                   ) : (
                     <Button size="sm" variant="outline" onClick={handleStartEdit}>
-                      <Edit2 size={16} /> {t("common.edit", "Редактировать")}
+                      <Edit2 size={16} /> {t("common.edit")}
                     </Button>
                   )}
                 </div>
@@ -299,7 +299,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
               {/* Theme toggle */}
               <button type="button" className={styles.themeToggle} onClick={toggleTheme}>
                 {isDark ? <Moon size={18} /> : <Sun size={18} />}
-                <span>{isDark ? t("theme.dark", "Тёмная тема") : t("theme.light", "Светлая тема")}</span>
+                <span>{isDark ? t("theme.dark") : t("theme.light")}</span>
               </button>
 
               {/* Stats */}
@@ -321,13 +321,13 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
               {/* Current Route */}
               <div className={styles.routeSection}>
-                <h2>{t("home.overview", "Обзор")}</h2>
+                <h2>{t("home.overview")}</h2>
                 {!currentRoute ? (
                   <Card className={styles.routeEmpty}>
                     <Award size={28} />
-                    <p>{t("home.startPlanning", "Начните планирование вашего путешествия по Беларуси")}</p>
+                    <p>{t("home.startPlanning")}</p>
                     <Button size="sm" onClick={() => navigate("/dashboard/chat")}>
-                      {t("home.createRoute", "Создать маршрут")}
+                      {t("home.createRoute")}
                     </Button>
                   </Card>
                 ) : (
@@ -335,9 +335,9 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                     <div className={styles.routeHead}>
                       <div>
                         <h3>{currentRoute.destination || activeTrip?.name}</h3>
-                        <p>{currentRoute.description || `${routePoints.length} ${t("home.routePoints", "точек в маршруте")}`}</p>
+                        <p>{currentRoute.description || `${routePoints.length} ${t("home.routePoints")}`}</p>
                       </div>
-                      <Badge tone="success" size="sm">{t("home.active", "Активен")}</Badge>
+                      <Badge tone="success" size="sm">{t("home.active")}</Badge>
                     </div>
                     {routePoints.length > 0 && (
                       <ul className={styles.pointList}>
@@ -352,7 +352,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                     )}
                     <div className={styles.routeActions}>
                       <Button size="sm" variant="outline" onClick={() => navigate("/dashboard/map")}>
-                        <MapIcon size={14} /> {t("map.openMap", "Открыть карту")}
+                        <MapIcon size={14} /> {t("map.openMap")}
                       </Button>
                     </div>
                   </Card>
@@ -362,18 +362,18 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
               {/* Groups & Trips widget */}
               <div className={styles.groupsSection}>
                 <div className={styles.sectionHead}>
-                  <h2>{t("homeExtra.groupsAndTrips", "Группы и поездки")}</h2>
+                  <h2>{t("homeExtra.groupsAndTrips")}</h2>
                   <button type="button" className={styles.sectionLink} onClick={() => navigate("/dashboard/groups")}>
-                    {t("homeExtra.seeAll", "Все")} <ChevronRight size={12} />
+                    {t("homeExtra.seeAll")} <ChevronRight size={12} />
                   </button>
                 </div>
 
                 {tripsWithGroups.length === 0 ? (
                   <Card className={styles.routeEmpty}>
                     <Users size={28} />
-                    <p>{t("homeExtra.inviteFriendsHint", "Пригласите друзей и планируйте поездки вместе")}</p>
+                    <p>{t("homeExtra.inviteFriendsHint")}</p>
                     <Button size="sm" variant="outline" onClick={() => navigate("/dashboard/groups")}>
-                      {t("homeExtra.createGroup", "Создать группу")}
+                      {t("homeExtra.createGroup")}
                     </Button>
                   </Card>
                 ) : (
@@ -399,9 +399,9 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                             </div>
                           </div>
                           {hasRoute ? (
-                            <Badge tone="success" size="sm">{t("homeExtra.routeStatus", "Маршрут")}</Badge>
+                            <Badge tone="success" size="sm">{t("homeExtra.routeStatus")}</Badge>
                           ) : (
-                            <Badge tone="neutral" size="sm">{t("homeExtra.planningStatus", "Планируется")}</Badge>
+                            <Badge tone="neutral" size="sm">{t("homeExtra.planningStatus")}</Badge>
                           )}
                         </button>
                       );
@@ -412,7 +412,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
               {/* Achievements */}
               <div className={styles.achievementsSection}>
-                <h2>{t("profile.achievements", "Достижения")}</h2>
+                <h2>{t("profile.achievements")}</h2>
                 <div className={styles.achievementsGrid}>
                   {achievements.map((a) => (
                     <Card
@@ -421,7 +421,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                     >
                       <div className={styles.achievementIcon}>{a.icon}</div>
                       <div className={styles.achievementName}>{a.name}</div>
-                      {a.unlocked && <div className={styles.achievementStatus}>{t("profile.achGot", "✓ Получено")}</div>}
+                      {a.unlocked && <div className={styles.achievementStatus}>{t("profile.achGot")}</div>}
                     </Card>
                   ))}
                 </div>

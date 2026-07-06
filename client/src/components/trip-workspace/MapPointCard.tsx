@@ -86,7 +86,7 @@ export function MapPointCard({ stop, onClose, onMoreInfo }: MapPointCardProps) {
         type="button"
         className={styles.close}
         onClick={requestClose}
-        aria-label={t("common.close", "Close")}
+        aria-label={t("common.close")}
       >
         <X size={15} aria-hidden />
       </button>
@@ -105,7 +105,7 @@ export function MapPointCard({ stop, onClose, onMoreInfo }: MapPointCardProps) {
         ) : null}
         {onMoreInfo ? (
           <button type="button" className={styles.more} onClick={onMoreInfo}>
-            {t("onboarding.openDetails", "More info")}
+            {t("onboarding.openDetails")}
           </button>
         ) : null}
       </div>

@@ -65,7 +65,7 @@ export function SmartTips({ tips, className, compact = false }: SmartTipsProps) 
               type="button"
               className={styles.tipDismiss}
               onClick={tip.onDismiss}
-              aria-label={t("common.dismiss", "Закрыть")}
+              aria-label={t("common.dismiss")}
             >
               <X size={14} />
             </button>
@@ -95,14 +95,12 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
       result.push({
         id: "prefs",
         type: "info",
-        title: t("smartTips.prefsTitle", "Предпочтения участников"),
+        title: t("smartTips.prefsTitle"),
         description: t(
-          "smartTips.prefsDesc",
-          "{{count}} участник(ов) не указали предпочтения",
-          { count: membersWithoutPrefs }
+          "smartTips.prefsDesc", { count: membersWithoutPrefs }
         ),
         action: {
-          label: t("smartTips.fillPrefs", "Заполнить"),
+          label: t("smartTips.fillPrefs"),
           onClick: () => {
             // TODO: открыть панель предпочтений
           },
@@ -115,13 +113,12 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
       result.push({
         id: "dates",
         type: "warning",
-        title: t("smartTips.datesTitle", "Даты поездки"),
+        title: t("smartTips.datesTitle"),
         description: t(
-          "smartTips.datesDesc",
-          "Укажите даты поездки для бронирования жилья и билетов"
+          "smartTips.datesDesc"
         ),
         action: {
-          label: t("smartTips.setDates", "Указать даты"),
+          label: t("smartTips.setDates"),
           onClick: () => {
             // TODO: открыть редактирование дат
           },
@@ -135,13 +132,12 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
       result.push({
         id: "optimize",
         type: "ai",
-        title: t("smartTips.optimizeTitle", "Алиса может помочь"),
+        title: t("smartTips.optimizeTitle"),
         description: t(
-          "smartTips.optimizeDesc",
-          "Маршрут можно оптимизировать с учётом предпочтений всех участников"
+          "smartTips.optimizeDesc"
         ),
         action: {
-          label: t("smartTips.askAlisa", "Спросить Алису"),
+          label: t("smartTips.askAlisa"),
           onClick: () => {
             // TODO: отправить запрос Алисе
           },
@@ -154,13 +150,12 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
       result.push({
         id: "budget",
         type: "info",
-        title: t("smartTips.budgetTitle", "Смета поездки"),
+        title: t("smartTips.budgetTitle"),
         description: t(
-          "smartTips.budgetDesc",
-          "Добавьте цены для мест, чтобы рассчитать общий бюджет"
+          "smartTips.budgetDesc"
         ),
         action: {
-          label: t("smartTips.addPrices", "Добавить цены"),
+          label: t("smartTips.addPrices"),
           onClick: () => {
             // TODO: открыть смету
           },
@@ -173,13 +168,12 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
       result.push({
         id: "ready",
         type: "success",
-        title: t("smartTips.readyTitle", "Поездка готова!"),
+        title: t("smartTips.readyTitle"),
         description: t(
-          "smartTips.readyDesc",
-          "Все этапы завершены. Можно бронировать жильё и билеты."
+          "smartTips.readyDesc"
         ),
         action: {
-          label: t("smartTips.startBooking", "Начать бронирование"),
+          label: t("smartTips.startBooking"),
           onClick: () => {
             // TODO: перейти к бронированию
           },

@@ -23,8 +23,8 @@ export function TripMobileHeader({ tripId, hidden }: TripMobileHeaderProps) {
 
   const activeItem = TRIP_NAV_ITEMS.find((item) => item.key === mobile.activeSection);
   const sectionLabel = activeItem
-    ? t(activeItem.labelKey, activeItem.fallback)
-    : t("tripWorkspace.nav.chat", "Обсуждение");
+    ? t(activeItem.labelKey)
+    : t("tripWorkspace.nav.chat");
 
   return (
     <header className={cn(styles.header, hidden && styles.headerHidden)}>
@@ -32,12 +32,12 @@ export function TripMobileHeader({ tripId, hidden }: TripMobileHeaderProps) {
         type="button"
         className={styles.menuBtn}
         onClick={mobile.openNav}
-        aria-label={t("tripWorkspace.nav.menu", "Меню")}
+        aria-label={t("tripWorkspace.nav.menu")}
       >
         <Menu size={20} />
       </button>
       <div className={styles.headerText}>
-        <p className={styles.tripName}>{trip?.name ?? t("tripWorkspace.currentTrip", "Текущая поездка")}</p>
+        <p className={styles.tripName}>{trip?.name ?? t("tripWorkspace.currentTrip")}</p>
         <p className={styles.sectionName}>{sectionLabel}</p>
       </div>
     </header>

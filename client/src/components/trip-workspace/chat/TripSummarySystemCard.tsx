@@ -42,7 +42,7 @@ export function TripSummarySystemCard({ trip, onPrompt }: TripSummarySystemCardP
       </header>
 
       <section className={styles.section}>
-        <p className={styles.sectionLabel}>{t("overview", "Overview")}</p>
+        <p className={styles.sectionLabel}>{t("overview")}</p>
         <ul className={styles.rows}>
           {model.rows.map((row) => (
             <li key={row.id} className={styles.row}>

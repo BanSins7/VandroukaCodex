@@ -126,7 +126,7 @@ export function GroupsScreenClient() {
           <button
             type="button"
             className={sheetStyles.sheetBackdrop}
-            aria-label={t("common.close", "Закрыть")}
+            aria-label={t("common.close")}
             onClick={() => setContextSheetOpen(false)}
           />
           <GroupContextPanel
@@ -145,7 +145,7 @@ export function GroupsScreenClient() {
       <Modal
         open={mobileTripPickerOpen}
         onClose={() => setMobileTripPickerOpen(false)}
-        title={t("groupsMessenger.switchTrip", "Сменить группу")}
+        title={t("groupsMessenger.switchTrip")}
       >
         <div className={styles.mobileTripPicker}>
           <GroupTripList onSelectTrip={handleSelectTrip} />

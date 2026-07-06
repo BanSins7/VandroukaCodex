@@ -76,7 +76,7 @@ function OfferCardBody({ offer, compact = false }: { offer: TransportOffer; comp
 
         <div className={styles.offerPriceBlock}>
           <p className={styles.offerPrice}>{formatOfferPrice(offer.price, offer.currency)}</p>
-          <p className={styles.offerPerPerson}>{t("tripWorkspace.booking.perPerson", "за человека")}</p>
+          <p className={styles.offerPerPerson}>{t("tripWorkspace.booking.perPerson")}</p>
         </div>
       </header>
 
@@ -94,7 +94,7 @@ function OfferCardBody({ offer, compact = false }: { offer: TransportOffer; comp
             <span className={styles.offerLineDot} />
           </div>
           {offer.direct && (
-            <span className={styles.offerDirect}>{t("tripWorkspace.booking.direct", "Без пересадок")}</span>
+            <span className={styles.offerDirect}>{t("tripWorkspace.booking.direct")}</span>
           )}
         </div>
 
@@ -119,7 +119,7 @@ function SavedTicketsList({
   if (saved.length === 0) {
     return (
       <p className={styles.savedEmpty}>
-        {t("tripWorkspace.booking.savedEmpty", "Сохранённых билетов пока нет — выберите вариант в поиске.")}
+        {t("tripWorkspace.booking.savedEmpty")}
       </p>
     );
   }
@@ -154,12 +154,12 @@ function SavedTicketsList({
             <div className={styles.savedAside}>
               <Badge tone={item.status === "confirmed" ? "success" : "warning"} size="sm">
                 {item.status === "confirmed"
-                  ? t("tripWorkspace.booking.statusConfirmed", "Подтверждено")
-                  : t("tripWorkspace.booking.statusPending", "Ожидает")}
+                  ? t("tripWorkspace.booking.statusConfirmed")
+                  : t("tripWorkspace.booking.statusPending")}
               </Badge>
               <span className={styles.savedAmount}>{item.amount}</span>
               <span className={styles.savedHint}>
-                {t("tripWorkspace.booking.viewDetails", "Подробнее")}
+                {t("tripWorkspace.booking.viewDetails")}
                 <ArrowRight size={12} aria-hidden />
               </span>
             </div>
@@ -200,8 +200,8 @@ function OfferCard({
       <OfferCardBody offer={offer} />
       <span className={styles.offerAction}>
         {selected
-          ? t("tripWorkspace.booking.openSaved", "Открыть")
-          : t("tripWorkspace.booking.openSchedule", "К расписанию")}
+          ? t("tripWorkspace.booking.openSaved")
+          : t("tripWorkspace.booking.openSchedule")}
         <ArrowRight size={14} aria-hidden />
       </span>
     </article>
@@ -349,7 +349,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       setSearchOffers(runSearch(mode, next));
       return next;
     });
-    showToast.info(t("tripWorkspace.booking.routeSwapped", "Маршрут поменян местами"));
+    showToast.info(t("tripWorkspace.booking.routeSwapped"));
   };
 
   const buildSearchUrl = () =>
@@ -374,7 +374,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
   const openExternalSearch = (url: string | null) => {
     if (!url) {
-      showToast.error(t("tripWorkspace.booking.linkError", "Не удалось построить ссылку"));
+      showToast.error(t("tripWorkspace.booking.linkError"));
       return false;
     }
     window.open(url, "_blank", "noopener,noreferrer");
@@ -383,14 +383,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
   const handleSearch = () => {
     if (!search.from.trim() || !search.to.trim()) {
-      showToast.error(t("tripWorkspace.booking.fillRoute", "Укажите пункт отправления и назначения"));
+      showToast.error(t("tripWorkspace.booking.fillRoute"));
       return;
     }
     setHasSearched(true);
     const offers = runSearch(mode, search);
     setSearchOffers(offers);
     showToast.success(
-      t("tripWorkspace.booking.resultsFound", "Найдено {{count}} вариантов для группы", { count: offers.length })
+      t("tripWorkspace.booking.resultsFound", { count: offers.length })
     );
   };
 
@@ -411,14 +411,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     setSearchOffers(runSearch(mode, nextSearch));
     setHasSearched(true);
     showToast.info(
-      t("tripWorkspace.booking.emptySuggest", "Подобрали маршрут {{route}} — измените города при необходимости", {
+      t("tripWorkspace.booking.emptySuggest", {
         route: formatTransportRouteHint(nextSearch.from, nextSearch.to),
       })
     );
   };
 
   const handleAlesya = () => {
-    showToast.info(t("tripWorkspace.booking.alesyaSearching", "Алеся ищет лучшие варианты…"));
+    showToast.info(t("tripWorkspace.booking.alesyaSearching"));
   };
 
   const savedOffer = savedDetail
@@ -449,11 +449,10 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       <div className={styles.root} data-trip-id={tripId}>
         <header className={styles.header}>
           <div className={styles.headerText}>
-            <h1 className={styles.title}>{t("tripWorkspace.booking.carTitle", "Маршрут на авто")}</h1>
+            <h1 className={styles.title}>{t("tripWorkspace.booking.carTitle")}</h1>
             <p className={styles.subtitle}>
               {t(
-                "tripWorkspace.booking.carSubtitle",
-                "Для поездки на машине билеты не нужны. Сохраняем полезные дорожные действия: маршрут, АЗС и сервисы по пути."
+                "tripWorkspace.booking.carSubtitle"
               )}
             </p>
           </div>
@@ -465,33 +464,32 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           </div>
           <div className={styles.carPlanMain}>
             <span className={styles.carPlanEyebrow}>
-              {t("tripWorkspace.booking.carMode", "Выбран личный автомобиль")}
+              {t("tripWorkspace.booking.carMode")}
             </span>
             <h2>{roadRouteHint}</h2>
             <p>
               {t(
-                "tripWorkspace.booking.carHint",
-                "Блок бронирования транспорта скрыт, чтобы не предлагать автобусы или поезда для автомобильного маршрута."
+                "tripWorkspace.booking.carHint"
               )}
             </p>
           </div>
         </section>
 
-        <section className={styles.carActionsGrid} aria-label={t("tripWorkspace.booking.carActions", "Действия для дороги")}>
+        <section className={styles.carActionsGrid} aria-label={t("tripWorkspace.booking.carActions")}>
           <button type="button" className={styles.carActionCard} disabled={!mapsUrl} onClick={() => mapsUrl && openExternalSearch(mapsUrl)}>
             <span className={styles.carActionIcon}><MapPin size={18} aria-hidden /></span>
-            <strong>{t("tripWorkspace.booking.openRoadRoute", "Открыть маршрут")}</strong>
-            <span>{t("tripWorkspace.booking.openRoadRouteSub", "Yandex Maps, driving route")}</span>
+            <strong>{t("tripWorkspace.booking.openRoadRoute")}</strong>
+            <span>{t("tripWorkspace.booking.openRoadRouteSub")}</span>
           </button>
           <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(fuelUrl)}>
             <span className={styles.carActionIcon}><Fuel size={18} aria-hidden /></span>
-            <strong>{t("tripWorkspace.booking.findFuel", "АЗС по пути")}</strong>
-            <span>{t("tripWorkspace.booking.findFuelSub", "Поиск в Яндекс Картах")}</span>
+            <strong>{t("tripWorkspace.booking.findFuel")}</strong>
+            <span>{t("tripWorkspace.booking.findFuelSub")}</span>
           </button>
           <button type="button" className={styles.carActionCard} onClick={() => openExternalSearch(serviceUrl)}>
             <span className={styles.carActionIcon}><ExternalLink size={18} aria-hidden /></span>
-            <strong>{t("tripWorkspace.booking.roadServices", "Сервисы рядом")}</strong>
-            <span>{t("tripWorkspace.booking.roadServicesSub", "Топливо, кафе, помощь")}</span>
+            <strong>{t("tripWorkspace.booking.roadServices")}</strong>
+            <span>{t("tripWorkspace.booking.roadServicesSub")}</span>
           </button>
         </section>
 
@@ -502,9 +500,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           <div className={styles.alesyaContent}>
             <p>
               {t(
-                "tripWorkspace.booking.carAlesyaHint",
-                "Могу подсказать, где сделать остановку, заправиться и поесть по маршруту {{route}}.",
-                { route: roadRouteHint }
+                "tripWorkspace.booking.carAlesyaHint", { route: roadRouteHint }
               )}
             </p>
           </div>
@@ -517,9 +513,9 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>{t("tripWorkspace.booking.title", "Бронирование транспорта")}</h1>
+          <h1 className={styles.title}>{t("tripWorkspace.booking.title")}</h1>
           <p className={styles.subtitle}>
-            {t("tripWorkspace.booking.subtitle", "Самолёты, поезда и автобусы — найдите и сохраните билеты для группы.")}
+            {t("tripWorkspace.booking.subtitle")}
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -531,13 +527,13 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
             onClick={() => setSavedOpen(true)}
           >
             {saved.length > 0
-              ? t("tripWorkspace.booking.myTicketsCount", "Мои билеты ({{count}})", { count: saved.length })
-              : t("tripWorkspace.booking.myTickets", "Мои билеты")}
+              ? t("tripWorkspace.booking.myTicketsCount", { count: saved.length })
+              : t("tripWorkspace.booking.myTickets")}
           </Button>
         </div>
       </header>
 
-      <div className={styles.modeTabs} role="tablist" aria-label={t("tripWorkspace.booking.modeLabel", "Тип транспорта")}>
+      <div className={styles.modeTabs} role="tablist" aria-label={t("tripWorkspace.booking.modeLabel")}>
         {availableModes.map((tab) => {
           const Icon = modeIcon(tab.id);
           return (
@@ -550,7 +546,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
               onClick={() => switchMode(tab.id)}
             >
               <Icon size={18} aria-hidden />
-              {t(tab.labelKey, tab.fallback)}
+              {t(tab.labelKey)}
             </button>
           );
         })}
@@ -559,24 +555,24 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       <section className={styles.searchCard} data-alesya-target="booking-search">
         <div className={styles.searchGrid}>
           <Input
-            label={t("tripWorkspace.booking.from", "Откуда")}
+            label={t("tripWorkspace.booking.from")}
             value={search.from}
             onChange={(e) => setSearch((s) => ({ ...s, from: e.target.value }))}
             iconLeft={<MapPin size={15} />}
           />
           <div className={styles.swapWrap}>
-            <button type="button" className={styles.swapBtn} onClick={swapRoute} aria-label={t("tripWorkspace.booking.swap", "Поменять местами")}>
+            <button type="button" className={styles.swapBtn} onClick={swapRoute} aria-label={t("tripWorkspace.booking.swap")}>
               <ArrowLeftRight size={16} />
             </button>
           </div>
           <Input
-            label={t("tripWorkspace.booking.to", "Куда")}
+            label={t("tripWorkspace.booking.to")}
             value={search.to}
             onChange={(e) => setSearch((s) => ({ ...s, to: e.target.value }))}
             iconLeft={<MapPin size={15} />}
           />
           <Input
-            label={t("tripWorkspace.booking.departDate", "Дата отправления")}
+            label={t("tripWorkspace.booking.departDate")}
             type="date"
             value={search.departDate}
             onChange={(e) => setSearch((s) => ({ ...s, departDate: e.target.value }))}
@@ -584,7 +580,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           />
           {mode === "flight" && (
             <Input
-              label={t("tripWorkspace.booking.returnDate", "Обратно")}
+              label={t("tripWorkspace.booking.returnDate")}
               type="date"
               value={search.returnDate}
               onChange={(e) => setSearch((s) => ({ ...s, returnDate: e.target.value }))}
@@ -592,7 +588,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
             />
           )}
           <Input
-            label={t("tripWorkspace.booking.passengers", "Пассажиры")}
+            label={t("tripWorkspace.booking.passengers")}
             type="number"
             min={1}
             max={9}
@@ -604,7 +600,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
         <div className={styles.searchActions}>
           <Button size="md" variant="primary" leftIcon={<Search size={16} />} onClick={handleSearch}>
-            {t("tripWorkspace.booking.search", "Найти билеты")}
+            {t("tripWorkspace.booking.search")}
           </Button>
           <Button
             size="md"
@@ -613,16 +609,14 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
             onClick={() => openExternalSearch(searchUrl)}
             disabled={!search.from.trim() || !search.to.trim()}
           >
-            {t("tripWorkspace.booking.openBookingSearch", "Открыть {{provider}}", {
+            {t("tripWorkspace.booking.openBookingSearch", {
               provider: transportBookingProviderLabel(mode, i18n.language),
             })}
           </Button>
         </div>
         <p className={styles.searchHint}>
           {t(
-            "tripWorkspace.booking.demoHint",
-            "Примеры ниже — для планирования группы. Расписание и оформление билетов на {{provider}}.",
-            { provider: transportBookingProviderLabel(mode, i18n.language) }
+            "tripWorkspace.booking.demoHint", { provider: transportBookingProviderLabel(mode, i18n.language) }
           )}
         </p>
       </section>
@@ -631,27 +625,27 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         <section className={styles.resultsSection}>
             <div className={styles.resultsHeader}>
             <div className={styles.resultsSummary}>
-              <h2>{t("tripWorkspace.booking.results", "Доступные варианты")}</h2>
+              <h2>{t("tripWorkspace.booking.results")}</h2>
               <p>
                 {search.from} → {search.to}
                 {search.departDate ? ` · ${search.departDate}` : ""}
               </p>
             </div>
             <div className={styles.sortRow}>
-              <span>{t("tripWorkspace.booking.sort", "Сортировка")}:</span>
+              <span>{t("tripWorkspace.booking.sort")}:</span>
               <button
                 type="button"
                 className={cn(styles.sortBtn, sortBy === "price" && styles.sortBtnActive)}
                 onClick={() => setSortBy("price")}
               >
-                {t("tripWorkspace.booking.sortPrice", "Дешевле")}
+                {t("tripWorkspace.booking.sortPrice")}
               </button>
               <button
                 type="button"
                 className={cn(styles.sortBtn, sortBy === "duration" && styles.sortBtnActive)}
                 onClick={() => setSortBy("duration")}
               >
-                {t("tripWorkspace.booking.sortDuration", "Быстрее")}
+                {t("tripWorkspace.booking.sortDuration")}
               </button>
             </div>
           </div>
@@ -669,9 +663,9 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
             </div>
           ) : (
             <button type="button" className={styles.empty} onClick={handleEmptyResults}>
-              <span>{t("tripWorkspace.booking.noResults", "Нет вариантов по этому маршруту")}</span>
+              <span>{t("tripWorkspace.booking.noResults")}</span>
               <span className={styles.emptyHint}>
-                {t("tripWorkspace.booking.emptyHint", "Нажмите, чтобы подобрать маршрут")}
+                {t("tripWorkspace.booking.emptyHint")}
               </span>
             </button>
           )}
@@ -696,13 +690,11 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
         <div className={styles.alesyaContent}>
           <p>
             {t(
-              "tripWorkspace.booking.alesyaHint",
-              "Могу сравнить рейсы {{route}} и предложить оптимальное время для всей группы.",
-              { route: routeHint }
+              "tripWorkspace.booking.alesyaHint", { route: routeHint }
             )}
           </p>
           <span className={styles.alesyaAction}>
-            {t("tripWorkspace.booking.alesyaAction", "Подобрать для группы")}
+            {t("tripWorkspace.booking.alesyaAction")}
             <ArrowRight size={14} aria-hidden />
           </span>
         </div>
@@ -711,10 +703,10 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
       <Modal
         open={savedOpen}
         onClose={() => setSavedOpen(false)}
-        title={t("tripWorkspace.booking.myTickets", "Мои билеты")}
+        title={t("tripWorkspace.booking.myTickets")}
         subtitle={
           saved.length > 0
-            ? t("tripWorkspace.booking.savedTitle", "Билеты поездки")
+            ? t("tripWorkspace.booking.savedTitle")
             : undefined
         }
         size="md"
@@ -743,7 +735,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
           savedDetail ? (
             <div className={cn(styles.modalFooter, styles.modalFooterCompact)}>
               <Button size="sm" variant="ghost" onClick={() => setSavedDetail(null)}>
-                {t("common.close", "Закрыть")}
+                {t("common.close")}
               </Button>
               <div className={styles.modalFooterEnd}>
                 {savedOffer && (
@@ -757,7 +749,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                       openCheckout(savedOffer);
                     }}
                   >
-                    {t("tripWorkspace.booking.openProvider", "Перейти на {{provider}}", {
+                    {t("tripWorkspace.booking.openProvider", {
                       provider: transportBookingProviderShortLabel(savedOffer.mode, i18n.language),
                     })}
                   </Button>
@@ -772,8 +764,8 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
             <div className={styles.savedDetailHead}>
               <Badge tone={savedDetail.status === "confirmed" ? "success" : "warning"} size="sm">
                 {savedDetail.status === "confirmed"
-                  ? t("tripWorkspace.booking.statusConfirmed", "Подтверждено")
-                  : t("tripWorkspace.booking.statusPending", "Ожидает")}
+                  ? t("tripWorkspace.booking.statusConfirmed")
+                  : t("tripWorkspace.booking.statusPending")}
               </Badge>
               <p className={styles.modalPrice}>{savedDetail.amount}</p>
             </div>
@@ -807,7 +799,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                   leftIcon={<ExternalLink size={14} />}
                   onClick={() => handleGoExternal(checkoutOffer)}
                 >
-                  {t("tripWorkspace.booking.openProvider", "Перейти на {{provider}}", {
+                  {t("tripWorkspace.booking.openProvider", {
                     provider: transportBookingProviderShortLabel(checkoutOffer.mode, i18n.language),
                   })}
                 </Button>
@@ -824,7 +816,7 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
 
             <div className={styles.checkoutLinkBlock}>
               <span className={styles.checkoutLinkLabel}>
-                {t("tripWorkspace.booking.externalLinkLabel", "Ссылка для перехода")}
+                {t("tripWorkspace.booking.externalLinkLabel")}
               </span>
               {checkoutUrl ? (
                 <a
@@ -838,14 +830,12 @@ export function TripBookingView({ tripId }: TripBookingViewProps) {
                 </a>
               ) : (
                 <p className={styles.checkoutLinkError}>
-                  {t("tripWorkspace.booking.linkError", "Не удалось построить ссылку")}
+                  {t("tripWorkspace.booking.linkError")}
                 </p>
               )}
               <p className={styles.checkoutHint}>
                 {t(
-                  "tripWorkspace.booking.checkoutHint",
-                  "Откроем сайт бронирования или расписания. Проверка расписания и оформление билетов происходят на внешней странице.",
-                  {
+                  "tripWorkspace.booking.checkoutHint", {
                     provider: checkoutOffer
                       ? transportBookingProviderLabel(checkoutOffer.mode, i18n.language)
                       : "",

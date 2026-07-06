@@ -101,7 +101,7 @@ function VerifyEmailInner() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
-      setResendMsg(t("auth.verifyCodeSent", "Новый код отправлен"));
+      setResendMsg(t("auth.verifyCodeSent"));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("auth.verifyError"));
       setState("error");
@@ -134,10 +134,10 @@ function VerifyEmailInner() {
         <form className={authPageStyles.centered} onSubmit={handleVerifyCode}>
           <MailCheck size={48} className={authPageStyles.icon} />
           <h1 className={authPageStyles.heading}>
-            {t("auth.verifyCodeTitle", "Введите код из письма")}
+            {t("auth.verifyCodeTitle")}
           </h1>
           <p className={authPageStyles.sub}>
-            {t("auth.verifyCodeSub", "Мы отправили 6-значный код на вашу электронную почту.")}
+            {t("auth.verifyCodeSub")}
           </p>
 
           <div style={{ width: "100%", display: "grid", gap: 14 }}>
@@ -150,7 +150,7 @@ function VerifyEmailInner() {
               autoComplete="email"
             />
             <Input
-              label={t("auth.verifyCodeLabel", "Код подтверждения")}
+              label={t("auth.verifyCodeLabel")}
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000"
@@ -165,10 +165,10 @@ function VerifyEmailInner() {
           {resendMsg && <p className={formStyles.noticeSuccess}>{resendMsg}</p>}
 
           <Button type="submit" variant="primary" size="md" block disabled={state === "loading" || code.length !== 6}>
-            {state === "loading" ? t("common.loading", "Загрузка…") : t("auth.verifyCodeSubmit", "Подтвердить email")}
+            {state === "loading" ? t("common.loading") : t("auth.verifyCodeSubmit")}
           </Button>
           <Button type="button" variant="ghost" size="md" block disabled={resending} onClick={handleResend}>
-            {resending ? t("common.loading", "Загрузка…") : t("auth.verifyCodeResend", "Отправить код ещё раз")}
+            {resending ? t("common.loading") : t("auth.verifyCodeResend")}
           </Button>
         </form>
       )}
@@ -179,7 +179,7 @@ function VerifyEmailInner() {
           <h1 className={authPageStyles.heading}>{t("auth.verifyInvalidTitle")}</h1>
           <p className={authPageStyles.sub}>{errorMsg}</p>
           <Button type="button" variant="outline" size="md" block onClick={() => router.push("/verify-email")}>
-            {t("auth.verifyCodeSubmit", "Ввести код")}
+            {t("auth.verifyCodeSubmit")}
           </Button>
         </div>
       )}

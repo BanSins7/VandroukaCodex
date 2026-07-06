@@ -16,8 +16,8 @@ export function TripSectionPlaceholder({ section }: TripSectionPlaceholderProps)
       <div className={styles.icon}>
         <Construction size={32} />
       </div>
-      <h2>{t(`tripWorkspace.empty.${section}`, t("tripWorkspace.empty.default", "Скоро"))}</h2>
-      <p>{t("tripWorkspace.empty.description", "Этот раздел появится в следующих обновлениях.")}</p>
+      <h2>{t(`tripWorkspace.empty.${section}`, t("tripWorkspace.empty.default"))}</h2>
+      <p>{t("tripWorkspace.empty.description")}</p>
     </div>
   );
 }

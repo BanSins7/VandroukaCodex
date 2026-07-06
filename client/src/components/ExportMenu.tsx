@@ -38,7 +38,7 @@ export function ExportMenu({
 }: ExportMenuProps) {
   const { t, i18n } = useTranslation();
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descExport", "Экспорт в PDF и Excel доступен только в аккаунте. Войдите, чтобы сохранить маршрут.")
+    t("authGate.descExport")
   );
   const [open, setOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);

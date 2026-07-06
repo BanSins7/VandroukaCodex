@@ -2707,6 +2707,10 @@
     "transportTrain": "Поезд",
     "transportBus": "Автобус",
     "transportMixed": "Смешанный",
+    "providerBelarusianRailway": "Белорусская железная дорога",
+    "providerIntercityBus": "Междугородний автобус",
+    "providerMinibus": "Маршрутка",
+    "providerMixedTransport": "Смешанный транспорт",
     "transportRecommended": "Рекомендуемый маршрут и транспорт",
     "transportEstimatedTotals": "Примерные итоги",
     "transportBook": "Забронировать",
@@ -2818,6 +2822,14 @@
       "onboarding.transportExternalConfirm": "Откроем страницу провайдера. Проверка расписания и оформление билетов происходят там."
     }
   },
+  "metadata": { "settingsDescription": "Настройки аккаунта, темы, уведомлений и языка в Vandrouka.", "dashboardDescription": "Личный кабинет Vandrouka для планирования поездок по Беларуси." },
+  "transportOffers": { "carrierWithConnection": "Перевозчик с пересадкой", "intercityBus": "Междугородний автобус" },
+  "aiFallback": {
+    "newTrip": "Новое путешествие", "catalogRouteError": "Не удалось подобрать маршрут по каталогу. Уточните запрос — например, «замки Беларуси» или «природа Браславских озёр».", "routeError": "Не удалось сгенерировать маршрут. Попробуйте переформулировать запрос.", "minsk": "Минск", "classicMinskRoute": "Классический маршрут по столице Беларуси", "oneDay": "1 день", "independenceSquare": "Площадь Независимости", "independenceSquareDescription": "Одна из крупнейших площадей Европы", "culture": "Культура", "thirtyMinutes": "30 минут", "upperTown": "Верхний город", "upperTownDescription": "Исторический центр Минска", "oneHour": "1 час"
+  },
+  "adminDashboard": {
+    "title": "Панель управления", "subtitle": "Обзор платформы Vandrouka · Belarus Travel Planner", "loading": "Загрузка статистики…", "loadError": "Не удалось загрузить статистику", "error": "Ошибка загрузки", "users": "Пользователи", "totalUsers": "Всего пользователей", "verifiedUsers": "Подтверждённые", "percentOfAll": "{{percent}}% от всех", "bannedUsers": "Заблокированные", "subscriptions": "Подписки", "free": "Free", "paidMonthly": "Paid (€13/мес.)", "escortMonthly": "Escort (€33/мес.)", "monthlyRevenue": "~€{{amount}}/мес.", "content": "Контент", "trips": "Поездки", "flagged": "На проверке", "bookings": "Бронирования", "pendingBookings": "Ожидают подтверждения", "chatMessages": "Сообщения в чатах", "quickActions": "Быстрые действия", "manageUsers": "Управление пользователями", "tripsLink": "Поездки", "bookingsLink": "Бронирования", "moderateChats": "Модерация чатов", "blogPosts": "Статьи блога"
+  },
   "aiCards": {
     "accommodationOptions": "Проживание · нужны реальные варианты",
     "mirExcursion": "Экскурсия к Мирскому замку",
@@ -2858,7 +2870,7 @@
     "promptHotels": "Подбери отели 4–5 звёзд в центре",
     "promptFood": "Рестораны с белорусской кухней",
     "promptBudget": "Разбей бюджет на четверых",
-    "promptTransport": "Как добраться до замков?"
+    "promptTransport": "Как добраться до замков?", "trainOrBus": "Поезд / автобус", "tourOrTransfer": "Тур / трансфер", "foodAlongRoute": "Где поесть по маршруту", "fromCatalog": "Из каталога", "accommodationUnder": "Проживание до {{amount}} BYN/ночь", "accommodationCatalog": "Проживание в каталоге", "topPick": "Топ", "restaurantsCatalog": "Рестораны в каталоге", "tripIdeas": "Идеи для поездки", "trainDuration": "2 ч 15 мин", "tourDuration": "Тур на 9 часов", "zeroBudgetNoStay": "0 BYN: ночёвки не добавляю", "freeWalkInsteadOfStay": "Бесплатная прогулка вместо проживания"
   },
   "languageSwitcher": {
     "title": "Language",

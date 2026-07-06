@@ -112,13 +112,13 @@ export function TransportDestinationsPanel({
         </ul>
       ) : (
         <div className={styles.empty}>
-          <span>{t("onboarding.transportNeedsRoute", "Switch to route planner to add something")}</span>
+          <span>{t("onboarding.transportNeedsRoute")}</span>
         </div>
       )}
 
       {routeStops.length > 0 ? (
         <p className={styles.suggestFooter}>
-          {t("onboarding.transportMapSuggestHint", "Alesya will finalize the route.")}
+          {t("onboarding.transportMapSuggestHint")}
         </p>
       ) : null}
     </div>

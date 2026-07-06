@@ -34,18 +34,18 @@ export function statusTone(status: TripMember["status"] | undefined): "success" 
 
 export function memberStatusLabel(
   status: TripMember["status"] | undefined,
-  t: (key: string, fallback: string) => string
+  t: (key: string) => string
 ): string {
   switch (status) {
     case "ready":
-      return t("tripWorkspace.participants.ready", "Готов");
+      return t("tripWorkspace.participants.ready");
     case "adding_stops":
-      return t("tripWorkspace.participants.addingStops", "Добавляет места");
+      return t("tripWorkspace.participants.addingStops");
     case "pending_bookings":
-      return t("tripWorkspace.participants.pendingBookings", "Ждёт брони");
+      return t("tripWorkspace.participants.pendingBookings");
     case "planning":
-      return t("tripWorkspace.participants.planning", "Планирует");
+      return t("tripWorkspace.participants.planning");
     default:
-      return t("tripWorkspace.participants.active", "Активен");
+      return t("tripWorkspace.participants.active");
   }
 }

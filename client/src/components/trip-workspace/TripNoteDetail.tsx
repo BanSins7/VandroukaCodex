@@ -62,14 +62,14 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
 
   const participants = useMemo(
     () => [
-      { id: user?.id ?? "me", name: user?.name ?? t("common.you", "Вы"), avatar: user?.avatar },
+      { id: user?.id ?? "me", name: user?.name ?? t("common.you"), avatar: user?.avatar },
       ...(trip?.members ?? []).slice(0, 2),
     ],
     [trip?.members, user?.avatar, user?.id, user?.name, t]
   );
 
   const pageTitle = trip?.name
-    ? t("tripWorkspace.notes.tripTitle", "{{name}} — {{note}}", { name: trip.name, note: note.title })
+    ? t("tripWorkspace.notes.tripTitle", { name: trip.name, note: note.title })
     : note.title;
 
   const commandQuery = slashDraft.startsWith("/") ? slashDraft.slice(1) : "";
@@ -103,7 +103,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
       }
       if (result.navigateSection) navigateSection(result.navigateSection);
       if (result.toastKey) {
-        showToast.success(t(result.toastKey, result.toastFallback ?? ""));
+        showToast.success(t(result.toastKey));
       }
 
       setSlashDraft("");
@@ -138,9 +138,9 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      showToast.success(t("tripWorkspace.notes.copied", "Заметка скопирована"));
+      showToast.success(t("tripWorkspace.notes.copied"));
     } catch {
-      showToast.error(t("tripWorkspace.notes.copyError", "Не удалось скопировать"));
+      showToast.error(t("tripWorkspace.notes.copyError"));
     }
   };
 
@@ -204,14 +204,14 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
         <div className={styles.pageHeaderMain}>
           <button type="button" className={styles.backBtn} onClick={onBack}>
             <ArrowLeft size={16} />
-            {t("tripWorkspace.notes.backToList", "Все заметки")}
+            {t("tripWorkspace.notes.backToList")}
           </button>
           <h1 className={styles.pageTitle}>{pageTitle}</h1>
           <div className={styles.pageMeta}>
             <span>
               {note.editedMinutesAgo === 0
-                ? t("tripWorkspace.notes.editedNow", "Изменено только что")
-                : t("tripWorkspace.notes.editedAgo", "Изменено {{count}} мин. назад", {
+                ? t("tripWorkspace.notes.editedNow")
+                : t("tripWorkspace.notes.editedAgo", {
                     count: note.editedMinutesAgo,
                   })}
             </span>
@@ -228,7 +228,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
             type="button"
             className={styles.iconBtn}
             onClick={() => void handleShare()}
-            aria-label={t("common.share", "Поделиться")}
+            aria-label={t("common.share")}
           >
             <Share2 size={18} />
           </button>
@@ -237,7 +237,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
               type="button"
               className={styles.iconBtn}
               onClick={() => setMoreOpen((v) => !v)}
-              aria-label={t("common.more", "Ещё")}
+              aria-label={t("common.more")}
               aria-expanded={moreOpen}
             >
               <MoreHorizontal size={18} />
@@ -252,7 +252,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
                     onBack();
                   }}
                 >
-                  {t("tripWorkspace.notes.delete", "Удалить заметку")}
+                  {t("tripWorkspace.notes.delete")}
                 </button>
               </div>
             )}
@@ -267,11 +267,11 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
             value={note.intro}
             onChange={(e) => patchNote({ intro: e.target.value })}
             rows={3}
-            placeholder={t("tripWorkspace.notes.introPlaceholder", "Начните писать…")}
+            placeholder={t("tripWorkspace.notes.introPlaceholder")}
           />
 
           <section className={styles.section}>
-            <h2>{note.todoSection || t("tripWorkspace.notes.sectionTodo", "To Do")}</h2>
+            <h2>{note.todoSection || t("tripWorkspace.notes.sectionTodo")}</h2>
             <ul className={styles.todoList}>
               {note.todos.map((item) => (
                 <li key={item.id}>
@@ -305,7 +305,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
                   }
                 }}
                 onBlur={commitNewTodo}
-                placeholder={t("tripWorkspace.notes.newTodoPlaceholder", "Новый пункт…")}
+                placeholder={t("tripWorkspace.notes.newTodoPlaceholder")}
               />
             ) : (
               <button
@@ -317,14 +317,14 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
                 }}
               >
                 <Plus size={14} />
-                {t("tripWorkspace.notes.addItem", "Добавить пункт...")}
+                {t("tripWorkspace.notes.addItem")}
               </button>
             )}
           </section>
 
           {note.places.length > 0 && (
             <section className={styles.section}>
-              <h2>{note.placesSection || t("tripWorkspace.notes.sectionPlaces", "Places")}</h2>
+              <h2>{note.placesSection || t("tripWorkspace.notes.sectionPlaces")}</h2>
               <div className={styles.placeGrid}>
                 {note.places.map((place) => {
                   const Icon = place.icon;
@@ -383,9 +383,9 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
             onChange={(e) => handleSlashChange(e.target.value)}
             onKeyDown={handleSlashKeyDown}
             onFocus={() => slashDraft.startsWith("/") && setCommandOpen(true)}
-            placeholder={t("tripWorkspace.notes.slashHint", "Введите «/» для команд...")}
+            placeholder={t("tripWorkspace.notes.slashHint")}
             className={styles.slashInput}
-            aria-label={t("tripWorkspace.notes.slashHint", "Введите «/» для команд...")}
+            aria-label={t("tripWorkspace.notes.slashHint")}
             aria-expanded={commandOpen}
             aria-controls="note-command-menu"
             role="combobox"
@@ -403,7 +403,7 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
             </ul>
           )}
           {commandOpen && filteredCommands.length === 0 && commandQuery.length > 0 && (
-            <p className={styles.commandEmpty}>{t("tripWorkspace.notes.noCommands", "Команда не найдена")}</p>
+            <p className={styles.commandEmpty}>{t("tripWorkspace.notes.noCommands")}</p>
           )}
         </div>
       </div>
@@ -416,16 +416,15 @@ export function TripNoteDetail({ tripId, note, onBack, onUpdate, onDelete }: Tri
           <div className={styles.alesyaContent}>
             <p>
               {t(
-                "tripWorkspace.notes.alesyaHint",
-                "Заметила, что вы добавили «Оперный театр» в список. Найти билеты на «Лебединое озеро» на эту неделю?"
+                "tripWorkspace.notes.alesyaHint"
               )}
             </p>
             <div className={styles.alesyaActions}>
               <Button size="sm" variant="outline" onClick={() => executeCommand("tickets")}>
-                {t("tripWorkspace.notes.alesyaYes", "Да, пожалуйста")}
+                {t("tripWorkspace.notes.alesyaYes")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setAlesyaDismissed(true)}>
-                {t("tripWorkspace.notes.alesyaDismiss", "Не сейчас")}
+                {t("tripWorkspace.notes.alesyaDismiss")}
               </Button>
             </div>
           </div>
@@ -472,7 +471,7 @@ function CommandRow({
         }}
       >
         <Icon size={14} aria-hidden />
-        <span>{t(command.labelKey, command.fallback)}</span>
+        <span>{t(command.labelKey)}</span>
       </button>
     </li>
   );

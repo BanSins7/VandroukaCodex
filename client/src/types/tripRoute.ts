@@ -3,7 +3,6 @@ import type { SavedTransportBooking, TransportMode } from "@/types/tripTransport
 export interface RouteStopTag {
   id: string;
   labelKey: string;
-  fallback: string;
   tone?: "brand" | "success" | "warning" | "neutral";
 }
 
@@ -80,7 +79,6 @@ export interface RouteLegModeOption {
   distance: string;
   via?: string;
   labelKey: string;
-  fallback: string;
 }
 
 export interface TripRoutePlan {
@@ -91,14 +89,13 @@ export interface TripRoutePlan {
 export const ROUTE_LEG_MODES: {
   mode: RouteLegMode;
   labelKey: string;
-  fallback: string;
   mapColor: string;
 }[] = [
-  { mode: "drive", labelKey: "tripWorkspace.route.drive", fallback: "На авто", mapColor: "#4D7895" },
-  { mode: "bus", labelKey: "tripWorkspace.route.bus", fallback: "Автобус", mapColor: "#5F86A3" },
-  { mode: "train", labelKey: "tripWorkspace.route.train", fallback: "Поезд", mapColor: "#6F72B8" },
-  { mode: "flight", labelKey: "tripWorkspace.route.flight", fallback: "Самолёт", mapColor: "#3F6F91" },
-  { mode: "walk", labelKey: "tripWorkspace.route.walk", fallback: "Пешком", mapColor: "#6B7C8F" },
+  { mode: "drive", labelKey: "tripWorkspace.route.drive", mapColor: "#4D7895" },
+  { mode: "bus", labelKey: "tripWorkspace.route.bus", mapColor: "#5F86A3" },
+  { mode: "train", labelKey: "tripWorkspace.route.train", mapColor: "#6F72B8" },
+  { mode: "flight", labelKey: "tripWorkspace.route.flight", mapColor: "#3F6F91" },
+  { mode: "walk", labelKey: "tripWorkspace.route.walk", mapColor: "#6B7C8F" },
 ];
 
 export function legMapColor(mode: RouteLegMode): string {
@@ -106,9 +103,9 @@ export function legMapColor(mode: RouteLegMode): string {
 }
 
 const BASE_LEG_MODE_OPTIONS: Omit<RouteLegModeOption, "duration" | "distance" | "via">[] = [
-  { mode: "drive", labelKey: "tripWorkspace.route.drive", fallback: "На авто" },
-  { mode: "bus", labelKey: "tripWorkspace.route.bus", fallback: "Автобус" },
-  { mode: "train", labelKey: "tripWorkspace.route.train", fallback: "Поезд" },
+  { mode: "drive", labelKey: "tripWorkspace.route.drive" },
+  { mode: "bus", labelKey: "tripWorkspace.route.bus" },
+  { mode: "train", labelKey: "tripWorkspace.route.train" },
 ];
 
 export function getLegModeOptions(leg?: RouteLeg): RouteLegModeOption[] {

@@ -107,7 +107,7 @@ export function AlesyaWidget({
         <button
           type="button"
           className={styles.backdrop}
-          aria-label={t("common.close", "Закрыть")}
+          aria-label={t("common.close")}
           onClick={() => onOpenChange(false)}
         />
       )}
@@ -116,19 +116,19 @@ export function AlesyaWidget({
         <aside
           id={panelId}
           className={cn(styles.panel, isMobile && styles.panelMobile)}
-          aria-label={t("tripWorkspace.assistant.title", "Алеся — помощник")}
+          aria-label={t("tripWorkspace.assistant.title")}
         >
           <header className={styles.panelHeader}>
             <AlesyaAvatar size={18} />
             <div className={styles.panelHeaderText}>
-              <strong>{t("tripWorkspace.assistant.title", "Алеся")}</strong>
+              <strong>{t("tripWorkspace.assistant.title")}</strong>
               <span>{contextLabel}</span>
             </div>
             <button
               type="button"
               className={styles.panelCloseBtn}
               onClick={() => onOpenChange(false)}
-              aria-label={t("common.close", "Закрыть")}
+              aria-label={t("common.close")}
             >
               <X size={18} />
             </button>
@@ -188,11 +188,11 @@ export function AlesyaWidget({
               type="text"
               value={draft}
               onChange={(e) => onDraftChange(e.target.value)}
-              placeholder={placeholder ?? t("tripWorkspace.assistant.placeholder", "Спросите про эту страницу…")}
-              aria-label={placeholder ?? t("tripWorkspace.assistant.placeholder", "Спросите про эту страницу…")}
+              placeholder={placeholder ?? t("tripWorkspace.assistant.placeholder")}
+              aria-label={placeholder ?? t("tripWorkspace.assistant.placeholder")}
               disabled={loading}
             />
-            <button type="submit" disabled={loading || !draft.trim()} aria-label={t("common.send", "Отправить")}>
+            <button type="submit" disabled={loading || !draft.trim()} aria-label={t("common.send")}>
               <Send size={16} />
             </button>
           </form>
@@ -208,8 +208,8 @@ export function AlesyaWidget({
           aria-controls={open ? panelId : undefined}
           aria-label={
             open
-              ? t("common.close", "Закрыть")
-              : t("tripWorkspace.assistant.open", "Открыть помощника Алею")
+              ? t("common.close")
+              : t("tripWorkspace.assistant.open")
           }
         >
           {open ? <X size={22} strokeWidth={2} /> : <Sparkles size={22} strokeWidth={2} />}

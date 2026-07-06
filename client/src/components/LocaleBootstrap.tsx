@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import i18n from "@/i18n/config";
+import { useTranslation } from "react-i18next";
 import {
   DEFAULT_LOCALE,
   LANGUAGE_STORAGE_KEY,
@@ -17,6 +17,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 
 export function LocaleBootstrap() {
+  const { i18n: scopedI18n } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -37,14 +38,14 @@ export function LocaleBootstrap() {
     document.documentElement.lang = locale;
     persistLocale(locale);
 
-    if (i18n.language !== locale) {
-      i18n.changeLanguage(locale);
+    if (scopedI18n.language !== locale) {
+      scopedI18n.changeLanguage(locale);
     }
 
     if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
       router.replace(withLocale(`${window.location.pathname}${window.location.search}${window.location.hash}`, locale));
     }
-  }, [pathname, router]);
+  }, [pathname, router, scopedI18n]);
 
   useEffect(() => {
     if (!isAuthenticated || isGuest || !isSupportedLocale(profileLanguage)) return;
@@ -52,8 +53,8 @@ export function LocaleBootstrap() {
     document.documentElement.lang = profileLanguage;
     persistLocale(profileLanguage);
 
-    if (i18n.language !== profileLanguage) {
-      i18n.changeLanguage(profileLanguage);
+    if (scopedI18n.language !== profileLanguage) {
+      scopedI18n.changeLanguage(profileLanguage);
     }
 
     const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -61,7 +62,7 @@ export function LocaleBootstrap() {
     if (localeFromPath !== profileLanguage && !window.location.pathname.startsWith("/api")) {
       router.replace(withLocale(currentPath, profileLanguage));
     }
-  }, [isAuthenticated, isGuest, profileLanguage, router]);
+  }, [isAuthenticated, isGuest, profileLanguage, router, scopedI18n]);
 
   useEffect(() => {
     const syncLanguage = (lng: string) => {
@@ -70,11 +71,11 @@ export function LocaleBootstrap() {
       persistLocale(lng);
     };
 
-    i18n.on("languageChanged", syncLanguage);
+    scopedI18n.on("languageChanged", syncLanguage);
     return () => {
-      i18n.off("languageChanged", syncLanguage);
+      scopedI18n.off("languageChanged", syncLanguage);
     };
-  }, []);
+  }, [scopedI18n]);
 
   return null;
 }

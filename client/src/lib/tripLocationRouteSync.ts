@@ -243,13 +243,11 @@ function buildAccommodationStop(
       {
         id: "accommodation",
         labelKey: "tripWorkspace.route.tags.accommodation",
-        fallback: "Overnight stay",
         tone: budgetTooLow ? "warning" : "brand",
       },
       {
         id: "requires-user-choice",
         labelKey: "tripWorkspace.route.tags.requiresUserChoice",
-        fallback: "Requires user choice",
         tone: "warning",
       },
     ],
@@ -291,13 +289,11 @@ function buildMealStop(
       {
         id: type,
         labelKey: `tripWorkspace.route.tags.${type}Nearby`,
-        fallback: `${label} nearby`,
         tone: budgetTooLow ? "warning" : "neutral",
       },
       {
         id: "requires-user-choice",
         labelKey: "tripWorkspace.route.tags.requiresUserChoice",
-        fallback: "Requires user choice",
         tone: "warning",
       },
     ],

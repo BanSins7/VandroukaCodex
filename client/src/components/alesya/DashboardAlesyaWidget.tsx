@@ -17,9 +17,9 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
   const [error, setError] = useState("");
 
   const viewLabels = {
-    trips: t("alesya.context.trips", "Мои поездки"),
-    news: t("alesya.context.news", "Новости"),
-    friends: t("alesya.context.friends", "Друзья"),
+    trips: t("alesya.context.trips"),
+    news: t("alesya.context.news"),
+    friends: t("alesya.context.friends"),
   };
 
   useEffect(() => {
@@ -29,8 +29,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
           id: "welcome",
           role: "assistant",
           content: t(
-            "alesya.dashboardWelcome",
-            "Привет! Я Алеся. Помогу спланировать маршрут, бюджет, транспорт и подскажу, с чего начать."
+            "alesya.dashboardWelcome"
           ),
         },
       ]);
@@ -103,7 +102,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
           for (const line of lines) processLine(line);
         }
       } catch {
-        setError(t("onboarding.alesyaError", "Не удалось получить ответ. Попробуйте ещё раз."));
+        setError(t("onboarding.alesyaError"));
       } finally {
         setLoading(false);
       }
@@ -112,9 +111,9 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
   );
 
   const quickPrompts = [
-    t("alesya.prompt.planDays", "Спланировать 3 дня"),
-    t("alesya.prompt.optimizeRoute", "Оптимизировать маршрут"),
-    t("alesya.prompt.budget", "Идеи по бюджету"),
+    t("alesya.prompt.planDays"),
+    t("alesya.prompt.optimizeRoute"),
+    t("alesya.prompt.budget"),
   ];
 
   return (

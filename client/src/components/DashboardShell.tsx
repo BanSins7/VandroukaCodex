@@ -61,7 +61,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [isHydrated, isAuthenticated, isGuest, fetchTrips]);
 
   if (!isHydrated) {
-    return <Loader fullPage ariaLabel="Загрузка" />;
+    return <Loader fullPage />;
   }
 
   if (isPersonalDashboard) {

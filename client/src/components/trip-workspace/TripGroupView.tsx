@@ -57,7 +57,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const removeMember = useTripsStore((s) => s.removeMember);
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
+    t("authGate.descGroup")
   );
 
   const membersRef = useRef<HTMLElement>(null);
@@ -131,12 +131,12 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const addEmail = (): boolean => {
     const email = emailInput.trim().toLowerCase();
     if (!email || !email.includes("@")) {
-      showToast.error(t("tripWorkspace.group.invalidEmail", "Введите корректный email"));
+      showToast.error(t("tripWorkspace.group.invalidEmail"));
       return false;
     }
     if (inviteEmails.includes(email)) return false;
     if (members.some((m) => m.email.toLowerCase() === email)) {
-      showToast.error(t("tripWorkspace.group.alreadyMember", "Этот пользователь уже в группе"));
+      showToast.error(t("tripWorkspace.group.alreadyMember"));
       return false;
     }
     setInviteEmails((prev) => [...prev, email]);
@@ -154,11 +154,11 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
 
     for (const email of batch) {
       if (!email.includes("@")) {
-        showToast.error(t("tripWorkspace.group.invalidEmail", "Введите корректный email"));
+        showToast.error(t("tripWorkspace.group.invalidEmail"));
         return null;
       }
       if (members.some((m) => m.email.toLowerCase() === email)) {
-        showToast.error(t("tripWorkspace.group.alreadyMember", "Этот пользователь уже в группе"));
+        showToast.error(t("tripWorkspace.group.alreadyMember"));
         return null;
       }
     }
@@ -193,10 +193,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       setEmailInput("");
       setInviteOpen(false);
       showToast.success(
-        t("tripWorkspace.group.invitesSent", "Приглашения отправлены ({{count}})", { count })
+        t("tripWorkspace.group.invitesSent", { count })
       );
     } catch {
-      showToast.error(t("tripWorkspace.group.inviteError", "Не удалось отправить приглашения"));
+      showToast.error(t("tripWorkspace.group.inviteError"));
     } finally {
       setSending(false);
     }
@@ -207,10 +207,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     const link = buildTripJoinLink(trip.id);
     void copyTextToClipboard(link)
       .then(() => {
-        showToast.success(t("tripWorkspace.group.linkCopied", "Ссылка скопирована"));
+        showToast.success(t("tripWorkspace.group.linkCopied"));
       })
       .catch(() => {
-        showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать ссылку"));
+        showToast.error(t("tripWorkspace.group.linkCopyError"));
       });
   };
 
@@ -219,19 +219,19 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     await removeMember(trip.id, memberId);
     setConfirmRemove(null);
     closeMemberModal();
-    showToast.success(t("tripWorkspace.group.memberRemoved", "Участник удалён"));
+    showToast.success(t("tripWorkspace.group.memberRemoved"));
   };
 
   const handleCancelInvite = (email: string) => {
     if (!ensureAuth() || !trip) return;
     removePendingInvite(trip.id, email);
-    showToast.success(t("tripWorkspace.group.inviteCancelled", "Приглашение отозвано"));
+    showToast.success(t("tripWorkspace.group.inviteCancelled"));
   };
 
   const handleResendInvite = (email: string) => {
     if (!ensureAuth()) return;
     showToast.success(
-      t("tripWorkspace.group.inviteResent", "Приглашение повторно отправлено на {{email}}", { email })
+      t("tripWorkspace.group.inviteResent", { email })
     );
   };
 
@@ -244,7 +244,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const handleSaveDates = async () => {
     if (!trip) return;
     if (draftStartDate && draftEndDate && draftStartDate > draftEndDate) {
-      showToast.error(t("tripWorkspace.group.dateError", "Дата начала не может быть позже даты окончания"));
+      showToast.error(t("tripWorkspace.group.dateError"));
       return;
     }
     setSaving(true);
@@ -254,15 +254,15 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         endDate: draftEndDate || undefined,
       });
       setEditDatesOpen(false);
-      showToast.success(t("tripWorkspace.group.datesSaved", "Даты обновлены"));
+      showToast.success(t("tripWorkspace.group.datesSaved"));
     } finally {
       setSaving(false);
     }
   };
 
   const subtitleText = isSolo
-    ? t("tripWorkspace.group.soloSubtitle", "Пригласите друзей и планируйте вместе.")
-    : t("tripWorkspace.group.subtitle", "Участники, статусы и приглашения в одном месте.");
+    ? t("tripWorkspace.group.soloSubtitle")
+    : t("tripWorkspace.group.subtitle");
 
   const datesControl = (
     <>
@@ -270,7 +270,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         <button
           type="button"
           className={styles.datesBtn}
-          onClick={() => isOrganizer ? ensureAuth(openEditDates) : showToast.info(t("tripWorkspace.group.datesViewOnly", "Даты может менять только организатор"))}
+          onClick={() => isOrganizer ? ensureAuth(openEditDates) : showToast.info(t("tripWorkspace.group.datesViewOnly"))}
         >
           <Calendar size={14} aria-hidden />
           {dateRange}
@@ -280,7 +280,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       {!dateRange && isOrganizer && (
         <button type="button" className={styles.datesBtn} onClick={() => ensureAuth(openEditDates)}>
           <Calendar size={14} aria-hidden />
-          {t("tripWorkspace.group.addDates", "Указать даты поездки")}
+          {t("tripWorkspace.group.addDates")}
         </button>
       )}
     </>
@@ -294,7 +294,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       data-alesya-target="group-invite"
       onClick={() => ensureAuth(() => setInviteOpen(true))}
     >
-      {t("tripWorkspace.group.invite", "Пригласить")}
+      {t("tripWorkspace.group.invite")}
     </Button>
   );
 
@@ -306,7 +306,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>{t("tripWorkspace.group.title", "Группа поездки")}</h1>
+          <h1 className={styles.title}>{t("tripWorkspace.group.title")}</h1>
           <p className={styles.subtitle}>{subtitleText}</p>
           {datesControl}
         </div>
@@ -315,11 +315,11 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
 
       <div className={styles.stats}>
         <button type="button" className={styles.statCard} onClick={scrollToMembers}>
-          <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers", "Участники")}</span>
+          <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers")}</span>
           <strong className={styles.statValue}>{members.length}</strong>
         </button>
         <button type="button" className={styles.statCard} onClick={() => setReadinessOpen(true)}>
-          <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness", "Готовность группы")}</span>
+          <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness")}</span>
           <strong className={styles.statValue}>{avgReadiness}%</strong>
           <ProgressBar value={avgReadiness} size="sm" className={styles.statBar} />
         </button>
@@ -328,13 +328,13 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
           className={styles.statCard}
           onClick={() => (pendingInvites.length > 0 ? setPendingOpen(true) : ensureAuth(() => setInviteOpen(true)))}
         >
-          <span className={styles.statLabel}>{t("tripWorkspace.group.statsPending", "Ожидают ответа")}</span>
+          <span className={styles.statLabel}>{t("tripWorkspace.group.statsPending")}</span>
           <strong className={styles.statValue}>{pendingInvites.length}</strong>
         </button>
       </div>
 
       <div className={styles.sectionHead}>
-        <h2>{t("tripWorkspace.group.membersTitle", "Участники")}</h2>
+        <h2>{t("tripWorkspace.group.membersTitle")}</h2>
       </div>
 
       <div className={styles.layout}>
@@ -344,14 +344,14 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               <div className={styles.soloIcon}>
                 <Users size={24} aria-hidden />
               </div>
-              <h3>{t("tripWorkspace.group.soloTitle", "Пока только вы")}</h3>
-              <p>{t("tripWorkspace.group.soloHint", "Отправьте ссылку или email-приглашение, чтобы собрать группу.")}</p>
+              <h3>{t("tripWorkspace.group.soloTitle")}</h3>
+              <p>{t("tripWorkspace.group.soloHint")}</p>
               <div className={styles.soloActions}>
                 <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
-                  {t("tripWorkspace.inviteFriends", "Пригласить друзей")}
+                  {t("tripWorkspace.inviteFriends")}
                 </Button>
                 <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-                  {t("tripWorkspace.group.copyLink", "Скопировать ссылку")}
+                  {t("tripWorkspace.group.copyLink")}
                 </Button>
               </div>
             </div>
@@ -372,7 +372,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                         {member.role === "organizer" && (
                           <span className={styles.organizerBadge}>
                             <Crown size={12} aria-hidden />
-                            {t("tripWorkspace.participants.organizer", "Организатор")}
+                            {t("tripWorkspace.participants.organizer")}
                           </span>
                         )}
                       </div>
@@ -411,7 +411,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                             setConfirmRemove({ id: member.id, name: member.name });
                           }
                         }}
-                        aria-label={t("tripWorkspace.group.removeMember", "Удалить участника")}
+                        aria-label={t("tripWorkspace.group.removeMember")}
                       >
                         <X size={14} />
                       </span>
@@ -425,9 +425,9 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
           {pendingInvites.length > 0 && (
             <div className={styles.pendingSection}>
               <div className={styles.pendingHead}>
-                <h3>{t("tripWorkspace.group.pendingTitle", "Ожидают приглашения")}</h3>
+                <h3>{t("tripWorkspace.group.pendingTitle")}</h3>
                 <button type="button" className={styles.textBtn} onClick={() => setPendingOpen(true)}>
-                  {t("tripWorkspace.group.viewAll", "Показать все")}
+                  {t("tripWorkspace.group.viewAll")}
                 </button>
               </div>
               <ul className={styles.pendingList}>
@@ -438,10 +438,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                     {isOrganizer && (
                       <div className={styles.pendingActions}>
                         <button type="button" onClick={() => handleResendInvite(invite.email)}>
-                          {t("tripWorkspace.group.resend", "Повторить")}
+                          {t("tripWorkspace.group.resend")}
                         </button>
                         <button type="button" onClick={() => handleCancelInvite(invite.email)}>
-                          {t("common.cancel", "Отмена")}
+                          {t("common.cancel")}
                         </button>
                       </div>
                     )}
@@ -456,15 +456,15 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
           <section className={styles.sideCard}>
             <h3>
               <Link2 size={16} aria-hidden />
-              {t("tripWorkspace.group.inviteLink", "Ссылка-приглашение")}
+              {t("tripWorkspace.group.inviteLink")}
             </h3>
-            <p>{t("tripWorkspace.group.inviteLinkHint", "Поделитесь ссылкой — друзья смогут присоединиться к поездке.")}</p>
+            <p>{t("tripWorkspace.group.inviteLinkHint")}</p>
             <div className={styles.sideActions}>
               <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-                {t("tripWorkspace.group.copyLink", "Скопировать ссылку")}
+                {t("tripWorkspace.group.copyLink")}
               </Button>
               <Button size="sm" variant="outline" block leftIcon={<QrCode size={14} />} onClick={() => ensureAuth(() => setQrOpen(true))}>
-                {t("tripWorkspace.group.showQr", "QR-код")}
+                {t("tripWorkspace.group.showQr")}
               </Button>
             </div>
           </section>
@@ -475,8 +475,8 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       <Modal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title={t("tripWorkspace.group.inviteTitle", "Пригласить в поездку")}
-        subtitle={t("tripWorkspace.group.inviteHint", "Добавьте email участников или отправьте ссылку.")}
+        title={t("tripWorkspace.group.inviteTitle")}
+        subtitle={t("tripWorkspace.group.inviteHint")}
         size="sm"
         className={styles.inviteModal}
         headerClassName={modalStyles.headerCompact}
@@ -485,10 +485,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-              {t("tripWorkspace.group.copyLink", "Скопировать ссылку")}
+              {t("tripWorkspace.group.copyLink")}
             </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>
-              {sending ? t("common.loading", "Загрузка…") : t("tripWorkspace.group.sendInvites", "Отправить приглашения")}
+              {sending ? t("common.loading") : t("tripWorkspace.group.sendInvites")}
             </Button>
           </div>
         }
@@ -508,7 +508,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
             }}
           />
           <Button type="button" variant="outline" onClick={addEmail}>
-            {t("tripWorkspace.group.addEmail", "Добавить")}
+            {t("tripWorkspace.group.addEmail")}
           </Button>
         </div>
         {inviteEmails.length > 0 && (
@@ -537,27 +537,27 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       <Modal
         open={!!confirmRemove}
         onClose={() => setConfirmRemove(null)}
-        title={t("tripWorkspace.group.confirmRemoveTitle", "Удалить участника?")}
+        title={t("tripWorkspace.group.confirmRemoveTitle")}
         size="sm"
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" onClick={() => setConfirmRemove(null)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button variant="danger" onClick={() => confirmRemove && void handleRemoveMember(confirmRemove.id)}>
-              {t("common.delete", "Удалить")}
+              {t("common.delete")}
             </Button>
           </div>
         }
       >
-        <p>{t("tripWorkspace.group.confirmRemoveBody", "{{name}} будет удалён из поездки.", { name: confirmRemove?.name ?? "" })}</p>
+        <p>{t("tripWorkspace.group.confirmRemoveBody", { name: confirmRemove?.name ?? "" })}</p>
       </Modal>
 
       {/* Readiness breakdown */}
       <Modal
         open={readinessOpen}
         onClose={() => setReadinessOpen(false)}
-        title={t("tripWorkspace.participants.readiness", "Готовность группы")}
+        title={t("tripWorkspace.participants.readiness")}
         subtitle={`${avgReadiness}%`}
       >
         <ul className={styles.readinessList}>
@@ -578,10 +578,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       <Modal
         open={pendingOpen}
         onClose={() => setPendingOpen(false)}
-        title={t("tripWorkspace.group.pendingTitle", "Ожидают приглашения")}
+        title={t("tripWorkspace.group.pendingTitle")}
         footer={
           <Button variant="primary" leftIcon={<UserPlus size={14} />} onClick={() => { setPendingOpen(false); setInviteOpen(true); }}>
-            {t("tripWorkspace.group.inviteMore", "Пригласить ещё")}
+            {t("tripWorkspace.group.inviteMore")}
           </Button>
         }
       >
@@ -594,10 +594,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                 <div className={styles.pendingActions}>
                   <button type="button" onClick={() => handleResendInvite(invite.email)}>
                     <RefreshCw size={12} />
-                    {t("tripWorkspace.group.resend", "Повторить")}
+                    {t("tripWorkspace.group.resend")}
                   </button>
                   <button type="button" onClick={() => handleCancelInvite(invite.email)}>
-                    {t("common.cancel", "Отмена")}
+                    {t("common.cancel")}
                   </button>
                 </div>
               )}
@@ -610,17 +610,17 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       <Modal
         open={editDatesOpen}
         onClose={() => setEditDatesOpen(false)}
-        title={t("tripWorkspace.group.editDates", "Даты поездки")}
+        title={t("tripWorkspace.group.editDates")}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="outline" onClick={() => setEditDatesOpen(false)}>{t("common.cancel", "Отмена")}</Button>
-            <Button variant="primary" disabled={saving} onClick={() => void handleSaveDates()}>{t("common.save", "Сохранить")}</Button>
+            <Button variant="outline" onClick={() => setEditDatesOpen(false)}>{t("common.cancel")}</Button>
+            <Button variant="primary" disabled={saving} onClick={() => void handleSaveDates()}>{t("common.save")}</Button>
           </div>
         }
       >
         <div className={styles.dateFields}>
-          <Input label={t("tripWorkspace.group.startDate", "Начало")} type="date" value={draftStartDate} onChange={(e) => setDraftStartDate(e.target.value)} />
-          <Input label={t("tripWorkspace.group.endDate", "Конец")} type="date" value={draftEndDate} min={draftStartDate || undefined} onChange={(e) => setDraftEndDate(e.target.value)} />
+          <Input label={t("tripWorkspace.group.startDate")} type="date" value={draftStartDate} onChange={(e) => setDraftStartDate(e.target.value)} />
+          <Input label={t("tripWorkspace.group.endDate")} type="date" value={draftEndDate} min={draftStartDate || undefined} onChange={(e) => setDraftEndDate(e.target.value)} />
         </div>
       </Modal>
 

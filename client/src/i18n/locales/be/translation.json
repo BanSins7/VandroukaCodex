@@ -2707,6 +2707,10 @@
     "transportTrain": "Цягнік",
     "transportBus": "Аўтобус",
     "transportMixed": "Змешаны",
+    "providerBelarusianRailway": "Беларуская чыгунка",
+    "providerIntercityBus": "Міжгародні аўтобус",
+    "providerMinibus": "Маршрутка",
+    "providerMixedTransport": "Змешаны транспарт",
     "transportRecommended": "Рэкамендаваны маршрут і транспарт",
     "transportEstimatedTotals": "Прыкладныя вынікі",
     "transportBook": "Забраніраваць",
@@ -2818,6 +2822,14 @@
       "onboarding.transportExternalConfirm": "Адкрываем старонку прадстаўніка. Праверка раскладу і афармленне білетаў адбываюцца там."
     }
   },
+  "metadata": { "settingsDescription": "Налады акаўнта, тэмы, апавяшчэнняў і мовы ў Vandrouka.", "dashboardDescription": "Асабісты кабінет Vandrouka для планавання паездак па Беларусі." },
+  "transportOffers": { "carrierWithConnection": "Перавозчык з перасадкай", "intercityBus": "Міжгародні аўтобус" },
+  "aiFallback": {
+    "newTrip": "Новае падарожжа", "catalogRouteError": "Не ўдалося падабраць маршрут па каталогу. Удакладніце запыт — напрыклад, «замкі Беларусі» або «прырода Браслаўскіх азёр».", "routeError": "Не ўдалося стварыць маршрут. Паспрабуйце перафармуляваць запыт.", "minsk": "Мінск", "classicMinskRoute": "Класічны маршрут па сталіцы Беларусі", "oneDay": "1 дзень", "independenceSquare": "Плошча Незалежнасці", "independenceSquareDescription": "Адна з найбуйнейшых плошчаў Еўропы", "culture": "Культура", "thirtyMinutes": "30 хвілін", "upperTown": "Верхні горад", "upperTownDescription": "Гістарычны цэнтр Мінска", "oneHour": "1 гадзіна"
+  },
+  "adminDashboard": {
+    "title": "Панэль кіравання", "subtitle": "Агляд платформы Vandrouka · Belarus Travel Planner", "loading": "Загрузка статыстыкі…", "loadError": "Не ўдалося загрузіць статыстыку", "error": "Памылка загрузкі", "users": "Карыстальнікі", "totalUsers": "Усяго карыстальнікаў", "verifiedUsers": "Пацверджаныя", "percentOfAll": "{{percent}}% ад усіх", "bannedUsers": "Заблакіраваныя", "subscriptions": "Падпіскі", "free": "Бясплатны", "paidMonthly": "Paid (€13/мес.)", "escortMonthly": "Escort (€33/мес.)", "monthlyRevenue": "~€{{amount}}/мес.", "content": "Кантэнт", "trips": "Паездкі", "flagged": "На праверцы", "bookings": "Браніраванні", "pendingBookings": "Чакаюць пацвярджэння", "chatMessages": "Паведамленні ў чатах", "quickActions": "Хуткія дзеянні", "manageUsers": "Кіраванне карыстальнікамі", "tripsLink": "Паездкі", "bookingsLink": "Браніраванні", "moderateChats": "Мадэрацыя чатаў", "blogPosts": "Артыкулы блога"
+  },
   "aiCards": {
     "accommodationOptions": "Пражыванне · патрэбныя рэальныя варыянты",
     "mirExcursion": "Экскурсія да Мірскага замка",
@@ -2858,7 +2870,7 @@
     "promptHotels": "Падбяры гатэлі 4–5 зорак у цэнтры",
     "promptFood": "Рэстараны з беларускай кухняй",
     "promptBudget": "Падзялі бюджэт на чацвярых",
-    "promptTransport": "Як дабрацца да замкаў?"
+    "promptTransport": "Як дабрацца да замкаў?", "trainOrBus": "Цягнік / аўтобус", "tourOrTransfer": "Тур / трансфер", "foodAlongRoute": "Дзе паесці па маршруце", "fromCatalog": "З каталога", "accommodationUnder": "Пражыванне да {{amount}} BYN/ноч", "accommodationCatalog": "Пражыванне ў каталогу", "topPick": "Лепшы выбар", "restaurantsCatalog": "Рэстараны ў каталогу", "tripIdeas": "Ідэі для паездкі", "trainDuration": "2 г 15 хв", "tourDuration": "Тур на 9 гадзін", "zeroBudgetNoStay": "0 BYN: начлег не дадаю", "freeWalkInsteadOfStay": "Бясплатны шпацыр замест пражывання"
   },
   "languageSwitcher": {
     "title": "Language",

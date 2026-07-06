@@ -28,7 +28,7 @@ export function TripSwitcher() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const active = listedTrips.find((tr) => tr.id === activeTrip) ?? trips.find((tr) => tr.id === activeTrip) ?? null;
-  const activeLabel = active?.name ?? t("trips.newTrip", "Новая поездка");
+  const activeLabel = active?.name ?? t("trips.newTrip");
 
   useEffect(() => {
     if (!open) return;
@@ -55,10 +55,10 @@ export function TripSwitcher() {
     }
     setCreating(true);
     try {
-      const id = await createTrip(t("trips.newTrip", "Новая поездка"));
+      const id = await createTrip(t("trips.newTrip"));
       setActiveTrip(id);
       setOpen(false);
-      showToast.success(t("trips.created", "Поездка создана — опишите её AI-гиду"));
+      showToast.success(t("trips.created"));
     } finally {
       setCreating(false);
     }
@@ -72,7 +72,7 @@ export function TripSwitcher() {
   const confirmDelete = async () => {
     if (!confirmDeleteId) return;
     await deleteTrip(confirmDeleteId).catch(console.error);
-    showToast.success(t("trips.deleted", "Поездка удалена"));
+    showToast.success(t("trips.deleted"));
     setConfirmDeleteId(null);
   };
 
@@ -97,17 +97,17 @@ export function TripSwitcher() {
         onClick={handleCreate}
         disabled={creating}
         data-tour-id="trip-new"
-        title={t("trips.newTrip", "Новая поездка")}
+        title={t("trips.newTrip")}
       >
         <Plus size={14} />
-        <span className={styles.newLabel}>{t("trips.create", "Новая")}</span>
+        <span className={styles.newLabel}>{t("trips.create")}</span>
       </button>
 
       {open && (
         <div className={styles.popover} role="listbox">
           {confirmDeleteId ? (
             <div className={styles.confirmBox}>
-              <p className={styles.confirmText}>{t("trips.deleteConfirm", "Удалить эту поездку?")}</p>
+              <p className={styles.confirmText}>{t("trips.deleteConfirm")}</p>
               <div className={styles.confirmActions}>
                 <button type="button" className={styles.confirmCancel} onClick={() => setConfirmDeleteId(null)}>
                   {t("common.cancel")}
@@ -118,7 +118,7 @@ export function TripSwitcher() {
               </div>
             </div>
           ) : listedTrips.length === 0 ? (
-            <div className={styles.empty}>{t("trips.noTrips", "Нет поездок")}</div>
+            <div className={styles.empty}>{t("trips.noTrips")}</div>
           ) : (
             <div className={styles.tripList} role="listbox">
               {listedTrips.map((trip) => (
@@ -140,8 +140,8 @@ export function TripSwitcher() {
                     type="button"
                     className={styles.tripDelete}
                     onClick={(e) => handleDelete(trip.id, e)}
-                    aria-label={t("trips.delete", "Удалить")}
-                    title={t("trips.delete", "Удалить")}
+                    aria-label={t("trips.delete")}
+                    title={t("trips.delete")}
                   >
                     <Trash2 size={14} />
                   </button>

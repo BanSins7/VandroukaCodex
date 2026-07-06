@@ -91,9 +91,9 @@ export function InviteFriendsStep({
     try {
       const url = await onCreateInviteLink();
       await navigator.clipboard?.writeText(url);
-      setLinkStatus(t("onboarding.inviteLinkCopied", "Invite link copied."));
+      setLinkStatus(t("onboarding.inviteLinkCopied"));
     } catch {
-      setLinkStatus(t("onboarding.inviteLinkCopyFailed", "Could not create invite link."));
+      setLinkStatus(t("onboarding.inviteLinkCopyFailed"));
     }
   }, [onCreateInviteLink, t]);
 
@@ -156,7 +156,7 @@ export function InviteFriendsStep({
 
       <div className={styles.section}>
         <span className={styles.sectionLabel}>
-          {t("onboarding.yourFriends", "Your friends")}
+          {t("onboarding.yourFriends")}
         </span>
         <div className={styles.friendList}>
           {filteredSuggestions.length ? filteredSuggestions.map((friend) => {
@@ -184,8 +184,8 @@ export function InviteFriendsStep({
           }) : (
             <div className={styles.emptyFriends}>
               <Mail size={26} aria-hidden />
-              <strong>{t("onboarding.noFriendsYet", "No friends yet")}</strong>
-              <span>{t("onboarding.noFriendsYetHint", "Invite by email or copy a trip link.")}</span>
+              <strong>{t("onboarding.noFriendsYet")}</strong>
+              <span>{t("onboarding.noFriendsYetHint")}</span>
             </div>
           )}
         </div>
@@ -298,7 +298,7 @@ export function InviteFriendsStep({
 
             {emailSent && (
               <span className={styles.emailSuccess}>
-                {t("onboarding.emailInvitePending", "Invitation queued for {{email}}.", { email: emailValue })}
+                {t("onboarding.emailInvitePending", { email: emailValue })}
               </span>
             )}
 
@@ -308,7 +308,7 @@ export function InviteFriendsStep({
               onClick={submitEmailInvite}
             >
               <Send size={16} aria-hidden />
-              <span>{t("onboarding.sendInvite", "Send invitation")}</span>
+              <span>{t("onboarding.sendInvite")}</span>
             </button>
           </div>
         </div>

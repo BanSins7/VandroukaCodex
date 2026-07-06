@@ -1,0 +1,235 @@
+{
+  "common": {
+    "send": "Адправіць",
+    "saveFailed": "Не ўдалося захаваць",
+    "day": "дзень",
+    "days": "дня",
+    "dismiss": "Закрыць",
+    "share": "Падзяліцца",
+    "more": "Яшчэ"
+  },
+  "alesya": {
+    "context": {
+      "trips": "Мае паездкі",
+      "news": "Навіны",
+      "friends": "Сябры"
+    },
+    "dashboardWelcome": "Прывітанне! Я Алеся. Дапамагу спланаваць маршрут, бюджэт, транспарт і падкажу, з чаго пачаць.",
+    "prompt": {
+      "planDays": "Спланаваць 3 дні",
+      "optimizeRoute": "Аптымізаваць маршрут",
+      "budget": "Ідэі па бюджэце"
+    }
+  },
+  "auth": {
+    "guestTitle": "Увайдзіце, каб захаваць маршруты",
+    "guestHint": "Стварыце акаўнт і атрымайце доступ да гісторыі маршрутаў, груп, каштарысе і экспарту ў PDF."
+  },
+  "escort": {
+    "bannerTitle": "Персанальнае суправаджэнне",
+    "bannerDesc": "Пакіньце заяўку - наш менеджэр возьме на сябе ўсё браніраванне",
+    "requestBtn": "Пакінуць заяўку",
+    "subtype": {
+      "flight": "Авіябілеты",
+      "hotel": "Гатэль",
+      "transfer": "Трансфер"
+    },
+    "fieldRequired": "Назавіце ваша імя",
+    "emailRequired": "Пакажыце карэктны email",
+    "error": "Не ўдалося адправіць заяўку. Паспрабуйце зноў.",
+    "formTitle": "Заяўка на суправаджэнне",
+    "formSubtitle": "Мэнэджар звяжацца з вамі на працягу 24 гадзін",
+    "success": "Заяўка адпраўлена!",
+    "successDesc": "Наш менеджэр звяжацца з вамі на працягу 24 гадзін па ўказаным email або тэлефоне.",
+    "preferences": "Пажаданні",
+    "preferencesHint": "Клас, багаж, іншыя пажаданні...",
+    "hotelHint": "Зорнасць, раён, сняданак...",
+    "transferDate": "Дата",
+    "passengerCount": "Пасажыры",
+    "pickup": "Адкуль",
+    "pickupHint": "Аэрапорт, адрас...",
+    "destination": "Куды",
+    "destinationHint": "Гатэль, адрас...",
+    "transferHint": "Тып аўта, пажаданні...",
+    "contactSection": "Кантактныя дадзеныя",
+    "contact": {
+      "name": "Ваша імя",
+      "email": "Электронная пошта",
+      "phone": "Тэлефон / Telegram"
+    },
+    "namePlaceholder": "Як да вас звяртацца",
+    "sending": "Адпраўка...",
+    "submit": "Адправіць заяўку"
+  },
+  "groupChatExtra": {
+    "createPoll": "Стварыць апытанне",
+    "stopLocation": "Спыніць трансляцыю лакацыі",
+    "shareLocation": "Падзяліцца лакацыяй",
+    "removeOption": "Выдаліць варыянт",
+    "addOption": "Дадаць варыянт"
+  },
+  "groupsExtra": {
+    "dateInvalid": "Увядзіце карэктную дату пачатку",
+    "noteSaved": "Нататка захавана",
+    "groupNote": "Нататка арганізатара",
+    "editNote": "Рэдагаваць нататку",
+    "notePlaceholder": "Дадайце нататку для ўдзельнікаў гурта...",
+    "noteEmptyOrganizer": "Дадайце нататку для ўдзельнікаў гурта...",
+    "noteEmptyMember": "Арганізатар пакуль не дадаў нататку",
+    "acceptedTitle": "Прынялі запрашэнне",
+    "declinedTitle": "Адхілілі запрашэнне",
+    "accepted": "Прынята",
+    "declined": "Адхілена"
+  },
+  "groupsMessenger": {
+    "alisaHelp": "Дапамажы спланаваць паездку",
+    "viewOnMap": "На мапе",
+    "details": "Дэталі",
+    "tripReady": "Гатова",
+    "tripSoon": "Хутка",
+    "tripPlanning": "Планаванне",
+    "tripStarting": "Пачатак",
+    "daysLeft": "засталося {{days}} в.",
+    "progress": "Прагрэс",
+    "activeTrips": "Актыўныя",
+    "pastTrips": "Завершаныя",
+    "pastTrip": "Завершаная паездка"
+  },
+  "map": {
+    "goBack": "Назад"
+  },
+  "smartTips": {
+    "prefsTitle": "Перавагі ўдзельнікаў",
+    "prefsDesc": "{{count}} удзельнік(аў) не ўказалі перавагі",
+    "fillPrefs": "Запоўніць",
+    "datesTitle": "Даты паездкі",
+    "datesDesc": "Укажыце даты паездкі для браніравання жылля і білетаў",
+    "setDates": "пазначыць даты",
+    "optimizeTitle": "Алеся можа дапамагчы",
+    "optimizeDesc": "Маршрут можна аптымізаваць з улікам пераваг усіх удзельнікаў",
+    "askAlisa": "Спытаць Алесю",
+    "budgetTitle": "Каштарыс паездкі",
+    "budgetDesc": "Дадайце кошты для месцаў, каб разлічыць агульны бюджэт",
+    "addPrices": "Дадаць цэны",
+    "readyTitle": "Паездка гатова!",
+    "readyDesc": "Усе этапы завершаны. Можна браніраваць жыллё і білеты.",
+    "startBooking": "Пачаць браніраванне"
+  },
+  "overview": "Агляд",
+  "onboarding": {
+    "openDetails": "Падрабязней",
+    "transportMapSuggestHint": "Алеся дапрацуе маршрут.",
+    "bestSeason": "Лепшы сезон",
+    "transportActionOpenMapRoute": "Адкрыць маршрут на карце",
+    "transportExternalConfirm": "Адкрыем старонку правайдэра. Праверка раскладу і афармленне білетаў адбываюцца там."
+  },
+  "tripWorkspace": {
+    "booking": {
+      "openSaved": "Адкрыць",
+      "openSchedule": "Да раскладу",
+      "carTitle": "Маршрут на аўта",
+      "carSubtitle": "Для паездкі на машыне білеты не патрэбны. Захоўваем карысныя дарожныя дзеянні: маршрут, АЗС і сэрвісы на шляху.",
+      "carMode": "Абраны асабісты аўтамабіль",
+      "carHint": "Блок браніравання транспарту скрыты, каб не прапаноўваць аўтобусы ці цягнікі для аўтамабільнага маршруту.",
+      "carActions": "Дзеянні для дарогі",
+      "openRoadRoute": "Адкрыць маршрут",
+      "openRoadRouteSub": "Yandex Maps, аўтамабільны маршрут",
+      "findFuel": "АЗС па дарозе",
+      "findFuelSub": "Пошук у Яндэкс Картах",
+      "roadServices": "Сэрвісы побач",
+      "roadServicesSub": "Паліва, кафэ, дапамога",
+      "carAlesyaHint": "Магу падказаць, дзе зрабіць прыпынак, заправіцца і паесці па маршруце {{route}}.",
+      "demoHint": "Прыклады ніжэй - для планавання групы. Расклад і афармленне білетаў на {{provider}}.",
+      "openProvider": "Перайсці на {{provider}}"
+    },
+    "budget": {
+      "budgetSaveError": "Не ўдалося захаваць бюджэт",
+      "budgetUpdated": "Бюджэт абноўлены",
+      "budgetInvalid": "Укажыце карэктную суму бюджэту",
+      "setTotalFirst": "Спачатку пакажыце агульны бюджэт",
+      "categoryLimitUpdated": "Ліміт катэгорыі абноўлены",
+      "expenseSaveError": "Не ўдалося захаваць выдатак",
+      "editBudget": "Наладзіць бюджэт",
+      "quickAdjust": "Хуткая настройка",
+      "categoryChart": "Дыяграма катэгорый бюджэту",
+      "spent": "выдаткавана",
+      "chartEmpty": "Задайце ліміты або дадайце выдаткі, каб запоўніць дыяграму.",
+      "ledgerEmpty": "Выдаткаў пакуль няма",
+      "ledgerEmptyHint": "Дадайце першы выдатак — ён з’явіцца тут",
+      "editBudgetHint": "Зменіце агульны ліміт і размеркаванне па катэгорыях",
+      "totalBudgetLimit": "Агульны ліміт",
+      "categoryLimits": "Ліміты па катэгорыях",
+      "distributeEvenly": "Размеркаваць пароўну",
+      "saveLimit": "Захаваць ліміт",
+      "categoryLimitLabel": "Ліміт катэгорыі"
+    },
+    "calendar": {
+      "createEventTypeLabel": "Тып падзеі"
+    },
+    "locations": {
+      "loadError": "Не атрымалася загрузіць каталог лакацый.",
+      "loadErrorHint": "Праверце, што backend запушчаны: cd server && npm run dev"
+    },
+    "notes": {
+      "deleteError": "Не атрымалася выдаліць нататку",
+      "createError": "Не ўдалося стварыць нататку"
+    },
+    "route": {
+      "walk": "пешшу",
+      "alesyaHintDynamic": "Ад {{from}} да {{to}} каля {{duration}}. Знайсці месцы для абеду па маршруце?",
+      "alesyaHintGeneric": "Падабраць месцы для абеду побач з вашымі прыпынкамі?",
+      "findLunchQuery": "кафэ рэстаран па шляху",
+      "invalidTime": "Увядзіце карэктны час",
+      "timeBeforePrevious": "Час павінен быць пазней за папярэднюю кропку",
+      "timeAfterNext": "Час павінен быць раней за наступную кропку",
+      "timeSaveError": "Не ўдалося захаваць час",
+      "removeStopError": "Не атрымалася супаставіць прыпынак з каталогам",
+      "viewList": "Спіс",
+      "viewMap": "Карта",
+      "addFirstStop": "Дадаць першы прыпынак",
+      "exportPdfEmpty": "Маршрут пакуль пусты",
+      "exportPdfError": "Не атрымалася экспартаваць PDF"
+    },
+    "settings": {
+      "exportSection": "Экспарт",
+      "exportPdfDesc": "Запампаваць маршрут-план у фармаце PDF."
+    },
+    "nav": {
+      "subtitle": "Планавальнік паездкі"
+    },
+    "backToTrips": "Усе паездкі",
+    "cards": {
+      "apply": "Ужыць"
+    },
+    "chat": {
+      "routeApplied": "Маршрут абноўлены",
+      "alesyaRouteApplied": "Гатова — **{{count}}** прыпынкаў у маршруце. Зазірніце ў раздзел \"Маршрут\"."
+    }
+  },
+  "subscription": {
+    "processing": "Апрацоўка..."
+  },
+  "notSpecified": "Пакуль не пазначана",
+  "fromDate": "З {{date}}",
+  "untilDate": "Да {{date}}",
+  "flexibleDates": "Гнуткія даты",
+  "duration": "{{days}} days · {{nights}} nights",
+  "budgetValue": "~{{amount}} {{currency}}",
+  "budgetTracked": "Улічана {{amount}} {{currency}}",
+  "routeEmpty": "Дадайце прыпынкі ў маршруце — Алеся абновіць зводку",
+  "routeMore": "{{route}} і яшчэ {{count}}",
+  "departure": "Адкуль",
+  "route": "Маршрут",
+  "dates": "Даты",
+  "transport": "Транспарт",
+  "goal": "Мэта паездкі",
+  "budget": "Бюджэт",
+  "title": "Агляд паездкі",
+  "subtitle": "Галоўнае пра «{{name}}»",
+  "alesyaTitle": "What you can ask Alesya",
+  "alesyaHint": "Tap a topic or tag @ KEEP_416C65737961__ in chat — she'll suggest hotels, food, routes, transport, and budget options.",
+  "estimatesExtra": {
+    "citySplit": "па гарадах адпраўлення",
+    "splitNoteCity": "Транспарт разлічаны па гарадах адпраўлення. Астатнія выдаткі дзеляцца пароўну."
+  }
+}

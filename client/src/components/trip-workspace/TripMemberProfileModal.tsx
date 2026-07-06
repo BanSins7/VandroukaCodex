@@ -38,7 +38,7 @@ export function TripMemberProfileModal({
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const removeMember = useTripsStore((s) => s.removeMember);
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descGroup", "Создание групп и приглашение участников доступны только в аккаунте.")
+    t("authGate.descGroup")
   );
 
   const members = trip?.members ?? [];
@@ -50,9 +50,9 @@ export function TripMemberProfileModal({
 
   const handleCopyMemberEmail = (email: string) => {
     void navigator.clipboard?.writeText(email).then(() => {
-      showToast.success(t("tripWorkspace.group.memberEmailCopied", "Email скопирован"));
+      showToast.success(t("tripWorkspace.group.memberEmailCopied"));
     }).catch(() => {
-      showToast.error(t("tripWorkspace.group.linkCopyError", "Не удалось скопировать"));
+      showToast.error(t("tripWorkspace.group.linkCopyError"));
     });
   };
 
@@ -60,14 +60,14 @@ export function TripMemberProfileModal({
     if (!trip) return;
     const nextMembers = trip.members.map((m) => (m.id === memberId ? { ...m, status } : m));
     await updateTrip(trip.id, { members: nextMembers });
-    showToast.success(t("tripWorkspace.group.statusUpdated", "Статус обновлён"));
+    showToast.success(t("tripWorkspace.group.statusUpdated"));
   };
 
   const handleRemoveMember = async (memberId: string) => {
     if (!ensureAuth() || !trip) return;
     await removeMember(trip.id, memberId);
     onClose();
-    showToast.success(t("tripWorkspace.group.memberRemoved", "Участник удалён"));
+    showToast.success(t("tripWorkspace.group.memberRemoved"));
   };
 
   const handleMessageMember = () => {
@@ -95,7 +95,7 @@ export function TripMemberProfileModal({
               type="button"
               className={styles.memberProfileClose}
               onClick={onClose}
-              aria-label={t("common.close", "Закрыть")}
+              aria-label={t("common.close")}
             >
               <X size={16} />
             </button>
@@ -110,7 +110,7 @@ export function TripMemberProfileModal({
                 {member.role === "organizer" && (
                   <Badge tone="brand" size="sm">
                     <Crown size={11} aria-hidden />
-                    {t("tripWorkspace.participants.organizer", "Организатор")}
+                    {t("tripWorkspace.participants.organizer")}
                   </Badge>
                 )}
               </div>
@@ -128,12 +128,12 @@ export function TripMemberProfileModal({
                 </span>
               )}
               <span className={styles.memberProfileMetaItem}>
-                {t("tripWorkspace.group.memberJoined", "В группе с {{date}}", {
+                {t("tripWorkspace.group.memberJoined", {
                   date: formatDisplayDate(member.joinedAt, i18n.language),
                 })}
               </span>
               <span className={styles.memberProfileMetaItem}>
-                {t("tripWorkspace.group.memberReadiness", "Готовность {{percent}}%", {
+                {t("tripWorkspace.group.memberReadiness", {
                   percent: readinessScore(member.status),
                 })}
               </span>
@@ -143,13 +143,13 @@ export function TripMemberProfileModal({
               <div className={styles.memberProfileFacts}>
                 {member.preferences?.dietaryRestrictions && (
                   <p>
-                    <strong>{t("tripWorkspace.group.prefsDiet", "Диета")}:</strong>{" "}
+                    <strong>{t("tripWorkspace.group.prefsDiet")}:</strong>{" "}
                     {member.preferences.dietaryRestrictions}
                   </p>
                 )}
                 {member.preferences?.bringing && (
                   <p>
-                    <strong>{t("tripWorkspace.group.prefsBringing", "Берёт с собой")}:</strong>{" "}
+                    <strong>{t("tripWorkspace.group.prefsBringing")}:</strong>{" "}
                     {member.preferences.bringing}
                   </p>
                 )}
@@ -158,7 +158,7 @@ export function TripMemberProfileModal({
 
             {member.id === user?.id && (
               <div className={styles.memberProfileStatus}>
-                <span className={styles.fieldLabel}>{t("tripWorkspace.group.myStatus", "Мой статус")}</span>
+                <span className={styles.fieldLabel}>{t("tripWorkspace.group.myStatus")}</span>
                 <div className={styles.statusPicker}>
                   {STATUS_OPTIONS.map((status) => (
                     <button
@@ -178,7 +178,7 @@ export function TripMemberProfileModal({
               <li>
                 <button type="button" className={styles.memberAction} onClick={handleMessageMember}>
                   <MessageSquare size={16} aria-hidden />
-                  {t("tripWorkspace.group.messageMember", "Написать в чат")}
+                  {t("tripWorkspace.group.messageMember")}
                 </button>
               </li>
               <li>
@@ -188,7 +188,7 @@ export function TripMemberProfileModal({
                   onClick={() => handleCopyMemberEmail(member.email)}
                 >
                   <Copy size={16} aria-hidden />
-                  {t("tripWorkspace.group.copyMemberEmail", "Скопировать email")}
+                  {t("tripWorkspace.group.copyMemberEmail")}
                 </button>
               </li>
               {isOrganizer && member.id !== user?.id && (
@@ -199,7 +199,7 @@ export function TripMemberProfileModal({
                     onClick={() => void handleRemoveMember(member.id)}
                   >
                     <UserMinus size={16} aria-hidden />
-                    {t("tripWorkspace.group.removeFromGroup", "Убрать из группы")}
+                    {t("tripWorkspace.group.removeFromGroup")}
                   </button>
                 </li>
               )}

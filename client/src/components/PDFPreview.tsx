@@ -20,7 +20,7 @@ interface PDFPreviewProps {
 export function PDFPreview({ isOpen, onClose, route }: PDFPreviewProps) {
   const { t, i18n } = useTranslation();
   const { ensureAuth, gate } = useAuthGate(
-    t("authGate.descExport", "Экспорт в PDF доступен только в аккаунте. Войдите, чтобы сохранить маршрут в PDF.")
+    t("authGate.descExport")
   );
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

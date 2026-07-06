@@ -31,7 +31,7 @@ export function OnboardingAlesyaWidget({ onboardingContext, hideFab }: Onboardin
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState("");
 
-  const stepLabel = String(onboardingContext.step ?? t("onboarding.stepLabelTripType", "Trip planning"));
+  const stepLabel = String(onboardingContext.step ?? t("onboarding.stepLabelTripType"));
 
   useEffect(() => {
     if (open && messages.length === 0) {

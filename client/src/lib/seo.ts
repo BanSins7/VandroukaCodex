@@ -47,8 +47,8 @@ export function alternateLanguages(pathname = "/") {
   ) as Record<AppLocale, string>;
 }
 
-export function createPageMetadata(pathname: string, title?: string, description?: string): Metadata {
-  const text = SEO_TEXT[DEFAULT_LOCALE];
+export function createPageMetadata(pathname: string, title?: string, description?: string, locale: AppLocale = DEFAULT_LOCALE): Metadata {
+  const text = SEO_TEXT[locale];
   const pageTitle = title ? `${title} | ${SITE_NAME}` : text.title;
   const pageDescription = description ?? text.description;
 
@@ -57,7 +57,7 @@ export function createPageMetadata(pathname: string, title?: string, description
     description: pageDescription,
     keywords: text.keywords,
     alternates: {
-      canonical: localizedUrl(pathname, DEFAULT_LOCALE),
+      canonical: localizedUrl(pathname, locale),
       languages: {
         ...alternateLanguages(pathname),
         "x-default": localizedUrl(pathname, DEFAULT_LOCALE),
@@ -66,7 +66,7 @@ export function createPageMetadata(pathname: string, title?: string, description
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
-      url: localizedUrl(pathname, DEFAULT_LOCALE),
+      url: localizedUrl(pathname, locale),
       title: pageTitle,
       description: pageDescription,
       locale: "ru_BY",

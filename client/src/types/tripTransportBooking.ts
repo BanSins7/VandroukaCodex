@@ -38,10 +38,10 @@ export interface SavedTransportBooking {
   details: string;
 }
 
-export const TRANSPORT_MODES: { id: TransportMode; labelKey: string; fallback: string }[] = [
-  { id: "flight", labelKey: "tripWorkspace.booking.tabs.flight", fallback: "Самолёты" },
-  { id: "train", labelKey: "tripWorkspace.booking.tabs.train", fallback: "Поезда" },
-  { id: "bus", labelKey: "tripWorkspace.booking.tabs.bus", fallback: "Автобус" },
+export const TRANSPORT_MODES: { id: TransportMode; labelKey: string }[] = [
+  { id: "flight", labelKey: "tripWorkspace.booking.tabs.flight" },
+  { id: "train", labelKey: "tripWorkspace.booking.tabs.train" },
+  { id: "bus", labelKey: "tripWorkspace.booking.tabs.bus" },
 ];
 
 import { getTripTransportEndpoints } from "@/lib/tripTransportRoute";

@@ -116,7 +116,7 @@ function formatTravelDates(
     resolveTravelDate(cs?.returnDate ?? null);
 
   if (!start && !end) {
-    return { value: t("notSpecified", "Not set yet") };
+    return { value: t("notSpecified") };
   }
 
   const fmt = (date: Date) => format(date, "d MMM yyyy", { locale });
@@ -124,13 +124,13 @@ function formatTravelDates(
     start && end
       ? `${fmt(start)} — ${fmt(end)}`
       : start
-        ? t("fromDate", "From {{date}}", { date: fmt(start) })
-        : t("untilDate", "Until {{date}}", { date: fmt(end!) });
+        ? t("fromDate", { date: fmt(start) })
+        : t("untilDate", { date: fmt(end!) });
 
   if (cs?.flexibleDates) {
     return {
       value,
-      hint: t("flexibleDates", "Flexible dates"),
+      hint: t("flexibleDates"),
     };
   }
 
@@ -142,7 +142,7 @@ function formatTravelDates(
     if (nights >= 0) {
       return {
         value,
-        hint: t("duration", "{{days}} days · {{nights}} nights", {
+        hint: t("duration", {
           days: nights + 1,
           nights,
         }),
@@ -156,7 +156,7 @@ function formatTravelDates(
 function formatDeparture(trip: Trip, t: TripSummaryT, tRoot: TFunction): string {
   const departure = trip.creationState?.departureLocation;
   if (!departure?.label?.trim() && !departure?.city?.trim()) {
-    return t("notSpecified", "Not set yet");
+    return t("notSpecified");
   }
 
   const isGeo =
@@ -169,12 +169,12 @@ function formatDeparture(trip: Trip, t: TripSummaryT, tRoot: TFunction): string 
     return city ? `${myLocation} · ${city}` : myLocation;
   }
 
-  return departure.label?.trim() || departure.city?.trim() || t("notSpecified", "Not set yet");
+  return departure.label?.trim() || departure.city?.trim() || t("notSpecified");
 }
 
 function formatTransport(trip: Trip, t: TripSummaryT): string {
   const mode = trip.creationState?.transport?.preferredTransport?.trim();
-  if (!mode) return t("notSpecified", "Not set yet");
+  if (!mode) return t("notSpecified");
   return t(`transportModes.${mode}`, mode);
 }
 
@@ -193,13 +193,13 @@ function formatBudget(trip: Trip, t: TripSummaryT): string | null {
   const cs = trip.creationState;
   if (cs?.budgetMode === "no-budget") return null;
   if (cs?.budgetAmount && cs.budgetAmount > 0) {
-    return t("budgetValue", "~{{amount}} {{currency}}", {
+    return t("budgetValue", {
       amount: cs.budgetAmount.toLocaleString(),
       currency: cs.budgetCurrency ?? "BYN",
     });
   }
   if (trip.totalBudget > 0) {
-    return t("budgetTracked", "{{amount}} {{currency}} tracked", {
+    return t("budgetTracked", {
       amount: trip.totalBudget.toLocaleString(),
       currency: trip.currency ?? "BYN",
     });
@@ -209,11 +209,11 @@ function formatBudget(trip: Trip, t: TripSummaryT): string | null {
 
 function formatRouteStops(stops: string[], t: TripSummaryT): string {
   if (stops.length === 0) {
-    return t("routeEmpty", "Add stops in Route — Alesya will update the summary");
+    return t("routeEmpty");
   }
   if (stops.length <= 4) return stops.join(" → ");
   const head = stops.slice(0, 3).join(" → ");
-  return t("routeMore", "{{route}} and {{count}} more", {
+  return t("routeMore", {
     route: head,
     count: stops.length - 3,
   });
@@ -249,28 +249,28 @@ export function buildTripSummaryCardModel(
   const rows: TripSummaryRow[] = [
     {
       id: "departure",
-      label: t("departure", "From"),
+      label: t("departure"),
       value: formatDeparture(trip, t, tRoot),
     },
     {
       id: "route",
-      label: t("route", "Route"),
+      label: t("route"),
       value: formatRouteStops(stops, t),
     },
     {
       id: "dates",
-      label: t("dates", "Dates"),
+      label: t("dates"),
       value: dates.value,
       hint: dates.hint,
     },
     {
       id: "transport",
-      label: t("transport", "Transport"),
+      label: t("transport"),
       value: formatTransport(trip, t),
     },
     {
       id: "goal",
-      label: t("goal", "Trip goal"),
+      label: t("goal"),
       value: formatGoal(trip, tRoot),
     },
   ];
@@ -278,20 +278,19 @@ export function buildTripSummaryCardModel(
   if (budget) {
     rows.push({
       id: "budget",
-      label: t("budget", "Budget"),
+      label: t("budget"),
       value: budget,
     });
   }
 
   return {
     tripName: trip.name,
-    title: t("title", "Trip overview"),
-    subtitle: t("subtitle", "Key details for «{{name}}»", { name: trip.name }),
+    title: t("title"),
+    subtitle: t("subtitle", { name: trip.name }),
     rows,
-    alesyaTitle: t("alesyaTitle", "What you can ask Alesya"),
+    alesyaTitle: t("alesyaTitle"),
     alesyaHint: t(
-      "alesyaHint",
-      "Tap a topic or tag @Alesya in chat — she'll suggest hotels, food, routes, transport, and budget options."
+      "alesyaHint"
     ),
     alesyaItems: readAlesyaItems(t),
   };

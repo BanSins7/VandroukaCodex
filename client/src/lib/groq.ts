@@ -3,6 +3,8 @@
  * API ключи хранятся на сервере — клиент их не видит.
  */
 
+import i18n from "@/i18n/config";
+
 export interface RoutePoint {
   name: string;
   description: string;
@@ -92,10 +94,10 @@ export async function generateTripMeta(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ firstMessage }),
     });
-    if (!res.ok) return { name: "Новое путешествие", description: "" };
+    if (!res.ok) return { name: i18n.t("aiFallback.newTrip"), description: "" };
     return res.json();
   } catch {
-    return { name: "Новое путешествие", description: "" };
+    return { name: i18n.t("aiFallback.newTrip"), description: "" };
   }
 }
 
@@ -117,7 +119,7 @@ export async function generateRoute(
     if (!data.route?.points?.length) {
       return {
         destination: "",
-        description: "Не удалось подобрать маршрут по каталогу. Уточните запрос — например, «замки Беларуси» или «природа Браславских озёр».",
+        description: i18n.t("aiFallback.catalogRouteError"),
         totalDuration: "",
         points: [],
       };
@@ -127,7 +129,7 @@ export async function generateRoute(
     console.error("Error generating route:", error);
     return {
       destination: "",
-      description: "Не удалось сгенерировать маршрут. Попробуйте переформулировать запрос.",
+      description: i18n.t("aiFallback.routeError"),
       totalDuration: "",
       points: [],
     };

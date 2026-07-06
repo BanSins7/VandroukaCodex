@@ -103,7 +103,7 @@ export function SimpleLoginScreen() {
         setCodeSent(true);
         setLoginMode("magic");
         setStatus("sent");
-        setMessage(err.message || t("auth.verifyCodeSent", "Код отправлен на почту."));
+        setMessage(err.message || t("auth.verifyCodeSent"));
         return;
       }
       setStatus("error");
@@ -169,7 +169,7 @@ export function SimpleLoginScreen() {
     }
     if (!/^\d{6}$/.test(emailCode)) {
       setStatus("error");
-      setMessage(t("auth.verifyCodeInvalid", "Введите 6 цифр из письма."));
+      setMessage(t("auth.verifyCodeInvalid"));
       return;
     }
 
@@ -369,7 +369,7 @@ export function SimpleLoginScreen() {
             <>
               <div className={formStyles.codeIntro}>
                 <ShieldCheck size={18} />
-                <span>{t("auth.verifyCodeTitle", "Введите код из письма")}</span>
+                <span>{t("auth.verifyCodeTitle")}</span>
               </div>
               <Input
                 label={t("auth.email")}
@@ -385,7 +385,7 @@ export function SimpleLoginScreen() {
                 required
               />
               <Input
-                label={t("auth.verifyCodeLabel", "Код подтверждения")}
+                label={t("auth.verifyCodeLabel")}
                 value={emailCode}
                 onChange={(event) => {
                   setEmailCode(event.target.value.replace(/\D/g, "").slice(0, 6));
@@ -413,7 +413,7 @@ export function SimpleLoginScreen() {
             {status === "sending"
               ? t("auth.signingIn")
               : codeSent
-                ? t("auth.verifyCodeSubmit", "Подтвердить email")
+                ? t("auth.verifyCodeSubmit")
                 : t("auth.continueEmail")}
           </Button>
           {codeSent && (
@@ -426,7 +426,7 @@ export function SimpleLoginScreen() {
                 disabled={status === "sending"}
                 onClick={() => void handleResendMagicCode()}
               >
-                {t("auth.verifyCodeResend", "Отправить код еще раз")}
+                {t("auth.verifyCodeResend")}
               </Button>
               <Button
                 type="button"
@@ -440,7 +440,7 @@ export function SimpleLoginScreen() {
                   setMessage("");
                 }}
               >
-                {t("auth.changeEmail", "Изменить email")}
+                {t("auth.changeEmail")}
               </Button>
             </div>
           )}

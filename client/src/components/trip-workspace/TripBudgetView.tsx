@@ -83,9 +83,9 @@ function createEmptyBudgetState(): TripBudgetSnapshot {
 }
 
 function balanceStatusLabel(status: BalanceStatus, t: TFunction) {
-  if (status === "owes_you") return t("tripWorkspace.budget.balances.owesYou", "Должен вам");
-  if (status === "you_owe") return t("tripWorkspace.budget.balances.youOwe", "Вы должны");
-  return t("tripWorkspace.budget.balances.settled", "Рассчитались");
+  if (status === "owes_you") return t("tripWorkspace.budget.balances.owesYou");
+  if (status === "you_owe") return t("tripWorkspace.budget.balances.youOwe");
+  return t("tripWorkspace.budget.balances.settled");
 }
 
 function formatBalanceAmount(amount: number, currency: string) {
@@ -152,7 +152,7 @@ function CategoryRow({
       </div>
       <div className={styles.categoryMain}>
         <div className={styles.categoryHead}>
-          <span className={styles.categoryName}>{t(category.labelKey, category.fallback)}</span>
+          <span className={styles.categoryName}>{t(category.labelKey)}</span>
           <span className={cn(styles.categoryAmounts, overLimit && styles.categoryOver)}>
             {formatBudgetAmount(category.spent, currency)}
             {" / "}
@@ -244,7 +244,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
   const participants = useMemo(
     () => [
-      { id: user?.id ?? "me", name: user?.name ?? t("common.you", "Вы"), avatar: user?.avatar },
+      { id: user?.id ?? "me", name: user?.name ?? t("common.you"), avatar: user?.avatar },
       ...(trip?.members ?? []).slice(0, 3),
     ],
     [trip?.members, user?.avatar, user?.id, user?.name, t]
@@ -293,7 +293,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     } catch {
       setBudget(previous);
       updateBudget(tripId, previous.totalBudget);
-      showToast.error(t("tripWorkspace.budget.budgetSaveError", "Не удалось сохранить бюджет"));
+      showToast.error(t("tripWorkspace.budget.budgetSaveError"));
       return false;
     } finally {
       setSavingBudget(false);
@@ -304,7 +304,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     await persistBudget(
       nextTotal,
       budget.categories,
-      t("tripWorkspace.budget.budgetUpdated", "Бюджет обновлён")
+      t("tripWorkspace.budget.budgetUpdated")
     );
   };
 
@@ -324,7 +324,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const handleSaveBudgetEdit = async () => {
     const nextTotal = Number.parseFloat(draftTotalBudget.replace(",", "."));
     if (!Number.isFinite(nextTotal) || nextTotal < 0) {
-      showToast.error(t("tripWorkspace.budget.budgetInvalid", "Укажите корректную сумму бюджета"));
+      showToast.error(t("tripWorkspace.budget.budgetInvalid"));
       return;
     }
 
@@ -340,7 +340,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     const ok = await persistBudget(
       nextTotal,
       nextCategories,
-      t("tripWorkspace.budget.budgetUpdated", "Бюджет обновлён")
+      t("tripWorkspace.budget.budgetUpdated")
     );
     if (ok) setEditBudgetOpen(false);
   };
@@ -348,7 +348,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const handleDistributeEvenly = () => {
     const total = Number.parseFloat(draftTotalBudget.replace(",", "."));
     if (!Number.isFinite(total) || total <= 0) {
-      showToast.info(t("tripWorkspace.budget.setTotalFirst", "Сначала укажите общий бюджет"));
+      showToast.info(t("tripWorkspace.budget.setTotalFirst"));
       return;
     }
     setDraftCategoryLimits(distributeLimitsEvenly(total, budget.categories));
@@ -358,7 +358,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     if (!categoryDetail) return;
     const limit = Number.parseFloat(draftCategoryLimit.replace(",", "."));
     if (!Number.isFinite(limit) || limit < 0) {
-      showToast.error(t("tripWorkspace.budget.budgetInvalid", "Укажите корректную сумму бюджета"));
+      showToast.error(t("tripWorkspace.budget.budgetInvalid"));
       return;
     }
 
@@ -368,7 +368,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     const ok = await persistBudget(
       budget.totalBudget,
       nextCategories,
-      t("tripWorkspace.budget.categoryLimitUpdated", "Лимит категории обновлён")
+      t("tripWorkspace.budget.categoryLimitUpdated")
     );
     if (ok) setCategoryDetail(null);
   };
@@ -376,7 +376,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const handleSaveExpense = async () => {
     const amount = Number.parseFloat(expenseAmount.replace(",", "."));
     if (!expenseTitle.trim() || !Number.isFinite(amount) || amount <= 0) {
-      showToast.error(t("tripWorkspace.budget.expenseInvalid", "Укажите название и сумму"));
+      showToast.error(t("tripWorkspace.budget.expenseInvalid"));
       return;
     }
 
@@ -392,7 +392,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         });
         refetch();
       } catch {
-        showToast.error(t("tripWorkspace.budget.expenseSaveError", "Не удалось сохранить расход"));
+        showToast.error(t("tripWorkspace.budget.expenseSaveError"));
         return;
       }
     }
@@ -420,7 +420,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     ]);
 
     setAddExpenseOpen(false);
-    showToast.success(t("tripWorkspace.budget.expenseAdded", "Расход добавлен"));
+    showToast.success(t("tripWorkspace.budget.expenseAdded"));
   };
 
   const handleSaveCurrency = async () => {
@@ -461,13 +461,13 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         } catch {
           setBudget(previous);
           updateBudget(tripId, previous.totalBudget);
-          showToast.error(t("tripWorkspace.budget.budgetSaveError", "Could not save budget"));
+          showToast.error(t("tripWorkspace.budget.budgetSaveError"));
           return;
         }
       }
 
       setCurrencyOpen(false);
-      showToast.success(t("tripWorkspace.budget.currencyChanged", "Currency: {{currency}}", { currency: draftCurrency }));
+      showToast.success(t("tripWorkspace.budget.currencyChanged", { currency: draftCurrency }));
       return;
     }
     if (!isGuest) {
@@ -475,7 +475,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     }
     setBudget((prev) => ({ ...prev, currency: draftCurrency }));
     setCurrencyOpen(false);
-    showToast.success(t("tripWorkspace.budget.currencyChanged", "Валюта: {{currency}}", { currency: draftCurrency }));
+    showToast.success(t("tripWorkspace.budget.currencyChanged", { currency: draftCurrency }));
   };
 
   if (!isGuest && isLoading && !hasLoaded) {
@@ -484,19 +484,19 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
   const handleSettleConfirm = () => {
     setSettleOpen(false);
-    showToast.success(t("tripWorkspace.budget.settleDone", "Запрос на расчёт отправлен группе"));
+    showToast.success(t("tripWorkspace.budget.settleDone"));
   };
 
   const statusBadgeLabel = () => {
-    if (statusTone === "danger") return t("tripWorkspace.budget.overBudget", "Превышен");
-    if (statusTone === "warning") return t("tripWorkspace.budget.tight", "На пределе");
-    return t("tripWorkspace.budget.onTrack", "В норме");
+    if (statusTone === "danger") return t("tripWorkspace.budget.overBudget");
+    if (statusTone === "warning") return t("tripWorkspace.budget.tight");
+    return t("tripWorkspace.budget.onTrack");
   };
 
   const ledgerRows = ledger.slice(0, 8);
   const expenseCategoryLabel = (categoryId: BudgetCategoryId) => {
     const category = budget.categories.find((item) => item.id === categoryId);
-    return category ? t(category.labelKey, category.fallback) : t("tripWorkspace.budget.categories.other", "Other");
+    return category ? t(category.labelKey) : t("tripWorkspace.budget.categories.other");
   };
   const chartSegments = budget.categories
     .map((category, index) => ({
@@ -511,9 +511,9 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.header}>
         <div className={styles.headerText}>
-          <h1 className={styles.title}>{t("tripWorkspace.budget.title", "Бюджет поездки")}</h1>
+          <h1 className={styles.title}>{t("tripWorkspace.budget.title")}</h1>
           <p className={styles.subtitle}>
-            {t("tripWorkspace.budget.subtitle", "Отслеживайте расходы и рассчитывайтесь с группой.")}
+            {t("tripWorkspace.budget.subtitle")}
           </p>
         </div>
 
@@ -525,7 +525,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             onClick={openEditBudget}
             disabled={savingBudget}
           >
-            {t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
+            {t("tripWorkspace.budget.editBudget")}
           </Button>
           <Button
             size="sm"
@@ -536,7 +536,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               setCurrencyOpen(true);
             }}
           >
-            {t("tripWorkspace.budget.changeCurrency", "Сменить валюту")}
+            {t("tripWorkspace.budget.changeCurrency")}
           </Button>
           <Button
             size="sm"
@@ -545,13 +545,13 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             data-alesya-target="budget-add"
             onClick={() => openAddExpense()}
           >
-            {t("tripWorkspace.budget.addExpense", "Добавить расход")}
+            {t("tripWorkspace.budget.addExpense")}
           </Button>
         </div>
       </header>
 
       {budgetWarnings.length > 0 && (
-        <section className={styles.warnings} aria-label={t("tripWorkspace.budget.warnings.title", "Budget warnings")}>
+        <section className={styles.warnings} aria-label={t("tripWorkspace.budget.warnings.title")}>
           {budgetWarnings.map((warning) => (
             <Badge key={warning.key} tone="warning" size="sm">
               {t(warning.key, warning.fallback)}
@@ -563,7 +563,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <div className={styles.grid}>
         <section className={cn(styles.card, styles.totalCard)} data-alesya-target="budget-total">
           <div className={styles.cardHead}>
-            <h2>{t("tripWorkspace.budget.totalEstimatedCost", "Total estimated cost")}</h2>
+            <h2>{t("tripWorkspace.budget.totalEstimatedCost")}</h2>
             <div className={styles.totalHeadActions}>
               <Badge tone={statusTone} size="sm">
                 {statusBadgeLabel()}
@@ -571,7 +571,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               <button
                 type="button"
                 className={styles.iconBtn}
-                aria-label={t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
+                aria-label={t("tripWorkspace.budget.editBudget")}
                 onClick={openEditBudget}
                 disabled={savingBudget}
               >
@@ -587,7 +587,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             </button>
           </div>
 
-          <div className={styles.budgetQuickAdjust} aria-label={t("tripWorkspace.budget.quickAdjust", "Быстрая настройка")}>
+          <div className={styles.budgetQuickAdjust} aria-label={t("tripWorkspace.budget.quickAdjust")}>
             {BUDGET_STEPS.map((step) => (
               <div key={step} className={styles.budgetQuickPair}>
                 <button
@@ -624,9 +624,9 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           </div>
 
           <div className={styles.totalFooter}>
-            <span>{t("tripWorkspace.budget.percentSpent", "{{percent}}% потрачено", { percent: spentPercent })}</span>
+            <span>{t("tripWorkspace.budget.percentSpent", { percent: spentPercent })}</span>
             <span>
-              {t("tripWorkspace.budget.remaining", "{{amount}} осталось", {
+              {t("tripWorkspace.budget.remaining", {
                 amount: formatBudgetAmount(remaining, budget.currency),
               })}
             </span>
@@ -634,7 +634,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </section>
 
         <section className={cn(styles.card, styles.perPersonCard)}>
-          <h2>{t("tripWorkspace.budget.costPerPerson", "На человека")}</h2>
+          <h2>{t("tripWorkspace.budget.costPerPerson")}</h2>
           <p className={styles.perPersonAmount}>{formatBudgetAmount(perPerson, budget.currency)}</p>
           <div className={styles.perPersonMeta}>
             <AvatarGroup max={4}>
@@ -643,7 +643,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               ))}
             </AvatarGroup>
             <span>
-              {t("tripWorkspace.budget.basedOnTravelers", "На основе {{count}} путешественников", {
+              {t("tripWorkspace.budget.basedOnTravelers", {
                 count: budget.travelerCount,
               }).toUpperCase()}
             </span>
@@ -652,9 +652,9 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
         <section className={cn(styles.card, styles.categoriesCard)}>
           <div className={styles.cardHead}>
-            <h2>{t("tripWorkspace.budget.categoryBreakdown", "По категориям")}</h2>
+            <h2>{t("tripWorkspace.budget.categoryBreakdown")}</h2>
             <button type="button" className={styles.linkBtn} onClick={() => openAddExpense()}>
-              {t("tripWorkspace.budget.addExpense", "Добавить расход")}
+              {t("tripWorkspace.budget.addExpense")}
             </button>
           </div>
           <div className={styles.chartPanel}>
@@ -662,11 +662,11 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               className={styles.donutChart}
               style={{ background: chartGradient }}
               role="img"
-              aria-label={t("tripWorkspace.budget.categoryChart", "Budget category chart")}
+              aria-label={t("tripWorkspace.budget.categoryChart")}
             >
               <div className={styles.donutCenter}>
                 <strong>{spentPercent}%</strong>
-                <span>{t("tripWorkspace.budget.spent", "spent")}</span>
+                <span>{t("tripWorkspace.budget.spent")}</span>
               </div>
             </div>
             <div className={styles.chartLegend}>
@@ -678,11 +678,11 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                   onClick={() => openCategoryDetail(segment.category)}
                 >
                   <i style={{ backgroundColor: segment.color }} />
-                  <span>{t(segment.category.labelKey, segment.category.fallback)}</span>
+                  <span>{t(segment.category.labelKey)}</span>
                   <strong>{formatBudgetAmount(segment.value, budget.currency)}</strong>
                 </button>
               )) : (
-                <p>{t("tripWorkspace.budget.chartEmpty", "Set budget limits or add expenses to fill the chart.")}</p>
+                <p>{t("tripWorkspace.budget.chartEmpty")}</p>
               )}
             </div>
           </div>
@@ -700,9 +700,9 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
         <section className={cn(styles.card, styles.balancesCard)}>
           <div className={styles.cardHead}>
-            <h2>{t("tripWorkspace.budget.balances.title", "Балансы")}</h2>
+            <h2>{t("tripWorkspace.budget.balances.title")}</h2>
             <button type="button" className={styles.linkBtn} onClick={() => setSettleOpen(true)}>
-              {t("tripWorkspace.budget.balances.settleUp", "Рассчитаться")}
+              {t("tripWorkspace.budget.balances.settleUp")}
             </button>
           </div>
 
@@ -731,21 +731,21 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
           <div className={styles.balancesFooter}>
             <p>
-              {t("tripWorkspace.budget.balances.totalSpend", "Общие траты группы: {{amount}}", {
+              {t("tripWorkspace.budget.balances.totalSpend", {
                 amount: formatBudgetAmount(budget.totalSpent, budget.currency),
               })}
             </p>
             <Button size="sm" variant="outline" block onClick={() => setLedgerOpen(true)}>
-              {t("tripWorkspace.budget.balances.viewLedger", "Подробный журнал")}
+              {t("tripWorkspace.budget.balances.viewLedger")}
             </Button>
           </div>
         </section>
 
         <section className={cn(styles.card, styles.ledgerCard)}>
           <div className={styles.cardHead}>
-            <h2>{t("tripWorkspace.budget.ledgerTitle", "Cost details")}</h2>
+            <h2>{t("tripWorkspace.budget.ledgerTitle")}</h2>
             <button type="button" className={styles.linkBtn} onClick={() => setLedgerOpen(true)}>
-              {t("tripWorkspace.budget.balances.viewLedger", "Detailed ledger")}
+              {t("tripWorkspace.budget.balances.viewLedger")}
             </button>
           </div>
 
@@ -756,14 +756,14 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                   <strong>{row.title}</strong>
                   <span>
                     {expenseCategoryLabel(row.categoryId)}
-                    {row.day ? ` · ${t("tripWorkspace.budget.day", "Day {{day}}", { day: row.day })}` : ""}
+                    {row.day ? ` · ${t("tripWorkspace.budget.day", { day: row.day })}` : ""}
                     {row.source ? ` · ${row.source}` : ""}
                   </span>
                 </div>
                 <div className={styles.ledgerPreviewAmount}>
                   {row.estimated && (
                     <Badge tone="warning" size="sm">
-                      {t("tripWorkspace.budget.estimated", "Estimated")}
+                      {t("tripWorkspace.budget.estimated")}
                     </Badge>
                   )}
                   <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
@@ -773,8 +773,8 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             {ledgerRows.length === 0 && (
               <li className={styles.ledgerPreviewRow}>
                 <div className={styles.ledgerPreviewMain}>
-                  <strong>{t("tripWorkspace.budget.ledgerEmpty", "No expenses yet")}</strong>
-                  <span>{t("tripWorkspace.budget.ledgerEmptyHint", "Add first expense and it appears here")}</span>
+                  <strong>{t("tripWorkspace.budget.ledgerEmpty")}</strong>
+                  <span>{t("tripWorkspace.budget.ledgerEmptyHint")}</span>
                 </div>
               </li>
             )}
@@ -785,27 +785,27 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={addExpenseOpen}
         onClose={() => setAddExpenseOpen(false)}
-        title={t("tripWorkspace.budget.addExpense", "Добавить расход")}
+        title={t("tripWorkspace.budget.addExpense")}
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" onClick={() => setAddExpenseOpen(false)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button variant="primary" onClick={() => void handleSaveExpense()}>
-              {t("common.save", "Сохранить")}
+              {t("common.save")}
             </Button>
           </div>
         }
       >
         <div className={styles.formStack}>
           <Input
-            label={t("tripWorkspace.budget.expenseTitle", "Название")}
+            label={t("tripWorkspace.budget.expenseTitle")}
             value={expenseTitle}
             onChange={(e) => setExpenseTitle(e.target.value)}
-            placeholder={t("tripWorkspace.budget.expenseTitlePlaceholder", "Ужин, такси…")}
+            placeholder={t("tripWorkspace.budget.expenseTitlePlaceholder")}
           />
           <Input
-            label={t("tripWorkspace.budget.expenseAmount", "Сумма")}
+            label={t("tripWorkspace.budget.expenseAmount")}
             type="number"
             min="0"
             step="0.01"
@@ -813,13 +813,13 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             onChange={(e) => setExpenseAmount(e.target.value)}
           />
           <Select
-            label={t("tripWorkspace.budget.expenseCategory", "Категория")}
+            label={t("tripWorkspace.budget.expenseCategory")}
             value={expenseCategory}
             onChange={(e) => setExpenseCategory(e.target.value as BudgetCategoryId)}
           >
             {budget.categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {t(c.labelKey, c.fallback)}
+                {t(c.labelKey)}
               </option>
             ))}
           </Select>
@@ -829,23 +829,23 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={editBudgetOpen}
         onClose={() => setEditBudgetOpen(false)}
-        title={t("tripWorkspace.budget.editBudget", "Настроить бюджет")}
-        subtitle={t("tripWorkspace.budget.editBudgetHint", "Измените общий лимит и распределение по категориям")}
+        title={t("tripWorkspace.budget.editBudget")}
+        subtitle={t("tripWorkspace.budget.editBudgetHint")}
         size="md"
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" onClick={() => setEditBudgetOpen(false)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button variant="primary" disabled={savingBudget} onClick={() => void handleSaveBudgetEdit()}>
-              {t("common.save", "Сохранить")}
+              {t("common.save")}
             </Button>
           </div>
         }
       >
         <div className={styles.formStack}>
           <Input
-            label={t("tripWorkspace.budget.totalBudgetLimit", "Общий лимит")}
+            label={t("tripWorkspace.budget.totalBudgetLimit")}
             type="number"
             min="0"
             step="1"
@@ -882,16 +882,16 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           </div>
 
           <div className={styles.categoryLimitsHead}>
-            <span>{t("tripWorkspace.budget.categoryLimits", "Лимиты по категориям")}</span>
+            <span>{t("tripWorkspace.budget.categoryLimits")}</span>
             <button type="button" className={styles.linkBtn} onClick={handleDistributeEvenly}>
-              {t("tripWorkspace.budget.distributeEvenly", "Распределить поровну")}
+              {t("tripWorkspace.budget.distributeEvenly")}
             </button>
           </div>
 
           <div className={styles.categoryLimitsList}>
             {budget.categories.map((category) => (
               <div key={category.id} className={styles.categoryLimitRow}>
-                <span>{t(category.labelKey, category.fallback)}</span>
+                <span>{t(category.labelKey)}</span>
                 <Input
                   type="number"
                   min="0"
@@ -910,20 +910,20 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={currencyOpen}
         onClose={() => setCurrencyOpen(false)}
-        title={t("tripWorkspace.budget.changeCurrency", "Сменить валюту")}
+        title={t("tripWorkspace.budget.changeCurrency")}
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" onClick={() => setCurrencyOpen(false)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button variant="primary" onClick={() => void handleSaveCurrency()}>
-              {t("common.save", "Сохранить")}
+              {t("common.save")}
             </Button>
           </div>
         }
       >
         <Select
-          label={t("tripWorkspace.budget.currencyLabel", "Валюта отображения")}
+          label={t("tripWorkspace.budget.currencyLabel")}
           value={draftCurrency}
           onChange={(e) => setDraftCurrency(normalizeBudgetCurrency(e.target.value))}
         >
@@ -938,7 +938,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={ledgerOpen}
         onClose={() => setLedgerOpen(false)}
-        title={t("tripWorkspace.budget.balances.viewLedger", "Подробный журнал")}
+        title={t("tripWorkspace.budget.balances.viewLedger")}
         size="md"
       >
         <ul className={styles.ledgerList}>
@@ -948,14 +948,14 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                 <strong>{row.title}</strong>
                 <span>
                   {new Date(row.createdAt).toLocaleDateString()}
-                  {row.day ? ` · ${t("tripWorkspace.budget.day", "Day {{day}}", { day: row.day })}` : ""}
+                  {row.day ? ` · ${t("tripWorkspace.budget.day", { day: row.day })}` : ""}
                   {row.source ? ` · ${row.source}` : ""}
                 </span>
               </div>
               <div className={styles.ledgerAmount}>
                 {row.estimated && (
                   <Badge tone="warning" size="sm">
-                    {t("tripWorkspace.budget.estimated", "Estimated")}
+                    {t("tripWorkspace.budget.estimated")}
                   </Badge>
                 )}
                 <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
@@ -965,8 +965,8 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           {ledger.length === 0 && (
             <li className={styles.ledgerRow}>
               <div>
-                <strong>{t("tripWorkspace.budget.ledgerEmpty", "Расходов пока нет")}</strong>
-                <span>{t("tripWorkspace.budget.ledgerEmptyHint", "Добавьте первую трату, и она появится здесь")}</span>
+                <strong>{t("tripWorkspace.budget.ledgerEmpty")}</strong>
+                <span>{t("tripWorkspace.budget.ledgerEmptyHint")}</span>
               </div>
             </li>
           )}
@@ -976,15 +976,15 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={settleOpen}
         onClose={() => setSettleOpen(false)}
-        title={t("tripWorkspace.budget.balances.settleUp", "Рассчитаться")}
-        subtitle={t("tripWorkspace.budget.settleHint", "Отправим напоминание участникам с ненулевым балансом")}
+        title={t("tripWorkspace.budget.balances.settleUp")}
+        subtitle={t("tripWorkspace.budget.settleHint")}
         footer={
           <div className={styles.modalFooter}>
             <Button variant="outline" onClick={() => setSettleOpen(false)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button variant="primary" onClick={handleSettleConfirm}>
-              {t("tripWorkspace.budget.settleConfirm", "Отправить запрос")}
+              {t("tripWorkspace.budget.settleConfirm")}
             </Button>
           </div>
         }
@@ -1007,19 +1007,19 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       <Modal
         open={!!categoryDetail}
         onClose={() => setCategoryDetail(null)}
-        title={categoryDetail ? t(categoryDetail.labelKey, categoryDetail.fallback) : undefined}
+        title={categoryDetail ? t(categoryDetail.labelKey) : undefined}
         footer={
           categoryDetail && (
             <div className={styles.modalFooter}>
               <Button variant="outline" onClick={() => setCategoryDetail(null)}>
-                {t("common.close", "Закрыть")}
+                {t("common.close")}
               </Button>
               <Button
                 variant="primary"
                 disabled={savingBudget}
                 onClick={() => void handleSaveCategoryLimit()}
               >
-                {t("tripWorkspace.budget.saveLimit", "Сохранить лимит")}
+                {t("tripWorkspace.budget.saveLimit")}
               </Button>
             </div>
           )
@@ -1047,7 +1047,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               />
             </div>
             <Input
-              label={t("tripWorkspace.budget.categoryLimitLabel", "Лимит категории")}
+              label={t("tripWorkspace.budget.categoryLimitLabel")}
               type="number"
               min="0"
               step="1"
@@ -1063,7 +1063,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                 setCategoryDetail(null);
               }}
             >
-              {t("tripWorkspace.budget.addToCategory", "Добавить расход")}
+              {t("tripWorkspace.budget.addToCategory")}
             </Button>
           </div>
         )}

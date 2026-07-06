@@ -70,7 +70,7 @@ function ExcursionCard({
   onAction: (label: string) => void;
 }) {
   const { t } = useTranslation();
-  const actionLabel = t("tripWorkspace.cards.addToRoute", "В маршрут");
+  const actionLabel = t("tripWorkspace.cards.addToRoute");
 
   return (
     <article className={styles.productCard}>
@@ -104,12 +104,12 @@ function HotelVoteCard({
 }) {
   const { t } = useTranslation();
   const [votedId, setVotedId] = useState<string | null>(null);
-  const voteLabel = t("tripWorkspace.cards.vote", "Голос");
+  const voteLabel = t("tripWorkspace.cards.vote");
 
   return (
     <motion.article className={cn(styles.widget, styles.hotelWidget)} {...cardMotion}>
       <WidgetLabel
-        label={t("tripWorkspace.cards.hotelVote", "Выбор отеля")}
+        label={t("tripWorkspace.cards.hotelVote")}
         icon={<BedDouble size={12} aria-hidden />}
       />
       <div className={styles.hotelGridWrap}>
@@ -157,7 +157,7 @@ function HotelVoteCard({
             <div className={styles.hotelFooter}>
               <div className={styles.hotelPriceBlock}>
                 <span className={styles.hotelPriceLabel}>
-                  {t("tripWorkspace.cards.totalNights", "Итого ({{count}} ночи)", { count: nights })}
+                  {t("tripWorkspace.cards.totalNights", { count: nights })}
                 </span>
                 <span className={styles.hotelPrice}>{hotel.price}</span>
               </div>
@@ -165,7 +165,7 @@ function HotelVoteCard({
                 {isVoted ? (
                   <>
                     <Check size={14} aria-hidden />
-                    {t("tripWorkspace.cards.inRoute", "В маршруте")}
+                    {t("tripWorkspace.cards.inRoute")}
                   </>
                 ) : (
                   voteLabel
@@ -192,7 +192,7 @@ function SourcesCard({
   return (
     <motion.article className={cn(styles.widget, styles.sourcesCard)} {...cardMotion}>
       <WidgetLabel
-        label={t("groupChatExtra.alesyaSources", "Источники")}
+        label={t("groupChatExtra.alesyaSources")}
         icon={<Globe size={12} aria-hidden />}
       />
       <ul className={styles.sourcesList}>
@@ -235,11 +235,11 @@ function RestaurantPickCard({
 }) {
   const { t } = useTranslation();
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const pickLabel = t("tripWorkspace.cards.pick", "Выбрать");
+  const pickLabel = t("tripWorkspace.cards.pick");
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.restaurants", "Рестораны")} icon={<Utensils size={12} />} />
+      <WidgetLabel label={t("tripWorkspace.cards.restaurants")} icon={<Utensils size={12} />} />
       <div className={styles.voteList}>
         {attachment.restaurants.map((r) => {
           const isPicked = pickedId === r.id;
@@ -281,7 +281,7 @@ function RestaurantPickCard({
                 </p>
               </div>
               <span className={cn(styles.voteChip, isPicked && styles.done)}>
-                {isPicked ? <><Check size={13} />{t("tripWorkspace.cards.picked", "Выбрано")}</> : pickLabel}
+                {isPicked ? <><Check size={13} />{t("tripWorkspace.cards.picked")}</> : pickLabel}
               </span>
             </button>
           );
@@ -300,11 +300,11 @@ function ActivityGridCard({
 }) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const addLabel = t("tripWorkspace.cards.addToRoute", "В маршрут");
+  const addLabel = t("tripWorkspace.cards.addToRoute");
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={attachment.title ?? t("tripWorkspace.cards.activities", "Активности")} />
+      <WidgetLabel label={attachment.title ?? t("tripWorkspace.cards.activities")} />
       <div className={styles.activityGrid}>
         {attachment.items.map((item) => {
           const isOn = selected.has(item.id);
@@ -353,10 +353,10 @@ function BudgetSplitCard({
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.budget", "Бюджет")} icon={<Wallet size={12} />} />
+      <WidgetLabel label={t("tripWorkspace.cards.budget")} icon={<Wallet size={12} />} />
       <div className={styles.widgetBody}>
         <div className={styles.budgetTotal}>
-          <span>{t("tripWorkspace.cards.total", "Итого")}</span>
+          <span>{t("tripWorkspace.cards.total")}</span>
           <strong>{attachment.total}</strong>
         </div>
         <ul className={styles.budgetList}>
@@ -380,10 +380,10 @@ function BudgetSplitCard({
             variant="primary"
             size="sm"
             onClick={() =>
-              onAction(`${t("tripWorkspace.cards.applyBudget", "Применить бюджет")}:${attachment.total}`)
+              onAction(`${t("tripWorkspace.cards.applyBudget")}:${attachment.total}`)
             }
           >
-            {t("tripWorkspace.cards.applyBudget", "Применить")}
+            {t("tripWorkspace.cards.applyBudget")}
           </Button>
         </div>
       </div>
@@ -400,11 +400,11 @@ function TransportCard({
 }) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const bookLabel = t("tripWorkspace.cards.book", "Выбрать");
+  const bookLabel = t("tripWorkspace.cards.book");
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.transport", "Транспорт")} icon={<Train size={12} />} />
+      <WidgetLabel label={t("tripWorkspace.cards.transport")} icon={<Train size={12} />} />
       <div className={styles.voteList}>
         {attachment.options.map((opt) => {
           const isOn = selectedId === opt.id;
@@ -451,7 +451,7 @@ function PlaceSpotlightCard({
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.place", "Место")} icon={<MapPin size={12} />} />
+      <WidgetLabel label={t("tripWorkspace.cards.place")} icon={<MapPin size={12} />} />
       <div className={styles.hero}>
         <CardImage src={attachment.image} className={styles.heroImg} />
         <div className={styles.heroOverlay}>
@@ -485,7 +485,7 @@ function QuickPicksCard({
 
   return (
     <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.quickPicks", "Быстрый выбор")} />
+      <WidgetLabel label={t("tripWorkspace.cards.quickPicks")} />
       <div className={styles.quickGrid}>
         {attachment.items.map((item) => (
           <button
@@ -511,7 +511,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
       onAction(label);
       return;
     }
-    showToast.success(t("tripWorkspace.chat.mockAction", "{{label}} — скоро", { label }));
+    showToast.success(t("tripWorkspace.chat.mockAction", { label }));
   };
 
   return (
@@ -537,7 +537,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "booking":
             return (
               <article key={index} className={styles.widget}>
-                <WidgetLabel label={t("tripWorkspace.cards.booking", "Бронирование")} />
+                <WidgetLabel label={t("tripWorkspace.cards.booking")} />
                 {attachment.image && (
                   <div className={styles.hero}>
                     <CardImage src={attachment.image} className={styles.heroImg} />
@@ -551,8 +551,8 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
                   <p className={styles.meta}><Calendar size={14} />{attachment.date}</p>
                   <div className={styles.compactFooter}>
                     <span className={styles.price}>{attachment.amount}</span>
-                    <Button variant="primary" size="sm" onClick={() => handleAction(t("tripWorkspace.cards.confirm", "Подтвердить"))}>
-                      {t("tripWorkspace.cards.confirm", "Подтвердить")}
+                    <Button variant="primary" size="sm" onClick={() => handleAction(t("tripWorkspace.cards.confirm"))}>
+                      {t("tripWorkspace.cards.confirm")}
                     </Button>
                   </div>
                 </div>
@@ -561,7 +561,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "calendar":
             return (
               <article key={index} className={styles.widget}>
-                <WidgetLabel label={t("tripWorkspace.cards.calendar", "Календарь")} />
+                <WidgetLabel label={t("tripWorkspace.cards.calendar")} />
                 <ul className={styles.eventList}>
                   {attachment.events.map((event, i) => (
                     <li key={i}>
@@ -577,7 +577,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "route-update":
             return (
               <article key={index} className={styles.widget}>
-                <WidgetLabel label={t("tripWorkspace.cards.routeUpdate", "Маршрут")} />
+                <WidgetLabel label={t("tripWorkspace.cards.routeUpdate")} />
                 <div className={styles.widgetBody}>
                   <p className={styles.summary}>{attachment.summary}</p>
                   <ol className={styles.routeList}>
@@ -588,8 +588,8 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
                       </li>
                     ))}
                   </ol>
-                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute", "Применить маршрут")}:${encodeRouteStopsPayload(routeStopsFromAttachment(attachment))}`)}>
-                    {t("tripWorkspace.cards.applyRoute", "Применить маршрут")}
+                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute")}:${encodeRouteStopsPayload(routeStopsFromAttachment(attachment))}`)}>
+                    {t("tripWorkspace.cards.applyRoute")}
                   </Button>
                 </div>
               </article>

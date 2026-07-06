@@ -129,14 +129,13 @@ type NewCalendarEventKind = "activity" | "walk" | "route-stop" | "restaurant" | 
 const NEW_EVENT_KIND_OPTIONS: Array<{
   value: NewCalendarEventKind;
   labelKey: string;
-  fallback: string;
 }> = [
-  { value: "activity", labelKey: "tripWorkspace.calendar.types.activity", fallback: "Активность" },
-  { value: "walk", labelKey: "tripWorkspace.calendar.types.walk", fallback: "Прогулка" },
-  { value: "route-stop", labelKey: "tripWorkspace.calendar.types.routeStop", fallback: "Новая точка маршрута" },
-  { value: "restaurant", labelKey: "tripWorkspace.calendar.types.restaurant", fallback: "Еда / кафе" },
-  { value: "fuel", labelKey: "tripWorkspace.calendar.types.fuel", fallback: "Заправка / сервис" },
-  { value: "note", labelKey: "tripWorkspace.calendar.types.note", fallback: "Другое / заметка" },
+  { value: "activity", labelKey: "tripWorkspace.calendar.types.activity" },
+  { value: "walk", labelKey: "tripWorkspace.calendar.types.walk" },
+  { value: "route-stop", labelKey: "tripWorkspace.calendar.types.routeStop" },
+  { value: "restaurant", labelKey: "tripWorkspace.calendar.types.restaurant" },
+  { value: "fuel", labelKey: "tripWorkspace.calendar.types.fuel" },
+  { value: "note", labelKey: "tripWorkspace.calendar.types.note" },
 ];
 
 function eventTypeClassName(type: CalendarEvent["type"]): string {
@@ -257,7 +256,6 @@ function routeStopFromManualEvent(
       {
         id: kind,
         labelKey: event.tagKey,
-        fallback: event.tagFallback,
         tone: kind === "fuel" ? "warning" : kind === "restaurant" ? "neutral" : "brand",
       },
     ],
@@ -730,20 +728,20 @@ function DayDropZone({
               >
                 {isDragging ? (
                   <span className={styles.dropHint}>
-                    {t("tripWorkspace.calendar.dropHere", "Отпустите здесь")}
+                    {t("tripWorkspace.calendar.dropHere")}
                   </span>
                 ) : day.emptyState === "noPlans" ? (
                   <>
-                    <span>{t("tripWorkspace.calendar.noPlans", "Нет планов")}</span>
+                    <span>{t("tripWorkspace.calendar.noPlans")}</span>
                     <span className={styles.emptyStateHint}>
-                      {t("tripWorkspace.calendar.tapToAdd", "Нажмите, чтобы добавить")}
+                      {t("tripWorkspace.calendar.tapToAdd")}
                     </span>
                   </>
                 ) : (
                   <>
                     <Plus size={18} aria-hidden />
                     <span className={styles.addSlotLabel}>
-                      {t("tripWorkspace.calendar.addEvent", "Добавить")}
+                      {t("tripWorkspace.calendar.addEvent")}
                     </span>
                   </>
                 )}
@@ -754,10 +752,10 @@ function DayDropZone({
                 type="button"
                 className={styles.addEventBtn}
                 onClick={() => onAdd(day.date)}
-                aria-label={t("tripWorkspace.calendar.addEvent", "Добавить событие")}
+                aria-label={t("tripWorkspace.calendar.addEvent")}
               >
                 <Plus size={14} aria-hidden />
-                <span>{t("tripWorkspace.calendar.addEvent", "Добавить событие")}</span>
+                <span>{t("tripWorkspace.calendar.addEvent")}</span>
               </button>
             )}
           </SortableContext>
@@ -782,7 +780,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const dateLocale = DATE_LOCALES[normalizeAppLocale(i18n.language)];
   const { isGuest } = useAuthStore();
   const { ensureAuth, gate } = useAuthGate(
-    t("tripWorkspace.calendar.guestCreateHint", "Войдите, чтобы добавлять события в календарь")
+    t("tripWorkspace.calendar.guestCreateHint")
   );
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
 
@@ -937,7 +935,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       const day = days.find((d) => d.date === date);
       setSelectedDate(date);
       setAddEventDate(date);
-      setAddEventTitle(t("tripWorkspace.calendar.defaultEventTitle", "Новая активность"));
+      setAddEventTitle(t("tripWorkspace.calendar.defaultEventTitle"));
       setAddEventKind("activity");
       setAddEventTime(suggestDefaultTime(day));
       setAddEventNotes("");
@@ -955,7 +953,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     if (!addEventDate) return;
     const title = addEventTitle.trim();
     if (!title) {
-      showToast.error(t("tripWorkspace.calendar.titleRequired", "Укажите название события"));
+      showToast.error(t("tripWorkspace.calendar.titleRequired"));
       return;
     }
 
@@ -977,7 +975,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     setAddEventDate(null);
 
     if (isGuest) {
-      showToast.success(t("tripWorkspace.calendar.eventCreated", "Событие добавлено"));
+      showToast.success(t("tripWorkspace.calendar.eventCreated"));
       return;
     }
 
@@ -1004,17 +1002,17 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       }
       dispatchItineraryUpdated(tripId);
       void refetch();
-      showToast.success(t("tripWorkspace.calendar.eventCreated", "Событие добавлено"));
+      showToast.success(t("tripWorkspace.calendar.eventCreated"));
     } catch {
       setDays(previousDays);
-      showToast.error(t("tripWorkspace.calendar.createEventError", "Не удалось добавить событие"));
+      showToast.error(t("tripWorkspace.calendar.createEventError"));
     } finally {
       setSavingEvent(false);
     }
   };
 
   const handleAlesya = () => {
-    showToast.info(t("tripWorkspace.calendar.dinnerSearching", "Алеся подбирает рестораны…"));
+    showToast.info(t("tripWorkspace.calendar.dinnerSearching"));
   };
 
   const handleOpenEvent = (event: CalendarEvent) => {
@@ -1044,7 +1042,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       setSelectedEvent(null);
       return;
     }
-    showToast.info(t("tripWorkspace.calendar.hotelDetailsSoon", "Детали отеля — скоро"));
+    showToast.info(t("tripWorkspace.calendar.hotelDetailsSoon"));
   };
 
   const handleDragStart = ({ active }: DragStartEvent) => {
@@ -1109,17 +1107,17 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
 
         void persistCalendarDays(tripId, finalDays, datesToPersist)
           .then(() => {
-            showToast.success(t("tripWorkspace.calendar.eventMoved", "Событие перенесено"));
+            showToast.success(t("tripWorkspace.calendar.eventMoved"));
           })
           .catch(() => {
             showToast.error(
-              t("tripWorkspace.calendar.saveError", "Не удалось сохранить изменения календаря")
+              t("tripWorkspace.calendar.saveError")
             );
             void refetch();
           });
       } else {
         showToast.info(
-          t("tripWorkspace.calendar.guestDragHint", "Войдите, чтобы сохранять изменения календаря")
+          t("tripWorkspace.calendar.guestDragHint")
         );
       }
 
@@ -1152,20 +1150,20 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             type="button"
             className={styles.navBtn}
             onClick={handlePrev}
-            aria-label={t("common.previous", "Назад")}
+            aria-label={t("common.previous")}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
           >
             <ChevronLeft size={18} />
           </motion.button>
           <Button size="sm" variant="outline" onClick={handleToday}>
-            {t("tripWorkspace.calendar.today", "Сегодня")}
+            {t("tripWorkspace.calendar.today")}
           </Button>
           <motion.button
             type="button"
             className={styles.navBtn}
             onClick={handleNext}
-            aria-label={t("common.next", "Вперёд")}
+            aria-label={t("common.next")}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
           >
@@ -1229,14 +1227,14 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
           selectedEvent ? (
             <div className={styles.modalActions}>
               <Button variant="outline" onClick={() => setSelectedEvent(null)}>
-                {t("common.close", "Закрыть")}
+                {t("common.close")}
               </Button>
               <Button onClick={handleEventAction}>
                 {selectedEvent.type === "flight"
-                  ? t("tripWorkspace.calendar.openBooking", "К бронированию")
+                  ? t("tripWorkspace.calendar.openBooking")
                   : selectedEvent.type === "activity"
-                    ? t("tripWorkspace.calendar.openRoute", "Открыть маршрут")
-                    : t("tripWorkspace.calendar.viewDetails", "Подробнее")}
+                    ? t("tripWorkspace.calendar.openRoute")
+                    : t("tripWorkspace.calendar.viewDetails")}
               </Button>
             </div>
           ) : undefined
@@ -1254,7 +1252,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
               <EventCardContent event={selectedEvent} />
             </article>
             <p className={styles.modalHint}>
-              {t("tripWorkspace.calendar.dragHint", "Перетащите карточку на другой день, чтобы перенести событие")}
+              {t("tripWorkspace.calendar.dragHint")}
             </p>
           </div>
         )}
@@ -1263,7 +1261,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       <Modal
         open={addEventOpen}
         onClose={handleCloseAddEvent}
-        title={t("tripWorkspace.calendar.createEventTitle", "Новое событие")}
+        title={t("tripWorkspace.calendar.createEventTitle")}
         subtitle={
           addEventDate
             ? format(parseISO(addEventDate), "EEEE, d MMMM", { locale: dateLocale })
@@ -1272,17 +1270,17 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         footer={
           <div className={styles.modalActions}>
             <Button variant="outline" onClick={handleCloseAddEvent} disabled={savingEvent}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </Button>
             <Button onClick={() => void handleSaveNewEvent()} disabled={savingEvent}>
-              {t("tripWorkspace.calendar.createEventSave", "Добавить")}
+              {t("tripWorkspace.calendar.createEventSave")}
             </Button>
           </div>
         }
       >
         <div className={styles.createEventForm}>
           <label className={styles.eventTypeField}>
-            <span>{t("tripWorkspace.calendar.createEventTypeLabel", "Тип события")}</span>
+            <span>{t("tripWorkspace.calendar.createEventTypeLabel")}</span>
             <select
               value={addEventKind}
               onChange={(e) => setAddEventKind(e.target.value as NewCalendarEventKind)}
@@ -1290,28 +1288,28 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             >
               {NEW_EVENT_KIND_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {t(option.labelKey, option.fallback)}
+                  {t(option.labelKey)}
                 </option>
               ))}
             </select>
           </label>
           <Input
-            label={t("tripWorkspace.calendar.createEventTitleLabel", "Название")}
+            label={t("tripWorkspace.calendar.createEventTitleLabel")}
             value={addEventTitle}
             onChange={(e) => setAddEventTitle(e.target.value)}
             autoFocus
           />
           <Input
-            label={t("tripWorkspace.calendar.createEventTimeLabel", "Время")}
+            label={t("tripWorkspace.calendar.createEventTimeLabel")}
             type="time"
             value={addEventTime}
             onChange={(e) => setAddEventTime(e.target.value || "10:00")}
           />
           <Input
-            label={t("tripWorkspace.calendar.createEventNotesLabel", "Заметки (необязательно)")}
+            label={t("tripWorkspace.calendar.createEventNotesLabel")}
             value={addEventNotes}
             onChange={(e) => setAddEventNotes(e.target.value)}
-            placeholder={t("tripWorkspace.calendar.createEventNotesPlaceholder", "Место, детали…")}
+            placeholder={t("tripWorkspace.calendar.createEventNotesPlaceholder")}
           />
         </div>
       </Modal>

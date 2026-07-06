@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import "@/i18n/config";
 
 interface Stats {
   totalUsers: number;
@@ -80,6 +82,7 @@ function StatCard({
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,17 +91,17 @@ export default function Dashboard() {
     async function fetchStats() {
       try {
         const res = await fetch("/api/admin/stats");
-        if (!res.ok) throw new Error("Не удалось загрузить статистику");
+        if (!res.ok) throw new Error(t("adminDashboard.loadError"));
         const data = await res.json();
         setStats(data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Ошибка загрузки");
+        setError(err instanceof Error ? err.message : t("adminDashboard.error"));
       } finally {
         setLoading(false);
       }
     }
     fetchStats();
-  }, []);
+  }, [t]);
 
   return (
     <div style={{ padding: "32px", maxWidth: "1200px" }}>
@@ -113,16 +116,16 @@ export default function Dashboard() {
             marginBottom: "8px",
           }}
         >
-          Панель управления
+          {t("adminDashboard.title")}
         </h1>
         <p style={{ color: "var(--theme-text-dim)", margin: 0, fontSize: "15px" }}>
-          Обзор платформы Vandrouka — Belarus Travel Planner
+          {t("adminDashboard.subtitle")}
         </p>
       </div>
 
       {loading && (
         <div style={{ color: "var(--theme-text-dim)", fontSize: "15px" }}>
-          Загрузка статистики...
+          {t("adminDashboard.loading")}
         </div>
       )}
 
@@ -158,7 +161,7 @@ export default function Dashboard() {
                 marginTop: 0,
               }}
             >
-              Пользователи
+              {t("adminDashboard.users")}
             </h2>
             <div
               style={{
@@ -170,20 +173,20 @@ export default function Dashboard() {
             >
               <StatCard
                 icon="👥"
-                title="Всего пользователей"
+                title={t("adminDashboard.totalUsers")}
                 value={stats.totalUsers}
                 color="#2563EB"
               />
               <StatCard
                 icon="✅"
-                title="Подтверждённых"
+                title={t("adminDashboard.verifiedUsers")}
                 value={stats.verifiedUsers}
-                subtitle={`${Math.round((stats.verifiedUsers / (stats.totalUsers || 1)) * 100)}% от всех`}
+                subtitle={t("adminDashboard.percentOfAll", { percent: Math.round((stats.verifiedUsers / (stats.totalUsers || 1)) * 100) })}
                 color="#16a34a"
               />
               <StatCard
                 icon="🚫"
-                title="Заблокированных"
+                title={t("adminDashboard.bannedUsers")}
                 value={stats.bannedUsers}
                 color="#dc2626"
               />
@@ -204,7 +207,7 @@ export default function Dashboard() {
                 marginTop: 0,
               }}
             >
-              Подписки
+              {t("adminDashboard.subscriptions")}
             </h2>
             <div
               style={{
@@ -216,21 +219,21 @@ export default function Dashboard() {
             >
               <StatCard
                 icon="🆓"
-                title="Free"
+                title={t("adminDashboard.free")}
                 value={stats.subscriptions.FREE}
                 color="#6B7280"
               />
               <StatCard
                 icon="💙"
-                title="Paid (€13/мес)"
+                title={t("adminDashboard.paidMonthly")}
                 value={stats.subscriptions.PAID}
                 color="#2563EB"
               />
               <StatCard
                 icon="💜"
-                title="Escort (€33/мес)"
+                title={t("adminDashboard.escortMonthly")}
                 value={stats.subscriptions.ESCORT}
-                subtitle={`~€${stats.subscriptions.ESCORT * 33}/мес`}
+                subtitle={t("adminDashboard.monthlyRevenue", { amount: stats.subscriptions.ESCORT * 33 })}
                 color="#8B5CF6"
               />
             </div>
@@ -250,7 +253,7 @@ export default function Dashboard() {
                 marginTop: 0,
               }}
             >
-              Контент
+              {t("adminDashboard.content")}
             </h2>
             <div
               style={{
@@ -262,31 +265,31 @@ export default function Dashboard() {
             >
               <StatCard
                 icon="🗺️"
-                title="Поездок"
+                title={t("adminDashboard.trips")}
                 value={stats.totalTrips}
                 color="#0891b2"
               />
               <StatCard
                 icon="🚩"
-                title="На проверке"
+                title={t("adminDashboard.flagged")}
                 value={stats.flaggedTrips}
                 color="#f59e0b"
               />
               <StatCard
                 icon="🎫"
-                title="Бронирований"
+                title={t("adminDashboard.bookings")}
                 value={stats.totalBookings}
                 color="#7c3aed"
               />
               <StatCard
                 icon="⏳"
-                title="Ожидают подтверждения"
+                title={t("adminDashboard.pendingBookings")}
                 value={stats.pendingBookings}
                 color="#ea580c"
               />
               <StatCard
                 icon="💬"
-                title="Сообщений в чатах"
+                title={t("adminDashboard.chatMessages")}
                 value={stats.totalMessages}
                 color="#0284c7"
               />
@@ -307,16 +310,16 @@ export default function Dashboard() {
                 marginTop: 0,
               }}
             >
-              Быстрые действия
+              {t("adminDashboard.quickActions")}
             </h2>
             <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
               {[
-                { href: "/admin/collections/app-users", label: "Управление пользователями", icon: "👥" },
-                { href: "/admin/collections/subscriptions", label: "Подписки", icon: "💳" },
-                { href: "/admin/collections/app-trips", label: "Поездки", icon: "🗺️" },
-                { href: "/admin/collections/app-bookings", label: "Бронирования", icon: "🎫" },
-                { href: "/admin/collections/app-messages", label: "Модерация чатов", icon: "💬" },
-                { href: "/admin/collections/blog-posts", label: "Статьи блога", icon: "📝" },
+                { href: "/admin/collections/app-users", label: t("adminDashboard.manageUsers"), icon: "👥" },
+                { href: "/admin/collections/subscriptions", label: t("adminDashboard.subscriptions"), icon: "💳" },
+                { href: "/admin/collections/app-trips", label: t("adminDashboard.tripsLink"), icon: "🗺️" },
+                { href: "/admin/collections/app-bookings", label: t("adminDashboard.bookingsLink"), icon: "🎫" },
+                { href: "/admin/collections/app-messages", label: t("adminDashboard.moderateChats"), icon: "💬" },
+                { href: "/admin/collections/blog-posts", label: t("adminDashboard.blogPosts"), icon: "📝" },
               ].map((link) => (
                 <a
                   key={link.href}

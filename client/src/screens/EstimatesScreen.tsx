@@ -108,7 +108,7 @@ export function EstimatesScreen() {
         }));
     }
     if (activitiesCost > 0) {
-      return [{ id: "activities", name: t("estimatesExtra.activities", "Активности"), color: getCategoryColor("activities"), value: activitiesCost }];
+      return [{ id: "activities", name: t("estimatesExtra.activities"), color: getCategoryColor("activities"), value: activitiesCost }];
     }
     return [];
   }, [routeBudget, activitiesCost, t]);
@@ -203,13 +203,13 @@ export function EstimatesScreen() {
             <DollarSign size={32} />
           </div>
           <h1 className={styles.emptyScreenTitle}>
-            {t("estimatesExtra.noTripTitle", "Смета появится вместе с первой поездкой")}
+            {t("estimatesExtra.noTripTitle")}
           </h1>
           <p className={styles.emptyScreenText}>
-            {t("estimatesExtra.noTripText", "Создайте поездку, опишите маршрут AI-гиду — и бюджет рассчитается автоматически.")}
+            {t("estimatesExtra.noTripText")}
           </p>
           <Button onClick={() => router.push("/dashboard/chat")} leftIcon={<Sparkles size={16} />}>
-            {t("estimatesExtra.startTrip", "Начать поездку")}
+            {t("estimatesExtra.startTrip")}
           </Button>
         </div>
       </div>
@@ -243,11 +243,11 @@ export function EstimatesScreen() {
       {/* Header */}
       <div className={styles.header}>
         <div className={styles.headerInfo}>
-          <h1>{t("estimatesExtra.title", "Смета путешествия")}</h1>
+          <h1>{t("estimatesExtra.title")}</h1>
           <p>
             {activeTrip?.route
-              ? `${t("estimatesExtra.routePrefix", "Маршрут:")} ${activeTrip.route.destination}`
-              : t("estimatesExtra.buildRouteHint", "Постройте маршрут в чате с AI-гидом — смета сформируется автоматически")}
+              ? `${t("estimatesExtra.routePrefix")} ${activeTrip.route.destination}`
+              : t("estimatesExtra.buildRouteHint")}
           </p>
         </div>
         <div className={styles.headerActions}>
@@ -270,9 +270,9 @@ export function EstimatesScreen() {
       {!hasData && (
         <div className={styles.noRouteBanner}>
           <AlertCircle size={16} />
-          <span>{t("estimatesExtra.noRouteHint", "Опишите поездку AI-гиду в чате или добавьте активности в планировщике — бюджет рассчитается автоматически.")}</span>
+          <span>{t("estimatesExtra.noRouteHint")}</span>
           <Button size="sm" variant="ghost" leftIcon={<MapPin size={14} />} onClick={() => router.push("/dashboard/chat")}>
-            {t("estimatesExtra.openChat", "Открыть чат")}
+            {t("estimatesExtra.openChat")}
           </Button>
         </div>
       )}
@@ -281,27 +281,27 @@ export function EstimatesScreen() {
       {hasData && (
         <div className={styles.summaryGrid}>
           <div className={styles.summaryCard}>
-            <div className={styles.summaryLabel}>{t("estimatesExtra.totalBudget", "Общий бюджет")}</div>
+            <div className={styles.summaryLabel}>{t("estimatesExtra.totalBudget")}</div>
             <div className={styles.summaryValue}>{totalBudget > 0 ? fmt(totalBudget) : "—"}</div>
             <div className={styles.summaryMeta}>
               {routePoints.length > 0
-                ? `${routePoints.length} ${t("trips.points", "точек маршрута")}`
+                ? `${routePoints.length} ${t("trips.points")}`
                 : selectedActivities.length > 0
-                ? `${selectedActivities.length} ${t("planner.activities", "активностей")}`
-                : t("estimatesExtra.noData", "нет данных")}
+                ? `${selectedActivities.length} ${t("planner.activities")}`
+                : t("estimatesExtra.noData")}
             </div>
           </div>
           <div className={styles.summaryCard}>
-            <div className={styles.summaryLabel}>{t("estimatesExtra.perPerson", "На человека")}</div>
+            <div className={styles.summaryLabel}>{t("estimatesExtra.perPerson")}</div>
             <div className={styles.summaryValue}>{perPerson > 0 ? fmt(perPerson) : "—"}</div>
             <div className={styles.summaryMeta}>
-              {participantCount} {t("trips.participants", "участников")} · {hasPerMemberCosts ? t("estimatesExtra.citySplit", "по городам отправления") : t("estimatesExtra.equalSplit", "равное деление")}
+              {participantCount} {t("trips.participants")} · {hasPerMemberCosts ? t("estimatesExtra.citySplit") : t("estimatesExtra.equalSplit")}
             </div>
           </div>
           <div className={styles.summaryCard}>
-            <div className={styles.summaryLabel}>{t("estimatesExtra.duration", "Длительность")}</div>
+            <div className={styles.summaryLabel}>{t("estimatesExtra.duration")}</div>
             <div className={styles.summaryValue}>{activeTrip?.route?.totalDuration ?? "—"}</div>
-            <div className={styles.summaryMeta}>{activeTrip?.route ? t("estimatesExtra.byAI", "по маршруту AI") : t("estimatesExtra.noRoute", "нет маршрута")}</div>
+            <div className={styles.summaryMeta}>{activeTrip?.route ? t("estimatesExtra.byAI") : t("estimatesExtra.noRoute")}</div>
           </div>
         </div>
       )}
@@ -311,21 +311,21 @@ export function EstimatesScreen() {
         <div className={styles.twoCol}>
           <section className={styles.section}>
             <div className={styles.sectionHeaderRow}>
-              <h2>{t("estimatesExtra.budgetChart", "Распределение бюджета")}</h2>
+              <h2>{t("estimatesExtra.budgetChart")}</h2>
               <div className={styles.chartToggle}>
                 <button
                   type="button"
                   className={cn(styles.chartToggleBtn, chartType === "pie" && styles.active)}
                   onClick={() => setChartType("pie")}
                 >
-                  {t("estimatesExtra.pie", "Круговая")}
+                  {t("estimatesExtra.pie")}
                 </button>
                 <button
                   type="button"
                   className={cn(styles.chartToggleBtn, chartType === "bar" && styles.active)}
                   onClick={() => setChartType("bar")}
                 >
-                  {t("estimatesExtra.bar", "Столбчатая")}
+                  {t("estimatesExtra.bar")}
                 </button>
               </div>
             </div>
@@ -410,7 +410,7 @@ export function EstimatesScreen() {
           </section>
 
           <section className={styles.section}>
-            <h2>{t("estimatesExtra.byParticipants", "Расходы по участникам")}</h2>
+            <h2>{t("estimatesExtra.byParticipants")}</h2>
             <div className={styles.userList}>
               {participants.map((p) => (
                 <div key={p.id} className={styles.userRow}>
@@ -421,7 +421,7 @@ export function EstimatesScreen() {
                     <div className={styles.userName}>
                       {p.name}
                       {p.role === "organizer" && (
-                        <span className={styles.organizerBadge}>{t("groupsExtra.organizer", "орг.")}</span>
+                        <span className={styles.organizerBadge}>{t("groupsExtra.organizer")}</span>
                       )}
                     </div>
                     <div className={styles.userAmount}>
@@ -459,8 +459,8 @@ export function EstimatesScreen() {
             {participantCount > 1 && (
               <p className={styles.splitNote}>
                 {hasPerMemberCosts
-                  ? t("estimatesExtra.splitNoteCity", "Транспорт рассчитан по городам отправления. Остальные расходы делятся поровну.")
-                  : t("estimatesExtra.splitNote", "Бюджет разделён поровну между {{count}} участниками.", { count: participantCount })}
+                  ? t("estimatesExtra.splitNoteCity")
+                  : t("estimatesExtra.splitNote", { count: participantCount })}
               </p>
             )}
           </section>
@@ -470,7 +470,7 @@ export function EstimatesScreen() {
       {/* Sortable table */}
       {hasRouteOrActivities && (
         <section className={styles.section}>
-          <h2>{t("estimatesExtra.details", "Детализация")}</h2>
+          <h2>{t("estimatesExtra.details")}</h2>
           <div className={styles.tableWrapper}>
             <table className={styles.table}>
               <thead className={styles.tableHead}>
@@ -481,7 +481,7 @@ export function EstimatesScreen() {
                       className={styles.sortBtn}
                       onClick={() => handleSort("name")}
                     >
-                      {t("estimatesExtra.name", "Название")} <SortIcon field="name" />
+                      {t("estimatesExtra.name")} <SortIcon field="name" />
                     </button>
                   </th>
                   <th>
@@ -490,7 +490,7 @@ export function EstimatesScreen() {
                       className={styles.sortBtn}
                       onClick={() => handleSort("category")}
                     >
-                      {t("estimatesExtra.category", "Категория")} <SortIcon field="category" />
+                      {t("estimatesExtra.category")} <SortIcon field="category" />
                     </button>
                   </th>
                   <th className={styles.thRight}>
@@ -499,7 +499,7 @@ export function EstimatesScreen() {
                       className={cn(styles.sortBtn, styles.sortBtnRight)}
                       onClick={() => handleSort("cost")}
                     >
-                      {t("estimatesExtra.cost", "Стоимость")} <SortIcon field="cost" />
+                      {t("estimatesExtra.cost")} <SortIcon field="cost" />
                     </button>
                   </th>
                 </tr>
@@ -520,7 +520,7 @@ export function EstimatesScreen() {
               {rowsTotal > 0 && (
                 <tfoot>
                   <tr className={styles.totalRow}>
-                    <td colSpan={2}><strong>{t("estimatesExtra.total", "Итого")}</strong></td>
+                    <td colSpan={2}><strong>{t("estimatesExtra.total")}</strong></td>
                     <td className={styles.tdRight}><strong>{fmt(rowsTotal)}</strong></td>
                   </tr>
                 </tfoot>

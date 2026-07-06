@@ -85,10 +85,10 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
     }
     setCreating(true);
     try {
-      const id = await createTrip(t("groupsMessenger.newGroup", "Новая группа"));
+      const id = await createTrip(t("groupsMessenger.newGroup"));
       setActiveTrip(id);
       onSelectTrip?.(id);
-      showToast.success(t("groupsMessenger.groupCreated", "Группа создана — пригласите друзей"));
+      showToast.success(t("groupsMessenger.groupCreated"));
     } finally {
       setCreating(false);
     }
@@ -97,23 +97,23 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
   const confirmDelete = async () => {
     if (!confirmDeleteId) return;
     await deleteTrip(confirmDeleteId).catch(console.error);
-    showToast.success(t("trips.deleted", "Поездка удалена"));
+    showToast.success(t("trips.deleted"));
     setConfirmDeleteId(null);
   };
 
   return (
-    <aside className={cn(styles.sidebar, compact && styles.compact)} aria-label={t("groupsMessenger.tripList", "Группы")}>
+    <aside className={cn(styles.sidebar, compact && styles.compact)} aria-label={t("groupsMessenger.tripList")}>
       <div className={styles.header}>
         <h2 className={styles.title}>
           <Users size={16} />
-          {compact ? t("groupsMessenger.trips", "Поездки") : t("groupsMessenger.groups", "Группы")}
+          {compact ? t("groupsMessenger.trips") : t("groupsMessenger.groups")}
         </h2>
         <button
           type="button"
           className={styles.newBtn}
           onClick={handleCreate}
           disabled={creating}
-          title={t("groupsMessenger.newGroup", "Новая группа")}
+          title={t("groupsMessenger.newGroup")}
         >
           <Plus size={16} />
         </button>
@@ -121,21 +121,21 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
 
       {confirmDeleteId ? (
         <div className={styles.confirmBox}>
-          <p>{t("trips.deleteConfirm", "Удалить эту поездку?")}</p>
+          <p>{t("trips.deleteConfirm")}</p>
           <div className={styles.confirmActions}>
             <button type="button" onClick={() => setConfirmDeleteId(null)}>
-              {t("common.cancel", "Отмена")}
+              {t("common.cancel")}
             </button>
             <button type="button" className={styles.confirmOk} onClick={confirmDelete}>
-              {t("common.delete", "Удалить")}
+              {t("common.delete")}
             </button>
           </div>
         </div>
       ) : sortedTrips.length === 0 ? (
         <div className={styles.empty}>
-          <p>{t("groupsMessenger.noGroups", "Нет групп")}</p>
+          <p>{t("groupsMessenger.noGroups")}</p>
           <button type="button" className={styles.emptyCreate} onClick={handleCreate} disabled={creating}>
-            {t("groupsMessenger.createFirst", "Создать первую группу")}
+            {t("groupsMessenger.createFirst")}
           </button>
         </div>
       ) : (
@@ -143,7 +143,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
           {/* Активные поездки */}
           {activeTrips.length > 0 && (
             <div className={styles.section}>
-              {!compact && <div className={styles.sectionLabel}>{t("groupsMessenger.activeTrips", "Активные")}</div>}
+              {!compact && <div className={styles.sectionLabel}>{t("groupsMessenger.activeTrips")}</div>}
               <ul className={styles.list} role="listbox">
                 {activeTrips.map((trip) => {
                   const memberCount = trip.members?.length ?? 0;
@@ -187,7 +187,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                             {daysLeft !== null && daysLeft > 0 && daysLeft <= 7 && (
                               <span className={cn(styles.metaBadge, daysLeft <= 3 && styles.urgent)}>
                                 <Calendar size={10} />
-                                {daysLeft} {daysLeft === 1 ? t("common.day", "день") : t("common.days", "дня")}
+                                {daysLeft} {daysLeft === 1 ? t("common.day") : t("common.days")}
                               </span>
                             )}
                             {estimate > 0 && (
@@ -206,8 +206,8 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                           <span className={styles.itemPreview}>
                             {preview ??
                               (memberCount > 0
-                                ? t("groupsMessenger.memberCount", "{{count}} участников", { count: memberCount + 1 })
-                                : t("groupsMessenger.soloTrip", "Пригласите друзей"))}
+                                ? t("groupsMessenger.memberCount", { count: memberCount + 1 })
+                                : t("groupsMessenger.soloTrip"))}
                           </span>
                         </div>
                       </button>
@@ -218,8 +218,8 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                           e.stopPropagation();
                           setConfirmDeleteId(trip.id);
                         }}
-                        title={t("common.delete", "Удалить")}
-                        aria-label={t("common.delete", "Удалить")}
+                        title={t("common.delete")}
+                        aria-label={t("common.delete")}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -233,7 +233,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
           {/* Завершенные поездки */}
           {pastTrips.length > 0 && (
             <div className={styles.section}>
-              {!compact && <div className={styles.sectionLabel}>{t("groupsMessenger.pastTrips", "Завершенные")}</div>}
+              {!compact && <div className={styles.sectionLabel}>{t("groupsMessenger.pastTrips")}</div>}
               <ul className={cn(styles.list, styles.pastList)} role="listbox">
                 {pastTrips.map((trip) => {
                   const memberCount = trip.members?.length ?? 0;
@@ -269,7 +269,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                             )}
                           </div>
                           <span className={styles.itemPreview}>
-                            {preview ?? t("groupsMessenger.pastTrip", "Завершенная поездка")}
+                            {preview ?? t("groupsMessenger.pastTrip")}
                           </span>
                         </div>
                       </button>
@@ -280,8 +280,8 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                           e.stopPropagation();
                           setConfirmDeleteId(trip.id);
                         }}
-                        title={t("common.delete", "Удалить")}
-                        aria-label={t("common.delete", "Удалить")}
+                        title={t("common.delete")}
+                        aria-label={t("common.delete")}
                       >
                         <Trash2 size={13} />
                       </button>
