@@ -29,7 +29,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const searchParams = useSearchParams();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const fetchGroupMessages = useTripsStore((s) => s.fetchGroupMessages);
-  const { user, isGuest, isAuthenticated } = useAuthStore();
+  const { user, isGuest, isAuthenticated, isHydrated } = useAuthStore();
   const mobile = useTripWorkspaceMobile();
   const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
   const [participantsOpen, setParticipantsOpen] = useState(false);
@@ -40,9 +40,11 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const liveChat = isAuthenticated && !isGuest;
 
   useEffect(() => {
-    if (!liveChat || !tripId) return;
+    // Ждём isHydrated — иначе на холодной перезагрузке fetch уходит с пустым
+    // access-токеном и сообщения Алеси не подтягиваются.
+    if (!isHydrated || !liveChat || !tripId) return;
     void fetchGroupMessages(tripId);
-  }, [liveChat, tripId, fetchGroupMessages]);
+  }, [isHydrated, liveChat, tripId, fetchGroupMessages]);
 
   const handleCardAction = useCallback(
     async (label: string) => {

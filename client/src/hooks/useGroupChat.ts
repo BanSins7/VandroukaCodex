@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useCallback, useState } from "react";
-import { getAccessToken } from "../lib/apiClient";
+import { getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 import { useTripsStore, type TripTask } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
@@ -314,7 +314,22 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
       if (cancelledRef.current) return;
       const token = getAccessToken();
       if (!token) {
-        if (attempt < 30) {
+        // На холодной перезагрузке access-токен в apiClient ещё не восстановлен,
+        // а initializeAuth уже мог завершиться неудачей по таймауту 1.2с. Пробуем
+        // явно дернуть refresh — иначе можно простаивать 9 секунд и не получить
+        // сообщения Алеси.
+        if (attempt === 0) {
+          void tryRefreshTokens()
+            .catch(() => false)
+            .then(() => {
+              if (cancelledRef.current) return;
+              if (getAccessToken()) {
+                startChat(attempt + 1);
+              } else if (attempt + 1 < 30) {
+                retryTimer = setTimeout(() => startChat(attempt + 1), 300);
+              }
+            });
+        } else if (attempt < 30) {
           retryTimer = setTimeout(() => startChat(attempt + 1), 300);
         }
         return;

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { TravelRoute } from "../lib/groq";
-import { ApiError, api } from "../lib/apiClient";
+import { ApiError, api, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
 import { DEFAULT_TRIP_CREATION_STATE } from "../types/tripCreationState";
@@ -768,6 +768,13 @@ export const useTripsStore = create<TripsState>()(
       fetchGroupMessages: async (tripId) => {
         const isGuest = getIsGuest();
         if (isGuest) return;
+        // Холодная перезагрузка дашборда поездки: persisted isAuthenticated=true,
+        // но модульный access-токен в apiClient ещё не восстановлен initializeAuth.
+        // Без этого фетч уйдёт без Authorization, упадёт на 401 и сообщения Алеси
+        // не подтянутся. Принудительно дёргаем refresh-флоу, если токена нет.
+        if (!getAccessToken()) {
+          try { await tryRefreshTokens(); } catch { /* ignore — основной api.get сам попытается */ }
+        }
         set((state) => ({
           trips: state.trips.map((t) =>
             t.id === tripId ? { ...t, groupMessagesLoading: true } : t
