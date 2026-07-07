@@ -33,9 +33,9 @@ const ROUTE_FETCH_MAX_ATTEMPTS = 2;
  * cleanly inside the small circle without clipping or visual overflow.
  */
 const LODGING_MARKER_SVG =
-  '<svg width="13" height="11" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 2v11"/><path d="M1 7h16a1.5 1.5 0 0 1 1.5 1.5v5"/><path d="M1 13h18"/><path d="M5 7v6"/></svg>';
+  '<svg width="10" height="9" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 2v11"/><path d="M1 7h16a1.5 1.5 0 0 1 1.5 1.5v5"/><path d="M1 13h18"/><path d="M5 7v6"/></svg>';
 const FOOD_MARKER_SVG =
-  '<svg width="12" height="12" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 8.5 6 6 2"/><path d="M4 11 1.5 16.5l6.5-6.5 6.5 6.5L12 11"/><path d="M8 17h2"/><path d="M6 17H5"/></svg>';
+  '<svg width="9" height="9" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2 8.5 6 6 2"/><path d="M4 11 1.5 16.5l6.5-6.5 6.5 6.5L12 11"/><path d="M8 17h2"/><path d="M6 17H5"/></svg>';
 
 function createLabelIcon(
   name: string,

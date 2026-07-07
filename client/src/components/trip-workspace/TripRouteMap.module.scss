@@ -87,6 +87,13 @@
     color: var(--c-text-inverse);
   }
 
+  :global(.route-map-marker--accommodation .route-map-marker__dot svg),
+  :global(.route-map-marker--restaurant .route-map-marker__dot svg) {
+    flex: 0 0 auto;
+    max-width: 10px;
+    max-height: 10px;
+  }
+
   :global(.route-map-marker--accommodation.route-map-marker--active .route-map-marker__dot) {
     background: color-mix(in srgb, var(--c-brand-hover) 78%, var(--c-text-muted));
   }
