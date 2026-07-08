@@ -195,6 +195,24 @@
 
   &:hover { color: var(--c-danger); background: var(--c-danger-soft); }
   @include focus-ring;
+
+  &:disabled { cursor: default; opacity: 0.5; }
+}
+
+.recentAccountMain:disabled { cursor: default; opacity: 0.7; }
+
+.recentAccountSpinner {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 2px solid var(--c-border-strong);
+  border-top-color: var(--c-brand);
+  border-radius: 50%;
+  animation: recentAccountSpin 0.7s linear infinite;
+}
+
+@keyframes recentAccountSpin {
+  to { transform: rotate(360deg); }
 }
 
 .recentAccountsHint {

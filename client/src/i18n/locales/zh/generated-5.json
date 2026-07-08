@@ -41,9 +41,6 @@
       "blocked": "位置被封锁",
       "detecting": "检测..."
     },
-    "weather": {
-      "cloudy": "{{value}}？多云"
-    },
     "status": {
       "planned": "计划中的",
       "in-progress": "进行中",

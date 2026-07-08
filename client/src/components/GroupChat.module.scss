@@ -1,6 +1,6 @@
 @use '../styles/tokens' as *;
 
-$chat-bubble-max: min(62%, 32rem);
+$chat-bubble-max: min(50%, 32rem);
 $chat-widget-max: min(50cqw, 36rem);
 $chat-bubble-radius: $radius-2xl;
 $chat-bubble-tail-radius: 14px;

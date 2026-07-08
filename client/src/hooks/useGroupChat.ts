@@ -6,6 +6,7 @@ import { useTripsStore, type TripTask } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../lib/apiClient";
 import { ALESYA_ID } from "../lib/alesyaMentions";
+import { playMessageSound } from "../lib/sound";
 
 import { getPublicWsUrl } from "../lib/backendUrl";
 
@@ -179,6 +180,10 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
             break;
           case "new_message":
             if (tid && msg.message) {
+              const senderId = msg.message.user_id;
+              if (senderId && senderId !== uid && senderId !== ALESYA_ID) {
+                playMessageSound();
+              }
               store.addGroupMessage(tid, {
                 id: msg.message.id,
                 userId: msg.message.user_id,

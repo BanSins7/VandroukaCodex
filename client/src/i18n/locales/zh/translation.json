@@ -3114,7 +3114,18 @@
       "detecting": "Detecting..."
     },
     "weather": {
-      "cloudy": "{{value}}? Cloudy"
+      "code": "{{temp}}",
+      "codeSun": "{{temp}} 晴",
+      "codeMainlySun": "{{temp}} 大部晴",
+      "codePartlyCloudy": "{{temp}} 多云",
+      "codeCloudy": "{{temp}} 阴",
+      "codeFog": "{{temp}} 雾",
+      "codeDrizzle": "{{temp}} 毛雨",
+      "codeRain": "{{temp}} 雨",
+      "codeSnow": "{{temp}} 雪",
+      "codeShower": "{{temp}} 阵雨",
+      "codeTstorm": "{{temp}} 雷暴",
+      "loading": "加载中..."
     },
     "status": {
       "planned": "planned",

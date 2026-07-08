@@ -453,68 +453,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.tripCardMenu {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.menuDots {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 0;
-  background: color-mix(in srgb, var(--c-plum-surface) 82%, transparent);
-  color: var(--c-plum-text);
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  transition: background 150ms ease, transform 150ms ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--c-plum-surface) 94%, transparent);
-    transform: scale(1.08);
-  }
-
-  &.menuDotsOpen {
-    background: var(--c-plum-brand-soft);
-    color: var(--c-plum-brand-strong);
-  }
-}
-
-.menuDelete {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 0;
-  background: var(--c-plum-surface);
-  color: var(--c-danger);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-  animation: menuFadeIn 120ms ease both;
-  white-space: nowrap;
-
-  &:hover {
-    background: color-mix(in srgb, var(--c-danger) 12%, var(--c-plum-surface));
-  }
-}
-
-@keyframes menuFadeIn {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .deleteConfirmCard {
   width: min(400px, 100%);
   display: grid;
@@ -680,6 +618,27 @@
   border: 1px solid var(--c-plum-border);
   border-radius: 50%;
   color: var(--c-plum-text-muted);
+}
+
+.tripDeleteBtn {
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-plum-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-plum-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: auto;
+
+  &:hover {
+    background: var(--c-danger-soft);
+    color: var(--c-danger);
+    border-color: var(--c-danger);
+  }
 }
 
 .friendsToolbar {

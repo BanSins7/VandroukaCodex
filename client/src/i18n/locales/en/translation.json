@@ -3111,7 +3111,18 @@
       "detecting": "Detecting..."
     },
     "weather": {
-      "cloudy": "{{value}}? Cloudy"
+      "code": "{{temp}}",
+      "codeSun": "{{temp}} Sunny",
+      "codeMainlySun": "{{temp}} Mostly sunny",
+      "codePartlyCloudy": "{{temp}} Partly cloudy",
+      "codeCloudy": "{{temp}} Cloudy",
+      "codeFog": "{{temp}} Fog",
+      "codeDrizzle": "{{temp}} Drizzle",
+      "codeRain": "{{temp}} Rain",
+      "codeSnow": "{{temp}} Snow",
+      "codeShower": "{{temp}} Showers",
+      "codeTstorm": "{{temp}} Thunderstorm",
+      "loading": "Loading..."
     },
     "status": {
       "planned": "planned",

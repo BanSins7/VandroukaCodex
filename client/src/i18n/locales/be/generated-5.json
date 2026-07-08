@@ -35,9 +35,6 @@
       "blocked": "Месцазнаходжанне заблакіравана",
       "detecting": "Выяўленне..."
     },
-    "weather": {
-      "cloudy": "{{value}}? Воблачна"
-    },
     "status": {
       "planned": "плануецца",
       "in-progress": "у працэсе",

@@ -3116,7 +3116,18 @@
       "detecting": "Detecting..."
     },
     "weather": {
-      "cloudy": "{{value}}? Cloudy"
+      "code": "{{temp}}",
+      "codeSun": "{{temp}} Сон",
+      "codeMainlySun": "{{temp}} Пераважна сон",
+      "codePartlyCloudy": "{{temp}} Часткова воблачна",
+      "codeCloudy": "{{temp}} Воблачна",
+      "codeFog": "{{temp}} Туман",
+      "codeDrizzle": "{{temp}} Імжыць",
+      "codeRain": "{{temp}} Дождж",
+      "codeSnow": "{{temp}} Снег",
+      "codeShower": "{{temp}} Лівень",
+      "codeTstorm": "{{temp}} Навальніца",
+      "loading": "Загрузка..."
     },
     "status": {
       "planned": "planned",

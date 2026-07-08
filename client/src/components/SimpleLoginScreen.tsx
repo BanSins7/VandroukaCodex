@@ -12,7 +12,7 @@ import { authPageStyles } from "@/components/auth/AuthPageShell";
 import { Button, Input, SegmentedControl } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
-import { forgetRecentAccount, readRecentAccounts, useAuthStore } from "@/store/authStore";
+import { forgetRecentAccount, readRecentAccounts, useAuthStore, type RecentAccount } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 
 type LoginMode = "password" | "magic";
@@ -61,6 +61,7 @@ export function SimpleLoginScreen() {
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [recentAccounts, setRecentAccounts] = useState(readRecentAccounts);
+  const [signInAccountId, setSignInAccountId] = useState<string | null>(null);
 
   const oauthError = searchParams.get("error") === "oauth";
   const redirect = safePostAuthRedirect(searchParams.get("redirect"));
@@ -75,6 +76,37 @@ export function SimpleLoginScreen() {
     await useAuthStore.getState().refreshUser();
     const path = postAuthPath(useAuthStore.getState().user, redirect);
     router.replace(path);
+  }
+
+  async function selectRecentAccount(account: RecentAccount) {
+    setEmail(account.email);
+    setLoginMode("password");
+    setStatus("sending");
+    setMessage("");
+    setSignInAccountId(account.id);
+    try {
+      // Полноценный вход без пароля: пробуем восстановить сессию
+      // через httpOnly refresh-cookie, сохранённую сервером при прошлых входах.
+      const res = await fetch("/api/auth/session", { credentials: "include" });
+      const data = await res.json().catch(() => ({}));
+      const user = data.user as { id?: string; email?: string } | undefined;
+      const matches = user && (user.id === account.id || (user.email ?? "").toLowerCase() === account.email.toLowerCase());
+      if (matches && data.accessToken && data.refreshToken && data.user) {
+        loginWithOAuth({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          user: data.user,
+        });
+        await afterAuth();
+        return;
+      }
+    } catch {
+      // refresh failed — fallback to password entry below
+    }
+    // Нет действительной сессии — просим пользователя ввести пароль.
+    setStatus("idle");
+    setMessage("");
+    setSignInAccountId(null);
   }
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
@@ -306,42 +338,43 @@ export function SimpleLoginScreen() {
             {t("auth.signInAs")}
           </h2>
           <div className={formStyles.recentAccountsList}>
-            {recentAccounts.map((account) => (
-              <div className={formStyles.recentAccount} key={account.id}>
-                <button
-                  type="button"
-                  className={formStyles.recentAccountMain}
-                  onClick={() => {
-                    setEmail(account.email);
-                    setLoginMode("password");
-                    setStatus("idle");
-                    setMessage("");
-                  }}
-                >
-                  {account.avatar ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className={formStyles.recentAccountAvatar} src={account.avatar} alt="" />
-                  ) : (
-                    <span className={formStyles.recentAccountAvatarFallback}><UserRound size={18} /></span>
-                  )}
-                  <span className={formStyles.recentAccountIdentity}>
-                    <strong>{account.name}</strong>
-                    <span>{account.email}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={formStyles.recentAccountRemove}
-                  aria-label={t("auth.forgetAccount", { name: account.name })}
-                  onClick={() => {
-                    forgetRecentAccount(account.id);
-                    setRecentAccounts(readRecentAccounts());
-                  }}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ))}
+            {recentAccounts.map((account) => {
+              const signingIn = signInAccountId === account.id;
+              return (
+                <div className={formStyles.recentAccount} key={account.id}>
+                  <button
+                    type="button"
+                    className={formStyles.recentAccountMain}
+                    disabled={signingIn || isLoading}
+                    onClick={() => void selectRecentAccount(account)}
+                  >
+                    {account.avatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img className={formStyles.recentAccountAvatar} src={account.avatar} alt="" />
+                    ) : (
+                      <span className={formStyles.recentAccountAvatarFallback}><UserRound size={18} /></span>
+                    )}
+                    <span className={formStyles.recentAccountIdentity}>
+                      <strong>{account.name}</strong>
+                      <span>{account.email}</span>
+                    </span>
+                    {signingIn && <span className={formStyles.recentAccountSpinner} aria-hidden />}
+                  </button>
+                  <button
+                    type="button"
+                    className={formStyles.recentAccountRemove}
+                    disabled={signingIn}
+                    aria-label={t("auth.forgetAccount", { name: account.name })}
+                    onClick={() => {
+                      forgetRecentAccount(account.id);
+                      setRecentAccounts(readRecentAccounts());
+                    }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
           <p className={formStyles.recentAccountsHint}>{t("auth.signInAsHint")}</p>
         </section>

@@ -5,16 +5,21 @@ import {
   Bell,
   CalendarDays,
   Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudRain,
+  CloudSnow,
   Clock3,
   Compass,
   Globe2,
   Mail,
   MapPin,
   MessageCircle,
-  MoreVertical,
   Newspaper,
   Plus,
   Search,
+  Snowflake,
+  Sun,
   Trash2,
   UserRound,
   UsersRound,
@@ -144,14 +149,78 @@ function ActionButton({
   );
 }
 
+type WeatherInfo = { key: string; Icon: typeof Cloud };
+
+const WEATHER_BY_CODE: Record<number, WeatherInfo> = {
+  [-1]: { key: "", Icon: Cloud },
+  0: { key: "Sun", Icon: Sun },
+  1: { key: "MainlySun", Icon: Sun },
+  2: { key: "PartlyCloudy", Icon: Cloud },
+  3: { key: "Cloudy", Icon: Cloud },
+  45: { key: "Fog", Icon: CloudFog },
+  48: { key: "Fog", Icon: CloudFog },
+  51: { key: "Drizzle", Icon: CloudDrizzle },
+  53: { key: "Drizzle", Icon: CloudDrizzle },
+  55: { key: "Drizzle", Icon: CloudDrizzle },
+  61: { key: "Rain", Icon: CloudRain },
+  63: { key: "Rain", Icon: CloudRain },
+  65: { key: "Rain", Icon: CloudRain },
+  71: { key: "Snow", Icon: CloudSnow },
+  73: { key: "Snow", Icon: CloudSnow },
+  75: { key: "Snow", Icon: CloudSnow },
+  77: { key: "Snow", Icon: Snowflake },
+  80: { key: "Shower", Icon: CloudRain },
+  81: { key: "Shower", Icon: CloudRain },
+  82: { key: "Shower", Icon: CloudRain },
+  85: { key: "Snow", Icon: CloudSnow },
+  86: { key: "Snow", Icon: CloudSnow },
+  95: { key: "Tstorm", Icon: CloudRain },
+  96: { key: "Tstorm", Icon: CloudRain },
+  99: { key: "Tstorm", Icon: CloudRain },
+};
+
 function ContextPills() {
   const { t, i18n } = useTranslation();
   const [locationLabel, setLocationLabel] = useState(t("personal.location.use"));
   const [loadingLocation, setLoadingLocation] = useState(false);
+  const [weatherLabel, setWeatherLabel] = useState<string>("");
+  const [weatherCode, setWeatherCode] = useState<number>(-1);
+
+  async function fetchWeather(lat: number, lon: number) {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
+      const res = await fetch(url);
+      const data = await res.json() as { current?: { temperature_2m?: number; weather_code?: number } };
+      const temp = data.current?.temperature_2m;
+      const code = data.current?.weather_code ?? -1;
+      if (typeof temp === "number") {
+        const info = WEATHER_BY_CODE[code] ?? WEATHER_BY_CODE[-1];
+        const label = t(`personal.weather.code${info.key}`, { temp: Math.round(temp), defaultValue: `${Math.round(temp)}°` });
+        const cache = `${label}|${code}`;
+        window.localStorage.setItem("vandrouka.weather", cache);
+        setWeatherLabel(label);
+        setWeatherCode(code);
+      }
+    } catch {
+      // погода недоступна — оставляем пустую плашку
+    }
+  }
 
   useEffect(() => {
     const saved = window.localStorage.getItem("vandrouka.location.label");
     if (saved) setLocationLabel(saved);
+    const savedWeather = window.localStorage.getItem("vandrouka.weather");
+    if (savedWeather) {
+      const parts = savedWeather.split("|");
+      setWeatherLabel(parts[0]);
+      setWeatherCode(Number(parts[1]) || -1);
+    }
+    const savedCoords = window.localStorage.getItem("vandrouka.location.coords");
+    if (savedCoords) {
+      const [lat, lon] = savedCoords.split("|").map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) void fetchWeather(lat, lon);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function detectLocation() {
@@ -163,17 +232,20 @@ function ContextPills() {
     setLoadingLocation(true);
     navigator.geolocation.getCurrentPosition(
       async ({ coords }) => {
+        const { latitude, longitude } = coords;
+        window.localStorage.setItem("vandrouka.location.coords", `${latitude}|${longitude}`);
+        void fetchWeather(latitude, longitude);
         try {
           const response = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=${i18n.language}`,
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${i18n.language}`,
           );
           const data = await response.json() as { city?: string; locality?: string; countryCode?: string };
           const city = data.city || data.locality;
-          const label = city && data.countryCode ? `${city}, ${data.countryCode}` : `${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)}`;
+          const label = city && data.countryCode ? `${city}, ${data.countryCode}` : `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
           window.localStorage.setItem("vandrouka.location.label", label);
           setLocationLabel(label);
         } catch {
-          const fallback = `${coords.latitude.toFixed(2)}, ${coords.longitude.toFixed(2)}`;
+          const fallback = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
           window.localStorage.setItem("vandrouka.location.label", fallback);
           setLocationLabel(fallback);
         } finally {
@@ -188,9 +260,10 @@ function ContextPills() {
     );
   }
 
+  const WeatherIcon = (WEATHER_BY_CODE[weatherCode] ?? WEATHER_BY_CODE[-1]).Icon;
   return (
     <div className={styles.contextPills}>
-      <span className={styles.pill}><Cloud size={18} />{t("personal.weather.cloudy", { value: 18 })}</span>
+      <span className={styles.pill}><WeatherIcon size={18} />{weatherLabel || t("personal.weather.loading")}</span>
       <button type="button" className={styles.pill} onClick={detectLocation}>
         <MapPin size={18} />{loadingLocation ? t("personal.location.detecting") : locationLabel}
       </button>
@@ -198,40 +271,11 @@ function ContextPills() {
   );
 }
 
-function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tripId: string) => void; onDelete: (tripId: string) => void }) {
+function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tripId: string) => void; onDelete: (tripId: string, tripName: string) => void }) {
   const { t, i18n } = useTranslation();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    function closeOnOutsideClick(event: MouseEvent) {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
-  }, [menuOpen]);
 
   return (
     <article className={styles.tripCard}>
-      <div className={styles.tripCardMenu}>
-        <button
-          type="button"
-          className={cn(styles.menuDots, menuOpen && styles.menuDotsOpen)}
-          aria-label={t("personal.trips.delete")}
-          onClick={() => setMenuOpen((v) => !v)}
-          ref={menuRef}
-        >
-          <MoreVertical size={16} />
-        </button>
-        {menuOpen && (
-          <button type="button" className={styles.menuDelete} onClick={() => { onDelete(trip.id); setMenuOpen(false); }}>
-            <Trash2 size={14} />{t("common.delete")}
-          </button>
-        )}
-      </div>
       <div
         className={styles.tripImage}
         role="button"
@@ -265,6 +309,14 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
           <div className={styles.tripFooter}>
             <span className={cn(styles.status, styles[trip.status])}>{t(`personal.status.${trip.status}`)}</span>
             {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
+            <button
+              type="button"
+              className={styles.tripDeleteBtn}
+              aria-label={t("personal.trips.delete")}
+              onClick={(event) => { event.stopPropagation(); onDelete(trip.id, trip.name); }}
+            >
+              <Trash2 size={16} />
+            </button>
           </div>
         </div>
       </ActionButton>
@@ -279,7 +331,7 @@ function TripsView({
 }: {
   tripCards: TripCardModel[];
   onOpenTrip: (tripId: string) => void;
-  onDeleteTrip: (tripId: string) => void;
+  onDeleteTrip: (tripId: string, tripName: string) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -527,7 +579,7 @@ export function PersonalSessionPage({
    const [friendModalOpen, setFriendModalOpen] = useState(false);
    const [inviteStatus, setInviteStatus] = useState("");
    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-   const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<string | null>(null);
+   const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string } | null>(null);
    const newsItems = newsArticles;
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
     initialArticleId ? newsItems.find((article) => article.id === initialArticleId) ?? null : null,
@@ -652,14 +704,14 @@ export function PersonalSessionPage({
     router.push(hrefFor(ENDPOINTS.trip(tripId)));
   }
 
-  function confirmDeleteTrip(tripId: string) {
-    setDeleteConfirmTrip(tripId);
+  function confirmDeleteTrip(tripId: string, tripName: string) {
+    setDeleteConfirmTrip({ id: tripId, name: tripName });
     setDeleteConfirmOpen(true);
   }
 
   async function handleDeleteConfirm() {
     if (!deleteConfirmTrip) return;
-    await deleteTrip(deleteConfirmTrip);
+    await deleteTrip(deleteConfirmTrip.id);
     setDeleteConfirmOpen(false);
     setDeleteConfirmTrip(null);
   }
@@ -803,7 +855,7 @@ export function PersonalSessionPage({
           <div className={styles.modalBackdrop} role="presentation" onMouseDown={() => setDeleteConfirmOpen(false)}>
             <div className={styles.deleteConfirmCard} onMouseDown={(e) => e.stopPropagation()}>
               <h2>{t("personal.trips.deleteConfirm")}</h2>
-              <p>{t("personal.trips.deleteConfirmText", { name: deleteConfirmTrip })}</p>
+              <p>{t("personal.trips.deleteConfirmText", { name: deleteConfirmTrip.name })}</p>
               <div className={styles.deleteConfirmActions}>
                 <button type="button" className={styles.deleteCancelBtn} onClick={() => setDeleteConfirmOpen(false)}>{t("personal.trips.cancel")}</button>
                 <button type="button" className={styles.deleteBtn} onClick={handleDeleteConfirm}>{t("personal.trips.deleteConfirmBtn")}</button>
