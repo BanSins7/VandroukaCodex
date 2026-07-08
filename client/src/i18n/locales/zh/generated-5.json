@@ -16,7 +16,6 @@
       "nameRequired": "姓名必填。",
       "validEmailRequired": "需要有效的电子邮件。",
       "profileSaved": "个人资料已保存。",
-      "preferencesSaved": "已保存旅行偏好。",
       "verificationComplete": "验证标记为完成。",
       "googleDisconnected": "Google 已断开连接。",
       "googleConnected": "Google 本地连接。",

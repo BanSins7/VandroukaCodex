@@ -388,16 +388,14 @@
   line-height: 1.65;
 }
 
-.infoGrid,
-.preferenceGrid {
+.infoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-top: 18px;
 }
 
-.infoGrid span,
-.preferenceGrid article {
+.infoGrid span {
   min-width: 0;
   display: grid;
   gap: 6px;
@@ -407,8 +405,7 @@
   background: var(--c-plum-bg);
 }
 
-.infoGrid small,
-.preferenceGrid small {
+.infoGrid small {
   color: var(--c-plum-text-muted);
   font-size: 11px;
   font-weight: 900;
@@ -416,22 +413,10 @@
   text-transform: uppercase;
 }
 
-.infoGrid strong,
-.preferenceGrid strong {
+.infoGrid strong {
   overflow-wrap: anywhere;
   color: var(--c-plum-text);
   font-size: 16px;
-}
-
-.preferenceGrid p {
-  margin: 0;
-  color: var(--c-plum-text-muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.widePreference {
-  grid-column: 1 / -1;
 }
 
 .tripStrip {
@@ -600,18 +585,13 @@
   }
 }
 
-.badgeGrid,
-.chipGrid,
-.planGrid,
-.featureList {
+.badgeGrid {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.badgeGrid span,
-.chipGrid button,
-.featureList span {
+.badgeGrid span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -705,11 +685,6 @@
   font-weight: 900;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-.selectedChip {
-  background: var(--c-plum-brand-strong) !important;
-  color: var(--c-text-inverse) !important;
 }
 
 .formActions {
@@ -838,84 +813,102 @@
   }
 }
 
-.billingGrid {
+.plansColumn {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
+  align-items: start;
 }
 
-.kicker {
-  color: var(--c-plum-text-muted);
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.price {
-  margin: 10px 0 18px;
-  color: var(--c-plum-brand-strong);
-  font-size: 42px;
-  font-weight: 900;
-
-  small {
-    color: var(--c-plum-text-muted);
-    font-size: 15px;
-  }
-}
-
-.planChoice {
-  min-width: 130px;
-  display: grid;
-  gap: 5px;
-  padding: 16px;
+.planCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 26px);
   border: 1px solid var(--c-plum-border);
-  border-radius: 18px;
-  background: var(--c-plum-bg);
-  text-align: left;
-
-  strong {
-    color: var(--c-plum-text);
-  }
-
-  span {
-    color: var(--c-plum-brand-strong);
-    font-weight: 900;
-  }
+  border-radius: 24px;
+  background: var(--c-plum-surface);
+  box-shadow: var(--shadow-xs);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.planActive {
+.planCardActive {
   border-color: var(--c-plum-brand-strong);
-  background: var(--c-plum-brand-soft);
+  box-shadow: 0 0 0 2px var(--c-plum-brand-soft);
 }
 
-.invoiceRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 12px;
-  align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--c-plum-border);
+.planCardHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.planCardName {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--c-plum-text);
+}
+
+.planCardPrice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--c-plum-brand-strong);
+  font-size: 36px;
+  font-weight: 900;
 
   small {
     color: var(--c-plum-text-muted);
+    font-size: 14px;
+    font-weight: 600;
   }
 }
 
-.emptyState {
-  min-height: 180px;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  border: 2px dashed var(--c-plum-border-input);
-  border-radius: 20px;
-  color: var(--c-plum-text-muted);
-  text-align: center;
+.planCardFeatures {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
-  strong {
-    color: var(--c-plum-brand-strong);
-    font-size: 18px;
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--c-plum-text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+
+    svg {
+      flex: none;
+      color: var(--c-plum-brand);
+      margin-top: 2px;
+    }
+  }
+}
+
+.planCardBtn {
+  margin-top: auto;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--c-plum-border-input);
+  border-radius: 14px;
+  background: var(--c-plum-brand);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--c-plum-brand-strong);
+  }
+
+  &:disabled {
+    background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
+    cursor: default;
   }
 }
 
@@ -1081,9 +1074,8 @@
   }
 
   .statsGrid,
-  .billingGrid,
+  .plansColumn,
   .infoGrid,
-  .preferenceGrid,
   .inlineFormGrid,
   .formGrid {
     grid-template-columns: 1fr;

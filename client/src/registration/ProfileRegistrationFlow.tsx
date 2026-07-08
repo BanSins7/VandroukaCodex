@@ -15,14 +15,13 @@ import {
   type NotificationSettings,
   type PrivacySettings,
   type ProfileData,
-  type TravelPreferences,
   useProfileStore,
 } from "@/store/profileStore";
 import Link from "next/link";
 import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import styles from "./ProfileRegistrationFlow.module.scss";
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 4;
 
 type RemoteProfilePayload = {
   profileComplete?: boolean;
@@ -69,12 +68,10 @@ export function ProfileRegistrationFlow() {
   } = useAuthStore();
   const {
     profile,
-    preferences,
     notifications,
     privacy,
     loadRemoteProfile,
     updateProfile,
-    updatePreferences,
     updateNotifications,
     updatePrivacy,
   } = useProfileStore();
@@ -100,7 +97,6 @@ export function ProfileRegistrationFlow() {
     timezone: profile.timezone || browserTimezone(),
     language: profile.language || browserLanguage(),
   }));
-  const [prefs, setPrefs] = useState<TravelPreferences>(preferences);
   const [notify, setNotify] = useState<NotificationSettings>(notifications);
   const [privacyDraft, setPrivacyDraft] = useState<PrivacySettings>(privacy);
 
@@ -117,7 +113,6 @@ export function ProfileRegistrationFlow() {
         timezone: state.profile.timezone || browserTimezone(),
         language: state.profile.language || browserLanguage(),
       }));
-      setPrefs(state.preferences);
       setNotify(state.notifications);
       setPrivacyDraft(state.privacy);
     });
@@ -138,7 +133,6 @@ export function ProfileRegistrationFlow() {
     const labels = [
       t("registration.stepAccount"),
       t("registration.stepIdentity"),
-      t("registration.stepPreferences"),
       t("registration.stepPrivacy"),
       t("registration.stepWelcome"),
     ];
@@ -175,11 +169,6 @@ export function ProfileRegistrationFlow() {
     if (!file) return;
     const avatar = await readFileAsDataUrl(file);
     setIdentity((current) => ({ ...current, avatar }));
-  }
-
-  async function savePreferences() {
-    updatePreferences(prefs);
-    await api.patch("/profile", { preferences: prefs }).catch(() => undefined);
   }
 
   async function savePrivacy() {
@@ -309,9 +298,8 @@ export function ProfileRegistrationFlow() {
     try {
       if (step === 1) return;
       if (step === 2) await saveIdentity();
-      if (step === 3) await savePreferences();
-      if (step === 4) await savePrivacy();
-      if (step === 5) {
+      if (step === 3) await savePrivacy();
+      if (step === 4) {
         await completeRegistration();
         return;
       }
@@ -359,7 +347,7 @@ export function ProfileRegistrationFlow() {
       hideNext={step === 1}
       hideAlesyaFab={step === TOTAL_STEPS}
       alesyaContext={{ registrationStep: step }}
-      wide={step >= 2 && step <= 4}
+      wide={step >= 2 && step <= 3}
     >
       {step === 1 && (
         <form className={styles.stepPanel} onSubmit={verificationPending ? handleVerificationSubmit : handleAccountSubmit}>
@@ -537,80 +525,6 @@ export function ProfileRegistrationFlow() {
           }}
         >
           <div className={styles.stepIntro}>
-            <h1>{t("registration.preferencesTitle")}</h1>
-            <p>{t("registration.preferencesSub")}</p>
-          </div>
-          <div className={styles.formGrid}>
-            <Input
-              label={t("registration.food")}
-              value={prefs.food}
-              onChange={(event) => setPrefs({ ...prefs, food: event.target.value })}
-            />
-            <div className={cn(styles.formGrid, styles.formGridTwoCol)}>
-              <Select
-                label={t("registration.activityLevel")}
-                value={prefs.activityLevel}
-                onChange={(event) => setPrefs({ ...prefs, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}
-              >
-                <option value="Low">{t("registration.activityLow")}</option>
-                <option value="Medium">{t("registration.activityMedium")}</option>
-                <option value="High">{t("registration.activityHigh")}</option>
-              </Select>
-              <Select
-                label={t("registration.pace")}
-                value={prefs.pace}
-                onChange={(event) => setPrefs({ ...prefs, pace: event.target.value as TravelPreferences["pace"] })}
-              >
-                <option value="Relaxed">{t("registration.paceRelaxed")}</option>
-                <option value="Balanced">{t("registration.paceBalanced")}</option>
-                <option value="Packed">{t("registration.pacePacked")}</option>
-              </Select>
-            </div>
-            <Select
-              label={t("registration.budgetStyle")}
-              value={prefs.budgetStyle}
-              onChange={(event) => setPrefs({ ...prefs, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}
-            >
-              <option value="Saver">{t("registration.budgetSaver")}</option>
-              <option value="Balanced">{t("registration.budgetBalanced")}</option>
-              <option value="Premium">{t("registration.budgetPremium")}</option>
-            </Select>
-            <div>
-              <span className={styles.transportLabel}>{t("registration.transport")}</span>
-              <div className={styles.chipGrid}>
-                {(["Train", "Bus", "Walking", "Car", "Flight", "Bike"] as const).map((item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className={cn(styles.chip, prefs.transport.includes(item) && styles.chipSelected)}
-                    onClick={() =>
-                      setPrefs((current) => ({
-                        ...current,
-                        transport: current.transport.includes(item)
-                          ? current.transport.filter((value) => value !== item)
-                          : [...current.transport, item],
-                      }))
-                    }
-                  >
-                    {t(`registration.transport${item}`, item)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          {error && <p className={styles.error}>{error}</p>}
-        </form>
-      )}
-
-      {step === 4 && (
-        <form
-          className={styles.stepPanel}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void goNext();
-          }}
-        >
-          <div className={styles.stepIntro}>
             <h1>{t("registration.privacyTitle")}</h1>
             <p>{t("registration.privacySub")}</p>
           </div>
@@ -659,7 +573,7 @@ export function ProfileRegistrationFlow() {
         </form>
       )}
 
-      {step === 5 && (
+      {step === 4 && (
         <form
           className={styles.welcomePanel}
           onSubmit={(event) => {

@@ -6,16 +6,6 @@ export const DEFAULT_PROFILE_FIELDS = {
   timezone: "",
 } as const;
 
-export const DEFAULT_PREFERENCES = {
-  food: "",
-  activityLevel: "Medium",
-  pace: "Balanced",
-  budgetStyle: "Balanced",
-  transport: ["Train", "Bus", "Walking"],
-  accessibility: "",
-  packingNotes: "",
-} as const;
-
 export const DEFAULT_NOTIFICATIONS = {
   email: true,
   push: true,
@@ -58,7 +48,6 @@ export function buildRegistrationDefaults(name: string, email: string, avatar: s
       email,
       avatar,
     },
-    preferences_json: DEFAULT_PREFERENCES,
     notifications_json: DEFAULT_NOTIFICATIONS,
     privacy_json: DEFAULT_PRIVACY,
     billing_json: DEFAULT_BILLING,

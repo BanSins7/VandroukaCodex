@@ -6,7 +6,6 @@ import { SubscriptionTier } from "@/types/subscription";
 export type ProfileSection =
   | "overview"
   | "edit"
-  | "preferences"
   | "security"
   | "billing"
   | "notifications"
@@ -23,16 +22,6 @@ export interface ProfileData {
   homeCity: string;
   language: string;
   timezone: string;
-}
-
-export interface TravelPreferences {
-  food: string;
-  activityLevel: "Low" | "Medium" | "High";
-  pace: "Relaxed" | "Balanced" | "Packed";
-  budgetStyle: "Saver" | "Balanced" | "Premium";
-  transport: string[];
-  accessibility: string;
-  packingNotes: string;
 }
 
 export interface SecuritySettings {
@@ -64,7 +53,6 @@ export interface PrivacySettings {
 
 interface ProfileStoreState {
   profile: ProfileData;
-  preferences: TravelPreferences;
   security: SecuritySettings;
   billing: BillingSettings;
   notifications: NotificationSettings;
@@ -75,7 +63,6 @@ interface ProfileStoreState {
   deletedAt: string | null;
   loadRemoteProfile: () => Promise<void>;
   updateProfile: (profile: Partial<ProfileData>) => void;
-  updatePreferences: (preferences: Partial<TravelPreferences>) => void;
   updateSecurity: (security: Partial<SecuritySettings>) => void;
   updateBilling: (billing: Partial<BillingSettings>) => void;
   updateNotifications: (notifications: Partial<NotificationSettings>) => void;
@@ -98,16 +85,6 @@ const EMPTY_PROFILE: ProfileData = {
   homeCity: "",
   language: "",
   timezone: typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" : "UTC",
-};
-
-const EMPTY_PREFERENCES: TravelPreferences = {
-  food: "",
-  activityLevel: "Medium",
-  pace: "Balanced",
-  budgetStyle: "Balanced",
-  transport: [],
-  accessibility: "",
-  packingNotes: "",
 };
 
 const EMPTY_SECURITY: SecuritySettings = {
@@ -156,18 +133,14 @@ function normalizeRemotePayload(remote: RemoteProfilePayload): RemoteProfilePayl
   const billing = remote.billing
     ? { ...remote.billing, tier: normalizeSubscriptionTier(remote.billing.tier) }
     : remote.billing;
-  const preferences = remote.preferences
-    ? { ...remote.preferences, transport: Array.isArray(remote.preferences.transport) ? remote.preferences.transport : [] }
-    : remote.preferences;
   const security = remote.security
     ? { ...remote.security, sessions: Array.isArray(remote.security.sessions) ? remote.security.sessions : EMPTY_SECURITY.sessions }
     : remote.security;
-  return { ...remote, billing, preferences, security };
+  return { ...remote, billing, security };
 }
 
 const defaults = {
   profile: EMPTY_PROFILE,
-  preferences: EMPTY_PREFERENCES,
   security: EMPTY_SECURITY,
   billing: DEFAULT_BILLING,
   notifications: DEFAULT_NOTIFICATIONS,
@@ -180,7 +153,7 @@ const defaults = {
 
 type RemoteProfilePayload = Partial<Pick<
   ProfileStoreState,
-  "profile" | "preferences" | "security" | "billing" | "notifications" | "privacy" | "supportTickets" | "deletedAt" | "profileComplete" | "onboardingStep"
+  "profile" | "security" | "billing" | "notifications" | "privacy" | "supportTickets" | "deletedAt" | "profileComplete" | "onboardingStep"
 >>;
 
 function syncRemote(payload: RemoteProfilePayload) {
@@ -196,7 +169,6 @@ export const useProfileStore = create<ProfileStoreState>()(
           const remote = normalizeRemotePayload(await api.get<RemoteProfilePayload>("/profile"));
           set((state) => ({
             profile: { ...state.profile, ...(remote.profile ?? {}) },
-            preferences: { ...state.preferences, ...(remote.preferences ?? {}) },
             security: { ...state.security, ...(remote.security ?? {}) },
             billing: { ...state.billing, ...(remote.billing ?? {}) },
             notifications: { ...state.notifications, ...(remote.notifications ?? {}) },
@@ -223,11 +195,6 @@ export const useProfileStore = create<ProfileStoreState>()(
       },
       updateProfile: (profile) => set((state) => {
         const next = { profile: { ...state.profile, ...profile }, deletedAt: null };
-        syncRemote(next);
-        return next;
-      }),
-      updatePreferences: (preferences) => set((state) => {
-        const next = { preferences: { ...state.preferences, ...preferences } };
         syncRemote(next);
         return next;
       }),
@@ -282,7 +249,6 @@ export const useProfileStore = create<ProfileStoreState>()(
         return JSON.stringify(
           {
             profile: state.profile,
-            preferences: state.preferences,
             billing: state.billing,
             notifications: state.notifications,
             privacy: state.privacy,
@@ -309,7 +275,6 @@ export const useProfileStore = create<ProfileStoreState>()(
           const remote = await api.post<RemoteProfilePayload>("/profile/reset");
           set((state) => ({
             profile: { ...state.profile, ...(remote.profile ?? {}) },
-            preferences: { ...state.preferences, ...(remote.preferences ?? {}) },
             security: { ...state.security, ...(remote.security ?? {}) },
             billing: { ...state.billing, ...(remote.billing ?? {}) },
             notifications: { ...state.notifications, ...(remote.notifications ?? {}) },

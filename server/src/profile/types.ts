@@ -7,7 +7,6 @@ export type ProfileRow = {
   profile_complete: boolean;
   onboarding_step: number;
   profile_json: Record<string, unknown>;
-  preferences_json: Record<string, unknown>;
   notifications_json: Record<string, unknown>;
   privacy_json: Record<string, unknown>;
   billing_json: Record<string, unknown>;

@@ -32,7 +32,6 @@ function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "
     profile_complete: u.profile_complete ?? false,
     onboarding_step: u.onboarding_step ?? 0,
     profile_json: u.profile_json ?? {},
-    preferences_json: {},
     notifications_json: {},
     privacy_json: {},
     billing_json: {},
@@ -146,19 +145,17 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
              name = $2,
              avatar = COALESCE(avatar, $3),
              profile_json = COALESCE(profile_json, $4::jsonb),
-             preferences_json = COALESCE(preferences_json, $5::jsonb),
-             notifications_json = COALESCE(notifications_json, $6::jsonb),
-             privacy_json = COALESCE(privacy_json, $7::jsonb),
-             billing_json = COALESCE(billing_json, $8::jsonb),
-             security_json = COALESCE(security_json, $9::jsonb),
+             notifications_json = COALESCE(notifications_json, $5::jsonb),
+             privacy_json = COALESCE(privacy_json, $6::jsonb),
+             billing_json = COALESCE(billing_json, $7::jsonb),
+             security_json = COALESCE(security_json, $8::jsonb),
              updated_at = now()
-         WHERE id = $10`,
+         WHERE id = $9`,
         [
           hash,
           displayName,
           avatar,
           JSON.stringify(defaults.profile_json),
-          JSON.stringify(defaults.preferences_json),
           JSON.stringify(defaults.notifications_json),
           JSON.stringify(defaults.privacy_json),
           JSON.stringify(defaults.billing_json),
@@ -180,10 +177,10 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     await query(
       `INSERT INTO users (
          id, email, password_hash, name, avatar, is_verified,
-         profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+         profile_json, notifications_json, privacy_json, billing_json, security_json,
          profile_complete, onboarding_step,
          created_at, updated_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,$12::jsonb,false,0,now(),now())`,
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9::jsonb,$10::jsonb,$11::jsonb,false,0,now(),now())`,
       [
         id,
         normalizedEmail,
@@ -192,7 +189,6 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
         avatar,
         !shouldVerifyEmail(),
         JSON.stringify(defaults.profile_json),
-        JSON.stringify(defaults.preferences_json),
         JSON.stringify(defaults.notifications_json),
         JSON.stringify(defaults.privacy_json),
         JSON.stringify(defaults.billing_json),
@@ -697,10 +693,10 @@ authRouter.post("/oauth", async (req, res) => {
         await query(
           `INSERT INTO users (
              id, email, password_hash, name, avatar, is_verified, oauth_provider, oauth_id,
-             profile_json, preferences_json, notifications_json, privacy_json, billing_json, security_json,
+             profile_json, notifications_json, privacy_json, billing_json, security_json,
              profile_complete, onboarding_step,
              created_at, updated_at
-           ) VALUES ($1, $2, '', $3, $4, true, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb, false, 0, now(), now())`,
+           ) VALUES ($1, $2, '', $3, $4, true, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11::jsonb, false, 0, now(), now())`,
           [
             id,
             email,
@@ -709,7 +705,6 @@ authRouter.post("/oauth", async (req, res) => {
             provider,
             providerId,
             JSON.stringify(defaults.profile_json),
-            JSON.stringify(defaults.preferences_json),
             JSON.stringify(defaults.notifications_json),
             JSON.stringify(defaults.privacy_json),
             JSON.stringify(defaults.billing_json),

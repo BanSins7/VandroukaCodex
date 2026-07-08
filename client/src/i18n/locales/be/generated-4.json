@@ -1,38 +1,5 @@
 {
   "profileScreen": {
-    "preferences": {
-      "budgetStyle": "Бюджэтны стыль",
-      "budgetDesc": "Пераважны тон выдаткаў на гасцініцы, ежу і трансферы.",
-      "transport": "Транспарт",
-      "transportDesc": "Спосабы перамяшчэння паміж месцамі.",
-      "accessibility": "Даступнасць",
-      "accessibilityDesc": "Важныя дэталі камфорту або мабільнасці.",
-      "packingNotes": "Нататкі па ўпакоўцы",
-      "packingDesc": "Захаваныя напамінкі для падрыхтоўкі да паездкі."
-    },
-    "activity": {
-      "Low": "Нізкі",
-      "Medium": "Сярэдні",
-      "High": "Высокі"
-    },
-    "pace": {
-      "Relaxed": "Расслаблены",
-      "Balanced": "Ураўнаважаны",
-      "Packed": "Спакаваны"
-    },
-    "budgetStyle": {
-      "Saver": "Застаўка",
-      "Balanced": "Ураўнаважаны",
-      "Premium": "Прэміум"
-    },
-    "transport": {
-      "Train": "Цягнік",
-      "Bus": "Аўтобус",
-      "Walking": "Хада",
-      "Car": "Аўтамабіль",
-      "Flight": "Палёт",
-      "Bike": "Ровар"
-    },
     "security": {
       "emailVerification": "Праверка электроннай пошты",
       "emailConfirmed": "Пацверджаны адрас электроннай пошты ўліковага запісу.",

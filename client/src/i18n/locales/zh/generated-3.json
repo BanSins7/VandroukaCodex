@@ -62,7 +62,6 @@
     "untitledTrip": "无题旅行",
     "nav": {
       "overview": "概述",
-      "preferences": "旅行偏好",
       "security": "安全性",
       "billing": "计划和计费",
       "notifications": "通知",
@@ -72,7 +71,6 @@
     },
     "navShort": {
       "overview": "概述",
-      "preferences": "首选项",
       "security": "安全性",
       "billing": "计费",
       "notifications": "警报",
@@ -122,8 +120,7 @@
     "unlockedCount": "{{count}} 已解锁",
     "noBadgesTitle": "还没有徽章",
     "noBadgesText": "完成旅程以解锁成就。",
-    "saveProfile": "保存个人资料",
-    "savePreferences": "保存首选项"
+    "saveProfile": "保存个人资料"
   }
 }
 

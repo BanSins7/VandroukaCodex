@@ -6,7 +6,6 @@ import {
   Camera,
   CheckCircle2,
   ChevronRight,
-  CreditCard,
   Copy,
   Download,
   HelpCircle,
@@ -19,7 +18,6 @@ import {
   RotateCcw,
   Save,
   Shield,
-  SlidersHorizontal,
   Trash2,
   X,
   UserRound,
@@ -34,7 +32,6 @@ import {
   type PrivacySettings,
   type ProfileData,
   type ProfileSection,
-  type TravelPreferences,
   useProfileStore,
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
@@ -53,7 +50,6 @@ type ProfileNavItem = { id: ProfileSection; labelKey: string; shortLabelKey: str
 
 const SECTION_ROUTES: ProfileNavItem[] = [
   { id: "overview", labelKey: "profileScreen.nav.overview", shortLabelKey: "profileScreen.navShort.overview", icon: <UserRound size={18} />, path: "/dashboard/profile" },
-  { id: "preferences", labelKey: "profileScreen.nav.preferences", shortLabelKey: "profileScreen.navShort.preferences", icon: <SlidersHorizontal size={18} />, path: "/dashboard/profile/preferences" },
   { id: "security", labelKey: "profileScreen.nav.security", shortLabelKey: "profileScreen.navShort.security", icon: <KeyRound size={18} />, path: "/dashboard/profile/security" },
   { id: "billing", labelKey: "profileScreen.nav.billing", shortLabelKey: "profileScreen.navShort.billing", icon: <WalletCards size={18} />, path: "/dashboard/profile/billing" },
   { id: "notifications", labelKey: "profileScreen.nav.notifications", shortLabelKey: "profileScreen.navShort.notifications", icon: <Bell size={18} />, path: "/dashboard/profile/notifications" },
@@ -492,115 +488,6 @@ function EditProfileSection({
   );
 }
 
-function PreferencesSection({ setStatus }: { setStatus: (message: string) => void }) {
-  const { t } = useTranslation();
-  const { preferences, updatePreferences } = useProfileStore();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState({
-    ...preferences,
-    transport: Array.isArray(preferences.transport) ? preferences.transport : [],
-  });
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    updatePreferences(draft);
-    setEditing(false);
-    setStatus(t("profileScreen.status.preferencesSaved"));
-  }
-
-  function cancel() {
-    setDraft({
-      ...preferences,
-      transport: Array.isArray(preferences.transport) ? preferences.transport : [],
-    });
-    setEditing(false);
-    setStatus("");
-  }
-
-  function toggleTransport(value: string) {
-    setDraft((current) => ({
-      ...current,
-      transport: current.transport.includes(value)
-        ? current.transport.filter((item) => item !== value)
-        : [...current.transport, value],
-    }));
-  }
-
-  if (!editing) {
-    const transport = preferences.transport?.length
-      ? preferences.transport.map((item) => t(`profileScreen.transport.${item}`)).join(", ")
-      : t("profileScreen.notSet");
-    return (
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t("profileScreen.travelPreferences")}</h2>
-          <button type="button" className={styles.headerActionBtn} onClick={() => setEditing(true)}>
-            <Pencil size={16} /> {t("profileScreen.quickEdit")}
-          </button>
-        </div>
-        <div className={styles.preferenceGrid}>
-          <article><small>{t("profileScreen.preferences.food")}</small><strong>{preferences.food || t("profileScreen.notSet")}</strong><p>{t("profileScreen.preferences.foodDesc")}</p></article>
-          <article><small>{t("profileScreen.preferences.activityLevel")}</small><strong>{t(`profileScreen.activity.${preferences.activityLevel}`)}</strong><p>{t("profileScreen.preferences.activityDesc")}</p></article>
-          <article><small>{t("profileScreen.preferences.pace")}</small><strong>{t(`profileScreen.pace.${preferences.pace}`)}</strong><p>{t("profileScreen.preferences.paceDesc")}</p></article>
-          <article><small>{t("profileScreen.preferences.budgetStyle")}</small><strong>{t(`profileScreen.budgetStyle.${preferences.budgetStyle}`)}</strong><p>{t("profileScreen.preferences.budgetDesc")}</p></article>
-          <article><small>{t("profileScreen.preferences.transport")}</small><strong>{transport}</strong><p>{t("profileScreen.preferences.transportDesc")}</p></article>
-          <article><small>{t("profileScreen.preferences.accessibility")}</small><strong>{preferences.accessibility || t("profileScreen.notSet")}</strong><p>{t("profileScreen.preferences.accessibilityDesc")}</p></article>
-          <article className={styles.widePreference}><small>{t("profileScreen.preferences.packingNotes")}</small><strong>{preferences.packingNotes || t("profileScreen.notSet")}</strong><p>{t("profileScreen.preferences.packingDesc")}</p></article>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className={styles.card}>
-      <div className={styles.cardHeader}>
-        <h2>{t("profileScreen.travelPreferences")}</h2>
-        <span>{t("profileScreen.editing")}</span>
-      </div>
-      <form className={styles.inlineFormGrid} onSubmit={save}>
-      <Field label={t("profileScreen.preferences.food")}><input value={draft.food} onChange={(event) => setDraft({ ...draft, food: event.target.value })} /></Field>
-      <Field label={t("profileScreen.preferences.activityLevel")}>
-        <select value={draft.activityLevel} onChange={(event) => setDraft({ ...draft, activityLevel: event.target.value as TravelPreferences["activityLevel"] })}>
-          <option value="Low">{t("profileScreen.activity.Low")}</option>
-          <option value="Medium">{t("profileScreen.activity.Medium")}</option>
-          <option value="High">{t("profileScreen.activity.High")}</option>
-        </select>
-      </Field>
-      <Field label={t("profileScreen.preferences.pace")}>
-        <select value={draft.pace} onChange={(event) => setDraft({ ...draft, pace: event.target.value as TravelPreferences["pace"] })}>
-          <option value="Relaxed">{t("profileScreen.pace.Relaxed")}</option>
-          <option value="Balanced">{t("profileScreen.pace.Balanced")}</option>
-          <option value="Packed">{t("profileScreen.pace.Packed")}</option>
-        </select>
-      </Field>
-      <Field label={t("profileScreen.preferences.budgetStyle")}>
-        <select value={draft.budgetStyle} onChange={(event) => setDraft({ ...draft, budgetStyle: event.target.value as TravelPreferences["budgetStyle"] })}>
-          <option value="Saver">{t("profileScreen.budgetStyle.Saver")}</option>
-          <option value="Balanced">{t("profileScreen.budgetStyle.Balanced")}</option>
-          <option value="Premium">{t("profileScreen.budgetStyle.Premium")}</option>
-        </select>
-      </Field>
-      <div className={styles.fullField}>
-        <span className={styles.labelText}>{t("profileScreen.preferences.transport")}</span>
-        <div className={styles.chipGrid}>
-          {["Train", "Bus", "Walking", "Car", "Flight", "Bike"].map((item) => (
-            <button key={item} type="button" className={cn(draft.transport.includes(item) && styles.selectedChip)} onClick={() => toggleTransport(item)}>
-              {t(`profileScreen.transport.${item}`)}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Field label={t("profileScreen.preferences.accessibility")}><textarea value={draft.accessibility} onChange={(event) => setDraft({ ...draft, accessibility: event.target.value })} /></Field>
-      <Field label={t("profileScreen.preferences.packingNotes")}><textarea value={draft.packingNotes} onChange={(event) => setDraft({ ...draft, packingNotes: event.target.value })} /></Field>
-        <div className={styles.formActions}>
-          <button type="submit" className={styles.primaryBtn}><Save size={18} />{t("profileScreen.savePreferences")}</button>
-          <button type="button" className={styles.secondaryBtn} onClick={cancel}><RotateCcw size={18} />{t("profileScreen.cancelChanges")}</button>
-        </div>
-      </form>
-    </section>
-  );
-}
-
 function SecuritySection({ setStatus }: { setStatus: (message: string) => void }) {
   const { t } = useTranslation();
   const { security, updateSecurity, revokeSession } = useProfileStore();
@@ -658,7 +545,6 @@ function BillingSection({ setStatus }: { setStatus: (message: string) => void })
   const { billing, updateBilling } = useProfileStore();
   const setTier = useSubscriptionStore((state) => state.setTier);
   const billingTier = normalizeBillingTier(billing.tier);
-  const tierInfo = TIER_FEATURES[billingTier];
 
   function chooseTier(tier: SubscriptionTier) {
     updateBilling({ tier });
@@ -667,42 +553,34 @@ function BillingSection({ setStatus }: { setStatus: (message: string) => void })
   }
 
   return (
-    <div className={styles.billingGrid}>
-      <section className={styles.card}>
-        <span className={styles.kicker}>{t("profileScreen.billing.currentPlan")}</span>
-        <h2>{subscriptionTierName(t, billingTier)}</h2>
-        <p className={styles.price}>{tierInfo.price} € <small>{t("subscription.perMonth")}</small></p>
-        <div className={styles.featureList}>{subscriptionTierBenefits(t, billingTier).map((feature) => <span key={feature}><CheckCircle2 size={15} />{feature}</span>)}</div>
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.billing.upgrade")}</h2><span>{t("profileScreen.billing.pickPlan")}</span></div>
-        <div className={styles.planGrid}>
-          {Object.values(SubscriptionTier).map((tier) => (
-            <button key={tier} type="button" className={cn(styles.planChoice, billingTier === tier && styles.planActive)} onClick={() => chooseTier(tier)}>
-              <strong>{subscriptionTierName(t, tier)}</strong>
-              <span>{TIER_FEATURES[tier].price} €</span>
+    <div className={styles.plansColumn}>
+      {Object.values(SubscriptionTier).map((tier) => {
+        const info = TIER_FEATURES[tier];
+        const isActive = billingTier === tier;
+        return (
+          <article key={tier} className={cn(styles.planCard, isActive && styles.planCardActive)}>
+            <div className={styles.planCardHead}>
+              <h2 className={styles.planCardName}>{subscriptionTierName(t, tier)}</h2>
+              <span className={styles.planCardPrice}>
+                {info.price === 0 ? t("profileScreen.billing.free") : <>{info.price} € <small>{t("subscription.perMonth")}</small></>}
+              </span>
+            </div>
+            <ul className={styles.planCardFeatures}>
+              {subscriptionTierBenefits(t, tier).map((feature) => (
+                <li key={feature}><CheckCircle2 size={15} />{feature}</li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={styles.planCardBtn}
+              disabled={isActive}
+              onClick={() => chooseTier(tier)}
+            >
+              {isActive ? t("subscription.currentPlan") : t("subscription.selectPlan")}
             </button>
-          ))}
-        </div>
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.billing.paymentMethod")}</h2><CreditCard size={20} /></div>
-        <Field label={t("profileScreen.billing.cardLabel")}>
-          <input placeholder={t("profileScreen.billing.cardPlaceholder")} value={billing.paymentMethod} onChange={(event) => updateBilling({ paymentMethod: event.target.value })} />
-        </Field>
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.billing.invoices")}</h2><Download size={20} /></div>
-        {billing.invoices.length ? billing.invoices.map((invoice) => (
-          <div key={invoice.id} className={styles.invoiceRow}><span>{invoice.date}</span><strong>{invoice.amount}</strong><small>{t(`profileScreen.invoiceStatus.${invoice.status}`)}</small></div>
-        )) : (
-          <div className={styles.emptyState}>
-            <WalletCards size={42} />
-            <strong>{t("profileScreen.billing.noInvoicesTitle")}</strong>
-            <span>{t("profileScreen.billing.noInvoicesText")}</span>
-          </div>
-        )}
-      </section>
+          </article>
+        );
+      })}
     </div>
   );
 }
@@ -889,7 +767,6 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
   const body = useMemo(() => {
     switch (section) {
       case "edit": return <EditProfileSection setStatus={setStatus} />;
-      case "preferences": return <PreferencesSection setStatus={setStatus} />;
       case "security": return <SecuritySection setStatus={setStatus} />;
       case "billing": return <BillingSection setStatus={setStatus} />;
       case "notifications": return <NotificationsSection setStatus={setStatus} />;

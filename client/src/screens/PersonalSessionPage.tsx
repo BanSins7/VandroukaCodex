@@ -15,7 +15,6 @@ import {
   Newspaper,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   UserRound,
   UsersRound,
@@ -62,7 +61,6 @@ const ENDPOINTS = {
   friends: "/dashboard/friends",
   plan: "/dashboard/profile/billing",
   profile: "/dashboard/profile",
-  preferences: "/dashboard/profile/preferences",
   support: "/dashboard/profile/support",
   trip: (id: string) => `/dashboard/trip/${id}`,
   article: (id: string) => `/dashboard/news/${id}`,
@@ -733,7 +731,6 @@ export function PersonalSessionPage({
               {profileOpen && (
                 <div className={styles.profileDropup}>
                   <button type="button" data-endpoint={ENDPOINTS.profile} onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={16} />{t("personal.profile.view")}</button>
-                  <button type="button" data-endpoint={ENDPOINTS.preferences} onClick={() => router.push(hrefFor(ENDPOINTS.preferences))}><Sparkles size={16} />{t("profileScreen.nav.preferences")}</button>
                   <button type="button" data-endpoint={ENDPOINTS.plan} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}><Globe2 size={16} />{t("profileScreen.nav.billing")}</button>
                   <button type="button" data-endpoint={ENDPOINTS.friends} onClick={() => switchView("friends")}><UsersRound size={16} />{t("personal.friends.title")}</button>
                   <button type="button" data-endpoint={ENDPOINTS.support} onClick={() => router.push(hrefFor(ENDPOINTS.support))}><MessageCircle size={16} />{t("personal.profile.helpCenter")}</button>

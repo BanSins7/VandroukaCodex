@@ -5,7 +5,6 @@ import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import {
   DEFAULT_BILLING,
   DEFAULT_NOTIFICATIONS,
-  DEFAULT_PREFERENCES,
   DEFAULT_PRIVACY,
   DEFAULT_PROFILE_FIELDS,
   DEFAULT_SECURITY,
@@ -31,7 +30,6 @@ function mapProfile(row: ProfileRow) {
       },
       storedProfile
     ),
-    preferences: mergeProfileSection(DEFAULT_PREFERENCES, row.preferences_json),
     notifications: mergeProfileSection(DEFAULT_NOTIFICATIONS, row.notifications_json),
     privacy: mergeProfileSection(DEFAULT_PRIVACY, row.privacy_json),
     billing: mergeProfileSection(DEFAULT_BILLING, row.billing_json),
@@ -49,7 +47,7 @@ function mapProfile(row: ProfileRow) {
 async function getProfile(userId: string) {
   return queryOne<ProfileRow>(
     `SELECT id, email, name, avatar, is_verified, profile_complete, onboarding_step,
-            profile_json, preferences_json, notifications_json, privacy_json,
+            profile_json, notifications_json, privacy_json,
             billing_json, security_json, support_tickets_json, deleted_at
      FROM users WHERE id = $1`,
     [userId]
@@ -72,7 +70,6 @@ profileRouter.get("/export", async (req: AuthedRequest, res) => {
     JSON.stringify(
       {
         profile: payload.profile,
-        preferences: payload.preferences,
         billing: payload.billing,
         notifications: payload.notifications,
         privacy: payload.privacy,
@@ -87,7 +84,6 @@ profileRouter.get("/export", async (req: AuthedRequest, res) => {
 
 const profilePatchSchema = z.object({
   profile: z.record(z.unknown()).optional(),
-  preferences: z.record(z.unknown()).optional(),
   notifications: z.record(z.unknown()).optional(),
   privacy: z.record(z.unknown()).optional(),
   billing: z.record(z.unknown()).optional(),
@@ -128,21 +124,19 @@ profileRouter.patch("/", async (req: AuthedRequest, res) => {
        email = COALESCE($2, email),
        avatar = COALESCE($3, avatar),
        profile_json = profile_json || $4::jsonb,
-       preferences_json = preferences_json || $5::jsonb,
-       notifications_json = notifications_json || $6::jsonb,
-       privacy_json = privacy_json || $7::jsonb,
-       billing_json = billing_json || $8::jsonb,
-       security_json = security_json || $9::jsonb,
-       support_tickets_json = CASE WHEN $10::jsonb IS NULL THEN support_tickets_json ELSE $10::jsonb END,
-       deleted_at = CASE WHEN $11::timestamptz IS NULL AND $12::boolean THEN NULL WHEN $11::timestamptz IS NULL THEN deleted_at ELSE $11::timestamptz END,
+       notifications_json = notifications_json || $5::jsonb,
+       privacy_json = privacy_json || $6::jsonb,
+       billing_json = billing_json || $7::jsonb,
+       security_json = security_json || $8::jsonb,
+       support_tickets_json = CASE WHEN $9::jsonb IS NULL THEN support_tickets_json ELSE $9::jsonb END,
+       deleted_at = CASE WHEN $10::timestamptz IS NULL AND $11::boolean THEN NULL WHEN $10::timestamptz IS NULL THEN deleted_at ELSE $10::timestamptz END,
        updated_at = now()
-     WHERE id = $13`,
+     WHERE id = $12`,
     [
       nextName,
       nextEmail,
       nextAvatar,
       JSON.stringify(profilePatch),
-      JSON.stringify(d.preferences ?? {}),
       JSON.stringify(d.notifications ?? {}),
       JSON.stringify(d.privacy ?? {}),
       JSON.stringify(d.billing ?? {}),
@@ -166,15 +160,14 @@ profileRouter.post("/reset", async (req: AuthedRequest, res) => {
   await query(
     `UPDATE users SET
        profile_json = $1::jsonb,
-       preferences_json = $2::jsonb,
-       notifications_json = $3::jsonb,
-       privacy_json = $4::jsonb,
-       billing_json = $5::jsonb,
-       security_json = $6::jsonb,
+       notifications_json = $2::jsonb,
+       privacy_json = $3::jsonb,
+       billing_json = $4::jsonb,
+       security_json = $5::jsonb,
        support_tickets_json = '[]'::jsonb,
        deleted_at = NULL,
        updated_at = now()
-     WHERE id = $7`,
+     WHERE id = $6`,
     [
       JSON.stringify({
         ...DEFAULT_PROFILE_FIELDS,
@@ -182,7 +175,6 @@ profileRouter.post("/reset", async (req: AuthedRequest, res) => {
         email: row.email,
         avatar: row.avatar ?? "",
       }),
-      JSON.stringify(DEFAULT_PREFERENCES),
       JSON.stringify(DEFAULT_NOTIFICATIONS),
       JSON.stringify(DEFAULT_PRIVACY),
       JSON.stringify(DEFAULT_BILLING),
@@ -197,7 +189,7 @@ profileRouter.post("/reset", async (req: AuthedRequest, res) => {
 });
 
 const onboardingSchema = z.object({
-  step: z.number().int().min(0).max(5),
+  step: z.number().int().min(0).max(4),
 });
 
 profileRouter.patch("/onboarding", async (req: AuthedRequest, res) => {
@@ -222,7 +214,7 @@ profileRouter.post("/complete", async (req: AuthedRequest, res) => {
   }
 
   await query(
-    "UPDATE users SET profile_complete = true, onboarding_step = 5, updated_at = now() WHERE id = $1",
+    "UPDATE users SET profile_complete = true, onboarding_step = 4, updated_at = now() WHERE id = $1",
     [req.user!.sub]
   );
 

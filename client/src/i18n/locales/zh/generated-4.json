@@ -1,42 +1,7 @@
 {
   "profileScreen": {
     "cancelChanges": "取消更改",
-    "travelPreferences": "旅行偏好",
     "editing": "编辑",
-    "preferences": {
-      "food": "食品",
-      "foodDesc": "未来路线的膳食和饮食说明。",
-      "activityLevel": "活动水平",
-      "activityDesc": "这条路线每天都会给人一种充满活力的感觉。",
-      "pace": "佩斯",
-      "paceDesc": "安静的时间和忙碌的计划之间的平衡。",
-      "budgetStyle": "预算风格",
-      "budgetDesc": "酒店、餐饮和接送的首选消费基调。",
-      "transport": "交通",
-      "transportDesc": "您喜欢在不同地点之间移动的方式。",
-      "accessibility": "无障碍",
-      "accessibilityDesc": "重要的舒适性或移动性细节。",
-      "packingNotes": "包装说明",
-      "packingDesc": "保存旅行准备提醒。"
-    },
-    "pace": {
-      "Relaxed": "轻松",
-      "Balanced": "平衡",
-      "Packed": "包装好的"
-    },
-    "budgetStyle": {
-      "Saver": "节省者",
-      "Balanced": "平衡",
-      "Premium": "高级版"
-    },
-    "transport": {
-      "Train": "火车",
-      "Bus": "巴士",
-      "Walking": "步行",
-      "Car": "汽车",
-      "Flight": "航班",
-      "Bike": "自行车"
-    },
     "security": {
       "emailVerification": "邮箱验证",
       "emailConfirmed": "已确认的帐户电子邮件。",
