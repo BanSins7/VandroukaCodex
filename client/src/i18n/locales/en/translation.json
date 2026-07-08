@@ -31,6 +31,9 @@
     "done": "Done"
   },
   "auth": {
+    "signInAs": "Sign in as",
+    "signInAsHint": "Choose an account and confirm with your password or a code.",
+    "forgetAccount": "Forget account {{name}}",
     "login": "Login",
     "register": "Register",
     "email": "Email",
@@ -249,7 +252,10 @@
         "Everything in Paid"
       ]
     },
-    "freePrice": "0 ₽"
+    "freePrice": "0 ₽",
+    "trialDaysLeft_one": "Trial: {{count}} day left",
+    "trialDaysLeft_other": "Trial: {{count}} days left",
+    "trialEnded": "Trial ended. Upgrade your plan for access."
   },
   "planner": {
     "title": "Route Planner",
@@ -2537,6 +2543,8 @@
     "stepLabelBudget": "Budget",
     "stepLabelPlaceholder": "Next Step",
     "aiHelper": "AI Guide helper",
+    "quickPlan": "Quick Start with AI",
+    "quickPlanPlaceholder": "Example: 10 days of castles from Minsk with 3500 BYN budget",
     "tripTypeTitle": "Who are you traveling with?",
     "tripTypeSubtitle": "Let's set up the perfect environment for your journey. This helps us tailor suggestions and collaborative tools.",
     "soloTrip": "Solo Trip",
@@ -3382,5 +3390,11 @@
     "notes": "Loading notes",
     "group": "Loading group",
     "settings": "Loading settings"
+  },
+  "cookie": {
+    "title": "Cookie Consent",
+    "text": "We use cookies for site functionality, authentication, and language preferences. See our Privacy Policy for details.",
+    "accept": "Accept",
+    "dismiss": "Close"
   }
 }

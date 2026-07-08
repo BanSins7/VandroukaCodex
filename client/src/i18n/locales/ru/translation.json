@@ -31,6 +31,9 @@
     "done": "Готово"
   },
   "auth": {
+    "signInAs": "Войти как",
+    "signInAsHint": "Выберите аккаунт и подтвердите вход паролем или кодом.",
+    "forgetAccount": "Забыть аккаунт {{name}}",
     "login": "Вход",
     "register": "Регистрация",
     "email": "Email",
@@ -249,7 +252,12 @@
         "Everything in Paid"
       ]
     },
-    "freePrice": "0 ₽"
+    "freePrice": "0 ₽",
+    "trialDaysLeft_one": "Trial: {{count}} день остался",
+    "trialDaysLeft_few": "Trial: {{count}} дня осталось",
+    "trialDaysLeft_many": "Trial: {{count}} дней осталось",
+    "trialDaysLeft": "Trial: {{days}} дн. осталось",
+    "trialEnded": "Trial истёк. Улучшите тариф для доступа."
   },
   "planner": {
     "title": "Планировщик маршрута",
@@ -2537,6 +2545,8 @@
     "stepLabelBudget": "Бюджет",
     "stepLabelPlaceholder": "Следующий шаг",
     "aiHelper": "Помощник AI-гид",
+    "quickPlan": "Быстрый старт с AI",
+    "quickPlanPlaceholder": "Например: 10 дней по замкам из Минска с бюджетом 3500 BYN",
     "tripTypeTitle": "С кем вы путешествуете?",
     "tripTypeSubtitle": "Настроим идеальную среду для вашей поездки. Это поможет подобрать рекомендации и инструменты для совместного планирования.",
     "soloTrip": "Соло-поездка",
@@ -3382,5 +3392,11 @@
     "notes": "Загрузка заметок",
     "group": "Загрузка группы",
     "settings": "Загрузка настроек"
+  },
+  "cookie": {
+    "title": "Cookie Consent",
+    "text": "Мы используем куки для работы сайта, аутентификации и сохранения языка. Подробнее — в Политике конфиденциальности.",
+    "accept": "Принять",
+    "dismiss": "Закрыть"
   }
 }

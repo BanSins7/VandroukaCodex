@@ -311,14 +311,35 @@ export const useAuthStore = create<AuthState>()(
       // Вызывается один раз при старте приложения.
       // Восстанавливает accessToken через refresh, не делает редирект при ошибке сети.
       initializeAuth: async () => {
-        // Жёсткая страховка: что бы ни случилось — через 1.5с принудительно
-        // помечаем стор как «hydrated», иначе DashboardShell зависает в «Загрузка…».
+        // Страховка: помечаем стор как «hydrated» через 300ms в худшем случае.
         const hardKick = setTimeout(() => {
           if (!get().isHydrated) set({ isHydrated: true });
-        }, 1500);
+        }, 300);
         try {
           const { isAuthenticated, isGuest, sessionExpiresAt } = get();
           const rt = typeof window !== "undefined" ? getRefreshToken() : null;
+
+          // Если persisted isAuthenticated=true и refreshToken в localStorage есть,
+          // не ждём hardKick — сразу запускаем быстрый refresh.
+          if (isAuthenticated && rt && !isGuest) {
+            const refreshed = await Promise.race<boolean>([
+              tryRefreshTokens(),
+              new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 900)),
+            ]);
+            if (refreshed) {
+              try {
+                const user = await Promise.race<User | null>([
+                  api.get<User>("/auth/me"),
+                  new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+                ]);
+                if (user) set({ user, isHydrated: true });
+                else set({ isHydrated: true });
+              } catch {
+                set({ isHydrated: true });
+              }
+              return;
+            }
+          }
 
           if (isDevAuthSession(rt)) {
             try {

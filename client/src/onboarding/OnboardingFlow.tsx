@@ -798,6 +798,30 @@ export function OnboardingFlow() {
     }
   }, [state.step]);
 
+  const handleQuickStart = useCallback(async (phrase: string) => {
+    if (!phrase.trim()) return;
+    try {
+      const res = await fetch("/api/ai/onboarding/quick-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phrase: phrase.trim(), language: i18n.language }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.tripType) setState((s) => ({ ...s, tripType: data.tripType as TripType ?? s.tripType }));
+      if (data.departure) setState((s) => ({ ...s, departureLocation: { ...s.departureLocation, ...data.departure } }));
+      if (data.travelDates) setState((s) => ({ ...s, travelDates: { ...s.travelDates, ...data.travelDates } }));
+      if (data.tripGoal) setState((s) => ({ ...s, selectedTripGoal: data.tripGoal as TripGoal ?? s.selectedTripGoal }));
+      if (typeof data.budgetAmount === "number") setState((s) => ({ ...s, budgetAmount: data.budgetAmount, budgetMode: "use-budget" }));
+      if (data.budgetCurrency) setState((s) => ({ ...s, budgetCurrency: data.budgetCurrency }));
+      if (typeof data.friendsCount === "number") setState((s) => ({ ...s, tripType: "friends" as TripType }));
+      // Продвигаем на следующий шаг после парсинга
+      if (state.step === "tripType") {
+        setState((s) => ({ ...s, step: "dates" }));
+      }
+    } catch { /* ignore */ }
+  }, [i18n.language, state.step]);
+
   const isStep1 = state.step === "tripType";
   const isPlaceholder = state.step === "placeholder";
   const isDeparture = state.step === "departure";
@@ -836,6 +860,7 @@ export function OnboardingFlow() {
         <TripTypeStep
           tripType={state.tripType}
           onSelectTripType={handleSelectTripType}
+          onQuickStart={handleQuickStart}
         />
       )}
 

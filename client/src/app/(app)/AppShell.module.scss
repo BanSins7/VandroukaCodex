@@ -249,6 +249,17 @@
   font-weight: $fw-bold;
 }
 
+.trialBadge {
+  display: inline-flex;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #10b981 18%, transparent);
+  color: #10b981;
+  font-size: $fs-11;
+  font-weight: $fw-bold;
+}
+
 .userChip {
   display: flex;
   align-items: center;

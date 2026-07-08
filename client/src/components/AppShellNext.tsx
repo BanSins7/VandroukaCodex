@@ -46,11 +46,16 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile();
   const { user } = useAuthStore();
   const { isGuest } = useAuthStore();
-  const { tier } = useSubscriptionStore();
+  const { tier, subscription } = useSubscriptionStore();
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
   const userId = useAuthStore((s) => s.user?.id);
   const unreadCount = useTripsStore((s) => s.selectUnreadCount(userId));
+  const trialEndDate = subscription?.trialEndDate ?? null;
+  const trialDaysLeft =
+    trialEndDate && tier === "PAID"
+      ? Math.max(0, Math.ceil((new Date(trialEndDate).getTime() - Date.now()) / 86400000))
+      : null;
   const tierInfo = TIER_FEATURES[tier];
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -258,6 +263,11 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               <Link href={hrefFor("/dashboard/settings")} className={styles.upgradeLink}>
                 {t("home.expandPlan")} →
               </Link>
+            )}
+            {trialDaysLeft !== null && trialDaysLeft > 0 && (
+              <div className={styles.trialBadge}>
+                {t("subscription.trialDaysLeft", { count: trialDaysLeft })}
+              </div>
             )}
           </div>
 

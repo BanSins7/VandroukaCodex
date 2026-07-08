@@ -27,7 +27,6 @@ import generatedRU7 from "./locales/ru/generated-7.json";
 import generatedEN7 from "./locales/en/generated-7.json";
 import {
   DEFAULT_LOCALE,
-  LANGUAGE_COOKIE_KEY,
   LANGUAGE_STORAGE_KEY,
   SUPPORTED_LOCALES,
   getBrowserLocale,
@@ -35,6 +34,7 @@ import {
   isSupportedLocale,
   readCookieLocale,
 } from "./locales";
+import type { AppLocale } from "./locales";
 
 function mergeTranslations(base: Record<string, unknown>, overlay: Record<string, unknown>) {
   const result = { ...base };
@@ -58,12 +58,14 @@ const pathLanguage =
 const savedLanguage =
   typeof window !== "undefined" ? localStorage.getItem(LANGUAGE_STORAGE_KEY) : null;
 const cookieLanguage = readCookieLocale();
+const hasExplicitLocale = savedLanguage !== null || cookieLanguage !== null;
+
+// Если юзер уже переключал язык (сохранённый выбор) — используем его.
+// Иначе на первом визите подбираем по браузеру/IP автоматически.
 const initialLanguage =
-  pathLanguage ??
-  cookieLanguage ??
-  (isSupportedLocale(savedLanguage) ? savedLanguage : null) ??
-  getBrowserLocale() ??
-  DEFAULT_LOCALE;
+  hasExplicitLocale
+    ? (pathLanguage ?? cookieLanguage ?? (isSupportedLocale(savedLanguage) ? (savedLanguage as AppLocale) : null) ?? getBrowserLocale() ?? DEFAULT_LOCALE)
+    : (cookieLanguage ?? pathLanguage ?? getBrowserLocale() ?? DEFAULT_LOCALE);
 
 // Инициализируем только один раз
 if (!i18n.isInitialized) {

@@ -31,6 +31,9 @@
     "done": "完成"
   },
   "auth": {
+    "signInAs": "登录为",
+    "signInAsHint": "选择账户，并使用密码或验证码确认登录。",
+    "forgetAccount": "忘记账户 {{name}}",
     "login": "登录",
     "register": "注册",
     "email": "电子邮箱",
@@ -249,7 +252,9 @@
         "Everything in Paid"
       ]
     },
-    "freePrice": "0 ₽"
+    "freePrice": "0 ₽",
+    "trialDaysLeft_other": "试用: 剩余 {{count}} 天",
+    "trialEnded": "试用已结束。升级您的套餐以继续使用。"
   },
   "planner": {
     "title": "路线规划器",
@@ -3380,5 +3385,11 @@
     "notes": "正在加载笔记",
     "group": "正在加载群组",
     "settings": "正在加载设置"
+  },
+  "cookie": {
+    "title": "Cookie 授权",
+    "text": "我们使用 cookie 为网站功能、身份验证和语言偏好提供服务。详情请参阅隐私政策。",
+    "accept": "接受",
+    "dismiss": "关闭"
   }
 }

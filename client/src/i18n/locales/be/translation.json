@@ -31,6 +31,9 @@
     "done": "Гатова"
   },
   "auth": {
+    "signInAs": "Увайсці як",
+    "signInAsHint": "Выберыце акаўнт і пацвердзіце ўваход паролем або кодам.",
+    "forgetAccount": "Забыць акаўнт {{name}}",
     "login": "Уваход",
     "register": "Рэгістрацыя",
     "email": "Email",
@@ -249,7 +252,11 @@
         "Everything in Paid"
       ]
     },
-    "freePrice": "0 ₽"
+    "freePrice": "0 ₽",
+    "trialDaysLeft_one": "Trial: {{count}} дзень застаўся",
+    "trialDaysLeft_few": "Trial: {{count}} дні засталося",
+    "trialDaysLeft_many": "Trial: {{count}} дзён засталося",
+    "trialEnded": "Trial скончыўся. Палепшыце тарыф для доступу."
   },
   "planner": {
     "title": "Планіроўшчык маршруту",
@@ -3380,5 +3387,11 @@
     "notes": "Загрузка нататак",
     "group": "Загрузка групы",
     "settings": "Загрузка налад"
+  },
+  "cookie": {
+    "title": "Cookie Consent",
+    "text": "Мы выкарыстоўваем кукі для працы сайта, аўтэнтыфікацыі і захавання мовы. Падрабязней — у Палітыцы прыватнасці.",
+    "accept": "Прыняць",
+    "dismiss": "Зачыніць"
   }
 }

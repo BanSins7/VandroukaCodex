@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { createPageMetadata } from "@/lib/seo";
+import { LandingPageClient } from "./LandingPageClient";
 
 export const metadata: Metadata = createPageMetadata(
   "/",
@@ -9,5 +9,5 @@ export const metadata: Metadata = createPageMetadata(
 );
 
 export default function RootPage() {
-  redirect("/auth");
+  return <LandingPageClient />;
 }

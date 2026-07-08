@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Manrope, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { LocaleBootstrap } from "@/components/LocaleBootstrap";
 import { PWARegister } from "@/components/PWARegister";
+import { CookieConsent } from "@/components/CookieConsent";
 import { AppThemeProvider } from "@/components/AppThemeProvider";
 import { AppI18nProvider } from "@/components/AppI18nProvider";
 import { createPageMetadata, siteJsonLd } from "@/lib/seo";
@@ -94,8 +95,9 @@ export default async function RootLayout({
       <body className={`${manrope.variable} ${jetbrainsMono.variable} ${plusJakarta.variable}`}>
         <AppI18nProvider locale={locale}>
           <AppThemeProvider>
-            <LocaleBootstrap />
+<LocaleBootstrap />
             <PWARegister />
+            <CookieConsent />
             {children}
           </AppThemeProvider>
         </AppI18nProvider>

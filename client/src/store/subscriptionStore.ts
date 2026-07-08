@@ -47,15 +47,21 @@ export const useSubscriptionStore = create<SubscriptionState>()(
       },
 
       upgradeTier: async (tier: SubscriptionTier) => {
+        const { tier: currentTier } = get();
         set({ isLoading: true });
         try {
-          // Сохраняем тариф локально (без backend)
-          // В продакшне здесь интеграция с платёжным шлюзом
+          const now = new Date();
+          const trialEndDate =
+            currentTier === SubscriptionTier.FREE && tier === SubscriptionTier.PAID
+              ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+              : null;
+
           const newSubscription: UserSubscription = {
             userId: get().subscription?.userId ?? 'current-user-id',
             tier,
-            startDate: new Date(),
+            startDate: now,
             endDate: null,
+            trialEndDate,
             autoRenew: true,
           };
           const features = getFeatureAccess(tier);

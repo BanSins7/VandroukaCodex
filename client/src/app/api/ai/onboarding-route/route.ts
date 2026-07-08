@@ -76,7 +76,7 @@ function routeDays(dateRange?: string): number {
   const start = new Date(dates[0]).getTime();
   const end = new Date(dates[1]).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 3;
-  return Math.min(7, Math.max(1, Math.round((end - start) / 86400000) + 1));
+  return Math.min(14, Math.max(1, Math.round((end - start) / 86400000) + 1));
 }
 
 function uniqueValid(ids: unknown[], allowed: Set<string>): string[] {
@@ -271,6 +271,8 @@ function deterministicAddCommand(
   hint: { label: string } | null
 ) {
   if (!hint) return null;
+  const isEnglish = String(body.context?.language ?? "").startsWith("en");
+  const t = (ru: string, en: string) => isEnglish ? en : ru;
   const current = new Set(body.currentRouteIds ?? []);
   const eligible = budgetAwareAttractions(
     candidates.filter((place) => !serviceKind(place) && !current.has(place.id)),
@@ -286,8 +288,8 @@ function deterministicAddCommand(
       .join(", ");
     return {
       reply: suggestions
-        ? `Не добавила ${hint.label}: бюджет/маршрут не подходит. Можно попробовать: ${suggestions}.`
-        : `Не нашла подходящий ${hint.label} в каталоге. Попробуйте конкретное название.`,
+        ? t(`Не добавила ${hint.label}: бюджет/маршрут не подходит. Можно попробовать: ${suggestions}.`, `Did not add ${hint.label}: budget/route mismatch. You can try: ${suggestions}.`)
+        : t(`Не нашла подходящий ${hint.label} в каталоге. Попробуйте конкретное название.`, `Could not find a suitable ${hint.label} in the catalog. Try a specific name.`),
       command: { mode: "none", placeIds: [] } satisfies RouteCommand,
       recommendedPlaceIds: candidates.slice(0, 6).map((candidate) => candidate.id),
       places: candidates,
@@ -394,7 +396,9 @@ function normalizeCommand(raw: unknown, allowed: Set<string>): { reply: string; 
 function suggestRoute(places: RoutePlace[], body: RequestBody) {
   const servicePlaces = places.filter((place) => serviceKind(place));
   const attractionPlaces = budgetAwareAttractions(places.filter((place) => !serviceKind(place)), body);
-  const maxStops = Math.min(Math.max(routeDays(body.context?.dateRange) + 1, 3), 6);
+  const days = routeDays(body.context?.dateRange);
+  // Для длинных туров (>5 дней) пропорционально больше остановок
+  const maxStops = Math.min(Math.round(days * 1.2 + 2), 14);
   const { route, recommended } = orderPlacesFromDeparture(
     attractionPlaces,
     {

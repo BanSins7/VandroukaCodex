@@ -207,7 +207,7 @@ ABSOLUTE rules (violation = critical failure):
 2. NEVER invent, hallucinate, or modify any name, id, city, or place. Use exact id values from the list.
 3. If no suitable places match the user request, return empty: {"placeIds":[]}.
 4. Return strict JSON only: {"placeIds":["exact-id-from-list"]}.
-5. Pick 3-6 points that form a logical geographic route (minimize backtracking).
+5. Pick points that form a logical geographic route (minimize backtracking). For short trips this is 3-5 stops, longer trips need more: use roughly 1 stop per day, up to 14 max. Do not pad with empty days — every day should have at least one meaningful POI if possible.
 6. Prioritize places near each other and the departure city to form a coherent loop or line.${transportNote}
 7. Budget is hard context: total=${budget} BYN. If budget is 0, select only free places and no paid attractions. If budget is small, prefer cheap/free places and fewer transfers.
 8. If departure exists, route must be treated as a round trip: include a return-home note in reasoning, but placeIds still use catalog POIs only.
@@ -235,7 +235,8 @@ ${routePlacePromptBlock(budgetFilteredPlaces)}`;
   return selected.length ? selected : [];
 }
 
-function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: unknown = {}) {
+function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: unknown = {}, isEnglish = false) {
+  const t = (ru: string, en: string) => isEnglish ? en : ru;
   const destination = selectedPlaces.length
     ? selectedPlaces.map((place) => place.city || place.name).filter(Boolean).slice(0, 3).join(" → ")
     : "";
@@ -244,17 +245,17 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: 
     destination,
     description: selectedPlaces.length
       ? [
-          "Маршрут построен только из проверенных мест каталога Vandrouka.",
+          t("Маршрут построен только из проверенных мест каталога Vandrouka.", "Route built only from verified places in Vandrouka catalog."),
           budgetByn(context) === 0
-            ? "Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены."
+            ? t("Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены.", "Budget 0 BYN: only free places selected; paid transfers/hotels/tickets not included.")
             : null,
           hasReturnHome(context, userMessage)
-            ? "Финальный переезд обратно к месту отправления нужно учесть в транспорте и времени."
-            : "Если нужно возвращаться домой, уточните место возвращения — добавлю обратный плечо.",
-          "Время и цены — оценка, проверяйте расписания, часы работы и источники перед поездкой.",
+            ? t("Финальный переезд обратно к месту отправления нужно учесть в транспорте и времени.", "Final transfer back to departure point must be accounted in transport and time.")
+            : t("Если нужно возвращаться домой, уточните место возвращения — добавлю обратный плечо.", "If you need to return home, specify the return point — I'll add the return leg."),
+          t("Время и цены — оценка, проверяйте расписания, часы работы и источники перед поездкой.", "Time and prices are estimates — verify schedules, opening hours and sources before traveling."),
         ].filter(Boolean).join(" ")
-      : "Не удалось подобрать подходящие места из каталога. Попробуйте уточнить запрос — например, «замки Беларуси» или «природа Браславских озёр».",
-    totalDuration: selectedPlaces.length <= 3 ? "1 день" : "2–3 дня",
+      : t("Не удалось подобрать подходящие места из каталога. Попробуйте уточнить запрос — например, «замки Беларуси» или «природа Браславских озёр».", "Could not find suitable places from the catalog. Try refining your request — for example, \"castles of Belarus\" or \"nature of Braslav Lakes\"."),
+    totalDuration: selectedPlaces.length <= 3 ? (isEnglish ? "1 day" : "1 день") : (isEnglish ? "2–3 days" : "2–3 дня"),
     points: selectedPlaces.map((place) => ({
       id: place.id,
       name: place.name,
@@ -274,12 +275,14 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: 
 export async function POST(req: NextRequest) {
   try {
     const { userMessage = "", context } = await req.json();
+    const acceptLang = req.headers.get("accept-language") ?? "";
+    const isEnglish = acceptLang.startsWith("en") || String((context as Record<string, unknown> | null)?.language ?? "").startsWith("en");
     const places = await fetchRoutePlaces(userMessage, extractCurrentRouteIds(context));
     const selectedIds = await selectRouteIds(userMessage, places, context);
     const selectedSet = new Set(selectedIds);
     const selectedPlaces = places.filter((place) => selectedSet.has(place.id));
 
-    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces, context) });
+    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces, context, isEnglish) });
   } catch (error) {
     console.error("Route generation error:", error);
     return NextResponse.json({

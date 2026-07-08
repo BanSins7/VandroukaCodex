@@ -69,6 +69,7 @@ export interface UserSubscription {
   tier: SubscriptionTier;
   startDate: Date;
   endDate: Date | null; // null = lifetime
+  trialEndDate: Date | null; // 7-day trial period
   autoRenew: boolean;
   paymentMethod?: string;
 }

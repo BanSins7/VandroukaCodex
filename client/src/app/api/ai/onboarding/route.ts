@@ -15,6 +15,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const acceptLang = req.headers.get("accept-language") ?? "";
+  const isEnglish = acceptLang.startsWith("en");
+
   try {
     const { message, conversationHistory, context } = await req.json();
     const userMessage = String(message ?? "").trim();
@@ -28,31 +31,32 @@ export async function POST(req: NextRequest) {
     }
 
     const contextParts: string[] = [];
+    const lang = (context?.language ?? "").toLowerCase();
+    const t = (ru: string, en: string) => (lang.startsWith("en") ? en : ru);
+
     if (context) {
-      if (context.step) contextParts.push(`Текущий шаг онбординга: ${context.step}`);
+      if (context.step) contextParts.push(t(`Текущий шаг онбординга: ${context.step}`, `Current onboarding step: ${context.step}`));
       if (context.tripType) {
-        const typeLabel =
-          context.tripType === "solo"
-            ? "Соло-поездка"
-            : context.tripType === "friends"
-              ? "Поездка с друзьями"
-              : context.tripType;
-        contextParts.push(`Тип поездки: ${typeLabel}`);
+        const typeLabel = context.tripType === "solo"
+          ? t("Соло-поездка", "Solo trip")
+          : context.tripType === "friends"
+            ? t("Поездка с друзьями", "Trip with friends")
+            : context.tripType;
+        contextParts.push(t(`Тип поездки: ${typeLabel}`, `Trip type: ${typeLabel}`));
       }
       if (context.friendsCount !== undefined) {
-        contextParts.push(`Выбранных друзей: ${context.friendsCount}`);
+        contextParts.push(t(`Выбранных друзей: ${context.friendsCount}`, `Selected friends: ${context.friendsCount}`));
       }
       if (context.friendNames?.length) {
-        contextParts.push(`Имена друзей: ${context.friendNames.join(", ")}`);
+        contextParts.push(t(`Имена друзей: ${context.friendNames.join(", ")}`, `Friend names: ${context.friendNames.join(", ")}`));
       }
       if (context.budgetMode) {
-        const modeLabel =
-          context.budgetMode === "use-budget"
-            ? "С бюджетом"
-            : context.budgetMode === "no-limit"
-              ? "Без ограничения бюджета"
-              : context.budgetMode;
-        contextParts.push(`Режим бюджета: ${modeLabel}`);
+        const modeLabel = context.budgetMode === "use-budget"
+          ? t("С бюджетом", "With budget")
+          : context.budgetMode === "no-limit"
+            ? t("Без ограничения бюджета", "No budget limit")
+            : context.budgetMode;
+        contextParts.push(t(`Режим бюджета: ${modeLabel}`, `Budget mode: ${modeLabel}`));
       }
       if (context.budgetAmount) {
         const currency = context.budgetCurrency || "BYN";
@@ -60,41 +64,43 @@ export async function POST(req: NextRequest) {
           typeof context.budgetAmountEur === "number"
             ? ` (~${Math.round(context.budgetAmountEur)} EUR)`
             : "";
-        contextParts.push(`Бюджет: ${context.budgetAmount} ${currency}${normalized}`);
+        contextParts.push(t(`Бюджет: ${context.budgetAmount} ${currency}${normalized}`, `Budget: ${context.budgetAmount} ${currency}${normalized}`));
       }
       if (context.budgetAllocation) {
         const a = context.budgetAllocation;
-        contextParts.push(
-          `Распределение бюджета — Транспорт: ${a.transport}%, Проживание: ${a.stay}%, Еда: ${a.food}%, Развлечения: ${a.fun}%`
-        );
+        contextParts.push(t(
+          `Распределение бюджета — Транспорт: ${a.transport}%, Проживание: ${a.stay}%, Еда: ${a.food}%, Развлечения: ${a.fun}%`,
+          `Budget allocation — Transport: ${a.transport}%, Stay: ${a.stay}%, Food: ${a.food}%, Entertainment: ${a.fun}%`
+        ));
       }
       if (context.departureLabel || context.departureCity) {
-        contextParts.push(`Отправление: ${context.departureLabel ?? context.departureCity}`);
+        contextParts.push(t(`Отправление: ${context.departureLabel ?? context.departureCity}`, `Departure: ${context.departureLabel ?? context.departureCity}`));
       }
       if (context.dateRange || context.travelDates) {
         const dates = context.dateRange ?? context.travelDates;
         if (typeof dates === "string") {
-          contextParts.push(`Даты: ${dates}`);
+          contextParts.push(t(`Даты: ${dates}`, `Dates: ${dates}`));
         } else if (dates?.departureDate) {
-          contextParts.push(
-            `Даты: ${dates.departureDate}${dates.returnDate ? ` — ${dates.returnDate}` : ""}`
-          );
+          contextParts.push(t(
+            `Даты: ${dates.departureDate}${dates.returnDate ? ` — ${dates.returnDate}` : ""}`,
+            `Dates: ${dates.departureDate}${dates.returnDate ? ` — ${dates.returnDate}` : ""}`
+          ));
         }
       }
       if (context.selectedTripGoal) {
-        contextParts.push(`Цель поездки: ${context.selectedTripGoal}`);
+        contextParts.push(t(`Цель поездки: ${context.selectedTripGoal}`, `Trip goal: ${context.selectedTripGoal}`));
       }
       if (context.customTripGoal) {
-        contextParts.push(`Своя цель: ${context.customTripGoal}`);
+        contextParts.push(t(`Своя цель: ${context.customTripGoal}`, `Custom goal: ${context.customTripGoal}`));
       }
       if (context.routeStopIds?.length) {
-        contextParts.push(`Выбранные остановки (id): ${context.routeStopIds.join(", ")}`);
+        contextParts.push(t(`Выбранные остановки (id): ${context.routeStopIds.join(", ")}`, `Selected stops (ids): ${context.routeStopIds.join(", ")}`));
       }
       if (context.preferredTransport) {
-        contextParts.push(`Предпочитаемый транспорт: ${context.preferredTransport}`);
+        contextParts.push(t(`Предпочитаемый транспорт: ${context.preferredTransport}`, `Preferred transport: ${context.preferredTransport}`));
       }
       if (context.language) {
-        contextParts.push(`Язык: ${context.language}`);
+        contextParts.push(`Language: ${context.language}`);
       }
     }
 
@@ -166,8 +172,11 @@ export async function POST(req: NextRequest) {
     return new Response(stream, { headers });
   } catch (error) {
     console.error("Onboarding AI chat error:", error);
+    const fallbackMsg = isEnglish
+      ? "Sorry, the service is temporarily unavailable. Please try again."
+      : "Извините, сервис временно недоступен. Попробуйте ещё раз.";
     return new Response(
-      `data: ${JSON.stringify({ choices: [{ delta: { content: "Извините, сервис временно недоступен. Попробуйте ещё раз." } }] })}\n\ndata: [DONE]\n\n`,
+      `data: ${JSON.stringify({ choices: [{ delta: { content: fallbackMsg } }] })}\n\ndata: [DONE]\n\n`,
       {
         headers: {
           "Content-Type": "text/event-stream",

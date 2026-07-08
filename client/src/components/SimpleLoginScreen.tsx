@@ -97,6 +97,23 @@ export function SimpleLoginScreen() {
       await afterAuth();
     } catch (err) {
       if (err instanceof ApiError && err.body?.verificationRequired) {
+        // Пользователь уже входил ранее — в браузере сохранён refresh-токен (httpOnly cookie).
+        // Вместо ручного ввода кода пробуем восстановить сессию через серверный refresh.
+        try {
+          const res = await fetch("/api/auth/session", { credentials: "include" });
+          const data = await res.json().catch(() => ({}));
+          if (data.accessToken && data.refreshToken && data.user) {
+            loginWithOAuth({
+              accessToken: data.accessToken,
+              refreshToken: data.refreshToken,
+              user: data.user,
+            });
+            await afterAuth();
+            return;
+          }
+        } catch {
+          // refresh failed — fall through to code entry below
+        }
         const nextEmail = String(err.body.email ?? email.trim()).trim().toLowerCase();
         setPendingEmail(nextEmail);
         setEmail(nextEmail);

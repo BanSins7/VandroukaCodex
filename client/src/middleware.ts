@@ -3,6 +3,23 @@ import { SUPPORTED_LOCALES } from "@/i18n/locales";
 
 const PUBLIC_FILE = /\.(.*)$/;
 
+const AI_RATE_LIMIT_WINDOW_MS = 60_000;
+const AI_RATE_LIMIT_MAX = 20;
+
+const aiRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkAiRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = aiRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    aiRateMap.set(ip, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= AI_RATE_LIMIT_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
@@ -15,6 +32,17 @@ export async function middleware(request: NextRequest) {
     pathname === "/sitemap.xml" ||
     PUBLIC_FILE.test(pathname)
   ) {
+    if (pathname.startsWith("/api/ai")) {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+        ?? request.headers.get("x-real-ip")
+        ?? "anonymous";
+      if (!checkAiRateLimit(ip)) {
+        return new NextResponse(
+          JSON.stringify({ error: "Too many AI requests. Try again in a minute." }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        );
+      }
+    }
     return NextResponse.next();
   }
 
