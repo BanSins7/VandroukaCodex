@@ -3128,7 +3128,8 @@
       "codeSnow": "{{temp}} 雪",
       "codeShower": "{{temp}} 阵雨",
       "codeTstorm": "{{temp}} 雷暴",
-      "loading": "加载中..."
+      "loading": "加载中...",
+      "unavailable": "天气不可用"
     },
     "status": {
       "planned": "planned",

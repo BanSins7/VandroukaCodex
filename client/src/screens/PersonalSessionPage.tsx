@@ -186,8 +186,10 @@ function ContextPills() {
   const [loadingLocation, setLoadingLocation] = useState(false);
   const [weatherLabel, setWeatherLabel] = useState<string>("");
   const [weatherCode, setWeatherCode] = useState<number>(-1);
+  const [weatherError, setWeatherError] = useState(false);
 
   async function fetchWeather(lat: number, lon: number) {
+    setWeatherError(false);
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
       const res = await fetch(url);
@@ -201,9 +203,11 @@ function ContextPills() {
         window.localStorage.setItem("vandrouka.weather", cache);
         setWeatherLabel(label);
         setWeatherCode(code);
+      } else {
+        setWeatherError(true);
       }
     } catch {
-      // погода недоступна — оставляем пустую плашку
+      setWeatherError(true);
     }
   }
 
@@ -219,7 +223,18 @@ function ContextPills() {
     const savedCoords = window.localStorage.getItem("vandrouka.location.coords");
     if (savedCoords) {
       const [lat, lon] = savedCoords.split("|").map(Number);
-      if (Number.isFinite(lat) && Number.isFinite(lon)) void fetchWeather(lat, lon);
+      if (Number.isFinite(lat) && Number.isFinite(lon) && !savedWeather) void fetchWeather(lat, lon);
+    } else if (!savedWeather && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          window.localStorage.setItem("vandrouka.location.coords", `${coords.latitude}|${coords.longitude}`);
+          void fetchWeather(coords.latitude, coords.longitude);
+        },
+        () => { setWeatherError(true); },
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 1000 * 60 * 20 },
+      );
+    } else if (!savedWeather) {
+      setWeatherError(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -262,9 +277,14 @@ function ContextPills() {
   }
 
   const WeatherIcon = (WEATHER_BY_CODE[weatherCode] ?? WEATHER_BY_CODE[-1]).Icon;
+  const weatherPillText = weatherLabel
+    ? weatherLabel
+    : weatherError
+      ? t("personal.weather.unavailable")
+      : t("personal.weather.loading");
   return (
     <div className={styles.contextPills}>
-      <span className={styles.pill}><WeatherIcon size={18} />{weatherLabel || t("personal.weather.loading")}</span>
+      <span className={styles.pill}><WeatherIcon size={18} />{weatherPillText}</span>
       <button type="button" className={styles.pill} onClick={detectLocation}>
         <MapPin size={18} />{loadingLocation ? t("personal.location.detecting") : locationLabel}
       </button>

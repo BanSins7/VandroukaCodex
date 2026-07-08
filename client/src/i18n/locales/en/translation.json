@@ -3125,7 +3125,8 @@
       "codeSnow": "{{temp}} Snow",
       "codeShower": "{{temp}} Showers",
       "codeTstorm": "{{temp}} Thunderstorm",
-      "loading": "Loading..."
+      "loading": "Loading...",
+      "unavailable": "Weather unavailable"
     },
     "status": {
       "planned": "planned",

@@ -3134,7 +3134,8 @@
       "codeSnow": "{{temp}} Снег",
       "codeShower": "{{temp}} Ливень",
       "codeTstorm": "{{temp}} Гроза",
-      "loading": "Загрузка..."
+      "loading": "Загрузка...",
+      "unavailable": "Погода недоступна"
     },
     "status": {
       "planned": "planned",

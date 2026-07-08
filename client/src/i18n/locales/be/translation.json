@@ -3130,7 +3130,8 @@
       "codeSnow": "{{temp}} Снег",
       "codeShower": "{{temp}} Лівень",
       "codeTstorm": "{{temp}} Навальніца",
-      "loading": "Загрузка..."
+      "loading": "Загрузка...",
+      "unavailable": "Надвор'е недаступна"
     },
     "status": {
       "planned": "planned",
