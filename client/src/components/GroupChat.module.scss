@@ -1067,8 +1067,9 @@ $chat-bubble-tail-radius: 14px;
 
 .messageActions {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
   flex-shrink: 0;
   align-self: flex-end;
   padding-bottom: 2px;
