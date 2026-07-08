@@ -1,6 +1,6 @@
 @use '../styles/tokens' as *;
 
-$chat-bubble-max: min(50%, 32rem);
+$chat-bubble-max: min(33%, 32rem);
 $chat-widget-max: min(50cqw, 36rem);
 $chat-bubble-radius: $radius-2xl;
 $chat-bubble-tail-radius: 14px;
@@ -926,9 +926,20 @@ $chat-bubble-tail-radius: 14px;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
+}
+
+.bubbleRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bubbleRowOwn {
+  flex-direction: row-reverse;
 }
 
 .bubble {
@@ -939,6 +950,8 @@ $chat-bubble-tail-radius: 14px;
   word-break: break-word;
   overflow-wrap: anywhere;
   max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
   box-shadow: var(--shadow-xs);
 }
 
@@ -973,7 +986,7 @@ $chat-bubble-tail-radius: 14px;
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: 3px;
+  margin-top: 2px;
   padding: 0 2px;
 }
 
@@ -1054,7 +1067,11 @@ $chat-bubble-tail-radius: 14px;
 
 .messageActions {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+  align-self: flex-end;
+  padding-bottom: 2px;
   opacity: 0;
   pointer-events: none;
   transition: opacity $dur-fast $ease-out;
@@ -1108,6 +1125,11 @@ $chat-bubble-tail-radius: 14px;
   display: flex;
   gap: 2px;
   z-index: 10;
+}
+
+.reactionPickerOwn {
+  left: auto;
+  right: 0;
 }
 
 .reactionButton {

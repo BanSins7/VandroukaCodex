@@ -1065,123 +1065,180 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             )}
 
             <div className={styles.messageWrapper}>
-              <div className={cn(styles.bubble, isOwn ? styles.ownBubble : isAI ? styles.aiBubble : styles.otherBubble)}>
-                {replyMessage && (
-                  <button
-                    type="button"
-                    className={styles.replyPreview}
-                    onClick={() => document.getElementById(`message-${replyMessage.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
-                  >
-                    <span className={styles.replyLine} />
-                    <span className={styles.replyContent}>
-                      <span className={styles.replyUser}>{replyParticipant?.name ?? replyMessage.userName ?? t("groupChatExtra.participant")}</span>
-                      <span className={styles.replyText}>{formatReplyPreview(replyMessage.text)}</span>
-                    </span>
-                  </button>
-                )}
-                {message.type === "poll" && message.poll ? (
-                  <PollMessage
-                    poll={message.poll}
-                    currentUserId={currentUserId}
-                    variant={isOwn ? "own" : "other"}
-                    onVote={(optionId) => handleVotePoll(message.id, optionId)}
-                  />
-                ) : isEditing ? (
-                  <div className={styles.editForm}>
-                    <textarea
-                      className={styles.editInput}
-                      value={editDraft}
-                      onChange={(e) => setEditDraft(e.target.value)}
-                      rows={2}
-                      maxLength={4000}
-                    />
-                    <div className={styles.editActions}>
-                      <button type="button" className={styles.editCancel} onClick={cancelEditMessage}>
-                        {t("common.cancel")}
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.editSave}
-                        onClick={() => void handleSaveEdit()}
-                        disabled={isSavingEdit || !editDraft.trim()}
-                      >
-                        {isSavingEdit ? <Loader2 size={14} className={styles.spin} /> : t("common.save")}
-                      </button>
-                    </div>
-                  </div>
-                ) : isAI ? (
-                  <div id={`message-${message.id}`} className={styles.aiMarkdown}>
-                    <ChatMarkdown>{message.text}</ChatMarkdown>
-                  </div>
-                ) : (
-                  <span id={`message-${message.id}`}>{renderMessageText(message.text)}</span>
-                )}
-                {message.reactions && message.reactions.length > 0 && (
-                  <div className={styles.reactions}>
-                    {message.reactions.map((reaction) => (
-                      <button
-                        key={reaction.emoji}
-                        type="button"
-                        className={cn(styles.reactionBadge, reaction.userIds.includes(currentUserId) && styles.active)}
-                        onClick={() => handleAddReaction(message.id, reaction.emoji)}
-                        aria-label={`Реакция ${reaction.emoji}`}
-                      >
-                        <span>{reaction.emoji}</span>
-                        <span className={styles.reactionCount}>{reaction.userIds.length}</span>
-                      </button>
-                    ))}
+              <div className={cn(styles.bubbleRow, isOwn && styles.bubbleRowOwn)}>
+                {isOwn && (
+                  <div className={styles.messageActions}>
+                    {!isEditing && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.actionButton}
+                          onClick={() => {
+                            setReplyingTo(message);
+                            textareaRef.current?.focus();
+                          }}
+                          title={t("groupChatExtra.reply")}
+                          aria-label={t("groupChatExtra.reply")}
+                        >
+                          <Reply size={14} />
+                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => startEditMessage(message)}
+                            title={t("groupChatExtra.edit")}
+                            aria-label={t("groupChatExtra.edit")}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+                        {canDelete && message.type === "user" && (
+                          <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => void handleDeleteMessage(message)}
+                            disabled={deletingId === message.id}
+                            title={t("groupChatExtra.delete")}
+                            aria-label={t("groupChatExtra.delete")}
+                          >
+                            {deletingId === message.id ? <Loader2 size={14} className={styles.spin} /> : <Trash2 size={14} />}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={styles.actionButton}
+                          onClick={() => setShowReactionsFor((current) => (current === message.id ? null : message.id))}
+                          title={t("groupChatExtra.reaction")}
+                          aria-label={t("groupChatExtra.reaction")}
+                        >
+                          <Smile size={14} />
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
-              </div>
 
-              <div className={styles.messageActions}>
-                {!isEditing && (
-                  <>
+                <div className={cn(styles.bubble, isOwn ? styles.ownBubble : isAI ? styles.aiBubble : styles.otherBubble)}>
+                  {replyMessage && (
                     <button
                       type="button"
-                      className={styles.actionButton}
-                      onClick={() => {
-                        setReplyingTo(message);
-                        textareaRef.current?.focus();
-                      }}
-                      title={t("groupChatExtra.reply")}
-                      aria-label={t("groupChatExtra.reply")}
+                      className={styles.replyPreview}
+                      onClick={() => document.getElementById(`message-${replyMessage.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
                     >
-                      <Reply size={14} />
+                      <span className={styles.replyLine} />
+                      <span className={styles.replyContent}>
+                        <span className={styles.replyUser}>{replyParticipant?.name ?? replyMessage.userName ?? t("groupChatExtra.participant")}</span>
+                        <span className={styles.replyText}>{formatReplyPreview(replyMessage.text)}</span>
+                      </span>
                     </button>
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className={styles.actionButton}
-                        onClick={() => startEditMessage(message)}
-                        title={t("groupChatExtra.edit")}
-                        aria-label={t("groupChatExtra.edit")}
-                      >
-                        <Pencil size={14} />
-                      </button>
+                  )}
+                  {message.type === "poll" && message.poll ? (
+                    <PollMessage
+                      poll={message.poll}
+                      currentUserId={currentUserId}
+                      variant={isOwn ? "own" : "other"}
+                      onVote={(optionId) => handleVotePoll(message.id, optionId)}
+                    />
+                  ) : isEditing ? (
+                    <div className={styles.editForm}>
+                      <textarea
+                        className={styles.editInput}
+                        value={editDraft}
+                        onChange={(e) => setEditDraft(e.target.value)}
+                        rows={2}
+                        maxLength={4000}
+                      />
+                      <div className={styles.editActions}>
+                        <button type="button" className={styles.editCancel} onClick={cancelEditMessage}>
+                          {t("common.cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.editSave}
+                          onClick={() => void handleSaveEdit()}
+                          disabled={isSavingEdit || !editDraft.trim()}
+                        >
+                          {isSavingEdit ? <Loader2 size={14} className={styles.spin} /> : t("common.save")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : isAI ? (
+                    <div id={`message-${message.id}`} className={styles.aiMarkdown}>
+                      <ChatMarkdown>{message.text}</ChatMarkdown>
+                    </div>
+                  ) : (
+                    <span id={`message-${message.id}`}>{renderMessageText(message.text)}</span>
+                  )}
+                  {message.reactions && message.reactions.length > 0 && (
+                    <div className={styles.reactions}>
+                      {message.reactions.map((reaction) => (
+                        <button
+                          key={reaction.emoji}
+                          type="button"
+                          className={cn(styles.reactionBadge, reaction.userIds.includes(currentUserId) && styles.active)}
+                          onClick={() => handleAddReaction(message.id, reaction.emoji)}
+                          aria-label={`Реакция ${reaction.emoji}`}
+                        >
+                          <span>{reaction.emoji}</span>
+                          <span className={styles.reactionCount}>{reaction.userIds.length}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {!isOwn && (
+                  <div className={styles.messageActions}>
+                    {!isEditing && (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.actionButton}
+                          onClick={() => {
+                            setReplyingTo(message);
+                            textareaRef.current?.focus();
+                          }}
+                          title={t("groupChatExtra.reply")}
+                          aria-label={t("groupChatExtra.reply")}
+                        >
+                          <Reply size={14} />
+                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => startEditMessage(message)}
+                            title={t("groupChatExtra.edit")}
+                            aria-label={t("groupChatExtra.edit")}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        )}
+                        {canDelete && message.type === "user" && (
+                          <button
+                            type="button"
+                            className={styles.actionButton}
+                            onClick={() => void handleDeleteMessage(message)}
+                            disabled={deletingId === message.id}
+                            title={t("groupChatExtra.delete")}
+                            aria-label={t("groupChatExtra.delete")}
+                          >
+                            {deletingId === message.id ? <Loader2 size={14} className={styles.spin} /> : <Trash2 size={14} />}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={styles.actionButton}
+                          onClick={() => setShowReactionsFor((current) => (current === message.id ? null : message.id))}
+                          title={t("groupChatExtra.reaction")}
+                          aria-label={t("groupChatExtra.reaction")}
+                        >
+                          <Smile size={14} />
+                        </button>
+                      </>
                     )}
-                    {canDelete && message.type === "user" && (
-                      <button
-                        type="button"
-                        className={styles.actionButton}
-                        onClick={() => void handleDeleteMessage(message)}
-                        disabled={deletingId === message.id}
-                        title={t("groupChatExtra.delete")}
-                        aria-label={t("groupChatExtra.delete")}
-                      >
-                        {deletingId === message.id ? <Loader2 size={14} className={styles.spin} /> : <Trash2 size={14} />}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.actionButton}
-                      onClick={() => setShowReactionsFor((current) => (current === message.id ? null : message.id))}
-                      title={t("groupChatExtra.reaction")}
-                      aria-label={t("groupChatExtra.reaction")}
-                    >
-                      <Smile size={14} />
-                    </button>
-                  </>
+                  </div>
                 )}
               </div>
 
@@ -1191,7 +1248,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     initial={{ opacity: 0, scale: 0.95, y: 4 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 4 }}
-                    className={styles.reactionPicker}
+                    className={cn(styles.reactionPicker, isOwn && styles.reactionPickerOwn)}
                   >
                     {REACTION_EMOJIS.map((emoji) => (
                       <button
@@ -1207,9 +1264,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
 
-            <div className={styles.messageFooter}>
+              <div className={styles.messageFooter}>
               <span className={styles.time} title={format(new Date(message.timestamp), "d MMMM yyyy, HH:mm", { locale: DATE_FNS_LOCALES[normalizeAppLocale(i18n.language)] })}>
                 {formatMessageTime(message.timestamp)}
                 {message.editedAt && (
@@ -1221,6 +1277,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   {deliveredMessages.has(message.id) ? <CheckCheck size={13} /> : <Check size={13} />}
                 </span>
               )}
+              </div>
             </div>
           </div>
           {isOwn && (
