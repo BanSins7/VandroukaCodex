@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Link2, Mail, Search, Send, X } from "lucide-react";
+import { CheckCircle2, Link2, Loader2, Mail, Search, Send, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
 import type { OnboardingEmailInvite, OnboardingParticipant } from "./onboardingTypes";
 import { useFriendsStore, type FriendModel } from "@/store/friendsStore";
@@ -36,6 +36,7 @@ export function InviteFriendsStep({
   const [emailError, setEmailError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const [linkStatus, setLinkStatus] = useState("");
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
 
   useEffect(() => {
     void loadRemoteFriends();
@@ -88,6 +89,8 @@ export function InviteFriendsStep({
   };
 
   const copyInviteLink = useCallback(async () => {
+    if (isCreatingLink) return;
+    setIsCreatingLink(true);
     try {
       const url = await onCreateInviteLink();
       await navigator.clipboard?.writeText(url);
@@ -95,7 +98,8 @@ export function InviteFriendsStep({
     } catch {
       setLinkStatus(t("onboarding.inviteLinkCopyFailed"));
     }
-  }, [onCreateInviteLink, t]);
+    setIsCreatingLink(false);
+  }, [onCreateInviteLink, t, isCreatingLink]);
 
   const submitEmailInvite = () => {
     const email = emailValue.trim().toLowerCase();
@@ -127,9 +131,14 @@ export function InviteFriendsStep({
           type="button"
           className={styles.actionButton}
           onClick={() => void copyInviteLink()}
+          disabled={isCreatingLink}
         >
-          <Link2 size={16} aria-hidden />
-          <span>{t("onboarding.inviteByLink")}</span>
+          {isCreatingLink ? (
+            <Loader2 size={16} className={styles.linkSpinner} aria-hidden />
+          ) : (
+            <Link2 size={16} aria-hidden />
+          )}
+          <span>{isCreatingLink ? t("onboarding.inviteLinkCreating") : t("onboarding.inviteByLink")}</span>
         </button>
         <button
           type="button"

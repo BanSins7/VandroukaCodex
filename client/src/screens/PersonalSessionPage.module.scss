@@ -1203,6 +1203,11 @@
     color: #246b45;
     font-weight: 800;
   }
+
+  .linkHint {
+    color: var(--c-plum-text-muted);
+    font-weight: 600;
+  }
 }
 
 .copyInviteBtn {
@@ -1211,6 +1216,19 @@
   background: var(--c-plum-brand-strong);
   color: var(--c-text-inverse);
   font-weight: 900;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.linkSpinner {
+  animation: invite-spin 0.8s linear infinite;
+}
+
+@keyframes invite-spin {
+  to { transform: rotate(360deg); }
 }
 
 .modalHeader {

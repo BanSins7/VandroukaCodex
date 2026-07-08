@@ -10,6 +10,7 @@ import {
   Download,
   HelpCircle,
   KeyRound,
+  Loader2,
   LogOut,
   Mail,
   MapPin,
@@ -149,6 +150,22 @@ function ProfileAddFriendModal({
   const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setIsCreatingLink(true);
+      try {
+        const link = await onCreateInviteLink();
+        if (!cancelled) setInviteLink(link);
+      } catch {
+        // ignore
+      }
+      if (!cancelled) setIsCreatingLink(false);
+    })();
+    return () => { cancelled = true; };
+  }, [onCreateInviteLink]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -167,8 +184,19 @@ function ProfileAddFriendModal({
   }
 
   async function copyInviteLink() {
-    const link = inviteLink || await onCreateInviteLink();
-    setInviteLink(link);
+    if (isCreatingLink) return;
+    let link = inviteLink;
+    if (!link) {
+      setIsCreatingLink(true);
+      try {
+        link = await onCreateInviteLink();
+        setInviteLink(link);
+      } catch {
+        setIsCreatingLink(false);
+        return;
+      }
+      setIsCreatingLink(false);
+    }
     try {
       await navigator.clipboard.writeText(link);
       setCopyStatus(t("profileScreen.friend.linkCopied"));
@@ -202,9 +230,14 @@ function ProfileAddFriendModal({
         <div className={styles.inviteLinkBox}>
           <strong>{t("profileScreen.friend.inviteLink")}</strong>
           <p>{t("profileScreen.friend.inviteLinkDesc", { name: inviterName })}</p>
-          <button type="button" className={styles.secondaryBtn} onClick={copyInviteLink}>
-            <Copy size={16} /> {t("profileScreen.friend.copyInviteLink")}
+          <button type="button" className={styles.secondaryBtn} onClick={copyInviteLink} disabled={isCreatingLink}>
+            {isCreatingLink ? (
+              <><Loader2 size={16} className={styles.linkSpinner} /> {t("profileScreen.friend.linkCreating")}</>
+            ) : (
+              <><Copy size={16} /> {t("profileScreen.friend.copyInviteLink")}</>
+            )}
           </button>
+          {isCreatingLink && <small className={styles.linkHint}>{t("profileScreen.friend.linkCreatingHint")}</small>}
           {inviteLink && <code>{inviteLink}</code>}
           {copyStatus && <small role="status">{copyStatus}</small>}
         </div>

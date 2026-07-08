@@ -12,6 +12,7 @@ import {
   Clock3,
   Compass,
   Globe2,
+  Loader2,
   Mail,
   MapPin,
   MessageCircle,
@@ -368,6 +369,22 @@ function AddFriendModal({
   const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setIsCreatingLink(true);
+      try {
+        const link = await onCreateInviteLink();
+        if (!cancelled) setInviteLink(link);
+      } catch {
+        // ignore — user can retry by clicking
+      }
+      if (!cancelled) setIsCreatingLink(false);
+    })();
+    return () => { cancelled = true; };
+  }, [onCreateInviteLink]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -385,9 +402,19 @@ function AddFriendModal({
   }
 
   async function copyInviteLink() {
-    const link = inviteLink || await onCreateInviteLink();
-    setInviteLink(link);
-
+    if (isCreatingLink) return;
+    let link = inviteLink;
+    if (!link) {
+      setIsCreatingLink(true);
+      try {
+        link = await onCreateInviteLink();
+        setInviteLink(link);
+      } catch {
+        setIsCreatingLink(false);
+        return;
+      }
+      setIsCreatingLink(false);
+    }
     try {
       await navigator.clipboard.writeText(link);
       setCopyStatus(t("personal.friends.linkCopied"));
@@ -415,7 +442,14 @@ function AddFriendModal({
         <div className={styles.inviteLinkBox}>
           <span>{t("personal.friends.inviteLink")}</span>
           <p>{t("personal.friends.inviteLinkDesc", { name: inviter.name })}</p>
-          <button type="button" className={styles.copyInviteBtn} onClick={copyInviteLink}>{t("personal.friends.copyInviteLink")}</button>
+          <button type="button" className={styles.copyInviteBtn} onClick={copyInviteLink} disabled={isCreatingLink}>
+            {isCreatingLink ? (
+              <><Loader2 size={16} className={styles.linkSpinner} /> {t("personal.friends.linkCreating")}</>
+            ) : (
+              <>{t("personal.friends.copyInviteLink")}</>
+            )}
+          </button>
+          {isCreatingLink && <small className={styles.linkHint}>{t("personal.friends.linkCreatingHint")}</small>}
           {inviteLink && <code>{inviteLink}</code>}
           {copyStatus && <small role="status">{copyStatus}</small>}
         </div>

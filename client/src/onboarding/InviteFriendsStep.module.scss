@@ -61,7 +61,20 @@
     box-shadow: 0 10px 22px rgba(54, 38, 50, 0.07);
   }
 
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
   @include focus-ring;
+}
+
+.linkSpinner {
+  animation: invite-step-spin 0.8s linear infinite;
+}
+
+@keyframes invite-step-spin {
+  to { transform: rotate(360deg); }
 }
 
 .searchWrap {
