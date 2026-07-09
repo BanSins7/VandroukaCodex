@@ -943,11 +943,12 @@ $chat-bubble-tail-radius: 14px;
   border-radius: $chat-bubble-radius;
   font-size: $fs-15;
   line-height: $lh-relaxed;
-  word-break: break-word;
-  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: normal;
   max-width: 100%;
   min-width: min-content;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   box-shadow: var(--shadow-xs);
 }
 
@@ -1069,12 +1070,19 @@ $chat-bubble-tail-radius: 14px;
   flex-shrink: 0;
   align-self: flex-end;
   padding-bottom: 2px;
-  opacity: 0.45;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity $dur-fast $ease-out;
 
   .message:hover &,
   .message:focus-within & {
     opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+    pointer-events: auto;
   }
 }
 
