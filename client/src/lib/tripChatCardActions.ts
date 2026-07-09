@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { api } from "./apiClient";
 import { showToast } from "./toast";
-import { parseRouteStopsPayload, applyAlesyaRouteToTrip } from "./alesyaRouteReply";
+import { parseRouteStopsPayload, applyAlesyaRouteToTrip, type RouteStopPayload } from "./alesyaRouteReply";
 import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { useTripsStore } from "@/store/tripsStore";
 import type { Trip } from "@/store/tripsStore";
@@ -12,7 +12,26 @@ function parseActionLabel(label: string): { verb: string; target: string } {
   return { verb: label.slice(0, idx).trim(), target: label.slice(idx + 1).trim() };
 }
 
+async function resolveCatalogStop(name: string): Promise<RouteStopPayload> {
+  const res = await api.get<{
+    items?: Array<{ id: string; name: string; coordinates?: [number, number]; description?: string }>;
+  }>(`/locations/catalog?q=${encodeURIComponent(name)}&limit=8`, { skipAuth: true });
+  const item = (res.items ?? []).find((candidate) => {
+    const coords = candidate.coordinates;
+    return Array.isArray(coords) && coords.length === 2 && coords.every(Number.isFinite);
+  });
+  if (!item?.coordinates) {
+    throw new Error(`No catalog coordinates for ${name}`);
+  }
+  return {
+    name: item.name,
+    coordinates: item.coordinates,
+    description: item.description,
+  };
+}
+
 async function appendRouteStop(tripId: string, name: string, description = "") {
+  const resolved = await resolveCatalogStop(name);
   const route = await api.get<{
     stops: Array<{
       id: string;
@@ -34,9 +53,9 @@ async function appendRouteStop(tripId: string, name: string, description = "") {
   const newStop = {
     day,
     time: "12:00",
-    name,
-    description,
-    coordinates: [53.9, 27.56] as [number, number],
+    name: resolved.name,
+    description: description || resolved.description || "",
+    coordinates: resolved.coordinates,
     show_start: false,
   };
 
@@ -113,6 +132,10 @@ export async function handleTripChatCardAction(
 
     if (verb === applyRoute || label.startsWith(applyRoute)) {
       const stops = parseRouteStopsPayload(target);
+      if (stops.length === 0) {
+        showToast.error(t("tripWorkspace.chat.actionFailed"));
+        return { ok: false };
+      }
       if (!mockMode && stops.length > 0) {
         await replaceRouteStops(tripId, stops);
         showToast.success(t("tripWorkspace.chat.routeApplied"));

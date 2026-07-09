@@ -511,7 +511,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
       onAction(label);
       return;
     }
-    showToast.success(t("tripWorkspace.chat.mockAction", { label }));
+    showToast.error(t("tripWorkspace.chat.actionFailed"));
   };
 
   return (
@@ -575,25 +575,31 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "sources":
             return <SourcesCard key={index} attachment={attachment} />;
           case "route-update":
-            return (
-              <article key={index} className={styles.widget}>
-                <WidgetLabel label={t("tripWorkspace.cards.routeUpdate")} />
-                <div className={styles.widgetBody}>
-                  <p className={styles.summary}>{attachment.summary}</p>
-                  <ol className={styles.routeList}>
-                    {attachment.points.map((point, i) => (
-                      <li key={i}>
-                        <span className={styles.routeIndex}>{i + 1}</span>
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute")}:${encodeRouteStopsPayload(routeStopsFromAttachment(attachment))}`)}>
-                    {t("tripWorkspace.cards.applyRoute")}
-                  </Button>
-                </div>
-              </article>
-            );
+            {
+              const stops = routeStopsFromAttachment(attachment);
+              const canApply = stops.length > 0;
+              return (
+                <article key={index} className={styles.widget}>
+                  <WidgetLabel label={t("tripWorkspace.cards.routeUpdate")} />
+                  <div className={styles.widgetBody}>
+                    <p className={styles.summary}>{attachment.summary}</p>
+                    <ol className={styles.routeList}>
+                      {attachment.points.map((point, i) => (
+                        <li key={i}>
+                          <span className={styles.routeIndex}>{i + 1}</span>
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ol>
+                    {canApply && (
+                      <Button variant="primary" size="sm" block rightIcon={<ArrowRight size={14} />} onClick={() => handleAction(`${t("tripWorkspace.cards.applyRoute")}:${encodeRouteStopsPayload(stops)}`)}>
+                        {t("tripWorkspace.cards.applyRoute")}
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              );
+            }
           default:
             return null;
         }

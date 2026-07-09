@@ -15,7 +15,7 @@ export const routeRouter = Router({ mergeParams: true });
 const stopSchema = z.object({
   id: z.string().optional(),
   type: z
-    .enum(["attraction", "accommodation", "restaurant", "transport", "start", "custom"])
+    .enum(["attraction", "accommodation", "restaurant", "transport", "start", "custom", "free-day"])
     .optional(),
   placeId: z.string().nullable().optional(),
   place_id: z.string().nullable().optional(),

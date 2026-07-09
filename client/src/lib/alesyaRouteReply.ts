@@ -136,19 +136,17 @@ export function parseRouteStopsPayload(target: string): RouteStopPayload[] {
       return [];
     }
   }
-  return target
-    .split("|")
-    .map((name) => name.trim())
-    .filter(Boolean)
-    .map((name) => ({ name, coordinates: [0, 0] as [number, number] }));
+  return [];
 }
 
 export function routeStopsFromAttachment(attachment: Extract<ChatAttachment, { type: "route-update" }>): RouteStopPayload[] {
   if (attachment.stops?.length) return attachment.stops;
-  return attachment.points.map((name) => ({
-    name,
-    coordinates: [0, 0] as [number, number],
-  }));
+  return [];
+}
+
+function hasValidCoordinates(stop: RouteStopPayload): boolean {
+  const [lat, lng] = stop.coordinates;
+  return Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
 }
 
 async function resolveCatalogIdsForStops(stops: RouteStopPayload[]): Promise<string[]> {
@@ -179,14 +177,15 @@ async function resolveCatalogIdsForStops(stops: RouteStopPayload[]): Promise<str
 
 /** Persist Alesya route card stops to backend + align client store. */
 export async function applyAlesyaRouteToTrip(tripId: string, stops: RouteStopPayload[]): Promise<void> {
-  if (stops.length === 0) return;
+  const validStops = stops.filter(hasValidCoordinates);
+  if (validStops.length === 0) throw new Error("No executable route stops with valid coordinates");
 
-  const catalogIds = await resolveCatalogIdsForStops(stops);
+  const catalogIds = await resolveCatalogIdsForStops(validStops);
 
-  if (catalogIds.length === stops.length) {
+  if (catalogIds.length === validStops.length) {
     await saveLocationSelections(tripId, catalogIds);
   } else {
-    const places = stops.map((stop, index) => ({
+    const places = validStops.map((stop, index) => ({
       id: catalogIds[index] ?? `alesya-${index}`,
       name: stop.name,
       description: stop.description ?? "",
@@ -198,7 +197,7 @@ export async function applyAlesyaRouteToTrip(tripId: string, stops: RouteStopPay
 
   useTripsStore.getState().setRoutePoints(
     tripId,
-    stops.map((stop, index) => ({
+    validStops.map((stop, index) => ({
       id: catalogIds[index] ?? `alesya-${index}`,
       name: stop.name,
       coordinates: stop.coordinates,

@@ -449,14 +449,14 @@ ${surfaceNote}
     });
 
     if (!response.ok) {
-      return scopeTypeToResult("off-topic");
+      return scopeTypeToResult("travel");
     }
 
     const data = await response.json();
     const content = data.choices?.[0]?.message?.content ?? "";
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return scopeTypeToResult("off-topic");
+      return scopeTypeToResult("travel");
     }
 
     const result = JSON.parse(jsonMatch[0]) as { type?: string; reply?: string | null };
@@ -477,7 +477,7 @@ ${surfaceNote}
     const mapped = typeMap[rawType] ?? "off-topic";
     return scopeTypeToResult(mapped, result.reply);
   } catch {
-    return scopeTypeToResult("off-topic");
+    return scopeTypeToResult("travel");
   }
 }
 
@@ -521,10 +521,10 @@ export async function classifyAlesyaScopeRemote(
       body: JSON.stringify({ message, surface }),
     });
     if (!res.ok) {
-      return scopeTypeToResult("off-topic");
+      return scopeTypeToResult("travel");
     }
     return (await res.json()) as AlesyaScopeResult;
   } catch {
-    return scopeTypeToResult("off-topic");
+    return scopeTypeToResult("travel");
   }
 }

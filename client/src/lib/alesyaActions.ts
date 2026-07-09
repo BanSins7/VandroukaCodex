@@ -6,6 +6,7 @@ import { ALESYA_BUDGET_MAX_BYN, ALESYA_BUDGET_MIN_BYN } from "@/lib/alesyaBudget
 
 export type AlesyaActionType =
   | "add-stop"
+  | "add-transit-stop"
   | "remove-stop"
   | "set-dates"
   | "set-budget"
@@ -87,6 +88,49 @@ function normalizeCoordinates(
   return null;
 }
 
+async function appendCustomRouteStop(
+  tripId: string,
+  stop: { name: string; coordinates: [number, number]; description?: string; type?: string }
+): Promise<void> {
+  const route = await api.get<{
+    stops: Array<{
+      id?: string;
+      day: number;
+      time: string;
+      name: string;
+      description?: string;
+      coordinates?: [number, number];
+      lat?: number;
+      lng?: number;
+      image?: string;
+      tags?: unknown[];
+      show_start?: boolean;
+      showStart?: boolean;
+      position?: number;
+      stop_type?: string;
+      type?: string;
+    }>;
+    legs: unknown[];
+  }>(`/trips/${tripId}/route`);
+
+  const day = route.stops.length > 0 ? Math.max(...route.stops.map((s) => Number(s.day) || 1)) : 1;
+  const newStop = {
+    day,
+    time: "12:00",
+    name: stop.name,
+    description: stop.description ?? "",
+    coordinates: stop.coordinates,
+    show_start: false,
+    stop_type: stop.type ?? "custom",
+    type: stop.type ?? "custom",
+  };
+
+  await api.put(`/trips/${tripId}/route`, {
+    stops: [...route.stops, newStop],
+    legs: route.legs ?? [],
+  });
+}
+
 export async function executeAlesyaAction(
   action: AlesyaAction,
   trip: Trip
@@ -111,6 +155,26 @@ export async function executeAlesyaAction(
         };
 
         await applyAlesyaRouteToTrip(tripId, [stop]);
+        return { action, success: true };
+      }
+
+      case "add-transit-stop": {
+        const name = String(action.payload.name ?? action.payload.title ?? action.payload.city ?? "").trim();
+        if (!name) return { action, success: false, error: "No transit stop name" };
+
+        const coords = normalizeCoordinates(action.payload.coordinates ?? action.payload.coords);
+        if (!coords || (coords[0] === 0 && coords[1] === 0)) {
+          return { action, success: false, error: "No valid coordinates for transit stop" };
+        }
+
+        await appendCustomRouteStop(tripId, {
+          name,
+          coordinates: coords,
+          description:
+            String(action.payload.description ?? "").trim() ||
+            "Транзитная точка / место подбора участников, не туристическая остановка Беларуси.",
+          type: "custom",
+        });
         return { action, success: true };
       }
 

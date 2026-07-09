@@ -9,6 +9,7 @@ export type RouteStopType =
   | "fuel"
   | "walk"
   | "note"
+  | "free-day"
   | "service"
   | "start"
   | "custom";
@@ -380,6 +381,36 @@ function buildMealStop(
   };
 }
 
+function buildFreeDayStop(anchor: PlannedRouteStop, day: number): PlannedRouteStop {
+  return {
+    id: `free-day-${day}`,
+    type: "free-day",
+    day,
+    time: "10:00",
+    name: "День свободен: добавьте места или сократите поездку",
+    description:
+      "В маршруте нет подтверждённых мест на этот день. Добавьте остановки через Алесю или уменьшите даты поездки, чтобы план не заполнялся случайными отелями и ресторанами.",
+    lat: anchor.lat,
+    lng: anchor.lng,
+    tags: [
+      {
+        id: "planning-prompt",
+        labelKey: "tripWorkspace.route.tags.requiresUserChoice",
+        fallback: "Requires user choice",
+        tone: "warning",
+      },
+    ],
+    showStart: false,
+    position: 0,
+    city: anchor.city,
+    region: anchor.region,
+    source: "user-choice",
+    requiresUserChoice: true,
+    cost: null,
+    estimatedDurationMinutes: 0,
+  };
+}
+
 function countMealSlots(attractionStops: PlannedRouteStop[], tripDays: number): {
   lunchCount: number;
   dinnerCount: number;
@@ -446,6 +477,9 @@ export function buildEnhancedRoutePlanFromPlaces(
     mealSlots.dinnerCount * estimateMeal("dinner", travelers).amount;
 
   const stops: PlannedRouteStop[] = [];
+  const activeRouteDays = new Set(attractions.map((stop) => stop.day));
+  const maxActiveDay = Math.max(...activeRouteDays);
+  const accommodationByArea = new Map<string, number>();
 
   for (let day = 1; day <= tripDays; day += 1) {
     const dayAttractions = attractions.filter((stop) => stop.day === day);
@@ -464,8 +498,18 @@ export function buildEnhancedRoutePlanFromPlaces(
       }
     }
 
-    if (day < tripDays) {
-      stops.push(buildAccommodationStop(anchorForDay(attractions, day), day, options, totalAccommodationByn));
+    if (dayAttractions.length === 0) {
+      stops.push(buildFreeDayStop(anchorForDay(attractions, day), day));
+    }
+
+    if (day < maxActiveDay) {
+      const accommodationAnchor = anchorForDay(attractions, day);
+      const area = areaLabel(accommodationAnchor);
+      const count = accommodationByArea.get(area) ?? 0;
+      if (count < 2) {
+        stops.push(buildAccommodationStop(accommodationAnchor, day, options, totalAccommodationByn));
+        accommodationByArea.set(area, count + 1);
+      }
     }
   }
 

@@ -393,6 +393,10 @@ export async function syncGeneratedRoutePlanCostsToBudget(
   let generatedSubtotal = 0;
 
   for (const stop of stops) {
+    if (stop.stop_type === "free-day" || (stop.requires_user_choice && stop.source === "user-choice")) {
+      continue;
+    }
+
     const cost = parseCost(stop.cost_json);
     if (!cost) continue;
 

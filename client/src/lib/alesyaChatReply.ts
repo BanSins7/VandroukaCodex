@@ -19,7 +19,9 @@ import {
   extractAlesyaActions,
   stripActionsFromReply,
   executeAlesyaAction,
+  type AlesyaAction,
 } from "@/lib/alesyaActions";
+import { showToast } from "@/lib/toast";
 
 export function messageMentionsAlesya(text: string): boolean {
   return ALESYA_MENTION.test(text);
@@ -109,12 +111,161 @@ async function resolveIntent(
   }
 }
 
+const ADD_ROUTE_PATTERN =
+  /\b(добавь|добавить|включи|включить|закинь|добавим|добавь-ка|add|include)\b/i;
+
+const PICKUP_PATTERN =
+  /(забер[её]м|подбер[её]м|заехать\s+за|подхват|pick\s*up|pickup|friends?|друз)/i;
+
+const KNOWN_TRANSIT_CITIES: Record<string, { name: string; coordinates: [number, number]; country: string }> = {
+  москва: { name: "Москва", coordinates: [55.7558, 37.6173], country: "Россия" },
+  москвы: { name: "Москва", coordinates: [55.7558, 37.6173], country: "Россия" },
+  ташкент: { name: "Ташкент", coordinates: [41.2995, 69.2401], country: "Узбекистан" },
+  ташкента: { name: "Ташкент", coordinates: [41.2995, 69.2401], country: "Узбекистан" },
+  пекин: { name: "Пекин", coordinates: [39.9042, 116.4074], country: "Китай" },
+  пекина: { name: "Пекин", coordinates: [39.9042, 116.4074], country: "Китай" },
+  варшава: { name: "Варшава", coordinates: [52.2297, 21.0122], country: "Польша" },
+  варшавы: { name: "Варшава", coordinates: [52.2297, 21.0122], country: "Польша" },
+  "санкт-петербург": { name: "Санкт-Петербург", coordinates: [59.9311, 30.3609], country: "Россия" },
+  спб: { name: "Санкт-Петербург", coordinates: [59.9311, 30.3609], country: "Россия" },
+};
+
+function escapeAction(action: AlesyaAction): string {
+  return `<!-- ACTION: ${JSON.stringify(action)} -->`;
+}
+
+function cityTransitActions(question: string): AlesyaAction[] {
+  if (!PICKUP_PATTERN.test(question)) return [];
+  const lower = question.toLowerCase();
+  const actions: AlesyaAction[] = [];
+  const used = new Set<string>();
+  for (const [needle, city] of Object.entries(KNOWN_TRANSIT_CITIES)) {
+    if (!lower.includes(needle) || used.has(city.name)) continue;
+    used.add(city.name);
+    actions.push({
+      type: "add-transit-stop",
+      payload: {
+        name: `Подбор друзей: ${city.name}`,
+        city: city.name,
+        country: city.country,
+        coordinates: city.coordinates,
+        description: `${city.name} — транзитная точка подбора участников, не туристическая остановка маршрута по Беларуси.`,
+      },
+    });
+  }
+  return actions;
+}
+
+function extractRequestedPlaceQuery(question: string): string {
+  return question
+    .replace(/@\s*(алес[яе]|alesya)\s*,?/gi, " ")
+    .replace(ADD_ROUTE_PATTERN, " ")
+    .replace(/\b(еще|ещё|туда|сюда|пожалуйста|плиз|please|route|stop|мест[ао]?|локаци[юи])\b/gi, " ")
+    .replace(/\d+/g, " ")
+    .replace(/[!?.,:;()[\]{}"«»]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function findCatalogSuggestions(query: string): Promise<Array<{ name: string; coordinates?: [number, number]; description?: string }>> {
+  const searches = [
+    query,
+    query.replace(/\b(замков|замки|замок|дворцов|дворцы|дворец|музеев|музеи|музей)\b/gi, "").trim(),
+    /зам|двор/i.test(query) ? "замок дворец Беларусь" : "",
+  ].filter((q, index, arr) => q.length >= 3 && arr.indexOf(q) === index);
+
+  for (const q of searches) {
+    try {
+      const res = await api.get<{
+        items?: Array<{ name: string; coordinates?: [number, number]; description?: string }>;
+      }>(`/locations/catalog?q=${encodeURIComponent(q)}&limit=5`, { skipAuth: true });
+      const items = (res.items ?? []).filter((item) => {
+        const coords = item.coordinates;
+        return item.name && Array.isArray(coords) && coords.length === 2 && coords.every(Number.isFinite);
+      });
+      if (items.length) return items;
+    } catch {
+      // try next query
+    }
+  }
+  return [];
+}
+
+function normalizePlaceText(value: string): string {
+  return value.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+async function deterministicRouteActionReply(question: string): Promise<AlesyaReply | null> {
+  const transitActions = cityTransitActions(question);
+  if (transitActions.length) {
+    const actions = transitActions.map(escapeAction).join("\n");
+    const names = transitActions.map((action) => String(action.payload.city ?? action.payload.name)).join(", ");
+    return {
+      text: `${actions}\nДобавила точки подбора: ${names}. Это транзитные точки, туристические места маршрута всё равно оставляю в Беларуси.`,
+    };
+  }
+
+  if (!ADD_ROUTE_PATTERN.test(question)) return null;
+
+  const query = extractRequestedPlaceQuery(question);
+  const asksForMany = /\b\d{2,}\b/.test(question) || /\b(много|кучу|побольше|20)\b/i.test(question);
+  if (query.length < 3) return null;
+
+  const suggestions = await findCatalogSuggestions(query);
+  if (!suggestions.length) {
+    return {
+      text:
+        "Не нашла надёжную точку в каталоге под этот запрос, поэтому ничего не добавляю вслепую. Напишите точное название места или город рядом — добавлю с координатами.",
+    };
+  }
+
+  const normalizedQuery = normalizePlaceText(query);
+  const exact = suggestions.find((item) => {
+    const name = normalizePlaceText(item.name);
+    return name.includes(normalizedQuery) || normalizedQuery.includes(name);
+  });
+  if (!asksForMany && exact) {
+    return {
+      text: `${escapeAction({
+        type: "add-stop",
+        payload: {
+          name: exact.name,
+          coordinates: exact.coordinates,
+          description: exact.description ?? "",
+        },
+      })}\nГотово, добавляю «${exact.name}» в маршрут.`,
+    };
+  }
+
+  if (asksForMany || suggestions.length > 1) {
+    const list = suggestions.slice(0, 4).map((item) => `• ${item.name}`).join("\n");
+    return {
+      text: `Нашла несколько вариантов, но не буду автоматически добавлять пачку мест без подтверждения.\n${list}\nНапишите: «Алеся, добавь <точное название>».`,
+    };
+  }
+
+  const item = suggestions[0]!;
+  return {
+    text: `${escapeAction({
+      type: "add-stop",
+      payload: {
+        name: item.name,
+        coordinates: item.coordinates,
+        description: item.description ?? "",
+      },
+    })}\nГотово, добавляю «${item.name}» в маршрут.`,
+  };
+}
+
 async function resolveAlesyaResponse(
   question: string,
   trip: Trip,
   recentMessages: GroupMessage[],
   allowWidgetIfReady: boolean
 ): Promise<AlesyaReply> {
+  const deterministic = await deterministicRouteActionReply(question);
+  if (deterministic) return deterministic;
+
   const scope = await classifyAlesyaScopeRemote(question, "group-chat");
   if (!scope.allowed && scope.reply) {
     return { text: scope.reply };
@@ -241,8 +392,20 @@ async function persistAlesyaResponse(
       attachments: attachmentsForServer,
     });
     addLocalMessage(mapApiMessageToGroup(saved));
+    void useTripsStore.getState().fetchGroupMessages(tripId);
   } catch (err) {
-    console.warn("[Alesya] persist failed, showing locally:", err);
+    console.warn("[Alesya] persist failed:", err);
+    if (livePersist) {
+      showToast.error("Ответ Алеси не сохранён для группы");
+      addLocalMessage({
+        ...fallback,
+        id: `ai-persist-failed-${tripId}-${Date.now()}`,
+        type: "system",
+        text: "Ответ Алеси не сохранён для группы. Проверьте соединение и повторите запрос.",
+        attachments: undefined,
+      });
+      return;
+    }
     addLocalMessage(fallback);
   }
 }
