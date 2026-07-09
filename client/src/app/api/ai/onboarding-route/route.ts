@@ -240,7 +240,8 @@ function commandSearchHint(message?: string): { q: string; category: string; lab
 async function fetchCatalogPlacesByHint(hint: { q: string; category: string }, limit = 18): Promise<RoutePlace[]> {
   const url = new URL(`${backendOrigin()}/api/locations/catalog`);
   url.searchParams.set("q", hint.q);
-  url.searchParams.set("category", hint.category);
+  // Catalog categories are granular (`castle`, `palace`, `museum`, ...), while
+  // onboarding goals use broad buckets (`culture`). Text search is safer here.
   url.searchParams.set("limit", String(Math.min(limit, 36)));
   url.searchParams.set("page", "1");
 

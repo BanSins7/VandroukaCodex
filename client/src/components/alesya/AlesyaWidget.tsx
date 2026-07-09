@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useId, useRef } from "react";
+import { ReactNode, useEffect, useId, useRef } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
@@ -59,7 +59,6 @@ export function AlesyaWidget({
   error,
   quickPrompts,
   toolbar,
-  hideFab = false,
   avoidMobileBottomNav = false,
   layout = "default",
   placeholder,
@@ -73,13 +72,6 @@ export function AlesyaWidget({
 
   const isMobile = layout === "mobile";
   const isOnboarding = layout === "onboarding";
-
-  const toggleOpen = useCallback(() => {
-    onOpenChange(!open);
-    if (!open) {
-      window.setTimeout(() => inputRef.current?.focus(), 200);
-    }
-  }, [onOpenChange, open]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -199,23 +191,10 @@ export function AlesyaWidget({
         </aside>
       )}
 
-      {!hideFab && (
-        <button
-          type="button"
-          className={cn(styles.fab, open && styles.fabOpen)}
-          onClick={toggleOpen}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          aria-label={
-            open
-              ? t("common.close")
-              : t("tripWorkspace.assistant.open")
-          }
-        >
-          {open ? <X size={22} strokeWidth={2} /> : <Sparkles size={22} strokeWidth={2} />}
-          {!open && <span className={styles.fabDot} aria-hidden />}
-        </button>
-      )}
+      {/*
+        Floating Alesya FAB intentionally removed. Alesya remains available through
+        trip chat mentions and inline onboarding route controls.
+      */}
     </div>
   );
 }

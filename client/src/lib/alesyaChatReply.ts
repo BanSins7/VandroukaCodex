@@ -266,12 +266,15 @@ async function resolveAlesyaResponse(
   const deterministic = await deterministicRouteActionReply(question);
   if (deterministic) return deterministic;
 
+  const localIntent = detectAlesyaIntent(question);
   const scope = await classifyAlesyaScopeRemote(question, "group-chat");
-  if (!scope.allowed && scope.reply) {
+  if (localIntent === "unknown" && !scope.allowed && scope.reply) {
     return { text: scope.reply };
   }
 
-  const intent = await resolveIntent(question, trip, recentMessages);
+  const intent = localIntent === "unknown"
+    ? await resolveIntent(question, trip, recentMessages)
+    : localIntent;
   const aiContext = buildDialogueAiContext(trip, recentMessages);
 
   if (intent === "greeting" || intent === "smalltalk") {

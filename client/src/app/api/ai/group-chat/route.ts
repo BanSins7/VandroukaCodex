@@ -9,6 +9,10 @@ import {
 import { detectAlesyaLanguage } from "@/lib/alesyaLocalization";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
+function isKnownTravelIntent(message: string): boolean {
+  return /покушать|поесть|кафе|ресторан|еда|питан|диет|аллерг|без\s+глютен|без\s+лактоз|food|diet|diets|dietary|allerg|vegan|vegetarian|hotel|hostel|отел|гостиниц|хостел|маршрут|route|stop|stops|мест|локаци|замок|дворец|музей|budget|бюджет|transport|транспорт|поезд|автобус|самолет|самолёт|flight/i.test(message);
+}
+
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
     return Response.json({ error: "AI API key not configured" }, { status: 500 });
@@ -22,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const scope = await classifyAlesyaScope(userMessage, "group-chat");
-    if (!scope.allowed && scope.reply) {
+    if (!isKnownTravelIntent(userMessage) && !scope.allowed && scope.reply) {
       return Response.json({
         reply: scope.reply,
         webUsed: false,
