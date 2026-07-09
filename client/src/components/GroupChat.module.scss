@@ -938,10 +938,6 @@ $chat-bubble-tail-radius: 14px;
   min-width: 0;
 }
 
-.bubbleRowOwn {
-  flex-direction: row-reverse;
-}
-
 .bubble {
   padding: 14px 16px;
   border-radius: $chat-bubble-radius;

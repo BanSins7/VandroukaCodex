@@ -1065,7 +1065,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             )}
 
             <div className={styles.messageWrapper}>
-              <div className={cn(styles.bubbleRow, isOwn && styles.bubbleRowOwn)}>
+              <div className={styles.bubbleRow}>
                 {isOwn && (
                   <div className={styles.messageActions}>
                     {!isEditing && (
