@@ -182,7 +182,9 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
             if (tid && msg.message) {
               const senderId = msg.message.user_id;
               if (senderId && senderId !== uid && senderId !== ALESYA_ID) {
-                playMessageSound();
+                const inChat = document.body.dataset.chatFocused === "true";
+                const tabHidden = document.visibilityState !== "visible";
+                if (!inChat || tabHidden) playMessageSound();
               }
               store.addGroupMessage(tid, {
                 id: msg.message.id,

@@ -410,6 +410,20 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   }, [isOpen, onOpen]);
 
   useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const onFocus = () => { document.body.dataset.chatFocused = "true"; };
+    const onBlur = () => { delete document.body.dataset.chatFocused; };
+    textarea.addEventListener("focus", onFocus);
+    textarea.addEventListener("blur", onBlur);
+    return () => {
+      textarea.removeEventListener("focus", onFocus);
+      textarea.removeEventListener("blur", onBlur);
+      delete document.body.dataset.chatFocused;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!textareaRef.current) return;
     textareaRef.current.style.height = "auto";
     textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 112)}px`;
