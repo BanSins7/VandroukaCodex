@@ -1,6 +1,6 @@
 @use '../styles/tokens' as *;
 
-$chat-bubble-max: min(33%, 32rem);
+.chat-bubble-max unused now
 $chat-widget-max: min(50cqw, 36rem);
 $chat-bubble-radius: $radius-2xl;
 $chat-bubble-tail-radius: 14px;
@@ -188,7 +188,7 @@ $chat-bubble-tail-radius: 14px;
   }
 
   .messageBlockOther {
-    max-width: 66%;
+    max-width: 100%;
 
     &:has(.messageAttachmentsRow) {
       max-width: $chat-widget-max;
@@ -229,7 +229,7 @@ $chat-bubble-tail-radius: 14px;
   }
 
   .messageBlockOwn .messageContent.own {
-    max-width: 66%;
+    max-width: 100%;
   }
 
   .messageAttachments {
@@ -829,7 +829,7 @@ $chat-bubble-tail-radius: 14px;
 .messageBlockOther {
   align-self: flex-start;
   align-items: flex-start;
-  max-width: 66%;
+  max-width: 100%;
 }
 
 .dayDivider {
@@ -900,13 +900,13 @@ $chat-bubble-tail-radius: 14px;
 
   &.own {
     align-items: flex-end;
-    max-width: 66%;
+    max-width: 100%;
     flex: 0 1 auto;
   }
 
   @media (max-width: 420px) {
     &.own {
-      max-width: 85%;
+      max-width: 100%;
     }
   }
 }
@@ -1774,7 +1774,7 @@ $chat-bubble-tail-radius: 14px;
 
   .messageContent.own,
   .messageBlockOther {
-    max-width: 85%;
+    max-width: 100%;
   }
 }
 
@@ -1796,7 +1796,7 @@ $chat-bubble-tail-radius: 14px;
 
     .messageBlockOther,
     .messageBlockOwn .messageContent.own {
-      max-width: 94%;
+      max-width: 100%;
     }
 
     .messageBlockOther:has(.messageAttachmentsRow),
