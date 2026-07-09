@@ -1073,19 +1073,12 @@ $chat-bubble-tail-radius: 14px;
   flex-shrink: 0;
   align-self: flex-end;
   padding-bottom: 2px;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 0.45;
   transition: opacity $dur-fast $ease-out;
 
   .message:hover &,
   .message:focus-within & {
     opacity: 1;
-    pointer-events: auto;
-  }
-
-  @media (hover: none) {
-    opacity: 1;
-    pointer-events: auto;
   }
 }
 
