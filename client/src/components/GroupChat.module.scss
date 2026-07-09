@@ -187,7 +187,7 @@ $chat-bubble-tail-radius: 14px;
   }
 
   .messageBlockOther {
-    max-width: 100%;
+    max-width: 80%;
 
     &:has(.messageAttachmentsRow) {
       max-width: $chat-widget-max;
@@ -228,7 +228,7 @@ $chat-bubble-tail-radius: 14px;
   }
 
   .messageBlockOwn .messageContent.own {
-    max-width: 100%;
+    max-width: 80%;
   }
 
   .messageAttachments {
@@ -828,7 +828,7 @@ $chat-bubble-tail-radius: 14px;
 .messageBlockOther {
   align-self: flex-start;
   align-items: flex-start;
-  max-width: 100%;
+  max-width: 80%;
 }
 
 .dayDivider {
@@ -899,13 +899,13 @@ $chat-bubble-tail-radius: 14px;
 
   &.own {
     align-items: flex-end;
-    max-width: 100%;
+    max-width: 80%;
     flex: 0 1 auto;
   }
 
   @media (max-width: 420px) {
     &.own {
-      max-width: 100%;
+      max-width: 80%;
     }
   }
 }
@@ -934,6 +934,7 @@ $chat-bubble-tail-radius: 14px;
   display: flex;
   align-items: flex-end;
   gap: 6px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -945,7 +946,7 @@ $chat-bubble-tail-radius: 14px;
   word-break: break-word;
   overflow-wrap: anywhere;
   max-width: 100%;
-  min-width: 0;
+  min-width: min-content;
   flex: 0 1 auto;
   box-shadow: var(--shadow-xs);
 }
@@ -1773,7 +1774,7 @@ $chat-bubble-tail-radius: 14px;
 
   .messageContent.own,
   .messageBlockOther {
-    max-width: 100%;
+    max-width: 80%;
   }
 }
 
@@ -1795,7 +1796,7 @@ $chat-bubble-tail-radius: 14px;
 
     .messageBlockOther,
     .messageBlockOwn .messageContent.own {
-      max-width: 100%;
+      max-width: 80%;
     }
 
     .messageBlockOther:has(.messageAttachmentsRow),
