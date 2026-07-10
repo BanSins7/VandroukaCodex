@@ -166,6 +166,12 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     if (existing?.is_verified) {
       return res.status(409).json({ error: "Этот email уже зарегистрирован" });
     }
+    if (existing && !shouldVerifyEmail()) {
+      return res.status(409).json({
+        error: "Аккаунт уже создан. Войдите с паролем, указанным при регистрации.",
+        code: "ACCOUNT_EXISTS_UNVERIFIED",
+      });
+    }
     const hash = bcrypt.hashSync(password, 10);
     const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(normalizedEmail)}`;
     const defaults = buildRegistrationDefaults(displayName, normalizedEmail, avatar);
@@ -194,32 +200,14 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
           existing.id,
         ]
       );
-      if (shouldVerifyEmail()) {
-        const verification = await storeVerificationCode(existing.id, normalizedEmail);
-        await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
-        return res.status(202).json({
-          ok: true,
-          verificationRequired: true,
-          email: normalizedEmail,
-          message: "Мы отправили новый код подтверждения на вашу почту.",
-        });
-      }
-
-      await query(
-        `UPDATE users
-         SET is_verified = true,
-             email_verification_token = NULL,
-             email_verification_code_hash = NULL,
-             email_verification_expires = NULL,
-             email_verification_sent_at = NULL,
-             updated_at = now()
-         WHERE id = $1`,
-        [existing.id]
-      );
-      const existingUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [existing.id]);
-      if (!existingUser) return res.status(500).json({ error: "Failed to activate user" });
-      const tokens = await issueTokens(existingUser);
-      return res.json({ user: publicUser(existingUser), ...tokens });
+      const verification = await storeVerificationCode(existing.id, normalizedEmail);
+      await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
+      return res.status(202).json({
+        ok: true,
+        verificationRequired: true,
+        email: normalizedEmail,
+        message: "Мы отправили новый код подтверждения на вашу почту.",
+      });
     }
 
     const id = uuid();
@@ -258,7 +246,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
       });
     }
 
-    console.log("[auth] email verification disabled by EMAIL_VERIFICATION_REQUIRED=false");
+    console.log("[auth] password account activated without email verification");
     const tokens = await issueTokens(user);
     res.json({ user: publicUser(user), ...tokens });
   } catch (err) {
