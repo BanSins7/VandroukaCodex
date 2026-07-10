@@ -48,7 +48,12 @@ export interface AlesyaTripContext {
   locale?: string;
   outputLanguage?: AlesyaLanguage;
   budgetGuard?: string;
-}
+  budgetAllocation?: {
+    transport: number;
+    stay: number;
+    food: number;
+    fun: number;
+  };
 
 /** Belarus destinations / markers — trip should involve Belarus */
 const BELARUS_STEMS = [
@@ -337,6 +342,9 @@ ${surfaceScopeHint(surface)}`;
   }
   if (trip?.budgetPlanned) {
     prompt += `\nПлановый бюджет: ${trip.budgetPlanned} ${trip.budgetCurrency || "BYN"}`;
+  }
+  if (trip?.budgetAllocation) {
+    prompt += `\nРаспределение бюджета (примерное): транспорт ${trip.budgetAllocation.transport}%, проживание ${trip.budgetAllocation.stay}%, еда ${trip.budgetAllocation.food}%, активности/развлечения ${trip.budgetAllocation.fun}%. Это проценты от общего бюджета — используй их как ориентир при рекомендациях (например, если транспорт 30% — советуй недорогие варианты передвижения).`;
   }
   if (trip?.places?.length) {
     prompt += `\nТочки маршрута: ${trip.places.join(", ")}`;

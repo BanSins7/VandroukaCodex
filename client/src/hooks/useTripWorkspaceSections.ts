@@ -171,3 +171,7 @@ export async function saveTripCalendarEvent(tripId: string, payload: Record<stri
 export async function syncTripRouteFromCalendar(tripId: string) {
   return api.post<{ synced: boolean }>(`/trips/${tripId}/calendar/sync-route`);
 }
+
+export async function deleteTripCalendarEvent(tripId: string, eventId: string) {
+  return api.delete(`/trips/${tripId}/calendar/events/${eventId}`);
+}

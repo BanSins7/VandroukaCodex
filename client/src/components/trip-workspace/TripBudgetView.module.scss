@@ -893,6 +893,164 @@
   white-space: nowrap;
 }
 
+/* ── Allocation Sliders ── */
+
+.allocationSection {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+  padding: $space-6;
+  background: color-mix(in srgb, var(--c-bg-subtle) 60%, transparent);
+  border-radius: $radius-lg;
+  border: 1px solid var(--c-border);
+}
+
+.allocationLabel {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--c-text-subtle);
+}
+
+.allocationSliders {
+  display: flex;
+  flex-direction: column;
+  gap: $space-5;
+}
+
+.allocationSliderRow {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: $space-4;
+  align-items: center;
+}
+
+.allocSliderIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.allocSliderContent {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+}
+
+.allocSliderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+}
+
+.allocSliderName {
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  color: var(--c-text);
+}
+
+.allocSliderPercent {
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+  color: var(--c-text-subtle);
+  white-space: nowrap;
+}
+
+.allocSliderTrackWrap {
+  position: relative;
+  height: 6px;
+}
+
+.allocSliderTrack {
+  position: absolute;
+  inset: 0;
+  height: 6px;
+  border-radius: $radius-full;
+  background: var(--c-border);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.allocSliderFill {
+  height: 100%;
+  border-radius: $radius-full;
+  transition: width $dur-fast $ease-out;
+}
+
+.allocSliderInput {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: transparent;
+  cursor: pointer;
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: 1;
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--c-surface);
+    border: 2px solid var(--c-border-strong);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    margin-top: -6px;
+    transition: box-shadow $dur-fast $ease-out, border-color $dur-fast $ease-out;
+
+    &:hover {
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--c-brand) 18%, transparent);
+      border-color: var(--c-brand);
+    }
+  }
+
+  &::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--c-surface);
+    border: 2px solid var(--c-border-strong);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    background: transparent;
+  }
+
+  &::-moz-range-track {
+    height: 6px;
+    background: transparent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+    border-radius: $radius-full;
+  }
+}
+
+.divider {
+  height: 1px;
+  background: var(--c-border);
+  margin: 0;
+}
+
 .categoryDetail {
   display: flex;
   flex-direction: column;
@@ -915,7 +1073,7 @@
 @media (max-width: $bp-md - 1) {
   .root {
     overflow: auto;
-    padding: $space-5 $space-4 calc(#{$space-14} + env(safe-area-inset-bottom, 0px));
+    padding: $space-5 $space-4 max($space-10, env(safe-area-inset-bottom, 0px));
   }
 
   .header {

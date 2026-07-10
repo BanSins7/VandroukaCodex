@@ -166,7 +166,8 @@
       "categoryLimits": "Лимиты по категориям",
       "distributeEvenly": "Распределить поровну",
       "saveLimit": "Сохранить лимит",
-      "categoryLimitLabel": "Лимит категории"
+      "categoryLimitLabel": "Лимит категории",
+      "estimatedAllocation": "Примерное распределение"
     },
     "calendar": {
       "createEventTypeLabel": "Тип события"

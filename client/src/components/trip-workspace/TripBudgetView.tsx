@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, Minus, Pencil, Plus, RefreshCw, RotateCcw, X } from "lucide-react";
+import { BedDouble, Check, MapPin, Minus, Pencil, Plane, Plus, RefreshCw, RotateCcw, Sparkles, UtensilsCrossed, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -211,6 +211,103 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const [draftTotalBudget, setDraftTotalBudget] = useState("");
   const [draftCategoryLimits, setDraftCategoryLimits] = useState<Record<string, string>>({});
   const [draftCategoryLimit, setDraftCategoryLimit] = useState("");
+  const [draftAllocation, setDraftAllocation] = useState({ transport: 30, stay: 45, food: 15, fun: 10 });
+
+  // Pure helper: compute next allocation from a changed value, keeping sum = 100
+  function computeNextAllocation(
+    current: typeof draftAllocation,
+    changedKey: string,
+    newValue: number
+  ): typeof draftAllocation {
+    const clamped = Math.max(5, Math.min(90, newValue));
+    const remaining = 100 - clamped;
+    const others = Object.keys(current).filter((k) => k !== changedKey) as (keyof typeof current)[];
+    const otherTotal = others.reduce((sum, k) => sum + current[k], 0);
+    const next = { ...current, [changedKey]: clamped };
+
+    if (otherTotal <= 0) {
+      const evenShare = Math.floor(remaining / others.length);
+      others.forEach((k, i) => {
+        next[k] = i === others.length - 1 ? remaining - evenShare * (others.length - 1) : evenShare;
+      });
+    } else {
+      let assigned = 0;
+      others.forEach((k, i) => {
+        const proportion = current[k] / otherTotal;
+        const share = i === others.length - 1
+          ? remaining - assigned
+          : Math.round(remaining * proportion);
+        next[k] = Math.max(5, Math.min(90, share));
+        assigned += next[k];
+      });
+      const sum = Object.values(next).reduce((a, b) => a + b, 0);
+      if (sum !== 100 && others.length > 0) {
+        next[others[others.length - 1]] += 100 - sum;
+      }
+    }
+    return next;
+  }
+
+  // Extract 4 main category percentages from current limits
+  const initAllocationFromLimits = useCallback((total: number, limits: Record<string, string>) => {
+    const cats = ["transport", "accommodation", "food", "activities"] as const;
+    const limitValues = cats.map((c) => {
+      const raw = limits[c]?.trim();
+      return raw === "" || raw === undefined ? 0 : Math.max(0, Number.parseFloat(raw.replace(",", ".")) || 0);
+    });
+    const sum = limitValues.reduce((a, b) => a + b, 0);
+    if (sum <= 0 || total <= 0) {
+      // Fall back to creation state allocation or default even split
+      const csAlloc = trip?.creationState?.budgetAllocation;
+      if (csAlloc) {
+        setDraftAllocation({ ...csAlloc });
+        return;
+      }
+      setDraftAllocation({ transport: 30, stay: 45, food: 15, fun: 10 });
+      return;
+    }
+    const alloc: Record<string, number> = {};
+    cats.forEach((c, i) => {
+      alloc[c === "accommodation" ? "stay" : c] = Math.round((limitValues[i] / sum) * 100);
+    });
+    // Ensure sum is exactly 100
+    const allocSum = Object.values(alloc).reduce((a, b) => a + b, 0);
+    if (allocSum !== 100 && allocSum > 0) {
+      const diff = 100 - allocSum;
+      alloc.stay = Math.max(0, (alloc.stay ?? 0) + diff);
+    }
+    setDraftAllocation(alloc as typeof draftAllocation);
+  }, [trip?.creationState?.budgetAllocation]);
+
+  // Recalculate category limits from allocation percentages
+  const applyAllocationToLimits = useCallback((total: number, alloc: typeof draftAllocation) => {
+    const catMap: Record<string, string> = {
+      transport: "transport",
+      stay: "accommodation",
+      food: "food",
+      fun: "activities",
+    };
+    const entries = Object.entries(alloc) as [string, number][];
+    let assigned = 0;
+    entries.forEach(([key, percent], index) => {
+      const catId = catMap[key];
+      if (!catId) return;
+      const isLast = index === entries.length - 1;
+      const limit = isLast
+        ? total - assigned
+        : Math.floor((total * percent) / 100);
+      assigned += limit;
+      setDraftCategoryLimits((prev) => ({
+        ...prev,
+        [catId]: String(Math.max(0, Math.round(limit * 100) / 100)),
+      }));
+    });
+  }, []);
+
+  // When one slider changes, adjust others to keep sum = 100
+  const handleAllocationChange = useCallback((key: string, newPercent: number) => {
+    setDraftAllocation((prev) => computeNextAllocation(prev, key, newPercent));
+  }, []);
 
   useEffect(() => {
     if (!apiBudget || isGuest) return;
@@ -313,9 +410,10 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
   const openEditBudget = () => {
     setDraftTotalBudget(String(budget.totalBudget || ""));
-    setDraftCategoryLimits(
-      Object.fromEntries(budget.categories.map((c) => [c.id, String(c.limit || "")]))
-    );
+    const limits = Object.fromEntries(budget.categories.map((c) => [c.id, String(c.limit || "")]));
+    setDraftCategoryLimits(limits);
+    // Initialize allocation sliders from current limits
+    initAllocationFromLimits(budget.totalBudget, limits);
     setEditBudgetOpen(true);
   };
 
@@ -339,6 +437,22 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         limit: Number.isFinite(limit) && limit >= 0 ? limit : c.limit,
       };
     });
+
+    // Also persist allocation percentages to creationState so Alesya can see them
+    if (!isGuest && trip) {
+      try {
+        await useTripsStore.getState().patchCreationState(tripId, {
+          budgetAllocation: draftAllocation,
+        });
+      } catch {
+        // non-critical — just log
+        console.warn("[TripBudget] failed to persist allocation to creationState");
+      }
+    } else if (isGuest && trip) {
+      useTripsStore.getState().patchCreationState(tripId, {
+        budgetAllocation: draftAllocation,
+      });
+    }
 
     const ok = await persistBudget(
       nextTotal,
@@ -943,6 +1057,71 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               </button>
             ))}
           </div>
+
+          {/* ── Interactive allocation sliders ── */}
+          {Number.parseFloat(draftTotalBudget.replace(",", ".")) > 0 && (
+            <div className={styles.allocationSection}>
+              <div className={styles.allocationLabel}>
+                <span>{t("tripWorkspace.budget.estimatedAllocation")}</span>
+              </div>
+              <div className={styles.allocationSliders}>
+                {([
+                  { key: "transport", icon: <Plane size={14} />, color: "#4D7895", labelKey: "tripWorkspace.budget.categories.transport" },
+                  { key: "stay", icon: <BedDouble size={14} />, color: "#6F72B8", labelKey: "tripWorkspace.budget.categories.accommodation" },
+                  { key: "food", icon: <UtensilsCrossed size={14} />, color: "#5F86A3", labelKey: "tripWorkspace.budget.categories.food" },
+                  { key: "fun", icon: <Sparkles size={14} />, color: "#8BA8BD", labelKey: "tripWorkspace.budget.categories.activities" },
+                ] as const).map((item) => {
+                  const percent = draftAllocation[item.key];
+                  const total = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
+                  const amount = Math.round((total * percent) / 100);
+                  return (
+                    <div key={item.key} className={styles.allocationSliderRow}>
+                      <div className={styles.allocSliderIcon} style={{ color: item.color }}>
+                        {item.icon}
+                      </div>
+                      <div className={styles.allocSliderContent}>
+                        <div className={styles.allocSliderHead}>
+                          <span className={styles.allocSliderName}>{t(item.labelKey)}</span>
+                          <span className={styles.allocSliderPercent}>
+                            {percent}% · {formatBudgetAmount(amount, budget.currency)}
+                          </span>
+                        </div>
+                        <div className={styles.allocSliderTrackWrap}>
+                          <div className={styles.allocSliderTrack}>
+                            <div
+                              className={styles.allocSliderFill}
+                              style={{ width: `${percent}%`, background: item.color }}
+                            />
+                          </div>
+                          <input
+                            type="range"
+                            className={styles.allocSliderInput}
+                            min={5}
+                            max={90}
+                            step={1}
+                            value={percent}
+                            onChange={(e) => {
+                              const newVal = Number(e.target.value);
+                              handleAllocationChange(item.key, newVal);
+                              // Immediately update category limits using pure function
+                              const totalNow = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
+                              if (totalNow > 0) {
+                                const nextAlloc = computeNextAllocation(draftAllocation, item.key, newVal);
+                                applyAllocationToLimits(totalNow, nextAlloc);
+                              }
+                            }}
+                            aria-label={t(item.labelKey)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className={styles.divider} />
 
           <div className={styles.categoryLimitsHead}>
             <span>{t("tripWorkspace.budget.categoryLimits")}</span>

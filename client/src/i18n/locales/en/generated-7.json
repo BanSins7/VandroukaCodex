@@ -166,7 +166,8 @@
       "categoryLimits": "Limits by category",
       "distributeEvenly": "Distribute equally",
       "saveLimit": "Save limit",
-      "categoryLimitLabel": "Category limit"
+      "categoryLimitLabel": "Category limit",
+      "estimatedAllocation": "Estimated allocation"
     },
     "calendar": {
       "createEventTypeLabel": "Event type"

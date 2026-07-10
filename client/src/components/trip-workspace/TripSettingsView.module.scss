@@ -12,7 +12,7 @@
   padding: $space-10 $space-12;
 
   @media (max-width: $bp-md - 1) {
-    padding: $space-6 $space-5 calc(#{$space-12} + env(safe-area-inset-bottom, 0px));
+    padding: $space-6 $space-5 max($space-12, env(safe-area-inset-bottom, 0px));
   }
 
   @include tripMobile.trip-section-root-mobile;
@@ -532,7 +532,7 @@
 
 @media (max-width: $bp-md - 1) {
   .root {
-    padding: $space-7 $space-5 calc(#{$space-16} + env(safe-area-inset-bottom, 0px));
+    padding: $space-7 $space-5 max($space-16, env(safe-area-inset-bottom, 0px));
   }
 
   .layout {

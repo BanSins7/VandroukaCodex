@@ -163,7 +163,16 @@ export async function rebuildCalendarFromRouteInTx(
 
   const tripStartDate = travelDates.startDate;
 
-  await client.query("DELETE FROM calendar_events WHERE trip_id = $1", [tripId]);
+  // Preserve manual events (cal-manual-*) — only delete route-derived events
+  // so that user-added notes/activities don't get wiped when the route is saved.
+  // local-route-* events are a client-side fallback that duplicates the route;
+  // they must be deleted here to avoid duplicates with the rebuilt cal-stop-*.
+  await client.query(
+    `DELETE FROM calendar_events
+     WHERE trip_id = $1
+       AND (id LIKE 'cal-stop-%' OR id LIKE 'cal-leg-%' OR id LIKE 'cal-booking-%' OR id LIKE 'local-route-%')`,
+    [tripId]
+  );
   await client.query("DELETE FROM calendar_day_meta WHERE trip_id = $1", [tripId]);
 
   const stopsRes = await client.query<RouteStopRow>(

@@ -2813,15 +2813,66 @@
     "transport": {
       "onboarding.transportActionOpenMapRoute": "Open map route",
       "onboarding.transportExternalConfirm": "Opening provider page. Schedule verification and booking happen there."
-    }
+    },
+    "summaryLoadingTitle": "Building your trip…",
+    "summaryLoadingSubtitle": "Please wait — Alesya is preparing the route and setting up the budget.",
+    "loadingSaving": "Saving trip data",
+    "loadingRoute": "Building the route",
+    "loadingBudget": "Setting up the budget",
+    "loadingSync": "Syncing with server",
+    "loadingRedirect": "Almost there, opening…"
   },
-  "metadata": { "settingsDescription": "Account, theme, notification and language settings in Vandrouka.", "dashboardDescription": "Your Vandrouka dashboard for planning trips around Belarus." },
-  "transportOffers": { "carrierWithConnection": "Connecting carrier", "intercityBus": "Intercity bus" },
+  "metadata": {
+    "settingsDescription": "Account, theme, notification and language settings in Vandrouka.",
+    "dashboardDescription": "Your Vandrouka dashboard for planning trips around Belarus."
+  },
+  "transportOffers": {
+    "carrierWithConnection": "Connecting carrier",
+    "intercityBus": "Intercity bus"
+  },
   "aiFallback": {
-    "newTrip": "New trip", "catalogRouteError": "We couldn't find a catalog route. Refine your request—for example, “castles of Belarus” or “nature at the Braslav Lakes”.", "routeError": "We couldn't generate a route. Try rephrasing your request.", "minsk": "Minsk", "classicMinskRoute": "A classic route through the capital of Belarus", "oneDay": "1 day", "independenceSquare": "Independence Square", "independenceSquareDescription": "One of the largest squares in Europe", "culture": "Culture", "thirtyMinutes": "30 minutes", "upperTown": "Upper Town", "upperTownDescription": "Minsk's historic centre", "oneHour": "1 hour"
+    "newTrip": "New trip",
+    "catalogRouteError": "We couldn't find a catalog route. Refine your request—for example, “castles of Belarus” or “nature at the Braslav Lakes”.",
+    "routeError": "We couldn't generate a route. Try rephrasing your request.",
+    "minsk": "Minsk",
+    "classicMinskRoute": "A classic route through the capital of Belarus",
+    "oneDay": "1 day",
+    "independenceSquare": "Independence Square",
+    "independenceSquareDescription": "One of the largest squares in Europe",
+    "culture": "Culture",
+    "thirtyMinutes": "30 minutes",
+    "upperTown": "Upper Town",
+    "upperTownDescription": "Minsk's historic centre",
+    "oneHour": "1 hour"
   },
   "adminDashboard": {
-    "title": "Admin dashboard", "subtitle": "Vandrouka · Belarus Travel Planner overview", "loading": "Loading statistics…", "loadError": "Could not load statistics", "error": "Loading error", "users": "Users", "totalUsers": "Total users", "verifiedUsers": "Verified", "percentOfAll": "{{percent}}% of all", "bannedUsers": "Banned", "subscriptions": "Subscriptions", "free": "Free", "paidMonthly": "Paid (€13/month)", "escortMonthly": "Escort (€33/month)", "monthlyRevenue": "~€{{amount}}/month", "content": "Content", "trips": "Trips", "flagged": "Flagged", "bookings": "Bookings", "pendingBookings": "Awaiting confirmation", "chatMessages": "Chat messages", "quickActions": "Quick actions", "manageUsers": "Manage users", "tripsLink": "Trips", "bookingsLink": "Bookings", "moderateChats": "Moderate chats", "blogPosts": "Blog posts"
+    "title": "Admin dashboard",
+    "subtitle": "Vandrouka · Belarus Travel Planner overview",
+    "loading": "Loading statistics…",
+    "loadError": "Could not load statistics",
+    "error": "Loading error",
+    "users": "Users",
+    "totalUsers": "Total users",
+    "verifiedUsers": "Verified",
+    "percentOfAll": "{{percent}}% of all",
+    "bannedUsers": "Banned",
+    "subscriptions": "Subscriptions",
+    "free": "Free",
+    "paidMonthly": "Paid (€13/month)",
+    "escortMonthly": "Escort (€33/month)",
+    "monthlyRevenue": "~€{{amount}}/month",
+    "content": "Content",
+    "trips": "Trips",
+    "flagged": "Flagged",
+    "bookings": "Bookings",
+    "pendingBookings": "Awaiting confirmation",
+    "chatMessages": "Chat messages",
+    "quickActions": "Quick actions",
+    "manageUsers": "Manage users",
+    "tripsLink": "Trips",
+    "bookingsLink": "Bookings",
+    "moderateChats": "Moderate chats",
+    "blogPosts": "Blog posts"
   },
   "aiCards": {
     "accommodationOptions": "Accommodation · real options needed",
@@ -2863,7 +2914,20 @@
     "promptHotels": "Find 4–5-star hotels in the city centre",
     "promptFood": "Restaurants serving Belarusian cuisine",
     "promptBudget": "Split the budget between four people",
-    "promptTransport": "How do we get to the castles?", "trainOrBus": "Train / bus", "tourOrTransfer": "Tour / transfer", "foodAlongRoute": "Food along the route", "fromCatalog": "From catalog", "accommodationUnder": "Accommodation up to {{amount}} BYN/night", "accommodationCatalog": "Accommodation in catalog", "topPick": "Top pick", "restaurantsCatalog": "Restaurants in catalog", "tripIdeas": "Trip ideas", "trainDuration": "2 h 15 min", "tourDuration": "9-hour tour", "zeroBudgetNoStay": "0 BYN: no overnight stay added", "freeWalkInsteadOfStay": "Free walk instead of accommodation"
+    "promptTransport": "How do we get to the castles?",
+    "trainOrBus": "Train / bus",
+    "tourOrTransfer": "Tour / transfer",
+    "foodAlongRoute": "Food along the route",
+    "fromCatalog": "From catalog",
+    "accommodationUnder": "Accommodation up to {{amount}} BYN/night",
+    "accommodationCatalog": "Accommodation in catalog",
+    "topPick": "Top pick",
+    "restaurantsCatalog": "Restaurants in catalog",
+    "tripIdeas": "Trip ideas",
+    "trainDuration": "2 h 15 min",
+    "tourDuration": "9-hour tour",
+    "zeroBudgetNoStay": "0 BYN: no overnight stay added",
+    "freeWalkInsteadOfStay": "Free walk instead of accommodation"
   },
   "languageSwitcher": {
     "title": "Language",

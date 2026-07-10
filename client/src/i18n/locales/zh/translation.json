@@ -2810,15 +2810,66 @@
     "transport": {
       "onboarding.transportActionOpenMapRoute": "打开地图路线",
       "onboarding.transportExternalConfirm": "将打开供应商页面。时刻表验证和预订在那里进行。"
-    }
+    },
+    "summaryLoadingTitle": "正在构建您的行程…",
+    "summaryLoadingSubtitle": "请稍候 — Alesya 正在准备路线和预算。",
+    "loadingSaving": "正在保存行程数据",
+    "loadingRoute": "正在构建路线",
+    "loadingBudget": "正在设置预算",
+    "loadingSync": "正在与服务器同步",
+    "loadingRedirect": "即将完成，正在打开…"
   },
-  "metadata": { "settingsDescription": "Vandrouka 的账户、主题、通知和语言设置。", "dashboardDescription": "用于规划白俄罗斯旅行的 Vandrouka 控制面板。" },
-  "transportOffers": { "carrierWithConnection": "中转承运商", "intercityBus": "城际巴士" },
+  "metadata": {
+    "settingsDescription": "Vandrouka 的账户、主题、通知和语言设置。",
+    "dashboardDescription": "用于规划白俄罗斯旅行的 Vandrouka 控制面板。"
+  },
+  "transportOffers": {
+    "carrierWithConnection": "中转承运商",
+    "intercityBus": "城际巴士"
+  },
   "aiFallback": {
-    "newTrip": "新旅行", "catalogRouteError": "无法从目录中找到合适路线。请完善请求，例如“白俄罗斯城堡”或“布拉斯拉夫湖自然风光”。", "routeError": "无法生成路线。请换一种方式描述需求。", "minsk": "明斯克", "classicMinskRoute": "白俄罗斯首都经典路线", "oneDay": "1 天", "independenceSquare": "独立广场", "independenceSquareDescription": "欧洲最大的广场之一", "culture": "文化", "thirtyMinutes": "30 分钟", "upperTown": "上城", "upperTownDescription": "明斯克历史中心", "oneHour": "1 小时"
+    "newTrip": "新旅行",
+    "catalogRouteError": "无法从目录中找到合适路线。请完善请求，例如“白俄罗斯城堡”或“布拉斯拉夫湖自然风光”。",
+    "routeError": "无法生成路线。请换一种方式描述需求。",
+    "minsk": "明斯克",
+    "classicMinskRoute": "白俄罗斯首都经典路线",
+    "oneDay": "1 天",
+    "independenceSquare": "独立广场",
+    "independenceSquareDescription": "欧洲最大的广场之一",
+    "culture": "文化",
+    "thirtyMinutes": "30 分钟",
+    "upperTown": "上城",
+    "upperTownDescription": "明斯克历史中心",
+    "oneHour": "1 小时"
   },
   "adminDashboard": {
-    "title": "管理仪表板", "subtitle": "Vandrouka · Belarus Travel Planner 平台概览", "loading": "正在加载统计数据…", "loadError": "无法加载统计数据", "error": "加载错误", "users": "用户", "totalUsers": "用户总数", "verifiedUsers": "已验证", "percentOfAll": "占全部用户的 {{percent}}%", "bannedUsers": "已封禁", "subscriptions": "订阅", "free": "免费版", "paidMonthly": "Paid（每月 €13）", "escortMonthly": "Escort（每月 €33）", "monthlyRevenue": "每月约 €{{amount}}", "content": "内容", "trips": "行程", "flagged": "待审核", "bookings": "预订", "pendingBookings": "等待确认", "chatMessages": "聊天消息", "quickActions": "快捷操作", "manageUsers": "管理用户", "tripsLink": "行程", "bookingsLink": "预订", "moderateChats": "审核聊天", "blogPosts": "博客文章"
+    "title": "管理仪表板",
+    "subtitle": "Vandrouka · Belarus Travel Planner 平台概览",
+    "loading": "正在加载统计数据…",
+    "loadError": "无法加载统计数据",
+    "error": "加载错误",
+    "users": "用户",
+    "totalUsers": "用户总数",
+    "verifiedUsers": "已验证",
+    "percentOfAll": "占全部用户的 {{percent}}%",
+    "bannedUsers": "已封禁",
+    "subscriptions": "订阅",
+    "free": "免费版",
+    "paidMonthly": "Paid（每月 €13）",
+    "escortMonthly": "Escort（每月 €33）",
+    "monthlyRevenue": "每月约 €{{amount}}",
+    "content": "内容",
+    "trips": "行程",
+    "flagged": "待审核",
+    "bookings": "预订",
+    "pendingBookings": "等待确认",
+    "chatMessages": "聊天消息",
+    "quickActions": "快捷操作",
+    "manageUsers": "管理用户",
+    "tripsLink": "行程",
+    "bookingsLink": "预订",
+    "moderateChats": "审核聊天",
+    "blogPosts": "博客文章"
   },
   "aiCards": {
     "accommodationOptions": "住宿 · 需要真实选项",
@@ -2860,7 +2911,20 @@
     "promptHotels": "查找市中心的四至五星级酒店",
     "promptFood": "供应白俄罗斯菜的餐厅",
     "promptBudget": "将预算分摊给四个人",
-    "promptTransport": "如何前往城堡？", "trainOrBus": "火车 / 巴士", "tourOrTransfer": "旅游团 / 接送", "foodAlongRoute": "沿途餐饮", "fromCatalog": "来自目录", "accommodationUnder": "住宿每晚不超过 {{amount}} BYN", "accommodationCatalog": "目录中的住宿", "topPick": "首选", "restaurantsCatalog": "目录中的餐厅", "tripIdeas": "旅行灵感", "trainDuration": "2 小时 15 分钟", "tourDuration": "9 小时游览", "zeroBudgetNoStay": "预算为 0 BYN：不添加住宿", "freeWalkInsteadOfStay": "以免费步行代替住宿"
+    "promptTransport": "如何前往城堡？",
+    "trainOrBus": "火车 / 巴士",
+    "tourOrTransfer": "旅游团 / 接送",
+    "foodAlongRoute": "沿途餐饮",
+    "fromCatalog": "来自目录",
+    "accommodationUnder": "住宿每晚不超过 {{amount}} BYN",
+    "accommodationCatalog": "目录中的住宿",
+    "topPick": "首选",
+    "restaurantsCatalog": "目录中的餐厅",
+    "tripIdeas": "旅行灵感",
+    "trainDuration": "2 小时 15 分钟",
+    "tourDuration": "9 小时游览",
+    "zeroBudgetNoStay": "预算为 0 BYN：不添加住宿",
+    "freeWalkInsteadOfStay": "以免费步行代替住宿"
   },
   "languageSwitcher": {
     "title": "Language",

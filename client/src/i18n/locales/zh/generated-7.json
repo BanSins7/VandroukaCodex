@@ -166,7 +166,8 @@
       "categoryLimits": "按类别限制",
       "distributeEvenly": "平均分配",
       "saveLimit": "保存限额",
-      "categoryLimitLabel": "类别限制"
+      "categoryLimitLabel": "类别限制",
+      "estimatedAllocation": "预估分配"
     },
     "calendar": {
       "createEventTypeLabel": "事件类型"

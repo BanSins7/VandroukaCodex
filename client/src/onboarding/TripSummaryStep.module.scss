@@ -191,6 +191,95 @@
   }
 }
 
+.spinnerCircle {
+  width: 64px;
+  height: 64px;
+  border-radius: $radius-full;
+  background: var(--c-plum-brand);
+  color: var(--c-text-inverse);
+  border: 4px solid #fff;
+  @include flex-center;
+  box-shadow: var(--shadow-lg);
+  animation: pulse-circle 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-circle {
+  0%, 100% { transform: scale(1); box-shadow: var(--shadow-lg); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-plum-brand) 22%, transparent), var(--shadow-lg); }
+}
+
+.spin {
+  animation: rotate-spin 1s linear infinite;
+}
+
+@keyframes rotate-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* ── Loading progress steps ── */
+
+.loadingProgress {
+  width: min(100%, 456px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-6;
+}
+
+.loadingDots {
+  display: flex;
+  align-items: center;
+  gap: $space-6;
+}
+
+.loadingDot {
+  width: 8px;
+  height: 8px;
+  border-radius: $radius-full;
+  background: var(--c-border);
+  transition: background $dur-fast $ease-out, transform $dur-fast $ease-out;
+}
+
+.loadingDotActive {
+  background: var(--c-plum-brand);
+  transform: scale(1.3);
+}
+
+.loadingSteps {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-3;
+  width: 100%;
+}
+
+.loadingStepText {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  font-size: $fs-13;
+  color: var(--c-text-faint);
+  transition: color $dur-fast $ease-out;
+  line-height: $lh-snug;
+}
+
+.loadingStepCurrent {
+  color: var(--c-text);
+  font-weight: $fw-semibold;
+}
+
+.loadingStepDone {
+  color: var(--c-brand);
+}
+
+.loadingStepCheck {
+  display: inline-block;
+  width: 14px;
+  color: var(--c-success);
+  font-weight: $fw-bold;
+}
+
 .error {
   width: min(100%, 456px);
   margin: 0;

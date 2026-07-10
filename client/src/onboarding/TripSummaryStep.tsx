@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   CalendarDays,
   Check,
+  Loader2,
   MapPin,
   Route,
   Users,
@@ -40,6 +41,16 @@ function getTripDays(departureDate: string | null, returnDate: string | null) {
   };
 }
 
+function getLoadingSteps(t: (key: string) => string): string[] {
+  return [
+    t("onboarding.loadingSaving"),
+    t("onboarding.loadingRoute"),
+    t("onboarding.loadingBudget"),
+    t("onboarding.loadingSync"),
+    t("onboarding.loadingRedirect"),
+  ];
+}
+
 export function TripSummaryStep({
   state,
   onOpenPlanner,
@@ -47,6 +58,23 @@ export function TripSummaryStep({
   completionError = null,
 }: TripSummaryStepProps) {
   const { t, i18n } = useTranslation();
+  const [loadingStep, setLoadingStep] = useState(0);
+  const loadingSteps = useMemo(() => getLoadingSteps(t), [t]);
+
+  // Cycle through loading steps when opening
+  useEffect(() => {
+    if (!isOpeningPlanner) {
+      setLoadingStep(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLoadingStep((prev) => {
+        const next = prev + 1;
+        return next >= loadingSteps.length ? loadingSteps.length - 1 : next;
+      });
+    }, 1800);
+    return () => window.clearInterval(timer);
+  }, [isOpeningPlanner, loadingSteps.length]);
 
   const routePlaces = useMemo(() => {
     const stops = state.routePlanning.selectedRouteStops
@@ -78,83 +106,135 @@ export function TripSummaryStep({
   return (
     <div className={styles.root}>
       <div className={styles.checkWrap}>
-        <div className={styles.checkCircle}>
-          <Check size={30} />
-        </div>
+        {isOpeningPlanner ? (
+          <div className={styles.spinnerCircle}>
+            <Loader2 size={30} className={styles.spin} />
+          </div>
+        ) : (
+          <div className={styles.checkCircle}>
+            <Check size={30} />
+          </div>
+        )}
       </div>
 
       <div className={styles.heroText}>
-        <h1>{t("onboarding.summaryTitle")}</h1>
-        <p>{t("onboarding.summarySubtitle")}</p>
+        <h1>
+          {isOpeningPlanner
+            ? t("onboarding.summaryLoadingTitle")
+            : t("onboarding.summaryTitle")}
+        </h1>
+        <p>
+          {isOpeningPlanner
+            ? t("onboarding.summaryLoadingSubtitle")
+            : t("onboarding.summarySubtitle")}
+        </p>
       </div>
 
-      <section className={styles.detailsCard}>
-        <div className={styles.cardHeader}>
-          <div className={styles.headerIcon}>
-            <Route size={20} />
+      {isOpeningPlanner && (
+        <div className={styles.loadingProgress}>
+          <div className={styles.loadingDots} aria-hidden>
+            {loadingSteps.map((step, index) => (
+              <div
+                key={step}
+                className={`${styles.loadingDot} ${
+                  index <= loadingStep ? styles.loadingDotActive : ""
+                }`}
+              />
+            ))}
           </div>
-          <div>
-            <h2>{t("onboarding.summaryDetailsTitle")}</h2>
-            <p>{t("onboarding.summaryDetailsSubtitle")}</p>
-          </div>
-        </div>
-
-        <div className={styles.detailList}>
-          <div className={styles.detailRow}>
-            <MapPin size={18} />
-            <div>
-              <span>{t("onboarding.summaryDestination")}</span>
-              <ul className={styles.routeList}>
-                {routePlaces.map((place, idx) => (
-                  <li key={`${place}-${idx}`}>{place}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className={styles.detailRow}>
-            <CalendarDays size={18} />
-            <div>
-              <span>{t("onboarding.summaryDates")}</span>
-              <strong>
-                {formatDateRange(
-                  state.travelDates.departureDate,
-                  state.travelDates.returnDate,
-                ) || t("onboarding.notSpecified")}
-              </strong>
-              {tripDays && (
-                <small>
-                  {t("onboarding.summaryDuration", {
-                    days: tripDays.days,
-                    nights: tripDays.nights,
-                  })}
-                </small>
-              )}
-            </div>
-          </div>
-          <div className={styles.detailRow}>
-            <Users size={18} />
-            <div>
-              <span>{t("onboarding.summaryParticipants")}</span>
-              <strong>
-                {t("onboarding.summaryAdults", { count: participants })}
-              </strong>
-            </div>
+          <div className={styles.loadingSteps}>
+            {loadingSteps.map((step, index) => (
+              <span
+                key={step}
+                className={`${styles.loadingStepText} ${
+                  index === loadingStep
+                    ? styles.loadingStepCurrent
+                    : index < loadingStep
+                      ? styles.loadingStepDone
+                      : ""
+                }`}
+              >
+                {index <= loadingStep && (
+                  <span className={styles.loadingStepCheck}>
+                    {index < loadingStep ? "✓ " : ""}
+                  </span>
+                )}
+                {step}
+              </span>
+            ))}
           </div>
         </div>
-      </section>
+      )}
 
-      <button
-        type="button"
-        className={styles.cta}
-        onClick={onOpenPlanner}
-        disabled={isOpeningPlanner}
-        aria-busy={isOpeningPlanner}
-      >
-        {isOpeningPlanner
-          ? t("onboarding.summaryOpeningPlanner")
-          : t("onboarding.summaryOpenPlanner")}
-        {!isOpeningPlanner && <ArrowRight size={18} />}
-      </button>
+      {!isOpeningPlanner && (
+        <>
+          <section className={styles.detailsCard}>
+            <div className={styles.cardHeader}>
+              <div className={styles.headerIcon}>
+                <Route size={20} />
+              </div>
+              <div>
+                <h2>{t("onboarding.summaryDetailsTitle")}</h2>
+                <p>{t("onboarding.summaryDetailsSubtitle")}</p>
+              </div>
+            </div>
+
+            <div className={styles.detailList}>
+              <div className={styles.detailRow}>
+                <MapPin size={18} />
+                <div>
+                  <span>{t("onboarding.summaryDestination")}</span>
+                  <ul className={styles.routeList}>
+                    {routePlaces.map((place, idx) => (
+                      <li key={`${place}-${idx}`}>{place}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className={styles.detailRow}>
+                <CalendarDays size={18} />
+                <div>
+                  <span>{t("onboarding.summaryDates")}</span>
+                  <strong>
+                    {formatDateRange(
+                      state.travelDates.departureDate,
+                      state.travelDates.returnDate,
+                    ) || t("onboarding.notSpecified")}
+                  </strong>
+                  {tripDays && (
+                    <small>
+                      {t("onboarding.summaryDuration", {
+                        days: tripDays.days,
+                        nights: tripDays.nights,
+                      })}
+                    </small>
+                  )}
+                </div>
+              </div>
+              <div className={styles.detailRow}>
+                <Users size={18} />
+                <div>
+                  <span>{t("onboarding.summaryParticipants")}</span>
+                  <strong>
+                    {t("onboarding.summaryAdults", { count: participants })}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <button
+            type="button"
+            className={styles.cta}
+            onClick={onOpenPlanner}
+            disabled={isOpeningPlanner}
+            aria-busy={isOpeningPlanner}
+          >
+            {t("onboarding.summaryOpenPlanner")}
+            <ArrowRight size={18} />
+          </button>
+        </>
+      )}
 
       {completionError && (
         <p className={styles.error} role="alert">

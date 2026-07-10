@@ -108,7 +108,8 @@ export function estimateAlesyaTripBudget(trip: Trip): AlesyaBudgetBreakdown {
 
 export function buildAlesyaBudgetPromptBlock(trip: Trip): string {
   const b = estimateAlesyaTripBudget(trip);
-  return [
+  const alloc = trip.creationState?.budgetAllocation;
+  const lines = [
     "Budget guard:",
     `- Total user budget: ${b.totalBudgetByn} BYN (hard context, max UI cap ${ALESYA_BUDGET_MAX_BYN} BYN).`,
     `- Travelers/days/nights: ${b.travelerCount}/${b.days}/${b.nights}.`,
@@ -116,5 +117,11 @@ export function buildAlesyaBudgetPromptBlock(trip: Trip): string {
     `- Allowed transport: ${b.allowedTransport.join(", ")}.`,
     b.warnings.length ? `- Warnings: ${b.warnings.join(" ")}` : "- Warnings: none.",
     "- If over budget, warn and offer cheaper alternatives; do not silently ignore budget.",
-  ].join("\n");
+  ];
+  if (alloc) {
+    lines.push(
+      `- User's allocation preference (source of truth for distribution): transport ${alloc.transport}%, accommodation ${alloc.stay}%, food ${alloc.food}%, activities ${alloc.fun}%. Respect these ratios when suggesting cost distribution.`
+    );
+  }
+  return lines.join("\n");
 }

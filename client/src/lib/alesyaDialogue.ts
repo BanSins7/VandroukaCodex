@@ -365,6 +365,7 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
     customTripGoal: trip.creationState?.customTripGoal,
     budgetPlanned: trip.creationState?.budgetAmount ?? (trip.totalBudget > 0 ? trip.totalBudget : undefined),
     budgetCurrency: trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN",
+    budgetAllocation: trip.creationState?.budgetAllocation,
     preferredTransport: trip.creationState?.transport?.preferredTransport,
     places: collectPlacesForContext(trip),
     bookingsCount: trip.bookings?.length ?? 0,

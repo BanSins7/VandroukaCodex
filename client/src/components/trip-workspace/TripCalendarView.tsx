@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useTripCalendar, useTripRoute, saveTripCalendarEvent, saveTripRoute, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
+import { useTripCalendar, useTripRoute, saveTripCalendarEvent, saveTripRoute, deleteTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
@@ -995,6 +995,14 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
           stops: nextStops.map((stop, index) => ({ ...stop, showStart: index === 0 })),
           legs: rebuildRouteLegs(nextStops, routeLegs),
         });
+        // Delete the manual event after route save — the route rebuild creates
+        // a cal-stop-* event for the new stop, so keeping the cal-manual-*
+        // would create a duplicate in the calendar.
+        try {
+          await deleteTripCalendarEvent(tripId, event.id);
+        } catch (err) {
+          console.warn("[trip-calendar] failed to clean up manual event after route save", err);
+        }
         await refetchRoute();
       } else {
         await saveTripCalendarEvent(tripId, calendarEventPayload(event, addEventDate, position));

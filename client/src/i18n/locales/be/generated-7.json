@@ -166,7 +166,8 @@
       "categoryLimits": "Ліміты па катэгорыях",
       "distributeEvenly": "Размеркаваць пароўну",
       "saveLimit": "Захаваць ліміт",
-      "categoryLimitLabel": "Ліміт катэгорыі"
+      "categoryLimitLabel": "Ліміт катэгорыі",
+      "estimatedAllocation": "Прыблізнае размяркоўванне"
     },
     "calendar": {
       "createEventTypeLabel": "Тып падзеі"
