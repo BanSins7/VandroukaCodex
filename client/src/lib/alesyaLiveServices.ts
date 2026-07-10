@@ -1,5 +1,6 @@
 import type { Trip } from "@/store/tripsStore";
 import { buildYandexMapsRouteSearchUrl } from "@/lib/yandexMapsRoute";
+import { isUnsafeLiveSource } from "@/lib/alesyaPolicy";
 
 export type LiveServiceKind =
   | "hotel"
@@ -73,7 +74,9 @@ export async function fetchLiveServices(params: {
     });
     if (!res.ok) return [];
     const data = (await res.json()) as { items?: LiveServiceItem[] };
-    return Array.isArray(data.items) ? data.items : [];
+    return Array.isArray(data.items)
+      ? data.items.filter((item) => item.title?.trim() && item.url?.startsWith("http") && !isUnsafeLiveSource(item.title, item.url))
+      : [];
   } catch {
     return [];
   }

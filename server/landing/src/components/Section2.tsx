@@ -39,7 +39,7 @@ export default function Section2() {
             {t('section2.title1')}
           </h2>
           <div className="w-12 h-1 md:w-16 md:h-1.5 bg-black"></div>
-          <h2 className="text-[#6495ED] text-[32px] md:text-[42px] lg:text-[48px] leading-[1.1] font-black uppercase tracking-tight max-w-4xl">
+          <h2 className="text-black text-[32px] md:text-[42px] lg:text-[48px] leading-[1.1] font-medium uppercase tracking-tight max-w-4xl">
             {t('section2.title2')}
           </h2>
         </div>
@@ -62,11 +62,11 @@ export default function Section2() {
                 alt={place.title}
               />
               {/* Subtle blue filter */}
-              <div className="absolute inset-0 bg-[#6495ED]/20 mix-blend-color pointer-events-none z-[5]"></div>
+              <div className="absolute inset-0 bg-black/10 mix-blend-color pointer-events-none z-[5]"></div>
               <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-black/90 pointer-events-none z-10"></div>
               
               <div className="absolute bottom-0 left-0 p-8 w-full z-20">
-                <h3 className="text-white text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter group-hover:text-[#6495ED] transition-colors mb-2">
+                <h3 className="text-white text-4xl md:text-5xl lg:text-6xl font-medium uppercase tracking-tighter group-hover:text-white/75 transition-colors mb-2">
                   {place.title}
                 </h3>
               </div>

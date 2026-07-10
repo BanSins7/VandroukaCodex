@@ -110,7 +110,7 @@ export default function Events() {
                   onClick={() => toggleCategory(cat)}
                   className={`px-4 py-2 rounded-full border text-xs md:text-sm font-bold uppercase tracking-widest transition-all duration-300 ${
                     selectedCategories.includes(cat) 
-                      ? 'bg-[#6495ED] text-white border-black shadow-[0_0_15px_rgba(100,149,237,0.4)]' 
+                      ? 'bg-black text-white border-black shadow-[0_0_15px_rgba(0,0,0,0.2)]'
                       : 'bg-transparent text-black border-black/10 hover:border-black/50'
                   }`}
                 >
@@ -261,7 +261,7 @@ export default function Events() {
                       </div>
 
                       <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                        <h3 className="text-sm md:text-lg font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
+                        <h3 className="text-sm md:text-lg font-medium uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
                           {event.title}
                         </h3>
                       </div>

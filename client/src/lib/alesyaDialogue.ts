@@ -1,16 +1,13 @@
 import type { ChatAttachment, GroupMessage, Trip } from "@/store/tripsStore";
 import {
-  buildActivityGridCard,
-  buildBudgetSplitCard,
   buildQuickPicksCard,
-  buildRestaurantPickCard,
   buildRouteUpdateCard,
-  buildTransportCard,
 } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
 import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBriefForAlesya";
 import i18n from "@/i18n/config";
 import { buildAlesyaBudgetPromptBlock } from "@/lib/alesyaBudgetGuard";
+import { estimateAlesyaTripBudget } from "@/lib/alesyaBudgetGuard";
 
 export type AlesyaIntent =
   | "greeting"
@@ -150,9 +147,23 @@ export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatA
         items: [],
       };
     case "restaurant-pick":
-      return buildRestaurantPickCard();
+      return { type: "activity-grid", title: i18n.t("aiCards.restaurantsCatalog"), items: [] };
     case "budget-split":
-      return buildBudgetSplitCard();
+      {
+        const budget = estimateAlesyaTripBudget(trip);
+        return {
+          type: "budget-split",
+          currency: "BYN",
+          total: `${budget.totalBudgetByn} BYN`,
+          perPerson: `${Math.round(budget.totalBudgetByn / budget.travelerCount)} BYN`,
+          lines: [
+            { id: "transport", label: i18n.t("tripWorkspace.budget.categories.transport"), amount: `${budget.transportByn} BYN`, share: "estimate" },
+            { id: "stay", label: i18n.t("tripWorkspace.budget.categories.accommodation"), amount: `${budget.accommodationByn} BYN`, share: "estimate" },
+            { id: "food", label: i18n.t("tripWorkspace.budget.categories.food"), amount: `${budget.foodByn} BYN`, share: "estimate" },
+            { id: "activities", label: i18n.t("tripWorkspace.budget.categories.activities"), amount: `${budget.activitiesByn} BYN`, share: "estimate" },
+          ],
+        };
+      }
     case "route-update":
       return buildRouteUpdateCard(trip.name, {
         destination: trip.route?.destination ?? trip.name,
@@ -167,9 +178,19 @@ export function buildWidgetAttachment(kind: AlesyaWidgetKind, trip: Trip): ChatA
         })),
       });
     case "transport":
-      return buildTransportCard();
+      return { type: "activity-grid", title: i18n.t("aiCards.transportOptions"), items: [] };
     case "activity-grid":
-      return buildActivityGridCard();
+      return {
+        type: "activity-grid",
+        title: i18n.t("aiCards.tripIdeas"),
+        items: (trip.route?.points ?? []).slice(0, 4).map((point, index) => ({
+          id: `route-${index}`,
+          title: point.name,
+          duration: point.estimatedTime ?? "время уточнить",
+          price: point.estimatedCost != null ? `${point.estimatedCost} BYN` : "стоимость уточнить",
+          tag: point.category,
+        })),
+      };
     case "quick-picks":
       return buildQuickPicksCard();
   }
@@ -363,7 +384,7 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
     departureLng: trip.creationState?.departureLocation?.lng,
     tripGoal: trip.creationState?.selectedTripGoal,
     customTripGoal: trip.creationState?.customTripGoal,
-    budgetPlanned: trip.creationState?.budgetAmount ?? (trip.totalBudget > 0 ? trip.totalBudget : undefined),
+    budgetPlanned: trip.creationState?.budgetAmount ?? trip.totalBudget,
     budgetCurrency: trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN",
     budgetAllocation: trip.creationState?.budgetAllocation,
     preferredTransport: trip.creationState?.transport?.preferredTransport,

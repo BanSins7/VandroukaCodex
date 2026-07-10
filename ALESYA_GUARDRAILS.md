@@ -1,68 +1,130 @@
-# Alesya Guardrails
+# Alesya Architecture and Guardrails
 
-Purpose: keep Alesya, route generation, calendar, budget, and chat actions consistent across agents.
+Canonical contract for every agent changing Alesya, route generation, live services, calendar, budget, booking, or group chat. Update this file in the same commit whenever behavior changes.
 
-## Ownership Rules
+## Product Contract
 
-- Route generation owns route stops, route legs, route stop types, route timing, and generated route placeholders.
-- Calendar sync mirrors route state. Calendar must not invent route semantics that route generation cannot persist.
-- Budget sync mirrors confirmed or meaningful estimated costs. It must not count planning prompts or fake placeholders as real spend.
-- Widget actions must be executable through typed payloads or hidden. Never show a success button that only toasts.
-- Alesya prompts may suggest, clarify, or emit action blocks. They must not invent confirmed prices, booking availability, opening hours, or coordinates.
+Alesya plans trips whose tourist POIs are inside Belarus. A trip may start/end anywhere and may contain foreign departure, return, transfer, or friend-pickup points. Foreign points are never treated as Belarus tourist attractions.
 
-## Hard Invariants
+Alesya uses:
 
-- No repeated generic hotels/restaurants just to fill days. If route content ends before trip dates, show free-day planning prompts or ask user to add places.
-- No fake prices. Use confirmed data, explicit fallback estimate labels, or say price must be checked.
-- No local-only AI answers in live trips. If group chat persistence fails, show visible failure and do not pretend other members saw reply.
-- No `[0,0]` coordinates and no Minsk fallback coordinates for arbitrary stops.
-- No non-executable widgets. Buttons need a real handler and valid payload.
-- Foreign cities are allowed only as departure, return, pickup, or transit points. Tourist POIs remain Belarus-only.
-- Dynamic services (hotels, restaurants, cafes, gas stations, pharmacies, transport schedules) must be route-aware and source-backed where possible.
+1. Current trip state: dates, people, interests, route, transport, budget, bookings, preferences, calendar, and recent group messages.
+2. Canonical RAG/catalog data for stable Belarus POIs and descriptions.
+3. Fresh web/provider search for volatile data: hotels, restaurants, cafes, fuel, pharmacies, tickets, schedules, prices, availability, and opening hours.
+4. Deterministic policy, budget, scheduling, and action validation before any mutation.
 
-## Current Fix Logic
+Model output is advice, not truth. The application validates every executable action and never trusts model-provided coordinates, prices, or availability without an approved source.
 
-- `server/src/trips/routeEnhancements.ts`
-  - Schedules attractions first, then derives active route days from real attraction days.
-  - Adds meals only on active days.
-  - Adds accommodation only before another active route day and caps repeated same-area fallback nights.
-  - Adds `free-day` planning prompts for empty days instead of filling them with hotels/restaurants.
+## Surfaces and Endpoints
 
-- `server/src/trips/budgetSync.ts`
-  - Skips `free-day` and user-choice planning prompts in generated budget expenses.
-  - Still counts meaningful generated estimates after route guardrails prevent runaway duplicates.
+| Surface | Entry | Main endpoint | Purpose |
+| --- | --- | --- | --- |
+| Onboarding | `OnboardingAlesyaWidget`, route planning | `/api/ai/onboarding-route`, `/api/ai/route` | Pick verified Belarus POIs, adjust stops, build initial route |
+| Group chat | `alesyaChatReply.ts` | `/api/ai/group-chat`, server `/trips/:id/messages/ai-reply` | Contextual answers, typed actions, shared persisted replies |
+| Trip section | `TripAlesyaAssistant.tsx` | `/api/ai/group-chat` | Section-aware route/budget/booking/calendar help |
+| Dashboard | `DashboardAlesyaWidget` | Alesya intent/scope APIs | Start planning and product help |
+| Live services | Dynamic cards | `/api/ai/live-services` -> server `/api/rag/live-services` | Route-anchor web results for changing services |
+| RAG | Next API helpers | server `/api/rag/context`, `/route-places`, `/transport` | Trip context, stable POIs, transport context, optional web enrichment |
 
-- `client/src/lib/alesyaChatReply.ts`
-  - Runs deterministic route-action parsing before LLM for add-stop and pickup/transit cases.
-  - Uses hidden `ACTION` blocks for executable changes.
-  - Shows visible error when live AI reply cannot be saved for group.
+## Canonical Pipeline
 
-- `client/src/lib/alesyaActions.ts`
-  - Applies only stops with valid coordinates.
-  - Supports `add-transit-stop` for pickup/transit cities outside Belarus.
+1. **Normalize/localize**: detect locale and last-message language. RU UI uses Russian labels, BYN, Yandex services, and no internal RAG terminology.
+2. **Scope**: allow Belarus travel, product help, and foreign departure/return/pickup/transit. Reject foreign-only tourist itineraries and unrelated tasks.
+3. **Intent**: route mutation, route advice, accommodation, food, transport, budget, activities/services, summary, help, greeting, or clarification.
+4. **Deterministic command pass**: direct add/pickup commands resolve catalog/transit data before LLM. Bulk requests never auto-add more than one place.
+5. **Load trip context**: server DB is source of truth. Budget `0` is preserved, not treated as missing.
+6. **Retrieve data**:
+   - Stable POIs: `location_catalog`/RAG.
+   - Volatile services: fresh route-anchor search. Query first/middle/last route anchors, not one generic city.
+   - Reject news, politics, social feeds, missing URLs, and type-irrelevant results.
+7. **Budget guard**: total 0-5000 BYN. Estimate transport, lodging, food, tickets, and reserve for all people/days. Zero means free places/walking only unless user explicitly changes budget.
+8. **Route/schedule guard**: logical geographic order, real active days, no filler hotels/restaurants after last active day, one meal slot per active day, lodging only before another active route day, valid chronological dates/times.
+9. **Generate answer**: concise localized text, uncertainty labels, sources for changing facts. Never claim booking/purchase/availability.
+10. **Build widgets**: only current trip, verified catalog, or fresh-source data. No demo restaurants, fake hotel prices, stock-photo implication, or dead buttons.
+11. **Validate actions**: `alesyaPolicy.ts` validates type, payload, Belarus coordinates, dates, budget, transport, and mutation semantics.
+12. **Execute/sync**: apply mutation, then sync route/calendar/budget and persist AI answer. Server-saved group reply + WebSocket is source of truth.
+13. **Failure**: intent-specific clarification or explicit error. Never generic intro after a real request; never local-only success when group persistence fails.
 
-- `client/src/lib/tripChatCardActions.ts`
-  - Resolves catalog coordinates before appending card-selected stops.
-  - Rejects route apply payloads without stops.
+## Action Contract
 
-- `client/src/components/trip-workspace/chat/AlesyaMessageCards.tsx`
-  - Hides route apply button when route widget has no executable stop payload.
-  - No handler means no fake success toast.
+Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budget`, `set-transport`, `set-departure`, `rebuild-route`.
 
-## Future Agent Checklist
+- Tourist `add-stop`: exact resolved name + valid Belarus coordinates.
+- Foreign point: `add-transit-stop` or `set-departure`; explicit pickup/transit semantics.
+- Budget: integer 0-5000 BYN.
+- Dates: valid ISO order, maximum 60 days.
+- Transport: `walk|public|train|bus|car|mixed|flight`.
+- Bulk mutation: suggest up to six verified candidates; user chooses exact place.
+- Invalid/truncated action: no mutation; visible explanation.
+- Structured API `actions` is preferred. Hidden HTML action blocks remain backward-compatible only.
 
-- Before changing Alesya, read this file and update it in same commit.
-- If adding widget: define payload, validation, handler, success/failure text, and test case.
-- If adding route stop type: confirm calendar render, budget sync, map render, and booking logic.
-- If changing prompt: keep internal instructions English/Russian mixed as existing, but output must follow locale.
-- If changing fallback estimates: mark as estimated and keep source visible.
-- If adding web/live source: never mix political/news sources into hotel/transport/resource widgets.
+## Live Data and Booking
 
-## Required Smoke Tests
+- Hotels: fresh source first; catalog only as clearly labeled fallback. Booking link includes city, dates, guests, rooms. Never show an invented price.
+- Food/cafes: fresh route-anchor results; dietary constraints stay in prompt/context. No static demo restaurant cards.
+- Train/bus/flight: resolve city/station endpoints, reject same origin/destination, preserve dates/passengers. Cross-border trips may show flights; Belarus domestic trips do not by default.
+- Car: no transport booking. Show full-route Yandex Maps and fuel/services along route.
+- Sources: valid HTTP URL, relevant service type, no politics/news/social noise.
 
-- 14-day trip with 3 attractions: no long stack of same city accommodation.
-- First chat message `@Алеся, что посмотреть завтра?`: useful answer, not generic intro.
-- `@Алеся, добавь еще 20 дворцов булгаковых`: no dead widget; asks to choose exact valid place or shows suggestions.
-- `@Алеся, заберем друзей из Ташкента и Москвы`: transit pickup points handled separately from Belarus POIs.
-- Route widget without coordinates: no apply button.
-- Live chat AI persist failure: user sees failure, not local-only assistant answer.
+## Route, Calendar, Budget Invariants
+
+- No repeated generic hotels/restaurants to fill unused dates.
+- Empty future dates do not create cost. UI may invite user to add content or shorten trip.
+- Generated service prompts marked `requiresUserChoice` are not confirmed bookings.
+- No `[0,0]`, arbitrary Minsk fallback, or foreign coordinates for tourist POIs.
+- Calendar cannot move transfer before its origin or make arrival precede departure.
+- Route edits update calendar/budget; calendar edits update route when semantically valid.
+- Return leg is required when departure/return setting requests a round trip.
+- Estimates state uncertainty and source; planning prompts do not count as confirmed spend.
+
+## Ownership
+
+- `alesyaCore.ts`: identity, scope, localization, system contract.
+- `alesyaPolicy.ts`: mutation and live-source safety policy.
+- `alesyaDialogue.ts`, `alesyaChatReply.ts`: intent, orchestration, persistence/failure behavior.
+- `alesyaActions.ts`: validated execution only.
+- `alesyaWidgetBuilder.ts`: data-backed cards only.
+- `tripLocationRouteSync.ts`: active-day route/service scheduling.
+- `alesyaBudgetGuard.ts`: hard budget estimate/warnings.
+- `bookingUrls.ts`: provider URL generation and endpoint normalization.
+- `server/src/rag/*`: catalog/RAG, trip context, live search, transport data.
+
+## Required Tests Before Merge
+
+Run:
+
+```bash
+cd client && npm run test:alesya && npm run type-check && npm run build
+cd ../server && npm run type-check && npm run build
+```
+
+Manual/adversarial cases:
+
+- 14-day/2-3 POI trip: no hotel stack after active route days.
+- Budget 0: only free/walking plan; no paid cards.
+- Moscow -> Belarus -> Moscow: foreign endpoints/transit, Belarus-only POIs, return leg, valid flight/train links.
+- Same-city transport: no ticket offer.
+- `@Алеся, добавь Мирский замок`: exact resolved stop applied.
+- `@Алеся, добавь 20 дворцов`: suggestions/clarification, no bulk mutation/dead widget.
+- `@Алеся, заберём друзей из Ташкента и Москвы`: confirmed transit points, not tourist POIs.
+- Hotel/restaurant/fuel request: route-aware fresh sources, no politics/news, no fake prices/images.
+- Provider/RAG failure: useful intent fallback or explicit retry, never placeholder intro.
+- Two browsers in same trip: saved Alesya reply visible to both; persistence failure visible to sender.
+
+## Change Log Template
+
+Append for every Alesya change:
+
+```text
+Date/commit:
+Changed files:
+Invariant changed:
+Migration/API compatibility:
+Tests run:
+Known tradeoff:
+```
+
+### 2026-07-10 hardening
+
+- Added canonical action/source policy, structured API actions, zero-budget context preservation, route-anchor live search filtering, no mock card fallback, booking links with trip inputs, and sparse-long-trip accommodation guard.
+- Added `npm run test:alesya` covering policy, booking URLs, and long-trip filler behavior.

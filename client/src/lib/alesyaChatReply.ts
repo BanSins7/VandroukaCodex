@@ -22,6 +22,7 @@ import {
   type AlesyaAction,
 } from "@/lib/alesyaActions";
 import { showToast } from "@/lib/toast";
+import { isBulkRouteMutation } from "@/lib/alesyaPolicy";
 
 export function messageMentionsAlesya(text: string): boolean {
   return ALESYA_MENTION.test(text);
@@ -45,6 +46,7 @@ interface FetchAiResult {
   webUsed: boolean;
   sources: Array<{ title: string; url?: string }>;
   scopeBlocked?: boolean;
+  actions?: AlesyaAction[];
 }
 
 async function fetchAiText(
@@ -63,6 +65,7 @@ async function fetchAiText(
       webUsed?: boolean;
       sources?: Array<{ title: string; url?: string }>;
       scopeBlocked?: boolean;
+      actions?: AlesyaAction[];
     };
     const text = data.reply?.trim();
     if (!text) return null;
@@ -71,6 +74,7 @@ async function fetchAiText(
       webUsed: Boolean(data.webUsed),
       sources: Array.isArray(data.sources) ? data.sources : [],
       scopeBlocked: data.scopeBlocked,
+      actions: Array.isArray(data.actions) ? data.actions : [],
     };
   } catch {
     return null;
@@ -208,7 +212,7 @@ async function deterministicRouteActionReply(question: string): Promise<AlesyaRe
   if (!ADD_ROUTE_PATTERN.test(question)) return null;
 
   const query = extractRequestedPlaceQuery(question);
-  const asksForMany = /\b\d{2,}\b/.test(question) || /\b(много|кучу|побольше|20)\b/i.test(question);
+  const asksForMany = isBulkRouteMutation(question);
   if (query.length < 3) return null;
 
   const suggestions = await findCatalogSuggestions(query);
@@ -292,6 +296,7 @@ async function resolveAlesyaResponse(
       return finalizeAlesyaReply(
         {
           text: aiResult.text,
+          actions: aiResult.actions,
           webUsed: aiResult.webUsed,
           sources: aiResult.sources,
         },
@@ -327,6 +332,7 @@ async function resolveAlesyaResponse(
       return finalizeAlesyaReply(
         {
           text: aiClarify.text,
+          actions: aiClarify.actions,
           webUsed: aiClarify.webUsed,
           sources: aiClarify.sources,
         },
@@ -357,6 +363,7 @@ async function resolveAlesyaResponse(
     return finalizeAlesyaReply(
       {
         ...merged,
+        actions: aiResult.actions,
         webUsed: aiResult.webUsed,
         sources: aiResult.sources,
       },
@@ -424,18 +431,29 @@ async function finalizeAlesyaReply(
 
 async function executeActionsInReply(reply: AlesyaReply, trip: Trip): Promise<AlesyaReply> {
   const extracted = extractAlesyaActions(reply.text);
-  if (!extracted.actions.length && !extracted.truncated) return reply;
+  const actions = [...(reply.actions ?? []), ...extracted.actions];
+  const uniqueActions = actions.filter((action, index, list) =>
+    list.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(action)) === index
+  );
+  if (!uniqueActions.length && !extracted.truncated) return reply;
 
   const next: AlesyaReply = {
     ...reply,
     text: stripActionsFromReply(reply.text),
+    actions: undefined,
   };
 
-  for (const action of extracted.actions) {
+  const failures: string[] = [];
+  for (const action of uniqueActions) {
     const result = await executeAlesyaAction(action, trip);
     if (!result.success) {
       console.warn("[Alesya] action failed:", action.type, result.error);
+      failures.push(result.error ?? action.type);
     }
+  }
+
+  if (failures.length) {
+    next.text = `${next.text}\n\nНе применила изменение: ${failures.join("; ")}. Уточните данные и повторите.`.trim();
   }
 
   if (extracted.truncated) {

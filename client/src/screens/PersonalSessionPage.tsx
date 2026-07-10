@@ -330,17 +330,17 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
           <div className={styles.tripFooter}>
             <span className={cn(styles.status, styles[trip.status])}>{t(`personal.status.${trip.status}`)}</span>
             {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
-            <button
-              type="button"
-              className={styles.tripDeleteBtn}
-              aria-label={t("personal.trips.delete")}
-              onClick={(event) => { event.stopPropagation(); onDelete(trip.id, trip.name); }}
-            >
-              <Trash2 size={16} />
-            </button>
           </div>
         </div>
       </ActionButton>
+      <button
+        type="button"
+        className={styles.tripDeleteBtn}
+        aria-label={t("personal.trips.delete")}
+        onClick={() => onDelete(trip.id, trip.name)}
+      >
+        <Trash2 size={16} />
+      </button>
     </article>
   );
 }

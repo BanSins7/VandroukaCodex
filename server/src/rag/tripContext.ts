@@ -68,7 +68,7 @@ export async function fetchTripContext(tripId: string): Promise<string | null> {
   // budget
   const budgetAmount = cs.budgetAmount as number | undefined;
   const budgetCurrency = cs.budgetCurrency as string | undefined;
-  if (budgetAmount) {
+  if (budgetAmount !== undefined && budgetAmount !== null) {
     parts.push(`Плановый бюджет: ${budgetAmount} ${budgetCurrency || "BYN"}`);
   }
 

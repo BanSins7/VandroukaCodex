@@ -15,7 +15,7 @@ export default function Footer() {
       </div>
 
       <div className="w-full border-t border-black/10 pt-16 pb-8 md:pb-16 flex flex-col justify-center items-center">
-        <h3 className="text-[#6495ED] font-bold uppercase tracking-widest text-sm mb-8">
+        <h3 className="text-black font-medium uppercase tracking-widest text-sm mb-8">
           {t('footer.contacts')}
         </h3>
         <div className="flex flex-col items-center text-center gap-4">

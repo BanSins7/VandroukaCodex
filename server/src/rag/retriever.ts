@@ -20,6 +20,16 @@ const TRANSPORT_QUERY_PATTERN =
 const ACCOMMODATION_QUERY_PATTERN =
   /(отел|hotel|гостиниц|hostel|хостел|ночев|жиль|номер|проживан|апартамент|квартир|санатор|spa|спа\b)/i;
 
+const UNSAFE_WEB_RESULT_PATTERN =
+  /протест|политик|выбор|войн|новост|news|facebook\.com|instagram\.com|tiktok\.com/i;
+
+function safeWebSnippets(snippets: WebSnippet[]): WebSnippet[] {
+  return snippets.filter((snippet) => {
+    const blob = `${snippet.title} ${snippet.content} ${snippet.url ?? ""}`;
+    return Boolean(snippet.title?.trim() && snippet.url?.startsWith("http") && !UNSAFE_WEB_RESULT_PATTERN.test(blob));
+  });
+}
+
 function formatHits(hits: RagHit[], label: string): string {
   if (!hits.length) return "";
   const blocks = hits.map(
@@ -104,6 +114,8 @@ export async function retrieveRagContext(
       }
       webSnippets = webSnippets.slice(0, 8);
     }
+
+    webSnippets = safeWebSnippets(webSnippets);
 
     if (webSnippets.length) {
       webUsed = true;

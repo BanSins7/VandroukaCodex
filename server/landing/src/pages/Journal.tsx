@@ -50,7 +50,7 @@ export default function Journal() {
               </div>
 
               <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
+                <h3 className="text-xs sm:text-sm md:text-base font-medium uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
                   {article.title}
                 </h3>
               </div>

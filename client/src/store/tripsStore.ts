@@ -49,7 +49,7 @@ export type ChatAttachment =
         stars: number;
         price: string;
         badge?: string;
-        image: string;
+        image?: string;
         location?: string;
         rating?: number;
         nights?: number;
@@ -65,7 +65,7 @@ export type ChatAttachment =
         cuisine: string;
         price: string;
         rating: number;
-        image: string;
+        image?: string;
         tag?: string;
         url?: string;
         source?: string;
@@ -77,7 +77,7 @@ export type ChatAttachment =
       items: Array<{
         id: string;
         title: string;
-        image: string;
+        image?: string;
         duration: string;
         price: string;
         tag?: string;

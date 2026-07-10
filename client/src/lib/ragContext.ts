@@ -22,6 +22,8 @@ export const RAG_SYSTEM_INSTRUCTIONS = `Правила использовани�
 - Не упоминай «RAG», «базу данных» или «поиск» — говори естественно, как гид.
 - Цены указывай в BYN, если в контексте не указано иное.`;
 
+const UNSAFE_SOURCE_RE = /протест|политик|выбор|войн|новост|news|facebook|instagram|tiktok/i;
+
 function backendOrigin(): string {
   return (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 }
@@ -110,10 +112,11 @@ ${rag.context}`;
   const sources: Array<{ title: string; url?: string }> = [];
   for (const hit of ranked) {
     if (!hit.title) continue;
+    const url = (hit.metadata?.url as string | undefined) ?? undefined;
+    if (UNSAFE_SOURCE_RE.test(`${hit.title} ${url ?? ""}`)) continue;
     const key = hit.title.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const url = (hit.metadata?.url as string | undefined) ?? undefined;
     sources.push({ title: hit.title, url });
     if (sources.length >= 3) break;
   }

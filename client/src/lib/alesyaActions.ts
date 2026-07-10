@@ -3,6 +3,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import { applyAlesyaRouteToTrip, type RouteStopPayload } from "./alesyaRouteReply";
 import { api } from "./apiClient";
 import { ALESYA_BUDGET_MAX_BYN, ALESYA_BUDGET_MIN_BYN } from "@/lib/alesyaBudgetGuard";
+import { validateAlesyaAction } from "@/lib/alesyaPolicy";
 
 export type AlesyaActionType =
   | "add-stop"
@@ -17,6 +18,7 @@ export type AlesyaActionType =
 export interface AlesyaAction {
   type: AlesyaActionType;
   payload: Record<string, unknown>;
+  requiresConfirmation?: boolean;
 }
 
 export interface AlesyaActionResult {
@@ -45,8 +47,9 @@ export function extractAlesyaActions(replyText: string): ExtractedActions {
   while ((match = regex.exec(replyText)) !== null) {
     try {
       const parsed = JSON.parse(match[1]);
-      if (parsed.type && parsed.payload) {
-        actions.push(parsed as AlesyaAction);
+      const validation = validateAlesyaAction(parsed);
+      if (validation.valid) {
+        actions.push(validation.normalized as AlesyaAction);
       }
     } catch {
       // skip malformed action
@@ -136,6 +139,10 @@ export async function executeAlesyaAction(
   trip: Trip
 ): Promise<AlesyaActionResult> {
   const tripId = trip.id;
+
+  const validation = validateAlesyaAction(action);
+  if ("reason" in validation) return { action, success: false, error: validation.reason };
+  action = validation.normalized as AlesyaAction;
 
   try {
     switch (action.type) {

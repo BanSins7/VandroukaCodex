@@ -256,7 +256,7 @@ function RestaurantPickCard({
                 onAction(`${pickLabel}: ${r.name}`);
               }}
             >
-              <CardImage src={r.image} className={styles.voteThumb} icon={<Utensils size={18} />} />
+              {r.image ? <CardImage src={r.image} className={styles.voteThumb} icon={<Utensils size={18} />} /> : null}
               <div className={styles.voteMain}>
                 <div className={styles.voteHead}>
                   <h4>{r.name}</h4>
@@ -326,7 +326,7 @@ function ActivityGridCard({
                 onAction(`${addLabel}: ${item.title}`);
               }}
             >
-              <CardImage src={item.image} className={styles.activityImg} />
+              {item.image ? <CardImage src={item.image} className={styles.activityImg} /> : null}
               <div className={styles.activityBody}>
                 {item.tag && <span className={styles.activityTag}>{item.tag}</span>}
                 <h4>{item.title}</h4>

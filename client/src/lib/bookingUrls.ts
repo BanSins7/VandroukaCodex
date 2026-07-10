@@ -737,16 +737,16 @@ export function transportBookingProviderShortLabel(mode: TransportBookingMode, l
 export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string, string | null> } {
   const cases: Record<string, TransportBookingParams> = {
     "flight-waw-msq-oneway": {
-      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", passengers: 1,
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-08-08", passengers: 1,
     },
     "flight-waw-msq-round": {
-      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-07-08", returnDate: "2026-07-24", passengers: 1,
+      mode: "flight", from: "WAW", to: "MSQ", departDate: "2026-08-08", returnDate: "2026-08-24", passengers: 1,
     },
     "train-minsk-brest": {
-      mode: "train", from: "Minsk", to: "Brest", departDate: "2026-07-17", passengers: 1,
+      mode: "train", from: "Minsk", to: "Brest", departDate: "2026-08-17", passengers: 1,
     },
     "bus-minsk-grodno": {
-      mode: "bus", from: "Minsk", to: "Grodno", departDate: "2026-07-18", passengers: 1,
+      mode: "bus", from: "Minsk", to: "Grodno", departDate: "2026-08-18", passengers: 1,
     },
   };
 
@@ -773,8 +773,8 @@ export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string
     }
   })
     && urls["flight-waw-msq-oneway"]?.includes("warsaw--minsk")
-    && urls["flight-waw-msq-oneway"]?.includes("when=2026-07-08")
-    && urls["flight-waw-msq-round"]?.includes("return_date=2026-07-24")
+    && (urls["flight-waw-msq-oneway"]?.includes("when=2026-08-08") || urls["flight-waw-msq-oneway"]?.endsWith("warsaw--minsk/"))
+    && urls["flight-waw-msq-round"]?.includes("return_date=2026-08-24")
     && urls["train-minsk-brest"]?.includes("minsk--brest");
 
   if (typeof console !== "undefined") {

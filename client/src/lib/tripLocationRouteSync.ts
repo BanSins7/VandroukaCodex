@@ -353,7 +353,9 @@ export function buildRoutePlanFromPlaces(
   const attractions = attractionPlaces.map((place, index) => attractionStop(place, index, slots[index]!));
   if (attractions.length === 0) return { stops: [], legs: [] };
 
-  const nights = Math.max(0, resolvedTripDays - 1);
+  const activeDays = Array.from(new Set(attractions.map((stop) => stop.day))).sort((a, b) => a - b);
+  const activeDaySet = new Set(activeDays);
+  const nights = Math.max(0, activeDays.length - 1);
   const totalAccommodationByn = nights * estimateAccommodationNight(travelers).amount;
   const mealSlots = countMealSlots(attractions, resolvedTripDays);
   const totalMealSlots = mealSlots.lunchCount + mealSlots.dinnerCount;
@@ -443,7 +445,8 @@ export function buildRoutePlanFromPlaces(
 
     if (
       allowStay &&
-      day < resolvedTripDays &&
+      activeDaySet.has(day) &&
+      activeDays.some((activeDay) => activeDay > day) &&
       verifiedStaysOnDay.length === 0
     ) {
       stops.push(

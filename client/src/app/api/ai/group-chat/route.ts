@@ -8,6 +8,45 @@ import {
 } from "@/lib/alesyaCore";
 import { detectAlesyaLanguage } from "@/lib/alesyaLocalization";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
+import { isDynamicTravelRequest, validateAlesyaAction, type AlesyaPolicyAction } from "@/lib/alesyaPolicy";
+
+const ACTION_RE = /<!--\s*ACTION:\s*(\{[\s\S]*?\})\s*-->/g;
+const ACTION_OPEN_RE = /<!--\s*ACTION:\s*\{[\s\S]*$/;
+
+function parseActions(reply: string): { actions: AlesyaPolicyAction[]; clean: string; truncated: boolean } {
+  const actions: AlesyaPolicyAction[] = [];
+  for (const match of reply.matchAll(ACTION_RE)) {
+    try {
+      const validation = validateAlesyaAction(JSON.parse(match[1]));
+      if (validation.valid) actions.push(validation.normalized);
+    } catch {
+      // Invalid model action is ignored and never executed.
+    }
+  }
+  const residual = reply.replace(ACTION_RE, "");
+  return {
+    actions,
+    clean: residual.replace(ACTION_OPEN_RE, "").trim(),
+    truncated: ACTION_OPEN_RE.test(residual),
+  };
+}
+
+function dynamicDataFallback(message: string, language: string): string {
+  const ru = !language.startsWith("en");
+  if (/отел|гостиниц|хостел|hotel|hostel/i.test(message)) {
+    return ru
+      ? "Не буду придумывать отели, наличие или цены. Покажу только актуальные варианты из поиска по точкам маршрута; у каждого варианта откроется источник с вашими датами и числом гостей."
+      : "I will not invent hotels, availability, or prices. I will only show current route-aware results with a source using your dates and guest count.";
+  }
+  if (/ресторан|кафе|еда|питан|диет|restaurant|cafe|food|diet/i.test(message)) {
+    return ru
+      ? "Учту питание и ограничения, но не стану придумывать заведения или цены. Покажу только актуальные варианты рядом с точками маршрута; уточните аллергию или диету, если она ещё не указана."
+      : "I will respect dietary needs without inventing venues or prices. I will only show current options near route stops; specify allergies or diet if not provided.";
+  }
+  return ru
+    ? "Для расписаний, билетов, цен и часов работы нужны актуальные данные. Покажу проверяемые варианты по маршруту; если источник недоступен, попрошу повторить поиск, а не придумаю ответ."
+    : "Schedules, tickets, prices, and opening hours require current data. I will show verifiable route-aware options or ask you to retry rather than inventing an answer.";
+}
 
 function isKnownTravelIntent(message: string): boolean {
   return /покушать|поесть|кафе|ресторан|еда|питан|диет|аллерг|без\s+глютен|без\s+лактоз|food|diet|diets|dietary|allerg|vegan|vegetarian|hotel|hostel|отел|гостиниц|хостел|маршрут|route|stop|stops|мест|локаци|замок|дворец|музей|budget|бюджет|transport|транспорт|поезд|автобус|самолет|самолёт|flight/i.test(message);
@@ -101,6 +140,12 @@ export async function POST(req: NextRequest) {
 
     const data = await aiRes.json();
     let reply = data.choices?.[0]?.message?.content ?? "Не удалось получить ответ.";
+    const extracted = parseActions(reply);
+    reply = extracted.clean;
+
+    if (isDynamicTravelRequest(userMessage) && !ragResult.webUsed && ragResult.sources.length === 0) {
+      reply = dynamicDataFallback(userMessage, trip.outputLanguage ?? "ru");
+    }
 
     if (ragResult.webUsed && ragResult.sources.length) {
       reply += formatSourcesFooter(ragResult.sources);
@@ -111,6 +156,8 @@ export async function POST(req: NextRequest) {
       webUsed: ragResult.webUsed,
       sources: ragResult.sources,
       ragSkipped: ragResult.ragSkipped,
+      actions: extracted.actions,
+      actionTruncated: extracted.truncated,
     });
   } catch (err) {
     console.error("[group-chat AI] error:", err);

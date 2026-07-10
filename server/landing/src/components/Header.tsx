@@ -20,7 +20,7 @@ export default function Header() {
         <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
           {t('header.login')}
         </a>
-        <a href={authUrl} className="px-6 py-2 bg-[#6495ED] text-white text-sm font-bold rounded-full hover:bg-black hover:text-white transition-all shrink-0">
+        <a href={authUrl} className="px-6 py-2 bg-black text-white text-sm font-medium rounded-full hover:bg-neutral-800 transition-all shrink-0">
           {t('header.register')}
         </a>
       </div>

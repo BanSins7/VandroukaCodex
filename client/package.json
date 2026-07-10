@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "check:i18n": "node scripts/check-hardcoded-ui-text.mjs && node scripts/check-i18n.mjs",
+    "test:alesya": "tsx scripts/test-alesya-policy.ts",
     "admin:create": "tsx src/payload/scripts/create-admin.ts",
     "payload:generate": "payload generate:types"
   },

@@ -107,7 +107,7 @@ export default function ArticleDetail() {
             <div className="mt-24 pt-16 border-t border-black/10 text-center">
               <h3 className="text-3xl md:text-5xl font-black uppercase tracking-tight mb-6 text-black">Понравилась статья?</h3>
               <p className="text-gray-600 mb-10 font-light text-lg">Спланируйте свое следующее путешествие по этим местам с помощью нашего планировщика.</p>
-              <Link to="/events" className="bg-gradient-to-r from-[#8AB4F8] to-[#6495ED] hover:opacity-90 text-white font-extrabold uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
+              <Link to="/events" className="bg-black hover:bg-neutral-800 text-white font-medium uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
                 Спланировать свое путешествие
               </Link>
             </div>
