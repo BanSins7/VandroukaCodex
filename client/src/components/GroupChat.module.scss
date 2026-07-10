@@ -985,6 +985,10 @@ $chat-bubble-tail-radius: 14px;
   gap: 5px;
   margin-top: 2px;
   padding: 0 2px;
+
+  .messageContent.own & {
+    justify-content: flex-end;
+  }
 }
 
 .time {

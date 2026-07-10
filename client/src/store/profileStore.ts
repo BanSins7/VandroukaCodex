@@ -178,12 +178,17 @@ export const useProfileStore = create<ProfileStoreState>()(
             profileComplete: remote.profileComplete ?? state.profileComplete,
             onboardingStep: remote.onboardingStep ?? state.onboardingStep,
           }));
+          const remoteAvatar =
+            typeof remote.profile?.avatar === "string" && remote.profile.avatar
+              ? remote.profile.avatar
+              : undefined;
           const { useAuthStore } = await import("./authStore");
           const authState = useAuthStore.getState();
           if (authState.user && !authState.isGuest) {
             useAuthStore.setState({
               user: {
                 ...authState.user,
+                avatar: remoteAvatar ?? authState.user.avatar,
                 profileComplete: remote.profileComplete ?? authState.user.profileComplete,
                 onboardingStep: remote.onboardingStep ?? authState.user.onboardingStep,
               },

@@ -19,8 +19,8 @@ export default function Footer() {
           {t('footer.contacts')}
         </h3>
         <div className="flex flex-col items-center text-center gap-4">
-          <a href="mailto:hello@vandroika.by" className="text-3xl md:text-5xl font-black md:font-semibold hover:text-black transition-colors text-black">
-            hello@vandroika.by
+          <a href="mailto:hello@beltripplanner.com" className="text-3xl md:text-5xl font-black md:font-semibold hover:text-black transition-colors text-black">
+            hello@beltripplanner.com
           </a>
           <a href="tel:+375291234567" className="text-2xl md:text-4xl font-bold hover:text-black transition-colors text-black">
             +375 29 123 45 67

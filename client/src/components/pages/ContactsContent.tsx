@@ -35,7 +35,7 @@ export function ContactsContent() {
     {
       icon: <Mail size={18} />,
       label: t("contacts.email"),
-      value: <a href="mailto:info@vandrouka.by">info@vandrouka.by</a>,
+      value: <a href="mailto:info@beltripplanner.com">info@beltripplanner.com</a>,
     },
     {
       icon: <MapPin size={18} />,
@@ -50,7 +50,7 @@ export function ContactsContent() {
     {
       icon: <MessageSquare size={18} />,
       label: t("contacts.support"),
-      value: <a href="mailto:support@vandrouka.by">support@vandrouka.by</a>,
+      value: <a href="mailto:support@beltripplanner.com">support@beltripplanner.com</a>,
     },
   ];
 

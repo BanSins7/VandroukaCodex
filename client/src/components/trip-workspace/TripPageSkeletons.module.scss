@@ -435,32 +435,6 @@
   border-bottom: 1px solid var(--c-border);
 }
 
-// ── Notes ────────────────────────────────────────────────────────────────────
-
-.noteGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: $space-6;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  @include scrollbar-thin;
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.noteCard {
-  display: flex;
-  flex-direction: column;
-  gap: $space-5;
-  padding: $space-8;
-  border: 1px solid var(--c-border);
-  border-radius: $radius-md;
-  background: var(--c-surface);
-}
-
 // ── Group ────────────────────────────────────────────────────────────────────
 
 .statGrid {

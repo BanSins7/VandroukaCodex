@@ -10,7 +10,6 @@ export const tripQueryKeys = {
     return ["api", `/trips/${tripId}/calendar${qs}`] as const;
   },
   bookings: (tripId: string) => ["api", `/trips/${tripId}/bookings`] as const,
-  notes: (tripId: string) => ["api", `/trips/${tripId}/notes`] as const,
   locations: (tripId: string) => ["api", `/trips/${tripId}/locations`] as const,
   catalog: (params: string) => ["api", `/locations/catalog?${params}`] as const,
   workspace: (tripId: string, sections: string) =>
@@ -21,12 +20,11 @@ type WorkspacePrefetchResponse = {
   route?: { stops: unknown[]; legs: unknown[] };
   budget?: Record<string, unknown>;
   bookings?: { saved: unknown[]; offers: unknown[] };
-  notes?: unknown[];
   locations?: { selected: unknown[]; catalog_version?: string };
   _errors?: Record<string, string>;
 };
 
-const DEFAULT_WORKSPACE_SECTIONS = "route,budget,bookings,notes,locations";
+const DEFAULT_WORKSPACE_SECTIONS = "route,budget,bookings,locations";
 
 export async function prefetchTripWorkspaceSections(queryClient: QueryClient, tripId: string) {
   const { api } = await import("@/lib/apiClient");
@@ -43,9 +41,6 @@ export async function prefetchTripWorkspaceSections(queryClient: QueryClient, tr
   }
   if (data.bookings !== undefined) {
     queryClient.setQueryData(tripQueryKeys.bookings(tripId), data.bookings);
-  }
-  if (data.notes !== undefined) {
-    queryClient.setQueryData(tripQueryKeys.notes(tripId), data.notes);
   }
   if (data.locations !== undefined) {
     queryClient.setQueryData(tripQueryKeys.locations(tripId), data.locations);

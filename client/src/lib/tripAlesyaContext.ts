@@ -9,7 +9,6 @@ export type TripWorkspaceSection =
   | "budget"
   | "calendar"
   | "booking"
-  | "notes"
   | "settings";
 
 export interface AlesyaSpotlight {
@@ -122,20 +121,6 @@ const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSp
       hintKey: "tripWorkspace.assistant.hints.bookingSaved",
     },
   ],
-  notes: [
-    {
-      id: "notes-list",
-      target: '[data-alesya-target="notes-list"]',
-      labelKey: "tripWorkspace.assistant.spots.notesList",
-      hintKey: "tripWorkspace.assistant.hints.notesList",
-    },
-    {
-      id: "notes-create",
-      target: '[data-alesya-target="notes-create"]',
-      labelKey: "tripWorkspace.assistant.spots.notesCreate",
-      hintKey: "tripWorkspace.assistant.hints.notesCreate",
-    },
-  ],
   settings: [
     {
       id: "settings-save",
@@ -159,7 +144,6 @@ const AI_CONTEXT_HINTS: Record<Exclude<TripWorkspaceSection, "chat">, string> = 
   budget: "Раздел «Бюджет»: показывает общий бюджет, категории расходов, добавление трат. Алеся может установить бюджет через ACTION set-budget.",
   calendar: "Раздел «Календарь»: недельная сетка событий с перетаскиванием, навигация по неделям.",
   booking: "Раздел «Бронирование»: поиск билетов через Яндекс Расписания, сохранённые билеты.",
-  notes: "Раздел «Заметки»: общие чек-листы группы, команды / для Алеси.",
   settings: "Раздел «Настройки»: название, даты, направление, участники, заметка организатора.",
 };
 
@@ -173,7 +157,6 @@ export function getTripSectionFromPath(pathname: string, tripId: string): TripWo
   if (path.endsWith("/budget")) return "budget";
   if (path.endsWith("/calendar")) return "calendar";
   if (path.endsWith("/booking")) return "booking";
-  if (path.endsWith("/notes")) return "notes";
   if (path.endsWith("/settings")) return "settings";
   return "chat";
 }
@@ -194,7 +177,6 @@ export function getTripAlesyaContext(
     budget: "Бюджет",
     calendar: "Календарь",
     booking: "Бронирование",
-    notes: "Заметки",
     settings: "Настройки",
   };
 
@@ -205,7 +187,6 @@ export function getTripAlesyaContext(
     budget: `Бюджет поездки «${tripName}». Могу установить лимит или добавить расход — просто скажите.`,
     calendar: `Календарь «${tripName}». Расскажу про события, переносы и план на неделю.`,
     booking: `Бронирование для «${tripName}». Помогу найти билеты и использовать уже купленные.`,
-    notes: `Заметки «${tripName}». Покажу списки, команды / и совместное редактирование.`,
     settings: `Настройки «${tripName}». Здесь меняют название, даты, направление и управляют участниками.`,
   };
 
@@ -233,10 +214,6 @@ export function getTripAlesyaContext(
     booking: [
       { key: "tripWorkspace.assistant.prompts.findTrain" },
       { key: "tripWorkspace.assistant.prompts.savedTickets", spotlightId: "booking-saved" },
-    ],
-    notes: [
-      { key: "tripWorkspace.assistant.prompts.slashCommands", spotlightId: "notes-create" },
-      { key: "tripWorkspace.assistant.prompts.newNote", spotlightId: "notes-create" },
     ],
     settings: [
       { key: "tripWorkspace.assistant.prompts.editDates", spotlightId: "settings-save" },
@@ -329,13 +306,6 @@ export function buildContextualReply(
     return {
       text: t("tripWorkspace.assistant.hints.bookingSearch"),
       spotlightId: "booking-search",
-    };
-  }
-
-  if (/замет|note|\/|slash|команд/.test(q)) {
-    return {
-      text: t("tripWorkspace.assistant.hints.notesCreate"),
-      spotlightId: "notes-create",
     };
   }
 

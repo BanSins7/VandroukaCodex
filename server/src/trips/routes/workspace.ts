@@ -5,7 +5,6 @@ import {
   loadBookingsSection,
   loadBudgetSection,
   loadLocationsSection,
-  loadNotesSection,
   loadRouteSection,
   parseWorkspaceSections,
   type WorkspaceSection,
@@ -20,7 +19,6 @@ const sectionLoaders: Record<
   route: (tripId) => loadRouteSection(tripId),
   budget: (tripId, userId, trip) => loadBudgetSection(tripId, userId, trip),
   bookings: (tripId) => loadBookingsSection(tripId),
-  notes: (tripId) => loadNotesSection(tripId),
   locations: (tripId) => loadLocationsSection(tripId),
 };
 

@@ -21,6 +21,7 @@ import { CommandPaletteNext } from "./CommandPaletteNext";
 import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigation";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
+import { useProfileStore } from "@/store/profileStore";
 import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
@@ -46,6 +47,8 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile();
   const { user } = useAuthStore();
   const { isGuest } = useAuthStore();
+  const profileAvatar = useProfileStore((s) => s.profile.avatar);
+  const userAvatar = user?.avatar || profileAvatar || undefined;
   const { tier, subscription } = useSubscriptionStore();
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
@@ -277,7 +280,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
             onClick={() => setProfileOpen(true)}
             aria-label={t("auth.profile")}
           >
-            <Avatar src={user?.avatar} name={user?.name} size="sm" />
+            <Avatar src={userAvatar} name={user?.name} size="sm" />
             <div className={styles.userInfo}>
               <span className={styles.userName}>{user?.name ?? t("common.guest")}</span>
               <span className={styles.userMeta}>{user?.email ?? "—"}</span>
@@ -449,7 +452,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                   onClick={() => { setMoreOpen(false); setProfileOpen(true); }}
                 >
                   <span className={styles.moreListIcon}>
-                    <Avatar src={user?.avatar} name={user?.name ?? undefined} size="sm" />
+                    <Avatar src={userAvatar} name={user?.name ?? undefined} size="sm" />
                   </span>
                   <div className={styles.moreProfileBody}>
                     <span className={styles.moreProfileName}>

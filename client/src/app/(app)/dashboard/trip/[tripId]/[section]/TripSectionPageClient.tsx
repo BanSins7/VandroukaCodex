@@ -5,7 +5,6 @@ import { TripBookingView } from "@/components/trip-workspace/TripBookingView";
 import { TripBudgetView } from "@/components/trip-workspace/TripBudgetView";
 import { TripCalendarView } from "@/components/trip-workspace/TripCalendarView";
 import { TripLocationsView } from "@/components/trip-workspace/TripLocationsView";
-import { TripNotesView } from "@/components/trip-workspace/TripNotesView";
 import { TripRouteView } from "@/components/trip-workspace/TripRouteView";
 import { TripSettingsView } from "@/components/trip-workspace/TripSettingsView";
 import { TripSectionPlaceholder } from "@/components/trip-workspace/TripSectionPlaceholder";
@@ -26,10 +25,6 @@ function TripSectionContent({ tripId, section }: TripSectionPageClientProps) {
 
   if (section === "budget") {
     return <TripBudgetView tripId={tripId} />;
-  }
-
-  if (section === "notes") {
-    return <TripNotesView tripId={tripId} />;
   }
 
   if (section === "calendar") {

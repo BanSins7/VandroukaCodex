@@ -11,6 +11,7 @@ import { isProfileSetupComplete } from "../profile/completion.js";
 import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
+import { sendMail } from "../lib/email.js";
 
 export const authRouter = Router();
 
@@ -333,27 +334,13 @@ authRouter.post("/forgot-password", async (req, res) => {
       expires,
       user.id,
     ]);
-    if (process.env.SMTP_HOST) {
-      try {
-        const nodemailer = await import("nodemailer");
-        const transporter = nodemailer.createTransport({
-          host: process.env.SMTP_HOST,
-          port: Number(process.env.SMTP_PORT ?? 587),
-          secure: false,
-          auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-        });
-        const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
-        await transporter.sendMail({
-          from: emailFromAddress(),
-          replyTo: emailReplyTo(),
-          to: email.data,
-          subject: "Сброс пароля Vandrouka",
-          text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
-        });
-      } catch (err) {
-        console.warn("[auth] forgot-password email failed:", err);
-      }
-    } else {
+    const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    await sendMail({
+      to: email.data,
+      subject: "Сброс пароля Vandrouka",
+      text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
+    }).catch((err) => console.warn("[auth] forgot-password email failed:", err));
+    if (process.env.NODE_ENV !== "production") {
       console.log("[auth] reset token (dev):", token);
     }
   }
@@ -384,16 +371,6 @@ authRouter.post("/reset-password", async (req, res) => {
 
 type EmailCodePurpose = "verify" | "login";
 
-function emailFromAddress(): string {
-  if (process.env.COMPANY_EMAIL?.trim()) return `Vandrouka <${process.env.COMPANY_EMAIL.trim()}>`;
-  
-  return "Vandrouka <noreply@vandrouka.by>";
-}
-
-function emailReplyTo(): string | undefined {
-  return process.env.SUPPORT_EMAIL?.trim() || process.env.COMPANY_EMAIL?.trim() || undefined;
-}
-
 async function sendVerificationEmail(email: string, code: string, purpose: EmailCodePurpose = "verify") {
   const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
   const verifyUrl = `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
@@ -404,47 +381,27 @@ async function sendVerificationEmail(email: string, code: string, purpose: Email
   const intro = isLogin
     ? "Введите этот код на странице входа, чтобы открыть свой аккаунт."
     : "Введите этот код, чтобы завершить регистрацию и активировать аккаунт.";
-  if (process.env.SMTP_HOST) {
-    try {
-      const nodemailer = await import("nodemailer");
-      const smtpPort = Number(process.env.SMTP_PORT ?? 587);
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: smtpPort,
-        secure: process.env.SMTP_SECURE === "true" || smtpPort === 465,
-        auth: process.env.SMTP_USER
-          ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-          : undefined,
-      });
-      await transporter.sendMail({
-        from: emailFromAddress(),
-        replyTo: emailReplyTo(),
-        to: email,
-        subject,
-        text: `${title}\n\n${intro}\n\nКод: ${code}\n\nОткрыть страницу: ${verifyUrl}\nКод действует ${ttlMinutes} минут.`,
-        html: `
-          <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
-            <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
-              <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
-                <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
-                <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">${title}</h1>
-              </div>
-              <div style="padding:28px">
-                <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">${intro}</p>
-                <div style="margin:0 0 18px;padding:18px;border:1px solid #d8e2dc;border-radius:14px;background:#f8fbf9;text-align:center;font-size:34px;line-height:1;font-weight:800;letter-spacing:8px;color:#274c3f">${code}</div>
-                <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">Код действует ${ttlMinutes} минут. Если это были не вы, письмо можно просто проигнорировать.</p>
-                <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть Vandrouka</a>
-              </div>
-            </div>
+  await sendMail({
+    to: email,
+    subject,
+    text: `${title}\n\n${intro}\n\nКод: ${code}\n\nОткрыть страницу: ${verifyUrl}\nКод действует ${ttlMinutes} минут.`,
+    html: `
+      <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
+        <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
+          <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
+            <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
+            <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">${title}</h1>
           </div>
-        `,
-      });
-    } catch (err) {
-      console.warn("[auth] verification email failed:", err);
-    }
-  } else {
-    console.log(`[auth] verification code for ${email}: ${code}`);
-  }
+          <div style="padding:28px">
+            <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">${intro}</p>
+            <div style="margin:0 0 18px;padding:18px;border:1px solid #d8e2dc;border-radius:14px;background:#f8fbf9;text-align:center;font-size:34px;line-height:1;font-weight:800;letter-spacing:8px;color:#274c3f">${code}</div>
+            <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">Код действует ${ttlMinutes} минут. Если это были не вы, письмо можно просто проигнорировать.</p>
+            <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть Vandrouka</a>
+          </div>
+        </div>
+      </div>
+    `,
+  }).catch((err) => console.warn("[auth] verification email failed:", err));
 }
 
 authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {

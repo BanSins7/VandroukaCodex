@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { TripSectionPageClient } from "./TripSectionPageClient";
 
 interface SectionPageProps {
@@ -6,5 +7,11 @@ interface SectionPageProps {
 
 export default async function TripSectionPage({ params }: SectionPageProps) {
   const { tripId, section } = await params;
+
+  // Redirect old /notes links to the chat workspace root
+  if (section === "notes") {
+    redirect(`/dashboard/trip/${tripId}`);
+  }
+
   return <TripSectionPageClient tripId={tripId} section={section} />;
 }

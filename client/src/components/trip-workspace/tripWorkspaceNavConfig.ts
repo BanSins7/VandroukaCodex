@@ -4,7 +4,6 @@ import {
   Calendar,
   MapPin,
   MessageSquare,
-  NotebookPen,
   Receipt,
   Route,
   Settings,
@@ -28,7 +27,6 @@ export const TRIP_NAV_ITEMS: TripNavItem[] = [
   { key: "budget", icon: Receipt, labelKey: "tripWorkspace.nav.budget", section: "budget" },
   { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", section: "calendar" },
   { key: "booking", icon: BookOpen, labelKey: "tripWorkspace.nav.booking", section: "booking" },
-  { key: "notes", icon: NotebookPen, labelKey: "tripWorkspace.nav.notes", section: "notes" },
   { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", section: "settings" },
 ];
 
@@ -36,7 +34,7 @@ export const TRIP_NAV_ITEMS: TripNavItem[] = [
 export const TRIP_MOBILE_TAB_KEYS: TripNavKey[] = ["chat", "route", "locations", "budget"];
 
 /** Sections reachable via the mobile "More" sheet */
-export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "booking", "notes", "settings"];
+export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "booking", "settings"];
 
 export function tripSectionHref(tripId: string, section?: string): string {
   const base = `/dashboard/trip/${tripId}`;

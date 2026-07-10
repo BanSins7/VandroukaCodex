@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
+import { sendMail } from "../lib/email.js";
 
 export const contactRouter = Router();
 
@@ -18,29 +19,19 @@ contactRouter.post("/", async (req: Request, res: Response) => {
   }
 
   const { name, email, subject, message } = parsed.data;
-  const hasSmtp = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER);
+  const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
 
-  if (!hasSmtp) {
-    console.log("[contact] (dev, no SMTP)", { name, email, subject, message: message.slice(0, 120) });
+  if (!hasResend) {
+    console.log("[contact] (dev, no Resend API key)", { name, email, subject, message: message.slice(0, 120) });
     res.json({ ok: true });
     return;
   }
 
   try {
-    const nodemailer = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: false,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-
     const support =
-      process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@vandrouka.by";
-    const from = process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>";
+      process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@beltripplanner.com";
 
-    await transporter.sendMail({
-      from,
+    await sendMail({
       to: support,
       replyTo: email,
       subject: `[Форма обратной связи] ${subject}`,

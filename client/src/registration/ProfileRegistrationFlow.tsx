@@ -411,32 +411,42 @@ export function ProfileRegistrationFlow() {
             </div>
           )}
           {error && <p className={styles.error}>{error}</p>}
-          <div className={styles.submitRow}>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={isLoading || verifying}
-              isLoading={isLoading || verifying}
-            >
-              {verificationPending
-                ? t("auth.verifyCodeSubmit")
-                : isLoading
-                  ? t("registration.creating")
-                  : t("registration.createAccount")}
-            </Button>
-            {verificationPending && (
+          {!verificationPending ? (
+            <div className={styles.submitRow}>
               <Button
-                type="button"
-                variant="ghost"
-                leftIcon={<RotateCcw size={16} />}
-                disabled={resendingCode || verifying}
-                isLoading={resendingCode}
-                onClick={() => void handleResendVerificationCode()}
+                type="submit"
+                variant="primary"
+                disabled={isLoading || verifying}
+                isLoading={isLoading || verifying}
               >
-                {t("auth.verifyCodeResend")}
+                {isLoading ? t("registration.creating") : t("registration.createAccount")}
               </Button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <>
+              <Button
+                type="submit"
+                variant="primary"
+                block
+                disabled={isLoading || verifying}
+                isLoading={isLoading || verifying}
+              >
+                {t("auth.verifyCodeSubmit")}
+              </Button>
+              <div className={formStyles.inlineActions}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  leftIcon={<RotateCcw size={16} />}
+                  disabled={resendingCode || verifying}
+                  isLoading={resendingCode}
+                  onClick={() => void handleResendVerificationCode()}
+                >
+                  {t("auth.verifyCodeResend")}
+                </Button>
+              </div>
+            </>
+          )}
           <p className={formStyles.footerHint}>
             {t("auth.hasAccount")}{" "}
             <Link href="/auth">{t("auth.signIn")}</Link>

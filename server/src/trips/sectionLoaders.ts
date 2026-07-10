@@ -76,50 +76,6 @@ function bookingToApi(row: {
   };
 }
 
-function noteToApi(row: {
-  id: string;
-  title: string;
-  preview: string;
-  intro: string;
-  todo_section: string;
-  places_section: string;
-  todos_json: unknown;
-  places_json: unknown;
-  alesya_blocks_json: unknown;
-  show_alesya_bubble: boolean;
-  active_editor_id: string | null;
-  active_editor_color: string | null;
-  updated_at: string;
-}) {
-  return {
-    id: row.id,
-    title: row.title,
-    preview: row.preview,
-    intro: row.intro,
-    todo_section: row.todo_section,
-    todoSection: row.todo_section,
-    places_section: row.places_section,
-    placesSection: row.places_section,
-    todos: safeJSON(row.todos_json, []),
-    places: safeJSON(row.places_json, []),
-    alesya_blocks: safeJSON(row.alesya_blocks_json, []),
-    alesyaBlocks: safeJSON(row.alesya_blocks_json, []),
-    show_alesya_bubble: row.show_alesya_bubble,
-    showAlesyaBubble: row.show_alesya_bubble,
-    active_editor: row.active_editor_id
-      ? { id: row.active_editor_id, color: row.active_editor_color ?? "#4D7895" }
-      : undefined,
-    edited_minutes_ago: Math.max(
-      0,
-      Math.floor((Date.now() - new Date(row.updated_at).getTime()) / 60_000)
-    ),
-    editedMinutesAgo: Math.max(
-      0,
-      Math.floor((Date.now() - new Date(row.updated_at).getTime()) / 60_000)
-    ),
-  };
-}
-
 export async function loadRouteSection(tripId: string) {
   const stops = await query<{
     id: string;
@@ -381,25 +337,6 @@ export async function loadBookingsSection(tripId: string) {
   };
 }
 
-export async function loadNotesSection(tripId: string) {
-  const rows = await query<{
-    id: string;
-    title: string;
-    preview: string;
-    intro: string;
-    todo_section: string;
-    places_section: string;
-    todos_json: unknown;
-    places_json: unknown;
-    alesya_blocks_json: unknown;
-    show_alesya_bubble: boolean;
-    active_editor_id: string | null;
-    active_editor_color: string | null;
-    updated_at: string;
-  }>("SELECT * FROM trip_notes WHERE trip_id = $1 ORDER BY updated_at DESC", [tripId]);
-  return rows.map(noteToApi);
-}
-
 export async function loadLocationsSection(tripId: string) {
   const selected = await query<{
     catalog_location_id: string;
@@ -432,7 +369,7 @@ export async function loadLocationsSection(tripId: string) {
   };
 }
 
-export const WORKSPACE_SECTIONS = ["route", "budget", "bookings", "notes", "locations"] as const;
+export const WORKSPACE_SECTIONS = ["route", "budget", "bookings", "locations"] as const;
 export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
 
 export function parseWorkspaceSections(raw: string | undefined): WorkspaceSection[] {

@@ -229,26 +229,6 @@ export function TripCalendarSkeleton() {
   );
 }
 
-export function TripNotesSkeleton() {
-  const { t } = useTranslation();
-  return (
-    <div className={styles.pagePad} role="status" aria-label={t("tripSkeleton.notes")}>
-      <PageHeaderSkeleton actions={1} />
-      <div className={styles.noteGrid}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <article key={i} className={styles.noteCard}>
-            <Skeleton variant="text" width="70%" />
-            <Skeleton variant="line" />
-            <Skeleton variant="line" width="85%" />
-            <Skeleton variant="line" width="55%" />
-            <Skeleton variant="line" width="90px" />
-          </article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function TripGroupSkeleton() {
   const { t } = useTranslation();
   return (
@@ -326,7 +306,6 @@ const SECTION_SKELETONS: Record<TripWorkspaceSection, () => ReactElement> = {
   budget: TripBudgetSkeleton,
   booking: TripBookingSkeleton,
   calendar: TripCalendarSkeleton,
-  notes: TripNotesSkeleton,
   group: TripGroupSkeleton,
   settings: TripSettingsSkeleton,
 };

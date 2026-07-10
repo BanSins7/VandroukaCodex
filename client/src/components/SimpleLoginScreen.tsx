@@ -469,19 +469,10 @@ export function SimpleLoginScreen() {
                 <ShieldCheck size={18} />
                 <span>{t("auth.verifyCodeTitle")}</span>
               </div>
-              <Input
-                label={t("auth.email")}
-                type="email"
-                value={pendingEmail || email}
-                onChange={(event) => {
-                  setPendingEmail(event.target.value);
-                  setEmail(event.target.value);
-                  if (status === "error") setStatus("idle");
-                }}
-                iconLeft={<Mail size={16} />}
-                autoComplete="email"
-                required
-              />
+              <div className={formStyles.emailPill}>
+                <Mail size={14} />
+                <span>{pendingEmail || email}</span>
+              </div>
               <Input
                 label={t("auth.verifyCodeLabel")}
                 value={emailCode}
@@ -503,7 +494,7 @@ export function SimpleLoginScreen() {
           <Button
             type="submit"
             variant="primary"
-            size="lg"
+            size={codeSent ? "md" : "lg"}
             block
             isLoading={status === "sending"}
             rightIcon={<ArrowRight size={18} />}

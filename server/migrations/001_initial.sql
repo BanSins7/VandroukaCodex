@@ -180,24 +180,6 @@ CREATE TABLE IF NOT EXISTS calendar_day_meta (
   PRIMARY KEY (trip_id, date)
 );
 
-CREATE TABLE IF NOT EXISTS trip_notes (
-  id TEXT PRIMARY KEY,
-  trip_id TEXT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  preview TEXT NOT NULL DEFAULT '',
-  intro TEXT NOT NULL DEFAULT '',
-  todo_section TEXT NOT NULL DEFAULT '',
-  places_section TEXT NOT NULL DEFAULT '',
-  todos_json JSONB NOT NULL DEFAULT '[]',
-  places_json JSONB NOT NULL DEFAULT '[]',
-  alesya_blocks_json JSONB NOT NULL DEFAULT '[]',
-  show_alesya_bubble BOOLEAN NOT NULL DEFAULT false,
-  active_editor_id TEXT REFERENCES users(id),
-  active_editor_color TEXT,
-  created_by TEXT NOT NULL REFERENCES users(id),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE TABLE IF NOT EXISTS location_catalog (
   id TEXT PRIMARY KEY,
   name_key TEXT NOT NULL,

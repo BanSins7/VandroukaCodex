@@ -25,6 +25,7 @@
     "react-dom": "^19.0.1",
     "react-i18next": "^17.0.8",
     "react-router-dom": "^7.16.0",
+    "vandrouka-server": "file:..",
     "vite": "^6.2.3"
   },
   "devDependencies": {

@@ -10,7 +10,7 @@ import { tripQueryKeys } from "@/lib/tripQueryKeys";
 function invalidateTripSections(
   invalidate: (options: { queryKey: readonly unknown[]; exact?: boolean }) => Promise<void>,
   tripId: string,
-  sections: Array<"route" | "budget" | "calendar" | "bookings" | "notes" | "locations">
+  sections: Array<"route" | "budget" | "calendar" | "bookings" | "locations">
 ) {
   return Promise.all(
     sections.map((section) => {
@@ -23,8 +23,6 @@ function invalidateTripSections(
           return invalidate({ queryKey: ["api", `/trips/${tripId}/calendar`], exact: false });
         case "bookings":
           return invalidate({ queryKey: tripQueryKeys.bookings(tripId) });
-        case "notes":
-          return invalidate({ queryKey: tripQueryKeys.notes(tripId) });
         case "locations":
           return invalidate({ queryKey: tripQueryKeys.locations(tripId) });
       }
@@ -91,7 +89,6 @@ export function useTripSync(tripId: string): void {
           "budget",
           "calendar",
           "bookings",
-          "notes",
           "locations",
         ]);
         dispatchItineraryUpdated(tripId);

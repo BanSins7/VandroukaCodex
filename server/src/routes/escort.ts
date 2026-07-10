@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
 import { uuid } from "../lib/ids.js";
+import { sendMail } from "../lib/email.js";
 
 export const escortRouter = Router();
 
@@ -59,24 +60,16 @@ function extractFormFields(body: Record<string, unknown>): Record<string, string
 }
 
 async function notifyEscortRequest(id: string, subtype: string, contact: { name: string; email: string; phone?: string }, formFields: Record<string, string>, comment?: string) {
-  const support = process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@vandrouka.by";
-  if (!process.env.SMTP_HOST) {
+  const support = process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@beltripplanner.com";
+  if (!process.env.RESEND_API_KEY?.trim()) {
     console.log(`[escort] new request ${id} (${subtype}) from ${contact.name} <${contact.email}>`);
     return;
   }
   try {
-    const nodemailer = await import("nodemailer");
-    const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: false,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
     const fieldsText = Object.entries(formFields)
       .map(([k, v]) => `  ${k}: ${v}`)
       .join("\n");
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM ?? "Vandrouka <noreply@vandrouka.by>",
+    await sendMail({
       to: support,
       replyTo: contact.email,
       subject: `[Заявка на сопровождение] ${subtype} — ${contact.name}`,

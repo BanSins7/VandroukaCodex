@@ -173,15 +173,6 @@ export async function fetchTripContext(tripId: string): Promise<string | null> {
     parts.push(`Участники (${members.length}): ${memberLines.join("; ")}`);
   }
 
-  // trip notes
-  const notes = await query<{ title: string; preview: string; intro: string }>(
-    `SELECT title, preview, intro FROM trip_notes WHERE trip_id = $1 ORDER BY updated_at DESC LIMIT 3`,
-    [tripId]
-  );
-  for (const note of notes) {
-    parts.push(`Заметка «${note.title}»: ${note.preview || note.intro}`.slice(0, 400));
-  }
-
   // selected locations
   const selections = await query<{ name: string; description: string }>(
     `SELECT name, description FROM trip_location_selections WHERE trip_id = $1 LIMIT 10`,

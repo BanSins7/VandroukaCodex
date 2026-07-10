@@ -69,10 +69,6 @@ export function useTripBookings(tripId: string) {
   );
 }
 
-export function useTripNotes(tripId: string) {
-  return useTripSection<unknown[]>(tripId ? `/trips/${tripId}/notes` : null);
-}
-
 export function useTripLocations(tripId: string) {
   return useTripSection<{ selected: unknown[]; catalog_version?: string }>(
     tripId ? `/trips/${tripId}/locations` : null
@@ -144,28 +140,16 @@ export async function createTripBudgetExpense(tripId: string, payload: Record<st
   return api.post(`/trips/${tripId}/budget/expenses`, payload);
 }
 
+export async function deleteTripBudgetExpense(tripId: string, expenseId: string) {
+  return api.delete(`/trips/${tripId}/budget/expenses/${expenseId}`);
+}
+
 export async function updateTripBudgetExpense(
   tripId: string,
   expenseId: string,
   payload: Record<string, unknown>
 ) {
   return api.patch(`/trips/${tripId}/budget/expenses/${expenseId}`, payload);
-}
-
-export async function deleteTripBudgetExpense(tripId: string, expenseId: string) {
-  return api.delete(`/trips/${tripId}/budget/expenses/${expenseId}`);
-}
-
-export async function saveTripNote(tripId: string, noteId: string, payload: Record<string, unknown>) {
-  return api.patch(`/trips/${tripId}/notes/${noteId}`, payload);
-}
-
-export async function createTripNote(tripId: string, title: string) {
-  return api.post(`/trips/${tripId}/notes`, { title });
-}
-
-export async function deleteTripNote(tripId: string, noteId: string) {
-  return api.delete(`/trips/${tripId}/notes/${noteId}`);
 }
 
 export async function saveLocationSelections(tripId: string, locationIds: string[]) {

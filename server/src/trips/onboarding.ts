@@ -39,13 +39,6 @@ export async function seedTripWorkspace(
     );
   }
 
-  const noteId = uuid();
-  await client.query(
-    `INSERT INTO trip_notes (
-       id, trip_id, title, preview, intro, created_by
-     ) VALUES ($1, $2, $3, '', '', $4)`,
-    [noteId, tripId, `${tripName} — новая заметка`, ownerId]
-  );
 }
 
 export async function ensureMember(
