@@ -1,6 +1,6 @@
 // Vandrouka Service Worker
 // Bump CACHE_VERSION after deploy to drop stale HTML/image caches.
-const CACHE_VERSION = 'v14';
+const CACHE_VERSION = 'v15';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;
@@ -111,14 +111,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigation — network only (cached pages break CSS after deploy)
+  // Let browser own HTML navigation. A transient worker/network failure must not
+  // replace a healthy online app with our offline document.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => {
-        const offline = await caches.open(CACHE_STATIC).then((c) => c.match('/offline.html'));
-        return offline ?? new Response('<h1>Offline</h1>', { headers: { 'Content-Type': 'text/html' } });
-      })
-    );
+    return;
   }
 });
 

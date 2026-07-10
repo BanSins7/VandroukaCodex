@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS escort_requests (
   id TEXT PRIMARY KEY,
   subtype TEXT NOT NULL CHECK (subtype IN ('flight', 'hotel', 'transfer')),
-  trip_id UUID REFERENCES trips(id) ON DELETE SET NULL,
+  trip_id TEXT REFERENCES trips(id) ON DELETE SET NULL,
   contact_json JSONB NOT NULL,
   form_fields_json JSONB NOT NULL DEFAULT '{}',
   comment TEXT,

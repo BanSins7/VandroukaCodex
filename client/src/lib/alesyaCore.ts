@@ -54,6 +54,7 @@ export interface AlesyaTripContext {
     food: number;
     fun: number;
   };
+}
 
 /** Belarus destinations / markers — trip should involve Belarus */
 const BELARUS_STEMS = [

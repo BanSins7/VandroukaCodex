@@ -1,7 +1,7 @@
 "use client";
 
 import { BedDouble, Check, MapPin, Minus, Pencil, Plane, Plus, RefreshCw, RotateCcw, Sparkles, UtensilsCrossed, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Avatar, Badge, Button, Input, Modal, Select } from "@/components/ui";

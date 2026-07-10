@@ -1,7 +1,7 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { query, queryOne, withTransaction } from "../db.js";
 import type { UserRow } from "../db/types.js";
@@ -11,7 +11,7 @@ import { isProfileSetupComplete } from "../profile/completion.js";
 import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
-import { sendMail } from "../lib/email.js";
+import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
 
 export const authRouter = Router();
 
@@ -67,8 +67,23 @@ async function issueTokens(u: UserRow) {
 const EMAIL_VERIFICATION_CODE_TTL_MS =
   Math.max(1, Number(process.env.EMAIL_VERIFICATION_CODE_TTL_MINUTES ?? 15)) * 60 * 1000;
 
+function publicFrontendUrl(): string {
+  return (
+    process.env.PUBLIC_APP_URL?.trim() ||
+    (process.env.NODE_ENV === "production"
+      ? "https://beltripplanner.com"
+      : process.env.FRONTEND_URL?.trim()) ||
+    "http://localhost:3000"
+  ).replace(/\/$/, "");
+}
+
 function shouldVerifyEmail(): boolean {
-  return process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
+  const required = process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
+  if (required && !isEmailDeliveryConfigured()) {
+    console.warn("[auth] email verification bypassed: no email provider configured");
+    return false;
+  }
+  return required;
 }
 
 function generateVerificationCode(): string {
@@ -96,6 +111,7 @@ function newVerificationCodeForEmail(email: string) {
   const code = generateVerificationCode();
   return {
     code,
+    token: randomBytes(32).toString("hex"),
     hash: hashVerificationCode(email, code),
     expires: new Date(Date.now() + EMAIL_VERIFICATION_CODE_TTL_MS).toISOString(),
   };
@@ -105,15 +121,29 @@ async function storeVerificationCode(userId: string, email: string) {
   const verification = newVerificationCodeForEmail(email);
   await query(
     `UPDATE users
-     SET email_verification_token = NULL,
-         email_verification_code_hash = $1,
-         email_verification_expires = $2,
+     SET email_verification_token = $1,
+         email_verification_code_hash = $2,
+         email_verification_expires = $3,
          email_verification_sent_at = now(),
          updated_at = now()
-     WHERE id = $3`,
-    [verification.hash, verification.expires, userId]
+     WHERE id = $4`,
+    [verification.token, verification.hash, verification.expires, userId]
   );
   return verification;
+}
+
+class EmailDeliveryUnavailableError extends Error {
+  constructor() {
+    super("Сервис отправки писем временно недоступен. Повторите попытку через минуту.");
+    this.name = "EmailDeliveryUnavailableError";
+  }
+}
+
+function emailDeliveryError(res: Response) {
+  return res.status(503).json({
+    error: "Сервис отправки писем временно недоступен. Повторите попытку через минуту.",
+    code: "EMAIL_DELIVERY_UNAVAILABLE",
+  });
 }
 
 const registerSchema = z.object({
@@ -164,14 +194,32 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
           existing.id,
         ]
       );
-      const verification = await storeVerificationCode(existing.id, normalizedEmail);
-      await sendVerificationEmail(normalizedEmail, verification.code, "verify");
-      return res.status(202).json({
-        ok: true,
-        verificationRequired: true,
-        email: normalizedEmail,
-        message: "Мы отправили новый код подтверждения на вашу почту.",
-      });
+      if (shouldVerifyEmail()) {
+        const verification = await storeVerificationCode(existing.id, normalizedEmail);
+        await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
+        return res.status(202).json({
+          ok: true,
+          verificationRequired: true,
+          email: normalizedEmail,
+          message: "Мы отправили новый код подтверждения на вашу почту.",
+        });
+      }
+
+      await query(
+        `UPDATE users
+         SET is_verified = true,
+             email_verification_token = NULL,
+             email_verification_code_hash = NULL,
+             email_verification_expires = NULL,
+             email_verification_sent_at = NULL,
+             updated_at = now()
+         WHERE id = $1`,
+        [existing.id]
+      );
+      const existingUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [existing.id]);
+      if (!existingUser) return res.status(500).json({ error: "Failed to activate user" });
+      const tokens = await issueTokens(existingUser);
+      return res.json({ user: publicUser(existingUser), ...tokens });
     }
 
     const id = uuid();
@@ -201,7 +249,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
 
     if (shouldVerifyEmail()) {
       const verification = await storeVerificationCode(id, normalizedEmail);
-      await sendVerificationEmail(normalizedEmail, verification.code, "verify");
+      await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
       return res.status(201).json({
         ok: true,
         verificationRequired: true,
@@ -215,6 +263,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     res.json({ user: publicUser(user), ...tokens });
   } catch (err) {
     console.error("[auth] register error:", err);
+    if (err instanceof EmailDeliveryUnavailableError) return emailDeliveryError(res);
     res.status(500).json({ error: "Не удалось создать аккаунт. Проверьте подключение к базе данных." });
   }
 });
@@ -234,9 +283,28 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
   if (!bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: "Invalid credentials" });
   }
+  if (!user.is_verified && !shouldVerifyEmail()) {
+    await query(
+      `UPDATE users
+       SET is_verified = true,
+           email_verification_token = NULL,
+           email_verification_code_hash = NULL,
+           email_verification_expires = NULL,
+           email_verification_sent_at = NULL,
+           updated_at = now()
+       WHERE id = $1`,
+      [user.id]
+    );
+    user.is_verified = true;
+  }
   if (!user.is_verified && shouldVerifyEmail()) {
     const verification = await storeVerificationCode(user.id, user.email);
-    await sendVerificationEmail(user.email, verification.code, "verify");
+    try {
+      await sendVerificationEmail(user.email, verification.code, "verify", verification.token);
+    } catch (err) {
+      console.error("[auth] login verification email failed:", err);
+      return emailDeliveryError(res);
+    }
     return res.status(403).json({
       error: "Подтвердите email кодом из письма.",
       verificationRequired: true,
@@ -256,10 +324,21 @@ authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Valid email required" });
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
   if (user) {
     const verification = await storeVerificationCode(user.id, user.email);
-    await sendVerificationEmail(user.email, verification.code, user.is_verified ? "login" : "verify");
+    try {
+      await sendVerificationEmail(
+        user.email,
+        verification.code,
+        user.is_verified ? "login" : "verify",
+        verification.token
+      );
+    } catch (err) {
+      console.error("[auth] email-code delivery failed:", err);
+      return emailDeliveryError(res);
+    }
   }
 
   res.json({
@@ -334,7 +413,7 @@ authRouter.post("/forgot-password", async (req, res) => {
       expires,
       user.id,
     ]);
-    const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const appUrl = publicFrontendUrl();
     await sendMail({
       to: email.data,
       subject: "Сброс пароля Vandrouka",
@@ -371,9 +450,16 @@ authRouter.post("/reset-password", async (req, res) => {
 
 type EmailCodePurpose = "verify" | "login";
 
-async function sendVerificationEmail(email: string, code: string, purpose: EmailCodePurpose = "verify") {
-  const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
-  const verifyUrl = `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
+async function sendVerificationEmail(
+  email: string,
+  code: string,
+  purpose: EmailCodePurpose = "verify",
+  token?: string
+) {
+  const appUrl = publicFrontendUrl();
+  const verifyUrl = token
+    ? `${appUrl}/verify-email?token=${encodeURIComponent(token)}`
+    : `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
   const ttlMinutes = Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000);
   const isLogin = purpose === "login";
   const subject = isLogin ? "Код для входа в Vandrouka" : "Код подтверждения Vandrouka";
@@ -381,7 +467,7 @@ async function sendVerificationEmail(email: string, code: string, purpose: Email
   const intro = isLogin
     ? "Введите этот код на странице входа, чтобы открыть свой аккаунт."
     : "Введите этот код, чтобы завершить регистрацию и активировать аккаунт.";
-  await sendMail({
+  const sent = await sendMail({
     to: email,
     subject,
     text: `${title}\n\n${intro}\n\nКод: ${code}\n\nОткрыть страницу: ${verifyUrl}\nКод действует ${ttlMinutes} минут.`,
@@ -401,7 +487,8 @@ async function sendVerificationEmail(email: string, code: string, purpose: Email
         </div>
       </div>
     `,
-  }).catch((err) => console.warn("[auth] verification email failed:", err));
+  });
+  if (!sent) throw new EmailDeliveryUnavailableError();
 }
 
 authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
@@ -423,7 +510,12 @@ authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (r
   if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
 
   const verification = await storeVerificationCode(user.id, user.email);
-  await sendVerificationEmail(user.email, verification.code, "verify");
+  try {
+    await sendVerificationEmail(user.email, verification.code, "verify", verification.token);
+  } catch (err) {
+    console.error("[auth] resend verification email failed:", err);
+    return emailDeliveryError(res);
+  }
   res.json({ ok: true });
 });
 
