@@ -34,10 +34,10 @@ export default function App() {
           <Route path="/events" element={<Events />} />
           <Route path="/event/:id" element={<EventDetail />} />
           <Route path="/auth" element={<PlatformAuthRedirect />} />
+          <Route path="/:locale/auth" element={<PlatformAuthRedirect />} />
         </Routes>
       </div>
     </BrowserRouter>
   );
 }
-
 
