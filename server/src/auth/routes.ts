@@ -78,12 +78,7 @@ function publicFrontendUrl(): string {
 }
 
 function shouldVerifyEmail(): boolean {
-  const required = process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
-  if (required && !isEmailDeliveryConfigured()) {
-    console.warn("[auth] email verification bypassed: no email provider configured");
-    return false;
-  }
-  return required;
+  return process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
 }
 
 function generateVerificationCode(): string {
@@ -165,6 +160,9 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     );
     if (existing?.is_verified) {
       return res.status(409).json({ error: "Этот email уже зарегистрирован" });
+    }
+    if (shouldVerifyEmail() && !isEmailDeliveryConfigured()) {
+      return emailDeliveryError(res);
     }
     if (existing && !shouldVerifyEmail()) {
       return res.status(409).json({
@@ -286,6 +284,7 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
     user.is_verified = true;
   }
   if (!user.is_verified && shouldVerifyEmail()) {
+    if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
     const verification = await storeVerificationCode(user.id, user.email);
     try {
       await sendVerificationEmail(user.email, verification.code, "verify", verification.token);
@@ -387,6 +386,7 @@ authRouter.patch("/profile", requireAuth, async (req: AuthedRequest, res) => {
 });
 
 authRouter.post("/forgot-password", async (req, res) => {
+  if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
   const email = z.string().email().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
   const user = await queryOne<{ id: string }>("SELECT id FROM users WHERE email = $1", [

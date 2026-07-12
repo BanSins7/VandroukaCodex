@@ -1,21 +1,60 @@
-import "dotenv/config";
-import nodemailer from "nodemailer";
-import { Resend } from "resend";
+import nodemailer, { type Transporter } from "nodemailer";
 
-let _resend: Resend | null = null;
+let transporter: Transporter | null = null;
+let transporterSignature = "";
 
-function getResend(): Resend {
-  if (!_resend) {
-    _resend = new Resend(process.env.RESEND_API_KEY!.trim());
+function smtpSettings() {
+  const host = process.env.SMTP_HOST?.trim() ?? "";
+  const port = Number(process.env.SMTP_PORT ?? 587);
+  const secure = process.env.SMTP_SECURE === "true" || port === 465;
+  const user = process.env.SMTP_USER?.trim() ?? "";
+  const pass = process.env.SMTP_PASS ?? "";
+  const authRequired = process.env.SMTP_AUTH_REQUIRED !== "false";
+  return { host, port, secure, user, pass, authRequired };
+}
+
+function getTransporter(): Transporter {
+  const settings = smtpSettings();
+  if (!settings.host) throw new Error("SMTP_HOST is required");
+  if (settings.authRequired && (!settings.user || !settings.pass)) {
+    throw new Error("SMTP_USER and SMTP_PASS are required");
   }
-  return _resend;
+
+  const signature = JSON.stringify({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    user: settings.user,
+    authRequired: settings.authRequired,
+  });
+  if (transporter && transporterSignature === signature) return transporter;
+
+  transporter = nodemailer.createTransport({
+    host: settings.host,
+    port: settings.port,
+    secure: settings.secure,
+    requireTLS: !settings.secure && process.env.SMTP_REQUIRE_TLS !== "false",
+    auth: settings.authRequired
+      ? { user: settings.user, pass: settings.pass }
+      : undefined,
+    connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS ?? 10_000),
+    greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS ?? 10_000),
+    socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT_MS ?? 20_000),
+    tls: {
+      servername: settings.host,
+      minVersion: "TLSv1.2",
+      rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== "false",
+    },
+  });
+  transporterSignature = signature;
+  return transporter;
 }
 
 export function emailFromAddress(): string {
   if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
-  if (process.env.RESEND_FROM?.trim()) return process.env.RESEND_FROM.trim();
-  if (process.env.RESEND_FROM_EMAIL?.trim()) return `Vandrouka <${process.env.RESEND_FROM_EMAIL.trim()}>`;
-  return "Vandrouka <noreply@beltripplanner.com>";
+  if (process.env.SMTP_FROM?.trim()) return process.env.SMTP_FROM.trim();
+  const user = process.env.SMTP_USER?.trim();
+  return user?.includes("@") ? `Vandrouka <${user}>` : "Vandrouka <noreply@beltripplanner.com>";
 }
 
 export function emailReplyTo(): string | undefined {
@@ -23,19 +62,32 @@ export function emailReplyTo(): string | undefined {
 }
 
 export function isEmailDeliveryConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim());
+  const { host, user, pass, authRequired } = smtpSettings();
+  return Boolean(host && (!authRequired || (user && pass)));
 }
 
 export function emailDeliveryStatus() {
+  const { secure } = smtpSettings();
   return {
     configured: isEmailDeliveryConfigured(),
-    provider: process.env.RESEND_API_KEY?.trim() ? "resend" : process.env.SMTP_HOST?.trim() ? "smtp" : "none",
+    provider: isEmailDeliveryConfigured() ? "smtp" : "none",
     senderConfigured: Boolean(
       process.env.EMAIL_FROM?.trim() ||
-      process.env.RESEND_FROM?.trim() ||
-      process.env.RESEND_FROM_EMAIL?.trim()
+      process.env.SMTP_FROM?.trim() ||
+      process.env.SMTP_USER?.trim()
     ),
+    transportSecurity: secure ? "implicit-tls" : "starttls",
   } as const;
+}
+
+export async function verifyEmailTransport(): Promise<boolean> {
+  if (!isEmailDeliveryConfigured()) return false;
+  try {
+    return await getTransporter().verify();
+  } catch (error) {
+    console.warn("[email] SMTP verification failed:", error instanceof Error ? error.message : error);
+    return false;
+  }
 }
 
 export async function sendMail(opts: {
@@ -45,41 +97,13 @@ export async function sendMail(opts: {
   html?: string;
   replyTo?: string;
 }): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (apiKey) {
-    try {
-      const { error } = await getResend().emails.send({
-        from: emailFromAddress(),
-        replyTo: opts.replyTo ?? emailReplyTo(),
-        to: opts.to,
-        subject: opts.subject,
-        text: opts.text,
-        html: opts.html,
-      });
-      if (!error) return true;
-      console.warn("[email] Resend API error, trying SMTP fallback:", error);
-    } catch (err) {
-      console.warn("[email] Resend send failed, trying SMTP fallback:", err);
-    }
-  }
-
-  const smtpHost = process.env.SMTP_HOST?.trim();
-  if (!smtpHost) {
-    console.warn(`[email] no configured provider for to=${opts.to} subject="${opts.subject}"`);
+  if (!isEmailDeliveryConfigured()) {
+    console.warn("[email] SMTP is not configured");
     return false;
   }
 
   try {
-    const smtpPort = Number(process.env.SMTP_PORT ?? 587);
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: process.env.SMTP_SECURE === "true" || smtpPort === 465,
-      auth: process.env.SMTP_USER?.trim()
-        ? { user: process.env.SMTP_USER.trim(), pass: process.env.SMTP_PASS }
-        : undefined,
-    });
-    await transporter.sendMail({
+    await getTransporter().sendMail({
       from: emailFromAddress(),
       replyTo: opts.replyTo ?? emailReplyTo(),
       to: opts.to,
@@ -88,8 +112,8 @@ export async function sendMail(opts: {
       html: opts.html,
     });
     return true;
-  } catch (err) {
-    console.warn("[email] SMTP send failed:", err);
+  } catch (error) {
+    console.warn("[email] SMTP send failed:", error instanceof Error ? error.message : error);
     return false;
   }
 }

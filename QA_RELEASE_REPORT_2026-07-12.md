@@ -21,7 +21,7 @@ Tested source: `fix/deploy-stability` at base `9731fc5` plus the dual-session au
 1. **Production is not running this patch.** `https://beltripplanner.com` lacks HSTS, CSP, `X-Content-Type-Options`, and `Referrer-Policy`; Yandex transport API routes return 404. Deploy and rerun all production smoke tests.
 2. **VPS administration unavailable.** `ssh root@87.232.65.200` times out on port 22. No PostgreSQL/uploads backup, restore verification, PM2/Nginx inspection, migration dry run, deployment, or 60-minute crash-loop observation was possible.
 3. **`app.beltripplanner.com` TLS is invalid.** DNS reaches the VPS, but the certificate covers only `beltripplanner.com`/`www`; add `app.beltripplanner.com` to the certificate and Nginx server block.
-4. **Resend sender domain is unverified.** Supplied API key is valid and sandbox delivery succeeds, but Resend rejects `noreply@beltripplanner.com` with HTTP 403: `The beltripplanner.com domain is not verified`. Add/verify domain DNS in Resend before public email confirmation can work. Local registration, one-click verification, and verified password login passed with Resend sandbox sender.
+4. **Production SMTP credentials are required.** Resend was removed from runtime. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM`; without them verification fails closed with HTTP 503 instead of silently activating accounts.
 5. **OpenRouter key supplied for local QA is exhausted.** Generative answers now degrade safely, but normal Alesya quality requires funded quota. Confirm the production key and alerts before release.
 6. **Client/server `SERVICE_TOKEN` values supplied locally differed.** RAG returned 401 until process-level alignment. Confirm both production processes use one identical token before restart.
 7. **Google OAuth allowlist must be updated in Google Cloud.** The client now rejects raw-IP/HTTP production auth bases and generates the canonical production callback. Add exact origins `http://localhost:3000`, `https://beltripplanner.com` and exact callbacks `http://localhost:3000/api/auth/callback/google`, `https://beltripplanner.com/api/auth/callback/google`. Add the `app` host only after its TLS is valid. Until these entries exist, Google correctly returns `redirect_uri_mismatch`.
@@ -54,7 +54,7 @@ Tested source: `fix/deploy-stability` at base `9731fc5` plus the dual-session au
 
 1. Restore SSH access and record deployed commit/environment key names without values.
 2. Back up PostgreSQL and uploads; restore both into temporary targets.
-3. Fund/verify OpenRouter, align `SERVICE_TOKEN`, configure Resend/SMTP sender, and add Tavily if live web search is required.
+3. Fund/verify OpenRouter, align `SERVICE_TOKEN`, configure SMTP sender, and add Tavily if live web search is required.
 4. Fix `app` TLS/Nginx, deploy the tested commit, run migrations, rebuild client/server/landing, restart PM2.
 5. Run `qa:release` with three disposable accounts and `QA_TEST_EMAIL`; complete real Google OAuth and Safari/iPhone checks.
 6. Verify invite-through-auth, two-browser WebSocket/Alesya visibility, service worker update, PM2/Nginx logs, PostgreSQL connections, and provider errors.

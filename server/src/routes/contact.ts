@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { sendMail } from "../lib/email.js";
+import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
 
 export const contactRouter = Router();
 
@@ -19,10 +19,12 @@ contactRouter.post("/", async (req: Request, res: Response) => {
   }
 
   const { name, email, subject, message } = parsed.data;
-  const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
-
-  if (!hasResend) {
-    console.log("[contact] (dev, no Resend API key)", { name, email, subject, message: message.slice(0, 120) });
+  if (!isEmailDeliveryConfigured()) {
+    if (process.env.NODE_ENV === "production") {
+      res.status(503).json({ error: "Почтовый сервис временно недоступен" });
+      return;
+    }
+    console.log("[contact] (dev, no SMTP)", { name, email, subject, message: message.slice(0, 120) });
     res.json({ ok: true });
     return;
   }
@@ -31,12 +33,13 @@ contactRouter.post("/", async (req: Request, res: Response) => {
     const support =
       process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@beltripplanner.com";
 
-    await sendMail({
+    const sent = await sendMail({
       to: support,
       replyTo: email,
       subject: `[Форма обратной связи] ${subject}`,
       text: `Имя: ${name}\nEmail: ${email}\n\n${message}`,
     });
+    if (!sent) throw new Error("SMTP delivery failed");
 
     res.json({ ok: true });
   } catch (err) {

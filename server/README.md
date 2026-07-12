@@ -29,7 +29,7 @@ Required:
 Optional:
 
 - `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for RAG embeddings
-- `RESEND_API_KEY` plus verified `EMAIL_FROM`, or `SMTP_*`, for email
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` for email
 - `NOMINATIM_*`, `GEOCODER_*` for geocoding tuning
 
 Health check:
@@ -38,8 +38,9 @@ Health check:
 curl http://localhost:4000/api/health
 ```
 
-Health response exposes provider readiness without secrets. `senderConfigured`
-only confirms an explicit sender exists; Resend domain must also show `Verified`.
+Health response exposes SMTP readiness without secrets. Run `npm run test:email`
+to verify SMTP transport code locally; production delivery still requires valid
+mailbox credentials and sender-domain DNS.
 
 Demo login seeded on startup:
 

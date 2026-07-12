@@ -31,7 +31,7 @@ import { escortRouter } from "./routes/escort.js";
 import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
-import { emailDeliveryStatus } from "./lib/email.js";
+import { emailDeliveryStatus, verifyEmailTransport } from "./lib/email.js";
 import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 
@@ -151,8 +151,11 @@ async function main() {
   validateServerEnv();
   const email = emailDeliveryStatus();
   console.log(`[email] provider=${email.provider} senderConfigured=${email.senderConfigured}`);
-  if (email.provider === "resend" && !email.senderConfigured) {
-    console.warn("[email] EMAIL_FROM is not set; noreply@beltripplanner.com must be verified in Resend");
+  if (email.provider === "smtp" && !email.senderConfigured) {
+    console.warn("[email] SMTP sender is not configured");
+  }
+  if (email.configured && !(await verifyEmailTransport())) {
+    console.warn("[email] SMTP configured but connection verification failed");
   }
   await runStartupTask("migrations", runMigrations);
   await runStartupTask("location catalog seed", seedLocationCatalog);
