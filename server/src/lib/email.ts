@@ -13,6 +13,8 @@ function getResend(): Resend {
 
 export function emailFromAddress(): string {
   if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
+  if (process.env.RESEND_FROM?.trim()) return process.env.RESEND_FROM.trim();
+  if (process.env.RESEND_FROM_EMAIL?.trim()) return `Vandrouka <${process.env.RESEND_FROM_EMAIL.trim()}>`;
   return "Vandrouka <noreply@beltripplanner.com>";
 }
 
@@ -22,6 +24,18 @@ export function emailReplyTo(): string | undefined {
 
 export function isEmailDeliveryConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY?.trim() || process.env.SMTP_HOST?.trim());
+}
+
+export function emailDeliveryStatus() {
+  return {
+    configured: isEmailDeliveryConfigured(),
+    provider: process.env.RESEND_API_KEY?.trim() ? "resend" : process.env.SMTP_HOST?.trim() ? "smtp" : "none",
+    senderConfigured: Boolean(
+      process.env.EMAIL_FROM?.trim() ||
+      process.env.RESEND_FROM?.trim() ||
+      process.env.RESEND_FROM_EMAIL?.trim()
+    ),
+  } as const;
 }
 
 export async function sendMail(opts: {

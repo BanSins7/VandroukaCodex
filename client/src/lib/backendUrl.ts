@@ -15,14 +15,10 @@ export function getBackendApiUrl(): string {
 
 export function getPublicApiBase(): string {
   const configured = getOptionalEnv("NEXT_PUBLIC_API_URL")?.replace(/\/$/, "");
-  if (configured?.startsWith("http")) {
-    return configured.endsWith("/api") ? configured : `${configured}/api`;
-  }
-
   if (typeof window !== "undefined") {
     const { hostname, origin } = window.location;
     if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return getBackendApiUrl();
+      return `${origin}${LOCAL_API_PROXY}`;
     }
     if (configured?.startsWith("/")) {
       return `${origin}${configured}`;
@@ -30,13 +26,15 @@ export function getPublicApiBase(): string {
     return `${origin}/api`;
   }
 
+  if (configured?.startsWith("http")) {
+    return configured.endsWith("/api") ? configured : `${configured}/api`;
+  }
+
   return getBackendApiUrl();
 }
 
 export function getPublicWsUrl(): string {
   const configured = getOptionalEnv("NEXT_PUBLIC_WS_URL");
-  if (configured) return configured;
-
   if (typeof window !== "undefined") {
     const { hostname, host, protocol } = window.location;
     if (hostname === "localhost" || hostname === "127.0.0.1") {
@@ -44,6 +42,8 @@ export function getPublicWsUrl(): string {
     }
     return `${protocol === "https:" ? "wss" : "ws"}://${host}/ws`;
   }
+
+  if (configured) return configured;
 
   return "ws://localhost:4000/ws";
 }

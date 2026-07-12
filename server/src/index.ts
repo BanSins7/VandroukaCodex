@@ -31,6 +31,7 @@ import { escortRouter } from "./routes/escort.js";
 import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
+import { emailDeliveryStatus } from "./lib/email.js";
 import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 
@@ -62,7 +63,7 @@ app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
 
-app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.get("/api/health", (_req, res) => res.json({ ok: true, email: emailDeliveryStatus() }));
 app.use("/api/auth", authRouter);
 app.use("/api/trips", tripsRouter);
 app.use("/api/locations/catalog", catalogRouter);
@@ -148,6 +149,11 @@ async function runStartupTask(label: string, task: () => Promise<void>, options?
 
 async function main() {
   validateServerEnv();
+  const email = emailDeliveryStatus();
+  console.log(`[email] provider=${email.provider} senderConfigured=${email.senderConfigured}`);
+  if (email.provider === "resend" && !email.senderConfigured) {
+    console.warn("[email] EMAIL_FROM is not set; noreply@beltripplanner.com must be verified in Resend");
+  }
   await runStartupTask("migrations", runMigrations);
   await runStartupTask("location catalog seed", seedLocationCatalog);
   await runStartupTask("news seed", seedNewsArticles);

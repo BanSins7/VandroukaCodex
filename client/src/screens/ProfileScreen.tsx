@@ -6,21 +6,17 @@ import {
   Camera,
   CheckCircle2,
   ChevronRight,
-  Copy,
   Download,
   HelpCircle,
   KeyRound,
-  Loader2,
   LogOut,
   Mail,
   MapPin,
   Pencil,
-  Plus,
   RotateCcw,
   Save,
   Shield,
   Trash2,
-  X,
   UserRound,
   WalletCards,
 } from "lucide-react";
@@ -37,13 +33,12 @@ import {
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { type FriendModel, useFriendsStore } from "@/store/friendsStore";
+import { useFriendsStore } from "@/store/friendsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
-import { Avatar } from "@/components/ui";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
 import styles from "./ProfileScreen.module.scss";
 
@@ -54,10 +49,19 @@ const SECTION_ROUTES: ProfileNavItem[] = [
   { id: "security", labelKey: "profileScreen.nav.security", shortLabelKey: "profileScreen.navShort.security", icon: <KeyRound size={18} />, path: "/dashboard/profile/security" },
   { id: "billing", labelKey: "profileScreen.nav.billing", shortLabelKey: "profileScreen.navShort.billing", icon: <WalletCards size={18} />, path: "/dashboard/profile/billing" },
   { id: "notifications", labelKey: "profileScreen.nav.notifications", shortLabelKey: "profileScreen.navShort.notifications", icon: <Bell size={18} />, path: "/dashboard/profile/notifications" },
-  { id: "privacy", labelKey: "profileScreen.nav.privacy", shortLabelKey: "profileScreen.navShort.privacy", icon: <Shield size={18} />, path: "/dashboard/profile/privacy" },
   { id: "support", labelKey: "profileScreen.nav.support", shortLabelKey: "profileScreen.navShort.support", icon: <HelpCircle size={18} />, path: "/dashboard/profile/support" },
-  { id: "danger", labelKey: "profileScreen.nav.danger", shortLabelKey: "profileScreen.navShort.danger", icon: <Trash2 size={18} />, path: "/dashboard/profile/danger" },
 ];
+
+const SECTION_LABELS: Record<ProfileSection, string> = {
+  overview: "profileScreen.nav.overview",
+  edit: "profileScreen.quickEdit",
+  security: "profileScreen.nav.security",
+  billing: "profileScreen.nav.billing",
+  notifications: "profileScreen.nav.notifications",
+  privacy: "profileScreen.nav.privacy",
+  support: "profileScreen.nav.support",
+  danger: "profileScreen.nav.danger",
+};
 
 const TRIP_COVER_IMAGES = [
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85",
@@ -76,8 +80,6 @@ function formatTripRange(startDate: string | undefined, endDate: string | undefi
   if (startDate && endDate) return `${fmt(startDate)} - ${fmt(endDate)}`;
   return fmt(startDate ?? endDate!);
 }
-
-const achievements: string[] = [];
 
 function readFileAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -131,129 +133,6 @@ function Toggle({
       </span>
       <i className={cn(styles.switch, checked && styles.switchOn)}><b /></i>
     </button>
-  );
-}
-
-function ProfileAddFriendModal({
-  onClose,
-  onAdd,
-  onCreateInviteLink,
-  inviterName,
-}: {
-  onClose: () => void;
-  onAdd: (friend: FriendModel) => void;
-  onCreateInviteLink: () => Promise<string>;
-  inviterName: string;
-}) {
-  const { t } = useTranslation();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [inviteLink, setInviteLink] = useState("");
-  const [copyStatus, setCopyStatus] = useState("");
-  const [isCreatingLink, setIsCreatingLink] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setIsCreatingLink(true);
-      try {
-        const link = await onCreateInviteLink();
-        if (!cancelled) setInviteLink(link);
-      } catch {
-        // ignore
-      }
-      if (!cancelled) setIsCreatingLink(false);
-    })();
-    return () => { cancelled = true; };
-  }, [onCreateInviteLink]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const friendEmail = email.trim();
-    const displayName = name.trim() || friendEmail.split("@")[0] || t("profileScreen.friend.fallbackName");
-    onAdd({
-      id: `friend-${Date.now()}`,
-      name: displayName,
-      email: friendEmail,
-      note: t("profileScreen.friend.invitePending"),
-      shared: 0,
-      avatar: initials(displayName, t("profileScreen.friend.initialsFallback")) || t("profileScreen.friend.initialsFallback"),
-      away: true,
-    });
-    onClose();
-  }
-
-  async function copyInviteLink() {
-    if (isCreatingLink) return;
-    let link = inviteLink;
-    if (!link) {
-      setIsCreatingLink(true);
-      try {
-        link = await onCreateInviteLink();
-        setInviteLink(link);
-      } catch {
-        setIsCreatingLink(false);
-        return;
-      }
-      setIsCreatingLink(false);
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopyStatus(t("profileScreen.friend.linkCopied"));
-    } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = link;
-      textarea.setAttribute("readonly", "true");
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      setCopyStatus(t("profileScreen.friend.linkCopied"));
-    }
-  }
-
-  return (
-    <div className={styles.modalBackdrop} role="presentation" onMouseDown={onClose}>
-      <form className={styles.friendModal} onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
-        <div className={styles.friendModalHeader}>
-          <div>
-            <span>{t("profileScreen.friend.addFriend")}</span>
-            <h2>{t("profileScreen.friend.travelBuddy")}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label={t("common.close")}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className={styles.inviteLinkBox}>
-          <strong>{t("profileScreen.friend.inviteLink")}</strong>
-          <p>{t("profileScreen.friend.inviteLinkDesc", { name: inviterName })}</p>
-          <button type="button" className={styles.secondaryBtn} onClick={copyInviteLink} disabled={isCreatingLink}>
-            {isCreatingLink ? (
-              <><Loader2 size={16} className={styles.linkSpinner} /> {t("profileScreen.friend.linkCreating")}</>
-            ) : (
-              <><Copy size={16} /> {t("profileScreen.friend.copyInviteLink")}</>
-            )}
-          </button>
-          {isCreatingLink && <small className={styles.linkHint}>{t("profileScreen.friend.linkCreatingHint")}</small>}
-          {inviteLink && <code>{inviteLink}</code>}
-          {copyStatus && <small role="status">{copyStatus}</small>}
-        </div>
-
-        <Field label={t("profileScreen.fields.name")}>
-          <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("profileScreen.friend.namePlaceholder")} />
-        </Field>
-        <Field label={t("profileScreen.fields.email")}>
-          <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("profileScreen.friend.emailPlaceholder")} />
-        </Field>
-
-        <button type="submit" className={styles.primaryBtn}>
-          <Mail size={18} /> {t("profileScreen.friend.sendInvite")}
-        </button>
-      </form>
-    </div>
   );
 }
 
@@ -332,11 +211,8 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
   const { profile } = useProfileStore();
   const trips = useTripsStore((state) => state.trips);
   const fetchTrips = useTripsStore((state) => state.fetchTrips);
-  const friends = useFriendsStore((state) => state.friends);
-  const addFriend = useFriendsStore((state) => state.addFriend);
-  const createInviteLink = useFriendsStore((state) => state.createInviteLink);
+  const friendsCount = useFriendsStore((state) => state.friends.length);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
-  const [friendModalOpen, setFriendModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const listedTrips = useMemo(() => getListedTrips(trips ?? []), [trips]);
   const safeTrips = listedTrips;
@@ -360,9 +236,7 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
       <div className={styles.statsGrid}>
         {[
           [String(safeTrips.length), t("profileScreen.stats.trips")],
-          ["0", t("profileScreen.stats.countries")],
-          ["0", t("profileScreen.stats.places")],
-          [String(achievements.length), t("profileScreen.stats.badges")],
+          [String(friendsCount), t("profileScreen.friends")],
         ].map(([value, label]) => (
           <article key={label} className={styles.statCard}>
             <strong>{value}</strong>
@@ -383,8 +257,6 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
           <>
             <p className={styles.bodyText}>{profile.bio || t("profileScreen.bioEmpty")}</p>
             <div className={styles.infoGrid}>
-              <span><small>{t("profileScreen.fields.language")}</small><strong>{profile.language || t("profileScreen.notSet")}</strong></span>
-              <span><small>{t("profileScreen.fields.timezone")}</small><strong>{profile.timezone || t("profileScreen.notSet")}</strong></span>
               <span><small>{t("profileScreen.fields.homeCity")}</small><strong>{profile.homeCity || t("profileScreen.notSet")}</strong></span>
               <span><small>{t("profileScreen.fields.email")}</small><strong>{profile.email || t("profileScreen.notSet")}</strong></span>
             </div>
@@ -411,64 +283,6 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
             </div>
           )}
         </div>
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t("profileScreen.friends")}</h2>
-          <span>{friends.length}</span>
-        </div>
-        {friends.length ? (
-          <div className={styles.friendGrid}>
-            {friends.slice(0, 6).map((friend) => (
-              <article key={friend.id} className={styles.friendCard}>
-                <Avatar src={friend.avatar} name={friend.name} size="md" />
-                <span>
-                  <strong>{friend.name}</strong>
-                  <small>{friend.email}</small>
-                </span>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <strong>{t("profileScreen.noFriendsTitle")}</strong>
-            <span>{t("profileScreen.noFriendsText")}</span>
-            <button type="button" className={styles.emptyActionBtn} onClick={() => setFriendModalOpen(true)}>
-              <Plus size={16} /> {t("profileScreen.friend.addFriend")}
-            </button>
-          </div>
-        )}
-      </section>
-      {friendModalOpen && (
-        <ProfileAddFriendModal
-          inviterName={profile.name || t("profileScreen.traveler")}
-          onClose={() => setFriendModalOpen(false)}
-          onAdd={addFriend}
-          onCreateInviteLink={async () => {
-            const invite = await createInviteLink(window.location.origin, {
-              name: profile.name || t("profileScreen.traveler"),
-              email: profile.email || "",
-              avatar: profile.avatar || initials(profile.name, t("profileScreen.initialsFallback")),
-            });
-            return invite.url;
-          }}
-        />
-      )}
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t("profileScreen.achievements")}</h2>
-          <span>{t("profileScreen.unlockedCount", { count: achievements.length })}</span>
-        </div>
-        {achievements.length ? (
-          <div className={styles.badgeGrid}>
-            {achievements.map((badge) => <span key={badge}>{badge}</span>)}
-          </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <strong>{t("profileScreen.noBadgesTitle")}</strong>
-            <span>{t("profileScreen.noBadgesText")}</span>
-          </div>
-        )}
       </section>
     </div>
   );
@@ -510,8 +324,6 @@ function EditProfileSection({
       <Field label={t("profileScreen.fields.name")}><input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
       <Field label={t("profileScreen.fields.email")}><input type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} /></Field>
       <Field label={t("profileScreen.fields.homeCity")}><input value={draft.homeCity} onChange={(event) => setDraft({ ...draft, homeCity: event.target.value })} /></Field>
-      <Field label={t("profileScreen.fields.language")}><input value={draft.language} onChange={(event) => setDraft({ ...draft, language: event.target.value })} /></Field>
-      <Field label={t("profileScreen.fields.timezone")}><input value={draft.timezone} onChange={(event) => setDraft({ ...draft, timezone: event.target.value })} /></Field>
       <Field label={t("profileScreen.fields.bio")}><textarea value={draft.bio} onChange={(event) => setDraft({ ...draft, bio: event.target.value })} /></Field>
       <div className={styles.formActions}>
         <button type="submit" className={styles.primaryBtn}><Save size={18} />{t("profileScreen.saveProfile")}</button>
@@ -523,23 +335,42 @@ function EditProfileSection({
 
 function SecuritySection({ setStatus }: { setStatus: (message: string) => void }) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
   const { security, updateSecurity, revokeSession } = useProfileStore();
+  const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const [sendingVerification, setSendingVerification] = useState(false);
   const sessions = security.sessions ?? [];
+  const emailVerified = user?.isVerified ?? security.emailVerified;
+
+  async function resendVerification() {
+    if (emailVerified || sendingVerification) return;
+    setSendingVerification(true);
+    try {
+      const response = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user?.email }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? t("auth.verifyError"));
+      setStatus(data.message ?? t("auth.verifyCodeSent"));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : t("auth.verifyError"));
+    } finally {
+      setSendingVerification(false);
+    }
+  }
 
   return (
     <div className={styles.stack}>
       <section className={styles.card}>
         <div className={styles.settingRow}>
-          <span><strong>{t("profileScreen.security.emailVerification")}</strong><small>{security.emailVerified ? t("profileScreen.security.emailConfirmed") : t("profileScreen.security.emailNotConfirmed")}</small></span>
-          <button type="button" className={styles.secondaryBtn} onClick={() => { updateSecurity({ emailVerified: true }); setStatus(t("profileScreen.status.verificationComplete")); }}>
-            <CheckCircle2 size={18} />{security.emailVerified ? t("profileScreen.security.verified") : t("profileScreen.security.verify")}
-          </button>
-        </div>
-        <div className={styles.settingRow}>
-          <span><strong>{t("profileScreen.security.googleAccount")}</strong><small>{security.googleConnected ? t("profileScreen.security.googleConnected") : t("profileScreen.security.googleReady")}</small></span>
-          <button type="button" className={styles.secondaryBtn} onClick={() => { updateSecurity({ googleConnected: !security.googleConnected }); setStatus(security.googleConnected ? t("profileScreen.status.googleDisconnected") : t("profileScreen.status.googleConnected")); }}>
-            {security.googleConnected ? t("profileScreen.security.disconnect") : t("profileScreen.security.connect")}
+          <span><strong>{t("profileScreen.security.emailVerification")}</strong><small>{emailVerified ? t("profileScreen.security.emailConfirmed") : t("profileScreen.security.emailNotConfirmed")}</small></span>
+          <button type="button" className={styles.secondaryBtn} disabled={emailVerified || sendingVerification} onClick={resendVerification}>
+            <CheckCircle2 size={18} />{emailVerified ? t("profileScreen.security.verified") : sendingVerification ? t("common.loading") : t("profileScreen.security.verify")}
           </button>
         </div>
       </section>
@@ -559,6 +390,10 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
             </article>
           ))}
         </div>
+      </section>
+      <section className={styles.accountLinks}>
+        <button type="button" onClick={() => router.push(withLocale("/dashboard/profile/privacy", locale))}><Shield size={18} /><span>{t("profileScreen.nav.privacy")}</span><ChevronRight size={16} /></button>
+        <button type="button" onClick={() => router.push(withLocale("/dashboard/profile/danger", locale))}><Trash2 size={18} /><span>{t("profileScreen.nav.danger")}</span><ChevronRight size={16} /></button>
       </section>
       <button type="button" className={styles.secondaryBtn} onClick={() => { logout(); setStatus(t("profileScreen.status.loggedOut")); }}><LogOut size={18} />{t("profileScreen.security.logoutCurrent")}</button>
     </div>
@@ -775,7 +610,7 @@ function DangerSection({ setStatus }: { setStatus: (message: string) => void }) 
 }
 
 function sectionTitle(section: ProfileSection, t: TFunction) {
-  return t(SECTION_ROUTES.find((item) => item.id === section)?.labelKey ?? "profileScreen.profile");
+  return t(SECTION_LABELS[section] ?? "profileScreen.profile");
 }
 
 export function ProfileScreen({ section = "overview" }: { section?: ProfileSection }) {
@@ -853,7 +688,6 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
           <SectionNav active={section} />
           <div className={styles.content}>
             <div className={styles.pageTitle}>
-              <span>{t("settings.title")}</span>
               <h2>{sectionTitle(section, t)}</h2>
               {status && <p role="status">{status}</p>}
             </div>
@@ -862,12 +696,12 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
         </div>
       </section>
       <nav className={styles.mobileBottom}>
-        {SECTION_ROUTES.slice(0, 5).map((item) => (
+        {SECTION_ROUTES.map((item) => (
             <button
               key={item.id}
               type="button"
               className={section === item.id ? styles.active : undefined}
-              onClick={() => router.push(item.path)}
+              onClick={() => router.push(withLocale(item.path, locale))}
             >
               {item.icon}<span>{t(item.shortLabelKey)}</span>
             </button>

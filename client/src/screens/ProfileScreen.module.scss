@@ -133,7 +133,7 @@
 
 .cover {
   position: relative;
-  height: clamp(220px, 28vh, 320px);
+  height: clamp(130px, 18vh, 190px);
   background-position: center;
   background-size: cover;
 }
@@ -168,20 +168,20 @@
 }
 
 .heroBody {
-  max-width: 1120px;
+  max-width: 1040px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
   gap: 24px;
   margin: 0 auto;
-  padding: 0 clamp(22px, 4vw, 46px) 34px;
+  padding: 0 clamp(22px, 4vw, 40px) 24px;
 }
 
 .avatarUpload {
   position: relative;
-  width: clamp(112px, 12vw, 160px);
-  height: clamp(112px, 12vw, 160px);
-  margin-top: -54px;
+  width: clamp(88px, 9vw, 112px);
+  height: clamp(88px, 9vw, 112px);
+  margin-top: -40px;
 
   > i {
     width: 100%;
@@ -220,12 +220,12 @@
 }
 
 .heroText {
-  padding-bottom: 12px;
+  padding-bottom: 6px;
 
   h1 {
     margin: 0 0 8px;
     color: var(--c-plum-text);
-    font-size: clamp(32px, 4vw, 48px);
+    font-size: clamp(28px, 3vw, 38px);
     line-height: 1;
     letter-spacing: -0.055em;
   }
@@ -249,12 +249,12 @@
 }
 
 .contentGrid {
-  max-width: 1120px;
+  max-width: 1040px;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 28px;
-  margin: 34px auto 0;
-  padding: 0 clamp(22px, 4vw, 46px);
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 24px;
+  margin: 26px auto 0;
+  padding: 0 clamp(22px, 4vw, 40px);
 
   > .sectionNav {
     position: sticky;
@@ -273,7 +273,7 @@
 }
 
 .pageTitle {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 
   span {
     color: var(--c-plum-text-muted);
@@ -304,13 +304,13 @@
 
 .stack {
   display: grid;
-  gap: 20px;
+  gap: 16px;
 }
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .statCard,
@@ -325,7 +325,7 @@
 .statCard {
   display: grid;
   gap: 4px;
-  padding: 22px;
+  padding: 18px;
   text-align: center;
 
   strong {
@@ -344,7 +344,31 @@
 }
 
 .card {
-  padding: clamp(20px, 3vw, 28px);
+  padding: clamp(18px, 2.5vw, 24px);
+}
+
+.accountLinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  button {
+    min-height: 52px;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border: 1px solid var(--c-plum-border);
+    border-radius: 16px;
+    background: var(--c-plum-surface);
+    color: var(--c-plum-text);
+    text-align: left;
+
+    svg:last-child {
+      color: var(--c-plum-text-muted);
+    }
+  }
 }
 
 .cardHeader {
@@ -1059,21 +1083,23 @@
   }
 
   .profileHero {
-    border-radius: 0 0 28px 28px;
+    border-radius: 0 0 22px 22px;
   }
 
-  .heroBody,
   .contentGrid {
     grid-template-columns: 1fr;
   }
 
   .heroBody {
-    justify-items: center;
-    text-align: center;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    text-align: left;
   }
 
   .heroText p {
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   .heroThemeToggle {
@@ -1082,8 +1108,48 @@
   }
 
   .coverUpload {
-    right: 18px;
-    bottom: 18px;
+    display: none;
+  }
+
+  .cover {
+    display: none;
+  }
+
+  .avatarUpload {
+    width: 74px;
+    height: 74px;
+    margin-top: 0;
+
+    > i {
+      border-width: 3px;
+    }
+
+    span {
+      right: -2px;
+      bottom: -2px;
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  .heroText {
+    min-width: 0;
+    padding-bottom: 0;
+
+    h1 {
+      overflow: hidden;
+      margin-bottom: 6px;
+      font-size: 24px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    p {
+      overflow: hidden;
+      font-size: 13px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   .contentGrid {
@@ -1096,6 +1162,14 @@
   .infoGrid,
   .inlineFormGrid,
   .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .accountLinks {
     grid-template-columns: 1fr;
   }
 

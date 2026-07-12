@@ -29,7 +29,7 @@ Required:
 Optional:
 
 - `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for RAG embeddings
-- `SMTP_*`, `EMAIL_FROM`, `SUPPORT_EMAIL` for email
+- `RESEND_API_KEY` plus verified `EMAIL_FROM`, or `SMTP_*`, for email
 - `NOMINATIM_*`, `GEOCODER_*` for geocoding tuning
 
 Health check:
@@ -37,6 +37,9 @@ Health check:
 ```powershell
 curl http://localhost:4000/api/health
 ```
+
+Health response exposes provider readiness without secrets. `senderConfigured`
+only confirms an explicit sender exists; Resend domain must also show `Verified`.
 
 Demo login seeded on startup:
 
