@@ -1,10 +1,31 @@
-import { QaReport, assert, assertQaIdentity, request } from "./lib.mjs";
+import { QaReport, assert, assertQaIdentity, baseUrl, request } from "./lib.mjs";
 
 const report = new QaReport("providers");
 
 await report.check("Google OAuth provider is configured", async () => {
   const { response, body } = await request("/api/auth/providers");
   assert(response.status === 200 && body?.google, `Google provider ${response.status}`);
+});
+
+await report.check("Google OAuth callback matches current host", async () => {
+  const csrfResponse = await fetch(`${baseUrl}/api/auth/csrf`, { redirect: "manual" });
+  const csrf = await csrfResponse.json();
+  const cookieValues = typeof csrfResponse.headers.getSetCookie === "function"
+    ? csrfResponse.headers.getSetCookie()
+    : [csrfResponse.headers.get("set-cookie") ?? ""];
+  const cookie = cookieValues.map((value) => value.split(";", 1)[0]).filter(Boolean).join("; ");
+  const form = new URLSearchParams({ csrfToken: csrf.csrfToken, callbackUrl: `${baseUrl}/auth/callback` });
+  const signInResponse = await fetch(`${baseUrl}/api/auth/signin/google`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Cookie: cookie, "X-Auth-Return-Redirect": "1" },
+    body: form,
+  });
+  const payload = await signInResponse.json().catch(() => ({}));
+  const authorizationUrl = payload.url ?? signInResponse.headers.get("location");
+  assert(typeof authorizationUrl === "string" && authorizationUrl.includes("accounts.google.com"), `Google authorization URL ${signInResponse.status}`);
+  const redirectUri = new URL(authorizationUrl).searchParams.get("redirect_uri");
+  assert(redirectUri === `${baseUrl}/api/auth/callback/google`, `Google redirect_uri ${redirectUri}`);
 });
 
 await report.check("Yandex station search returns Minsk", async () => {

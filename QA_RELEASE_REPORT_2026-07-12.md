@@ -4,14 +4,14 @@
 
 **Release blocked until P1 deployment/environment items below are resolved.** The current code passes local static, authenticated API, Alesya fallback, provider, and browser regression gates. The public server still serves an older runtime and cannot be safely deployed or inspected because SSH port 22 times out.
 
-Tested source: `fix/deploy-stability` at base `1772640` plus this QA patch. Remote `origin/deploy` was fetched and matched `1772640` before the patch.
+Tested source: `fix/deploy-stability` at base `43e4287` plus the Google OAuth hardening patch. Remote `origin/deploy` was fetched and matched `43e4287` before the patch.
 
 ## Verified Locally
 
 - Static/build gate: 10/10. Client, Express server, and landing type-check/build pass; i18n and catalog validation pass with 228 active canonical places and 238 RAG chunks.
 - Authenticated API: 37/37. Three isolated `qa-release-*` users; auth roles, refresh rotation/replay and concurrent consumption, trip isolation, workspace sections, budget bounds, route coordinate guard, tasks, expenses, bookings, chat edit/reaction/delete, and cleanup.
 - Alesya: 7/7. Belarus route, zero budget, foreign scope, bulk mutation, diet, live hotel, prompt injection. Provider exhaustion degrades safely without mutation or HTTP failure.
-- Providers: Google OAuth provider configured; Yandex Minsk station lookup and Moscow-Minsk flight options pass. Foreign station support is transport-only.
+- Providers: Google OAuth provider configured; generated callback is asserted against the active app host; Yandex Minsk station lookup and Moscow-Minsk flight options pass. Foreign station support is transport-only.
 - Browsers: 27/27 across Chromium 1440x900, Firefox 1024x768, and Android Chrome 360x800. Public routes, auth/register, dashboards, tariffs, and RU/EN/BE/ZH locale routes render without fatal console errors.
 - Security: headers are generated locally; tampered JWT, anonymous upload, missing RAG service token, untrusted CORS origin, refresh replay, `[0,0]` route coordinates, and budget >5000 BYN are rejected.
 - Local PostgreSQL migrations 001-018 applied; 228 attractions and 4 news records seeded. Synthetic trips were deleted after each run.
@@ -24,6 +24,7 @@ Tested source: `fix/deploy-stability` at base `1772640` plus this QA patch. Remo
 4. **Resend sender domain is unverified.** Supplied API key is valid and sandbox delivery succeeds, but Resend rejects `noreply@beltripplanner.com` with HTTP 403: `The beltripplanner.com domain is not verified`. Add/verify domain DNS in Resend before public email confirmation can work. Local registration, one-click verification, and verified password login passed with Resend sandbox sender.
 5. **OpenRouter key supplied for local QA is exhausted.** Generative answers now degrade safely, but normal Alesya quality requires funded quota. Confirm the production key and alerts before release.
 6. **Client/server `SERVICE_TOKEN` values supplied locally differed.** RAG returned 401 until process-level alignment. Confirm both production processes use one identical token before restart.
+7. **Google OAuth allowlist must be updated in Google Cloud.** The client now rejects raw-IP/HTTP production auth bases and generates the canonical production callback. Add exact origins `http://localhost:3000`, `https://beltripplanner.com` and exact callbacks `http://localhost:3000/api/auth/callback/google`, `https://beltripplanner.com/api/auth/callback/google`. Add the `app` host only after its TLS is valid. Until these entries exist, Google correctly returns `redirect_uri_mismatch`.
 
 ## P2 / Accepted Risks
 
@@ -31,7 +32,7 @@ Tested source: `fix/deploy-stability` at base `1772640` plus this QA patch. Remo
 - Client audit has seven moderate transitive advisories: Payload migration tooling uses old development-only esbuild packages; ExcelJS pulls an old UUID version. No high/critical production advisory remains. Server audit is clean; landing has one low `tsx` development advisory.
 - Existing client lint produces warnings but no errors. Landing bundle is about 611 kB and should be code-split after release-critical work.
 - WebKit Playwright cannot navigate even a control site on this Mac runtime. Real Safari/iPhone verification remains required.
-- Google OAuth provider configuration is visible, but full consent/callback/account-linking requires a disposable Google account and was not completed.
+- Google OAuth provider and generated callback URL pass locally. Full consent/callback/account-linking remains blocked by the Google Cloud redirect allowlist and requires a disposable Google account after that configuration is changed.
 - Tavily is absent from supplied env files, so fresh web-search behavior was not live-tested locally.
 
 ## Production Snapshot

@@ -5,6 +5,30 @@ import type { Provider } from "next-auth/providers";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
+function canonicalAuthUrl(): string {
+  const configured = (
+    process.env.AUTH_URL ??
+    process.env.NEXTAUTH_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    ""
+  ).trim();
+
+  if (process.env.NODE_ENV !== "production") return configured || "http://localhost:3000";
+
+  try {
+    const url = new URL(configured);
+    const unsafeHost = url.hostname === "localhost" || url.hostname === "127.0.0.1" || /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname);
+    if (!unsafeHost && url.protocol === "https:") return url.origin;
+  } catch {
+    // Invalid production URL falls through to canonical public host.
+  }
+  return "https://beltripplanner.com";
+}
+
+const authUrl = canonicalAuthUrl();
+process.env.AUTH_URL = authUrl;
+process.env.NEXTAUTH_URL = authUrl;
+
 const BACKEND = getBackendApiUrl();
 const googleClientId = process.env.AUTH_GOOGLE_ID?.trim();
 const googleClientSecret = process.env.AUTH_GOOGLE_SECRET?.trim();
