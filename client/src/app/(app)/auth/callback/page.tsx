@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, Suspense } from "react";
-import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { AuthExperienceShell, authPageStyles } from "@/components/auth/AuthPageShell";
@@ -13,27 +12,34 @@ import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 
 function OAuthCallbackInner() {
   const { t } = useTranslation();
-  const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
   const loginWithOAuth = useAuthStore((s) => s.loginWithOAuth);
   const redirect = safePostAuthRedirect(searchParams.get("redirect"));
 
   useEffect(() => {
-    if (status === "loading") return;
-
-    if (status === "authenticated" && session?.vandrouka) {
-      loginWithOAuth(session.vandrouka);
-      void (async () => {
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/auth/oauth-session", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const vandrouka = await response.json().catch(() => null);
+        if (!response.ok || !vandrouka?.accessToken || !vandrouka?.refreshToken || !vandrouka?.user) {
+          throw new Error("OAuth session exchange failed");
+        }
+        loginWithOAuth(vandrouka);
         await useProfileStore.getState().loadRemoteProfile();
         await useAuthStore.getState().refreshUser();
         const path = postAuthPath(useAuthStore.getState().user, redirect);
         router.replace(path);
-      })();
-    } else if (status === "unauthenticated" || (status === "authenticated" && !session?.vandrouka)) {
-      router.replace("/auth?error=oauth");
-    }
-  }, [status, session, loginWithOAuth, router, redirect]);
+      } catch (error) {
+        if (!controller.signal.aborted) router.replace("/auth?error=oauth");
+      }
+    })();
+    return () => controller.abort();
+  }, [loginWithOAuth, router, redirect]);
 
   return (
     <AuthExperienceShell>
