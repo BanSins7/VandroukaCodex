@@ -395,7 +395,7 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
         <button type="button" onClick={() => router.push(withLocale("/dashboard/profile/privacy", locale))}><Shield size={18} /><span>{t("profileScreen.nav.privacy")}</span><ChevronRight size={16} /></button>
         <button type="button" onClick={() => router.push(withLocale("/dashboard/profile/danger", locale))}><Trash2 size={18} /><span>{t("profileScreen.nav.danger")}</span><ChevronRight size={16} /></button>
       </section>
-      <button type="button" className={styles.secondaryBtn} onClick={() => { logout(); setStatus(t("profileScreen.status.loggedOut")); }}><LogOut size={18} />{t("profileScreen.security.logoutCurrent")}</button>
+      <button type="button" className={styles.secondaryBtn} onClick={async () => { await logout(); router.replace(withLocale("/auth", locale)); }}><LogOut size={18} />{t("profileScreen.security.logoutCurrent")}</button>
     </div>
   );
 }
@@ -598,7 +598,7 @@ function DangerSection({ setStatus }: { setStatus: (message: string) => void }) 
       </section>
       <section className={styles.dangerCard}>
         <div><h2>{t("profileScreen.danger.logoutAllDevices")}</h2><p>{t("profileScreen.danger.logoutAllDevicesDesc")}</p></div>
-        <button type="button" className={styles.secondaryBtn} onClick={() => { logout(); setStatus(t("profileScreen.status.loggedOut")); }}><LogOut size={18} />{t("profileScreen.danger.logout")}</button>
+        <button type="button" className={styles.secondaryBtn} onClick={async () => { await logout(); setStatus(t("profileScreen.status.loggedOut")); }}><LogOut size={18} />{t("profileScreen.danger.logout")}</button>
       </section>
       <section className={styles.dangerCard}>
         <div><h2>{t("profileScreen.danger.deleteAccount")}</h2><p>{t("profileScreen.danger.deleteAccountDesc", { token: deleteToken })}</p></div>

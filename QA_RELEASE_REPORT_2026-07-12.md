@@ -4,14 +4,14 @@
 
 **Release blocked until P1 deployment/environment items below are resolved.** The current code passes local static, authenticated API, Alesya fallback, provider, and browser regression gates. The public server still serves an older runtime and cannot be safely deployed or inspected because SSH port 22 times out.
 
-Tested source: `fix/deploy-stability` at base `43e4287` plus the Google OAuth hardening patch. Remote `origin/deploy` was fetched and matched `43e4287` before the patch.
+Tested source: `fix/deploy-stability` at base `9731fc5` plus the dual-session auth hardening patch. Remote `origin/deploy` was fetched and matched `9731fc5` before the patch.
 
 ## Verified Locally
 
 - Static/build gate: 10/10. Client, Express server, and landing type-check/build pass; i18n and catalog validation pass with 228 active canonical places and 238 RAG chunks.
 - Authenticated API: 37/37. Three isolated `qa-release-*` users; auth roles, refresh rotation/replay and concurrent consumption, trip isolation, workspace sections, budget bounds, route coordinate guard, tasks, expenses, bookings, chat edit/reaction/delete, and cleanup.
 - Alesya: 7/7. Belarus route, zero budget, foreign scope, bulk mutation, diet, live hotel, prompt injection. Provider exhaustion degrades safely without mutation or HTTP failure.
-- Providers: Google OAuth provider configured; generated callback is asserted against the active app host; Yandex Minsk station lookup and Moscow-Minsk flight options pass. Foreign station support is transport-only.
+- Providers: Google OAuth provider configured; generated callback is asserted against the active app host; Google account selection is explicit; logout clears Auth.js and Vandrouka sessions; Yandex Minsk station lookup and Moscow-Minsk flight options pass. Foreign station support is transport-only.
 - Browsers: 27/27 across Chromium 1440x900, Firefox 1024x768, and Android Chrome 360x800. Public routes, auth/register, dashboards, tariffs, and RU/EN/BE/ZH locale routes render without fatal console errors.
 - Security: headers are generated locally; tampered JWT, anonymous upload, missing RAG service token, untrusted CORS origin, refresh replay, `[0,0]` route coordinates, and budget >5000 BYN are rejected.
 - Local PostgreSQL migrations 001-018 applied; 228 attractions and 4 news records seeded. Synthetic trips were deleted after each run.
@@ -25,6 +25,14 @@ Tested source: `fix/deploy-stability` at base `43e4287` plus the Google OAuth ha
 5. **OpenRouter key supplied for local QA is exhausted.** Generative answers now degrade safely, but normal Alesya quality requires funded quota. Confirm the production key and alerts before release.
 6. **Client/server `SERVICE_TOKEN` values supplied locally differed.** RAG returned 401 until process-level alignment. Confirm both production processes use one identical token before restart.
 7. **Google OAuth allowlist must be updated in Google Cloud.** The client now rejects raw-IP/HTTP production auth bases and generates the canonical production callback. Add exact origins `http://localhost:3000`, `https://beltripplanner.com` and exact callbacks `http://localhost:3000/api/auth/callback/google`, `https://beltripplanner.com/api/auth/callback/google`. Add the `app` host only after its TLS is valid. Until these entries exist, Google correctly returns `redirect_uri_mismatch`.
+
+## Authentication Security Hardening
+
+- Express OAuth exchange now requires server-only `SERVICE_TOKEN`; forged public OAuth identity payloads return `401`.
+- Logout revokes local and HttpOnly refresh tokens, clears Vandrouka cookies, clears Auth.js Google cookie, and invalidates in-flight refresh responses.
+- Google OAuth always sends `prompt=select_account`, preventing silent reuse of another Google identity.
+- OAuth JWT exchange clears old Vandrouka identity before resolving a newly selected Google account.
+- Production requirement: client and server `SERVICE_TOKEN` values must be identical. A mismatch fails closed and blocks Google exchange and Alesya/RAG calls.
 
 ## P2 / Accepted Risks
 

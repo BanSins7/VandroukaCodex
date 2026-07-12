@@ -38,6 +38,7 @@ const providers: Provider[] =
         Google({
           clientId: googleClientId,
           clientSecret: googleClientSecret,
+          authorization: { params: { ["prompt"]: "select_account" } },
         }),
       ]
     : [];
@@ -53,9 +54,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, account, profile }) {
       // First sign-in: exchange OAuth identity for Vandrouka JWT
       if (account && profile) {
+        // Never retain a previous Vandrouka identity when OAuth account
+        // changes or backend exchange fails.
+        delete token.vandrouka;
         const res = await fetch(`${BACKEND}/auth/oauth`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-service-token": process.env.SERVICE_TOKEN ?? "",
+          },
           body: JSON.stringify({
             provider: account.provider,
             providerId: account.providerAccountId,

@@ -15,12 +15,14 @@ const RETRY_DELAYS_MS = [350, 900];
 // ── Token storage (in-memory + localStorage) ──────────────────────────────────
 
 let accessToken: string | null = null;
+let tokenGeneration = 0;
 
 function getRefreshToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("vandrouka.refreshToken");
 }
 function setTokens(access: string, refresh: string) {
+  tokenGeneration += 1;
   accessToken = access;
   if (typeof window !== "undefined") {
     localStorage.setItem("vandrouka.refreshToken", refresh);
@@ -28,6 +30,7 @@ function setTokens(access: string, refresh: string) {
 }
 
 function clearTokens() {
+  tokenGeneration += 1;
   accessToken = null;
   if (typeof window !== "undefined") {
     localStorage.removeItem("vandrouka.refreshToken");
@@ -52,6 +55,7 @@ async function tryRefresh(): Promise<boolean> {
   refreshPromise = (async () => {
     const rt = getRefreshToken();
     if (!rt) return false;
+    const generationAtStart = tokenGeneration;
     try {
       const res = await fetchWithNetworkRetry(
         `${getApiBase()}/auth/refresh`,
@@ -68,6 +72,8 @@ async function tryRefresh(): Promise<boolean> {
         return false;
       }
       const data = await res.json();
+      // Logout or another login happened while refresh was in flight.
+      if (generationAtStart !== tokenGeneration) return false;
       setTokens(data.accessToken, data.refreshToken);
       return true;
     } catch {

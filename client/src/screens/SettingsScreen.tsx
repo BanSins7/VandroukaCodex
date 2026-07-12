@@ -250,9 +250,10 @@ export function SettingsScreen() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     showToast.success(t("auth.logout"));
+    router.replace(withLocale("/auth", locale));
   };
 
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -262,7 +263,7 @@ export function SettingsScreen() {
     setDeletingAccount(true);
     try {
       await api.delete("/auth/me");
-      logout();
+      await logout();
       router.push(withLocale("/", locale));
     } catch (err) {
       showToast.error(err instanceof ApiError ? err.message : t("settingsExtra.deleteAccountError"));

@@ -24,8 +24,37 @@ await report.check("Google OAuth callback matches current host", async () => {
   const payload = await signInResponse.json().catch(() => ({}));
   const authorizationUrl = payload.url ?? signInResponse.headers.get("location");
   assert(typeof authorizationUrl === "string" && authorizationUrl.includes("accounts.google.com"), `Google authorization URL ${signInResponse.status}`);
-  const redirectUri = new URL(authorizationUrl).searchParams.get("redirect_uri");
+  const googleUrl = new URL(authorizationUrl);
+  const redirectUri = googleUrl.searchParams.get("redirect_uri");
   assert(redirectUri === `${baseUrl}/api/auth/callback/google`, `Google redirect_uri ${redirectUri}`);
+  assert(googleUrl.searchParams.get("prompt") === "select_account", "Google must require explicit account selection");
+});
+
+await report.check("Auth.js logout clears Google session cookie", async () => {
+  const csrfResponse = await fetch(`${baseUrl}/api/auth/csrf`);
+  const csrf = await csrfResponse.json();
+  const csrfCookies = typeof csrfResponse.headers.getSetCookie === "function"
+    ? csrfResponse.headers.getSetCookie()
+    : [csrfResponse.headers.get("set-cookie") ?? ""];
+  const cookie = csrfCookies.map((value) => value.split(";", 1)[0]).filter(Boolean).join("; ");
+  const response = await fetch(`${baseUrl}/api/auth/signout`, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Cookie: `${cookie}; authjs.session-token=qa-release-invalid-session`,
+      "X-Auth-Return-Redirect": "1",
+    },
+    body: new URLSearchParams({ csrfToken: csrf.csrfToken, callbackUrl: `${baseUrl}/auth` }),
+  });
+  const clearedCookies = typeof response.headers.getSetCookie === "function"
+    ? response.headers.getSetCookie()
+    : [response.headers.get("set-cookie") ?? ""];
+  assert(response.status === 200, `Auth.js signout ${response.status}`);
+  assert(
+    clearedCookies.some((value) => value.includes("authjs.session-token=") && /Max-Age=0/i.test(value)),
+    "Auth.js session cookie was not cleared",
+  );
 });
 
 await report.check("Yandex station search returns Minsk", async () => {

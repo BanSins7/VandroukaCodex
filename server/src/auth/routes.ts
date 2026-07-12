@@ -1,4 +1,4 @@
-import { Router, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
@@ -702,7 +702,18 @@ const oauthSchema = z.object({
   avatar: z.string().optional(),
 });
 
-authRouter.post("/oauth", async (req, res) => {
+function requireOAuthService(req: Request, res: Response, next: NextFunction) {
+  const supplied = req.header("x-service-token") ?? "";
+  const expected = process.env.SERVICE_TOKEN ?? "";
+  const left = Buffer.from(supplied);
+  const right = Buffer.from(expected);
+  if (!expected || left.length !== right.length || !timingSafeEqual(left, right)) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  next();
+}
+
+authRouter.post("/oauth", requireOAuthService, async (req, res) => {
   try {
     const parsed = oauthSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });

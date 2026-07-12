@@ -61,6 +61,18 @@ await report.check("untrusted CORS origin is not reflected", async () => {
   const { response } = await request("/api/health", { headers: { Origin: "https://qa-release-evil.invalid" } });
   assert(response.headers.get("access-control-allow-origin") !== "https://qa-release-evil.invalid", "untrusted origin reflected");
 });
+await report.check("forged OAuth exchange is rejected", async () => {
+  const { response } = await request("/api/auth/oauth", {
+    method: "POST",
+    body: JSON.stringify({
+      provider: "google",
+      providerId: "forged-provider-id",
+      email: "victim@example.com",
+      name: "Forged User",
+    }),
+  });
+  assert(response.status === 401, `forged OAuth ${response.status}`);
+});
 
 if (!hasCredentials) {
   await report.check("authenticated production suite", () => { throw new Error("Set QA_ORGANIZER/MEMBER/OUTSIDER_EMAIL and *_PASSWORD"); }, { optional: true });
@@ -181,6 +193,19 @@ if (!hasCredentials) {
     const { response } = await request(`/api/trips/${createdTripId}`, { method: "DELETE", headers: bearer(sessions.ORGANIZER.accessToken) });
     assert([200, 204].includes(response.status), `cleanup ${response.status}`);
     createdTripId = null;
+  });
+  await report.check("logout revokes refresh token", async () => {
+    const refreshToken = sessions.MEMBER.refreshToken;
+    const loggedOut = await request("/api/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    });
+    assert(loggedOut.response.status === 204, `logout ${loggedOut.response.status}`);
+    const replay = await request("/api/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    });
+    assert(replay.response.status === 401, `logged-out refresh replay ${replay.response.status}`);
   });
 }
 

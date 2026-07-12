@@ -221,13 +221,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
-        const { isGuest } = get();
-        if (!isGuest) {
-          try { await api.post("/auth/logout"); } catch { /* ignore */ }
-          try {
-            await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
-          } catch { /* ignore */ }
-        }
+        const refreshToken = getRefreshToken();
+
+        // Clear local identity first. Network cleanup must never leave another
+        // account visible or let an in-flight refresh restore this session.
         clearTokens();
         clearPersistedTripsForAuth();
         set({
@@ -238,6 +235,15 @@ export const useAuthStore = create<AuthState>()(
           resetEmailSent: false,
           resetEmail: null,
         });
+
+        const cleanup: Promise<unknown>[] = [
+          fetch("/api/auth/session", { method: "DELETE", credentials: "include" }),
+          import("next-auth/react").then(({ signOut }) => signOut({ redirect: false })),
+        ];
+        if (refreshToken) {
+          cleanup.push(api.post("/auth/logout", { refreshToken }, { skipAuth: true }));
+        }
+        await Promise.allSettled(cleanup);
       },
 
       updateProfile: async (data) => {
@@ -291,8 +297,7 @@ export const useAuthStore = create<AuthState>()(
       checkSessionExpiry: () => {
         const { sessionExpiresAt, isAuthenticated } = get();
         if (isAuthenticated && sessionExpiresAt && Date.now() > sessionExpiresAt) {
-          clearTokens();
-          set({ user: null, isAuthenticated: false, sessionExpiresAt: null });
+          void get().logout();
         }
       },
 
@@ -303,8 +308,7 @@ export const useAuthStore = create<AuthState>()(
           const user = await api.get<User>("/auth/me");
           set({ user });
         } catch {
-          clearTokens();
-          set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null });
+          await get().logout();
         }
       },
 
