@@ -81,11 +81,15 @@ function shouldVerifyEmail(): boolean {
   return process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
 }
 
-function generateVerificationCode(): string {
-  const devCode = process.env.EMAIL_VERIFICATION_DEV_CODE?.trim();
-  if (process.env.NODE_ENV !== "production" && devCode && /^\d{6}$/.test(devCode)) {
-    return devCode;
-  }
+function temporaryVerificationCode(): string | null {
+  if (process.env.EMAIL_VERIFICATION_TEMPORARY_BYPASS !== "true") return null;
+  const code = process.env.EMAIL_VERIFICATION_TEMPORARY_CODE?.trim() || "000000";
+  return /^\d{6}$/.test(code) ? code : null;
+}
+
+function generateVerificationCode(allowTemporaryCode = false): string {
+  const temporaryCode = allowTemporaryCode ? temporaryVerificationCode() : null;
+  if (temporaryCode) return temporaryCode;
   return String(randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
@@ -102,8 +106,8 @@ function safeCompareHex(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function newVerificationCodeForEmail(email: string) {
-  const code = generateVerificationCode();
+function newVerificationCodeForEmail(email: string, allowTemporaryCode = false) {
+  const code = generateVerificationCode(allowTemporaryCode);
   return {
     code,
     token: randomBytes(32).toString("hex"),
@@ -112,8 +116,8 @@ function newVerificationCodeForEmail(email: string) {
   };
 }
 
-async function storeVerificationCode(userId: string, email: string) {
-  const verification = newVerificationCodeForEmail(email);
+async function storeVerificationCode(userId: string, email: string, allowTemporaryCode = false) {
+  const verification = newVerificationCodeForEmail(email, allowTemporaryCode);
   await query(
     `UPDATE users
      SET email_verification_token = $1,
@@ -125,6 +129,15 @@ async function storeVerificationCode(userId: string, email: string) {
     [verification.token, verification.hash, verification.expires, userId]
   );
   return verification;
+}
+
+async function deliverRegistrationVerification(
+  email: string,
+  verification: Awaited<ReturnType<typeof storeVerificationCode>>
+): Promise<boolean> {
+  if (temporaryVerificationCode()) return false;
+  await sendVerificationEmail(email, verification.code, "verify", verification.token);
+  return true;
 }
 
 class EmailDeliveryUnavailableError extends Error {
@@ -161,7 +174,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     if (existing?.is_verified) {
       return res.status(409).json({ error: "Этот email уже зарегистрирован" });
     }
-    if (shouldVerifyEmail() && !isEmailDeliveryConfigured()) {
+    if (shouldVerifyEmail() && !isEmailDeliveryConfigured() && !temporaryVerificationCode()) {
       return emailDeliveryError(res);
     }
     if (existing && !shouldVerifyEmail()) {
@@ -198,13 +211,16 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
           existing.id,
         ]
       );
-      const verification = await storeVerificationCode(existing.id, normalizedEmail);
-      await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
+      const verification = await storeVerificationCode(existing.id, normalizedEmail, true);
+      const delivered = await deliverRegistrationVerification(normalizedEmail, verification);
       return res.status(202).json({
         ok: true,
         verificationRequired: true,
+        temporaryVerification: !delivered,
         email: normalizedEmail,
-        message: "Мы отправили новый код подтверждения на вашу почту.",
+        message: delivered
+          ? "Мы отправили новый код подтверждения на вашу почту."
+          : "Используйте временный код подтверждения.",
       });
     }
 
@@ -234,13 +250,16 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     if (!user) return res.status(500).json({ error: "Failed to create user" });
 
     if (shouldVerifyEmail()) {
-      const verification = await storeVerificationCode(id, normalizedEmail);
-      await sendVerificationEmail(normalizedEmail, verification.code, "verify", verification.token);
+      const verification = await storeVerificationCode(id, normalizedEmail, true);
+      const delivered = await deliverRegistrationVerification(normalizedEmail, verification);
       return res.status(201).json({
         ok: true,
         verificationRequired: true,
+        temporaryVerification: !delivered,
         email: normalizedEmail,
-        message: "Код подтверждения отправлен на вашу почту.",
+        message: delivered
+          ? "Код подтверждения отправлен на вашу почту."
+          : "Используйте временный код подтверждения.",
       });
     }
 
@@ -284,19 +303,22 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
     user.is_verified = true;
   }
   if (!user.is_verified && shouldVerifyEmail()) {
-    if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
-    const verification = await storeVerificationCode(user.id, user.email);
+    if (!isEmailDeliveryConfigured() && !temporaryVerificationCode()) return emailDeliveryError(res);
+    const verification = await storeVerificationCode(user.id, user.email, true);
     try {
-      await sendVerificationEmail(user.email, verification.code, "verify", verification.token);
+      const delivered = await deliverRegistrationVerification(user.email, verification);
+      return res.status(403).json({
+        error: delivered
+          ? "Подтвердите email кодом из письма."
+          : "Введите временный код подтверждения.",
+        verificationRequired: true,
+        temporaryVerification: !delivered,
+        email: user.email,
+      });
     } catch (err) {
       console.error("[auth] login verification email failed:", err);
       return emailDeliveryError(res);
     }
-    return res.status(403).json({
-      error: "Подтвердите email кодом из письма.",
-      verificationRequired: true,
-      email: user.email,
-    });
   }
   const tokens = await issueTokens(user);
   res.json({ user: publicUser(user), ...tokens });
@@ -496,14 +518,18 @@ authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (r
   if (!user) return res.status(404).json({ error: "User not found" });
   if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
 
-  const verification = await storeVerificationCode(user.id, user.email);
+  const verification = await storeVerificationCode(user.id, user.email, true);
   try {
-    await sendVerificationEmail(user.email, verification.code, "verify", verification.token);
+    const delivered = await deliverRegistrationVerification(user.email, verification);
+    return res.json({
+      ok: true,
+      temporaryVerification: !delivered,
+      message: delivered ? undefined : "Используйте временный код подтверждения.",
+    });
   } catch (err) {
     console.error("[auth] resend verification email failed:", err);
     return emailDeliveryError(res);
   }
-  res.json({ ok: true });
 });
 
 const verifyEmailCodeSchema = z.object({

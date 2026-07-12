@@ -151,6 +151,9 @@ async function main() {
   validateServerEnv();
   const email = emailDeliveryStatus();
   console.log(`[email] provider=${email.provider} senderConfigured=${email.senderConfigured}`);
+  if (process.env.EMAIL_VERIFICATION_TEMPORARY_BYPASS === "true") {
+    console.warn("[security] TEMPORARY EMAIL VERIFICATION BYPASS ENABLED; disable after SMTP activation");
+  }
   if (email.provider === "smtp" && !email.senderConfigured) {
     console.warn("[email] SMTP sender is not configured");
   }
