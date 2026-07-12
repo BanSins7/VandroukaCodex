@@ -93,6 +93,15 @@
   grid-template-columns: 1fr !important;
 }
 
+.skeletonLabel {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+}
+
 // Legacy utility classes for verify/reset pages
 .heading {
   margin: 0;

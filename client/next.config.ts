@@ -9,12 +9,28 @@ const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ??
   BACKEND_URL.replace(/^http/, "ws") + "/ws";
 
+const SECURITY_HEADERS = [
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+  {
+    key: "Content-Security-Policy",
+    value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://api-maps.yandex.ru https://yastatic.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https: wss: ws:; frame-src 'self' https://yandex.ru https://*.yandex.ru https://yandex.com https://*.yandex.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://accounts.google.com; upgrade-insecure-requests",
+  },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Monorepo: keep chunk tracing scoped to the Next app (avoids stale vendor-chunks after .next wipe).
   outputFileTracingRoot: path.join(process.cwd()),
   env: {
     NEXT_PUBLIC_API_URL: API_URL,
     NEXT_PUBLIC_WS_URL: WS_URL,
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async rewrites() {
     return [

@@ -601,17 +601,12 @@ export async function openRoutePDFInNewTab(route: TravelRoute, locale?: PdfExpor
 
 // ── Excel export ──────────────────────────────────────────────────────────────
 
-async function getXLSX() {
-  if (!(window as any).__XLSX__) {
-    const mod = await import("xlsx");
-    (window as any).__XLSX__ = mod;
-  }
-  return (window as any).__XLSX__ as typeof import("xlsx");
+async function getExcelJs() {
+  return import("exceljs");
 }
 
-function downloadXlsxWorkbook(wb: import("xlsx").WorkBook, filename: string) {
-  const XLSX = (window as any).__XLSX__ as typeof import("xlsx");
-  const buffer: ArrayBuffer = XLSX.write(wb, { type: "array", bookType: "xlsx" });
+async function downloadXlsxWorkbook(wb: import("exceljs").Workbook, filename: string) {
+  const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -625,7 +620,7 @@ export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
   const locale = pdfLocale();
   const toastId = showToast.loading(tr("generatingExcel", locale));
   try {
-    const XLSX = await getXLSX();
+    const { Workbook } = await getExcelJs();
 
     const infoRows: (string | number)[][] = [
       ["Маршрут", route.destination],
@@ -650,12 +645,11 @@ export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
     ] : [];
 
     const wsData = [...infoRows, pointHeaders, ...pointRows, ...budgetRows];
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws["!cols"] = [{ wch: 4 }, { wch: 25 }, { wch: 40 }, { wch: 14 }, { wch: 12 }, { wch: 14 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Marshrut");
-    downloadXlsxWorkbook(wb, `${route.destination.replace(/\s+/g, "_")}_marshrut.xlsx`);
+    const wb = new Workbook();
+    const ws = wb.addWorksheet("Marshrut");
+    ws.addRows(wsData);
+    [4, 25, 40, 14, 12, 14].forEach((width, index) => { ws.getColumn(index + 1).width = width; });
+    await downloadXlsxWorkbook(wb, `${route.destination.replace(/\s+/g, "_")}_marshrut.xlsx`);
 
     showToast.dismiss(toastId);
     showToast.success(tr("excelDownloaded", locale));
@@ -673,7 +667,7 @@ export async function exportActivitiesToExcel(
   const locale = pdfLocale();
   const toastId = showToast.loading(tr("generatingExcel", locale));
   try {
-    const XLSX = await getXLSX();
+    const { Workbook } = await getExcelJs();
 
     const wsData: (string | number)[][] = [
       ["Поездка", tripName || "Активности"],
@@ -684,12 +678,11 @@ export async function exportActivitiesToExcel(
       ["Итого", "", "", "", activities.reduce((s, a) => s + a.price, 0)],
     ];
 
-    const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws["!cols"] = [{ wch: 30 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 14 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Aktivnosti");
-    downloadXlsxWorkbook(wb, `${(tripName || "aktivnosti").replace(/\s+/g, "_")}.xlsx`);
+    const wb = new Workbook();
+    const ws = wb.addWorksheet("Aktivnosti");
+    ws.addRows(wsData);
+    [30, 14, 16, 12, 14].forEach((width, index) => { ws.getColumn(index + 1).width = width; });
+    await downloadXlsxWorkbook(wb, `${(tripName || "aktivnosti").replace(/\s+/g, "_")}.xlsx`);
 
     showToast.dismiss(toastId);
     showToast.success(tr("excelDownloaded", locale));

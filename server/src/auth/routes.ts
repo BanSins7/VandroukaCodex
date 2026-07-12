@@ -341,20 +341,19 @@ authRouter.post("/refresh", async (req, res) => {
   if (!refreshToken || typeof refreshToken !== "string") {
     return res.status(400).json({ error: "refreshToken required" });
   }
+  // Consume in one statement so replay and concurrent refresh attempts cannot both succeed.
   const stored = await queryOne<{ user_id: string; expires_at: string }>(
-    "SELECT user_id, expires_at FROM refresh_tokens WHERE token = $1",
+    "DELETE FROM refresh_tokens WHERE token = $1 RETURNING user_id, expires_at",
     [refreshToken]
   );
   if (!stored) return res.status(401).json({ error: "Invalid refresh token" });
   if (new Date(stored.expires_at).getTime() < Date.now()) {
-    await query("DELETE FROM refresh_tokens WHERE token = $1", [refreshToken]);
     return res.status(401).json({ error: "Refresh token expired" });
   }
   const payload = verifyRefresh(refreshToken);
   if (!payload) return res.status(401).json({ error: "Invalid refresh token" });
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [stored.user_id]);
   if (!user) return res.status(401).json({ error: "User no longer exists" });
-  await query("DELETE FROM refresh_tokens WHERE token = $1", [refreshToken]);
   const tokens = await issueTokens(user);
   res.json(tokens);
 });

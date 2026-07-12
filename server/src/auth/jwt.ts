@@ -1,4 +1,5 @@
 import jwt, { type SignOptions } from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 import { requireEnv } from "../env.js";
 
 const SECRET: string = requireEnv("JWT_SECRET");
@@ -16,7 +17,7 @@ export function signAccess(payload: AccessPayload): string {
 }
 
 export function signRefresh(payload: { sub: string }): string {
-  return jwt.sign(payload, SECRET, { expiresIn: REFRESH_TTL });
+  return jwt.sign(payload, SECRET, { expiresIn: REFRESH_TTL, jwtid: randomUUID() });
 }
 
 export function verifyAccess(token: string): AccessPayload | null {

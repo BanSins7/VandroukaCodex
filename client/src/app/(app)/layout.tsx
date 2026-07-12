@@ -8,6 +8,7 @@ import { AppThemeProvider } from "@/components/AppThemeProvider";
 import { AppI18nProvider } from "@/components/AppI18nProvider";
 import { createPageMetadata, siteJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE, isSupportedLocale } from "@/i18n/locales";
+import "leaflet/dist/leaflet.css";
 import "../../styles/globals.scss";
 
 const manrope = Manrope({

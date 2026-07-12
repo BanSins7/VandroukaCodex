@@ -3057,6 +3057,7 @@
       "now": "Now"
     },
     "billing": {
+      "free": "Free",
       "currentPlan": "Current plan",
       "upgrade": "Upgrade",
       "pickPlan": "Pick plan",

@@ -128,3 +128,11 @@ Known tradeoff:
 
 - Added canonical action/source policy, structured API actions, zero-budget context preservation, route-anchor live search filtering, no mock card fallback, booking links with trip inputs, and sparse-long-trip accommodation guard.
 - Added `npm run test:alesya` covering policy, booking URLs, and long-trip filler behavior.
+
+### 2026-07-12 release QA hardening
+
+- Changed `client/src/app/api/ai/group-chat/route.ts` so provider quota, billing, or timeout failures return a localized intent-specific, non-mutating answer instead of HTTP 502 or the generic introduction.
+- Changed Yandex station resolution to support foreign departure/pickup/transit hubs while retaining Belarus-only tourist POIs. Exact city matches are ranked above substring matches, preventing `Minsk` from resolving to unrelated Russian settlements.
+- Added real-provider QA for Google configuration, Yandex station lookup, and Moscow-Minsk flights. OpenRouter exhaustion is now a tested degraded mode.
+- Invariant: a provider failure may reduce answer quality but must never invent data, report a successful mutation, or make the chat request fail.
+- Known tradeoff: live generative answers still require funded OpenRouter quota; the deterministic fallback intentionally does not execute route mutations.

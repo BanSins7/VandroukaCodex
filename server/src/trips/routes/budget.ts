@@ -20,8 +20,8 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
 });
 
 const budgetPatchSchema = z.object({
-  total_budget: z.number().optional(),
-  totalBudget: z.number().optional(),
+  total_budget: z.number().min(0).max(5000).optional(),
+  totalBudget: z.number().min(0).max(5000).optional(),
   currency: z.string().optional(),
   categories: z
     .array(

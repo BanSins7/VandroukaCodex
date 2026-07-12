@@ -22,8 +22,6 @@ interface DepartureStepProps {
 const MINSK_LAT = 53.9006;
 const MINSK_LNG = 27.559;
 
-const LEAFLET_CSS_HREF = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-
 export function DepartureStep({
   departureLocation,
   onDepartureLocationChange,
@@ -75,14 +73,6 @@ export function DepartureStep({
 
       const leaflet = await import("leaflet");
       const L = (leaflet.default ?? leaflet) as typeof import("leaflet");
-
-      if (!document.querySelector(`link[href="${LEAFLET_CSS_HREF}"]`)) {
-        const link = document.createElement("link");
-        link.rel = "stylesheet";
-        link.href = LEAFLET_CSS_HREF;
-        link.crossOrigin = "";
-        document.head.appendChild(link);
-      }
 
       if (mapInstanceRef.current) {
         (mapInstanceRef.current as import("leaflet").Map).remove();

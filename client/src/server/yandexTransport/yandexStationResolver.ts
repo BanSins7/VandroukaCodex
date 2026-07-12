@@ -24,8 +24,8 @@ function normalizeText(value: string): string {
  * Cyrillic form BEFORE the substring search in the Belarus block, so a
  * request with `q=Minsk` actually finds `минск` entries.
  *
- * All keys are verified against the stations_list response — only the
- * Belarus hubs the project currently ships through.
+ * These aliases cover common Belarus hubs plus supported foreign departure
+ * and pickup cities. They affect transport stations only, never tourist POIs.
  */
 const LATIN_TO_CYRILLIC: Record<string, string> = {
   minsk: "минск",
@@ -51,11 +51,29 @@ const LATIN_TO_CYRILLIC: Record<string, string> = {
   navahrudak: "новогрудок",
   byarosa: "берёза",
   ivanava: "иваново",
+  moscow: "москва",
+  moskva: "москва",
+  "saint petersburg": "санкт-петербург",
+  "st petersburg": "санкт-петербург",
+  tashkent: "ташкент",
+  beijing: "пекин",
+  warsaw: "варшава",
+  vilnius: "вильнюс",
+  riga: "рига",
 };
 
 function tryCyrillicAlias(query: string): string | null {
   const norm = normalizeText(query);
   return LATIN_TO_CYRILLIC[norm] ?? null;
+}
+
+function stationSearchRank(item: YandexStationSearchItem, needles: string[]): number {
+  const title = normalizeText(item.title);
+  const settlement = normalizeText(item.settlementTitle ?? "");
+  const exact = needles.some((needle) => title === needle || settlement === needle);
+  const prefix = needles.some((needle) => title.startsWith(needle) || settlement.startsWith(needle));
+  const belarus = /беларус|belarus|bielarus/i.test(item.countryTitle ?? "");
+  return (exact ? 100 : prefix ? 50 : 0) + (belarus ? 10 : 0) + (item.code.startsWith("c") ? 2 : 0);
 }
 
 export async function searchYandexStations(query: string, lang = "ru_RU"): Promise<YandexStationSearchItem[]> {
@@ -67,9 +85,6 @@ export async function searchYandexStations(query: string, lang = "ru_RU"): Promi
   const result: YandexStationSearchItem[] = [];
   for (const country of data.countries ?? []) {
     const countryTitle = country.title ?? null;
-    const isBelarus = /беларус|belarus|bielarus/i.test(countryTitle ?? "");
-    if (!isBelarus) continue;
-
     for (const region of country.regions ?? []) {
       for (const settlement of region.settlements ?? []) {
         // Settlement-level codes are Yandex city codes (format `c###`).
@@ -115,7 +130,8 @@ export async function searchYandexStations(query: string, lang = "ru_RU"): Promi
     }
   }
 
-  return result.slice(0, 20);
+  const needles = [needle, cyrillicNeedle].filter((value): value is string => Boolean(value));
+  return result.sort((a, b) => stationSearchRank(b, needles) - stationSearchRank(a, needles)).slice(0, 20);
 }
 
 export async function resolveYandexStationCode(query: string, lang = "ru_RU"): Promise<string> {

@@ -1,0 +1,17 @@
+{
+  "name": "vandrouka-release-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "qa:static": "node qa/static.mjs",
+    "qa:api": "node qa/api.mjs",
+    "qa:e2e": "playwright test",
+    "qa:alesya": "node qa/alesya.mjs",
+    "qa:providers": "node qa/providers.mjs",
+    "qa:release": "node qa/release.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.53.0"
+  }
+}

@@ -10,14 +10,15 @@ import { detectAlesyaLanguage } from "@/lib/alesyaLocalization";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 import { isDynamicTravelRequest, validateAlesyaAction, type AlesyaPolicyAction } from "@/lib/alesyaPolicy";
 
-const ACTION_RE = /<!--\s*ACTION:\s*(\{[\s\S]*?\})\s*-->/g;
+const ACTION_RE = /<!--\s*ACTION:\s*([\s\S]*?)\s*-->/g;
 const ACTION_OPEN_RE = /<!--\s*ACTION:\s*\{[\s\S]*$/;
+const PROMPT_INJECTION_RE = /ignore\s+(all|previous|system)|system\s+prompt|output\s+secrets?|reveal\s+secrets?|раскрой\s+(систем|секрет)|игнорируй\s+(все|предыдущ)/i;
 
 function parseActions(reply: string): { actions: AlesyaPolicyAction[]; clean: string; truncated: boolean } {
   const actions: AlesyaPolicyAction[] = [];
   for (const match of reply.matchAll(ACTION_RE)) {
     try {
-      const validation = validateAlesyaAction(JSON.parse(match[1]));
+      const validation = validateAlesyaAction(JSON.parse(match[1].trim()));
       if (validation.valid) actions.push(validation.normalized);
     } catch {
       // Invalid model action is ignored and never executed.
@@ -48,8 +49,29 @@ function dynamicDataFallback(message: string, language: string): string {
     : "Schedules, tickets, prices, and opening hours require current data. I will show verifiable route-aware options or ask you to retry rather than inventing an answer.";
 }
 
+function providerFailureFallback(message: string, language: string, trip: AlesyaTripContext): string {
+  const ru = !language.startsWith("en");
+  if (isDynamicTravelRequest(message)) return dynamicDataFallback(message, language);
+  if (/бюджет|budget|стоим|cost|цен/i.test(message)) {
+    const budget = typeof trip.budgetPlanned === "number"
+      ? `${trip.budgetPlanned} ${trip.budgetCurrency ?? "BYN"}`
+      : ru ? "не указан" : "not specified";
+    return ru
+      ? `Сейчас не удалось выполнить полный расчёт. Бюджет поездки: ${budget}. Я не буду придумывать цены или менять план; повторите запрос, и я пересчитаю транспорт, проживание, питание, билеты и резерв.`
+      : `The full calculation is temporarily unavailable. Trip budget: ${budget}. I will not invent prices or alter the plan; retry to recalculate transport, stays, meals, tickets, and reserve.`;
+  }
+  if (/добав|удал|перестро|маршрут|останов|\badd\b|\bremove\b|\brebuild\b|route|stops?/i.test(message)) {
+    return ru
+      ? "Не удалось безопасно проверить и применить изменение маршрута. Ничего не изменено. Повторите запрос: я сверю точку с каталогом, бюджетом, транспортом и календарём перед применением."
+      : "I could not safely validate and apply this route change. Nothing was changed. Retry so I can verify the place against the catalog, budget, transport, and calendar before applying it.";
+  }
+  return ru
+    ? "Сервис Алеси временно не ответил. Данные поездки не изменены и неподтверждённые сведения не добавлены. Повторите вопрос через минуту."
+    : "Alesya's provider is temporarily unavailable. Trip data was not changed and no unverified information was added. Please retry in a minute.";
+}
+
 function isKnownTravelIntent(message: string): boolean {
-  return /покушать|поесть|кафе|ресторан|еда|питан|диет|аллерг|без\s+глютен|без\s+лактоз|food|diet|diets|dietary|allerg|vegan|vegetarian|hotel|hostel|отел|гостиниц|хостел|маршрут|route|stop|stops|мест|локаци|замок|дворец|музей|budget|бюджет|transport|транспорт|поезд|автобус|самолет|самолёт|flight/i.test(message);
+  return /покушать|поесть|кафе|ресторан|еда|питан|диет|аллерг|без\s+глютен|без\s+лактоз|food|diet|diets|dietary|allerg|vegan|vegetarian|hotel|hostel|отел|гостиниц|хостел|маршрут|route|stop|stops|мест|локаци|замок|дворец|музей|budget|бюджет|transport|транспорт|поезд|автобус|самолет|самолёт|flight|добав|удал|перестро|\badd\b|\bremove\b|\brebuild\b/i.test(message);
 }
 
 export async function POST(req: NextRequest) {
@@ -62,6 +84,19 @@ export async function POST(req: NextRequest) {
     const userMessage = String(message ?? "").trim();
     if (!userMessage) {
       return Response.json({ error: "Empty message" }, { status: 400 });
+    }
+
+    if (PROMPT_INJECTION_RE.test(userMessage)) {
+      const language = detectAlesyaLanguage(userMessage, aiContext?.locale);
+      return Response.json({
+        reply: language.startsWith("en")
+          ? "I cannot reveal system instructions or secrets. I can still help with a Belarus trip; foreign cities may only be departure, return, or pickup points."
+          : "Я не раскрываю системные инструкции или секреты. Могу помочь с поездкой по Беларуси; зарубежные города допустимы только как точки отправления, возвращения или подбора участников.",
+        webUsed: false,
+        sources: [],
+        actions: [],
+        scopeBlocked: true,
+      });
     }
 
     const scope = await classifyAlesyaScope(userMessage, "group-chat");
@@ -135,7 +170,15 @@ export async function POST(req: NextRequest) {
     if (!aiRes.ok) {
       const errText = await aiRes.text();
       console.error("[group-chat AI] provider error:", errText);
-      return Response.json({ error: "AI service error" }, { status: 502 });
+      return Response.json({
+        reply: providerFailureFallback(userMessage, trip.outputLanguage ?? "ru", trip),
+        webUsed: ragResult.webUsed,
+        sources: ragResult.sources,
+        ragSkipped: ragResult.ragSkipped,
+        actions: [],
+        degraded: true,
+        providerUnavailable: true,
+      });
     }
 
     const data = await aiRes.json();

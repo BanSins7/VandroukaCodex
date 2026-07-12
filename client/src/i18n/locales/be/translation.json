@@ -230,9 +230,8 @@
       ]
     },
     "freePrice": "0 ₽",
-    "trialDaysLeft_one": "Trial: {{count}} дзень застаўся",
-    "trialDaysLeft_few": "Trial: {{count}} дні засталося",
-    "trialDaysLeft_many": "Trial: {{count}} дзён засталося",
+    "trialDaysLeft_one": "Пробны перыяд: застаўся {{count}} дзень",
+    "trialDaysLeft_other": "Пробны перыяд: засталося {{count}} дзён",
     "trialEnded": "Trial скончыўся. Палепшыце тарыф для доступу."
   },
   "planner": {
@@ -2699,6 +2698,7 @@
     "transportTrain": "Цягнік",
     "transportBus": "Аўтобус",
     "transportMixed": "Змешаны",
+    "transportFlight": "Самалёт",
     "providerBelarusianRailway": "Беларуская чыгунка",
     "providerIntercityBus": "Міжгародні аўтобус",
     "providerMinibus": "Маршрутка",
@@ -2743,6 +2743,7 @@
     "transportRouteByCarCities": "Маршрут на аўто · {{fromCity}} → {{toCity}}",
     "transportTrainScheduleCities": "Расклад цягнікоў · {{fromCity}} → {{toCity}}",
     "transportBusScheduleCities": "Расклад аўтобусаў · {{fromCity}} → {{toCity}}",
+    "transportFlightSchedule": "Пошук авіябілетаў · {{fromCity}} → {{toCity}}",
     "transportBusScheduleNearestHub": "Расклад аўтобусаў · бліжэйшы хаб {{fromHub}} → {{toHub}}",
     "transportNearestBusHub": "Бліжэйшы аўтобусны хаб",
     "transportNoBusScheduleFound": "Не знойдзены расклад аўтобусаў паміж бліжэйшымі надзейнымі хабамі.",
@@ -3062,6 +3063,7 @@
       "now": "Now"
     },
     "billing": {
+      "free": "Бясплатна",
       "currentPlan": "Current plan",
       "upgrade": "Upgrade",
       "pickPlan": "Pick plan",
@@ -3213,11 +3215,11 @@
       "openTrip": "Open {{name}}",
       "datesNotSet": "Dates not set",
       "untitled": "Untitled trip",
-      "delete": "Delete trip",
-      "deleteConfirm": "Are you sure?",
-      "deleteConfirmText": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
-      "cancel": "Cancel",
-      "deleteConfirmBtn": "Delete"
+      "delete": "Выдаліць падарожжа",
+      "deleteConfirm": "Вы ўпэўнены?",
+      "deleteConfirmText": "Падарожжа «{{name}}» і ўсе звязаныя даныя будуць выдалены назаўсёды. Гэта дзеянне нельга адмяніць.",
+      "cancel": "Скасаваць",
+      "deleteConfirmBtn": "Выдаліць"
     },
     "friends": {
       "title": "Friends",
@@ -3403,7 +3405,7 @@
     "settings": "Загрузка налад"
   },
   "cookie": {
-    "title": "Cookie Consent",
+    "title": "Згода на файлы cookie",
     "text": "Мы выкарыстоўваем кукі для працы сайта, аўтэнтыфікацыі і захавання мовы. Падрабязней — у Палітыцы прыватнасці.",
     "accept": "Прыняць",
     "dismiss": "Зачыніць"

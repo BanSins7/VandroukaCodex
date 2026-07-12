@@ -230,10 +230,8 @@
       ]
     },
     "freePrice": "0 ₽",
-    "trialDaysLeft_one": "Trial: {{count}} день остался",
-    "trialDaysLeft_few": "Trial: {{count}} дня осталось",
-    "trialDaysLeft_many": "Trial: {{count}} дней осталось",
-    "trialDaysLeft": "Trial: {{days}} дн. осталось",
+    "trialDaysLeft_one": "Пробный период: остался {{count}} день",
+    "trialDaysLeft_other": "Пробный период: осталось {{count}} дней",
     "trialEnded": "Trial истёк. Улучшите тариф для доступа."
   },
   "planner": {

@@ -26,7 +26,7 @@
     "react-i18next": "^17.0.8",
     "react-router-dom": "^7.16.0",
     "vandrouka-server": "file:..",
-    "vite": "^6.2.3"
+    "vite": "^7.2.7"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
@@ -36,6 +36,9 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^7.2.7"
+  },
+  "overrides": {
+    "protobufjs": "^7.6.3"
   }
 }

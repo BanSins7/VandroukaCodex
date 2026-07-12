@@ -24,7 +24,9 @@ const stopSchema = z.object({
   time: z.string(),
   name: z.string(),
   description: z.string().optional(),
-  coordinates: z.tuple([z.number(), z.number()]),
+  coordinates: z
+    .tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)])
+    .refine(([lat, lng]) => lat !== 0 || lng !== 0, "Coordinates cannot be [0,0]"),
   image: z.string().nullable().optional(),
   tags: z.array(z.any()).optional(),
   show_start: z.boolean().optional(),
