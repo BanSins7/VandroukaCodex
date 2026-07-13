@@ -86,6 +86,14 @@ export async function middleware(request: NextRequest) {
     requestHeaders.set("x-vandrouka-locale", firstSegment);
     const url = request.nextUrl.clone();
     url.pathname = pathname.replace(new RegExp(`^/${firstSegment}(?=/|$)`), "") || "/";
+
+    // Behind TLS-terminating proxies Next can combine the forwarded `https`
+    // protocol with its internal `localhost:3000` host. Rewriting that URL
+    // makes Next attempt TLS against its plain-HTTP listener and returns 500.
+    // Public hosts must retain HTTPS; only normalize loopback rewrites.
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
+      url.protocol = "http:";
+    }
     const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
     response.cookies.set("vandrouka.language", firstSegment, {
       path: "/",
