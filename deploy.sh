@@ -41,7 +41,12 @@ if [ -d "$REPO_DIR/server/src" ]; then
   echo "[deploy] Syncing server source → $SERVER_DIR/src..."
   rsync -a --delete --exclude '.git' "$REPO_DIR/server/src/" "$SERVER_DIR/src/"
   rsync -a "$REPO_DIR/server/migrations/" "$SERVER_DIR/migrations/"
-  rsync -a --exclude '.env' "$REPO_DIR/server/package.json" "$REPO_DIR/server/tsconfig.json" "$SERVER_DIR/"
+  rsync -a --exclude '.env' \
+    "$REPO_DIR/server/package.json" \
+    "$REPO_DIR/server/package-lock.json" \
+    "$REPO_DIR/server/tsconfig.json" \
+    "$REPO_DIR/server/tsconfig.build.json" \
+    "$SERVER_DIR/"
   if [ -d "$REPO_DIR/server/landing" ]; then
     echo "[deploy] Syncing landing → $SERVER_DIR/landing..."
     rsync -a --delete \
@@ -97,8 +102,17 @@ fi
 echo "[deploy] Client build OK: $(cat .next/BUILD_ID)"
 
 echo "[deploy] Starting PM2 services..."
+# Recreate server process so an old PM2 definition cannot keep executing the
+# stale git-tree build instead of the runtime build prepared above.
+pm2 delete vandrouka-server 2>/dev/null || true
+cd "$SERVER_DIR"
+NODE_ENV=production pm2 start dist/index.js \
+  --name vandrouka-server \
+  --cwd "$SERVER_DIR" \
+  --max-memory-restart 450M \
+  --time
+
 cd "$REPO_DIR"
-pm2 start vandrouka-server --update-env 2>/dev/null || pm2 restart vandrouka-server --update-env
 pm2 start vandrouka-client --update-env 2>/dev/null || pm2 restart vandrouka-client --update-env
 
 echo "[deploy] Waiting 8s for startup..."

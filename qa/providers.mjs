@@ -37,12 +37,14 @@ await report.check("Auth.js logout clears Google session cookie", async () => {
     ? csrfResponse.headers.getSetCookie()
     : [csrfResponse.headers.get("set-cookie") ?? ""];
   const cookie = csrfCookies.map((value) => value.split(";", 1)[0]).filter(Boolean).join("; ");
+  const secureCookiePrefix = new URL(baseUrl).protocol === "https:" ? "__Secure-" : "";
+  const sessionCookieName = `${secureCookiePrefix}authjs.session-token`;
   const response = await fetch(`${baseUrl}/api/auth/signout`, {
     method: "POST",
     redirect: "manual",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
-      Cookie: `${cookie}; authjs.session-token=qa-release-invalid-session`,
+      Cookie: `${cookie}; ${sessionCookieName}=qa-release-invalid-session`,
       "X-Auth-Return-Redirect": "1",
     },
     body: new URLSearchParams({ csrfToken: csrf.csrfToken, callbackUrl: `${baseUrl}/auth` }),
@@ -52,7 +54,7 @@ await report.check("Auth.js logout clears Google session cookie", async () => {
     : [response.headers.get("set-cookie") ?? ""];
   assert(response.status === 200, `Auth.js signout ${response.status}`);
   assert(
-    clearedCookies.some((value) => value.includes("authjs.session-token=") && /Max-Age=0/i.test(value)),
+    clearedCookies.some((value) => value.includes(`${sessionCookieName}=`) && /Max-Age=0/i.test(value)),
     "Auth.js session cookie was not cleared",
   );
 });
