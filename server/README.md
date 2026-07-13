@@ -29,7 +29,8 @@ Required:
 Optional:
 
 - `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for RAG embeddings
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` for email
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` for SMTP email
+- `RESEND_API_KEY` and `EMAIL_FROM` for Resend fallback (verified sender domain required)
 - `NOMINATIM_*`, `GEOCODER_*` for geocoding tuning
 
 Health check:

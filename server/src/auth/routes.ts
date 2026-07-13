@@ -333,17 +333,21 @@ authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Valid email required" });
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
-  if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
+  const temporaryCode = temporaryVerificationCode();
+  if (!isEmailDeliveryConfigured() && !temporaryCode) return emailDeliveryError(res);
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
+  const temporaryVerification = Boolean(temporaryCode && user && !user.is_verified);
   if (user) {
-    const verification = await storeVerificationCode(user.id, user.email);
+    const verification = await storeVerificationCode(user.id, user.email, temporaryVerification);
     try {
-      await sendVerificationEmail(
-        user.email,
-        verification.code,
-        user.is_verified ? "login" : "verify",
-        verification.token
-      );
+      if (!temporaryVerification) {
+        await sendVerificationEmail(
+          user.email,
+          verification.code,
+          user.is_verified ? "login" : "verify",
+          verification.token
+        );
+      }
     } catch (err) {
       console.error("[auth] email-code delivery failed:", err);
       return emailDeliveryError(res);
@@ -353,7 +357,7 @@ authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
   res.json({
     ok: true,
     email: normalizedEmail,
-    message: "Если аккаунт существует, мы отправили код на эту почту.",
+    message: "Если аккаунт существует, введите полученный код подтверждения.",
   });
 });
 
