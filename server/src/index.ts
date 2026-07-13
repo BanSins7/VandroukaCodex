@@ -158,7 +158,7 @@ async function main() {
     console.warn("[email] SMTP sender is not configured");
   }
   if (email.configured && !(await verifyEmailTransport())) {
-    console.warn("[email] SMTP configured but connection verification failed");
+    console.warn("[email] provider configured but connection verification failed");
   }
   await runStartupTask("migrations", runMigrations);
   await runStartupTask("location catalog seed", seedLocationCatalog);

@@ -33,7 +33,15 @@ async function verifyResend(): Promise<boolean> {
     const response = await fetch("https://api.resend.com/domains", {
       headers: { Authorization: `Bearer ${resendSettings().apiKey}` },
     });
-    return response.ok;
+    if (response.ok) return true;
+
+    // Send-only keys cannot list domains, but remain valid for email delivery.
+    const details = await response.text();
+    if (response.status === 401 && details.includes("restricted to only send emails")) {
+      return true;
+    }
+    console.warn(`[email] Resend verification failed (${response.status}): ${details.slice(0, 300)}`);
+    return false;
   } catch (error) {
     console.warn("[email] Resend verification failed:", error instanceof Error ? error.message : error);
     return false;
