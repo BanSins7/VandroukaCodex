@@ -118,17 +118,53 @@ function newVerificationCodeForEmail(email: string, allowTemporaryCode = false) 
 
 async function storeVerificationCode(userId: string, email: string, allowTemporaryCode = false) {
   const verification = newVerificationCodeForEmail(email, allowTemporaryCode);
-  await query(
-    `UPDATE users
-     SET email_verification_token = $1,
-         email_verification_code_hash = $2,
-         email_verification_expires = $3,
-         email_verification_sent_at = now(),
-         updated_at = now()
-     WHERE id = $4`,
-    [verification.token, verification.hash, verification.expires, userId]
-  );
+  await withTransaction(async (client) => {
+    await client.query(
+      `UPDATE users
+       SET email_verification_token = $1,
+           email_verification_code_hash = $2,
+           email_verification_expires = $3,
+           email_verification_sent_at = now(),
+           updated_at = now()
+       WHERE id = $4`,
+      [verification.token, verification.hash, verification.expires, userId]
+    );
+    await client.query(
+      `INSERT INTO email_verification_challenges
+         (id, user_id, token, code_hash, expires_at)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [uuid(), userId, verification.token, verification.hash, verification.expires]
+    );
+    await client.query(
+      `DELETE FROM email_verification_challenges
+       WHERE user_id = $1
+         AND (expires_at < now() - interval '1 day' OR consumed_at < now() - interval '1 day')`,
+      [userId]
+    );
+  });
   return verification;
+}
+
+async function completeEmailVerification(userId: string) {
+  await withTransaction(async (client) => {
+    await client.query(
+      `UPDATE email_verification_challenges
+       SET consumed_at = now()
+       WHERE user_id = $1 AND consumed_at IS NULL`,
+      [userId]
+    );
+    await client.query(
+      `UPDATE users
+       SET is_verified = true,
+           email_verification_token = NULL,
+           email_verification_code_hash = NULL,
+           email_verification_expires = NULL,
+           email_verification_sent_at = NULL,
+           updated_at = now()
+       WHERE id = $1`,
+      [userId]
+    );
+  });
 }
 
 async function deliverRegistrationVerification(
@@ -578,21 +614,23 @@ authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: Aut
   }
 
   const candidateHash = hashVerificationCode(user.email, parsed.data.code);
-  if (!safeCompareHex(candidateHash, user.email_verification_code_hash)) {
+  const challenge = await queryOne<{ id: string }>(
+    `SELECT id
+     FROM email_verification_challenges
+     WHERE user_id = $1
+       AND code_hash = $2
+       AND consumed_at IS NULL
+       AND expires_at > now()
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [user.id, candidateHash]
+  );
+  const matchesLegacyCode = safeCompareHex(candidateHash, user.email_verification_code_hash);
+  if (!challenge && !matchesLegacyCode) {
     return res.status(400).json({ error: "Invalid verification code" });
   }
 
-  await query(
-    `UPDATE users
-     SET is_verified = true,
-         email_verification_token = NULL,
-         email_verification_code_hash = NULL,
-         email_verification_expires = NULL,
-         email_verification_sent_at = NULL,
-         updated_at = now()
-     WHERE id = $1`,
-    [user.id]
-  );
+  await completeEmailVerification(user.id);
 
   const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
   if (!fullUser) return res.status(404).json({ error: "User not found" });
@@ -604,26 +642,29 @@ authRouter.get("/verify-email", async (req, res) => {
   const token = String(req.query.token ?? "").trim();
   if (!token) return res.status(400).json({ error: "Token required" });
 
-  const user = await queryOne<{ id: string; email_verification_expires: string }>(
-    "SELECT id, email_verification_expires FROM users WHERE email_verification_token = $1",
+  const challenge = await queryOne<{ user_id: string; expires_at: string; consumed_at: string | null }>(
+    `SELECT user_id, expires_at, consumed_at
+     FROM email_verification_challenges
+     WHERE token = $1`,
     [token]
   );
+  if (challenge?.consumed_at) return res.status(400).json({ error: "Ссылка уже использована" });
+  if (challenge && new Date(challenge.expires_at).getTime() < Date.now()) {
+    return res.status(400).json({ error: "Ссылка истекла. Запросите новую." });
+  }
+
+  const user = challenge
+    ? { id: challenge.user_id, email_verification_expires: challenge.expires_at }
+    : await queryOne<{ id: string; email_verification_expires: string }>(
+        "SELECT id, email_verification_expires FROM users WHERE email_verification_token = $1",
+        [token]
+      );
   if (!user) return res.status(400).json({ error: "Ссылка недействительна" });
   if (new Date(user.email_verification_expires).getTime() < Date.now()) {
     return res.status(400).json({ error: "Ссылка истекла. Запросите новую." });
   }
 
-  await query(
-    `UPDATE users
-     SET is_verified = true,
-         email_verification_token = NULL,
-         email_verification_code_hash = NULL,
-         email_verification_expires = NULL,
-         email_verification_sent_at = NULL,
-         updated_at = now()
-     WHERE id = $1`,
-    [user.id]
-  );
+  await completeEmailVerification(user.id);
 
   const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
   if (!fullUser) return res.status(404).json({ error: "User not found" });
