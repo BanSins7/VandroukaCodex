@@ -7,7 +7,7 @@ export default function Header() {
   const authUrl = platformAuthUrl(i18n.language);
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-6 lg:px-12 py-6 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
+    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
       {/* Logo */}
       <Link to="/" className="flex items-center gap-2 cursor-pointer group">
         <span className="text-black text-2xl font-black tracking-tighter uppercase shrink-0">
@@ -20,7 +20,7 @@ export default function Header() {
         <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
           {t('header.login')}
         </a>
-        <a href={authUrl} className="px-6 py-2 bg-[#6495ED] text-white text-sm font-bold rounded-full hover:bg-black hover:text-white transition-all shrink-0">
+        <a href={authUrl} className="px-6 py-2 bg-black text-white text-sm font-bold rounded-full hover:bg-neutral-800 transition-all shrink-0">
           {t('header.register')}
         </a>
       </div>

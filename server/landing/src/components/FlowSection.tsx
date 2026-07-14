@@ -43,7 +43,7 @@ export default function FlowSection() {
               key={index} 
               className="bg-white p-10 rounded-3xl border border-black/5 relative z-10 flex flex-col items-center text-center hover:border-black/10 hover:-translate-y-2 hover:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] transition-all duration-500 group"
             >
-              <div className="bg-white w-20 h-20 md:w-24 md:h-24 rounded-full flex flex-col items-center justify-center mb-8 border border-black/5 shadow-xl shadow-[#6495ED]/5 group-hover:scale-110 group-hover:border-black/50 transition-all duration-500">
+              <div className="bg-white w-20 h-20 md:w-24 md:h-24 rounded-full flex flex-col items-center justify-center mb-8 border border-black/5 shadow-xl shadow-black/5 group-hover:scale-110 group-hover:border-black/50 transition-all duration-500">
                 {step.icon}
               </div>
               <h3 className="text-xl md:text-2xl font-bold uppercase text-black mb-4 tracking-tight">
@@ -61,7 +61,7 @@ export default function FlowSection() {
           <p className="text-black/80 font-light text-lg md:text-xl mb-10 leading-relaxed">
             От идеи до готового путешествия всего три простых шага. Мы берем на себя планирование, чтобы вы наслаждались открытиями.
           </p>
-          <Link to="/events" className="inline-flex items-center gap-3 bg-gradient-to-r from-[#8AB4F8] to-[#6495ED] hover:opacity-90 text-white font-extrabold uppercase tracking-widest text-sm py-4 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 group">
+          <Link to="/events" className="inline-flex items-center gap-3 bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm py-4 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 group">
             Попробовать
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </Link>

@@ -8,7 +8,10 @@ function resolveLocale(lang?: string): string {
 /** Platform auth on the same host; Next.js expects /{locale}/auth. */
 export function platformAuthUrl(lang?: string): string {
   const path = `/${resolveLocale(lang)}/auth`;
-  const configuredOrigin = import.meta.env.VITE_PLATFORM_ORIGIN?.trim().replace(/\/$/, "");
+  const configuredOrigin = (
+    import.meta.env.VITE_PLATFORM_ORIGIN
+    ?? import.meta.env.VITE_PLATFORM_URL
+  )?.trim().replace(/\/$/, "");
   if (configuredOrigin) return `${configuredOrigin}${path}`;
 
   // In production Nginx routes locale-prefixed pages to Next.js on the same host.

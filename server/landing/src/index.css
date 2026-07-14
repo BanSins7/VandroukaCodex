@@ -1,20 +1,19 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Playfair+Display:ital,wght@1,400;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
 @import "tailwindcss";
 
 :root {
-  --theme-color: #6495ED;
+  --theme-color: #000000;
 }
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Georgia", "Playfair Display", ui-serif, Cambria, "Times New Roman", Times, serif;
 }
 
 html {
   color: black;
   scroll-behavior: smooth;
   background-color: white;
-  
+  overflow-x: clip;
 }
 
 .no-scrollbar {
@@ -27,6 +26,32 @@ html {
 
 body {
   font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 400;
+  word-spacing: 0.04em;
   margin: 0;
+  overflow-x: clip;
   padding: 0;
+}
+
+body * {
+  font-style: normal !important;
+}
+
+body :is(
+  strong,
+  b,
+  [class*="font-black"],
+  [class*="font-extrabold"],
+  [class*="font-bold"]
+) {
+  font-weight: 500 !important;
+}
+
+.event-date-number {
+  font-weight: 400 !important;
+}
+
+.event-date-number--active {
+  font-weight: 700 !important;
 }
