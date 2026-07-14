@@ -1,0 +1,305 @@
+# Vandrouka Agent Operating Guide
+
+Canonical instructions for Codex and other coding agents working in this repository. Read before inspecting or changing code. Update this file in the same commit whenever architecture, behavior, deployment, migrations, provider contracts, or required tests change.
+
+## Start Every Task Here
+
+1. Run `git status --short --branch` and preserve unrelated local changes.
+2. Run `git fetch origin` and compare `HEAD...origin/deploy` before editing.
+3. Read relevant contracts:
+   - Alesya, routes, RAG, booking, chat: `ALESYA_GUARDRAILS.md`
+   - Release and production QA: `QA_RELEASE.md` and latest `QA_RELEASE_REPORT_*.md`
+   - Historical merge context: `PERSONAL_SESSION_PROFILE_HANDOFF.md`
+4. Inspect implementation before assuming handoff text is current.
+5. State which subsystem owns proposed behavior before changing shared code.
+6. After changes, run subsystem checks listed below and update this file when contract changed.
+
+Do not begin from stale assumptions. `deploy` changes often and multiple agents edit overlapping surfaces.
+
+## Non-Negotiable Safety Rules
+
+- Never revert, overwrite, stage, or commit unrelated user/team changes.
+- Never force-push. Production branch is `deploy`; use fast-forward-safe fetch/pull.
+- Never commit `.env`, API keys, OAuth secrets, passwords, private keys, database dumps, uploads, or production data.
+- Never delete or rewrite production data. Back up database/files before migrations or risky deploys.
+- Never weaken authentication to hide provider failure. Temporary verification bypass must remain disabled outside an explicitly approved demo window.
+- Never trust model-generated coordinates, prices, schedules, availability, URLs, or executable actions without deterministic validation.
+- Never render an action-looking button without valid executable payload and visible failure state.
+- Never use `[0,0]`, arbitrary Minsk fallback, fake prices, mock hotels, or foreign points as Belarus tourist POIs.
+- Never mark work complete without testing affected desktop/mobile, localized routes, API behavior, and persistence.
+
+## Repository Shape
+
+- `client/`: Next.js 15 App Router, Auth.js bridge, dashboard, onboarding, trip workspace, Alesya UI/actions, Payload routes.
+- `server/`: Express API, PostgreSQL, migrations, catalog/RAG, transactional email, WebSocket chat, trip synchronization.
+- `server/landing/`: Vite marketing landing served by Express.
+- `qa/`: release, API, provider, Alesya, and browser checks.
+- `server/migrations/`: append-only production migrations.
+
+Expected services:
+
+- Next.js: `127.0.0.1:3000`
+- Express: `0.0.0.0:4000`
+- PostgreSQL: `127.0.0.1:5432` in production
+- Nginx: public `80/443`
+- OTP: `127.0.0.1:8080` when transport routing enabled
+
+Public app: `https://beltripplanner.com`.
+
+Routing layers:
+
+- Browser Next APIs: `/api/*`
+- Express proxy: `/remote-api/*` where used by client
+- Express direct API internally: `http://127.0.0.1:4000/api/*`
+- WebSocket: `/ws`
+- Locales: `/ru`, `/en`, `/be`, `/zh`; middleware rewrites must preserve public scheme/host behind Nginx.
+
+## Ownership Boundaries
+
+### Personal Session and Profile
+
+Owns trips list shell, news, friends, profile/settings, navigation, mobile shell, and dashboard Alesya overlay. Preserve route-specific URLs. Profile UI was deliberately simplified; do not restore removed travel-preference clutter without product approval.
+
+Primary files:
+
+- `client/src/screens/PersonalSessionPage.tsx`
+- `client/src/screens/ProfileScreen.tsx`
+- `client/src/components/DashboardShell.tsx`
+- `client/src/store/profileStore.ts`
+- `client/src/store/friendsStore.ts`
+
+### Trip Creation / Onboarding
+
+Owns creation state, departure, dates, interests, route selection, transport, budget, summary, recovery, and transition into trip workspace. Foreign cities are allowed as departure/return/pickup/transit, not tourist POIs.
+
+### Trip Workspace
+
+Owns discussion, route, locations, budget, calendar, booking, tasks, settings, members, and cross-section synchronization. Server DB is source of truth.
+
+### Alesya / RAG
+
+Owns intent, scope, retrieval, route mutation, live services, budget/schedule guards, widgets, and shared chat persistence. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
+
+## Auth and Session Contract
+
+Two layers cooperate:
+
+- Auth.js handles Google OAuth callback/session bridge.
+- Express issues application access/refresh tokens and owns users, password auth, email codes, verification, reset, and account state.
+- Next API routes store application tokens in httpOnly cookies and bridge callbacks to Express.
+- Zustand mirrors authenticated app user but must not become independent source of truth.
+
+Required invariants:
+
+- Logout revokes/clears Auth.js session, Express refresh token, cookies, and client state. Never reveal another cached account after logout.
+- Refresh tokens are consumed/rotated; replay and concurrent reuse fail.
+- Empty session is normal and returns null session semantics, not noisy global failure.
+- Unverified users cannot bypass ownership using re-registration or provider failure.
+- Invite/auth redirect must survive login and accept intended trip membership afterward.
+
+Important files:
+
+- `client/src/auth.ts`
+- `client/src/app/api/auth/**`
+- `client/src/components/SimpleLoginScreen.tsx`
+- `client/src/store/authStore.ts`
+- `server/src/auth/routes.ts`
+- `server/src/auth/jwt.ts`
+- `server/src/auth/middleware.ts`
+
+### Google OAuth
+
+Provider exists only when both `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET` exist. Exact Google Console values required:
+
+- Origins: `http://localhost:3000`, `https://beltripplanner.com`
+- Redirects: `http://localhost:3000/api/auth/callback/google`, `https://beltripplanner.com/api/auth/callback/google`
+
+Production `NEXTAUTH_URL` and public app URL must use HTTPS domain, never localhost or raw VPS IP. Local security headers must not upgrade localhost OAuth callbacks to HTTPS.
+
+### Email Verification
+
+Preferred provider order: configured SMTP first, Resend fallback. Send-only Resend keys may reject domain-list introspection while still allowing send; readiness logic handles that case.
+
+Current verification model:
+
+- Six-digit code and one-click token share 15-minute challenge lifetime.
+- Migration `019_email_verification_challenges.sql` stores multiple concurrent challenges.
+- Requesting/resending another email must not invalidate earlier unexpired email.
+- Successful code or link consumes all outstanding challenges for that user, preventing replay.
+- Legacy columns remain compatibility fallback for emails issued before migration.
+- `PUBLIC_APP_URL` builds email links and must be `https://beltripplanner.com` in production.
+- `EMAIL_VERIFICATION_TEMPORARY_BYPASS=false` in normal production. `000000` is not a permanent login mechanism.
+
+Resend sandbox sender can usually deliver only to account owner. Real users require verified `beltripplanner.com` sender DNS. Do not report application bug when provider returns explicit unverified-domain `403`; expose delivery failure and retain password/Google options.
+
+Email regression test must cover overlapping requests:
+
+1. Request A, request B, verify A code: success.
+2. Request C, request D, open C link: success.
+3. Replay consumed code/link: failure.
+4. Expired code/link: explicit expiry error.
+
+## Alesya Product Contract
+
+Tourist POIs stay inside Belarus. Trip may start/end abroad and include foreign pickup/transit. Alesya combines:
+
+1. Current persisted trip context.
+2. Canonical RAG/catalog for stable Belarus POIs.
+3. Fresh web/Yandex/provider search for volatile hotels, food, fuel, pharmacies, schedules, tickets, prices, availability, and opening hours.
+4. Deterministic scope, budget, schedule, source, and action guards.
+
+Canonical flow: localize -> scope -> classify intent -> deterministic command pass -> load trip -> retrieve stable/live data -> budget guard -> scheduler -> answer/widgets -> validate action -> execute -> sync route/calendar/budget/chat.
+
+Critical invariants:
+
+- Budget range `0-5000 BYN`; zero means free/walking options unless user explicitly changes budget.
+- No hotel-only filler days, repeated generic restaurants, fake costs, impossible timing, or content after last active route day.
+- Hotels/restaurants/services must be route-aware and fresh-source-backed.
+- Full route exports use Yandex and all points.
+- Car mode offers route/fuel services, not transport booking.
+- Cross-border routes may offer flights; domestic Belarus flights hidden by default.
+- Route returns home when round-trip settings request it.
+- Calendar and route mutations synchronize; invalid chronology or transfer reorder is rejected.
+- Group Alesya answers persist server-side and broadcast. Local-only success is forbidden.
+- Provider failure yields intent-specific clarification/fallback, never generic intro or invented mutation.
+
+Read `ALESYA_GUARDRAILS.md` before touching any related file.
+
+## Data and Migration Rules
+
+- Migrations append only; never edit already-applied migration behavior without compatibility repair.
+- Production may contain legacy UUID/text drift. Verify real column types before adding foreign keys.
+- Migrations must work from empty schema and current production schema.
+- Preserve user data, unrelated guide articles, trip state, and production catalog records during targeted updates.
+- Catalog/RAG rebuild may replace only intended `location_catalog`-derived chunks.
+- Server startup may keep API alive when non-critical seed/index/photo tasks fail; do not turn optional startup work into full outage.
+- After mutation, assert no orphan/duplicate membership, message, expense, route stop, calendar event, or refresh token.
+
+## Required Checks
+
+Run smallest relevant set during iteration, then full affected subsystem before push.
+
+```bash
+cd client
+npm run type-check
+npm run check:i18n
+npm run test:alesya       # when Alesya/route/booking changes
+npm run build
+
+cd ../server
+npm run type-check
+npm run build
+
+cd ..
+npm run qa:static
+npm run qa:api            # needs configured isolated QA environment
+npm run qa:alesya         # needs provider/service configuration
+npm run qa:providers      # provider smoke checks
+npm run qa:e2e            # browser matrix when UI/journeys change
+```
+
+Manual minimum for shared behavior:
+
+- Desktop `1440x900`, tablet `1024x768`, mobile `390x844` and `360x800`.
+- Chrome plus Safari/Firefox-sensitive auth and layout paths.
+- RU and EN; also smoke BE/ZH route rendering.
+- Clean session, existing password user, email-code user, Google OAuth user.
+- Organizer, member, outsider authorization.
+- Two browsers for WebSocket/chat/invite synchronization.
+- Provider unavailable/timeout/empty-result behavior.
+
+Zero P0/P1 release gate. Payment checkout remains known unsupported exception until real acquiring integration exists.
+
+## Production Deployment
+
+Production branch: `deploy`. VPS: `87.232.65.200`.
+
+Important topology:
+
+- Git checkout: `/var/www/vandrouka-git`
+- Client runtime/build: `/var/www/vandrouka-git/client`
+- Server runtime: `/var/www/vandrouka/server`
+- Active server env: `/var/www/vandrouka/server/.env.production` in current setup; verify PM2 environment before assuming.
+- PM2: `vandrouka-client`, `vandrouka-server`
+
+`deploy.sh` synchronizes server source/migrations/package files into runtime directory, preserves env, builds landing/server/client, recreates server PM2 process from runtime `dist/index.js`, checks CSS, and prints logs. Do not build only git-tree server then leave runtime process on stale `/var/www/vandrouka/server/dist`.
+
+Before deploy:
+
+- Confirm clean/reviewed commit and latest `origin/deploy`.
+- Back up database, uploads, active env, and risky files.
+- Do not commit or overwrite production env.
+- Run build/type checks.
+
+After deploy:
+
+```bash
+pm2 list
+pm2 logs vandrouka-client --lines 100 --nostream
+pm2 logs vandrouka-server --lines 100 --nostream
+nginx -t
+curl -I https://beltripplanner.com/
+curl -I https://beltripplanner.com/en/auth
+curl -fsS https://beltripplanner.com/api/health
+sleep 60
+pm2 list
+```
+
+Check no crash loop, correct commit, current runtime paths, migrations applied, provider readiness, auth callback host, and public routes.
+
+## Recent Integration Ledger
+
+Current reviewed `origin/deploy`: `81262ba`.
+
+- `66de77d` Alesya route actions: deterministic execution, route filler limits, widget actions, budget sync safeguards.
+- `58d7bd6` Alesya edge prompts: stronger chat/onboarding handling and simplified widget behavior.
+- `375ef66` trip workspace/UI merge: removed notes subsystem, changed route sections/auth/profile/landing dependencies. Review ownership carefully around deleted notes code.
+- `ef12cfe` budget/summary merge: expanded budget UI, trip summary, localization, calendar/budget calculations.
+- `bf93001` auth restoration: email providers, one-click tokens, service-worker offline correction, migration repairs.
+- `aec2196` unverified-account protection: no credential replacement through re-registration; fallback only after valid password.
+- `c76467f` Alesya safety + landing redesign: policy layer, route-aware services, no mock cards, budget/filler guards, adversarial tests, monochrome landing.
+- `1772640` landing auth routing: local versus production platform URL handling.
+- `8ef20b1` release hardening: refresh replay prevention, security headers, QA commands, provider degradation, cross-border station resolution.
+- `43e4287` browser/email/profile repair: same-origin browser traffic, email readiness, simplified profile navigation.
+- `9731fc5` OAuth callback pinning: exact canonical callback and provider QA.
+- `4c7caf0` dual-session logout/session safety: coordinated Auth.js and Express token revocation.
+- `4bd3af5` OAuth finalization: server-side application-token exchange after Auth.js callback.
+- `9276d60` SMTP transport work: SMTP support and transport test command. Later commits restored Resend fallback.
+- `a159e1f` temporary email bypass: emergency feature only; superseded operationally and must remain disabled.
+- `68d069e` deploy runtime correction: deploy script rebuilds/restarts current server runtime, not stale tree.
+- `f0fde97` proxy rewrite correction: preserve external HTTPS while Next runs internal HTTP.
+- `3e85ec0` safe email delivery: SMTP preference, Resend fallback, no login-code backdoor.
+- `2e38195` local OAuth correction: production-only insecure-request upgrade headers.
+- `a14b809` Resend send-only key readiness: send-capable restricted keys no longer falsely rejected.
+- `81262ba` concurrent email challenges: unexpired codes/links survive later requests and become one-time after successful verification.
+
+When new commits land, inspect diff and append meaningful behavior here. Do not copy commit subjects without explaining changed invariant or ownership impact.
+
+## Known Risks and Follow-Up
+
+- Email delivery to arbitrary users depends on verified sender domain/DNS; sandbox success is not production-domain verification.
+- Google OAuth depends on exact production callback plus matching client ID/secret in active Next runtime env.
+- OpenRouter quota/provider failure reduces generative quality; deterministic safe fallback must still answer without mutation claims.
+- Some catalog source images return upstream `404`; UI must collapse missing image area rather than show gray placeholder.
+- Historical PM2 restart counts may be high; judge crash loop by PID/uptime/restart growth after deploy.
+- Landing bundle currently warns about large Vite chunk; performance follow-up, not correctness blocker.
+- Existing worktree may contain uncommitted profile/trip-card UI work. Never absorb it into unrelated auth/Alesya commits.
+
+## Mandatory Documentation Protocol
+
+Every agent must:
+
+1. Read this file before edits.
+2. Check relevant invariant docs before changing shared behavior.
+3. Update this file in same commit when adding/removing:
+   - endpoints, routes, migrations, providers, env names;
+   - auth/session/email behavior;
+   - Alesya/RAG/action/scheduling/budget behavior;
+   - deployment/runtime topology;
+   - required tests, known risks, or ownership boundaries.
+4. Update `ALESYA_GUARDRAILS.md` for every Alesya-related contract change.
+5. Add commit to Recent Integration Ledger with behavior and compatibility impact.
+6. Re-read docs after conflict resolution. A clean merge can still reintroduce old bugs.
+7. Refuse a shortcut that violates documented invariant; explain conflict and implement compatible path.
+
+If documentation disagrees with tested code, stop, investigate, fix discrepancy, and update both. Never silently preserve stale instructions.
