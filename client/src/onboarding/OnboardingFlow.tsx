@@ -42,6 +42,7 @@ import { RoutePlanningStep } from "./RoutePlanningStep";
 import { getAttractionById } from "@/constants/attractions";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
+import { track as trackAnalytics } from "@/analytics";
 
 const TOTAL_STEPS = 9;
 const ONBOARDING_LOCAL_DRAFT_KEY = "vandrouka.onboarding.draft.v1";
@@ -249,6 +250,8 @@ export function OnboardingFlow() {
   const hasLocalDraftRef = useRef(false);
   const [isOpeningPlanner, setIsOpeningPlanner] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
+  const stepViewedAtRef = useRef(Date.now());
+  const onboardingStartedRef = useRef(false);
 
   useEffect(() => {
     draftTripIdRef.current = draftTripId;
@@ -428,6 +431,11 @@ export function OnboardingFlow() {
 
   const currentStepInfo = STEP_MAP[state.step];
 
+  useEffect(() => {
+    trackAnalytics("onboarding_step_viewed", { step: state.step, step_number: currentStepInfo.num, total_steps: TOTAL_STEPS });
+    stepViewedAtRef.current = Date.now();
+  }, [currentStepInfo.num, state.step]);
+
   const alesyaContext = useMemo(() => ({
     step: t(currentStepInfo.labelKey),
     tripType: state.tripType,
@@ -462,6 +470,10 @@ export function OnboardingFlow() {
   }), [currentStepInfo.labelKey, state.tripType, state.selectedFriends, state.budgetMode, state.budgetAmount, state.budgetCurrency, state.budgetAllocation, state.departureLocation, state.selectedTripGoal, state.selectedTripGoals, state.customTripGoal, state.travelDates, state.routePlanning, state.transport, t]);
 
   const handleSelectTripType = useCallback((type: TripType) => {
+    if (!onboardingStartedRef.current) {
+      onboardingStartedRef.current = true;
+      trackAnalytics("onboarding_started", { entry_point: "dashboard" });
+    }
     setState((s) => {
       if (type === "solo") {
         return {
@@ -603,6 +615,13 @@ export function OnboardingFlow() {
   }, [router, state.step, state.tripType]);
 
   const handleNext = useCallback(() => {
+    if (state.step === "placeholder" || (state.step === "dates" && !isTravelDateRangeValid(state.travelDates))) return;
+    trackAnalytics("onboarding_step_completed", {
+      step: state.step,
+      step_number: STEP_MAP[state.step].num,
+      total_steps: TOTAL_STEPS,
+      duration_seconds: Math.max(0, Math.round((Date.now() - stepViewedAtRef.current) / 1000)),
+    });
     if (state.step === "budget") {
       setState((s) => ({ ...s, step: "departure" }));
     } else if (state.step === "inviteFriends") {
@@ -618,8 +637,6 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "transport" }));
     } else if (state.step === "transport") {
       setState((s) => ({ ...s, step: "placeholder" }));
-    } else if (state.step === "placeholder") {
-      return;
     }
   }, [state]);
 
@@ -716,6 +733,11 @@ export function OnboardingFlow() {
       }
 
       localStorage.removeItem(ONBOARDING_LOCAL_DRAFT_KEY);
+      trackAnalytics("onboarding_completed", {
+        route_stop_count: snapshot.routePlanning.selectedRouteStops.length,
+        trip_type: snapshot.tripType ?? "solo",
+      });
+      trackAnalytics("trip_created", { source: "onboarding" });
       router.push(`/dashboard/trip/${tripId}`);
     } catch (error) {
       console.warn("[onboarding] complete onboarding failed", error);

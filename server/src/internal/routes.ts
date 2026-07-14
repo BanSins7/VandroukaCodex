@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { queryOne } from "../db.js";
 import { insertAiMessage, validateAttachments } from "../trips/routes/chat.js";
+import { sendEmail } from "../lib/email.js";
 
 export const internalRouter = Router();
 
@@ -32,4 +33,40 @@ internalRouter.post("/trips/:tripId/messages/ai", async (req, res) => {
   const attachments = validateAttachments(parsed.data.attachments ?? []);
   const payload = await insertAiMessage(tripId, parsed.data.text, attachments);
   res.json(payload);
+});
+
+const payloadAdminEmailSchema = z.object({
+  purpose: z.literal("payload-admin-password-reset"),
+  to: z.string().email().max(254),
+  subject: z.string().min(1).max(180),
+  text: z.string().min(1).max(10_000),
+  html: z.string().min(1).max(20_000),
+});
+
+internalRouter.post("/payload-admin/email", async (req, res) => {
+  const parsed = payloadAdminEmailSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const admin = await queryOne<{ id: number }>(
+    "SELECT id FROM cms.admin_users WHERE lower(email)=lower($1)",
+    [parsed.data.to],
+  );
+  if (!admin) return res.status(404).json({ error: "Admin not found" });
+
+  const publicOrigin = (process.env.PUBLIC_APP_URL ?? "https://beltripplanner.com").replace(/\/$/, "");
+  if (req.header("x-admin-origin") !== publicOrigin) {
+    return res.status(403).json({ error: "Invalid origin" });
+  }
+  const resetPrefix = `${publicOrigin}/admin/reset/`;
+  if (!parsed.data.html.includes(resetPrefix) || !parsed.data.text.includes(resetPrefix)) {
+    return res.status(400).json({ error: "Invalid reset URL" });
+  }
+
+  await sendEmail({
+    to: parsed.data.to,
+    subject: parsed.data.subject,
+    text: parsed.data.text,
+    html: parsed.data.html,
+  });
+  res.json({ ok: true });
 });

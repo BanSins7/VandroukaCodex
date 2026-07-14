@@ -3,6 +3,7 @@ import { getPayload } from "payload";
 import config from "@payload-config";
 import { generateSecret, generateURI } from "otplib";
 import qrcode from "qrcode";
+import { adminErrorResponse, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 
 // POST /api/admin/2fa/setup
 // Requires admin-users session cookie (Payload auth).
@@ -14,29 +15,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Payload admin is not configured." }, { status: 503 });
     }
 
+    const admin = await requireAdmin(req.headers);
     const payload = await getPayload({ config });
-    const { user } = await payload.auth({ headers: req.headers });
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     const secret = generateSecret();
     const issuer = process.env.ADMIN_TOTP_ISSUER ?? "Vandrouka";
-    const otpauthUrl = generateURI({ secret, label: user.email as string, issuer });
+    const otpauthUrl = generateURI({ secret, label: admin.email, issuer });
     const qrDataUrl = await qrcode.toDataURL(otpauthUrl);
 
     // Save secret (not yet enabling 2FA — verify step does that)
     await payload.update({
       collection: "admin-users",
-      id: user.id as string,
+      id: admin.id,
       data: { totp_secret: secret },
       overrideAccess: true,
     });
+    await withTransaction((client) => writeAdminAudit(client, admin, "admin.2fa.setup", "admin_users", String(admin.id),
+      { totp_enabled: false }, { totp_enabled: false, secret_rotated: true }));
 
     return NextResponse.json({ qrDataUrl, otpauthUrl, secret });
-  } catch (err) {
-    console.error("[2fa/setup]", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  } catch (error) {
+    return adminErrorResponse(error);
   }
 }

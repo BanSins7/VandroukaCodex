@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api, initTokens, clearTokens, ApiError, getRefreshToken, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 import { getPublicApiBase } from "../lib/backendUrl";
+import { track as trackAnalytics, reset as resetAnalytics } from "../analytics";
 import {
   DEV_MOCK_USER,
   DEV_REFRESH_TOKEN,
@@ -135,6 +136,7 @@ export const useAuthStore = create<AuthState>()(
             isLoading: false,
             sessionExpiresAt: Date.now() + SESSION_TTL_MS,
           });
+          trackAnalytics("login_completed", { method: "email" });
         } catch (err) {
           set({ isLoading: false });
           throw err;
@@ -157,6 +159,7 @@ export const useAuthStore = create<AuthState>()(
               isLoading: false,
               sessionExpiresAt: Date.now() + SESSION_TTL_MS,
             });
+            trackAnalytics("signup_completed", { method: "email" });
           } else {
             set({ isLoading: false });
           }
@@ -235,6 +238,8 @@ export const useAuthStore = create<AuthState>()(
           resetEmailSent: false,
           resetEmail: null,
         });
+        trackAnalytics("logout_completed", {});
+        resetAnalytics();
 
         const cleanup: Promise<unknown>[] = [
           fetch("/api/auth/session", { method: "DELETE", credentials: "include" }),

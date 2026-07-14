@@ -1,4 +1,5 @@
 import { RootLayout, handleServerFunctions } from "@payloadcms/next/layouts";
+import type { ServerFunctionClient } from "payload";
 import { importMap } from "./admin/importMap";
 import config from "@payload-config";
 import React from "react";
@@ -14,12 +15,10 @@ export const metadata = {
   title: "Vandrouka Admin",
 };
 
-async function serverFunction(
-  ...args: Parameters<typeof handleServerFunctions>
-) {
+const serverFunction: ServerFunctionClient = async (args) => {
   "use server";
-  return handleServerFunctions(...args);
-}
+  return handleServerFunctions({ ...args, config, importMap });
+};
 
 export default function Layout({ children }: Args) {
   return RootLayout({

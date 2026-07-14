@@ -80,6 +80,18 @@ Owns discussion, route, locations, budget, calendar, booking, tasks, settings, m
 
 Owns intent, scope, retrieval, route mutation, live services, budget/schedule guards, widgets, and shared chat persistence. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
 
+### Payload Admin and Analytics
+
+Payload at `/admin` is the only supported administrator UI. PostgreSQL `public` tables remain the source of truth for users, trips, routes, budgets, calendars, tasks, bookings, messages, memberships, invites, friends, escort requests, news, catalog, and RAG status. Admin APIs use explicit resource/field allowlists; never restore mirror collections or `admin:sync`. Failed catalog reindexing is retried only through authenticated `POST /api/admin/content/catalog/:id/rag`; it records an audit entry and must keep reporting `pending` until Express confirms success.
+
+- Payload owns only `cms.admin_users`, `cms.blog_posts`, pages, FAQ, and its internal tables.
+- Operations data is read live through `/api/admin/overview` and `/api/admin/resources/*` without exposing password hashes, tokens, OAuth identifiers, embeddings, or cache payloads.
+- `superadmin` alone manages admin accounts/roles and reads the audit log. `admin`, `content-manager`, and `moderator` have section-specific access.
+- PostHog ingestion is consent-first and browser-only. The Payload dashboard queries PostHog server-side with `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, and `POSTHOG_APP_HOST`; never expose the personal key as `NEXT_PUBLIC_*`.
+- Directus is not an active application dependency. Keep its database schema/volume for rollback until a separate deletion decision.
+
+Primary files: `client/src/admin/*`, `client/src/app/api/admin/*`, `client/src/payload/*`, and `docs/admin-payload-deployment.md`.
+
 ## Auth and Session Contract
 
 Two layers cooperate:
@@ -189,6 +201,7 @@ Run smallest relevant set during iteration, then full affected subsystem before 
 cd client
 npm run type-check
 npm run check:i18n
+npm run test:analytics    # when analytics/admin privacy changes
 npm run test:alesya       # when Alesya/route/booking changes
 npm run build
 
@@ -228,7 +241,7 @@ Important topology:
 - Active server env: `/var/www/vandrouka/server/.env.production` in current setup; verify PM2 environment before assuming.
 - PM2: `vandrouka-client`, `vandrouka-server`
 
-`deploy.sh` synchronizes server source/migrations/package files into runtime directory, preserves env, builds landing/server/client, recreates server PM2 process from runtime `dist/index.js`, checks CSS, and prints logs. Do not build only git-tree server then leave runtime process on stale `/var/www/vandrouka/server/dist`.
+`deploy.sh` synchronizes server source/migrations/package files into runtime directory, preserves env, runs explicit Payload migrations and the idempotent legacy-blog copy, builds landing/server/client, recreates server PM2 process from runtime `dist/index.js`, checks CSS, and prints logs. Production Payload uses migrations with `push: false`. Do not build only git-tree server then leave runtime process on stale `/var/www/vandrouka/server/dist`.
 
 Before deploy:
 
@@ -255,7 +268,10 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 ## Recent Integration Ledger
 
-Current reviewed `origin/deploy`: `40599c2`.
+Current reviewed `origin/deploy`: `9ba34ed`.
+
+- 2026-07-15 unified Payload admin: `/admin` now reads allowlisted live operational data from PostgreSQL, provides role-limited moderation/content actions, full trip drill-down, audit logging, TOTP setup, Gmail-bridged password reset, and consent-qualified PostHog Query API charts. Mirror collections and false subscription/flag metrics are no longer registered. Payload migrations work on empty and legacy pushed schemas; the original `public.blog_posts` rows and Directus schema/volume remain preserved for rollback. Catalog admin mutations validate Belarus bounds and trigger an explicit RAG refresh with visible degraded status.
+- `9ba34ed` landing visual update: the marketing hero is video-only with a shorter mobile height, typography is normalized to non-italic/lighter weights, horizontal overflow is clipped, and `VITE_PLATFORM_URL` remains a supported fallback for localized auth routing.
 
 - Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
 - Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.

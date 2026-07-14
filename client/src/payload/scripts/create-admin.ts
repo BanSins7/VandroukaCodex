@@ -1,8 +1,7 @@
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
 import { getPayload } from "payload";
-import config from "../payload.config";
 
-loadEnvConfig(process.cwd());
+nextEnv.loadEnvConfig(process.cwd());
 
 function requiredEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -13,6 +12,7 @@ function requiredEnv(name: string): string {
 }
 
 async function createAdmin() {
+  const { default: config } = await import("../payload.config");
   const email = requiredEnv("ADMIN_EMAIL");
   const password = requiredEnv("ADMIN_PASSWORD");
   const name = requiredEnv("ADMIN_NAME");
@@ -45,7 +45,7 @@ async function createAdmin() {
   console.log(`ID: ${admin.id}`);
 }
 
-createAdmin().catch((err) => {
+createAdmin().then(() => process.exit(0)).catch((err) => {
   console.error("Failed to create admin user:", err);
   process.exit(1);
 });

@@ -1,0 +1,19 @@
+"use client";
+
+import { useAuth } from "@payloadcms/ui";
+import Link from "next/link";
+
+const groups = [
+  { title: "Работа", roles: ["superadmin", "admin"], links: [["Пользователи", "users"], ["Поездки", "trips"], ["Бронирования", "bookings"], ["Участники", "members"], ["Приглашения", "invites"], ["Друзья", "friends"]] },
+  { title: "Модерация", roles: ["superadmin", "admin", "moderator"], links: [["Сообщения", "messages"]] },
+  { title: "Операции", roles: ["superadmin", "admin"], links: [["Заявки сопровождения", "escort-requests"]] },
+  { title: "Контент", roles: ["superadmin", "admin", "content-manager"], links: [["Каталог мест", "catalog"], ["Новости", "news"]] },
+  { title: "Система", roles: ["superadmin", "admin", "content-manager", "moderator"], links: [["Состояние RAG", "rag-health"]] },
+  { title: "Аудит", roles: ["superadmin"], links: [["Журнал действий", "audit"]] },
+] as const;
+
+export default function AdminNavLinks() {
+  const { user } = useAuth();
+  const role = String((user as { role?: string } | null)?.role ?? "");
+  return <div className="vandrouka-nav-groups"><Link className="vandrouka-security-link" href="/admin">Обзор</Link><Link className="vandrouka-security-link" href="/admin/security">Безопасность и 2FA</Link>{groups.filter((group) => group.roles.includes(role as never)).map((group) => <section key={group.title}><strong>{group.title}</strong>{group.links.map(([label, resource]) => <Link key={resource} href={`/admin/data?resource=${resource}`}>{label}</Link>)}</section>)}</div>;
+}

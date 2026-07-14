@@ -1,18 +1,14 @@
 import { buildConfig } from "payload";
+import path from "node:path";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { ru } from "@payloadcms/translations/languages/ru";
 
 import { AdminUsers } from "./collections/AdminUsers";
-import { Users } from "./collections/Users";
-import { Trips } from "./collections/Trips";
-import { Subscriptions } from "./collections/Subscriptions";
-import { Bookings } from "./collections/Bookings";
-import { GroupMessages } from "./collections/GroupMessages";
 import { BlogPosts } from "./collections/BlogPosts";
-import { Attractions } from "./collections/Attractions";
 import { Pages } from "./collections/Pages";
 import { FaqItems } from "./collections/FaqItems";
+import { payloadAdminEmailAdapter } from "./emailAdapter";
 import { getOptionalEnv } from "@/lib/env";
 
 const payloadSecret = getOptionalEnv("PAYLOAD_SECRET") ?? "vandrouka-build-only-payload-secret";
@@ -23,6 +19,7 @@ export default buildConfig({
   // ── Основные настройки ────────────────────────────────────────────────────
   serverURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
   secret: payloadSecret,
+  email: payloadAdminEmailAdapter,
 
   // ── Локализация ───────────────────────────────────────────────────────────
   i18n: {
@@ -35,31 +32,25 @@ export default buildConfig({
 
   // ── База данных ───────────────────────────────────────────────────────────
   // Та же PostgreSQL что и у Express-сервера.
-  // Payload создаёт свои таблицы (admin_users, app_users, app_trips, etc.)
-  // и НЕ трогает существующие таблицы (users, trips, bookings, group_messages).
-  // Синхронизация данных происходит через хуки afterRead/afterChange.
+  // Payload владеет только CMS-таблицами. Операционные данные читаются из public
+  // отдельными allowlist API и не копируются в зеркала.
   db: postgresAdapter({
     pool: {
       connectionString: payloadDatabaseUrl,
     },
     schemaName: "cms",
-    // push: true — автоматически применяет изменения схемы в dev-режиме
-    // В продакшне нужно использовать миграции: push: false
-    push: process.env.NODE_ENV !== "production",
+    migrationDir: path.resolve(process.cwd(), "src/payload/migrations"),
+    // Explicit migrations only. Dynamic push would try to drop the retired mirror
+    // tables, which are intentionally preserved during the rollback window.
+    push: false,
   }),
 
   // ── Коллекции ─────────────────────────────────────────────────────────────
   collections: [
-    AdminUsers,    // slug: "admin-users"  — Payload auth, таблица admin_users
-    Users,         // slug: "app-users"    — зеркало таблицы users
-    Trips,         // slug: "app-trips"    — зеркало таблицы trips
-    Subscriptions, // slug: "subscriptions" — новая таблица subscriptions
-    Bookings,      // slug: "app-bookings" — зеркало таблицы bookings
-    GroupMessages, // slug: "app-messages" — зеркало таблицы group_messages
-    BlogPosts,     // slug: "blog-posts" — пользовательские статьи с модерацией
-    Attractions,   // slug: "attractions" — достопримечательности Беларуси
-    Pages,         // slug: "pages"       — статические страницы (about, contacts, privacy, terms)
-    FaqItems,      // slug: "faq-items"   — вопросы и ответы для страницы FAQ
+    AdminUsers,
+    BlogPosts,
+    Pages,
+    FaqItems,
   ],
 
   // ── Настройки Admin UI ────────────────────────────────────────────────────
@@ -69,13 +60,25 @@ export default buildConfig({
       titleSuffix: "— Vandrouka Admin",
     },
     components: {
+      beforeNavLinks: ["@/payload/components/AdminNavLinks"],
       graphics: {
         Logo: "@/payload/components/AdminLogo",
         Icon: "@/payload/components/AdminIcon",
       },
       views: {
-        Dashboard: {
+        login: {
+          Component: "@/payload/components/Login",
+        },
+        dashboard: {
           Component: "@/payload/components/Dashboard",
+        },
+        Data: {
+          path: "/data",
+          Component: "@/payload/components/ResourceBrowser",
+        },
+        Security: {
+          path: "/security",
+          Component: "@/payload/components/Security",
         },
       },
     },

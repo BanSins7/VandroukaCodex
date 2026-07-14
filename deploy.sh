@@ -89,6 +89,13 @@ echo "[deploy] Installing client dependencies..."
 cd "$CLIENT_DIR"
 npm install --prefer-offline
 
+echo "[deploy] Applying explicit Payload migrations..."
+NODE_ENV=production npm run payload:prepare-production
+NODE_ENV=production npm run payload:migrate
+
+echo "[deploy] Migrating legacy blog content into Payload (source rows remain untouched)..."
+NODE_ENV=production npm run admin:migrate-content
+
 echo "[deploy] Building client (clean .next, no-lint to save RAM)..."
 rm -rf .next
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=2560}"

@@ -1,7 +1,12 @@
 import type { CollectionConfig } from "payload";
+import { writePayloadAudit } from "../audit";
 
 export const Pages: CollectionConfig = {
   slug: "pages",
+  labels: {
+    singular: "Страница",
+    plural: "Страницы",
+  },
   admin: {
     useAsTitle: "title",
     description: "Статические страницы сайта (О платформе, Контакты и др.)",
@@ -26,6 +31,7 @@ export const Pages: CollectionConfig = {
     {
       name: "slug",
       type: "text",
+      label: "Адрес (slug)",
       required: true,
       unique: true,
       admin: {
@@ -35,11 +41,13 @@ export const Pages: CollectionConfig = {
     {
       name: "title",
       type: "text",
+      label: "Заголовок",
       required: true,
     },
     {
       name: "subtitle",
       type: "text",
+      label: "Подзаголовок",
     },
     {
       name: "body",
@@ -49,11 +57,13 @@ export const Pages: CollectionConfig = {
     {
       name: "metaDescription",
       type: "text",
+      label: "SEO-описание",
       admin: { description: "SEO-описание страницы" },
     },
     {
       name: "updatedBy",
       type: "text",
+      label: "Кем обновлено",
       admin: { readOnly: true },
     },
   ],
@@ -64,5 +74,17 @@ export const Pages: CollectionConfig = {
         return data;
       },
     ],
+    afterChange: [
+      async ({ doc, previousDoc, operation, req }) => {
+        await writePayloadAudit(req, `page.${operation}`, "pages", doc.id,
+          previousDoc ? { slug: previousDoc.slug, title: previousDoc.title } : null,
+          { slug: doc.slug, title: doc.title });
+        return doc;
+      },
+    ],
+    afterDelete: [async ({ doc, req }) => {
+      await writePayloadAudit(req, "page.delete", "pages", doc.id, { slug: doc.slug, title: doc.title }, null);
+      return doc;
+    }],
   },
 };

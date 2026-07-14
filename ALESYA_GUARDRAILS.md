@@ -89,6 +89,10 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 - `bookingUrls.ts`: provider URL generation and endpoint normalization.
 - `server/src/rag/*`: catalog/RAG, trip context, live search, transport data.
 
+## Admin Catalog Mutation Contract
+
+Payload `/admin` is the operational editor for `location_catalog`; it does not maintain a separate catalog copy. Admin updates must validate Belarus coordinate bounds, normalized category, price/entry fee, and URLs before writing. A successful catalog write triggers the authenticated RAG reindex endpoint. If reindexing times out or fails, the catalog row remains saved, the UI must show `pending`, and an administrator can retry; it must never report the RAG update as successful. Embeddings, chunk content, and cache payloads are never returned by admin resources.
+
 ## Required Tests Before Merge
 
 Run:
@@ -136,3 +140,11 @@ Known tradeoff:
 - Added real-provider QA for Google configuration, Yandex station lookup, and Moscow-Minsk flights. OpenRouter exhaustion is now a tested degraded mode.
 - Invariant: a provider failure may reduce answer quality but must never invent data, report a successful mutation, or make the chat request fail.
 - Known tradeoff: live generative answers still require funded OpenRouter quota; the deterministic fallback intentionally does not execute route mutations.
+
+### 2026-07-15 Payload catalog administration
+
+- Changed files: `client/src/app/api/admin/content/catalog/[id]/route.ts`, `client/src/app/api/admin/content/catalog/[id]/rag/route.ts`, `client/src/admin/resources.ts`, Payload admin UI.
+- Invariant changed: canonical catalog editing now has one allowlisted administrator surface; coordinates, normalized categories, prices, and URLs are validated before mutation, followed by explicit RAG reindex.
+- Migration/API compatibility: no catalog table migration and no data copy; `public.location_catalog` remains authoritative.
+- Tests run: analytics/privacy, type-check/build, Alesya regression, and static QA are required before release.
+- Known tradeoff: catalog save and RAG reindex are not one database transaction; failure is visible as `pending` and requires retry.

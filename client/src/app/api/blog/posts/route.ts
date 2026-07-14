@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Pool } from "pg";
+import { getPayload } from "payload";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
-import { getOptionalEnv } from "@/lib/env";
+import config from "@payload-config";
 
 const BACKEND_API_URL = getBackendApiUrl();
-const DATABASE_URL = getOptionalEnv("DATABASE_URL");
-
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);
-
-const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL }) : null;
 
 type BackendUser = {
   id: string;
@@ -46,36 +42,6 @@ async function getRegisteredUser(req: NextRequest): Promise<BackendUser | null> 
   return user;
 }
 
-async function ensureBlogTable() {
-  if (!pool) {
-    throw new Error("DATABASE_URL is not configured");
-  }
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS blog_posts (
-      id SERIAL PRIMARY KEY,
-      status TEXT NOT NULL DEFAULT 'pending',
-      featured BOOLEAN NOT NULL DEFAULT FALSE,
-      category TEXT NOT NULL DEFAULT 'tips',
-      title TEXT NOT NULL,
-      slug TEXT NOT NULL UNIQUE,
-      excerpt TEXT NOT NULL,
-      content TEXT NOT NULL,
-      cover_image TEXT NOT NULL DEFAULT 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80',
-      tags JSONB NOT NULL DEFAULT '[]'::jsonb,
-      submitted_by_id TEXT NOT NULL,
-      submitted_by_name TEXT NOT NULL,
-      submitted_by_email TEXT NOT NULL,
-      author_role TEXT NOT NULL DEFAULT 'Путешественник Vandrouka',
-      reading_time INTEGER NOT NULL DEFAULT 3,
-      published_at TIMESTAMPTZ,
-      rejection_reason TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
-}
-
 function makeSlug(title: string) {
   const base = title
     .toLowerCase()
@@ -99,7 +65,7 @@ function toPost(row: Record<string, any>) {
     excerpt: row.excerpt,
     content: row.content,
     category: row.category,
-    tags: Array.isArray(row.tags) ? row.tags.filter(Boolean) : [],
+    tags: String(row.tags ?? "").split(",").map((tag) => tag.trim()).filter(Boolean),
     author: {
       name: row.submitted_by_name,
       avatar: "",
@@ -114,20 +80,15 @@ function toPost(row: Record<string, any>) {
 
 export async function GET() {
   try {
-    if (!pool) {
-      return NextResponse.json({ posts: [] }, { status: 200 });
-    }
-
-    await ensureBlogTable();
-    const result = await pool.query(
-      `SELECT *
-       FROM blog_posts
-       WHERE status = 'approved'
-       ORDER BY COALESCE(published_at, created_at) DESC
-       LIMIT 100`
-    );
-
-    return NextResponse.json({ posts: result.rows.map(toPost) });
+    const payload = await getPayload({ config });
+    const result = await payload.find({
+      collection: "blog-posts",
+      overrideAccess: true,
+      where: { status: { equals: "approved" } },
+      sort: "-published_at",
+      limit: 100,
+    });
+    return NextResponse.json({ posts: result.docs.map((doc) => toPost(doc as Record<string, any>)) });
   } catch (error) {
     console.error("[blog/posts] GET", error);
     return NextResponse.json({ posts: [] }, { status: 200 });
@@ -158,41 +119,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!pool) {
-      return NextResponse.json(
-        { error: "База данных блога не настроена." },
-        { status: 503 }
-      );
-    }
-
-    await ensureBlogTable();
-    const created = await pool.query(
-      `INSERT INTO blog_posts (
-        status, title, slug, excerpt, content, category, cover_image, tags,
-        submitted_by_id, submitted_by_name, submitted_by_email, author_role, reading_time
-      ) VALUES (
-        'pending', $1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12
-      )
-      RETURNING id`,
-      [
+    const payload = await getPayload({ config });
+    const created = await payload.create({
+      collection: "blog-posts",
+      overrideAccess: true,
+      data: {
+        status: "pending",
         title,
-        makeSlug(title),
+        slug: makeSlug(title),
         excerpt,
         content,
         category,
-        coverImage || "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
-        JSON.stringify(normalizeTags(body.tags)),
-        user.id,
-        user.name || user.email,
-        user.email,
-        "Путешественник Vandrouka",
-        estimateReadingTime(content),
-      ]
-    );
+        cover_image: coverImage || "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+        tags: normalizeTags(body.tags).join(", "),
+        submitted_by_id: user.id,
+        submitted_by_name: user.name || user.email,
+        submitted_by_email: user.email,
+        author_role: "Путешественник Vandrouka",
+        reading_time: estimateReadingTime(content),
+      },
+    });
 
     return NextResponse.json(
       {
-        id: created.rows[0]?.id,
+        id: created.id,
         status: "pending",
         message: "Статья отправлена на проверку. После модерации она появится в блоге.",
       },

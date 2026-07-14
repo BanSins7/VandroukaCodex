@@ -6,6 +6,7 @@ import { PWARegister } from "@/components/PWARegister";
 import { CookieConsent } from "@/components/CookieConsent";
 import { AppThemeProvider } from "@/components/AppThemeProvider";
 import { AppI18nProvider } from "@/components/AppI18nProvider";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { createPageMetadata, siteJsonLd } from "@/lib/seo";
 import { DEFAULT_LOCALE, isSupportedLocale } from "@/i18n/locales";
 import "leaflet/dist/leaflet.css";
@@ -99,6 +100,7 @@ export default async function RootLayout({
 <LocaleBootstrap />
             <PWARegister />
             <CookieConsent />
+            <AnalyticsProvider />
             {children}
           </AppThemeProvider>
         </AppI18nProvider>

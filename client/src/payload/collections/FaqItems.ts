@@ -1,7 +1,12 @@
 import type { CollectionConfig } from "payload";
+import { writePayloadAudit } from "../audit";
 
 export const FaqItems: CollectionConfig = {
   slug: "faq-items",
+  labels: {
+    singular: "Вопрос FAQ",
+    plural: "Вопросы FAQ",
+  },
   admin: {
     useAsTitle: "question",
     description: "Вопросы и ответы для страницы FAQ",
@@ -27,6 +32,7 @@ export const FaqItems: CollectionConfig = {
     {
       name: "category",
       type: "select",
+      label: "Категория",
       required: true,
       options: [
         { label: "Общее", value: "Общее" },
@@ -39,18 +45,34 @@ export const FaqItems: CollectionConfig = {
     {
       name: "question",
       type: "text",
+      label: "Вопрос",
       required: true,
     },
     {
       name: "answer",
       type: "textarea",
+      label: "Ответ",
       required: true,
     },
     {
       name: "position",
       type: "number",
+      label: "Позиция",
       defaultValue: 0,
       admin: { description: "Порядок отображения (меньше = выше)" },
     },
   ],
+  hooks: {
+    afterChange: [async ({ doc, previousDoc, operation, req }) => {
+      await writePayloadAudit(req, `faq.${operation}`, "faq_items", doc.id,
+        previousDoc ? { question: previousDoc.question, category: previousDoc.category } : null,
+        { question: doc.question, category: doc.category });
+      return doc;
+    }],
+    afterDelete: [async ({ doc, req }) => {
+      await writePayloadAudit(req, "faq.delete", "faq_items", doc.id,
+        { question: doc.question, category: doc.category }, null);
+      return doc;
+    }],
+  },
 };

@@ -1,0 +1,46 @@
+import type { EmailAdapter, SendEmailOptions } from "payload";
+
+import { getBackendApiUrl } from "@/lib/backendUrl";
+
+function address(value: SendEmailOptions["to"]): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return typeof first === "string" ? first : first?.address ?? "";
+  }
+  return value?.address ?? "";
+}
+
+function asText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Buffer.isBuffer(value)) return value.toString("utf8");
+  return value == null ? "" : String(value);
+}
+
+function stripHtml(html: string): string {
+  return html.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export const payloadAdminEmailAdapter: EmailAdapter = () => ({
+  name: "vandrouka-admin-email-bridge",
+  defaultFromAddress: process.env.GMAIL_SENDER_EMAIL?.trim() || "spotifayfree999@gmail.com",
+  defaultFromName: "Vandrouka Admin",
+  sendEmail: async (message) => {
+    const to = address(message.to);
+    const subject = asText(message.subject);
+    const html = asText(message.html);
+    const text = asText(message.text) || stripHtml(html);
+    const token = process.env.SERVICE_TOKEN?.trim();
+    const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+    if (!token) throw new Error("SERVICE_TOKEN is required for Payload admin email");
+
+    const response = await fetch(`${getBackendApiUrl()}/internal/payload-admin/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-service-token": token, "x-admin-origin": origin },
+      body: JSON.stringify({ purpose: "payload-admin-password-reset", to, subject, text, html }),
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`Payload admin email bridge failed (${response.status})`);
+    return response.json();
+  },
+});

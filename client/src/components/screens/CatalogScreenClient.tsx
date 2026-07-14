@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MapPin, Clock, Star, Search, Filter } from "lucide-react";
+import { getPublicApiBase } from "@/lib/backendUrl";
 import styles from "./CatalogScreenClient.module.scss";
 
 interface AttractionDoc {
@@ -22,6 +23,50 @@ interface AttractionDoc {
   image?: string;
   workingHours?: string;
   bestSeason?: string;
+}
+
+interface CatalogApiItem {
+  id: string;
+  name: string;
+  nameEn?: string;
+  description: string;
+  coordinates: [number, number];
+  category: string;
+  city?: string;
+  region?: string;
+  rating: number;
+  duration?: string;
+  entryFee?: number;
+  image?: string;
+  workingHours?: string;
+  bestSeason?: string;
+}
+
+interface CatalogApiPage {
+  items: CatalogApiItem[];
+  totalPages: number;
+}
+
+function mapCatalogItem(item: CatalogApiItem): AttractionDoc {
+  return {
+    id: item.id,
+    name: item.name,
+    nameEn: item.nameEn,
+    description: item.description,
+    lat: Number(item.coordinates?.[0]),
+    lon: Number(item.coordinates?.[1]),
+    category: item.category,
+    city: item.city ?? "Беларусь",
+    region: item.region ?? "",
+    rating: Number(item.rating ?? 0),
+    estimatedTime: item.duration ?? "—",
+    entryFee: Number(item.entryFee ?? 0),
+    image: item.image?.startsWith("/api/")
+      ? `${getPublicApiBase()}${item.image.slice(4)}`
+      : item.image,
+    workingHours: item.workingHours,
+    bestSeason: item.bestSeason,
+  };
 }
 
 const PAGE_SIZE = 24;
@@ -80,13 +125,26 @@ export function CatalogScreenClient() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/attractions?limit=200&depth=0", { signal: controller.signal })
-      .then((response) => {
+    const baseUrl = `${getPublicApiBase()}/locations/catalog`;
+    fetch(`${baseUrl}?limit=48&page=1`, { signal: controller.signal })
+      .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return response.json();
+        const first = (await response.json()) as CatalogApiPage;
+        const remaining = Array.from(
+          { length: Math.max(0, first.totalPages - 1) },
+          (_, index) => index + 2,
+        );
+        const pages = await Promise.all(
+          remaining.map(async (page) => {
+            const next = await fetch(`${baseUrl}?limit=48&page=${page}`, { signal: controller.signal });
+            if (!next.ok) throw new Error(`HTTP ${next.status}`);
+            return (await next.json()) as CatalogApiPage;
+          }),
+        );
+        return [...(first.items ?? []), ...pages.flatMap((page) => page.items ?? [])];
       })
-      .then((data) => {
-        setAttractions(data.docs ?? []);
+      .then((items) => {
+        setAttractions(items.map(mapCatalogItem));
         setLoading(false);
       })
       .catch((err) => {

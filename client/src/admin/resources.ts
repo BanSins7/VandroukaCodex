@@ -1,0 +1,154 @@
+import "server-only";
+
+import type { AdminRole } from "./server";
+
+export const ADMIN_RESOURCES = [
+  "users",
+  "trips",
+  "bookings",
+  "messages",
+  "members",
+  "invites",
+  "friends",
+  "escort-requests",
+  "news",
+  "catalog",
+  "rag-health",
+  "audit",
+] as const;
+
+export type AdminResource = (typeof ADMIN_RESOURCES)[number];
+
+type ResourceDefinition = {
+  roles: readonly AdminRole[];
+  select: string;
+  count: string;
+  search?: string;
+  group?: string;
+  order: string;
+};
+
+const all: readonly AdminRole[] = ["superadmin", "admin", "content-manager", "moderator"];
+const operations: readonly AdminRole[] = ["superadmin", "admin"];
+const moderation: readonly AdminRole[] = ["superadmin", "admin", "moderator"];
+const content: readonly AdminRole[] = ["superadmin", "admin", "content-manager"];
+
+export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
+  users: {
+    roles: operations,
+    select: `SELECT id, email, name, is_verified, profile_complete, onboarding_step,
+                    created_at, updated_at, deleted_at
+             FROM public.users`,
+    count: "SELECT count(*)::int AS total FROM public.users",
+    search: "(email ILIKE $1 OR name ILIKE $1 OR id::text ILIKE $1)",
+    order: "created_at DESC",
+  },
+  trips: {
+    roles: operations,
+    select: `SELECT t.id, t.name, u.email AS owner_email, t.start_date, t.end_date,
+                    t.total_budget, t.currency, t.workspace_mode, t.created_at, t.updated_at,
+                    (SELECT count(*)::int FROM public.trip_members m WHERE m.trip_id=t.id) AS members,
+                    (SELECT count(*)::int FROM public.route_stops s WHERE s.trip_id=t.id) AS route_stops,
+                    (SELECT count(*)::int FROM public.tasks k WHERE k.trip_id=t.id) AS tasks
+             FROM public.trips t LEFT JOIN public.users u ON u.id=t.owner_id`,
+    count: "SELECT count(*)::int AS total FROM public.trips",
+    search: "(t.name ILIKE $1 OR u.email ILIKE $1 OR t.id::text ILIKE $1)",
+    order: "t.created_at DESC",
+  },
+  bookings: {
+    roles: operations,
+    select: `SELECT b.id, b.title, b.type, b.category, b.status, b.amount, b.currency,
+                    t.name AS trip, u.email AS paid_by, b.created_at, b.updated_at
+             FROM public.trip_bookings b
+             LEFT JOIN public.trips t ON t.id=b.trip_id
+             LEFT JOIN public.users u ON u.id=b.paid_by`,
+    count: "SELECT count(*)::int AS total FROM public.trip_bookings",
+    search: "(b.title ILIKE $1 OR t.name ILIKE $1 OR u.email ILIKE $1 OR b.id::text ILIKE $1)",
+    order: "b.created_at DESC",
+  },
+  messages: {
+    roles: moderation,
+    select: `SELECT m.id, t.name AS trip, m.user_name AS author, u.email AS author_email,
+                    m.text, m.type, m.is_deleted, m.created_at, m.edited_at
+             FROM public.messages m
+             LEFT JOIN public.trips t ON t.id=m.trip_id
+             LEFT JOIN public.users u ON u.id=m.user_id`,
+    count: "SELECT count(*)::int AS total FROM public.messages",
+    search: "(m.text ILIKE $1 OR m.user_name ILIKE $1 OR u.email ILIKE $1 OR t.name ILIKE $1)",
+    order: "m.created_at DESC",
+  },
+  members: {
+    roles: operations,
+    select: `SELECT m.trip_id, t.name AS trip, m.user_id, u.email, u.name, m.role, m.status,
+                    m.location, m.joined_at
+             FROM public.trip_members m
+             JOIN public.trips t ON t.id=m.trip_id
+             JOIN public.users u ON u.id=m.user_id`,
+    count: "SELECT count(*)::int AS total FROM public.trip_members",
+    search: "(t.name ILIKE $1 OR u.email ILIKE $1 OR u.name ILIKE $1)",
+    order: "m.joined_at DESC",
+  },
+  invites: {
+    roles: operations,
+    select: `SELECT i.trip_id, t.name AS trip, i.email, i.status, i.sent_at
+             FROM public.trip_invites i JOIN public.trips t ON t.id=i.trip_id`,
+    count: "SELECT count(*)::int AS total FROM public.trip_invites",
+    search: "(t.name ILIKE $1 OR i.email ILIKE $1)",
+    order: "i.sent_at DESC",
+  },
+  friends: {
+    roles: operations,
+    select: `SELECT f.user_id, u.email AS user_email, f.friend_id, friend.email AS friend_email,
+                    f.note, f.shared_count, f.created_at
+             FROM public.friendships f
+             JOIN public.users u ON u.id=f.user_id
+             JOIN public.users friend ON friend.id=f.friend_id`,
+    count: "SELECT count(*)::int AS total FROM public.friendships",
+    search: "(u.email ILIKE $1 OR friend.email ILIKE $1 OR f.note ILIKE $1)",
+    order: "f.created_at DESC",
+  },
+  "escort-requests": {
+    roles: operations,
+    select: `SELECT e.id, e.subtype, e.trip_id, t.name AS trip, e.status, e.comment,
+                    e.created_at, e.updated_at
+             FROM public.escort_requests e LEFT JOIN public.trips t ON t.id=e.trip_id`,
+    count: "SELECT count(*)::int AS total FROM public.escort_requests",
+    search: "(e.id::text ILIKE $1 OR e.subtype ILIKE $1 OR t.name ILIKE $1 OR e.comment ILIKE $1)",
+    order: "e.created_at DESC",
+  },
+  news: {
+    roles: content,
+    select: `SELECT id, tag, title, summary, image, published_at, is_published, position
+             FROM public.news_articles`,
+    count: "SELECT count(*)::int AS total FROM public.news_articles",
+    search: "(title ILIKE $1 OR summary ILIKE $1 OR tag ILIKE $1)",
+    order: "position ASC, published_at DESC",
+  },
+  catalog: {
+    roles: content,
+    select: `SELECT l.id, l.name, l.name_en, l.description, l.category, l.city, l.region, l.rating,
+                    l.price, l.entry_fee, l.duration, l.image, l.lat, l.lng, l.is_active,
+                    EXISTS(SELECT 1 FROM public.location_catalog_photos p WHERE p.catalog_id=l.id) AS has_photo
+             FROM public.location_catalog l`,
+    count: "SELECT count(*)::int AS total FROM public.location_catalog",
+    search: "(l.name ILIKE $1 OR l.name_en ILIKE $1 OR l.city ILIKE $1 OR l.region ILIKE $1 OR l.id::text ILIKE $1)",
+    order: "l.is_active DESC, l.name ASC",
+  },
+  "rag-health": {
+    roles: all,
+    select: `SELECT source, count(*)::int AS chunks, max(updated_at) AS last_updated
+             FROM public.knowledge_chunks`,
+    count: "SELECT count(DISTINCT source)::int AS total FROM public.knowledge_chunks",
+    search: "source ILIKE $1",
+    group: "source",
+    order: "source ASC",
+  },
+  audit: {
+    roles: ["superadmin"],
+    select: `SELECT id, admin_email, admin_role, action, resource, resource_id, created_at
+             FROM public.admin_audit_log`,
+    count: "SELECT count(*)::int AS total FROM public.admin_audit_log",
+    search: "(admin_email ILIKE $1 OR action ILIKE $1 OR resource ILIKE $1 OR resource_id ILIKE $1)",
+    order: "created_at DESC",
+  },
+};

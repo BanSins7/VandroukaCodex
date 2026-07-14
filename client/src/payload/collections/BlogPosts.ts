@@ -1,12 +1,13 @@
 import type { CollectionConfig } from "payload";
+import { writePayloadAudit } from "../audit";
 
-const isAdmin = ({ req }: { req: { user?: unknown } }) => Boolean(req.user);
+const hasRole = (roles: string[]) => ({ req }: { req: { user?: unknown } }) =>
+  roles.includes(String((req.user as { role?: string } | undefined)?.role ?? ""));
+const canModerate = hasRole(["superadmin", "admin", "content-manager", "moderator"]);
+const immutableAfterSubmission = { update: () => false };
 
 export const BlogPosts: CollectionConfig = {
   slug: "blog-posts",
-  versions: {
-    drafts: true,
-  },
   admin: {
     useAsTitle: "title",
     group: "Контент",
@@ -18,10 +19,10 @@ export const BlogPosts: CollectionConfig = {
     plural: "Статьи блога",
   },
   access: {
-    read: isAdmin,
+    read: canModerate,
     create: () => false,
-    update: isAdmin,
-    delete: isAdmin,
+    update: canModerate,
+    delete: hasRole(["superadmin", "admin"]),
   },
   hooks: {
     beforeChange: [
@@ -51,6 +52,15 @@ export const BlogPosts: CollectionConfig = {
               ? new Date().toISOString()
               : data.published_at,
         };
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, operation, req }) => {
+        if (operation !== "update" || !req.user) return doc;
+        await writePayloadAudit(req, "blog.moderate", "blog_posts", doc.id,
+          { status: previousDoc?.status, rejection_reason: previousDoc?.rejection_reason },
+          { status: doc.status, rejection_reason: doc.rejection_reason });
+        return doc;
       },
     ],
   },
@@ -93,21 +103,25 @@ export const BlogPosts: CollectionConfig = {
         { label: "История", value: "history" },
       ],
     },
-    { name: "title", type: "text", label: "Заголовок", required: true },
-    { name: "slug", type: "text", label: "Slug", unique: true },
+    { name: "title", type: "text", label: "Заголовок", required: true, access: immutableAfterSubmission, admin: { readOnly: true } },
+    { name: "slug", type: "text", label: "Slug", unique: true, access: immutableAfterSubmission, admin: { readOnly: true } },
     {
       name: "excerpt",
       type: "textarea",
       label: "Короткое описание",
       required: true,
       maxLength: 240,
+      access: immutableAfterSubmission,
+      admin: { readOnly: true },
     },
     {
       name: "content",
       type: "textarea",
       label: "Текст статьи",
       required: true,
+      access: immutableAfterSubmission,
       admin: {
+        readOnly: true,
         description: "Поддерживаются простые абзацы, заголовки через ## и списки через '- '.",
       },
     },
@@ -116,13 +130,17 @@ export const BlogPosts: CollectionConfig = {
       type: "text",
       label: "Обложка URL",
       defaultValue: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+      access: immutableAfterSubmission,
+      admin: { readOnly: true },
     },
     {
       name: "tags",
       type: "textarea",
       label: "Теги",
       defaultValue: "",
+      access: immutableAfterSubmission,
       admin: {
+        readOnly: true,
         description: "Теги через запятую, например: Минск, кафе, маршрут",
       },
     },
@@ -131,6 +149,7 @@ export const BlogPosts: CollectionConfig = {
       type: "text",
       label: "ID автора",
       required: true,
+      access: immutableAfterSubmission,
       admin: { readOnly: true, position: "sidebar" },
     },
     {
@@ -138,6 +157,7 @@ export const BlogPosts: CollectionConfig = {
       type: "text",
       label: "Автор",
       required: true,
+      access: immutableAfterSubmission,
       admin: { readOnly: true, position: "sidebar" },
     },
     {
@@ -145,6 +165,7 @@ export const BlogPosts: CollectionConfig = {
       type: "email",
       label: "Email автора",
       required: true,
+      access: immutableAfterSubmission,
       admin: { readOnly: true, position: "sidebar" },
     },
     {
@@ -152,13 +173,16 @@ export const BlogPosts: CollectionConfig = {
       type: "text",
       label: "Подпись автора",
       defaultValue: "Путешественник Vandrouka",
+      access: immutableAfterSubmission,
+      admin: { readOnly: true },
     },
     {
       name: "reading_time",
       type: "number",
       label: "Время чтения, мин",
       min: 1,
-      admin: { position: "sidebar" },
+      access: immutableAfterSubmission,
+      admin: { position: "sidebar", readOnly: true },
     },
     {
       name: "published_at",

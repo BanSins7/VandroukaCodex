@@ -6,6 +6,11 @@ import { X } from "lucide-react";
 
 const STORAGE_KEY = "vandrouka.cookie-consent";
 
+function saveConsent(value: "accepted" | "declined") {
+  localStorage.setItem(STORAGE_KEY, value);
+  window.dispatchEvent(new Event("vandrouka:cookie-consent"));
+}
+
 export function CookieConsent() {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
@@ -50,7 +55,7 @@ export function CookieConsent() {
         <button
           type="button"
           onClick={() => {
-            localStorage.setItem(STORAGE_KEY, "accepted");
+            saveConsent("accepted");
             setVisible(false);
           }}
           style={{
@@ -70,7 +75,7 @@ export function CookieConsent() {
         <button
           type="button"
           onClick={() => {
-            localStorage.setItem(STORAGE_KEY, "declined");
+            saveConsent("declined");
             setVisible(false);
           }}
           aria-label={t("cookie.dismiss")}

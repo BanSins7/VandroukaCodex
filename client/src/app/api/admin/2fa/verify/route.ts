@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { verify as totpVerify } from "otplib";
+import { adminErrorResponse, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 
 // POST /api/admin/2fa/verify
 // Body: { token: "123456" }
@@ -12,45 +13,42 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Payload admin is not configured." }, { status: 503 });
     }
 
+    const admin = await requireAdmin(req.headers);
     const payload = await getPayload({ config });
-    const { user } = await payload.auth({ headers: req.headers });
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
 
     const { token } = await req.json() as { token: string };
-    if (!token) {
-      return NextResponse.json({ error: "Token required" }, { status: 400 });
+    if (!/^\d{6}$/.test(token ?? "")) {
+      return NextResponse.json({ error: "Введите шестизначный код" }, { status: 400 });
     }
 
     // Fetch full user doc including secret (overrideAccess to bypass read restriction)
     const adminUser = await payload.findByID({
       collection: "admin-users",
-      id: user.id as string,
+      id: admin.id,
       overrideAccess: true,
     });
 
     if (!adminUser.totp_secret) {
-      return NextResponse.json({ error: "Run /api/admin/2fa/setup first" }, { status: 400 });
+      return NextResponse.json({ error: "Сначала начните настройку 2FA" }, { status: 400 });
     }
 
     const result = await totpVerify({ token, secret: adminUser.totp_secret as string });
     const valid = result && (result as { valid?: boolean }).valid !== false;
     if (!valid) {
-      return NextResponse.json({ error: "Invalid TOTP code" }, { status: 400 });
+      return NextResponse.json({ error: "Неверный код 2FA" }, { status: 400 });
     }
 
     await payload.update({
       collection: "admin-users",
-      id: user.id as string,
+      id: admin.id,
       data: { totp_enabled: true },
       overrideAccess: true,
     });
+    await withTransaction((client) => writeAdminAudit(client, admin, "admin.2fa.enable", "admin_users", String(admin.id),
+      { totp_enabled: false }, { totp_enabled: true }));
 
     return NextResponse.json({ ok: true, message: "2FA enabled" });
-  } catch (err) {
-    console.error("[2fa/verify]", err);
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  } catch (error) {
+    return adminErrorResponse(error);
   }
 }

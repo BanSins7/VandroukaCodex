@@ -9,6 +9,7 @@ import { Loader } from "@/components/ui";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
+import { track as trackAnalytics } from "@/analytics";
 
 function OAuthCallbackInner() {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ function OAuthCallbackInner() {
           throw new Error("OAuth session exchange failed");
         }
         loginWithOAuth(vandrouka);
+        trackAnalytics("login_completed", { method: "google" });
         await useProfileStore.getState().loadRemoteProfile();
         await useAuthStore.getState().refreshUser();
         const path = postAuthPath(useAuthStore.getState().user, redirect);
