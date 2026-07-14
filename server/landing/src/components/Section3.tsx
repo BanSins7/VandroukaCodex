@@ -35,9 +35,9 @@ export default function Section3() {
             {/* Header */}
             <div className="w-full mb-8 lg:mb-12 shrink-0">
               <h2 className="text-[24px] sm:text-[32px] md:text-[42px] lg:text-[56px] xl:text-[64px] leading-[1] font-black uppercase tracking-tighter text-left">
-                {t('section3.title1').split('—')[0]}— <span className="text-black">{t('section3.title1').split('—')[1]}</span>
+                {t('section3.title1').split('—')[0]}— <span className="text-[#6495ED]">{t('section3.title1').split('—')[1]}</span>
                 <br className="hidden md:block"/>
-                <span className="text-black">{' '}{t('section3.title2')}</span>
+                <span className="text-[#6495ED]">{' '}{t('section3.title2')}</span>
               </h2>
             </div>
             
@@ -55,7 +55,7 @@ export default function Section3() {
                     className="absolute top-0 -left-[1px] w-[6px]"
                     style={{ 
                       height: fillHeight,
-                      backgroundImage: 'repeating-linear-gradient(to bottom, #000 0px, #000 8px, transparent 8px, transparent 16px)'
+                      backgroundImage: 'repeating-linear-gradient(to bottom, #6495ED 0px, #6495ED 8px, transparent 8px, transparent 16px)'
                     }}
                   />
 
@@ -72,7 +72,7 @@ export default function Section3() {
                         <div 
                           className={`w-12 h-12 md:w-20 md:h-20 rounded-full flex items-center justify-center font-black text-xl md:text-3xl transition-all duration-500 delay-75 shadow-lg ${
                             isActive 
-                              ? 'bg-black text-white border-4 border-black/20'
+                              ? 'bg-[#6495ED] text-white border-4 border-black/20'
                               : 'bg-white text-black/50 border-4 border-black/5'
                           }`}
                         >
@@ -98,7 +98,7 @@ export default function Section3() {
                     
                     {/* Text Description */}
                     <div className="shrink-0 mb-4 md:mb-0 max-w-4xl">
-                      <h3 className="text-[28px] sm:text-[36px] md:text-[48px] lg:text-[64px] xl:text-[72px] leading-[0.9] font-medium uppercase tracking-tighter mb-4 md:mb-8 text-black">
+                      <h3 className="text-[28px] sm:text-[36px] md:text-[48px] lg:text-[64px] xl:text-[72px] leading-[0.9] font-black uppercase tracking-tighter mb-4 md:mb-8 text-[#6495ED]">
                         {features?.[activeIndex]?.title}
                       </h3>
                       <p className="text-black/80 font-medium text-lg sm:text-xl md:text-3xl lg:text-4xl leading-relaxed">

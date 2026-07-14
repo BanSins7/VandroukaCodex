@@ -249,7 +249,7 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 ## Recent Integration Ledger
 
-Current reviewed `origin/deploy`: `81262ba`.
+Current reviewed `origin/deploy`: `40599c2`.
 
 - Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
 - Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.
@@ -276,6 +276,7 @@ Current reviewed `origin/deploy`: `81262ba`.
 - `2e38195` local OAuth correction: production-only insecure-request upgrade headers.
 - `a14b809` Resend send-only key readiness: send-capable restricted keys no longer falsely rejected.
 - `81262ba` concurrent email challenges: unexpired codes/links survive later requests and become one-time after successful verification.
+- 2026-07-14 landing restoration: restored landing source visuals from immediately before `c76467f` (original blue accents, hero copy/CTA, journal title, typography). Preserved later platform/auth URL routing from `1772640` and dependency/security changes from `8ef20b1`; do not revert those when changing landing design.
 
 When new commits land, inspect diff and append meaningful behavior here. Do not copy commit subjects without explaining changed invariant or ownership impact.
 

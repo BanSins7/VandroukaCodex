@@ -9,6 +9,10 @@ export default function JournalSection() {
   return (
     <section className="w-full bg-white py-24 md:py-32 px-4 md:px-6 text-black relative z-10">
       <div className="w-full mx-auto">
+        <h2 className="text-[40px] md:text-[80px] font-black uppercase tracking-tight mb-12 text-black">
+          {t('journal.title')}
+        </h2>
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8 mb-12">
           {displayArticles.map((article) => (
             <Link 
@@ -30,7 +34,7 @@ export default function JournalSection() {
               </div>
 
               <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                <h3 className="text-xs sm:text-sm md:text-base font-medium uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
+                <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
                   {article.title}
                 </h3>
               </div>
@@ -41,7 +45,7 @@ export default function JournalSection() {
         <div className="flex justify-center">
           <Link 
             to="/journal" 
-            className="bg-black hover:bg-neutral-800 text-white font-medium text-sm md:text-base uppercase tracking-widest py-4 px-10 rounded-full transition-colors flex items-center gap-2"
+            className="bg-[#6495ED] hover:bg-black hover:text-white text-white font-bold text-sm md:text-base uppercase tracking-widest py-4 px-10 rounded-full transition-colors flex items-center gap-2"
           >
             {t('journal.readAll')} 
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
