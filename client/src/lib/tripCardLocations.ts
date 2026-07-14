@@ -1,6 +1,5 @@
 import { getAttractionById, TOP_BELARUS_ATTRACTIONS } from "@/constants/attractions";
 import type { Trip } from "@/store/tripsStore";
-import { defaultTripCoverImage, resolvePlaceImage } from "./placeImageFallback";
 
 export interface TripCardLocationSlide {
   id: string;
@@ -67,16 +66,10 @@ export function getTripCardLocationSlides(
     if (seen.has(key)) return;
     seen.add(key);
 
-    slides.push({
-      id: key,
-      name,
-      image: resolvePlaceImage({
-        id: key,
-        name,
-        image: input.image,
-        category: input.category,
-      }),
-    });
+    const image = input.image?.trim();
+    if (!image) return;
+
+    slides.push({ id: key, name, image });
   };
 
   for (const preview of trip.locationPreviews ?? []) {
@@ -125,8 +118,7 @@ export function getTripCardLocationSlides(
   return slides.slice(0, 8);
 }
 
-export function getTripCardCoverImage(trip: Trip, fallbackSeed: string): string {
+export function getTripCardCoverImage(trip: Trip): string | undefined {
   const slides = getTripCardLocationSlides(trip);
-  if (slides.length > 0) return slides[0]!.image;
-  return defaultTripCoverImage(fallbackSeed);
+  return slides[0]?.image;
 }

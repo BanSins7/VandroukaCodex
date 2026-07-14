@@ -251,6 +251,10 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 Current reviewed `origin/deploy`: `81262ba`.
 
+- Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
+- Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.
+- Catalog category filters: `location_catalog.category` stores normalized app groups (`culture`, `food`, `nature`, `entertainment`). `CATEGORY_GROUPS` in `server/src/trips/routes/locations.ts` must include those values as well as legacy raw source categories; otherwise Food, Culture, and Entertainment return zero results while Nature still works.
+
 - `66de77d` Alesya route actions: deterministic execution, route filler limits, widget actions, budget sync safeguards.
 - `58d7bd6` Alesya edge prompts: stronger chat/onboarding handling and simplified widget behavior.
 - `375ef66` trip workspace/UI merge: removed notes subsystem, changed route sections/auth/profile/landing dependencies. Review ownership carefully around deleted notes code.

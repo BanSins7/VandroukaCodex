@@ -8,7 +8,6 @@ import styles from "./TripCardLocationSlider.module.scss";
 
 interface TripCardLocationSliderProps {
   locations: TripCardLocationSlide[];
-  fallbackImage: string;
   autoAdvanceMs?: number;
 }
 
@@ -18,7 +17,6 @@ function stopCardNavigation(event: MouseEvent) {
 
 export function TripCardLocationSlider({
   locations,
-  fallbackImage,
   autoAdvanceMs = 4500,
 }: TripCardLocationSliderProps) {
   const { t } = useTranslation();
@@ -49,11 +47,7 @@ export function TripCardLocationSlider({
 
   if (count === 0) {
     return (
-      <div
-        className={styles.slider}
-        style={{ backgroundImage: `url("${fallbackImage}")` }}
-        aria-hidden
-      />
+      <TripCardLocationPlaceholder />
     );
   }
 
@@ -140,12 +134,12 @@ export function TripCardLocationSlider({
 export function TripCardLocationPlaceholder({
   name,
 }: {
-  name: string;
+  name?: string;
 }) {
   return (
     <div className={`${styles.slider} ${styles.placeholderSlide}`}>
       <MapPin size={28} aria-hidden />
-      <span>{name}</span>
+      {name && <span>{name}</span>}
     </div>
   );
 }

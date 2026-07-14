@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Camera,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Download,
   HelpCircle,
@@ -15,7 +16,9 @@ import {
   Pencil,
   RotateCcw,
   Save,
+  Send,
   Shield,
+  Ticket,
   Trash2,
   UserRound,
   WalletCards,
@@ -35,6 +38,7 @@ import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useFriendsStore } from "@/store/friendsStore";
 import { getListedTrips } from "@/lib/tripList";
+import { getTripCardCoverImage } from "@/lib/tripCardLocations";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
@@ -62,16 +66,6 @@ const SECTION_LABELS: Record<ProfileSection, string> = {
   support: "profileScreen.nav.support",
   danger: "profileScreen.nav.danger",
 };
-
-const TRIP_COVER_IMAGES = [
-  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85",
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85",
-  "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=85",
-];
-
-function tripCoverImage(index: number) {
-  return TRIP_COVER_IMAGES[index % TRIP_COVER_IMAGES.length];
-}
 
 function formatTripRange(startDate: string | undefined, endDate: string | undefined, locale: string, emptyLabel: string) {
   if (!startDate && !endDate) return emptyLabel;
@@ -223,11 +217,11 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
   }, [fetchTrips, loadRemoteFriends]);
 
   const recentTrips = useMemo(() => {
-    return safeTrips.slice(0, 3).map((trip, index) => ({
+    return safeTrips.slice(0, 3).map((trip) => ({
       id: trip.id,
       title: trip.name || t("profileScreen.untitledTrip"),
       date: formatTripRange(trip.startDate, trip.endDate, i18n.language, t("profileScreen.datesTbd")),
-      image: tripCoverImage(index),
+      image: getTripCardCoverImage(trip),
     }));
   }, [i18n.language, safeTrips, t]);
 
@@ -271,7 +265,12 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
         <div className={styles.tripStrip}>
           {recentTrips.length ? recentTrips.map((trip) => (
             <article key={trip.id} className={styles.smallTrip}>
-              <div style={{ backgroundImage: `url("${trip.image}")` }} />
+              <div
+                className={cn(styles.tripCover, !trip.image && styles.tripCoverEmpty)}
+                style={trip.image ? { backgroundImage: `url("${trip.image}")` } : undefined}
+              >
+                {!trip.image && <MapPin size={28} aria-hidden />}
+              </div>
               <h3>{trip.title}</h3>
               <p><CalendarDays size={15} />{trip.date}</p>
             </article>
@@ -536,30 +535,48 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
   }
 
   return (
-    <div className={styles.stack}>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.support.faq")}</h2><span>{t("profileScreen.support.fastAnswers")}</span></div>
-        {faqs.map((item) => (
-          <details key={item} className={styles.faqItem}>
-            <summary>{t(`profileScreen.support.faqItems.${item}.question`)}</summary>
-            <p>{t(`profileScreen.support.faqItems.${item}.answer`)}</p>
-          </details>
-        ))}
-      </section>
-      <form className={styles.formGrid} onSubmit={submit}>
-        <Field label={t("profileScreen.support.requestType")}><select value={type} onChange={(event) => setType(event.target.value)}>
-          <option value="Bug report">{t("profileScreen.support.types.bug")}</option>
-          <option value="Contact support">{t("profileScreen.support.types.support")}</option>
-          <option value="Feedback">{t("profileScreen.support.types.feedback")}</option>
-        </select></Field>
-        <Field label={t("profileScreen.support.message")}><textarea value={message} onChange={(event) => setMessage(event.target.value)} /></Field>
-        <button type="submit" className={styles.primaryBtn}>{t("profileScreen.support.sendRequest")}</button>
-      </form>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.support.recentRequests")}</h2><span>{supportTickets.length}</span></div>
-        {supportTickets.length ? supportTickets.map((ticket) => (
-          <div key={ticket.id} className={styles.invoiceRow}><span>{t(`profileScreen.support.typeValues.${ticket.type}`)}</span><strong>{t(`profileScreen.ticketStatus.${ticket.status}`)}</strong><small>{new Date(ticket.createdAt).toLocaleDateString(i18n.language)}</small></div>
-        )) : <p className={styles.bodyText}>{t("profileScreen.support.noTickets")}</p>}
+    <div className={styles.supportStack}>
+      <div className={styles.supportGrid}>
+        <section className={cn(styles.card, styles.supportCard)}>
+          <div className={styles.supportCardHeader}>
+            <span className={styles.supportIcon}><HelpCircle size={20} /></span>
+            <div><h2>{t("profileScreen.support.faq")}</h2><p>{t("profileScreen.support.fastAnswers")}</p></div>
+          </div>
+          <div className={styles.faqList}>
+            {faqs.map((item) => (
+              <details key={item} className={styles.faqItem}>
+                <summary><span>{t(`profileScreen.support.faqItems.${item}.question`)}</span><ChevronDown size={18} /></summary>
+                <p>{t(`profileScreen.support.faqItems.${item}.answer`)}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <form className={cn(styles.formGrid, styles.supportForm)} onSubmit={submit}>
+          <div className={styles.supportCardHeader}>
+            <span className={styles.supportIcon}><Send size={19} /></span>
+            <div><h2>{t("profileScreen.support.sendRequest")}</h2></div>
+          </div>
+          <Field label={t("profileScreen.support.requestType")}><select value={type} onChange={(event) => setType(event.target.value)}>
+            <option value="Bug report">{t("profileScreen.support.types.bug")}</option>
+            <option value="Contact support">{t("profileScreen.support.types.support")}</option>
+            <option value="Feedback">{t("profileScreen.support.types.feedback")}</option>
+          </select></Field>
+          <Field label={t("profileScreen.support.message")}><textarea value={message} onChange={(event) => setMessage(event.target.value)} /></Field>
+          <button type="submit" className={cn(styles.primaryBtn, styles.supportSubmit)}><Send size={17} />{t("profileScreen.support.sendRequest")}</button>
+        </form>
+      </div>
+      <section className={cn(styles.card, styles.ticketCard)}>
+        <div className={styles.supportCardHeader}>
+          <span className={styles.supportIcon}><Ticket size={20} /></span>
+          <div><h2>{t("profileScreen.support.recentRequests")}</h2><p>{supportTickets.length}</p></div>
+        </div>
+        {supportTickets.length ? <div className={styles.ticketList}>{supportTickets.map((ticket) => (
+          <div key={ticket.id} className={styles.ticketItem}>
+            <span>{t(`profileScreen.support.typeValues.${ticket.type}`)}</span>
+            <strong>{t(`profileScreen.ticketStatus.${ticket.status}`)}</strong>
+            <small>{new Date(ticket.createdAt).toLocaleDateString(i18n.language)}</small>
+          </div>
+        ))}</div> : <p className={styles.supportEmpty}>{t("profileScreen.support.noTickets")}</p>}
       </section>
     </div>
   );

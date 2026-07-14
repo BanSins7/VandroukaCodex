@@ -54,7 +54,6 @@ interface TripCardModel {
   startDate?: string;
   endDate?: string;
   status: TripStatus;
-  image: string;
   locations: ReturnType<typeof getTripCardLocationSlides>;
   members: string[];
   hasTransport?: boolean;
@@ -104,15 +103,6 @@ function formatDateRange(startDate: string | undefined, endDate: string | undefi
     new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit" }).format(new Date(value));
   if (startDate && endDate) return `${format(startDate)} - ${format(endDate)}`;
   return format(startDate ?? endDate!);
-}
-
-function tripImage(index: number) {
-  const images = [
-    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=85",
-    "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=85",
-  ];
-  return images[index % images.length];
 }
 
 function initials(name: string) {
@@ -310,7 +300,7 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
           }
         }}
       >
-        <TripCardLocationSlider locations={trip.locations} fallbackImage={trip.image} />
+        <TripCardLocationSlider locations={trip.locations} />
         {trip.members.length > 0 && (
           <div className={styles.avatarStack}>
             {trip.members.slice(0, 2).map((member) => <span key={member} className={styles.avatarMini}>{initials(member)}</span>)}
@@ -640,7 +630,7 @@ export function PersonalSessionPage({
   );
 
   const tripCards = useMemo<TripCardModel[]>(() => {
-    return listedTrips.slice(0, 6).map((trip, index) => {
+    return listedTrips.slice(0, 6).map((trip) => {
       const locations = getTripCardLocationSlides(trip, locale);
       return {
         id: trip.id,
@@ -648,7 +638,6 @@ export function PersonalSessionPage({
         startDate: trip.startDate,
         endDate: trip.endDate,
         status: statusForTrip(trip),
-        image: tripImage(index),
         locations,
         members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
         hasTransport: Boolean(trip.route?.points?.length),

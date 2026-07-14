@@ -89,6 +89,7 @@ function mapCatalogRow(r: CatalogRow) {
 
 const CATEGORY_GROUPS: Record<string, string[]> = {
   culture: [
+    "culture",
     "castle",
     "church",
     "estate",
@@ -102,6 +103,7 @@ const CATEGORY_GROUPS: Record<string, string[]> = {
     "children-railway",
   ],
   food: [
+    "food",
     "restaurant",
     "cafe",
     "market",
@@ -111,7 +113,7 @@ const CATEGORY_GROUPS: Record<string, string[]> = {
     "beverage-production-tour",
   ],
   nature: ["nature", "active-recreation"],
-  entertainment: ["theatre", "circus", "zoo", "water-park", "karting", "active-recreation"],
+  entertainment: ["entertainment", "theatre", "circus", "zoo", "water-park", "karting", "active-recreation"],
 };
 
 catalogRouter.get("/", optionalAuth, async (req, res) => {

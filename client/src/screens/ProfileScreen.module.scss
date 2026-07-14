@@ -307,6 +307,73 @@
   gap: 16px;
 }
 
+.supportStack {
+  display: grid;
+  gap: 18px;
+}
+
+.supportGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(300px, 0.94fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.supportCard,
+.supportForm,
+.ticketCard {
+  border-radius: 22px;
+}
+
+.supportCard,
+.ticketCard {
+  padding: clamp(20px, 2.5vw, 26px);
+}
+
+.supportCardHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    color: var(--c-plum-text);
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    margin-top: 4px;
+    color: var(--c-plum-text-muted);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+}
+
+.supportIcon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--c-plum-brand-strong) 16%, var(--c-plum-border));
+  border-radius: 13px;
+  background: var(--c-plum-brand-soft);
+  color: var(--c-plum-brand-strong);
+}
+
+.faqList {
+  margin-top: 18px;
+  border-top: 1px solid var(--c-plum-border);
+}
+
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -455,10 +522,17 @@
   border-radius: 18px;
   background: var(--c-plum-bg);
 
-  div {
+.tripCover {
     height: 138px;
     background-position: center;
     background-size: cover;
+  }
+
+  .tripCoverEmpty {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--c-plum-brand-soft), var(--c-plum-border));
+    color: var(--c-plum-brand-strong);
   }
 
   h3 {
@@ -649,6 +723,37 @@
   border-radius: 24px;
   background: var(--c-plum-surface);
   box-shadow: var(--shadow-xs);
+}
+
+.supportForm {
+  grid-template-columns: 1fr;
+  gap: 15px;
+  padding: clamp(20px, 2.5vw, 26px);
+
+  .supportCardHeader {
+    margin-bottom: 3px;
+  }
+
+  .field {
+    gap: 7px;
+  }
+
+  textarea {
+    min-height: 134px;
+  }
+}
+
+.supportSubmit {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1px;
+  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+
+  &:hover {
+    background: color-mix(in srgb, var(--c-plum-brand-strong) 88%, #000);
+    box-shadow: 0 12px 24px rgba(82, 44, 70, 0.22);
+    transform: translateY(-1px);
+  }
 }
 
 .inlineFormGrid {
@@ -956,22 +1061,108 @@
 
 .faqItem {
   margin: 0;
-  padding: 14px 0;
   border-bottom: 1px solid var(--c-plum-border);
   color: var(--c-plum-text-muted);
 
   summary {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 0;
     cursor: pointer;
+    color: var(--c-plum-text);
     font-weight: 900;
-    list-style-position: outside;
+    line-height: 1.35;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    svg {
+      flex: 0 0 auto;
+      color: var(--c-plum-brand-strong);
+      transition: transform 180ms ease;
+    }
   }
 
   p {
     max-width: 760px;
-    margin: 10px 0 0;
+    margin: -2px 34px 16px 0;
     color: var(--c-plum-text-muted);
     line-height: 1.6;
   }
+
+  &[open] {
+    summary svg {
+      transform: rotate(180deg);
+    }
+  }
+
+  &:focus-within {
+    border-color: color-mix(in srgb, var(--c-plum-brand-strong) 45%, var(--c-plum-border));
+  }
+}
+
+.ticketCard {
+  display: grid;
+  gap: 18px;
+}
+
+.ticketList {
+  display: grid;
+  gap: 8px;
+}
+
+.ticketItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--c-plum-border);
+  border-radius: 14px;
+  background: var(--c-plum-bg);
+
+  > span {
+    overflow: hidden;
+    color: var(--c-plum-text);
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    display: inline-flex;
+    align-items: center;
+    min-height: 27px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-brand-strong);
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  small {
+    color: var(--c-plum-text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+.supportEmpty {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--c-plum-border-input);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c-plum-bg) 72%, transparent);
+  color: var(--c-plum-text-muted);
+  line-height: 1.5;
 }
 
 .dangerCard {
@@ -1179,6 +1370,24 @@
 
   .friendGrid {
     grid-template-columns: 1fr;
+  }
+
+  .supportGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .supportForm {
+    gap: 14px;
+  }
+
+  .ticketItem {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+
+    small {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
   }
 
   .dangerCard {
