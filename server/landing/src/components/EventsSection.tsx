@@ -86,7 +86,7 @@ export default function EventsSection() {
   const events = getPseudoRandomEvents(currentMonth, scrollIndex, [], 3);
 
   return (
-    <section className="w-full bg-white py-24 md:py-32 px-4 md:px-6 text-black relative z-10">
+    <section className="w-full bg-white py-16 md:py-32 px-4 md:px-6 text-black relative z-10">
       <div className="w-full mx-auto">
         {/* Header */}
         <div className="mb-12">
@@ -95,13 +95,13 @@ export default function EventsSection() {
           </h2>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 items-start w-full">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-16 items-start w-full">
           
           {/* Left Side: Timeline */}
           <div className="w-full lg:w-[300px] shrink-0 flex flex-col items-center lg:items-start relative">
             
             {/* Month Dropdown */}
-            <div className="relative mb-8 w-full z-20">
+            <div className="relative mb-6 md:mb-8 w-full z-20">
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="w-full h-14 md:h-16 px-8 border border-black/10 rounded-full flex items-center justify-end hover:border-black/50 transition-colors bg-white/50 backdrop-blur-md relative overflow-hidden"
@@ -145,27 +145,27 @@ export default function EventsSection() {
               </AnimatePresence>
             </div>
 
-            <div className="flex gap-4 items-center">
+            <div className="flex gap-3 md:gap-4 items-center">
               {/* Arrows */}
-              <div className="flex flex-col gap-8 h-[500px] justify-between text-black/30 mr-4">
+              <div className="flex flex-col gap-3 md:gap-8 h-[280px] md:h-[500px] justify-between text-black/30 mr-2 md:mr-4">
                 <button 
                   onClick={() => setScrollIndex(prev => Math.max(0, prev - 1))}
                   className="hover:text-black transition-colors p-2"
                 >
-                  <ChevronUp className="w-10 h-10" />
+                  <ChevronUp className="w-8 h-8 md:w-10 md:h-10" />
                 </button>
                 <button 
                   onClick={() => setScrollIndex(prev => Math.min(yearDays.length - 1, prev + 1))}
                   className="hover:text-black transition-colors p-2"
                 >
-                  <ChevronDown className="w-10 h-10" />
+                  <ChevronDown className="w-8 h-8 md:w-10 md:h-10" />
                 </button>
               </div>
 
               {/* Timeline Container */}
               <div 
                 ref={timelineRef}
-                className="relative h-[500px] overflow-hidden w-32 flex justify-center"
+                className="relative h-[280px] md:h-[500px] w-28 md:w-32 overflow-hidden flex justify-center"
               >
                 {/* Visual fading gradient */}
                 <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
@@ -198,10 +198,10 @@ export default function EventsSection() {
                         style={{ height: ITEM_HEIGHT }}
                         onClick={() => setScrollIndex(day.index)}
                       >
-                        <span className={`text-5xl md:text-6xl ${isActive ? 'font-black' : 'font-medium'} leading-none -mb-3`}>
+                        <span className={`event-date-number text-5xl md:text-6xl leading-none -mb-3 ${isActive ? 'event-date-number--active' : ''}`}>
                           {day.date < 10 ? `0${day.date}` : day.date}
                         </span>
-                        <span className={`text-sm md:text-base uppercase ${day.isWeekend ? 'text-[#ff4040]' : 'text-gray-600'}`}>
+                        <span className="text-sm md:text-base uppercase text-gray-600">
                           {day.dayName}
                         </span>
                       </motion.div>
@@ -244,7 +244,7 @@ export default function EventsSection() {
                     </div>
 
                     <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                      <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
+                      <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
                         {event.title}
                       </h3>
                     </div>
@@ -256,7 +256,7 @@ export default function EventsSection() {
             <div className="mt-12 flex justify-start lg:justify-end">
               <Link 
                 to="/events" 
-                className="inline-flex items-center gap-2 bg-[#6495ED] text-white hover:bg-white font-bold px-8 py-4 rounded-full transition-colors uppercase tracking-widest text-sm"
+                className="inline-flex items-center gap-2 bg-black text-white hover:bg-neutral-800 font-bold px-8 py-4 rounded-full transition-colors uppercase tracking-widest text-sm"
               >
                 {t('events.viewAll')}
               </Link>

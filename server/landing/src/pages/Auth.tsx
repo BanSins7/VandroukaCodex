@@ -44,7 +44,7 @@ export default function Auth() {
           <div>
             <input type="password" placeholder="Пароль" className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
           </div>
-          <button className="w-full bg-[#6495ED] text-white font-bold uppercase tracking-widest py-4 rounded-xl hover:bg-black transition-colors mt-2">
+          <button className="w-full bg-black text-white font-bold uppercase tracking-widest py-4 rounded-xl hover:bg-neutral-800 transition-colors mt-2">
             {isLogin ? "Войти" : "Продолжить"}
           </button>
         </form>

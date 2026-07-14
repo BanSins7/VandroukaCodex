@@ -11,7 +11,7 @@ export default function Journal() {
 
   return (
     <div className="min-h-screen bg-white w-full flex flex-col">
-      <main className="flex-1 w-full mx-auto px-4 md:px-6 pt-32 pb-24 text-black">
+      <main className="flex-1 w-full mx-auto px-4 md:px-6 pt-24 pb-16 md:pt-32 md:pb-24 text-black">
         {/* Back Button */}
         <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-12">
           <ArrowLeft className="w-5 h-5" />
@@ -19,8 +19,8 @@ export default function Journal() {
         </Link>
 
         {/* Header */}
-        <div className="mb-16">
-          <h1 className="text-[50px] sm:text-[60px] md:text-[90px] font-black uppercase tracking-tight leading-[0.9] text-black">
+        <div className="mb-10 md:mb-16">
+          <h1 className="text-4xl sm:text-[60px] md:text-[90px] font-black uppercase tracking-tight leading-[0.9] text-black">
             ЖУРНАЛ
           </h1>
           <p className="text-xl md:text-2xl text-gray-600 mt-6 max-w-3xl font-light">
@@ -50,7 +50,7 @@ export default function Journal() {
               </div>
 
               <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
+                <h3 className="text-xs sm:text-sm md:text-base font-bold uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
                   {article.title}
                 </h3>
               </div>

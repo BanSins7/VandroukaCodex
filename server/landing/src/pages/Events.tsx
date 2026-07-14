@@ -91,26 +91,26 @@ export default function Events() {
     <div className="bg-white min-h-screen text-black font-sans flex flex-col">
       <Header />
       
-      <main className="flex-1 w-full relative z-10 pt-32 pb-24 md:py-32 px-4 md:px-6">
+      <main className="flex-1 w-full relative z-10 pt-24 pb-16 md:py-32 px-4 md:px-6">
         <div className="w-full mx-auto">
           
           <div className="mb-12">
             <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-8">
               <ArrowLeft className="w-4 h-4" /> Назад на главную
             </Link>
-            <h1 className="text-[40px] md:text-[80px] font-black uppercase tracking-tight text-black mb-8">
+            <h1 className="text-4xl md:text-[80px] font-black uppercase tracking-tight text-black mb-8">
               Все события
             </h1>
             
             {/* Categories */}
-            <div className="flex flex-wrap gap-3 mt-8">
+            <div className="flex flex-wrap gap-2 md:gap-3 mt-8">
               {CATEGORIES.map(cat => (
                 <button
                   key={cat}
                   onClick={() => toggleCategory(cat)}
-                  className={`px-4 py-2 rounded-full border text-xs md:text-sm font-bold uppercase tracking-widest transition-all duration-300 ${
+                  className={`px-3 py-2 md:px-4 rounded-full border text-[11px] md:text-sm font-bold uppercase tracking-widest transition-all duration-300 ${
                     selectedCategories.includes(cat) 
-                      ? 'bg-[#6495ED] text-white border-black shadow-[0_0_15px_rgba(100,149,237,0.4)]'
+                      ? 'bg-black text-white border-black shadow-[0_0_15px_rgba(0,0,0,0.2)]'
                       : 'bg-transparent text-black border-black/10 hover:border-black/50'
                   }`}
                 >
@@ -120,11 +120,11 @@ export default function Events() {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 items-start w-full mt-16">
+          <div className="flex flex-col lg:flex-row gap-6 lg:gap-16 items-start w-full mt-12 md:mt-16">
             
             {/* Timeline */}
             <div className="w-full lg:w-[300px] shrink-0 flex flex-col items-center lg:items-start relative">
-              <div className="relative mb-8 w-full z-20">
+            <div className="relative mb-6 md:mb-8 w-full z-20">
                 <button 
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                   className="w-full h-14 md:h-16 px-8 border border-black/10 rounded-full flex items-center justify-end hover:border-black/50 transition-colors bg-white/50 backdrop-blur-md relative overflow-hidden"
@@ -168,25 +168,25 @@ export default function Events() {
                 </AnimatePresence>
               </div>
 
-              <div className="flex gap-4 items-center">
-                <div className="flex flex-col gap-8 h-[500px] justify-between text-black/30 mr-4">
+            <div className="flex gap-3 md:gap-4 items-center">
+              <div className="flex flex-col gap-3 md:gap-8 h-[280px] md:h-[500px] justify-between text-black/30 mr-2 md:mr-4">
                   <button 
                     onClick={() => setScrollIndex(prev => Math.max(0, prev - 1))}
                     className="hover:text-black transition-colors p-2"
                   >
-                    <ChevronUp className="w-10 h-10" />
+                    <ChevronUp className="w-8 h-8 md:w-10 md:h-10" />
                   </button>
                   <button 
                     onClick={() => setScrollIndex(prev => Math.min(yearDays.length - 1, prev + 1))}
                     className="hover:text-black transition-colors p-2"
                   >
-                    <ChevronDown className="w-10 h-10" />
+                    <ChevronDown className="w-8 h-8 md:w-10 md:h-10" />
                   </button>
                 </div>
 
                 <div 
                   ref={timelineRef}
-                  className="relative h-[500px] overflow-hidden w-32 flex justify-center"
+                  className="relative h-[280px] md:h-[500px] w-28 md:w-32 overflow-hidden flex justify-center"
                 >
                   <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
                   <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
@@ -216,10 +216,10 @@ export default function Events() {
                           style={{ height: ITEM_HEIGHT }}
                           onClick={() => setScrollIndex(day.index)}
                         >
-                          <span className={`text-5xl md:text-6xl ${isActive ? 'font-black' : 'font-medium'} leading-none -mb-3`}>
+                          <span className={`event-date-number text-5xl md:text-6xl leading-none -mb-3 ${isActive ? 'event-date-number--active' : ''}`}>
                             {day.date < 10 ? `0${day.date}` : day.date}
                           </span>
-                          <span className={`text-sm md:text-base uppercase ${day.isWeekend ? 'text-[#ff4040]' : 'text-gray-600'}`}>
+                          <span className="text-sm md:text-base uppercase text-gray-600">
                             {day.dayName}
                           </span>
                         </motion.div>
@@ -261,7 +261,7 @@ export default function Events() {
                       </div>
 
                       <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                        <h3 className="text-sm md:text-lg font-bold uppercase text-white tracking-wide leading-snug group-hover:text-[#6495ED] transition-colors max-w-[90%]">
+                        <h3 className="text-sm md:text-lg font-bold uppercase text-white tracking-wide leading-snug group-hover:text-white/75 transition-colors max-w-[90%]">
                           {event.title}
                         </h3>
                       </div>
