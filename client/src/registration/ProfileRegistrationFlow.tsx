@@ -88,7 +88,7 @@ export function ProfileRegistrationFlow() {
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verifying, setVerifying] = useState(false);
-  const [resendingCode, setResendingCode] = useState(false);
+  const [sendingCodeAgain, setSendingCodeAgain] = useState(false);
   const [identity, setIdentity] = useState<ProfileData>(() => ({
     ...profile,
     name: profile.name || user?.name || "",
@@ -271,12 +271,12 @@ export function ProfileRegistrationFlow() {
     }
   }
 
-  async function handleResendVerificationCode() {
+  async function handleSendVerificationCodeAgain() {
     setError("");
     setVerificationMessage("");
-    setResendingCode(true);
+    setSendingCodeAgain(true);
     try {
-      const res = await fetch("/api/auth/resend-verification", {
+      const res = await fetch("/api/auth/verification-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -289,7 +289,7 @@ export function ProfileRegistrationFlow() {
     } catch (err) {
       setError((err as Error).message || t("auth.verifyError"));
     } finally {
-      setResendingCode(false);
+      setSendingCodeAgain(false);
     }
   }
 
@@ -438,11 +438,11 @@ export function ProfileRegistrationFlow() {
                   type="button"
                   variant="ghost"
                   leftIcon={<RotateCcw size={16} />}
-                  disabled={resendingCode || verifying}
-                  isLoading={resendingCode}
-                  onClick={() => void handleResendVerificationCode()}
+                  disabled={sendingCodeAgain || verifying}
+                  isLoading={sendingCodeAgain}
+                  onClick={() => void handleSendVerificationCodeAgain()}
                 >
-                  {t("auth.verifyCodeResend")}
+                  {t("auth.verifyCodeSendAgain")}
                 </Button>
               </div>
             </>

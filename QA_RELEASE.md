@@ -28,7 +28,7 @@ export QA_OUTSIDER_PASSWORD='...'
 
 Emails must start with `qa-release-` or use `+qa-release-` aliases. `qa:release` fails when credentials are absent. Destructive cleanup only targets trips created with current `qa-release-*` run ID.
 
-Set `QA_TEST_EMAIL` to a disposable deliverable inbox to exercise SMTP delivery. Set `QA_REQUIRE_EMAIL=1` to make delivery a hard gate. The provider suite also verifies Google configuration and real Yandex station/flight responses.
+Set `QA_TEST_EMAIL` to a disposable deliverable inbox to exercise Gmail API email delivery. Set `QA_REQUIRE_EMAIL=1` to make delivery a hard gate. The provider suite also verifies Google configuration and real Yandex station/flight responses.
 
 ## Release Gate
 

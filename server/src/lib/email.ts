@@ -1,192 +1,259 @@
-import nodemailer, { type Transporter } from "nodemailer";
+import { randomBytes } from "node:crypto";
+import { google } from "googleapis";
 
-let transporter: Transporter | null = null;
-let transporterSignature = "";
+const DEFAULT_GMAIL_SENDER_EMAIL = "spotifayfree999@gmail.com";
 
-function smtpSettings() {
-  const host = process.env.SMTP_HOST?.trim() ?? "";
-  const port = Number(process.env.SMTP_PORT ?? 587);
-  const secure = process.env.SMTP_SECURE === "true" || port === 465;
-  const user = process.env.SMTP_USER?.trim() ?? "";
-  const pass = process.env.SMTP_PASS ?? "";
-  const authRequired = process.env.SMTP_AUTH_REQUIRED !== "false";
-  return { host, port, secure, user, pass, authRequired };
-}
-
-function resendSettings() {
-  return {
-    apiKey: process.env.RESEND_API_KEY?.trim() ?? "",
-  };
-}
-
-function smtpConfigured(): boolean {
-  const { host, user, pass, authRequired } = smtpSettings();
-  return Boolean(host && (!authRequired || (user && pass)));
-}
-
-function resendConfigured(): boolean {
-  return Boolean(resendSettings().apiKey);
-}
-
-async function verifyResend(): Promise<boolean> {
-  try {
-    const response = await fetch("https://api.resend.com/domains", {
-      headers: { Authorization: `Bearer ${resendSettings().apiKey}` },
-    });
-    if (response.ok) return true;
-
-    // Send-only keys cannot list domains, but remain valid for email delivery.
-    const details = await response.text();
-    if (response.status === 401 && details.includes("restricted to only send emails")) {
-      return true;
-    }
-    console.warn(`[email] Resend verification failed (${response.status}): ${details.slice(0, 300)}`);
-    return false;
-  } catch (error) {
-    console.warn("[email] Resend verification failed:", error instanceof Error ? error.message : error);
-    return false;
-  }
-}
-
-async function sendWithResend(opts: {
+export type SendEmailParams = {
   to: string;
   subject: string;
   text: string;
   html?: string;
   replyTo?: string;
-}): Promise<boolean> {
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendSettings().apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: emailFromAddress(),
-        to: [opts.to],
-        subject: opts.subject,
-        text: opts.text,
-        html: opts.html,
-        reply_to: opts.replyTo ?? emailReplyTo(),
-      }),
-    });
-    if (response.ok) return true;
-    const details = (await response.text()).slice(0, 500);
-    console.warn(`[email] Resend send failed (${response.status}): ${details}`);
-    return false;
-  } catch (error) {
-    console.warn("[email] Resend send failed:", error instanceof Error ? error.message : error);
-    return false;
+};
+
+export type EmailErrorCode =
+  | "EMAIL_SEND_FAILED"
+  | "EMAIL_CONFIGURATION_ERROR"
+  | "INVALID_EMAIL_ADDRESS";
+
+export class EmailServiceError extends Error {
+  code: EmailErrorCode;
+  cause?: unknown;
+
+  constructor(code: EmailErrorCode, message: string, cause?: unknown) {
+    super(message);
+    this.name = "EmailServiceError";
+    this.code = code;
+    this.cause = cause;
   }
 }
 
-function getTransporter(): Transporter {
-  const settings = smtpSettings();
-  if (!settings.host) throw new Error("SMTP_HOST is required");
-  if (settings.authRequired && (!settings.user || !settings.pass)) {
-    throw new Error("SMTP_USER and SMTP_PASS are required");
+type GmailSettings = {
+  clientId: string;
+  clientSecret: string;
+  refreshToken: string;
+  redirectUri: string;
+  senderEmail: string;
+};
+
+let gmailClient:
+  | ReturnType<typeof google.gmail>
+  | null = null;
+let gmailClientSignature = "";
+
+function gmailSettings(): GmailSettings {
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "",
+    refreshToken: process.env.GOOGLE_REFRESH_TOKEN?.trim() ?? "",
+    redirectUri: process.env.GOOGLE_REDIRECT_URI?.trim() ?? "",
+    senderEmail: process.env.GMAIL_SENDER_EMAIL?.trim() || DEFAULT_GMAIL_SENDER_EMAIL,
+  };
+}
+
+function gmailConfigured(settings = gmailSettings()): boolean {
+  return Boolean(settings.clientId && settings.clientSecret && settings.refreshToken && settings.redirectUri);
+}
+
+function assertGmailConfigured(settings: GmailSettings): void {
+  if (!gmailConfigured(settings)) {
+    throw new EmailServiceError(
+      "EMAIL_CONFIGURATION_ERROR",
+      "Gmail API email transport is not configured"
+    );
+  }
+}
+
+function hasHeaderInjection(value: string): boolean {
+  return /[\r\n]/.test(value);
+}
+
+function assertEmailAddress(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  if (
+    !normalized ||
+    hasHeaderInjection(normalized) ||
+    normalized.length > 254 ||
+    !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(normalized)
+  ) {
+    throw new EmailServiceError("INVALID_EMAIL_ADDRESS", "Invalid email address");
+  }
+  return normalized;
+}
+
+function assertHeaderValue(value: string, label: string): string {
+  const normalized = value.trim();
+  if (!normalized || hasHeaderInjection(normalized)) {
+    throw new EmailServiceError("EMAIL_SEND_FAILED", `Invalid ${label} header`);
+  }
+  return normalized;
+}
+
+function encodeMimeWord(value: string): string {
+  const normalized = assertHeaderValue(value, "encoded-word");
+  return `=?UTF-8?B?${Buffer.from(normalized, "utf8").toString("base64")}?=`;
+}
+
+function senderHeader(senderEmail: string): string {
+  return `${encodeMimeWord("Vandrouka")} <${assertEmailAddress(senderEmail)}>`;
+}
+
+function optionalEmailHeader(email: string | undefined): string | undefined {
+  if (!email?.trim()) return undefined;
+  return assertEmailAddress(email);
+}
+
+function encodeBase64Url(value: string): string {
+  return Buffer.from(value, "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function buildMimeMessage(params: SendEmailParams, senderEmail: string): string {
+  const to = assertEmailAddress(params.to);
+  const subject = encodeMimeWord(params.subject);
+  const replyTo = optionalEmailHeader(params.replyTo);
+  const headers = [
+    "MIME-Version: 1.0",
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${randomBytes(16).toString("hex")}@beltripplanner.com>`,
+    `From: ${senderHeader(senderEmail)}`,
+    `To: ${to}`,
+    `Subject: ${subject}`,
+    ...(replyTo ? [`Reply-To: ${replyTo}`] : []),
+  ];
+
+  if (!params.html) {
+    return [
+      ...headers,
+      'Content-Type: text/plain; charset="UTF-8"',
+      "Content-Transfer-Encoding: 8bit",
+      "",
+      params.text,
+    ].join("\r\n");
   }
 
-  const signature = JSON.stringify({
-    host: settings.host,
-    port: settings.port,
-    secure: settings.secure,
-    user: settings.user,
-    authRequired: settings.authRequired,
-  });
-  if (transporter && transporterSignature === signature) return transporter;
+  const boundary = `vandrouka-${randomBytes(12).toString("hex")}`;
+  return [
+    ...headers,
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    params.text,
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    params.html,
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+}
 
-  transporter = nodemailer.createTransport({
-    host: settings.host,
-    port: settings.port,
-    secure: settings.secure,
-    requireTLS: !settings.secure && process.env.SMTP_REQUIRE_TLS !== "false",
-    auth: settings.authRequired
-      ? { user: settings.user, pass: settings.pass }
-      : undefined,
-    connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS ?? 10_000),
-    greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS ?? 10_000),
-    socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT_MS ?? 20_000),
-    tls: {
-      servername: settings.host,
-      minVersion: "TLSv1.2",
-      rejectUnauthorized: process.env.SMTP_TLS_REJECT_UNAUTHORIZED !== "false",
-    },
+function getGmailClient(settings: GmailSettings) {
+  const signature = JSON.stringify({
+    clientId: settings.clientId,
+    clientSecret: settings.clientSecret,
+    refreshToken: settings.refreshToken,
+    redirectUri: settings.redirectUri,
+    senderEmail: settings.senderEmail,
   });
-  transporterSignature = signature;
-  return transporter;
+  if (gmailClient && gmailClientSignature === signature) return gmailClient;
+
+  const oauth2Client = new google.auth.OAuth2(
+    settings.clientId,
+    settings.clientSecret,
+    settings.redirectUri
+  );
+  oauth2Client.setCredentials({ refresh_token: settings.refreshToken });
+  gmailClient = google.gmail({ version: "v1", auth: oauth2Client });
+  gmailClientSignature = signature;
+  return gmailClient;
+}
+
+function safeEmailError(error: unknown): string {
+  if (error instanceof EmailServiceError) return `${error.code}: ${error.message}`;
+  if (error instanceof Error) return error.message;
+  return String(error);
 }
 
 export function emailFromAddress(): string {
-  if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
-  if (process.env.SMTP_FROM?.trim()) return process.env.SMTP_FROM.trim();
-  const user = process.env.SMTP_USER?.trim();
-  return user?.includes("@") ? `Vandrouka <${user}>` : "Vandrouka <noreply@beltripplanner.com>";
+  return senderHeader(gmailSettings().senderEmail);
 }
 
 export function emailReplyTo(): string | undefined {
   return process.env.SUPPORT_EMAIL?.trim() || process.env.COMPANY_EMAIL?.trim() || undefined;
 }
 
+export function emailSupportAddress(): string {
+  return process.env.SUPPORT_EMAIL?.trim() || gmailSettings().senderEmail;
+}
+
 export function isEmailDeliveryConfigured(): boolean {
-  return smtpConfigured() || resendConfigured();
+  return gmailConfigured();
 }
 
 export function emailDeliveryStatus() {
-  const { secure } = smtpSettings();
-  const provider = smtpConfigured() ? "smtp" : resendConfigured() ? "resend" : "none";
+  const settings = gmailSettings();
   return {
-    configured: isEmailDeliveryConfigured(),
-    provider,
-    senderConfigured: Boolean(
-      process.env.EMAIL_FROM?.trim() ||
-      process.env.SMTP_FROM?.trim() ||
-      process.env.SMTP_USER?.trim()
-    ),
-    transportSecurity: provider === "resend" ? "https" : secure ? "implicit-tls" : "starttls",
+    configured: gmailConfigured(settings),
+    provider: gmailConfigured(settings) ? "gmail" : "none",
+    senderConfigured: Boolean(settings.senderEmail),
+    transportSecurity: "https",
   } as const;
 }
 
 export async function verifyEmailTransport(): Promise<boolean> {
-  if (!isEmailDeliveryConfigured()) return false;
-  if (smtpConfigured()) {
-    try {
-      if (await getTransporter().verify()) return true;
-    } catch (error) {
-      console.warn("[email] SMTP verification failed:", error instanceof Error ? error.message : error);
-    }
+  const settings = gmailSettings();
+  if (!gmailConfigured(settings)) return false;
+  try {
+    const oauth2Client = new google.auth.OAuth2(
+      settings.clientId,
+      settings.clientSecret,
+      settings.redirectUri
+    );
+    oauth2Client.setCredentials({ refresh_token: settings.refreshToken });
+    const token = await oauth2Client.getAccessToken();
+    if (!token.token) return false;
+    return true;
+  } catch (error) {
+    console.warn("[email] Gmail API verification failed:", safeEmailError(error));
+    return false;
   }
-  return resendConfigured() ? verifyResend() : false;
 }
 
-export async function sendMail(opts: {
-  to: string;
-  subject: string;
-  text: string;
-  html?: string;
-  replyTo?: string;
-}): Promise<boolean> {
+export async function sendEmail(params: SendEmailParams): Promise<void> {
+  const settings = gmailSettings();
+  assertGmailConfigured(settings);
+
+  try {
+    const raw = encodeBase64Url(buildMimeMessage(params, settings.senderEmail));
+    await getGmailClient(settings).users.messages.send({
+      userId: "me",
+      requestBody: { raw },
+    });
+  } catch (error) {
+    if (error instanceof EmailServiceError) throw error;
+    throw new EmailServiceError("EMAIL_SEND_FAILED", "Failed to send email via Gmail API", error);
+  }
+}
+
+export async function sendMail(opts: SendEmailParams): Promise<boolean> {
   if (!isEmailDeliveryConfigured()) {
-    console.warn("[email] SMTP and Resend are not configured");
+    console.warn("[email] Gmail API email transport is not configured");
     return false;
   }
 
-  if (smtpConfigured()) {
-    try {
-      await getTransporter().sendMail({
-        from: emailFromAddress(),
-        replyTo: opts.replyTo ?? emailReplyTo(),
-        to: opts.to,
-        subject: opts.subject,
-        text: opts.text,
-        html: opts.html,
-      });
-      return true;
-    } catch (error) {
-      console.warn("[email] SMTP send failed:", error instanceof Error ? error.message : error);
-    }
+  try {
+    await sendEmail({ ...opts, replyTo: opts.replyTo ?? emailReplyTo() });
+    return true;
+  } catch (error) {
+    console.warn("[email] Gmail API send failed:", safeEmailError(error));
+    return false;
   }
-
-  return resendConfigured() ? sendWithResend(opts) : false;
 }

@@ -53,7 +53,7 @@ Still check manually before final release:
 - Test `/dashboard/friends?invite=<token>` from another account/browser.
 - Test `/dashboard/profile/*` saves to backend and survives refresh/logout/login.
 - Verify OpenRouter env: `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`.
-- Verify SMTP env for magic-link email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `AUTH_SECRET`, `FRONTEND_URL`.
+- Verify Gmail API env for magic-link email: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, `GMAIL_SENDER_EMAIL`, `AUTH_SECRET`, `FRONTEND_URL`.
 - Decide whether password `/api/auth/register` should remain legacy or become strict email-verification-only. Current primary UX uses magic link.
 - Review migration against production DB before deploy. It is additive/idempotent but large.
 - Visual QA still needed after starting app: desktop + 390px mobile for `/dashboard/trips`, `/dashboard/news`, article pages, `/dashboard/friends`, `/dashboard/profile/*`, `/onboarding`, `/dashboard/trip/:id`.

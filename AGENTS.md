@@ -118,19 +118,25 @@ Production `NEXTAUTH_URL` and public app URL must use HTTPS domain, never localh
 
 ### Email Verification
 
-Preferred provider order: configured SMTP first, Resend fallback. Send-only Resend keys may reject domain-list introspection while still allowing send; readiness logic handles that case.
+Email delivery uses Gmail API through a server-only OAuth 2.0 refresh token. Required production env:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REFRESH_TOKEN`
+- `GOOGLE_REDIRECT_URI`
+- `GMAIL_SENDER_EMAIL=spotifayfree999@gmail.com`
 
 Current verification model:
 
 - Six-digit code and one-click token share 15-minute challenge lifetime.
 - Migration `019_email_verification_challenges.sql` stores multiple concurrent challenges.
-- Requesting/resending another email must not invalidate earlier unexpired email.
+- Requesting another verification email must not invalidate earlier unexpired email.
 - Successful code or link consumes all outstanding challenges for that user, preventing replay.
 - Legacy columns remain compatibility fallback for emails issued before migration.
 - `PUBLIC_APP_URL` builds email links and must be `https://beltripplanner.com` in production.
 - `EMAIL_VERIFICATION_TEMPORARY_BYPASS=false` in normal production. `000000` is not a permanent login mechanism.
 
-Resend sandbox sender can usually deliver only to account owner. Real users require verified `beltripplanner.com` sender DNS. Do not report application bug when provider returns explicit unverified-domain `403`; expose delivery failure and retain password/Google options.
+Gmail API secrets must never be exposed to browser bundles or logs. The sender address is only the `From` identity; recipient remains the user-supplied email for registration, login code, password reset, invites, and contact/support notifications.
 
 Email regression test must cover overlapping requests:
 
@@ -268,21 +274,22 @@ Current reviewed `origin/deploy`: `40599c2`.
 - `9731fc5` OAuth callback pinning: exact canonical callback and provider QA.
 - `4c7caf0` dual-session logout/session safety: coordinated Auth.js and Express token revocation.
 - `4bd3af5` OAuth finalization: server-side application-token exchange after Auth.js callback.
-- `9276d60` SMTP transport work: SMTP support and transport test command. Later commits restored Resend fallback.
+- `9276d60` historical mail transport work: earlier mailbox support and transport test command.
 - `a159e1f` temporary email bypass: emergency feature only; superseded operationally and must remain disabled.
 - `68d069e` deploy runtime correction: deploy script rebuilds/restarts current server runtime, not stale tree.
 - `f0fde97` proxy rewrite correction: preserve external HTTPS while Next runs internal HTTP.
-- `3e85ec0` safe email delivery: SMTP preference, Resend fallback, no login-code backdoor.
+- `3e85ec0` safe email delivery: configured provider delivery, no login-code backdoor.
 - `2e38195` local OAuth correction: production-only insecure-request upgrade headers.
-- `a14b809` Resend send-only key readiness: send-capable restricted keys no longer falsely rejected.
+- `a14b809` historical restricted-key readiness: send-capable restricted keys no longer falsely rejected.
 - `81262ba` concurrent email challenges: unexpired codes/links survive later requests and become one-time after successful verification.
+- 2026-07-14 Gmail API email delivery: server transactional email now uses `googleapis` Gmail API with OAuth 2.0 refresh token, sender `spotifayfree999@gmail.com`, and server-only env. Legacy HTTP/provider fallback and mailbox-password transport are removed.
 - 2026-07-14 landing restoration: restored landing source visuals from immediately before `c76467f` (original blue accents, hero copy/CTA, journal title, typography). Preserved later platform/auth URL routing from `1772640` and dependency/security changes from `8ef20b1`; do not revert those when changing landing design.
 
 When new commits land, inspect diff and append meaningful behavior here. Do not copy commit subjects without explaining changed invariant or ownership impact.
 
 ## Known Risks and Follow-Up
 
-- Email delivery to arbitrary users depends on verified sender domain/DNS; sandbox success is not production-domain verification.
+- Email delivery to arbitrary users depends on valid Gmail API OAuth consent, refresh token, sender identity, and Google sending limits.
 - Google OAuth depends on exact production callback plus matching client ID/secret in active Next runtime env.
 - OpenRouter quota/provider failure reduces generative quality; deterministic safe fallback must still answer without mutation claims.
 - Some catalog source images return upstream `404`; UI must collapse missing image area rather than show gray placeholder.

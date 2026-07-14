@@ -20,7 +20,7 @@ const authAttemptLimit = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many attempts, try again later" },
+  message: { error: "Too many attempts, try again later", code: "VERIFICATION_CODE_RATE_LIMITED" },
 });
 
 function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "onboarding_step" | "profile_json">>) {
@@ -186,7 +186,7 @@ class EmailDeliveryUnavailableError extends Error {
 function emailDeliveryError(res: Response) {
   return res.status(503).json({
     error: "Сервис отправки писем временно недоступен. Повторите попытку через минуту.",
-    code: "EMAIL_DELIVERY_UNAVAILABLE",
+    code: "EMAIL_SEND_FAILED",
   });
 }
 
@@ -540,7 +540,7 @@ async function sendVerificationEmail(
   if (!sent) throw new EmailDeliveryUnavailableError();
 }
 
-authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
   const email = z.string().email().optional().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
 
@@ -567,7 +567,7 @@ authRouter.post("/resend-verification", authAttemptLimit, optionalAuth, async (r
       message: delivered ? undefined : "Используйте временный код подтверждения.",
     });
   } catch (err) {
-    console.error("[auth] resend verification email failed:", err);
+    console.error("[auth] verification email delivery failed:", err);
     return emailDeliveryError(res);
   }
 });

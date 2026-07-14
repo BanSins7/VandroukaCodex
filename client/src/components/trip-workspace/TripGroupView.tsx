@@ -228,10 +228,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     showToast.success(t("tripWorkspace.group.inviteCancelled"));
   };
 
-  const handleResendInvite = (email: string) => {
+  const handleSendInviteAgain = (email: string) => {
     if (!ensureAuth()) return;
     showToast.success(
-      t("tripWorkspace.group.inviteResent", { email })
+      t("tripWorkspace.group.inviteSentAgain", { email })
     );
   };
 
@@ -437,8 +437,8 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                     <span>{invite.email}</span>
                     {isOrganizer && (
                       <div className={styles.pendingActions}>
-                        <button type="button" onClick={() => handleResendInvite(invite.email)}>
-                          {t("tripWorkspace.group.resend")}
+                        <button type="button" onClick={() => handleSendInviteAgain(invite.email)}>
+                          {t("tripWorkspace.group.sendAgain")}
                         </button>
                         <button type="button" onClick={() => handleCancelInvite(invite.email)}>
                           {t("common.cancel")}
@@ -592,9 +592,9 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               <span>{invite.email}</span>
               {isOrganizer && (
                 <div className={styles.pendingActions}>
-                  <button type="button" onClick={() => handleResendInvite(invite.email)}>
+                  <button type="button" onClick={() => handleSendInviteAgain(invite.email)}>
                     <RefreshCw size={12} />
-                    {t("tripWorkspace.group.resend")}
+                    {t("tripWorkspace.group.sendAgain")}
                   </button>
                   <button type="button" onClick={() => handleCancelInvite(invite.email)}>
                     {t("common.cancel")}

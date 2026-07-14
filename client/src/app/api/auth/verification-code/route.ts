@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const hasEmail = typeof body?.email === "string" && body.email.trim().length > 0;
-    const res = await fetch(`${BACKEND_API_URL}/auth/resend-verification`, {
+    const res = await fetch(`${BACKEND_API_URL}/auth/verification-code`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

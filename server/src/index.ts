@@ -152,10 +152,7 @@ async function main() {
   const email = emailDeliveryStatus();
   console.log(`[email] provider=${email.provider} senderConfigured=${email.senderConfigured}`);
   if (process.env.EMAIL_VERIFICATION_TEMPORARY_BYPASS === "true") {
-    console.warn("[security] TEMPORARY EMAIL VERIFICATION BYPASS ENABLED; disable after SMTP activation");
-  }
-  if (email.provider === "smtp" && !email.senderConfigured) {
-    console.warn("[email] SMTP sender is not configured");
+    console.warn("[security] TEMPORARY EMAIL VERIFICATION BYPASS ENABLED; disable after Gmail API activation");
   }
   if (email.configured && !(await verifyEmailTransport())) {
     console.warn("[email] provider configured but connection verification failed");

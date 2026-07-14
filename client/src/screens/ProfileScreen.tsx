@@ -344,11 +344,11 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
   const sessions = security.sessions ?? [];
   const emailVerified = user?.isVerified ?? security.emailVerified;
 
-  async function resendVerification() {
+  async function sendVerificationAgain() {
     if (emailVerified || sendingVerification) return;
     setSendingVerification(true);
     try {
-      const response = await fetch("/api/auth/resend-verification", {
+      const response = await fetch("/api/auth/verification-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: user?.email }),
@@ -368,7 +368,7 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
       <section className={styles.card}>
         <div className={styles.settingRow}>
           <span><strong>{t("profileScreen.security.emailVerification")}</strong><small>{emailVerified ? t("profileScreen.security.emailConfirmed") : t("profileScreen.security.emailNotConfirmed")}</small></span>
-          <button type="button" className={styles.secondaryBtn} disabled={emailVerified || sendingVerification} onClick={resendVerification}>
+          <button type="button" className={styles.secondaryBtn} disabled={emailVerified || sendingVerification} onClick={sendVerificationAgain}>
             <CheckCircle2 size={18} />{emailVerified ? t("profileScreen.security.verified") : sendingVerification ? t("common.loading") : t("profileScreen.security.verify")}
           </button>
         </div>

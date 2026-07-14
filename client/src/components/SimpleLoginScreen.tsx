@@ -242,7 +242,7 @@ export function SimpleLoginScreen() {
     }
   }
 
-  async function handleResendMagicCode() {
+  async function handleSendMagicCodeAgain() {
     await requestEmailCode(pendingEmail || email);
   }
 
@@ -513,9 +513,9 @@ export function SimpleLoginScreen() {
                 size="md"
                 leftIcon={<RotateCcw size={16} />}
                 disabled={status === "sending"}
-                onClick={() => void handleResendMagicCode()}
+                onClick={() => void handleSendMagicCodeAgain()}
               >
-                {t("auth.verifyCodeResend")}
+                {t("auth.verifyCodeSendAgain")}
               </Button>
               <Button
                 type="button"

@@ -32,8 +32,8 @@ function VerifyEmailInner() {
   const [code, setCode] = useState("");
   const [nextPath, setNextPath] = useState("/dashboard/trips");
   const [errorMsg, setErrorMsg] = useState("");
-  const [resendMsg, setResendMsg] = useState("");
-  const [resending, setResending] = useState(false);
+  const [sendAgainMsg, setSendAgainMsg] = useState("");
+  const [sendingAgain, setSendingAgain] = useState(false);
 
   useEffect(() => {
     if (!queryEmail && user?.email) setEmail(user.email);
@@ -65,7 +65,7 @@ function VerifyEmailInner() {
 
     setState("loading");
     setErrorMsg("");
-    setResendMsg("");
+    setSendAgainMsg("");
     try {
       const res = await fetch("/api/auth/verify-email", {
         method: "POST",
@@ -86,12 +86,12 @@ function VerifyEmailInner() {
     }
   };
 
-  const handleResend = async () => {
-    setResending(true);
+  const handleSendAgain = async () => {
+    setSendingAgain(true);
     setErrorMsg("");
-    setResendMsg("");
+    setSendAgainMsg("");
     try {
-      const res = await fetch("/api/auth/resend-verification", {
+      const res = await fetch("/api/auth/verification-code", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -101,12 +101,12 @@ function VerifyEmailInner() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
-      setResendMsg(t("auth.verifyCodeSent"));
+      setSendAgainMsg(t("auth.verifyCodeSent"));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t("auth.verifyError"));
       setState("error");
     } finally {
-      setResending(false);
+      setSendingAgain(false);
     }
   };
 
@@ -162,13 +162,13 @@ function VerifyEmailInner() {
           </div>
 
           {state === "error" && errorMsg && <p className={formStyles.noticeError}>{errorMsg}</p>}
-          {resendMsg && <p className={formStyles.noticeSuccess}>{resendMsg}</p>}
+          {sendAgainMsg && <p className={formStyles.noticeSuccess}>{sendAgainMsg}</p>}
 
           <Button type="submit" variant="primary" size="md" block disabled={state === "loading" || code.length !== 6}>
             {state === "loading" ? t("common.loading") : t("auth.verifyCodeSubmit")}
           </Button>
-          <Button type="button" variant="ghost" size="md" block disabled={resending} onClick={handleResend}>
-            {resending ? t("common.loading") : t("auth.verifyCodeResend")}
+          <Button type="button" variant="ghost" size="md" block disabled={sendingAgain} onClick={handleSendAgain}>
+            {sendingAgain ? t("common.loading") : t("auth.verifyCodeSendAgain")}
           </Button>
         </form>
       )}

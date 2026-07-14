@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db.js";
 import { uuid } from "../lib/ids.js";
-import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
+import { emailSupportAddress, isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
 
 export const escortRouter = Router();
 
@@ -60,7 +60,7 @@ function extractFormFields(body: Record<string, unknown>): Record<string, string
 }
 
 async function notifyEscortRequest(id: string, subtype: string, contact: { name: string; email: string; phone?: string }, formFields: Record<string, string>, comment?: string) {
-  const support = process.env.SUPPORT_EMAIL ?? process.env.EMAIL_FROM ?? "support@beltripplanner.com";
+  const support = emailSupportAddress();
   if (!isEmailDeliveryConfigured()) {
     console.log(`[escort] new request ${id} (${subtype}) from ${contact.name} <${contact.email}>`);
     return;
@@ -75,7 +75,7 @@ async function notifyEscortRequest(id: string, subtype: string, contact: { name:
       subject: `[Заявка на сопровождение] ${subtype} — ${contact.name}`,
       text: `Заявка #${id}\nТип: ${subtype}\n\nКонтакт:\n  Имя: ${contact.name}\n  Email: ${contact.email}\n  Телефон: ${contact.phone ?? "—"}\n\nДанные формы:\n${fieldsText}\n${comment ? `\nКомментарий: ${comment}` : ""}`,
     });
-    if (!sent) throw new Error("SMTP delivery failed");
+    if (!sent) throw new Error("Email delivery failed");
   } catch (err) {
     console.warn("[escort] notification email failed:", err);
   }

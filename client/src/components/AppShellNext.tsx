@@ -324,14 +324,14 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 onClick={async () => {
                   try {
                     const token = getAccessToken();
-                    await fetch("/api/auth/resend-verification", {
+                    await fetch("/api/auth/verification-code", {
                       method: "POST",
                       headers: token ? { Authorization: `Bearer ${token}` } : {},
                     });
                   } catch { /* ignore */ }
                 }}
               >
-                {t("appShell.resendVerification")}
+                {t("appShell.sendVerificationAgain")}
               </button>
             </div>
           )}
