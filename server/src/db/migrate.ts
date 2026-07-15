@@ -5,7 +5,10 @@ import { pool } from "./pool.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(__dirname, "..", "..", "migrations");
-const productionCompatibilityMigration = "022_email_verification_schema_compat.sql";
+const productionCompatibilityMigrations = [
+  "022_email_verification_schema_compat.sql",
+  "023_user_profile_schema_compat.sql",
+] as const;
 
 async function applyMigration(file: string): Promise<void> {
   const id = file.replace(/\.sql$/, "");
@@ -45,11 +48,12 @@ export async function runMigrations(): Promise<void> {
   const usersTable = await pool.query<{ exists: boolean }>(
     "SELECT to_regclass('users') IS NOT NULL AS exists"
   );
-  if (
-    usersTable.rows[0]?.exists
-    && files.includes(productionCompatibilityMigration)
-  ) {
-    await applyMigration(productionCompatibilityMigration);
+  if (usersTable.rows[0]?.exists) {
+    for (const compatibilityMigration of productionCompatibilityMigrations) {
+      if (files.includes(compatibilityMigration)) {
+        await applyMigration(compatibilityMigration);
+      }
+    }
   }
 
   for (const file of files) {
