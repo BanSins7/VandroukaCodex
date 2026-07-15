@@ -279,7 +279,7 @@ Current reviewed `origin/deploy`: `e0d8d6f`.
 - `9ba34ed` landing visual update: the marketing hero is video-only with a shorter mobile height, typography is normalized to non-italic/lighter weights, horizontal overflow is clipped, and `VITE_PLATFORM_URL` remains a supported fallback for localized auth routing.
 
 - Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
-- Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.
+- Trip-card imagery: personal-session cards are information-only and must not render POI images or a carousel. Profile recent-trip cards may use only images from places included in that trip; never use generic/category/random travel-image fallback and show a neutral placeholder when no place image exists.
 - Catalog category filters: `location_catalog.category` stores normalized app groups (`culture`, `food`, `nature`, `entertainment`). `CATEGORY_GROUPS` in `server/src/trips/routes/locations.ts` must include those values as well as legacy raw source categories; otherwise Food, Culture, and Entertainment return zero results while Nature still works.
 
 - `66de77d` Alesya route actions: deterministic execution, route filler limits, widget actions, budget sync safeguards.

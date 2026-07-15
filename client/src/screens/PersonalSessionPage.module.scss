@@ -409,7 +409,7 @@
 
 .createCard,
 .tripCard {
-  min-height: 340px;
+  min-height: 240px;
 }
 
 .createCard {
@@ -518,6 +518,7 @@
 
 .tripBodyHitArea {
   display: block;
+  height: 100%;
   width: 100%;
   padding: 0;
   border: none;
@@ -526,21 +527,10 @@
   cursor: pointer;
 }
 
-.tripImage {
-  position: relative;
-  height: 188px;
-  background-position: center;
-  background-size: cover;
-  z-index: 1;
-  cursor: pointer;
-}
-
 .avatarStack {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 5;
   display: flex;
+  flex: 0 0 auto;
+  padding-left: 8px;
 }
 
 .avatarMini,
@@ -566,13 +556,27 @@
 
 .tripBody {
   display: grid;
+  align-content: start;
   gap: 12px;
+  min-height: 240px;
   padding: 24px;
 
   h2 {
     color: var(--c-plum-text);
     font-size: 22px;
     line-height: 1.1;
+  }
+}
+
+.tripTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -589,7 +593,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 8px;
+  margin-top: auto;
+  padding-right: 52px;
 }
 
 .status,
@@ -1372,11 +1377,8 @@
     box-shadow: var(--shadow-sm);
   }
 
-  .tripImage {
-    height: clamp(220px, 48vw, 320px);
-  }
-
   .tripBody {
+    min-height: 220px;
     padding: 28px;
 
     h2 {

@@ -38,11 +38,9 @@ import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
-import { getTripCardLocationSlides } from "@/lib/tripCardLocations";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
-import { TripCardLocationSlider } from "@/components/trips/TripCardLocationSlider";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -54,7 +52,6 @@ interface TripCardModel {
   startDate?: string;
   endDate?: string;
   status: TripStatus;
-  locations: ReturnType<typeof getTripCardLocationSlides>;
   members: string[];
   hasTransport?: boolean;
 }
@@ -287,27 +284,6 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
 
   return (
     <article className={styles.tripCard}>
-      <div
-        className={styles.tripImage}
-        role="button"
-        tabIndex={0}
-        aria-label={t("personal.trips.openTrip", { name: trip.name })}
-        onClick={() => onOpen(trip.id)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onOpen(trip.id);
-          }
-        }}
-      >
-        <TripCardLocationSlider locations={trip.locations} />
-        {trip.members.length > 0 && (
-          <div className={styles.avatarStack}>
-            {trip.members.slice(0, 2).map((member) => <span key={member} className={styles.avatarMini}>{initials(member)}</span>)}
-            {trip.members.length > 2 && <span className={styles.avatarMore}>+{trip.members.length - 2}</span>}
-          </div>
-        )}
-      </div>
       <ActionButton
         endpoint={ENDPOINTS.trip(trip.id)}
         className={styles.tripBodyHitArea}
@@ -315,7 +291,15 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
         onClick={() => onOpen(trip.id)}
       >
         <div className={styles.tripBody}>
-          <h2>{trip.name}</h2>
+          <div className={styles.tripTitleRow}>
+            <h2>{trip.name}</h2>
+            {trip.members.length > 0 && (
+              <div className={styles.avatarStack}>
+                {trip.members.slice(0, 2).map((member) => <span key={member} className={styles.avatarMini}>{initials(member)}</span>)}
+                {trip.members.length > 2 && <span className={styles.avatarMore}>+{trip.members.length - 2}</span>}
+              </div>
+            )}
+          </div>
           <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate, i18n.language, t("personal.trips.datesNotSet"))}</p>
           <div className={styles.tripFooter}>
             <span className={cn(styles.status, styles[trip.status])}>{t(`personal.status.${trip.status}`)}</span>
@@ -630,20 +614,16 @@ export function PersonalSessionPage({
   );
 
   const tripCards = useMemo<TripCardModel[]>(() => {
-    return listedTrips.slice(0, 6).map((trip) => {
-      const locations = getTripCardLocationSlides(trip, locale);
-      return {
-        id: trip.id,
-        name: trip.name || t("personal.trips.untitled"),
-        startDate: trip.startDate,
-        endDate: trip.endDate,
-        status: statusForTrip(trip),
-        locations,
-        members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
-        hasTransport: Boolean(trip.route?.points?.length),
-      };
-    });
-  }, [listedTrips, locale, t]);
+    return listedTrips.slice(0, 6).map((trip) => ({
+      id: trip.id,
+      name: trip.name || t("personal.trips.untitled"),
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      status: statusForTrip(trip),
+      members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
+      hasTransport: Boolean(trip.route?.points?.length),
+    }));
+  }, [listedTrips, t]);
 
   useEffect(() => {
     if (!profileOpen) return;
