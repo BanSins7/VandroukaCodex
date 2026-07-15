@@ -106,7 +106,7 @@ Required invariants:
 - Logout revokes/clears Auth.js session, Express refresh token, cookies, and client state. Never reveal another cached account after logout.
 - Refresh tokens are consumed/rotated; replay and concurrent reuse fail.
 - Empty session is normal and returns null session semantics, not noisy global failure.
-- A successful password, email-code, or OAuth token exchange completes client hydration and post-auth navigation immediately. Profile and `/auth/me` refreshes run in the background; only an explicit authentication rejection (`401`, `403`, or missing user `404`) may revoke the new session, never a transient network or `5xx` failure.
+- A successful password, email-code, or OAuth token exchange completes client hydration and post-auth navigation immediately. Auth pages must not load profile state or apply a saved profile language during that transition; destination screens load remote profile data. Only an explicit authentication rejection (`401`, `403`, or missing user `404`) may revoke the new session, never a transient network or `5xx` failure.
 - Unverified users cannot bypass ownership using re-registration or provider failure.
 - Invite/auth redirect must survive login and accept intended trip membership afterward.
 
@@ -266,7 +266,7 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 Current reviewed `origin/deploy`: `e0d8d6f`.
 
-- 2026-07-15 auth redirect recovery: password, email-code, restored-cookie, and Google token exchanges now mark the client session hydrated and navigate from `/auth` before optional profile refreshes. Dashboard initialization does not immediately rotate a newly issued refresh token, and transient profile/`/auth/me` failures no longer revoke a valid session; explicit `401`/`403`/missing-user responses still log out safely.
+- 2026-07-15 auth redirect recovery: password, email-code, restored-cookie, and Google token exchanges now mark the client session hydrated and navigate from `/auth` without auth-page profile updates. Saved profile-language synchronization is deferred until after leaving auth/register routes, preventing the i18next/React update loop that kept valid logins on `/auth`. Dashboard initialization does not immediately rotate a newly issued refresh token, and transient `/auth/me` failures no longer revoke a valid session; explicit `401`/`403`/missing-user responses still log out safely.
 - 2026-07-15 email auth recovery: transactional email again accepts the production-compatible SMTP-first, Resend-second provider contract, with Gmail API retained as a third fallback. Health reports the first configured provider; delivery falls through safely without enabling the temporary verification code.
 - 2026-07-15 verification-schema compatibility: migration `022_email_verification_schema_compat.sql` restores missing legacy verification columns and the challenge table using the live `users.id` type. The migration runner applies this repair first when it detects a pre-migration production `users` table, because replaying historical `001_initial.sql` first can fail on UUID/text foreign-key drift.
 - 2026-07-15 user-profile schema compatibility: migration `023_user_profile_schema_compat.sql` restores profile, preference, onboarding, notification, privacy, billing, security, support, and deletion columns required by registration/profile routes when historical migrations were not recorded on production. Like `022`, it runs before legacy history only when `users` already exists.

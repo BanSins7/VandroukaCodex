@@ -13,7 +13,6 @@ import { Button, Input, SegmentedControl } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { forgetRecentAccount, readRecentAccounts, useAuthStore, type RecentAccount } from "@/store/authStore";
-import { useProfileStore } from "@/store/profileStore";
 
 type LoginMode = "password" | "magic";
 type View = "login" | "forgot" | "forgot-sent";
@@ -74,10 +73,6 @@ export function SimpleLoginScreen() {
   function afterAuth() {
     const path = postAuthPath(useAuthStore.getState().user, redirect);
     router.replace(path);
-    void Promise.allSettled([
-      useProfileStore.getState().loadRemoteProfile(),
-      useAuthStore.getState().refreshUser(),
-    ]);
   }
 
   async function selectRecentAccount(account: RecentAccount) {

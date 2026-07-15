@@ -7,7 +7,6 @@ import { AuthExperienceShell, authPageStyles } from "@/components/auth/AuthPageS
 import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 import { Loader } from "@/components/ui";
 import { useAuthStore } from "@/store/authStore";
-import { useProfileStore } from "@/store/profileStore";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { track as trackAnalytics } from "@/analytics";
 
@@ -34,10 +33,6 @@ function OAuthCallbackInner() {
         trackAnalytics("login_completed", { method: "google" });
         const path = postAuthPath(useAuthStore.getState().user, redirect);
         router.replace(path);
-        void Promise.allSettled([
-          useProfileStore.getState().loadRemoteProfile(),
-          useAuthStore.getState().refreshUser(),
-        ]);
       } catch {
         if (!controller.signal.aborted) router.replace("/auth?error=oauth");
       }
