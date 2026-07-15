@@ -130,13 +130,7 @@ Production `NEXTAUTH_URL` and public app URL must use HTTPS domain, never localh
 
 ### Email Verification
 
-Email delivery uses Gmail API through a server-only OAuth 2.0 refresh token. Required production env:
-
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_REFRESH_TOKEN`
-- `GOOGLE_REDIRECT_URI`
-- `GMAIL_SENDER_EMAIL=spotifayfree999@gmail.com`
+Email delivery tries configured providers in this order: SMTP, Resend, then Gmail API. Production may use the existing SMTP/Resend env without Gmail OAuth. Gmail fallback uses server-only `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, and `GMAIL_SENDER_EMAIL`.
 
 Current verification model:
 
@@ -148,7 +142,7 @@ Current verification model:
 - `PUBLIC_APP_URL` builds email links and must be `https://beltripplanner.com` in production.
 - `EMAIL_VERIFICATION_TEMPORARY_BYPASS=false` in normal production. `000000` is not a permanent login mechanism.
 
-Gmail API secrets must never be exposed to browser bundles or logs. The sender address is only the `From` identity; recipient remains the user-supplied email for registration, login code, password reset, invites, and contact/support notifications.
+Provider secrets must never be exposed to browser bundles or logs. The sender address is only the `From` identity; recipient remains the user-supplied email for registration, login code, password reset, invites, and contact/support notifications. A configured provider failure falls through to the next configured provider and must never enable an auth bypass.
 
 Email regression test must cover overlapping requests:
 
@@ -268,7 +262,9 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 ## Recent Integration Ledger
 
-Current reviewed `origin/deploy`: `9ba34ed`.
+Current reviewed `origin/deploy`: `e0d8d6f`.
+
+- 2026-07-15 email auth recovery: transactional email again accepts the production-compatible SMTP-first, Resend-second provider contract, with Gmail API retained as a third fallback. Health reports the first configured provider; delivery falls through safely without enabling the temporary verification code.
 
 - 2026-07-15 unified Payload admin: `/admin` now reads allowlisted live operational data from PostgreSQL, provides role-limited moderation/content actions, full trip drill-down, audit logging, TOTP setup, Gmail-bridged password reset, and consent-qualified PostHog Query API charts. Mirror collections and false subscription/flag metrics are no longer registered. Payload migrations work on empty and legacy pushed schemas; the original `public.blog_posts` rows and Directus schema/volume remain preserved for rollback. Catalog admin mutations validate Belarus bounds and trigger an explicit RAG refresh with visible degraded status.
 - 2026-07-15 Payload production compatibility: administrative task reads use `public.admin_trip_tasks`, created by migration `021_admin_legacy_tasks_compat.sql` over either legacy `trip_tasks` or current `tasks`. Production preflight must also verify the application role owns or has explicit read/update privileges on DBA-created `escort_requests`; never solve that drift with a privileged runtime database URL.
@@ -300,14 +296,14 @@ Current reviewed `origin/deploy`: `9ba34ed`.
 - `2e38195` local OAuth correction: production-only insecure-request upgrade headers.
 - `a14b809` historical restricted-key readiness: send-capable restricted keys no longer falsely rejected.
 - `81262ba` concurrent email challenges: unexpired codes/links survive later requests and become one-time after successful verification.
-- 2026-07-14 Gmail API email delivery: server transactional email now uses `googleapis` Gmail API with OAuth 2.0 refresh token, sender `spotifayfree999@gmail.com`, and server-only env. Legacy HTTP/provider fallback and mailbox-password transport are removed.
+- 2026-07-14 Gmail API email delivery: server transactional email gained `googleapis` Gmail API with an OAuth 2.0 refresh token and server-only env. The later compatibility repair retained Gmail as a fallback while restoring SMTP/Resend support required by the active production configuration.
 - 2026-07-14 landing restoration: restored landing source visuals from immediately before `c76467f` (original blue accents, hero copy/CTA, journal title, typography). Preserved later platform/auth URL routing from `1772640` and dependency/security changes from `8ef20b1`; do not revert those when changing landing design.
 
 When new commits land, inspect diff and append meaningful behavior here. Do not copy commit subjects without explaining changed invariant or ownership impact.
 
 ## Known Risks and Follow-Up
 
-- Email delivery to arbitrary users depends on valid Gmail API OAuth consent, refresh token, sender identity, and Google sending limits.
+- Email delivery to arbitrary users depends on at least one valid configured SMTP, Resend, or Gmail API transport and a sender identity accepted by that provider.
 - Google OAuth depends on exact production callback plus matching client ID/secret in active Next runtime env.
 - OpenRouter quota/provider failure reduces generative quality; deterministic safe fallback must still answer without mutation claims.
 - Some catalog source images return upstream `404`; UI must collapse missing image area rather than show gray placeholder.

@@ -29,7 +29,9 @@ Required:
 Optional:
 
 - `OPENROUTER_API_KEY` or `OPENAI_API_KEY` for RAG embeddings
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, and `GMAIL_SENDER_EMAIL` for Gmail API email
+- `SMTP_*` for the preferred SMTP email transport
+- `RESEND_API_KEY` for the Resend fallback
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, and `GMAIL_SENDER_EMAIL` for the optional Gmail API fallback
 - `NOMINATIM_*`, `GEOCODER_*` for geocoding tuning
 
 Health check:
@@ -38,9 +40,8 @@ Health check:
 curl http://localhost:4000/api/health
 ```
 
-Health response exposes Gmail API readiness without secrets. Run `npm run test:email`
-to verify email transport code locally. Set `GMAIL_TEST_EMAIL` with valid Gmail
-OAuth env values to send a live test message.
+Health response exposes the selected email provider readiness without secrets. Run
+`npm run test:email` to verify provider selection, SMTP priority, and validation locally.
 
 Demo login seeded on startup:
 
