@@ -155,4 +155,4 @@ Known tradeoff:
 - Invariant changed: no product behavior changed; persisted trip creation state, route JSON, member state, and legacy route data are available on UUID-based production schemas where historical TEXT migrations cannot replay.
 - Migration/API compatibility: append-only columns/tables; existing `trips.route` is copied only when `route_json` is empty, and no trip/member data is deleted.
 - Tests run: server type-check/build, Alesya policy regression, production trip create/read/delete smoke.
-- Known tradeoff: workspace section tables remain owned by their existing migrations and are not recreated by this targeted trip/social repair.
+- Known tradeoff: `024` repairs trip/social metadata; the additive UUID-compatible workspace tables are supplied separately by `025_trip_workspace_schema_compat.sql` for production databases where historical TEXT migrations cannot replay.
