@@ -20,7 +20,7 @@ interface AiConfig {
   apiKey: string;
   url: string;
   model: string;
-  provider: "openrouter" | "groq";
+  provider: "openrouter" | "hcnsec" | "groq";
 }
 
 const TASK_MODELS: Record<AiTask, string> = {
@@ -31,29 +31,47 @@ const TASK_MODELS: Record<AiTask, string> = {
 };
 
 const DEFAULT_MODEL = process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash";
+const HCNSEC_BASE_URL = (process.env.HCNSEC_BASE_URL?.trim() || "https://api.hcnsec.cn").replace(/\/+$/, "");
+const HCNSEC_CHAT_URL = `${HCNSEC_BASE_URL}/v1/chat/completions`;
+const HCNSEC_MODEL = process.env.HCNSEC_MODEL?.trim() || "deepseek-v4-flash";
 
-export function getAiConfig(task: AiTask = "chat"): AiConfig | null {
+export function getAiConfigs(task: AiTask = "chat"): AiConfig[] {
+  const configs: AiConfig[] = [];
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   if (openRouterKey) {
-    return {
+    configs.push({
       apiKey: openRouterKey,
       url: "https://openrouter.ai/api/v1/chat/completions",
       model: TASK_MODELS[task] ?? DEFAULT_MODEL,
       provider: "openrouter",
-    };
+    });
+  }
+
+  const hcnsecKey = process.env.HCNSEC_API_KEY?.trim();
+  if (hcnsecKey) {
+    configs.push({
+      apiKey: hcnsecKey,
+      url: HCNSEC_CHAT_URL,
+      model: HCNSEC_MODEL,
+      provider: "hcnsec",
+    });
   }
 
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
-    return {
+    configs.push({
       apiKey: groqKey,
       url: "https://api.groq.com/openai/v1/chat/completions",
       model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
       provider: "groq",
-    };
+    });
   }
 
-  return null;
+  return configs;
+}
+
+export function getAiConfig(task: AiTask = "chat"): AiConfig | null {
+  return getAiConfigs(task)[0] ?? null;
 }
 
 export function isAiConfigured(): boolean {
@@ -61,30 +79,53 @@ export function isAiConfigured(): boolean {
 }
 
 export async function createChatCompletion(options: ChatCompletionOptions): Promise<Response> {
-  const config = getAiConfig(options.task ?? "chat");
-  if (!config) {
-    throw new Error("No AI API key configured (OPENROUTER_API_KEY or GROQ_API_KEY)");
+  const configs = getAiConfigs(options.task ?? "chat");
+  if (!configs.length) {
+    throw new Error("No AI API key configured (OPENROUTER_API_KEY, HCNSEC_API_KEY, or GROQ_API_KEY)");
   }
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${config.apiKey}`,
-  };
+  let lastResponse: Response | null = null;
+  let lastError: unknown = null;
 
-  if (config.provider === "openrouter") {
-    headers["HTTP-Referer"] = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-    headers["X-Title"] = "Vandrouka";
+  for (const config of configs) {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${config.apiKey}`,
+    };
+
+    if (config.provider === "openrouter") {
+      headers["HTTP-Referer"] = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+      headers["X-Title"] = "Vandrouka";
+    }
+
+    try {
+      const response = await fetch(config.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: options.model ?? config.model,
+          messages: options.messages,
+          temperature: options.temperature,
+          max_tokens: options.max_tokens,
+          stream: options.stream ?? false,
+        }),
+      });
+
+      if (response.ok || config === configs[configs.length - 1]) {
+        return response;
+      }
+
+      lastResponse = response;
+      console.warn(`[aiProvider] ${config.provider} returned ${response.status}; trying next provider`);
+    } catch (error) {
+      lastError = error;
+      if (config === configs[configs.length - 1]) {
+        throw error;
+      }
+      console.warn(`[aiProvider] ${config.provider} request failed; trying next provider`);
+    }
   }
 
-  return fetch(config.url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: options.model ?? config.model,
-      messages: options.messages,
-      temperature: options.temperature,
-      max_tokens: options.max_tokens,
-      stream: options.stream ?? false,
-    }),
-  });
+  if (lastResponse) return lastResponse;
+  throw lastError instanceof Error ? lastError : new Error("AI provider request failed");
 }
