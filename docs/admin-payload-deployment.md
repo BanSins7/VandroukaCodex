@@ -16,6 +16,27 @@ Express server:
 - `PUBLIC_APP_URL` must equal `NEXT_PUBLIC_APP_URL` so the password-reset email bridge accepts the reset origin.
 - Gmail API variables documented in `server/.env.example`.
 
+Nginx keeps the application's generic `/api/` proxy on Express, but Payload's
+collection and authentication endpoints must be routed to Next before that
+catch-all. Without this location, login/reset and collection edits return an
+Express `404` even though `/admin` itself renders correctly:
+
+```nginx
+location ~* ^/api/(admin-users|blog-posts|faq-items|payload-preferences|payload-locked-documents)(/|$) {
+    proxy_pass http://vandrouka_client;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+After any Nginx change, run `nginx -t`, reload it, and probe a Payload endpoint
+through the public domain. An invalid login must return Payload `401`, not
+Express `404`.
+
 ## First production rollout
 
 1. Confirm the release commit is based on current `origin/deploy` and all required checks pass.
