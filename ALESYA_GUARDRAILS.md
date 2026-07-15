@@ -156,3 +156,11 @@ Known tradeoff:
 - Migration/API compatibility: append-only columns/tables; existing `trips.route` is copied only when `route_json` is empty, and no trip/member data is deleted.
 - Tests run: server type-check/build, Alesya policy regression, production trip create/read/delete smoke.
 - Known tradeoff: `024` repairs trip/social metadata; the additive UUID-compatible workspace tables are supplied separately by `025_trip_workspace_schema_compat.sql` for production databases where historical TEXT migrations cannot replay.
+
+### 2026-07-15 UUID production baseline repair
+
+- Changed files: `server/migrations/026_uuid_production_baseline.sql`, migration runner, internal Alesya ID configuration.
+- Invariant changed: the internal Alesya account always uses a valid UUID; an invalid `INTERNAL_AI_USER_ID` falls back to the stable built-in UUID so saved group replies cannot fail their production foreign key.
+- Migration/API compatibility: the append-only UUID baseline creates missing news/tasks/escort/audit/admin surfaces, then marks incompatible historical TEXT migrations through `021` as satisfied. Existing trip and user rows are not rewritten except to reconcile trip currency with persisted onboarding state.
+- Tests run: server type-check/build, Alesya regression, production schema inventory, and persisted route/calendar/budget backfill.
+- Known tradeoff: fresh databases still replay the original migration history; the baseline path is selected only when `users.id` is UUID.

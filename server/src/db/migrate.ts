@@ -10,6 +10,32 @@ const productionCompatibilityMigrations = [
   "023_user_profile_schema_compat.sql",
   "024_trip_social_schema_compat.sql",
   "025_trip_workspace_schema_compat.sql",
+  "026_uuid_production_baseline.sql",
+] as const;
+
+const legacyUuidBaselineMigrations = [
+  "001_initial.sql",
+  "002_trip_creation_state.sql",
+  "003_rag_knowledge.sql",
+  "004_location_catalog_attractions.sql",
+  "005_news_and_social.sql",
+  "006_profile_onboarding.sql",
+  "007_legacy_schema_compat.sql",
+  "008_catalog_trgm.sql",
+  "009_production_schema_repair.sql",
+  "010_location_catalog_photos.sql",
+  "011_ai_guide_user.sql",
+  "012_users_missing_columns.sql",
+  "013_escort_requests_and_email_verification.sql",
+  "014_location_catalog_names.sql",
+  "015_email_verification_codes.sql",
+  "015_knowledge_metadata_index.sql",
+  "016_route_stop_budget_metadata.sql",
+  "017_trip_location_selections_position.sql",
+  "018_drop_user_preferences.sql",
+  "019_email_verification_challenges.sql",
+  "020_admin_audit_log.sql",
+  "021_admin_legacy_tasks_compat.sql",
 ] as const;
 
 async function applyMigration(file: string): Promise<void> {
@@ -55,6 +81,23 @@ export async function runMigrations(): Promise<void> {
       if (files.includes(compatibilityMigration)) {
         await applyMigration(compatibilityMigration);
       }
+    }
+
+    const usersIdType = await pool.query<{ data_type: string }>(
+      `SELECT data_type
+       FROM information_schema.columns
+       WHERE table_schema = current_schema()
+         AND table_name = 'users'
+         AND column_name = 'id'`
+    );
+    if (usersIdType.rows[0]?.data_type === "uuid") {
+      await pool.query(
+        `INSERT INTO schema_migrations (id)
+         SELECT unnest($1::text[])
+         ON CONFLICT (id) DO NOTHING`,
+        [legacyUuidBaselineMigrations.map((file) => file.replace(/\.sql$/, ""))]
+      );
+      console.log("[db] UUID production schema baselined through migration 021");
     }
   }
 
