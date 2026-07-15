@@ -11,6 +11,7 @@ const productionCompatibilityMigrations = [
   "024_trip_social_schema_compat.sql",
   "025_trip_workspace_schema_compat.sql",
   "026_uuid_production_baseline.sql",
+  "027_calendar_event_id_compat.sql",
 ] as const;
 
 async function applyMigration(file: string): Promise<void> {

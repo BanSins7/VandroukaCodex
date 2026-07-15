@@ -164,3 +164,11 @@ Known tradeoff:
 - Migration/API compatibility: the append-only UUID baseline creates missing news/tasks/escort/audit/admin surfaces, then marks every incompatible historical TEXT migration numbered through `021` as satisfied, including stale runtime-only filenames. Existing trip and user rows are not rewritten except to reconcile trip currency with persisted onboarding state. Route backfill resolves stored-photo state from `location_catalog_photos`.
 - Tests run: server type-check/build, Alesya regression, production schema inventory, and persisted route/calendar/budget backfill.
 - Known tradeoff: fresh databases still replay the original migration history; the baseline path is selected only when `users.id` is UUID.
+
+### 2026-07-15 calendar event ID compatibility
+
+- Changed files: `server/migrations/027_calendar_event_id_compat.sql`, migration runner.
+- Invariant changed: route/calendar synchronization may persist deterministic `cal-stop-*`, `cal-leg-*`, `cal-booking-*`, and `local-route-*` event IDs on UUID production databases.
+- Migration/API compatibility: only the calendar event primary-key representation changes to TEXT; existing UUID IDs are preserved losslessly and trip/booking foreign keys remain UUID.
+- Tests run: server type-check/build and production route/calendar backfill.
+- Known tradeoff: none; both UUID-shaped and deterministic string IDs remain valid text keys.
