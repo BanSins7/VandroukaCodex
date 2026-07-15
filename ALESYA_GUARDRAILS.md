@@ -148,3 +148,11 @@ Known tradeoff:
 - Migration/API compatibility: no catalog table migration and no data copy; `public.location_catalog` remains authoritative.
 - Tests run: analytics/privacy, type-check/build, Alesya regression, and static QA are required before release.
 - Known tradeoff: catalog save and RAG reindex are not one database transaction; failure is visible as `pending` and requires retry.
+
+### 2026-07-15 production trip-schema compatibility
+
+- Changed files: `server/migrations/024_trip_social_schema_compat.sql`, migration runner.
+- Invariant changed: no product behavior changed; persisted trip creation state, route JSON, member state, and legacy route data are available on UUID-based production schemas where historical TEXT migrations cannot replay.
+- Migration/API compatibility: append-only columns/tables; existing `trips.route` is copied only when `route_json` is empty, and no trip/member data is deleted.
+- Tests run: server type-check/build, Alesya policy regression, production trip create/read/delete smoke.
+- Known tradeoff: workspace section tables remain owned by their existing migrations and are not recreated by this targeted trip/social repair.

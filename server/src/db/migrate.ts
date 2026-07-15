@@ -8,6 +8,7 @@ const migrationsDir = path.resolve(__dirname, "..", "..", "migrations");
 const productionCompatibilityMigrations = [
   "022_email_verification_schema_compat.sql",
   "023_user_profile_schema_compat.sql",
+  "024_trip_social_schema_compat.sql",
 ] as const;
 
 async function applyMigration(file: string): Promise<void> {
