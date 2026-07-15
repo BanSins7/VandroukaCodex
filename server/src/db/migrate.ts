@@ -5,6 +5,25 @@ import { pool } from "./pool.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const migrationsDir = path.resolve(__dirname, "..", "..", "migrations");
+const productionCompatibilityMigration = "022_email_verification_schema_compat.sql";
+
+async function applyMigration(file: string): Promise<void> {
+  const id = file.replace(/\.sql$/, "");
+  const applied = await pool.query("SELECT 1 FROM schema_migrations WHERE id = $1", [id]);
+  if (applied.rowCount && applied.rowCount > 0) return;
+
+  const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
+  console.log(`[db] applying migration ${file}`);
+  await pool.query("BEGIN");
+  try {
+    await pool.query(sql);
+    await pool.query("INSERT INTO schema_migrations (id) VALUES ($1)", [id]);
+    await pool.query("COMMIT");
+  } catch (err) {
+    await pool.query("ROLLBACK");
+    throw err;
+  }
+}
 
 export async function runMigrations(): Promise<void> {
   await pool.query(`
@@ -19,21 +38,21 @@ export async function runMigrations(): Promise<void> {
     .filter((f) => f.endsWith(".sql"))
     .sort();
 
-  for (const file of files) {
-    const id = file.replace(/\.sql$/, "");
-    const applied = await pool.query("SELECT 1 FROM schema_migrations WHERE id = $1", [id]);
-    if (applied.rowCount && applied.rowCount > 0) continue;
+  // Production predates schema_migrations and has UUID user IDs. Its legacy
+  // 001 migration cannot be replayed before compatibility repairs because the
+  // old TEXT foreign keys conflict with the live UUID tables. Apply the
+  // append-only auth repair first only when a users table already exists.
+  const usersTable = await pool.query<{ exists: boolean }>(
+    "SELECT to_regclass('users') IS NOT NULL AS exists"
+  );
+  if (
+    usersTable.rows[0]?.exists
+    && files.includes(productionCompatibilityMigration)
+  ) {
+    await applyMigration(productionCompatibilityMigration);
+  }
 
-    const sql = fs.readFileSync(path.join(migrationsDir, file), "utf8");
-    console.log(`[db] applying migration ${file}`);
-    await pool.query("BEGIN");
-    try {
-      await pool.query(sql);
-      await pool.query("INSERT INTO schema_migrations (id) VALUES ($1)", [id]);
-      await pool.query("COMMIT");
-    } catch (err) {
-      await pool.query("ROLLBACK");
-      throw err;
-    }
+  for (const file of files) {
+    await applyMigration(file);
   }
 }
