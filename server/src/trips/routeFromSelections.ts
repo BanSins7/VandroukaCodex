@@ -95,11 +95,12 @@ function selectedLocationsQuery(): string {
                  COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name) AS name,
                  COALESCE(lc.description, tls.description) AS description,
                  lc.image,
-                 lc.has_stored_photo,
+                 (lcp.catalog_id IS NOT NULL) AS has_stored_photo,
                  lc.city,
                  lc.region
           FROM trip_location_selections tls
           LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
+          LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
           WHERE tls.trip_id = $1
           ORDER BY tls.created_at ASC`;
 }

@@ -161,6 +161,6 @@ Known tradeoff:
 
 - Changed files: `server/migrations/026_uuid_production_baseline.sql`, migration runner, internal Alesya ID configuration.
 - Invariant changed: the internal Alesya account always uses a valid UUID; an invalid `INTERNAL_AI_USER_ID` falls back to the stable built-in UUID so saved group replies cannot fail their production foreign key.
-- Migration/API compatibility: the append-only UUID baseline creates missing news/tasks/escort/audit/admin surfaces, then marks incompatible historical TEXT migrations through `021` as satisfied. Existing trip and user rows are not rewritten except to reconcile trip currency with persisted onboarding state.
+- Migration/API compatibility: the append-only UUID baseline creates missing news/tasks/escort/audit/admin surfaces, then marks every incompatible historical TEXT migration numbered through `021` as satisfied, including stale runtime-only filenames. Existing trip and user rows are not rewritten except to reconcile trip currency with persisted onboarding state. Route backfill resolves stored-photo state from `location_catalog_photos`.
 - Tests run: server type-check/build, Alesya regression, production schema inventory, and persisted route/calendar/budget backfill.
 - Known tradeoff: fresh databases still replay the original migration history; the baseline path is selected only when `users.id` is UUID.
