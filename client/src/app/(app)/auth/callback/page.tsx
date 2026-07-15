@@ -32,11 +32,13 @@ function OAuthCallbackInner() {
         }
         loginWithOAuth(vandrouka);
         trackAnalytics("login_completed", { method: "google" });
-        await useProfileStore.getState().loadRemoteProfile();
-        await useAuthStore.getState().refreshUser();
         const path = postAuthPath(useAuthStore.getState().user, redirect);
         router.replace(path);
-      } catch (error) {
+        void Promise.allSettled([
+          useProfileStore.getState().loadRemoteProfile(),
+          useAuthStore.getState().refreshUser(),
+        ]);
+      } catch {
         if (!controller.signal.aborted) router.replace("/auth?error=oauth");
       }
     })();
