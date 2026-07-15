@@ -36,6 +36,8 @@ Express server:
 9. Check the admin UI at `1440x900`, `1024x768`, and `390x844`; test login, reset-link expiry/reuse, 2FA, blog moderation, message soft-delete, escort status, news publishing, catalog update, RAG pending/retry, and audit entries.
 10. Only after sign-off, remove the Directus route/service from the external Compose/Nginx deployment and reload Nginx. Preserve the Directus schema and volume. There is no Directus runtime dependency in this repository.
 
+Legacy production databases may contain `public.trip_tasks` instead of `public.tasks`, and tables created by a DBA may still be owned by `postgres`. Migration `021_admin_legacy_tasks_compat.sql` exposes either task layout through `public.admin_trip_tasks`. Before deploy, verify the application role owns or has `SELECT, UPDATE` on `public.escort_requests`; if it is DBA-owned, transfer ownership to the application role after the backup rather than granting broad access to another role.
+
 ## Reconciliation
 
 Run read-only SQL against the same production database:

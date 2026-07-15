@@ -49,7 +49,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
                     t.total_budget, t.currency, t.workspace_mode, t.created_at, t.updated_at,
                     (SELECT count(*)::int FROM public.trip_members m WHERE m.trip_id=t.id) AS members,
                     (SELECT count(*)::int FROM public.route_stops s WHERE s.trip_id=t.id) AS route_stops,
-                    (SELECT count(*)::int FROM public.tasks k WHERE k.trip_id=t.id) AS tasks
+                    (SELECT count(*)::int FROM public.admin_trip_tasks k WHERE k.trip_id=t.id) AS tasks
              FROM public.trips t LEFT JOIN public.users u ON u.id=t.owner_id`,
     count: "SELECT count(*)::int AS total FROM public.trips",
     search: "(t.name ILIKE $1 OR u.email ILIKE $1 OR t.id::text ILIKE $1)",
