@@ -11,6 +11,7 @@ import {
   isSupportedLocale,
   persistLocale,
   readCookieLocale,
+  stripLocaleFromPath,
   withLocale,
 } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
@@ -19,6 +20,7 @@ import { useProfileStore } from "@/store/profileStore";
 export function LocaleBootstrap() {
   const { i18n: scopedI18n } = useTranslation();
   const pathname = usePathname();
+  const normalizedPathname = stripLocaleFromPath(pathname || "/");
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isGuest = useAuthStore((state) => state.isGuest);
@@ -49,6 +51,7 @@ export function LocaleBootstrap() {
 
   useEffect(() => {
     if (!isAuthenticated || isGuest || !isSupportedLocale(profileLanguage)) return;
+    if (normalizedPathname === "/auth" || normalizedPathname.startsWith("/auth/") || normalizedPathname === "/register") return;
 
     document.documentElement.lang = profileLanguage;
     persistLocale(profileLanguage);
@@ -62,7 +65,7 @@ export function LocaleBootstrap() {
     if (localeFromPath !== profileLanguage && !window.location.pathname.startsWith("/api")) {
       router.replace(withLocale(currentPath, profileLanguage));
     }
-  }, [isAuthenticated, isGuest, profileLanguage, router, scopedI18n]);
+  }, [isAuthenticated, isGuest, normalizedPathname, profileLanguage, router, scopedI18n]);
 
   useEffect(() => {
     const syncLanguage = (lng: string) => {
@@ -79,4 +82,3 @@ export function LocaleBootstrap() {
 
   return null;
 }
-

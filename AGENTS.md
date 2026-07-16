@@ -106,6 +106,7 @@ Required invariants:
 - Logout revokes/clears Auth.js session, Express refresh token, cookies, and client state. Never reveal another cached account after logout.
 - Refresh tokens are consumed/rotated; replay and concurrent reuse fail.
 - Empty session is normal and returns null session semantics, not noisy global failure.
+- A successful password, email-code, or OAuth token exchange completes client hydration and post-auth navigation immediately. Auth pages must not load profile state or apply a saved profile language during that transition; destination screens load remote profile data. Only an explicit authentication rejection (`401`, `403`, or missing user `404`) may revoke the new session, never a transient network or `5xx` failure.
 - Unverified users cannot bypass ownership using re-registration or provider failure.
 - Invite/auth redirect must survive login and accept intended trip membership afterward.
 
@@ -173,6 +174,7 @@ Critical invariants:
 - Route returns home when round-trip settings request it.
 - Calendar and route mutations synchronize; invalid chronology or transfer reorder is rejected.
 - Group Alesya answers persist server-side and broadcast. Local-only success is forbidden.
+- `INTERNAL_AI_USER_ID` must be a UUID. Invalid values fall back to the stable built-in Alesya UUID so production message foreign keys remain valid.
 - Provider failure yields intent-specific clarification/fallback, never generic intro or invented mutation.
 
 Read `ALESYA_GUARDRAILS.md` before touching any related file.
@@ -197,12 +199,10 @@ npm run type-check
 npm run check:i18n
 npm run test:analytics    # when analytics/admin privacy changes
 npm run test:alesya       # when Alesya/route/booking changes
-npm run test:ai-provider # when LLM provider/abstraction changes
 npm run build
 
 cd ../server
 npm run type-check
-npm run test:ai-provider # when LLM provider/abstraction changes
 npm run build
 
 cd ..
@@ -266,20 +266,24 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 Current reviewed `origin/deploy`: `e0d8d6f`.
 
+- 2026-07-15 auth redirect recovery: password, email-code, restored-cookie, and Google token exchanges now mark the client session hydrated and navigate from `/auth` without auth-page profile updates. Saved profile-language synchronization is deferred until after leaving auth/register routes, preventing the i18next/React update loop that kept valid logins on `/auth`. Dashboard initialization does not immediately rotate a newly issued refresh token, and transient `/auth/me` failures no longer revoke a valid session; explicit `401`/`403`/missing-user responses still log out safely.
 - 2026-07-15 email auth recovery: transactional email again accepts the production-compatible SMTP-first, Resend-second provider contract, with Gmail API retained as a third fallback. Health reports the first configured provider; delivery falls through safely without enabling the temporary verification code.
-- 2026-07-15 Alesya LLM provider resilience: Next AI provider calls and server-side POI validation use OpenRouter first and automatically fall back to Groq when OpenRouter returns an HTTP error, network error, timeout, or invalid non-stream response. Both providers' non-stream responses are validated for parseable JSON, non-empty `choices`, and non-empty assistant content. Fallback requires `GROQ_API_KEY` and `GROQ_MODEL`; deterministic validators still own mutation safety. Streaming requests fall back only on HTTP-level failure before the SSE body begins; mid-stream provider swaps are not supported to avoid corrupting the client stream contract. Covered by `test:ai-provider` on both client and server.
-
-- 2026-07-15 Next landing replacement: the Next root `/` now renders the newer `server/landing` visual system through `client/src/landing`, with public landing routes `/journal`, `/events`, `/article/[id]`, and `/event/[id]`. Static landing media is served from `client/public`, and the older `client/src/components/LandingPage*` entrypoint is removed.
+- 2026-07-15 verification-schema compatibility: migration `022_email_verification_schema_compat.sql` restores missing legacy verification columns and the challenge table using the live `users.id` type. The migration runner applies this repair first when it detects a pre-migration production `users` table, because replaying historical `001_initial.sql` first can fail on UUID/text foreign-key drift.
+- 2026-07-15 user-profile schema compatibility: migration `023_user_profile_schema_compat.sql` restores profile, preference, onboarding, notification, privacy, billing, security, support, and deletion columns required by registration/profile routes when historical migrations were not recorded on production. Like `022`, it runs before legacy history only when `users` already exists.
+- 2026-07-15 trip/social schema compatibility: migration `024_trip_social_schema_compat.sql` restores current trip metadata (`note`, currency, workspace/settings/route/creation state), member state, invite-token defaults, and UUID-compatible friendship tables on the pre-migration production schema. Existing legacy `trips.route` data is copied only into empty `route_json`; existing trips and memberships are preserved.
+- 2026-07-15 trip-workspace schema compatibility: migration `025_trip_workspace_schema_compat.sql` creates UUID-compatible message, route, budget, booking, calendar, location-selection, read-state, and transport-cache tables when historical workspace migrations never ran. It is additive and lets trip creation seed and planner section loaders operate without rolling back the new trip.
+- 2026-07-15 UUID production baseline: migration `026_uuid_production_baseline.sql` creates the remaining UUID-compatible news, task, escort, audit, admin-view, and internal-Alesya surfaces before the migration runner baselines every incompatible historical TEXT migration numbered through `021`, including stale runtime-only filenames left by older deploys. Existing rows are preserved; onboarding `creation_state_json` repairs a mismatched compatibility-default currency before route/budget backfill. Route restoration detects stored photos through `location_catalog_photos`, never a nonexistent catalog column.
+- 2026-07-15 calendar ID compatibility: migration `027_calendar_event_id_compat.sql` changes only `calendar_events.id` from UUID to TEXT so deterministic `cal-stop-*`, `cal-leg-*`, `cal-booking-*`, and `local-route-*` identifiers can be synchronized. Existing UUID values are preserved as text; trip and booking foreign keys remain UUID.
+- 2026-07-15 Alesya HCNSEC fallback: Next AI provider calls now try OpenRouter first, then HCNSEC DeepSeek V4 Flash, then Groq. Add server-only `HCNSEC_API_KEY` plus optional `HCNSEC_BASE_URL` and `HCNSEC_MODEL` to the active Next runtime env. Fallback only improves generative availability; deterministic validators still own mutation safety.
 
 - 2026-07-15 unified Payload admin: `/admin` now reads allowlisted live operational data from PostgreSQL, provides role-limited moderation/content actions, full trip drill-down, audit logging, TOTP setup, Gmail-bridged password reset, and consent-qualified PostHog Query API charts. Mirror collections and false subscription/flag metrics are no longer registered. Payload migrations work on empty and legacy pushed schemas; the original `public.blog_posts` rows and Directus schema/volume remain preserved for rollback. Catalog admin mutations validate Belarus bounds and trigger an explicit RAG refresh with visible degraded status.
 - 2026-07-15 Payload production compatibility: administrative task reads use `public.admin_trip_tasks`, created by migration `021_admin_legacy_tasks_compat.sql` over either legacy `trip_tasks` or current `tasks`. Production preflight must also verify the application role owns or has explicit read/update privileges on DBA-created `escort_requests`; never solve that drift with a privileged runtime database URL.
 - 2026-07-15 Payload Nginx routing: `/admin` pages and Payload APIs have different paths. Route `/api/admin-users`, `/api/blog-posts`, `/api/faq-items`, `/api/payload-preferences`, and `/api/payload-locked-documents` to Next before the generic Express `/api/` location. A rendered reset form is not sufficient verification: probe the public reset/login endpoint and reject an Express `404`.
 - `9ba34ed` landing visual update: the marketing hero is video-only with a shorter mobile height, typography is normalized to non-italic/lighter weights, horizontal overflow is clipped, and `VITE_PLATFORM_URL` remains a supported fallback for localized auth routing.
 
-- 2026-07-15 public transport route generation: onboarding transport cards and persisted trip route legs must preserve selected public modes instead of falling back to `drive`; explicit train/bus keep `train`/`bus`, while unresolved `mixed` persists as `transit` until live source data confirms a concrete `train`, `bus`, or `suburban` segment. Yandex Rasp `404` is route-not-found, not provider outage. Public transport maps must not draw straight connector lines as confirmed geometry when no real route geometry exists.
-- 2026-07-15 transit segment persistence: aggregate `transit` route legs may carry concrete `segments_json` with per-segment source, mode, stops/stations, route number/name, timing, geometry, and warnings. Calendar/route rebuild code must preserve this JSON when reordering legs and must not replace concrete transit segments with a single generic drive/public leg.
 - Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
-- Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.
+- Trip-card imagery: personal-session cards are information-only and must not render POI images or a carousel. Profile recent-trip cards may use only images from places included in that trip; never use generic/category/random travel-image fallback and show a neutral placeholder when no place image exists.
+- Profile language: the profile overview exposes the shared RU/EN/BE/ZH language switcher. A change must update i18n immediately, persist the locale cookie/local storage and authenticated profile preference, and keep the user on the localized version of the current route.
 - Catalog category filters: `location_catalog.category` stores normalized app groups (`culture`, `food`, `nature`, `entertainment`). `CATEGORY_GROUPS` in `server/src/trips/routes/locations.ts` must include those values as well as legacy raw source categories; otherwise Food, Culture, and Entertainment return zero results while Nature still works.
 
 - `66de77d` Alesya route actions: deterministic execution, route filler limits, widget actions, budget sync safeguards.
@@ -312,7 +316,8 @@ When new commits land, inspect diff and append meaningful behavior here. Do not 
 
 - Email delivery to arbitrary users depends on at least one valid configured SMTP, Resend, or Gmail API transport and a sender identity accepted by that provider.
 - Google OAuth depends on exact production callback plus matching client ID/secret in active Next runtime env.
-- OpenRouter quota/provider failure should fall through to Groq when `GROQ_API_KEY` and `GROQ_MODEL` are configured; deterministic safe fallback must still answer without mutation claims.
+- OpenRouter quota/provider failure reduces generative quality; deterministic safe fallback must still answer without mutation claims.
+- Alesya AI provider order is OpenRouter, then HCNSEC DeepSeek V4 Flash (`HCNSEC_API_KEY`, optional `HCNSEC_BASE_URL`, `HCNSEC_MODEL`), then Groq. Earlier provider HTTP/network failure should fall through before deterministic degraded replies.
 - Some catalog source images return upstream `404`; UI must collapse missing image area rather than show gray placeholder.
 - Historical PM2 restart counts may be high; judge crash loop by PID/uptime/restart growth after deploy.
 - Landing bundle currently warns about large Vite chunk; performance follow-up, not correctness blocker.

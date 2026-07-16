@@ -13,7 +13,6 @@ import { Button, Input, SegmentedControl } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { forgetRecentAccount, readRecentAccounts, useAuthStore, type RecentAccount } from "@/store/authStore";
-import { useProfileStore } from "@/store/profileStore";
 
 type LoginMode = "password" | "magic";
 type View = "login" | "forgot" | "forgot-sent";
@@ -71,9 +70,7 @@ export function SimpleLoginScreen() {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
   }
 
-  async function afterAuth() {
-    await useProfileStore.getState().loadRemoteProfile();
-    await useAuthStore.getState().refreshUser();
+  function afterAuth() {
     const path = postAuthPath(useAuthStore.getState().user, redirect);
     router.replace(path);
   }
@@ -97,7 +94,7 @@ export function SimpleLoginScreen() {
           refreshToken: data.refreshToken,
           user: data.user,
         });
-        await afterAuth();
+        afterAuth();
         return;
       }
     } catch {
@@ -126,7 +123,7 @@ export function SimpleLoginScreen() {
     setMessage("");
     try {
       await login(email.trim(), password);
-      await afterAuth();
+      afterAuth();
     } catch (err) {
       if (err instanceof ApiError && err.body?.verificationRequired) {
         // Пользователь уже входил ранее — в браузере сохранён refresh-токен (httpOnly cookie).
@@ -140,7 +137,7 @@ export function SimpleLoginScreen() {
               refreshToken: data.refreshToken,
               user: data.user,
             });
-            await afterAuth();
+            afterAuth();
             return;
           }
         } catch {
@@ -188,7 +185,7 @@ export function SimpleLoginScreen() {
           refreshToken: data.refreshToken,
           user: data.user,
         });
-        await afterAuth();
+        afterAuth();
         return;
       }
 
@@ -235,7 +232,7 @@ export function SimpleLoginScreen() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
       loginWithOAuth(data);
-      await afterAuth();
+      afterAuth();
     } catch (err) {
       setStatus("error");
       setMessage(err instanceof Error ? err.message : t("auth.verifyError"));

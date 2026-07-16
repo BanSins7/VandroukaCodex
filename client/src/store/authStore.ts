@@ -134,6 +134,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isGuest: false,
             isLoading: false,
+            isHydrated: true,
             sessionExpiresAt: Date.now() + SESSION_TTL_MS,
           });
           trackAnalytics("login_completed", { method: "email" });
@@ -157,6 +158,7 @@ export const useAuthStore = create<AuthState>()(
               isAuthenticated: true,
               isGuest: false,
               isLoading: false,
+              isHydrated: true,
               sessionExpiresAt: Date.now() + SESSION_TTL_MS,
             });
             trackAnalytics("signup_completed", { method: "email" });
@@ -179,6 +181,8 @@ export const useAuthStore = create<AuthState>()(
           user,
           isAuthenticated: true,
           isGuest: false,
+          isLoading: false,
+          isHydrated: true,
           sessionExpiresAt: Date.now() + SESSION_TTL_MS,
         });
       },
@@ -195,6 +199,7 @@ export const useAuthStore = create<AuthState>()(
           },
           isAuthenticated: true,
           isGuest: true,
+          isHydrated: true,
           sessionExpiresAt: Date.now() + SESSION_TTL_MS,
         });
       },
@@ -214,6 +219,7 @@ export const useAuthStore = create<AuthState>()(
             isAuthenticated: true,
             isGuest: false,
             isLoading: false,
+            isHydrated: true,
             sessionExpiresAt: Date.now() + SESSION_TTL_MS,
           });
         } catch (err) {
@@ -312,14 +318,21 @@ export const useAuthStore = create<AuthState>()(
         try {
           const user = await api.get<User>("/auth/me");
           set({ user });
-        } catch {
-          await get().logout();
+        } catch (error) {
+          if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+            await get().logout();
+          }
         }
       },
 
       // Вызывается один раз при старте приложения.
       // Восстанавливает accessToken через refresh, не делает редирект при ошибке сети.
       initializeAuth: async () => {
+        const current = get();
+        if (current.isHydrated && current.isAuthenticated && !current.isGuest && getAccessToken()) {
+          return;
+        }
+
         // Страховка: помечаем стор как «hydrated» через 300ms в худшем случае.
         const hardKick = setTimeout(() => {
           if (!get().isHydrated) set({ isHydrated: true });

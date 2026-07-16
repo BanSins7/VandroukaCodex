@@ -43,6 +43,7 @@ import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
 import styles from "./ProfileScreen.module.scss";
 
@@ -256,6 +257,9 @@ function OverviewSection({ setStatus }: { setStatus: (message: string) => void }
             </div>
           </>
         )}
+      </section>
+      <section className={styles.card}>
+        <LanguageSwitcher />
       </section>
       <section className={styles.card}>
         <div className={styles.cardHeader}>

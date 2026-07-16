@@ -20,45 +20,49 @@ interface AiConfig {
   apiKey: string;
   url: string;
   model: string;
-  provider: "openrouter" | "groq";
+  provider: "openrouter" | "hcnsec" | "groq";
 }
 
 const TASK_MODELS: Record<AiTask, string> = {
-  classify: process.env.OPENROUTER_MODEL_CLASSIFY?.trim() || process.env.OPENROUTER_MODEL?.trim() || "",
-  chat: process.env.OPENROUTER_MODEL_CHAT?.trim() || process.env.OPENROUTER_MODEL?.trim() || "",
-  route: process.env.OPENROUTER_MODEL_ROUTE?.trim() || process.env.OPENROUTER_MODEL?.trim() || "",
-  embed: process.env.RAG_EMBEDDING_MODEL?.trim() || "",
+  classify: process.env.OPENROUTER_MODEL_CLASSIFY?.trim() || "google/gemini-2.5-flash",
+  chat: process.env.OPENROUTER_MODEL_CHAT?.trim() || "anthropic/claude-sonnet-4",
+  route: process.env.OPENROUTER_MODEL_ROUTE?.trim() || "anthropic/claude-sonnet-4",
+  embed: process.env.RAG_EMBEDDING_MODEL?.trim() || "openai/text-embedding-3-small",
 };
 
-const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_MODEL = process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash";
+const HCNSEC_BASE_URL = (process.env.HCNSEC_BASE_URL?.trim() || "https://api.hcnsec.cn").replace(/\/+$/, "");
+const HCNSEC_CHAT_URL = `${HCNSEC_BASE_URL}/v1/chat/completions`;
+const HCNSEC_MODEL = process.env.HCNSEC_MODEL?.trim() || "deepseek-v4-flash";
 
-function getRequestTimeoutMs(): number {
-  const parsed = Number.parseInt(process.env.AI_PROVIDER_TIMEOUT_MS?.trim() ?? "", 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_TIMEOUT_MS;
-}
-
-export function getAiConfigs(task: AiTask = "chat", modelOverride?: string): AiConfig[] {
+export function getAiConfigs(task: AiTask = "chat"): AiConfig[] {
   const configs: AiConfig[] = [];
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  const openRouterModel = modelOverride?.trim() || TASK_MODELS[task];
-  if (openRouterKey && openRouterModel) {
+  if (openRouterKey) {
     configs.push({
       apiKey: openRouterKey,
-      url: OPENROUTER_CHAT_URL,
-      model: openRouterModel,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      model: TASK_MODELS[task] ?? DEFAULT_MODEL,
       provider: "openrouter",
     });
   }
 
+  const hcnsecKey = process.env.HCNSEC_API_KEY?.trim();
+  if (hcnsecKey) {
+    configs.push({
+      apiKey: hcnsecKey,
+      url: HCNSEC_CHAT_URL,
+      model: HCNSEC_MODEL,
+      provider: "hcnsec",
+    });
+  }
+
   const groqKey = process.env.GROQ_API_KEY?.trim();
-  const groqModel = process.env.GROQ_MODEL?.trim();
-  if (groqKey && groqModel) {
+  if (groqKey) {
     configs.push({
       apiKey: groqKey,
-      url: GROQ_CHAT_URL,
-      model: groqModel,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      model: process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile",
       provider: "groq",
     });
   }
@@ -75,16 +79,15 @@ export function isAiConfigured(): boolean {
 }
 
 export async function createChatCompletion(options: ChatCompletionOptions): Promise<Response> {
-  const configs = getAiConfigs(options.task ?? "chat", options.model);
+  const configs = getAiConfigs(options.task ?? "chat");
   if (!configs.length) {
-    throw new Error("No AI API key/model configured (OPENROUTER_API_KEY + OPENROUTER_MODEL or GROQ_API_KEY + GROQ_MODEL)");
+    throw new Error("No AI API key configured (OPENROUTER_API_KEY, HCNSEC_API_KEY, or GROQ_API_KEY)");
   }
 
+  let lastResponse: Response | null = null;
   let lastError: unknown = null;
 
   for (const config of configs) {
-    console.info(`Using ${formatProviderName(config.provider)}...`);
-
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       Authorization: `Bearer ${config.apiKey}`,
@@ -96,100 +99,33 @@ export async function createChatCompletion(options: ChatCompletionOptions): Prom
     }
 
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), getRequestTimeoutMs());
-      let response: Response;
-      try {
-        response = await fetch(config.url, {
-          method: "POST",
-          signal: controller.signal,
-          headers,
-          body: JSON.stringify({
-            model: config.model,
-            messages: options.messages,
-            temperature: options.temperature,
-            max_tokens: options.max_tokens,
-            stream: options.stream ?? false,
-          }),
-        });
-      } finally {
-        clearTimeout(timeout);
+      const response = await fetch(config.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: options.model ?? config.model,
+          messages: options.messages,
+          temperature: options.temperature,
+          max_tokens: options.max_tokens,
+          stream: options.stream ?? false,
+        }),
+      });
+
+      if (response.ok || config === configs[configs.length - 1]) {
+        return response;
       }
 
-      await assertUsableProviderResponse(config, response, options.stream ?? false);
-      if (config.provider === "groq") {
-        console.info("Groq response received.");
-      }
-      return response;
+      lastResponse = response;
+      console.warn(`[aiProvider] ${config.provider} returned ${response.status}; trying next provider`);
     } catch (error) {
       lastError = error;
-      console.warn(`${formatProviderName(config.provider)} failed: ${formatProviderError(error)}`);
-      if (config.provider === "openrouter" && configs.some((provider) => provider.provider === "groq")) {
-        console.warn("Falling back to Groq...");
-        continue;
-      }
-      if (config.provider === "groq") {
+      if (config === configs[configs.length - 1]) {
         throw error;
       }
+      console.warn(`[aiProvider] ${config.provider} request failed; trying next provider`);
     }
   }
 
+  if (lastResponse) return lastResponse;
   throw lastError instanceof Error ? lastError : new Error("AI provider request failed");
-}
-
-class ProviderResponseError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ProviderResponseError";
-  }
-}
-
-async function assertUsableProviderResponse(config: AiConfig, response: Response, stream: boolean): Promise<void> {
-  if (!response.ok) {
-    const message = await readResponseError(response);
-    throw new ProviderResponseError(`${response.status} ${response.statusText}${message ? `: ${message}` : ""}`);
-  }
-
-  if (stream) return;
-
-  let body: unknown;
-  try {
-    body = await response.clone().json();
-  } catch (error) {
-    if (error instanceof ProviderResponseError) throw error;
-    throw new ProviderResponseError(`invalid upstream response from ${formatProviderName(config.provider)}`);
-  }
-
-  const choices = (body as { choices?: unknown })?.choices;
-  if (!Array.isArray(choices) || choices.length === 0) {
-    throw new ProviderResponseError(`invalid upstream response from ${formatProviderName(config.provider)}: missing choices`);
-  }
-
-  const firstChoice = choices[0] as { message?: { content?: unknown }; delta?: { content?: unknown } } | undefined;
-  const content = firstChoice?.message?.content ?? firstChoice?.delta?.content;
-  if (typeof content !== "string" || content.trim() === "") {
-    throw new ProviderResponseError(`invalid upstream response from ${formatProviderName(config.provider)}: empty assistant content`);
-  }
-}
-
-async function readResponseError(response: Response): Promise<string> {
-  try {
-    const body = await response.clone().json();
-    return String(body?.error?.message ?? body?.message ?? "").trim();
-  } catch {
-    try {
-      return (await response.clone().text()).slice(0, 300).trim();
-    } catch {
-      return "";
-    }
-  }
-}
-
-function formatProviderName(provider: AiConfig["provider"]): string {
-  return provider === "openrouter" ? "OpenRouter" : "Groq";
-}
-
-function formatProviderError(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
 }

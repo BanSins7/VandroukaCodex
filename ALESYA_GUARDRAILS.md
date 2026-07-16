@@ -149,10 +149,34 @@ Known tradeoff:
 - Tests run: analytics/privacy, type-check/build, Alesya regression, and static QA are required before release.
 - Known tradeoff: catalog save and RAG reindex are not one database transaction; failure is visible as `pending` and requires retry.
 
-### 2026-07-15 LLM provider resilience
+### 2026-07-15 production trip-schema compatibility
 
-- Changed files: `client/src/lib/aiProvider.ts`, `client/.env.example`, `client/scripts/test-ai-provider.ts`, `client/package.json`, `server/src/llmProvider.ts`, `server/src/rag/poiEnrichment.ts`, `server/scripts/testAiProvider.ts`, `server/package.json`, `server/.env.example`, `AGENTS.md`, `handoff.md`.
-- Invariant changed: Alesya chat/classification/route calls and server-side POI validation use OpenRouter first and automatically fall back to Groq when OpenRouter returns an HTTP error, network error, timeout, or invalid non-stream response. Both providers' non-stream responses are validated for parseable JSON, non-empty `choices`, and non-empty assistant content before being returned.
-- Migration/API compatibility: no database migration; requires `OPENROUTER_API_KEY`/`OPENROUTER_MODEL` and optional task-specific OpenRouter models, plus `GROQ_API_KEY`/`GROQ_MODEL` for fallback.
-- Tests run: `npm run test:ai-provider` (client + server), Alesya regression, type-check/build, and static QA before release.
-- Known tradeoff: provider fallback improves generative availability, but executable trip mutations still depend on deterministic validators and persistence checks. Streaming requests fall back only on HTTP-level failure (pre-stream); once a 200 stream body begins, mid-stream validation cannot switch providers without corrupting the SSE contract.
+- Changed files: `server/migrations/024_trip_social_schema_compat.sql`, migration runner.
+- Invariant changed: no product behavior changed; persisted trip creation state, route JSON, member state, and legacy route data are available on UUID-based production schemas where historical TEXT migrations cannot replay.
+- Migration/API compatibility: append-only columns/tables; existing `trips.route` is copied only when `route_json` is empty, and no trip/member data is deleted.
+- Tests run: server type-check/build, Alesya policy regression, production trip create/read/delete smoke.
+- Known tradeoff: `024` repairs trip/social metadata; the additive UUID-compatible workspace tables are supplied separately by `025_trip_workspace_schema_compat.sql` for production databases where historical TEXT migrations cannot replay.
+
+### 2026-07-15 UUID production baseline repair
+
+- Changed files: `server/migrations/026_uuid_production_baseline.sql`, migration runner, internal Alesya ID configuration.
+- Invariant changed: the internal Alesya account always uses a valid UUID; an invalid `INTERNAL_AI_USER_ID` falls back to the stable built-in UUID so saved group replies cannot fail their production foreign key.
+- Migration/API compatibility: the append-only UUID baseline creates missing news/tasks/escort/audit/admin surfaces, then marks every incompatible historical TEXT migration numbered through `021` as satisfied, including stale runtime-only filenames. Existing trip and user rows are not rewritten except to reconcile trip currency with persisted onboarding state. Route backfill resolves stored-photo state from `location_catalog_photos`.
+- Tests run: server type-check/build, Alesya regression, production schema inventory, and persisted route/calendar/budget backfill.
+- Known tradeoff: fresh databases still replay the original migration history; the baseline path is selected only when `users.id` is UUID.
+
+### 2026-07-15 calendar event ID compatibility
+
+- Changed files: `server/migrations/027_calendar_event_id_compat.sql`, migration runner.
+- Invariant changed: route/calendar synchronization may persist deterministic `cal-stop-*`, `cal-leg-*`, `cal-booking-*`, and `local-route-*` event IDs on UUID production databases.
+- Migration/API compatibility: only the calendar event primary-key representation changes to TEXT; existing UUID IDs are preserved losslessly and trip/booking foreign keys remain UUID.
+- Tests run: server type-check/build and production route/calendar backfill.
+- Known tradeoff: none; both UUID-shaped and deterministic string IDs remain valid text keys.
+
+### 2026-07-15 HCNSEC AI fallback
+
+- Changed files: `client/src/lib/aiProvider.ts`, `client/.env.example`, `client/scripts/test-ai-provider.ts`.
+- Invariant changed: Alesya chat/classification/route calls now try configured AI providers in order: OpenRouter, HCNSEC DeepSeek V4 Flash, then Groq. HTTP or network failure on an earlier provider falls through to the next provider before returning degraded behavior.
+- Migration/API compatibility: no database migration; adds optional `HCNSEC_API_KEY`, `HCNSEC_BASE_URL`, and `HCNSEC_MODEL` env names.
+- Tests run: client `test:ai-provider`, client `test:alesya`, client `type-check`, client build, server type-check/build, and production smoke.
+- Known tradeoff: provider fallback improves model availability, but executable trip mutations still depend on deterministic validators and persistence checks.

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { google } from "googleapis";
 import nodemailer, { type Transporter } from "nodemailer";
 
@@ -239,7 +240,11 @@ function getGmailClient(settings: GmailSettings) {
 
 function safeEmailError(error: unknown): string {
   if (error instanceof EmailServiceError) return `${error.code}: ${error.message}`;
-  if (error instanceof Error) return error.message;
+  if (error instanceof Error) {
+    const msg = error.message;
+    // Hide credential-like strings from logs
+    return msg.replace(/(?:password|pass|secret|key|token|api.?key)=[^\s&]+/gi, '$1=***');
+  }
   return String(error);
 }
 
@@ -262,14 +267,29 @@ async function verifyResend(): Promise<boolean> {
 }
 
 async function sendWithSmtp(params: SendEmailParams): Promise<void> {
-  await getSmtpTransporter().sendMail({
-    from: emailFromAddress(),
-    replyTo: params.replyTo ?? emailReplyTo(),
-    to: assertEmailAddress(params.to),
-    subject: assertHeaderValue(params.subject, "subject"),
-    text: params.text,
-    html: params.html,
-  });
+  const doSend = async () => {
+    await getSmtpTransporter().sendMail({
+      from: emailFromAddress(),
+      replyTo: params.replyTo ?? emailReplyTo(),
+      to: assertEmailAddress(params.to),
+      subject: assertHeaderValue(params.subject, "subject"),
+      text: params.text,
+      html: params.html,
+    });
+  };
+
+  // Retry once after transporter reset to recover from stale connections
+  try {
+    await doSend();
+  } catch (error) {
+    console.warn("[email] SMTP first attempt failed, resetting transporter:", safeEmailError(error));
+    // Invalidate stale transporter so next call builds a fresh connection
+    smtpTransporter = null;
+    smtpTransporterSignature = "";
+    const RETRY_DELAY_MS = Number(process.env.SMTP_RETRY_DELAY_MS ?? 1_000);
+    await sleep(RETRY_DELAY_MS);
+    await doSend();
+  }
 }
 
 async function sendWithResend(params: SendEmailParams): Promise<void> {
@@ -388,12 +408,16 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
     if (!configured) continue;
     try {
       await send();
+      const recipientDomain = params.to.split("@")[1] ?? "unknown";
+      console.log(`[email] sent via ${provider} to ${recipientDomain}`);
       return;
     } catch (error) {
       lastError = error;
       console.warn(`[email] ${provider} send failed:`, safeEmailError(error));
     }
   }
+  const recipientDomain = params.to.split("@")[1] ?? "unknown";
+  console.error(`[email] ALL providers failed for ${recipientDomain}`, safeEmailError(lastError));
   throw new EmailServiceError("EMAIL_SEND_FAILED", "All configured email transports failed", lastError);
 }
 
