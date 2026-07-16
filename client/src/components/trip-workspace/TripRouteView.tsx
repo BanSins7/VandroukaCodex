@@ -52,10 +52,7 @@ import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
 import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
-import {
-  buildRoutePlanFromOnboardingStops,
-  materializeOnboardingRoute,
-} from "@/lib/materializeOnboardingRoute";
+import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
 import {
   buildExternalMapPlaceUrl,
@@ -150,10 +147,6 @@ function cleanRouteStopName(stop: RouteStop): RouteStop {
 
 function cleanRouteStops(stops: RouteStop[]): RouteStop[] {
   return stops.map(cleanRouteStopName);
-}
-
-function hasVisitStops(stops: RouteStop[]): boolean {
-  return stops.some((stop) => stop.id === ORIGIN_STOP_ID || stop.type === "attraction" || !stop.type);
 }
 
 function routePointLooksLikeVisit(point: { id: string; name?: string; description?: string }): boolean {
@@ -358,8 +351,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     };
   }, [trip]);
 
+  // Materialize onboarding route ONLY when API has truly finished loading and returned empty stops.
+  // This prevents a race where the API call is still in-flight and we unnecessarily rebuild.
   useEffect(() => {
-    if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip) return;
+    if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip || !hasLoaded) return;
     if (((apiRoute?.stops as RouteStop[] | undefined) ?? []).length > 0) return;
 
     const rawStops = trip.creationState?.routePlanning?.selectedRouteStops ?? [];
@@ -384,27 +379,39 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         materializedOnboardingRouteRef.current = false;
         console.warn("[trip-route] onboarding route materialize failed", error);
       });
-  }, [apiRoute?.stops, i18n.language, isGuest, refetch, refetchLocations, routeEnhancementOptions, trip, tripId]);
+  }, [apiRoute?.stops, hasLoaded, i18n.language, isGuest, refetch, refetchLocations, routeEnhancementOptions, trip, tripId]);
 
+  // ── Set stops/legs from persisted server data (trusted source of truth) ──
+  // Server recalculates the route when locations are added/removed via
+  // rebuildRouteFromLocationSelectionsInTx, so we never need to rebuild client-side.
+  // Only legacy fallback for very old trips that used route.points format.
   useEffect(() => {
     if (isGuest) return;
     const apiStops = (apiRoute?.stops as RouteStop[] | undefined) ?? [];
     const apiLegs = (apiRoute?.legs as RouteLeg[] | undefined) ?? [];
 
-    // Prefer local store only while optimistic adds are ahead of the server
-    // (user toggled a location; API has not caught up yet).
-    const storePoints = (trip?.routePoints ?? []).filter(routePointLooksLikeVisit);
-    const useStoreFallback =
-      storePoints.length > 0 &&
-      (apiStops.length === 0 || storePoints.length > apiStops.length);
+    // Trust persisted server data — it's the source of truth.
+    // Server recalculates the route when locations change.
+    if (apiStops.length > 0) {
+      setStops(cleanRouteStops(apiStops));
+      setLegs(apiLegs);
+      setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
+      setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
+      return;
+    }
 
-    if (useStoreFallback) {
+    // Still loading initial data — wait for API to return
+    if (!hasLoaded) return;
+
+    // Legacy fallback for very old trips that used route.points format
+    const legacyRoutePoints = trip?.route?.points ?? [];
+    if (legacyRoutePoints.length > 0) {
       const plan = buildRoutePlanFromPlaces(
-        storePoints.map((p) => ({
-          id: p.id,
-          name: p.name,
-          description: p.description ?? "",
-          coordinates: p.coordinates,
+        legacyRoutePoints.map((point, index) => ({
+          id: `route-point-${index}-${point.name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-")}`,
+          name: point.name,
+          description: point.description ?? "",
+          coordinates: point.coordinates,
         })),
         tripDurationDaysFromTrip(trip),
         routeEnhancementOptions
@@ -416,100 +423,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       return;
     }
 
-    if (apiStops.length === 0) {
-      const legacyRoutePoints = trip?.route?.points ?? [];
-      if (legacyRoutePoints.length > 0) {
-        const plan = buildRoutePlanFromPlaces(
-          legacyRoutePoints.map((point, index) => ({
-            id: `route-point-${index}-${point.name.toLowerCase().replace(/[^a-z0-9а-яё]+/gi, "-")}`,
-            name: point.name,
-            description: point.description ?? "",
-            coordinates: point.coordinates,
-          })),
-          tripDurationDaysFromTrip(trip),
-          routeEnhancementOptions
-        );
-        setStops(cleanRouteStops(plan.stops));
-        setLegs(plan.legs);
-        setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
-        setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
-        return;
-      }
-
-      const selected = (tripLocations?.selected ?? []) as Array<{
-        id: string;
-        name: string;
-        description?: string;
-        coordinates: [number, number];
-        image?: string;
-      }>;
-      if (selected.length > 0) {
-        const plan = buildRoutePlanFromPlaces(
-          selected.map((place) => ({
-            id: place.id,
-            name: catalogCleanName(place.name, place.id),
-            description: place.description ?? "",
-            coordinates: place.coordinates,
-            image: place.image,
-          })),
-          tripDurationDaysFromTrip(trip),
-          routeEnhancementOptions
-        );
-        setStops(cleanRouteStops(plan.stops));
-        setLegs(plan.legs);
-        setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
-        setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
-        return;
-      }
-
-      const rawStops = trip?.creationState?.routePlanning?.selectedRouteStops ?? [];
-      if (rawStops.length > 0) {
-        let cancelled = false;
-        void buildRoutePlanFromOnboardingStops(
-          rawStops,
-          tripDurationDaysFromTrip(trip),
-          i18n.language,
-          routeEnhancementOptions,
-        ).then((onboardingPlan) => {
-          if (cancelled || !onboardingPlan) return;
-          setStops(cleanRouteStops(onboardingPlan.stops));
-          setLegs(onboardingPlan.legs);
-          setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
-          setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
-        });
-        return () => {
-          cancelled = true;
-        };
-      }
-    }
-
-    if (apiStops.length > 0 && !hasVisitStops(apiStops)) {
-      const rawStops = trip?.creationState?.routePlanning?.selectedRouteStops ?? [];
-      if (rawStops.length > 0) {
-        let cancelled = false;
-        void buildRoutePlanFromOnboardingStops(
-          rawStops,
-          tripDurationDaysFromTrip(trip),
-          i18n.language,
-          routeEnhancementOptions,
-        ).then((onboardingPlan) => {
-          if (cancelled || !onboardingPlan) return;
-          setStops(cleanRouteStops(onboardingPlan.stops));
-          setLegs(onboardingPlan.legs);
-          setActiveStopId((current) => current ?? onboardingPlan.stops[0]?.id ?? null);
-          setStopTimes(Object.fromEntries(onboardingPlan.stops.map((s) => [s.id, s.time])));
-        });
-        return () => {
-          cancelled = true;
-        };
-      }
-    }
-
-    setStops(cleanRouteStops(apiStops));
-    setLegs(apiLegs);
-    setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
-    setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
-  }, [apiRoute, i18n.language, isGuest, routeEnhancementOptions, trip, trip?.creationState?.routePlanning?.selectedRouteStops, trip?.routePoints, tripLocations?.selected]);
+    // Empty state — onboarding materialize effect will handle if there are onboarding stops
+    setStops([]);
+    setLegs([]);
+    setActiveStopId(null);
+    setStopTimes({});
+  }, [apiRoute, hasLoaded, i18n.language, isGuest, routeEnhancementOptions, trip]);
 
   useEffect(() => {
     if (stops.length === 0 || legs.length === 0) {
