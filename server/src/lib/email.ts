@@ -317,11 +317,33 @@ async function sendWithResend(params: SendEmailParams): Promise<void> {
 async function sendWithGmail(params: SendEmailParams): Promise<void> {
   const settings = gmailSettings();
   assertGmailConfigured(settings);
-  const raw = encodeBase64Url(buildMimeMessage(params, settings.senderEmail));
-  await getGmailClient(settings).users.messages.send({
-    userId: "me",
-    requestBody: { raw },
-  });
+
+  const doSend = async () => {
+    const raw = encodeBase64Url(buildMimeMessage(params, settings.senderEmail));
+    await getGmailClient(settings).users.messages.send({
+      userId: "me",
+      requestBody: { raw },
+    });
+  };
+
+  // Retry once after invalidating the cached client to recover from
+  // stale OAuth tokens or transient Google API errors.
+  try {
+    await doSend();
+  } catch (error) {
+    console.warn("[email] Gmail API first attempt failed:", safeEmailError(error));
+    // Log full Gmail error details when available
+    if (error && typeof error === "object") {
+      const err = error as Record<string, unknown>;
+      if (err.code) console.warn("[email] Gmail API error code:", err.code);
+      if (err.errors) console.warn("[email] Gmail API error details:", JSON.stringify(err.errors).slice(0, 500));
+    }
+    // Invalidate cached client so next attempt builds a fresh OAuth session
+    gmailClient = null;
+    gmailClientSignature = "";
+    await sleep(1_000);
+    await doSend();
+  }
 }
 
 export function emailFromAddress(): string {
