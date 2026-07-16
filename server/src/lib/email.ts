@@ -373,6 +373,7 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
     ["SMTP", smtpConfigured(), () => sendWithSmtp(params)],
     ["Gmail API", gmailConfigured(), () => sendWithGmail(params)],
   ];
+  let anySuccess = false;
   let lastError: unknown;
   for (const [provider, configured, send] of attempts) {
     if (!configured) continue;
@@ -380,15 +381,17 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
       await send();
       const recipientDomain = params.to.split("@")[1] ?? "unknown";
       console.log(`[email] sent via ${provider} to ${recipientDomain}`);
-      return;
+      anySuccess = true;
     } catch (error) {
       lastError = error;
       console.warn(`[email] ${provider} send failed:`, safeEmailError(error));
     }
   }
-  const recipientDomain = params.to.split("@")[1] ?? "unknown";
-  console.error(`[email] ALL providers failed for ${recipientDomain}`, safeEmailError(lastError));
-  throw new EmailServiceError("EMAIL_SEND_FAILED", "All configured email transports failed", lastError);
+  if (!anySuccess) {
+    const recipientDomain = params.to.split("@")[1] ?? "unknown";
+    console.error(`[email] ALL providers failed for ${recipientDomain}`, safeEmailError(lastError));
+    throw new EmailServiceError("EMAIL_SEND_FAILED", "All configured email transports failed", lastError);
+  }
 }
 
 export async function sendMail(opts: SendEmailParams): Promise<boolean> {
