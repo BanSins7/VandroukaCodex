@@ -146,13 +146,8 @@ function makeSegmentSources(
   return sources;
 }
 
-function mixedModeForIndex(idx: number): TransportMode {
-  return idx % 2 === 0 ? "train" : "taxi";
-}
-
 function actionModeForSegment(preferred: PreferredTransport, idx: number): TransportMode {
   if (preferred === "flight") return idx === 0 ? "flight" : "train";
-  if (preferred === "mixed") return mixedModeForIndex(idx);
   return preferred;
 }
 
@@ -164,7 +159,7 @@ function actionModeForSegment(preferred: PreferredTransport, idx: number): Trans
 // destinations panel still numbers every stop; transport-mode-specific deep
 // links (Yandex.Rasp / bus schedules) are presented separately.
 function yandexRoutingMode(preferred: PreferredTransport): "auto" | "masstransit" {
-  if (preferred === "train" || preferred === "bus" || preferred === "flight") return "masstransit";
+  if (preferred === "train" || preferred === "bus" || preferred === "flight" || preferred === "mixed") return "masstransit";
   return "auto";
 }
 
@@ -233,8 +228,8 @@ function buildSegment(
     displaySubtitleKey: action.displaySubtitleKey,
     isSameCity: action.isSameCity,
     mode,
-    durationMinutes: idx === 0 ? 80 : 55,
-    priceByn: idx === 0 ? 12 : 9,
+    durationMinutes: undefined,
+    priceByn: undefined,
     provider: providerForMode(mode, idx, t),
     actionType: action.actionType,
     actionUrl: action.actionUrl ?? "",
@@ -257,6 +252,7 @@ function buildSegment(
 function providerForMode(mode: TransportMode, idx: number, t: TFunction): string {
   if (mode === "flight") return "Yandex Travel";
   if (mode === "train") return t("onboarding.providerBelarusianRailway");
+  if (mode === "suburban") return t("onboarding.providerBelarusianRailway");
   if (mode === "bus") return t(idx === 0 ? "onboarding.providerIntercityBus" : "onboarding.providerMinibus");
   if (mode === "taxi") return "Kiwitaxi";
   if (mode === "car") return "Google Maps";
@@ -289,7 +285,6 @@ export function TransportStep({
   );
   const [pendingSegment, setPendingSegment] = useState<TransportSegment | null>(null);
   const [scheduleByKey, setScheduleByKey] = useState<Record<string, ScheduleState>>({});
-  const [showSameCityDetail, setShowSameCityDetail] = useState(false);
   const fetchedKeysRef = useRef<Set<string>>(new Set());
   const orderedRouteStops = useMemo(
     () => [...routeStops].sort((a, b) => a.order - b.order),
@@ -344,16 +339,6 @@ export function TransportStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [segments]);
 
-  const totals = useMemo(() => {
-    return segments.reduce(
-      (acc, segment) => ({
-        duration: acc.duration + (segment.durationMinutes ?? 0),
-        price: acc.price + (segment.priceByn ?? 0),
-      }),
-      { duration: 0, price: 0 },
-    );
-  }, [segments]);
-
   const mapStops = useMemo(() => {
     const stops: { coordinates: [number, number]; name: string }[] = [];
     const departureCoords = departureCoordinates(departureLocation);
@@ -392,7 +377,7 @@ export function TransportStep({
       segmentDateBase && /^\d{4}-\d{2}-\d{2}$/.test(segmentDateBase) ? segmentDateBase : "";
     if (!dateCache) return;
 
-    const runnable = segments.filter((segment, index) => {
+    const runnable = segments.map((segment, index) => ({ segment, index })).filter(({ segment, index }) => {
       const dayDate = dayDateFromIndex(travelDates, index) || dateCache;
       const key = scheduleFetchKey(segment, dayDate);
       if (fetchedKeysRef.current.has(key)) return false;
@@ -407,7 +392,7 @@ export function TransportStep({
     if (runnable.length === 0) return;
 
     void Promise.all(
-      runnable.map(async (segment, index) => {
+      runnable.map(async ({ segment, index }) => {
         const dayDate = dayDateFromIndex(travelDates, index) || dateCache;
         const key = scheduleFetchKey(segment, dayDate);
         fetchedKeysRef.current.add(key);
@@ -453,7 +438,7 @@ export function TransportStep({
 
         const result = await fetchTransportSegmentSchedule(action, {
           date: dayDate,
-          mode: segment.mode === "bus" ? "bus" : "train",
+          mode: segment.mode === "bus" ? "bus" : segment.mode === "mixed" ? "mixed" : "train",
           lang: localeToYandex(i18n.language),
         });
         return { key, options: result.options, unavailable: result.unavailable };
@@ -483,10 +468,20 @@ export function TransportStep({
       const key = scheduleFetchKey(segment, dayDate);
       const state = scheduleByKey[key];
       if (!state) return segment;
+      const firstOption = state.options[0];
+      const resolvedMode =
+        firstOption?.transportType === "bus" ||
+        firstOption?.transportType === "train" ||
+        firstOption?.transportType === "suburban"
+          ? firstOption.transportType
+          : segment.mode;
       return {
         ...segment,
+        mode: resolvedMode,
         scheduleOptions: state.options.length ? state.options : undefined,
         scheduleUnavailable: state.unavailable ? true : undefined,
+        durationMinutes: firstOption?.durationMinutes ?? segment.durationMinutes,
+        priceByn: firstOption?.price?.amount ?? segment.priceByn,
         actionType: state.unavailable ? "schedule-unavailable" : segment.actionType,
         actionProvider: state.unavailable ? "none" : segment.actionProvider,
         actionUrl: state.unavailable ? "" : segment.actionUrl,
@@ -507,34 +502,16 @@ export function TransportStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mergedSegments]);
 
-  // Detect a long run of same-city segments (more than 3) to collapse into a
-  // single "Local route in {city}" summary card. The rest stay individually openable.
-  const sameCityCollapse = useMemo(() => {
-    if (mergedSegments.length <= 3) return null;
-    // Longest consecutive run of isSameCity === true.
-    let bestStart = -1;
-    let bestLen = 0;
-    let runStart = -1;
-    let runLen = 0;
-    mergedSegments.forEach((seg, idx) => {
-      if (seg.isSameCity) {
-        if (runStart === -1) runStart = idx;
-        runLen += 1;
-      } else {
-        if (runLen > bestLen) { bestLen = runLen; bestStart = runStart; }
-        runStart = -1;
-        runLen = 0;
-      }
-    });
-    if (runLen > bestLen) { bestLen = runLen; bestStart = runStart; }
-    if (bestLen <= 3) return null;
-    const city = mergedSegments[bestStart]?.fromCity ?? "";
-    return {
-      start: bestStart,
-      length: bestLen,
-      city,
-      stops: bestLen + 1,
-    };
+  const totals = useMemo(() => {
+    return mergedSegments.reduce(
+      (acc, segment) => ({
+        duration: acc.duration + (segment.durationMinutes ?? 0),
+        price: acc.price + (segment.priceByn ?? 0),
+        hasDuration: acc.hasDuration || segment.durationMinutes != null,
+        hasPrice: acc.hasPrice || segment.priceByn != null,
+      }),
+      { duration: 0, price: 0, hasDuration: false, hasPrice: false },
+    );
   }, [mergedSegments]);
 
   const openPendingSegment = () => {
@@ -596,6 +573,8 @@ export function TransportStep({
               routeStops={orderedRouteStops}
               catalogById={catalogById}
               locale={i18n.language}
+              segments={mergedSegments}
+              onSegmentClick={setPendingSegment}
             />
           </div>
         </section>
@@ -613,9 +592,9 @@ export function TransportStep({
             {t("onboarding.transportEstimatedTotals")}
           </span>
           <div className={styles.totalsValues}>
-            <strong>{formatDuration(totals.duration)}</strong>
+            <strong>{totals.hasDuration ? formatDuration(totals.duration) : "-"}</strong>
             <strong>
-              ~{totals.price} {t("onboarding.transportByn")}
+              {totals.hasPrice ? `~${totals.price} ${t("onboarding.transportByn")}` : "-"}
             </strong>
           </div>
         </div>

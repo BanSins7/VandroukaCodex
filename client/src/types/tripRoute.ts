@@ -1,3 +1,4 @@
+import type { TransitRouteSegment } from "@/lib/transitRouteModel";
 import type { SavedTransportBooking, TransportMode } from "@/types/tripTransportBooking";
 
 export interface RouteStopTag {
@@ -64,7 +65,7 @@ export interface RouteStop {
   estimated_duration_minutes?: number;
 }
 
-export type RouteLegMode = "drive" | "bus" | "train" | "flight" | "walk";
+export type RouteLegMode = "drive" | "bus" | "train" | "flight" | "walk" | "transit";
 
 export interface RouteLeg {
   id: string;
@@ -75,6 +76,7 @@ export interface RouteLeg {
   distance: string;
   via?: string;
   bookedBookingId?: string;
+  segments?: TransitRouteSegment[];
 }
 
 export interface RouteLegModeOption {
@@ -100,6 +102,7 @@ export const ROUTE_LEG_MODES: {
   { mode: "train", labelKey: "tripWorkspace.route.train", mapColor: "#6F72B8" },
   { mode: "flight", labelKey: "tripWorkspace.route.flight", mapColor: "#3F6F91" },
   { mode: "walk", labelKey: "tripWorkspace.route.walk", mapColor: "#6B7C8F" },
+  { mode: "transit", labelKey: "tripWorkspace.route.transit", mapColor: "#527E75" },
 ];
 
 export function legMapColor(mode: RouteLegMode): string {
@@ -110,6 +113,7 @@ const BASE_LEG_MODE_OPTIONS: Omit<RouteLegModeOption, "duration" | "distance" | 
   { mode: "drive", labelKey: "tripWorkspace.route.drive" },
   { mode: "bus", labelKey: "tripWorkspace.route.bus" },
   { mode: "train", labelKey: "tripWorkspace.route.train" },
+  { mode: "transit", labelKey: "tripWorkspace.route.transit" },
 ];
 
 export function getLegModeOptions(leg?: RouteLeg): RouteLegModeOption[] {

@@ -17,7 +17,7 @@ Team decisions applied:
 - Old `/dashboard/chat`, `/dashboard/planner`, `/dashboard/map` routes now redirect instead of showing legacy primary surfaces.
 - Personal-session visual system remains source for trips/news/friends/profile shell.
 - Trip workspace remains source for `/dashboard/trip/:id/*`, group chat, budget, route, calendar, bookings, notes, tasks.
-- OpenRouter is shared AI provider. Default model is `google/gemini-2.5-flash`; `GROQ_API_KEY` stays fallback through `aiProvider`.
+- OpenRouter is primary AI provider; fallback uses `GROQ_API_KEY`/`GROQ_MODEL` through provider abstraction.
 - Google login button is mock-safe for now; email magic-link is real path.
 - Profile settings now have backend route `/api/profile` with local fallback.
 - Friends now have backend routes `/api/friends`, `/api/friends/invites`, `/api/friends/invites/:token/accept` with local fallback.
@@ -442,16 +442,15 @@ AI внутри route step:
 
 Поведение:
 
-- Требует `GROQ_API_KEY`.
-- Использует `https://api.groq.com/openai/v1/chat/completions`.
-- Model: `llama-3.3-70b-versatile`.
+- Requires provider env: OpenRouter primary, Groq fallback.
+- Chat-completion calls must go through the provider abstraction.
 - `temperature: 0.7`, `max_tokens: 400`, `stream: true`.
-- Возвращает body Groq как `text/event-stream`.
+- Provider body is returned as `text/event-stream`.
 - При ошибке возвращает один synthetic SSE chunk с русским fallback text.
 
 Отладка:
 
-- Если нет `GROQ_API_KEY`, endpoint вернет 500 JSON.
+- Если provider env неполный, endpoint вернет configuration error.
 - Клиент ожидает stream. Если будет JSON error, `!res.ok` уйдет в generic error.
 - Для route step нужно проверять не только видимый текст, но и наличие `ROUTE_COMMAND`.
 
@@ -571,13 +570,13 @@ Runtime/network:
 
 - OpenStreetMap tiles.
 - Nominatim geocoding/reverse geocoding.
-- Groq API.
+- AI provider abstraction.
 - Browser geolocation.
 - Clipboard API.
 
 Env:
 
-- `GROQ_API_KEY` нужен для `/api/ai/onboarding`.
+- Если AI не отвечает: проверить provider env, Network response `/api/ai/onboarding`, формат stream.
 - `YANDEX_RASP_API_KEY` is used server-side for Yandex Rasp schedules; never expose it as `NEXT_PUBLIC_*`.
 
 ## Что Уже Готово
@@ -679,7 +678,7 @@ Env:
 
 ### Проверка внешних сервисов
 
-- Если AI не отвечает: проверить `GROQ_API_KEY`, Network response `/api/ai/onboarding`, формат stream.
+- AI env uses OpenRouter primary model variables and Groq fallback variables.
 - Если карта пустая: проверить Leaflet CSS, tile requests, container size.
 - Если geocode не работает: проверить запросы к Nominatim и country bounds.
 - Если images не грузятся: проверить Wikimedia URL и fallback display.

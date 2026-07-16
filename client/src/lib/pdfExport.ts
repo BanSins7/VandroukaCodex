@@ -21,7 +21,7 @@ export interface TripRoutePlanExport {
     tags?: string[];
   }[];
   legs: {
-    mode: "drive" | "bus" | "train" | "flight" | "walk";
+    mode: "drive" | "bus" | "train" | "flight" | "walk" | "transit";
     duration: string;
     distance: string;
     via?: string;

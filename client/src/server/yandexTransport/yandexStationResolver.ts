@@ -92,7 +92,7 @@ export async function searchYandexStations(query: string, lang = "ru_RU"): Promi
         // city codes as `from`/`to` arguments — using a city code opens the
         // search to ALL stations/bus stops in that settlement, which is the
         // expected behaviour for intercity bus "from nearest hub" resolve.
-        const settlementCode = settlement.codes?.yandex_code;
+        const settlementCode = settlement.codes?.yandex_code ?? settlement.codes?.yandex;
         const settlementTitle = settlement.title ?? null;
         if (settlementCode && settlementTitle) {
           const sHaystack = normalizeText(`${settlementTitle} ${region.title ?? ""} ${countryTitle}`);

@@ -689,6 +689,7 @@ export function OnboardingFlow() {
             budgetAllocation: snapshot.budgetAllocation,
             startDate: start || undefined,
             endDate: end || undefined,
+            preferredTransport: snapshot.transport.preferredTransport,
           }).catch((error) => {
             console.warn("[onboarding] route materialize failed", error);
             return null;
@@ -770,6 +771,7 @@ export function OnboardingFlow() {
               budgetAllocation: snapshot.budgetAllocation,
               startDate: start || undefined,
               endDate: end || undefined,
+              preferredTransport: snapshot.transport.preferredTransport,
             }).catch(() => null);
             if (materializedRoute?.routePoints.length) {
               useTripsStore.getState().setRoutePoints(fallbackTripId, materializedRoute.routePoints);

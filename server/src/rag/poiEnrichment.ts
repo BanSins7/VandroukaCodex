@@ -1,10 +1,7 @@
 import { query } from "../db.js";
+import { createServerChatCompletion, isServerAiConfigured } from "../llmProvider.js";
 import { geocodeSearch } from "../lib/geocoder.js";
 import type { WebSnippet } from "./webSearch.js";
-
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const VALIDATOR_MODEL =
-  process.env.OPENROUTER_MODEL_VALIDATE?.trim() || "google/gemini-2.5-flash";
 
 const BELARUS_BBOX = {
   minLat: 51.0,
@@ -60,8 +57,7 @@ async function extractPoisFromSnippets(
   userQuery: string,
   snippets: WebSnippet[]
 ): Promise<DiscoveredPoi[]> {
-  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (!apiKey || !snippets.length) return [];
+  if (!isServerAiConfigured("validate") || !snippets.length) return [];
 
   const snippetText = snippets
     .map(
@@ -87,27 +83,19 @@ async function extractPoisFromSnippets(
 Если ничего валидного — верни [].`;
 
   try {
-    const res = await fetch(OPENROUTER_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "HTTP-Referer": process.env.FRONTEND_URL ?? "http://localhost:3000",
-        "X-Title": "Vandrouka POI Validator",
-      },
-      body: JSON.stringify({
-        model: VALIDATOR_MODEL,
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: `Запрос пользователя: "${userQuery}"\n\nСниппеты:\n${snippetText}`,
-          },
-        ],
-        temperature: 0.1,
-        max_tokens: 1500,
-      }),
-      signal: AbortSignal.timeout(20000),
+    const res = await createServerChatCompletion({
+      task: "validate",
+      title: "Vandrouka POI Validator",
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: `Запрос пользователя: "${userQuery}"\n\nСниппеты:\n${snippetText}`,
+        },
+      ],
+      temperature: 0.1,
+      max_tokens: 1500,
+      timeoutMs: 20_000,
     });
 
     if (!res.ok) {

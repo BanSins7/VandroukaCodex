@@ -118,10 +118,14 @@ function buildSegmentsFromCache(
     if (!from || !to) continue;
 
     const points = resolveSegmentPoints(leg, from, to);
+    const showUnavailableConnector =
+      !points &&
+      markUnresolvedAsError &&
+      (leg.mode === "bus" || leg.mode === "train" || leg.mode === "transit");
     next.push({
       legId: leg.id,
       mode: leg.mode,
-      points,
+      points: showUnavailableConnector ? [from.coordinates, to.coordinates] : points,
       status: points ? "ready" : markUnresolvedAsError ? "error" : "loading",
     });
   }
@@ -317,11 +321,12 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
         <FlyToStop stop={activeStop} />
 
         {segments.flatMap((segment) => {
-          if (!segment.points || segment.status !== "ready") return [];
+          if (!segment.points || (segment.status !== "ready" && segment.status !== "error")) return [];
 
           const brandColor = getBrandColor();
           const color = legMapColor(segment.mode);
           const isDashed = segment.mode !== "drive";
+          const isUnavailable = segment.status === "error";
           const layers = [];
 
           if (segment.mode === "drive") {
@@ -347,8 +352,8 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
               pathOptions={{
                 color,
                 weight: segment.mode === "drive" ? 5 : 4,
-                opacity: 0.92,
-                dashArray: isDashed ? "10 8" : undefined,
+                opacity: isUnavailable ? 0.48 : 0.92,
+                dashArray: isUnavailable ? "2 10" : isDashed ? "10 8" : undefined,
                 lineCap: "round",
                 lineJoin: "round",
               }}

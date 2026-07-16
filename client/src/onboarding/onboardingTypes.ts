@@ -91,7 +91,7 @@ export interface RoutePlanningState {
 
 export type PreferredTransport = "car" | "train" | "bus" | "flight" | "mixed";
 
-export type TransportMode = "car" | "train" | "bus" | "flight" | "taxi" | "mixed";
+export type TransportMode = "car" | "train" | "bus" | "suburban" | "flight" | "taxi" | "mixed";
 
 export type TransportActionType =
   | "book"

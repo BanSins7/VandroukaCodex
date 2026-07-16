@@ -21,6 +21,7 @@ type RouteLegRow = {
   duration: string;
   distance: string;
   via: string | null;
+  segments_json: unknown;
   booked_booking_id: string | null;
   position: number;
 };
@@ -85,7 +86,7 @@ export async function syncRouteFromCalendarInTx(
   if (validStops.length === 0) return false;
 
   const oldLegs = await client.query<RouteLegRow>(
-    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
+    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
      FROM route_legs WHERE trip_id = $1 ORDER BY position ASC`,
     [tripId]
   );
@@ -113,8 +114,8 @@ export async function syncRouteFromCalendarInTx(
 
     await client.query(
       `INSERT INTO route_legs (
-         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)`,
       [
         uuid(),
         tripId,
@@ -124,6 +125,7 @@ export async function syncRouteFromCalendarInTx(
         prev?.duration ?? "—",
         prev?.distance ?? "—",
         prev?.via ?? null,
+        prev?.segments_json ? JSON.stringify(prev.segments_json) : null,
         prev?.booked_booking_id ?? null,
         i,
       ]

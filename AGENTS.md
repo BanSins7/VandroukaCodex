@@ -197,10 +197,12 @@ npm run type-check
 npm run check:i18n
 npm run test:analytics    # when analytics/admin privacy changes
 npm run test:alesya       # when Alesya/route/booking changes
+npm run test:ai-provider # when LLM provider/abstraction changes
 npm run build
 
 cd ../server
 npm run type-check
+npm run test:ai-provider # when LLM provider/abstraction changes
 npm run build
 
 cd ..
@@ -265,12 +267,17 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 Current reviewed `origin/deploy`: `e0d8d6f`.
 
 - 2026-07-15 email auth recovery: transactional email again accepts the production-compatible SMTP-first, Resend-second provider contract, with Gmail API retained as a third fallback. Health reports the first configured provider; delivery falls through safely without enabling the temporary verification code.
+- 2026-07-15 Alesya LLM provider resilience: Next AI provider calls and server-side POI validation use OpenRouter first and automatically fall back to Groq when OpenRouter returns an HTTP error, network error, timeout, or invalid non-stream response. Both providers' non-stream responses are validated for parseable JSON, non-empty `choices`, and non-empty assistant content. Fallback requires `GROQ_API_KEY` and `GROQ_MODEL`; deterministic validators still own mutation safety. Streaming requests fall back only on HTTP-level failure before the SSE body begins; mid-stream provider swaps are not supported to avoid corrupting the client stream contract. Covered by `test:ai-provider` on both client and server.
+
+- 2026-07-15 Next landing replacement: the Next root `/` now renders the newer `server/landing` visual system through `client/src/landing`, with public landing routes `/journal`, `/events`, `/article/[id]`, and `/event/[id]`. Static landing media is served from `client/public`, and the older `client/src/components/LandingPage*` entrypoint is removed.
 
 - 2026-07-15 unified Payload admin: `/admin` now reads allowlisted live operational data from PostgreSQL, provides role-limited moderation/content actions, full trip drill-down, audit logging, TOTP setup, Gmail-bridged password reset, and consent-qualified PostHog Query API charts. Mirror collections and false subscription/flag metrics are no longer registered. Payload migrations work on empty and legacy pushed schemas; the original `public.blog_posts` rows and Directus schema/volume remain preserved for rollback. Catalog admin mutations validate Belarus bounds and trigger an explicit RAG refresh with visible degraded status.
 - 2026-07-15 Payload production compatibility: administrative task reads use `public.admin_trip_tasks`, created by migration `021_admin_legacy_tasks_compat.sql` over either legacy `trip_tasks` or current `tasks`. Production preflight must also verify the application role owns or has explicit read/update privileges on DBA-created `escort_requests`; never solve that drift with a privileged runtime database URL.
 - 2026-07-15 Payload Nginx routing: `/admin` pages and Payload APIs have different paths. Route `/api/admin-users`, `/api/blog-posts`, `/api/faq-items`, `/api/payload-preferences`, and `/api/payload-locked-documents` to Next before the generic Express `/api/` location. A rendered reset form is not sufficient verification: probe the public reset/login endpoint and reject an Express `404`.
 - `9ba34ed` landing visual update: the marketing hero is video-only with a shorter mobile height, typography is normalized to non-italic/lighter weights, horizontal overflow is clipped, and `VITE_PLATFORM_URL` remains a supported fallback for localized auth routing.
 
+- 2026-07-15 public transport route generation: onboarding transport cards and persisted trip route legs must preserve selected public modes instead of falling back to `drive`; explicit train/bus keep `train`/`bus`, while unresolved `mixed` persists as `transit` until live source data confirms a concrete `train`, `bus`, or `suburban` segment. Yandex Rasp `404` is route-not-found, not provider outage. Public transport maps must not draw straight connector lines as confirmed geometry when no real route geometry exists.
+- 2026-07-15 transit segment persistence: aggregate `transit` route legs may carry concrete `segments_json` with per-segment source, mode, stops/stations, route number/name, timing, geometry, and warnings. Calendar/route rebuild code must preserve this JSON when reordering legs and must not replace concrete transit segments with a single generic drive/public leg.
 - Trip budget layout: `TripBudgetView` desktop total card must use `align-self: start`. It shares a grid row with possible-expenses card; grid stretching otherwise creates large blank space below total budget controls.
 - Trip-card imagery: profile and personal-session trip cards must use only images from places included in that trip. Never use generic/category/random travel-image fallback; show neutral placeholder when trip has no place image.
 - Catalog category filters: `location_catalog.category` stores normalized app groups (`culture`, `food`, `nature`, `entertainment`). `CATEGORY_GROUPS` in `server/src/trips/routes/locations.ts` must include those values as well as legacy raw source categories; otherwise Food, Culture, and Entertainment return zero results while Nature still works.
@@ -305,7 +312,7 @@ When new commits land, inspect diff and append meaningful behavior here. Do not 
 
 - Email delivery to arbitrary users depends on at least one valid configured SMTP, Resend, or Gmail API transport and a sender identity accepted by that provider.
 - Google OAuth depends on exact production callback plus matching client ID/secret in active Next runtime env.
-- OpenRouter quota/provider failure reduces generative quality; deterministic safe fallback must still answer without mutation claims.
+- OpenRouter quota/provider failure should fall through to Groq when `GROQ_API_KEY` and `GROQ_MODEL` are configured; deterministic safe fallback must still answer without mutation claims.
 - Some catalog source images return upstream `404`; UI must collapse missing image area rather than show gray placeholder.
 - Historical PM2 restart counts may be high; judge crash loop by PID/uptime/restart growth after deploy.
 - Landing bundle currently warns about large Vite chunk; performance follow-up, not correctness blocker.

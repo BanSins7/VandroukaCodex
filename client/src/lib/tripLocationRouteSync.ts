@@ -6,6 +6,8 @@ import { catalogDisplayName } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import { convertCurrency } from "@/lib/currencyRates";
 import { scheduleRouteSlots } from "@/lib/tripTravelDates";
+import { preferredTransportToLegMode } from "@/lib/routeLegRouting";
+import type { RouteLegMode } from "@/types/tripRoute";
 
 export type RoutePlaceInput = {
   id: string;
@@ -34,6 +36,7 @@ export type RouteEnhancementOptions = {
   budgetMode?: "use-budget" | "no-limit";
   startDate?: string;
   endDate?: string;
+  preferredTransport?: string | null;
 };
 
 const FALLBACK_CURRENCY = "BYN";
@@ -475,15 +478,19 @@ export function buildRoutePlanFromPlaces(
       showStart: position === 0,
     }));
 
+  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
+  const legModeForIndex = (): RouteLegMode => defaultLegMode;
+
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
     const sameDay = stop.day === next.day;
+    const mode = legModeForIndex();
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
-      mode: "drive" as const,
-      duration: sameDay ? "≈30–90 мин" : "следующий день",
+      mode,
+      duration: mode === "drive" ? (sameDay ? "≈30–90 мин" : "следующий день") : "—",
       distance: "-",
     };
   });

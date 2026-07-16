@@ -75,7 +75,7 @@ export type PlannedRouteLeg = {
   id: string;
   fromStopId: string;
   toStopId: string;
-  mode: "drive" | "bus" | "train" | "flight" | "walk";
+  mode: "drive" | "bus" | "train" | "flight" | "walk" | "transit";
   duration: string;
   distance: string;
   via?: string | null;
@@ -94,7 +94,23 @@ export type RouteEnhancementOptions = {
   budgetAllocation?: TripCreationState["budgetAllocation"];
   startDate?: string;
   endDate?: string;
+  preferredTransport?: string | null;
 };
+
+type PlannedRouteLegMode = PlannedRouteLeg["mode"];
+
+function preferredTransportToLegMode(preferred?: string | null): PlannedRouteLegMode {
+  switch (preferred) {
+    case "train":
+      return "train";
+    case "bus":
+      return "bus";
+    case "mixed":
+      return "transit";
+    default:
+      return "drive";
+  }
+}
 
 const FALLBACK_CURRENCY = "BYN";
 const ACCOMMODATION_ROOM_NIGHT_BYN = 120;
@@ -521,14 +537,18 @@ export function buildEnhancedRoutePlanFromPlaces(
       showStart: position === 0,
     }));
 
+  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
+  const legModeForIndex = (): PlannedRouteLegMode => defaultLegMode;
+
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
+    const mode = legModeForIndex();
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
-      mode: "drive" as const,
-      duration: stop.day === next.day ? "≈30–90 мин" : "следующий день",
+      mode,
+      duration: mode === "drive" ? (stop.day === next.day ? "≈30–90 мин" : "следующий день") : "—",
       distance: "-",
       via: null,
     };

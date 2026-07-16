@@ -28,6 +28,7 @@ type RouteLegRow = {
   duration: string;
   distance: string;
   via: string | null;
+  segments_json: unknown;
   booked_booking_id: string | null;
   position: number;
 };
@@ -183,7 +184,7 @@ export async function rebuildCalendarFromRouteInTx(
   );
 
   const legsRes = await client.query<RouteLegRow>(
-    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
+    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
      FROM route_legs WHERE trip_id = $1
      ORDER BY position ASC`,
     [tripId]

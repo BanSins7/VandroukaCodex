@@ -165,6 +165,7 @@ async function buildAndInsertEnhancedRoute(
     budgetAllocation: creationState?.budgetAllocation,
     startDate: travelDates?.startDate,
     endDate: travelDates?.endDate,
+    preferredTransport: creationState?.transport?.preferredTransport,
   });
 
   const stopIdMap = new Map<string, string>();
@@ -215,8 +216,8 @@ async function buildAndInsertEnhancedRoute(
 
     await client.query(
       `INSERT INTO route_legs (
-         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, $9)`,
+         id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, NULL, $9)`,
       [
         uuid(),
         tripId,

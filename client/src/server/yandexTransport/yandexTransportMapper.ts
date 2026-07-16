@@ -80,5 +80,10 @@ export function mapYandexSearchResponse(data: YandexSearchResponse): NormalizedY
   const intervalOptions = intervals.map((segment, index) =>
     mapSegment(data, segment, { isInterval: true, indexBase: fixed.length + index }),
   );
-  return [...fixedOptions, ...intervalOptions];
+  return [...fixedOptions, ...intervalOptions].sort((a, b) => {
+    if (!a.departureTime && !b.departureTime) return 0;
+    if (!a.departureTime) return 1;
+    if (!b.departureTime) return -1;
+    return a.departureTime.localeCompare(b.departureTime);
+  });
 }

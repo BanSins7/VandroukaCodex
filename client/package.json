@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "check:i18n": "node scripts/check-hardcoded-ui-text.mjs && node scripts/check-i18n.mjs",
+    "test:ai-provider": "tsx scripts/test-ai-provider.ts",
     "test:alesya": "tsx scripts/test-alesya-policy.ts",
     "test:analytics": "tsx scripts/test-analytics.ts",
     "admin:create": "tsx src/payload/scripts/create-admin.ts",

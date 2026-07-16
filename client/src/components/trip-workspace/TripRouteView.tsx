@@ -85,6 +85,7 @@ interface TripRouteViewProps {
 function legModeIcon(mode: RouteLegMode) {
   switch (mode) {
     case "bus":
+    case "transit":
       return Bus;
     case "train":
       return Train;
@@ -101,6 +102,8 @@ function legModeLabel(mode: RouteLegMode, t: TFunction) {
   switch (mode) {
     case "bus":
       return t("tripWorkspace.route.bus");
+    case "transit":
+      return t("tripWorkspace.route.transit");
     case "train":
       return t("tripWorkspace.route.train");
     case "flight":
@@ -341,6 +344,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
       budgetCurrency: creation?.budgetCurrency ?? trip?.currency ?? "BYN",
       budgetAllocation: creation?.budgetAllocation,
+      preferredTransport: creation?.transport?.preferredTransport,
       startDate:
         trip?.startDate ??
         creation?.travelDates?.departureDate ??

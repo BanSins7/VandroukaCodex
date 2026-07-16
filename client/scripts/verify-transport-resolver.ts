@@ -6,7 +6,9 @@ import {
   resolveTransportSegmentAction,
 } from "../src/lib/onboardingTransportLinks";
 
-const cases: Array<{ from: unknown; to: unknown; mode?: "train" | "bus" | "car" | "taxi"; date?: string }> = [
+type ResolverInput = Parameters<typeof resolveTransportNode>[0];
+
+const cases: Array<{ from: ResolverInput; to: ResolverInput; mode?: "train" | "bus" | "car" | "taxi"; date?: string }> = [
   { from: "National Art Museum of the Republic of Belarus", to: "MTZ Industrial Tour", mode: "train", date: "2026-07-15" },
   { from: "Minsk", to: "Brest Fortress", mode: "train", date: "2026-07-15" },
   { from: "Minsk", to: "Mir Castle", mode: "train", date: "2026-07-15" },

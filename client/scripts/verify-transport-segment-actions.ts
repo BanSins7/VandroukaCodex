@@ -4,7 +4,7 @@
  * Key invariants:
  *   - Card `displayTitle` is never `Minsk → Minsk` (or any `X → X` resolver-city
  *     title) — must use real route point names.
- *   - Car mode: actionUrl is a valid Google Maps directions URL using
+ *   - Car mode: actionUrl is a valid map directions URL using
  *     coordinates or `title, city`; NEVER `origin=Minsk&destination=Minsk`.
  *   - Train/Bus same-city: actionType === "local-route", URL is a transit map
  *     route (never a Yandex schedule).
@@ -24,6 +24,7 @@ import type { CatalogLocation } from "../src/types/tripLocationsCatalog";
 import type { TravelDates } from "../src/onboarding/onboardingTypes";
 
 type Mode = "car" | "train" | "bus" | "taxi";
+type ResolverInput = Parameters<typeof resolveTransportSegmentAction>[1];
 
 const date = (d: string | null): TravelDates =>
   d
@@ -69,8 +70,8 @@ const FIXTURES = {
 interface Case {
   label: string;
   mode: Mode;
-  from: unknown;
-  to: unknown;
+  from: ResolverInput;
+  to: ResolverInput;
   date?: string | null;
   expect?: Partial<{
     isSameCity: boolean;
@@ -81,7 +82,7 @@ interface Case {
     actionUrlNoGoogleSearch: true;
     actionUrlNoAttractionNames: true;
     actionUrlNoFromNameToName: true;
-    carUrlHasDir: boolean; // actionUrl includes /maps/dir/
+    carUrlHasDir: boolean; // actionUrl is a map directions route
     cardUrlNotSameBareCity: boolean; // origin != destination when both are bare city
     scheduleYandex: "train" | "bus"; // actionUrl is travel/rasp yandex
     noMissingDateLink: true;
@@ -294,8 +295,8 @@ for (const c of cases) {
     }
   }
   if (e.carUrlHasDir === true) {
-    if (action.actionUrl && !/google\.com\/maps\/dir\//.test(action.actionUrl)) {
-      fail(`car actionUrl must be a google.com/maps/dir/ route, got: ${action.actionUrl}`);
+    if (action.actionUrl && !/(google\.com\/maps\/dir\/|yandex\.ru\/maps\/\?)/.test(action.actionUrl)) {
+      fail(`car actionUrl must be an approved map route, got: ${action.actionUrl}`);
     }
   }
   if (e.cardUrlNotSameBareCity === true && action.actionUrl) {

@@ -623,6 +623,101 @@ export function resolveTransportSegmentAction(
   // Viewpoint, Sporovsky Reserve, Zvanets Reserve, Warbler Ecotrail) map to
   // their nearest practical bus hub instead of unconditionally falling back
   // to "Available with our help".
+  if (mode === "mixed") {
+    const mapFallback = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "transit");
+    if (same) {
+      return {
+        fromLabel: fromCity ?? fromTitle,
+        toLabel: toCity ?? toTitle,
+        fromCity,
+        toCity,
+        fromTitle,
+        toTitle,
+        displayTitle,
+        displaySubtitleKey: "onboarding.transportLocalRouteCity",
+        isSameCity: true,
+        actionType: "local-route",
+        actionProvider: mapFallback ? "yandex-maps" : "none",
+        actionUrl: mapFallback,
+        isValidLink: !!mapFallback,
+        isValidPrimaryAction: !!mapFallback,
+        actionReasonKey: "onboarding.transportUsesLocalTransport",
+        navWarningKey: navWarning.key,
+        navPointType: toNavRaw?.source,
+        _debug: { resolvedBy: "mixed-segment-same-city" },
+      };
+    }
+
+    if (!hasFutureDate) {
+      return {
+        fromLabel: fromCity ?? fromTitle,
+        toLabel: toCity ?? toTitle,
+        fromCity,
+        toCity,
+        fromTitle,
+        toTitle,
+        displayTitle,
+        displaySubtitleKey: "onboarding.transportReasonSelectDate",
+        isSameCity: false,
+        actionType: "unavailable",
+        actionProvider: "none",
+        actionUrl: null,
+        secondaryActionUrl: mapFallback,
+        secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
+        isValidLink: false,
+        isValidPrimaryAction: true,
+        dateRequired: true,
+        actionReasonKey: "onboarding.transportReasonSelectDate",
+        actionReasonFallback: "Select trip date first",
+        _debug: { resolvedBy: "mixed-segment-no-date" },
+      };
+    }
+
+    if (!fromCity || !toCity) {
+      return {
+        fromLabel: fromCity ?? fromTitle,
+        toLabel: toCity ?? toTitle,
+        fromCity,
+        toCity,
+        fromTitle,
+        toTitle,
+        displayTitle,
+        displaySubtitleKey: "onboarding.transportActionHelp",
+        isSameCity: false,
+        actionType: "station-selection-needed",
+        actionProvider: "none",
+        actionUrl: null,
+        secondaryActionUrl: mapFallback,
+        secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
+        isValidLink: false,
+        isValidPrimaryAction: true,
+        actionReasonKey: "onboarding.transportReasonStationNotFound",
+        actionReasonFallback: "Station/City not found — available with our help",
+        _debug: { resolvedBy: "mixed-segment-no-city" },
+      };
+    }
+
+    return {
+      fromLabel: fromCity,
+      toLabel: toCity,
+      fromCity,
+      toCity,
+      fromTitle,
+      toTitle,
+      displayTitle,
+      displaySubtitleKey: "onboarding.transportYandexSchedules",
+      isSameCity: false,
+      actionType: "schedule",
+      actionProvider: "yandex-rasp",
+      actionUrl: null,
+      secondaryActionUrl: mapFallback,
+      secondaryActionLabelKey: "onboarding.transportActionOpenMapRoute",
+      isValidLink: false,
+      isValidPrimaryAction: true,
+      _debug: { resolvedBy: "mixed-segment-yandex-api" },
+    };
+  }
+
   if (mode === "bus") {
     return resolveBusSegmentAction({
       fromRaw,

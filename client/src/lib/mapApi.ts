@@ -20,7 +20,7 @@ export type TransportMode = "driving" | "transit";
 
 export type OsrmProfile = "driving" | "foot";
 
-export type LegSegmentMode = "drive" | "bus" | "train" | "flight" | "walk";
+export type LegSegmentMode = "drive" | "bus" | "train" | "flight" | "walk" | "transit";
 
 export interface Coordinates {
   lat: number;
@@ -229,6 +229,7 @@ function buildStraightLineRoute(start: Coordinates, end: Coordinates): RouteResu
 
 export function isLegSegmentGeometryResolved(mode: LegSegmentMode, geometry: [number, number][]): boolean {
   if (mode === "flight") return geometry.length >= 2;
+  if (mode === "bus" || mode === "train" || mode === "transit") return geometry.length >= 3;
   return geometry.length >= 3;
 }
 
@@ -336,24 +337,6 @@ async function calculateDrivingMultiRouteAlternatives(points: Coordinates[]): Pr
   }
 }
 
-function calculateScheduleConnectorRoute(points: Coordinates[]): RouteResult | null {
-  if (points.length < 2) return null;
-
-  const geometry: [number, number][] = points.map((point) => [point.lat, point.lon]);
-  const distance = points.slice(0, -1).reduce((sum, point, index) => (
-    sum + haversineDistance(point, points[index + 1])
-  ), 0);
-
-  return {
-    distance,
-    duration: 0,
-    geometry,
-    instructions: [],
-    scheduleBased: true,
-    routeGeometryUnavailable: true,
-  };
-}
-
 export async function calculateRoute(
   start: Coordinates,
   end: Coordinates,
@@ -369,8 +352,7 @@ export async function calculateRouteAlternatives(
   mode: TransportMode = "driving"
 ): Promise<RouteAlternative[]> {
   if (mode === "transit") {
-    const connector = calculateScheduleConnectorRoute([start, end]);
-    return connector ? [toRouteAlternative(connector, 0, mode)] : [];
+    return [];
   }
 
   const routes = await calculateDrivingRouteAlternatives(start, end);
@@ -396,8 +378,7 @@ export async function calculateMultiRouteAlternatives(
     return routes.map((route, index) => toRouteAlternative(route, index, mode));
   }
 
-  const connector = calculateScheduleConnectorRoute(points);
-  return connector ? [toRouteAlternative(connector, 0, mode)] : [];
+  return [];
 }
 
 export async function fetchPublicTransportRoute(options: {
@@ -476,11 +457,8 @@ export async function calculateLegSegmentRoute(
 
   if (mode === "walk") {
     route = await calculateWalkingRoute(start, end);
-  } else if (mode === "train") {
+  } else if (mode === "train" || mode === "bus" || mode === "transit") {
     route = await calculateRoute(start, end, "transit");
-    if (!route || route.geometry.length < 3) {
-      route = (await calculateDrivingRouteAlternatives(start, end))[0] ?? null;
-    }
   } else {
     route = (await calculateDrivingRouteAlternatives(start, end))[0] ?? null;
   }

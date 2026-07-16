@@ -114,10 +114,11 @@ export async function loadRouteSection(tripId: string) {
     duration: string;
     distance: string;
     via: string | null;
+    segments_json: unknown;
     booked_booking_id: string | null;
     position: number;
   }>(
-    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, booked_booking_id, position
+    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
      FROM route_legs WHERE trip_id = $1 ORDER BY position ASC`,
     [tripId]
   );
@@ -158,6 +159,8 @@ export async function loadRouteSection(tripId: string) {
       duration: l.duration,
       distance: l.distance,
       via: l.via ?? undefined,
+      segments: safeJSON(l.segments_json, undefined),
+      segments_json: safeJSON(l.segments_json, undefined),
       booked_booking_id: l.booked_booking_id,
       bookedBookingId: l.booked_booking_id,
     })),

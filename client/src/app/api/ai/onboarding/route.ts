@@ -10,7 +10,7 @@ import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
     return new Response(
-      JSON.stringify({ error: "OPENROUTER_API_KEY is not configured" }),
+      JSON.stringify({ error: "AI provider is not configured" }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }

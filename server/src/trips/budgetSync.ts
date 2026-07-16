@@ -207,7 +207,7 @@ function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: num
 function transportEstimateByn(mode: string, km: number, travelerCount: number): number {
   if (!Number.isFinite(km) || km <= 0 || mode === "walk") return 0;
   const adjustedKm = km * 1.25;
-  if (mode === "bus" || mode === "train") return adjustedKm * 0.18 * travelerCount;
+  if (mode === "bus" || mode === "train" || mode === "transit") return adjustedKm * 0.18 * travelerCount;
   if (mode === "flight") return adjustedKm * 0.7 * travelerCount;
   return adjustedKm * 0.35;
 }

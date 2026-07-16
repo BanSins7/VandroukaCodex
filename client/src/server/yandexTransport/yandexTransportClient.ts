@@ -42,6 +42,13 @@ async function requestYandex<T>(
   try {
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) {
+      if (response.status === 404) {
+        throw new YandexTransportError(
+          "YANDEX_ROUTE_NOT_FOUND",
+          "No public transport options found",
+          404
+        );
+      }
       const status = response.status === 400 ? 400 : 502;
       throw new YandexTransportError(
         response.status === 400 ? "YANDEX_RASP_BAD_REQUEST" : "YANDEX_RASP_UPSTREAM_ERROR",

@@ -89,6 +89,8 @@ export function preferredTransportToLegMode(preferred?: string | null): RouteLeg
       return "train";
     case "bus":
       return "bus";
+    case "mixed":
+      return "transit";
     default:
       return "drive";
   }

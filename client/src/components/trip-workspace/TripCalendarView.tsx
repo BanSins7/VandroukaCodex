@@ -829,6 +829,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
       budgetCurrency: creation?.budgetCurrency ?? trip?.currency ?? "BYN",
       budgetAllocation: creation?.budgetAllocation,
+      preferredTransport: creation?.transport?.preferredTransport,
       startDate:
         trip?.startDate ??
         creation?.travelDates?.departureDate ??

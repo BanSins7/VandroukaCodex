@@ -121,6 +121,9 @@ const LARGE_AREA_TITLE_RE =
  * landmark whose catalog coordinates are a real car destination.
  */
 const EXACT_CATEGORY = new Set([
+  "culture",
+  "food",
+  "entertainment",
   "castle",
   "palace",
   "church",
@@ -330,6 +333,7 @@ export function getBestNavigationPoint(
   const coordType = nav.coordinateType ?? "unknown";
   const coordConfidence = nav.coordinateConfidence ?? "unknown";
   const isExactLandmark =
+    EXACT_CATEGORY.has((place as CatalogLocation).category?.toLowerCase() ?? "") ||
     EXACT_CATEGORY.has((place as CatalogLocation).sourceCategory?.toLowerCase() ?? "") ||
     exactPoi(place as CatalogLocation);
   const coordConfidenceHigh =

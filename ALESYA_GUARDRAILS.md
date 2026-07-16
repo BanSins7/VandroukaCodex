@@ -148,3 +148,11 @@ Known tradeoff:
 - Migration/API compatibility: no catalog table migration and no data copy; `public.location_catalog` remains authoritative.
 - Tests run: analytics/privacy, type-check/build, Alesya regression, and static QA are required before release.
 - Known tradeoff: catalog save and RAG reindex are not one database transaction; failure is visible as `pending` and requires retry.
+
+### 2026-07-15 LLM provider resilience
+
+- Changed files: `client/src/lib/aiProvider.ts`, `client/.env.example`, `client/scripts/test-ai-provider.ts`, `client/package.json`, `server/src/llmProvider.ts`, `server/src/rag/poiEnrichment.ts`, `server/scripts/testAiProvider.ts`, `server/package.json`, `server/.env.example`, `AGENTS.md`, `handoff.md`.
+- Invariant changed: Alesya chat/classification/route calls and server-side POI validation use OpenRouter first and automatically fall back to Groq when OpenRouter returns an HTTP error, network error, timeout, or invalid non-stream response. Both providers' non-stream responses are validated for parseable JSON, non-empty `choices`, and non-empty assistant content before being returned.
+- Migration/API compatibility: no database migration; requires `OPENROUTER_API_KEY`/`OPENROUTER_MODEL` and optional task-specific OpenRouter models, plus `GROQ_API_KEY`/`GROQ_MODEL` for fallback.
+- Tests run: `npm run test:ai-provider` (client + server), Alesya regression, type-check/build, and static QA before release.
+- Known tradeoff: provider fallback improves generative availability, but executable trip mutations still depend on deterministic validators and persistence checks. Streaming requests fall back only on HTTP-level failure (pre-stream); once a 200 stream body begins, mid-stream validation cannot switch providers without corrupting the SSE contract.

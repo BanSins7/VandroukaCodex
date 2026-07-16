@@ -25,6 +25,7 @@ import generatedZH6 from "./locales/zh/generated-6.json";
 import generatedZH7 from "./locales/zh/generated-7.json";
 import generatedRU7 from "./locales/ru/generated-7.json";
 import generatedEN7 from "./locales/en/generated-7.json";
+import landingResources from "../landing/data/i18nResources.json";
 import {
   DEFAULT_LOCALE,
   LANGUAGE_STORAGE_KEY,
@@ -36,21 +37,29 @@ import {
 } from "./locales";
 import type { AppLocale } from "./locales";
 
-function mergeTranslations(base: Record<string, unknown>, overlay: Record<string, unknown>) {
+type TranslationTree = Record<string, unknown>;
+
+function mergeTranslations(base: TranslationTree, overlay: TranslationTree) {
   const result = { ...base };
   for (const [key, value] of Object.entries(overlay)) {
     result[key] = value && typeof value === "object" && !Array.isArray(value)
-      ? mergeTranslations((result[key] as Record<string, unknown>) ?? {}, value as Record<string, unknown>)
+      ? mergeTranslations((result[key] as TranslationTree) ?? {}, value as TranslationTree)
       : value;
   }
   return result;
 }
 
+const landingTranslations = landingResources as Record<AppLocale, { translation: TranslationTree }>;
+
+function withLandingTranslations(locale: AppLocale, base: TranslationTree) {
+  return mergeTranslations(base, landingTranslations[locale]?.translation ?? {});
+}
+
 const resources = {
-  ru: { translation: mergeTranslations(translationRU, generatedRU7) },
-  en: { translation: mergeTranslations(translationEN, generatedEN7) },
-  be: { translation: [generatedBE0, generatedBE1, generatedBE2, generatedBE3, generatedBE4, generatedBE5, generatedBE6, generatedBE7].reduce(mergeTranslations, translationBE) },
-  zh: { translation: [generatedZH0, generatedZH1, generatedZH2, generatedZH3, generatedZH4, generatedZH5, generatedZH6, generatedZH7].reduce(mergeTranslations, translationZH) },
+  ru: { translation: withLandingTranslations("ru", mergeTranslations(translationRU, generatedRU7)) },
+  en: { translation: withLandingTranslations("en", mergeTranslations(translationEN, generatedEN7)) },
+  be: { translation: withLandingTranslations("be", [generatedBE0, generatedBE1, generatedBE2, generatedBE3, generatedBE4, generatedBE5, generatedBE6, generatedBE7].reduce(mergeTranslations, translationBE)) },
+  zh: { translation: withLandingTranslations("zh", [generatedZH0, generatedZH1, generatedZH2, generatedZH3, generatedZH4, generatedZH5, generatedZH6, generatedZH7].reduce(mergeTranslations, translationZH)) },
 };
 
 const pathLanguage =
