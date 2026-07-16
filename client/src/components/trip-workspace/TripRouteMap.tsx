@@ -65,6 +65,17 @@ function createLabelIcon(
   });
 }
 
+function isValidCoord(value: number): boolean {
+  return Number.isFinite(value) && value !== 0;
+}
+
+function hasValidCoordinates(stop: RouteStop): boolean {
+  return Array.isArray(stop.coordinates)
+    && stop.coordinates.length >= 2
+    && isValidCoord(stop.coordinates[0])
+    && isValidCoord(stop.coordinates[1]);
+}
+
 function toCoords(stop: RouteStop) {
   return { lat: stop.coordinates[0], lon: stop.coordinates[1] };
 }
@@ -91,6 +102,9 @@ function resolveSegmentPoints(
   from: RouteStop,
   to: RouteStop
 ): [number, number][] | null {
+  if (!hasValidCoordinates(from) || !hasValidCoordinates(to)) {
+    return null;
+  }
   const start = toCoords(from);
   const end = toCoords(to);
   const cached = getCachedLegSegmentRoute(leg.mode as LegSegmentMode, start, end);
@@ -105,6 +119,10 @@ function resolveSegmentPoints(
   return null;
 }
 
+function filterSegmentPoints(points: [number, number][]): [number, number][] {
+  return points.filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+}
+
 function buildSegmentsFromCache(
   stops: RouteStop[],
   legs: RouteLeg[],
@@ -116,17 +134,18 @@ function buildSegmentsFromCache(
     const from = stops.find((s) => s.id === leg.fromStopId);
     const to = stops.find((s) => s.id === leg.toStopId);
     if (!from || !to) continue;
+    if (!hasValidCoordinates(from) || !hasValidCoordinates(to)) continue;
 
-    const points = resolveSegmentPoints(leg, from, to);
+    const resolved = resolveSegmentPoints(leg, from, to);
     const showUnavailableConnector =
-      !points &&
+      !resolved &&
       markUnresolvedAsError &&
       (leg.mode === "bus" || leg.mode === "train" || leg.mode === "transit");
     next.push({
       legId: leg.id,
       mode: leg.mode,
-      points: showUnavailableConnector ? [from.coordinates, to.coordinates] : points,
-      status: points ? "ready" : markUnresolvedAsError ? "error" : "loading",
+      points: showUnavailableConnector ? [from.coordinates, to.coordinates] : (resolved ? filterSegmentPoints(resolved) : null),
+      status: resolved ? "ready" : markUnresolvedAsError ? "error" : "loading",
     });
   }
 
@@ -151,11 +170,16 @@ function FitBounds({ stopsKey, stops }: { stopsKey: string; stops: RouteStop[] }
   const prevStopsKeyRef = useRef("");
 
   useEffect(() => {
-    if (stops.length === 0 || prevStopsKeyRef.current === stopsKey) return;
+    const validStops = stops.filter(hasValidCoordinates);
+    if (validStops.length === 0 || prevStopsKeyRef.current === stopsKey) return;
     const shouldAnimate = prevStopsKeyRef.current !== "";
     prevStopsKeyRef.current = stopsKey;
-    const bounds = L.latLngBounds(stops.map((s) => s.coordinates));
-    map.fitBounds(bounds, { padding: [56, 56], maxZoom: 10, animate: shouldAnimate });
+    try {
+      const bounds = L.latLngBounds(validStops.map((s) => s.coordinates));
+      map.fitBounds(bounds, { padding: [56, 56], maxZoom: 10, animate: shouldAnimate });
+    } catch {
+      // Ignore bounds errors from invalid coordinates — map will show at default zoom
+    }
   }, [map, stops, stopsKey]);
 
   return null;
@@ -166,9 +190,13 @@ function FlyToStop({ stop }: { stop: RouteStop | null }) {
   const lastStopId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!stop || lastStopId.current === stop.id) return;
+    if (!stop || lastStopId.current === stop.id || !hasValidCoordinates(stop)) return;
     lastStopId.current = stop.id;
-    map.flyTo(stop.coordinates, 11, { duration: 0.6 });
+    try {
+      map.flyTo(stop.coordinates, 11, { duration: 0.6 });
+    } catch {
+      // Ignore flyTo errors from invalid coordinates
+    }
   }, [map, stop]);
 
   return null;
@@ -216,9 +244,10 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
   const hasOriginStop = stops.some((stop) => stop.id === ORIGIN_STOP_ID);
 
   const center = useMemo<[number, number]>(() => {
-    if (stops.length === 0) return [53.7098, 27.9534];
-    const lat = stops.reduce((sum, s) => sum + s.coordinates[0], 0) / stops.length;
-    const lng = stops.reduce((sum, s) => sum + s.coordinates[1], 0) / stops.length;
+    const validStops = stops.filter(hasValidCoordinates);
+    if (validStops.length === 0) return [53.7098, 27.9534];
+    const lat = validStops.reduce((sum, s) => sum + s.coordinates[0], 0) / validStops.length;
+    const lng = validStops.reduce((sum, s) => sum + s.coordinates[1], 0) / validStops.length;
     return [lat, lng];
   }, [stops]);
 
@@ -374,13 +403,15 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           const brandColor = getBrandColor();
           const attractionStops = stops.filter(
             (s) =>
-              s.type === "attraction" ||
+              (s.type === "attraction" ||
               s.type === "start" ||
               s.type === "custom" ||
-              !s.type
+              !s.type) &&
+              hasValidCoordinates(s)
           );
           const connectors: ReactElement[] = [];
           for (const service of serviceStops) {
+            if (!hasValidCoordinates(service)) continue;
             // Prefer explicit anchorId; otherwise nearest attraction same day.
             let anchor: RouteStop | undefined;
             if (service.anchorId) {
@@ -422,7 +453,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           return connectors;
         })()}
 
-        {stops.map((stop, index) => {
+        {stops.filter(hasValidCoordinates).map((stop, index) => {
           // Attraction markers sit above service stops on the map: the main
           // numbered route points are always clickable & readable, while
           // lodging/food markers stay below for visual hierarchy. Leaflet
