@@ -149,11 +149,6 @@ function cleanRouteStops(stops: RouteStop[]): RouteStop[] {
   return stops.map(cleanRouteStopName);
 }
 
-function routePointLooksLikeVisit(point: { id: string; name?: string; description?: string }): boolean {
-  const haystack = `${point.id} ${point.name ?? ""} ${point.description ?? ""}`.toLowerCase();
-  return !/(accommodation|lunch|dinner|restaurant|meal|hotel|overnight)/i.test(haystack);
-}
-
 function parseClockMinutes(value: string): number | null {
   const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return null;
