@@ -20,7 +20,7 @@ interface AiConfig {
   apiKey: string;
   url: string;
   model: string;
-  provider: "openrouter" | "hcnsec" | "groq";
+  provider: "openrouter" | "groq";
 }
 
 const TASK_MODELS: Record<AiTask, string> = {
@@ -31,9 +31,6 @@ const TASK_MODELS: Record<AiTask, string> = {
 };
 
 const DEFAULT_MODEL = process.env.OPENROUTER_MODEL?.trim() || "google/gemini-2.5-flash";
-const HCNSEC_BASE_URL = (process.env.HCNSEC_BASE_URL?.trim() || "https://api.hcnsec.cn").replace(/\/+$/, "");
-const HCNSEC_CHAT_URL = `${HCNSEC_BASE_URL}/v1/chat/completions`;
-const HCNSEC_MODEL = process.env.HCNSEC_MODEL?.trim() || "deepseek-v4-flash";
 
 export function getAiConfigs(task: AiTask = "chat"): AiConfig[] {
   const configs: AiConfig[] = [];
@@ -44,16 +41,6 @@ export function getAiConfigs(task: AiTask = "chat"): AiConfig[] {
       url: "https://openrouter.ai/api/v1/chat/completions",
       model: TASK_MODELS[task] ?? DEFAULT_MODEL,
       provider: "openrouter",
-    });
-  }
-
-  const hcnsecKey = process.env.HCNSEC_API_KEY?.trim();
-  if (hcnsecKey) {
-    configs.push({
-      apiKey: hcnsecKey,
-      url: HCNSEC_CHAT_URL,
-      model: HCNSEC_MODEL,
-      provider: "hcnsec",
     });
   }
 
@@ -81,7 +68,7 @@ export function isAiConfigured(): boolean {
 export async function createChatCompletion(options: ChatCompletionOptions): Promise<Response> {
   const configs = getAiConfigs(options.task ?? "chat");
   if (!configs.length) {
-    throw new Error("No AI API key configured (OPENROUTER_API_KEY, HCNSEC_API_KEY, or GROQ_API_KEY)");
+    throw new Error("No AI API key configured (OPENROUTER_API_KEY or GROQ_API_KEY)");
   }
 
   let lastResponse: Response | null = null;
