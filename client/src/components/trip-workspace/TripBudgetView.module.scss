@@ -1091,8 +1091,9 @@
     > * {
       width: 100%;
       justify-content: center;
-      min-height: 42px;
+      min-height: $touch-cmf;
       white-space: normal;
+      font-size: $fs-13;
     }
   }
 
@@ -1110,6 +1111,11 @@
     align-items: flex-start;
     gap: $space-4;
     margin-bottom: $space-6;
+    flex-wrap: wrap;
+
+    .linkBtn {
+      flex-shrink: 0;
+    }
   }
 
   .totalAmount {
@@ -1147,8 +1153,9 @@
   .budgetQuickBtn,
   .budgetStepBtn {
     justify-content: center;
-    min-height: 38px;
-    padding: $space-2 $space-3;
+    min-height: $touch-cmf;
+    padding: $space-2 $space-4;
+    font-size: $fs-13;
   }
 
   .budgetStepRow {
@@ -1158,8 +1165,9 @@
   }
 
   .totalFooter {
+    flex-direction: column;
     align-items: flex-start;
-    gap: $space-3;
+    gap: $space-2;
   }
 
   .perPersonMeta {
@@ -1194,6 +1202,7 @@
 
   .categoryAmounts {
     white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .balanceList {
@@ -1213,23 +1222,132 @@
     white-space: normal;
   }
 
+  .possibleList {
+    max-height: none;
+  }
+
+  .possibleHint {
+    display: none;
+  }
+
+  .placeExpense {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: $space-3;
+    padding: $space-4 $space-3;
+
+    > button:last-child {
+      grid-column: 1 / -1;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .placeMain {
+    padding-right: $space-8;
+
+    strong { font-size: $fs-12; }
+    b { font-size: $fs-12; margin-top: $space-1; }
+    span { font-size: $fs-10; }
+  }
+
+  .placeImage {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dismissExpense {
+    top: $space-2;
+    right: $space-2;
+  }
+
+  .restoreExpense {
+    min-height: 36px;
+  }
+
   .ledgerPreviewRow {
     grid-template-columns: 1fr;
+    padding: $space-3 $space-4;
+    gap: $space-3;
   }
 
   .ledgerRow {
     flex-direction: column;
     align-items: flex-start;
+    padding: $space-4;
+    gap: $space-3;
   }
 
   .ledgerPreviewAmount,
   .ledgerAmount {
     justify-content: flex-start;
     white-space: normal;
+    flex-wrap: wrap;
+    gap: $space-2;
   }
 
   .balancesFooter {
     padding-top: $space-6;
+  }
+
+  .chartPanel {
+    padding: $space-4;
+    gap: $space-6;
+  }
+
+  .donutChart {
+    width: 120px;
+  }
+
+  .donutCenter {
+    width: 70px;
+
+    strong { font-size: $fs-16; }
+    span { font-size: $fs-10; }
+  }
+
+  .chartLegendItem {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: $space-2;
+
+    i {
+      width: 8px;
+      height: 8px;
+    }
+
+    strong {
+      max-width: 8ch;
+      @include truncate;
+    }
+  }
+
+  .categoryLimitRow {
+    grid-template-columns: 1fr;
+    gap: $space-2;
+
+    input {
+      width: 100%;
+    }
+  }
+
+  .allocationSection {
+    padding: $space-4;
+  }
+
+  .allocationSliderRow {
+    gap: $space-3;
+  }
+
+  .allocSliderInput {
+    &::-webkit-slider-thumb {
+      width: 22px;
+      height: 22px;
+      margin-top: -8px;
+    }
+
+    &::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+    }
   }
 
   .modalFooter {
@@ -1238,6 +1356,25 @@
     > * {
       width: 100%;
       justify-content: center;
+      min-height: $touch-cmf;
     }
+  }
+
+  .visitAmount {
+    strong { font-size: $fs-24; }
+
+    input[type="range"] {
+      height: 32px;
+    }
+  }
+
+  .categoryDetail {
+    gap: $space-5;
+
+    p { font-size: $fs-16; }
+  }
+
+  .ledgerPreviewList {
+    gap: $space-2;
   }
 }
