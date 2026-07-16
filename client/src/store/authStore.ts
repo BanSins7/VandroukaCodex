@@ -452,7 +452,11 @@ export const useAuthStore = create<AuthState>()(
               set({ isHydrated: true });
             }
           } else {
-            set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
+            // Refresh не удался (сеть, сервер, таймаут) — НЕ сбрасываем сессию.
+            // Пользователь остаётся авторизованным с данными из persisted storage.
+            // Следующий API-запрос получит 401 и сам запустит refresh через
+            // интерцептор в apiClient.ts. Если и он не удастся — уже тогда logout.
+            set({ isHydrated: true });
           }
         } catch {
           set({ isHydrated: true });
