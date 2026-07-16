@@ -55,17 +55,9 @@ function smtpSettings() {
   return { host, port, secure, user, pass, authRequired };
 }
 
-function resendSettings() {
-  return { apiKey: process.env.RESEND_API_KEY?.trim() ?? "" };
-}
-
 function smtpConfigured(): boolean {
   const { host, user, pass, authRequired } = smtpSettings();
   return Boolean(host && (!authRequired || (user && pass)));
-}
-
-function resendConfigured(): boolean {
-  return Boolean(resendSettings().apiKey);
 }
 
 function gmailSettings(): GmailSettings {
@@ -248,24 +240,6 @@ function safeEmailError(error: unknown): string {
   return String(error);
 }
 
-async function verifyResend(): Promise<boolean> {
-  try {
-    const response = await fetch("https://api.resend.com/domains", {
-      headers: { Authorization: `Bearer ${resendSettings().apiKey}` },
-    });
-    if (response.ok) return true;
-
-    const details = await response.text();
-    // Restricted send-only keys cannot list domains but remain valid for delivery.
-    if (response.status === 401 && details.includes("restricted to only send emails")) return true;
-    console.warn(`[email] Resend verification failed (${response.status}): ${details.slice(0, 300)}`);
-    return false;
-  } catch (error) {
-    console.warn("[email] Resend verification failed:", safeEmailError(error));
-    return false;
-  }
-}
-
 async function sendWithSmtp(params: SendEmailParams): Promise<void> {
   const doSend = async () => {
     await getSmtpTransporter().sendMail({
@@ -289,28 +263,6 @@ async function sendWithSmtp(params: SendEmailParams): Promise<void> {
     const RETRY_DELAY_MS = Number(process.env.SMTP_RETRY_DELAY_MS ?? 1_000);
     await sleep(RETRY_DELAY_MS);
     await doSend();
-  }
-}
-
-async function sendWithResend(params: SendEmailParams): Promise<void> {
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${resendSettings().apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: emailFromAddress(),
-      to: [assertEmailAddress(params.to)],
-      subject: assertHeaderValue(params.subject, "subject"),
-      text: params.text,
-      html: params.html,
-      reply_to: params.replyTo ?? emailReplyTo(),
-    }),
-  });
-  if (!response.ok) {
-    const details = (await response.text()).slice(0, 500);
-    throw new Error(`Resend send failed (${response.status}): ${details}`);
   }
 }
 
@@ -367,18 +319,16 @@ export function emailSupportAddress(): string {
 }
 
 export function isEmailDeliveryConfigured(): boolean {
-  return smtpConfigured() || resendConfigured() || gmailConfigured();
+  return smtpConfigured() || gmailConfigured();
 }
 
 export function emailDeliveryStatus() {
   const { secure } = smtpSettings();
   const provider = smtpConfigured()
     ? "smtp"
-    : resendConfigured()
-      ? "resend"
-      : gmailConfigured()
-        ? "gmail"
-        : "none";
+    : gmailConfigured()
+      ? "gmail"
+      : "none";
   return {
     configured: isEmailDeliveryConfigured(),
     provider,
@@ -400,7 +350,6 @@ export async function verifyEmailTransport(): Promise<boolean> {
       console.warn("[email] SMTP verification failed:", safeEmailError(error));
     }
   }
-  if (resendConfigured() && await verifyResend()) return true;
   if (!gmailConfigured()) return false;
   try {
     const settings = gmailSettings();
@@ -422,7 +371,6 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
 
   const attempts: Array<[string, boolean, () => Promise<void>]> = [
     ["SMTP", smtpConfigured(), () => sendWithSmtp(params)],
-    ["Resend", resendConfigured(), () => sendWithResend(params)],
     ["Gmail API", gmailConfigured(), () => sendWithGmail(params)],
   ];
   let lastError: unknown;
@@ -445,7 +393,7 @@ export async function sendEmail(params: SendEmailParams): Promise<void> {
 
 export async function sendMail(opts: SendEmailParams): Promise<boolean> {
   if (!isEmailDeliveryConfigured()) {
-    console.warn("[email] SMTP, Resend, and Gmail API are not configured");
+    console.warn("[email] SMTP and Gmail API are not configured");
     return false;
   }
 
