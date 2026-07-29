@@ -102,16 +102,16 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
 
 const eventSchema = z.object({
   id: z.string().optional(),
-  date: z.string(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   type: z.enum(["flight", "hotel", "activity", "walk", "route-stop", "restaurant", "fuel", "note", "transport"]),
-  title: z.string(),
+  title: z.string().trim().min(1).max(200),
   title_key: z.string().optional(),
   tag: z.string().optional(),
   tag_key: z.string().optional(),
   lines: z.array(z.any()).optional(),
   image: z.string().optional(),
   booking_id: z.string().optional().nullable(),
-  position: z.number().optional(),
+  position: z.number().int().min(0).max(500).optional(),
 });
 
 calendarRouter.put("/events", async (req: AuthedRequest, res) => {
@@ -129,7 +129,9 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
      ON CONFLICT (id) DO UPDATE SET
        date = EXCLUDED.date,
        type = EXCLUDED.type,
+       title_key = EXCLUDED.title_key,
        title = EXCLUDED.title,
+       tag_key = EXCLUDED.tag_key,
        tag = EXCLUDED.tag,
        lines_json = EXCLUDED.lines_json,
        image = EXCLUDED.image,
@@ -154,6 +156,58 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
   await touchTrip(tripId);
   hub.broadcast(tripId, { type: "calendar_updated" });
   res.json({ id });
+});
+
+calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub);
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+
+  const parsed = z.object({ events: z.array(eventSchema).min(1).max(200) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const values: unknown[] = [];
+  const tuples = parsed.data.events.map((event, index) => {
+    const offset = index * 12;
+    values.push(
+      event.id ?? uuid(),
+      tripId,
+      event.date,
+      event.type,
+      event.title_key ?? null,
+      event.title,
+      event.tag_key ?? null,
+      event.tag ?? null,
+      JSON.stringify(event.lines ?? []),
+      event.image ?? null,
+      event.booking_id ?? null,
+      event.position ?? 0,
+    );
+    return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}::jsonb, $${offset + 10}, $${offset + 11}, $${offset + 12})`;
+  });
+
+  await query(
+    `INSERT INTO calendar_events (
+       id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position
+     )
+     VALUES ${tuples.join(", ")}
+     ON CONFLICT (id) DO UPDATE SET
+       date = EXCLUDED.date,
+       type = EXCLUDED.type,
+       title_key = EXCLUDED.title_key,
+       title = EXCLUDED.title,
+       tag_key = EXCLUDED.tag_key,
+       tag = EXCLUDED.tag,
+       lines_json = EXCLUDED.lines_json,
+       image = EXCLUDED.image,
+       booking_id = EXCLUDED.booking_id,
+       position = EXCLUDED.position`,
+    values,
+  );
+
+  await touchTrip(tripId);
+  hub.broadcast(tripId, { type: "calendar_updated" });
+  res.json({ updated: parsed.data.events.length });
 });
 
 calendarRouter.post("/sync-route", async (req: AuthedRequest, res) => {

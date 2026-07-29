@@ -1,12 +1,12 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BookOpen,
   Calendar,
   MapPin,
   MessageSquare,
   Receipt,
   Route,
   Settings,
+  Sparkles,
 } from "lucide-react";
 import type { TripWorkspaceSection } from "@/lib/tripAlesyaContext";
 
@@ -26,7 +26,7 @@ export const TRIP_NAV_ITEMS: TripNavItem[] = [
   { key: "locations", icon: MapPin, labelKey: "tripWorkspace.nav.locations", section: "locations" },
   { key: "budget", icon: Receipt, labelKey: "tripWorkspace.nav.budget", section: "budget" },
   { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", section: "calendar" },
-  { key: "booking", icon: BookOpen, labelKey: "tripWorkspace.nav.booking", section: "booking" },
+  { key: "assistant", icon: Sparkles, labelKey: "tripWorkspace.nav.assistant", section: "assistant" },
   { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", section: "settings" },
 ];
 
@@ -34,7 +34,7 @@ export const TRIP_NAV_ITEMS: TripNavItem[] = [
 export const TRIP_MOBILE_TAB_KEYS: TripNavKey[] = ["chat", "route", "locations", "budget"];
 
 /** Sections reachable via the mobile "More" sheet */
-export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "booking", "settings"];
+export const TRIP_MOBILE_MORE_KEYS: TripNavKey[] = ["calendar", "assistant", "settings"];
 
 export function tripSectionHref(tripId: string, section?: string): string {
   const base = `/dashboard/trip/${tripId}`;

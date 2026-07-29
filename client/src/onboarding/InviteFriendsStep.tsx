@@ -12,7 +12,7 @@ interface InviteFriendsStepProps {
   selectedFriends: OnboardingParticipant[];
   emailInvites: OnboardingEmailInvite[];
   onAddFriend: (friend: OnboardingParticipant) => void;
-  onAddEmailInvite: (invite: OnboardingEmailInvite) => void;
+  onAddEmailInvite: (invite: OnboardingEmailInvite) => Promise<void>;
   onRemoveFriend: (id: string) => void;
   onClearAll: () => void;
   onCreateInviteLink: () => Promise<string>;
@@ -35,6 +35,7 @@ export function InviteFriendsStep({
   const [emailValue, setEmailValue] = useState("");
   const [emailError, setEmailError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
+  const [emailSending, setEmailSending] = useState(false);
   const [linkStatus, setLinkStatus] = useState("");
   const [isCreatingLink, setIsCreatingLink] = useState(false);
 
@@ -101,7 +102,7 @@ export function InviteFriendsStep({
     setIsCreatingLink(false);
   }, [onCreateInviteLink, t, isCreatingLink]);
 
-  const submitEmailInvite = () => {
+  const submitEmailInvite = async () => {
     const email = emailValue.trim().toLowerCase();
     if (!emailRe.test(email)) {
       setEmailError(t("onboarding.invalidEmail"));
@@ -109,16 +110,23 @@ export function InviteFriendsStep({
       return;
     }
 
-    if (!invitedEmailSet.has(email)) {
-      onAddEmailInvite({
-        id: `email-${email}`,
-        email,
-      });
+    setEmailSending(true);
+    try {
+      if (!invitedEmailSet.has(email)) {
+        await onAddEmailInvite({
+          id: `email-${email}`,
+          email,
+        });
+      }
+      setEmailValue(email);
+      setEmailError("");
+      setEmailSent(true);
+    } catch {
+      setEmailError(t("onboarding.emailInviteFailed"));
+      setEmailSent(false);
+    } finally {
+      setEmailSending(false);
     }
-
-    setEmailValue(email);
-    setEmailError("");
-    setEmailSent(true);
   };
 
   return (
@@ -294,7 +302,7 @@ export function InviteFriendsStep({
                   setEmailSent(false);
                 }}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter") submitEmailInvite();
+                  if (event.key === "Enter") void submitEmailInvite();
                 }}
                 placeholder={t("onboarding.emailPlaceholder")}
                 autoFocus
@@ -314,10 +322,11 @@ export function InviteFriendsStep({
             <button
               type="button"
               className={styles.modalSubmit}
-              onClick={submitEmailInvite}
+              onClick={() => void submitEmailInvite()}
+              disabled={emailSending}
             >
-              <Send size={16} aria-hidden />
-              <span>{t("onboarding.sendInvite")}</span>
+              {emailSending ? <Loader2 size={16} className={styles.linkSpinner} aria-hidden /> : <Send size={16} aria-hidden />}
+              <span>{emailSending ? t("common.loading") : t("onboarding.sendInvite")}</span>
             </button>
           </div>
         </div>

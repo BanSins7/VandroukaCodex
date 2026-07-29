@@ -8,6 +8,7 @@ export type TripWorkspaceSection =
   | "locations"
   | "budget"
   | "calendar"
+  | "assistant"
   | "booking"
   | "settings";
 
@@ -107,6 +108,7 @@ const SECTION_SPOTLIGHTS: Record<Exclude<TripWorkspaceSection, "chat">, AlesyaSp
       hintKey: "tripWorkspace.assistant.hints.calendarNav",
     },
   ],
+  assistant: [],
   booking: [
     {
       id: "booking-search",
@@ -143,6 +145,7 @@ const AI_CONTEXT_HINTS: Record<Exclude<TripWorkspaceSection, "chat">, string> = 
   locations: "Раздел «Локации»: каталог мест Беларуси с поиском и категориями. Можно добавить локацию в маршрут. Алеся может предложить места из каталога.",
   budget: "Раздел «Бюджет»: показывает общий бюджет, категории расходов, добавление трат. Алеся может установить бюджет через ACTION set-budget.",
   calendar: "Раздел «Календарь»: недельная сетка событий с перетаскиванием, навигация по неделям.",
+  assistant: "Раздел «ИИ-гид Алеся»: отдельный помощник внутри текущей поездки, который отвечает с учётом её маршрута, бюджета, дат и участников.",
   booking: "Раздел «Бронирование»: поиск билетов через Яндекс Расписания, сохранённые билеты.",
   settings: "Раздел «Настройки»: название, даты, направление, участники, заметка организатора.",
 };
@@ -156,6 +159,7 @@ export function getTripSectionFromPath(pathname: string, tripId: string): TripWo
   if (path.endsWith("/locations")) return "locations";
   if (path.endsWith("/budget")) return "budget";
   if (path.endsWith("/calendar")) return "calendar";
+  if (path.endsWith("/assistant")) return "assistant";
   if (path.endsWith("/booking")) return "booking";
   if (path.endsWith("/settings")) return "settings";
   return "chat";
@@ -176,6 +180,7 @@ export function getTripAlesyaContext(
     locations: "Локации",
     budget: "Бюджет",
     calendar: "Календарь",
+    assistant: "ИИ-гид Алеся",
     booking: "Бронирование",
     settings: "Настройки",
   };
@@ -186,6 +191,7 @@ export function getTripAlesyaContext(
     locations: `Каталог локаций для «${tripName}». Подскажу, как искать и добавлять в маршрут.`,
     budget: `Бюджет поездки «${tripName}». Могу установить лимит или добавить расход — просто скажите.`,
     calendar: `Календарь «${tripName}». Расскажу про события, переносы и план на неделю.`,
+    assistant: `Я — ИИ-гид Алеся для поездки «${tripName}». Спросите о маршруте, бюджете, местах или расписании.`,
     booking: `Бронирование для «${tripName}». Помогу найти билеты и использовать уже купленные.`,
     settings: `Настройки «${tripName}». Здесь меняют название, даты, направление и управляют участниками.`,
   };
@@ -210,6 +216,10 @@ export function getTripAlesyaContext(
     calendar: [
       { key: "tripWorkspace.assistant.prompts.moveEvent", spotlightId: "calendar-grid" },
       { key: "tripWorkspace.assistant.prompts.weekNav", spotlightId: "calendar-nav" },
+    ],
+    assistant: [
+      { key: "tripWorkspace.assistant.prompts.addStop" },
+      { key: "tripWorkspace.assistant.prompts.splitBudget" },
     ],
     booking: [
       { key: "tripWorkspace.assistant.prompts.findTrain" },

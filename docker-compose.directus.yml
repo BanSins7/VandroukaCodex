@@ -1,0 +1,52 @@
+services:
+  directus:
+    # Pinned after verification with `docker manifest inspect directus/directus:12.1.1`.
+    image: directus/directus:12.1.1
+    restart: unless-stopped
+    ports:
+      # Keep Admin private by default; publish through an authenticated HTTPS proxy only.
+      - "${DIRECTUS_BIND_ADDRESS:-127.0.0.1}:${DIRECTUS_PORT:-8055}:8055"
+    environment:
+      KEY: ${DIRECTUS_KEY:?Set DIRECTUS_KEY in .env.directus}
+      SECRET: ${DIRECTUS_SECRET:?Set DIRECTUS_SECRET in .env.directus}
+      ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL:?Set DIRECTUS_ADMIN_EMAIL in .env.directus}
+      ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD:?Set DIRECTUS_ADMIN_PASSWORD in .env.directus}
+      PUBLIC_URL: ${DIRECTUS_PUBLIC_URL:?Set DIRECTUS_PUBLIC_URL in .env.directus}
+      DB_CLIENT: pg
+      DB_HOST: ${DIRECTUS_DB_HOST:?Set DIRECTUS_DB_HOST in .env.directus}
+      DB_PORT: ${DIRECTUS_DB_PORT:-5432}
+      DB_DATABASE: ${DIRECTUS_DB_DATABASE:?Set DIRECTUS_DB_DATABASE in .env.directus}
+      DB_USER: ${DIRECTUS_DB_USER:?Set DIRECTUS_DB_USER in .env.directus}
+      DB_PASSWORD: ${DIRECTUS_DB_PASSWORD:?Set DIRECTUS_DB_PASSWORD in .env.directus}
+      DB_SSL: ${DIRECTUS_DB_SSL:-false}
+      # Directus uses the first PostgreSQL search-path schema for its metadata.
+      # Double-underscore array syntax is required: a comma string is one invalid schema name.
+      DB_SEARCH_PATH__0: ${DIRECTUS_DB_SEARCH_PATH_PRIMARY:-directus}
+      DB_SEARCH_PATH__1: ${DIRECTUS_DB_SEARCH_PATH_SECONDARY:-public}
+      DB_SEARCH_PATH__2: ${DIRECTUS_DB_SEARCH_PATH_SAFE:-cms_safe}
+      CORS_ENABLED: "false"
+      RATE_LIMITER_ENABLED: "true"
+      RATE_LIMITER_STORE: memory
+      # The Admin SPA loads more than 25 resources during sign-in. Keep the
+      # limiter enabled, but allow a complete UI bootstrap without 429 errors.
+      RATE_LIMITER_POINTS: ${DIRECTUS_RATE_LIMITER_POINTS:-250}
+      RATE_LIMITER_DURATION: ${DIRECTUS_RATE_LIMITER_DURATION:-60}
+      TELEMETRY: "false"
+      STORAGE_LOCATIONS: local
+      STORAGE_LOCAL_DRIVER: local
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      FILES_MAX_UPLOAD_SIZE: ${DIRECTUS_FILES_MAX_UPLOAD_SIZE:-10485760}
+    volumes:
+      - directus_uploads:/directus/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:8055/server/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+    extra_hosts:
+      # Enables DIRECTUS_DB_HOST=host.docker.internal for local Docker PostgreSQL.
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  directus_uploads:

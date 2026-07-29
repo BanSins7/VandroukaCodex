@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import {
   Download, FileText, Table, Share2, Link, ChevronDown, QrCode,
 } from "lucide-react";
-import { TravelRoute } from "../lib/groq";
+import { TravelRoute } from "../lib/ai";
 import {
   exportRouteToPDF, exportActivitiesToPDF, exportRouteToExcel,
   exportActivitiesToExcel, shareRoute, copyShareLink,

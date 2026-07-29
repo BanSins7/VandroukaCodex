@@ -5,6 +5,7 @@ import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 import type { CatalogLocation, CatalogLocale, CatalogNames, LocationCategory } from "@/types/tripLocationsCatalog";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
 import type { Trip } from "@/store/tripsStore";
+import { localizedCatalogFields } from "@/i18n/publicContent";
 
 export type ApiRoutePlace = {
   id: string;
@@ -84,6 +85,10 @@ export function catalogCleanName(value: string | null | undefined, fallbackId?: 
 }
 
 export function catalogDisplayName(place: CatalogLocation, locale: string): string {
+  const generatedTranslation = localizedCatalogFields(place.id, locale);
+  if (generatedTranslation.name) {
+    return catalogCleanName(generatedTranslation.name, place.id);
+  }
   const lang = catalogLocale(locale);
   const localized =
     place.names?.[lang] ||
@@ -97,6 +102,12 @@ export function catalogDisplayName(place: CatalogLocation, locale: string): stri
     place.name;
 
   return catalogCleanName(localized, place.id);
+}
+
+export function catalogDescription(place: CatalogLocation, locale: string): string {
+  return String(
+    localizedCatalogFields(place.id, locale).description ?? place.description,
+  );
 }
 
 export function catalogCategoryLabel(place: CatalogLocation): string {
@@ -150,7 +161,7 @@ export function catalogToRoutePlaceInput(
   return {
     id: place.id,
     name: catalogDisplayName(place, locale),
-    description: place.description,
+    description: catalogDescription(place, locale),
     coordinates: place.coordinates,
     image: resolveCatalogImageSrc(place),
     city: place.city,

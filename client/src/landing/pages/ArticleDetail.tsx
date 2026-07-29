@@ -5,10 +5,14 @@ import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { articles } from "../data/articles";
+import { localizeArticle } from "@/i18n/publicContent";
+import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function ArticleDetail({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const article = articles.find(a => a.id === id);
+  const { t, i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.language);
+  const sourceArticle = articles.find(a => a.id === id);
+  const article = sourceArticle ? localizeArticle(sourceArticle, locale) : null;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -37,7 +41,7 @@ export default function ArticleDetail({ id }: { id: string }) {
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 to-transparent"></div>
           
           <div className="relative z-10 w-full max-w-[1000px] mx-auto px-6 pb-16">
-            <Link href="/journal" className="inline-flex items-center gap-3 bg-black text-white hover:bg-black/80 transition-colors uppercase tracking-widest text-sm md:text-base font-bold mb-10 px-6 py-3 rounded-full drop-shadow-md">
+            <Link href={withLocale("/journal", locale)} className="inline-flex items-center gap-3 bg-black text-white hover:bg-black/80 transition-colors uppercase tracking-widest text-sm md:text-base font-bold mb-10 px-6 py-3 rounded-full drop-shadow-md">
               <ArrowLeft size={18} />
               {t("article.back")}</Link>
             
@@ -107,7 +111,7 @@ export default function ArticleDetail({ id }: { id: string }) {
             <div className="mt-24 pt-16 border-t border-black/10 text-center">
               <h3 className="text-3xl md:text-5xl font-black uppercase tracking-tight mb-6 text-black">{t("article.likedTitle")}</h3>
               <p className="text-gray-600 mb-10 font-light text-lg">{t("article.likedText")}</p>
-              <Link href="/events" className="bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
+              <Link href={withLocale("/events", locale)} className="bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
                 {t("article.cta")}
               </Link>
             </div>

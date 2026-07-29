@@ -1443,16 +1443,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
 
               {showPinnedTripSummary && renderPinnedTripSummary()}
 
-              {hasMessages && !hasChatMessages && filteredMessages.length === 0 && (
-                <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>
-                    <Search size={24} />
-                  </div>
-                  <h3>{t("groupChatExtra.nothingFound")}</h3>
-                  <p>{t("groupChatExtra.nothingFoundSub")}</p>
-                </div>
-              )}
-
               {useVirtualMessages ? (
                 <div
                   className={styles.virtualList}

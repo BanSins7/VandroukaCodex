@@ -20,6 +20,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     "/dashboard/trip",
     "/dashboard/news",
     "/dashboard/friends",
+    "/dashboard/assistant",
     "/dashboard/profile",
   ];
   const matchesPersonalDashboard = (value: string) =>

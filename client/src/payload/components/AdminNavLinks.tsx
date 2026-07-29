@@ -4,7 +4,7 @@ import { useAuth } from "@payloadcms/ui";
 import Link from "next/link";
 
 const groups = [
-  { title: "Работа", roles: ["superadmin", "admin"], links: [["Пользователи", "users"], ["Поездки", "trips"], ["Бронирования", "bookings"], ["Участники", "members"], ["Приглашения", "invites"], ["Друзья", "friends"]] },
+  { title: "Работа", roles: ["superadmin", "admin"], links: [["Пользователи", "users"], ["Поездки", "trips"], ["Участники", "members"], ["Приглашения", "invites"], ["Друзья", "friends"]] },
   { title: "Модерация", roles: ["superadmin", "admin", "moderator"], links: [["Сообщения", "messages"]] },
   { title: "Операции", roles: ["superadmin", "admin"], links: [["Заявки сопровождения", "escort-requests"]] },
   { title: "Контент", roles: ["superadmin", "admin", "content-manager"], links: [["Каталог мест", "catalog"], ["Новости", "news"]] },

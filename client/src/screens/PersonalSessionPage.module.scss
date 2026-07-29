@@ -345,6 +345,12 @@
   }
 }
 
+.alesyaView {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -762,6 +768,14 @@
   position: relative;
   background: var(--c-plum-brand-soft);
   color: var(--c-plum-text-strong);
+
+  .friendAvatarImage {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
 
   i {
     position: absolute;

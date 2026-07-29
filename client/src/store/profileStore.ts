@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api } from "@/lib/apiClient";
 import { SubscriptionTier } from "@/types/subscription";
+import { isSupportedLocale, type AppLocale } from "@/i18n/locales";
 
 export type ProfileSection =
   | "overview"
@@ -20,7 +21,7 @@ export interface ProfileData {
   cover: string;
   bio: string;
   homeCity: string;
-  language: string;
+  language: AppLocale | "";
   timezone: string;
 }
 
@@ -62,6 +63,7 @@ interface ProfileStoreState {
   supportTickets: Array<{ id: string; type: string; message: string; createdAt: string; status: "Open" | "Resolved" }>;
   deletedAt: string | null;
   loadRemoteProfile: () => Promise<void>;
+  setLanguage: (language: AppLocale) => Promise<boolean>;
   updateProfile: (profile: Partial<ProfileData>) => void;
   updateSecurity: (security: Partial<SecuritySettings>) => void;
   updateBilling: (billing: Partial<BillingSettings>) => void;
@@ -130,13 +132,20 @@ function normalizeSubscriptionTier(tier: unknown): SubscriptionTier {
 }
 
 function normalizeRemotePayload(remote: RemoteProfilePayload): RemoteProfilePayload {
+  const remoteLanguage = remote.profile?.language;
+  const profile: ProfileData | undefined = remote.profile
+    ? {
+        ...remote.profile,
+        language: isSupportedLocale(remoteLanguage) ? remoteLanguage : "",
+      }
+    : remote.profile;
   const billing = remote.billing
     ? { ...remote.billing, tier: normalizeSubscriptionTier(remote.billing.tier) }
     : remote.billing;
   const security = remote.security
     ? { ...remote.security, sessions: Array.isArray(remote.security.sessions) ? remote.security.sessions : EMPTY_SECURITY.sessions }
     : remote.security;
-  return { ...remote, billing, security };
+  return { ...remote, profile, billing, security };
 }
 
 const defaults = {
@@ -158,6 +167,23 @@ type RemoteProfilePayload = Partial<Pick<
 
 function syncRemote(payload: RemoteProfilePayload) {
   void api.patch("/profile", payload).catch(() => undefined);
+}
+
+let languageSyncQueue: Promise<void> = Promise.resolve();
+
+function syncRemoteLanguage(language: AppLocale): Promise<boolean> {
+  let result = false;
+  languageSyncQueue = languageSyncQueue
+    .catch(() => undefined)
+    .then(async () => {
+      try {
+        await api.patch("/profile", { profile: { language } });
+        result = true;
+      } catch {
+        result = false;
+      }
+    });
+  return languageSyncQueue.then(() => result);
 }
 
 export const useProfileStore = create<ProfileStoreState>()(
@@ -197,6 +223,13 @@ export const useProfileStore = create<ProfileStoreState>()(
         } catch {
           // Local profile remains source when backend is offline.
         }
+      },
+      setLanguage: async (language) => {
+        set((state) => ({
+          profile: { ...state.profile, language },
+          deletedAt: null,
+        }));
+        return syncRemoteLanguage(language);
       },
       updateProfile: (profile) => set((state) => {
         const next = { profile: { ...state.profile, ...profile }, deletedAt: null };

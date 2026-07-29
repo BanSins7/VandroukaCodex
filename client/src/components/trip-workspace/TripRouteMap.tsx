@@ -227,21 +227,36 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
     [stops]
   );
   const lastResolvedKey = useRef("");
+  const stopsRef = useRef(stops);
+  const legsRef = useRef(legs);
+  stopsRef.current = stops;
+  legsRef.current = legs;
 
   const [segments, setSegments] = useState<SegmentGeometry[]>(() => buildSegmentsFromCache(stops, legs));
   const [routeError, setRouteError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const [legendVisible, setLegendVisible] = useState(true);
 
-  useEffect(() => {
-    lastResolvedKey.current = "";
-  }, [stopsKey]);
-
   const activeStop = useMemo(
     () => stops.find((s) => s.id === activeStopId) ?? null,
     [stops, activeStopId]
   );
-  const hasOriginStop = stops.some((stop) => stop.id === ORIGIN_STOP_ID);
+  const markerLabelById = useMemo(() => {
+    const labels = new Map<string, number>();
+    let attractionIndex = 0;
+    for (const stop of stops) {
+      if (
+        stop.id === ORIGIN_STOP_ID ||
+        stop.type === "accommodation" ||
+        stop.type === "restaurant"
+      ) {
+        continue;
+      }
+      attractionIndex += 1;
+      labels.set(stop.id, attractionIndex);
+    }
+    return labels;
+  }, [stops]);
 
   const center = useMemo<[number, number]>(() => {
     const validStops = stops.filter(hasValidCoordinates);
@@ -276,15 +291,17 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
 
   useEffect(() => {
     if (geometryRequestKey === lastResolvedKey.current) return;
+    const currentStops = stopsRef.current;
+    const currentLegs = legsRef.current;
 
-    const cachedSegments = buildSegmentsFromCache(stops, legs);
+    const cachedSegments = buildSegmentsFromCache(currentStops, currentLegs);
     setSegments(cachedSegments);
     setRouteError(false);
 
-    const pendingLegs = legs.filter((leg) => {
+    const pendingLegs = currentLegs.filter((leg) => {
       if (leg.mode === "flight") return false;
-      const from = stops.find((s) => s.id === leg.fromStopId);
-      const to = stops.find((s) => s.id === leg.toStopId);
+      const from = currentStops.find((s) => s.id === leg.fromStopId);
+      const to = currentStops.find((s) => s.id === leg.toStopId);
       if (!from || !to) return false;
 
       const cached = getCachedLegSegmentRoute(leg.mode as LegSegmentMode, toCoords(from), toCoords(to));
@@ -305,8 +322,8 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
       let hadError = false;
 
       for (const leg of pendingLegs) {
-        const from = stops.find((s) => s.id === leg.fromStopId);
-        const to = stops.find((s) => s.id === leg.toStopId);
+        const from = currentStops.find((s) => s.id === leg.fromStopId);
+        const to = currentStops.find((s) => s.id === leg.toStopId);
         if (!from || !to) continue;
 
         const points = await fetchLegGeometry(leg, from, to);
@@ -321,13 +338,13 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
 
       lastResolvedKey.current = geometryRequestKey;
       setRouteError(hadError);
-      setSegments(buildSegmentsFromCache(stops, legs, hadError));
+      setSegments(buildSegmentsFromCache(currentStops, currentLegs, hadError));
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [geometryRequestKey, stops, legs, fetchLegGeometry, retryTick]);
+  }, [geometryRequestKey, fetchLegGeometry, retryTick]);
 
   const handleRetryRouting = () => {
     lastResolvedKey.current = "";
@@ -400,7 +417,6 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
             (s) => s.type === "accommodation" || s.type === "restaurant"
           );
           if (serviceStops.length === 0) return null;
-          const brandColor = getBrandColor();
           const attractionStops = stops.filter(
             (s) =>
               (s.type === "attraction" ||
@@ -434,8 +450,8 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
             if (!anchor) continue;
             const connectorColor =
               service.type === "accommodation"
-                ? "color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted))"
-                : "color-mix(in srgb, var(--c-brand) 55%, #7b6fb0)";
+                ? "#f97316"
+                : "#dc2626";
             connectors.push(
               <Polyline
                 key={`svc-${service.id}`}
@@ -453,7 +469,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           return connectors;
         })()}
 
-        {stops.filter(hasValidCoordinates).map((stop, index) => {
+        {stops.filter(hasValidCoordinates).map((stop) => {
           // Attraction markers sit above service stops on the map: the main
           // numbered route points are always clickable & readable, while
           // lodging/food markers stay below for visual hierarchy. Leaflet
@@ -466,7 +482,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
               icon={createLabelIcon(
                 stop.name,
                 stop.id === activeStopId,
-                hasOriginStop ? index : index + 1,
+                markerLabelById.get(stop.id) ?? 0,
                 stop.id === ORIGIN_STOP_ID,
                 stop.type
               )}

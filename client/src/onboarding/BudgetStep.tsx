@@ -6,6 +6,7 @@ import { Wallet, Infinity, Plane, Hotel, Utensils, Sparkles } from "lucide-react
 import { getOnboardingBudgetSliderBounds } from "@/lib/currencyRates";
 import type { BudgetMode, BudgetCurrency, BudgetAllocation } from "./onboardingTypes";
 import styles from "./BudgetStep.module.scss";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
 interface BudgetStepProps {
   budgetMode: BudgetMode;
@@ -20,8 +21,8 @@ interface BudgetStepProps {
 
 const CURRENCIES: BudgetCurrency[] = ["BYN", "RUB", "USD", "EUR"];
 
-function formatAmount(n: number, currency?: BudgetCurrency): string {
-  return n.toLocaleString("en-US", currency ? {
+function formatAmount(n: number, currency: BudgetCurrency | undefined, locale: string): string {
+  return n.toLocaleString(BROWSER_LOCALE_TAGS[normalizeAppLocale(locale)], currency ? {
     style: "currency",
     currency,
     maximumFractionDigits: 0,
@@ -36,21 +37,41 @@ export function BudgetStep({
   onBudgetModeChange,
   onBudgetAmountChange,
   onBudgetCurrencyChange,
+  onBudgetAllocationChange,
 }: BudgetStepProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
-  const { min: sliderMin, max: sliderMax, step: sliderStep } = useMemo(
+  const { min: budgetMin, max: budgetMax, step: budgetStep } = useMemo(
     () => getOnboardingBudgetSliderBounds(budgetCurrency),
     [budgetCurrency],
   );
 
-  const sliderProgress = ((budgetAmount - sliderMin) / (sliderMax - sliderMin)) * 100;
-
-  const handleSliderChange = useCallback(
+  const handleBudgetAmountChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      onBudgetAmountChange(Number(e.target.value));
+      const parsed = Number(e.target.value);
+      onBudgetAmountChange(
+        Number.isFinite(parsed)
+          ? Math.min(budgetMax, Math.max(budgetMin, parsed))
+          : budgetMin,
+      );
     },
-    [onBudgetAmountChange]
+    [budgetMax, budgetMin, onBudgetAmountChange],
+  );
+
+  const handleAllocationChange = useCallback(
+    (key: keyof BudgetAllocation, nextValue: number) => {
+      const keys: Array<keyof BudgetAllocation> = ["transport", "stay", "food", "fun"];
+      const otherTotal = keys
+        .filter((candidate) => candidate !== key)
+        .reduce((sum, candidate) => sum + budgetAllocation[candidate], 0);
+      const maximumForCategory = Math.max(0, 100 - otherTotal);
+      const clamped = Math.min(
+        maximumForCategory,
+        Math.max(0, Math.round(Number.isFinite(nextValue) ? nextValue : 0)),
+      );
+      onBudgetAllocationChange({ ...budgetAllocation, [key]: clamped });
+    },
+    [budgetAllocation, onBudgetAllocationChange],
   );
 
   const allocationItems = [
@@ -94,12 +115,22 @@ export function BudgetStep({
 
       {budgetMode === "use-budget" ? (
         <div className={styles.budgetCard}>
-          <div className={styles.budgetTop}>
+          <label className={styles.budgetTop}>
             <span className={styles.budgetLabel}>{t("onboarding.totalBudget")}</span>
-            <div className={styles.budgetRight}>
-              <span className={styles.budgetAmount}>{formatAmount(budgetAmount, budgetCurrency)}</span>
+            <div className={styles.amountInputWrap}>
+              <input
+                type="number"
+                className={styles.amountInput}
+                min={budgetMin}
+                max={budgetMax}
+                step={budgetStep}
+                value={budgetAmount}
+                onChange={handleBudgetAmountChange}
+                inputMode="decimal"
+              />
+              <span>{budgetCurrency}</span>
             </div>
-          </div>
+          </label>
 
           <div className={styles.currencyToggle} aria-label={t("onboarding.budgetCurrency")}>
             {CURRENCIES.map((currency) => (
@@ -115,23 +146,10 @@ export function BudgetStep({
             ))}
           </div>
 
-          <div className={styles.sliderWrap}>
-            <div className={styles.sliderTrack}>
-              <div className={styles.sliderFill} style={{ width: `${sliderProgress}%` }} />
-            </div>
-            <input
-              type="range"
-              className={styles.sliderInput}
-              min={sliderMin}
-              max={sliderMax}
-              step={sliderStep}
-              value={budgetAmount}
-              onChange={handleSliderChange}
-              aria-label={t("onboarding.totalBudget")}
-            />
+          <div className={styles.amountBounds}>
             <div className={styles.sliderLabels}>
-              <span>{t("onboarding.min")} {formatAmount(sliderMin, budgetCurrency)}</span>
-              <span>{t("onboarding.max")} {formatAmount(sliderMax, budgetCurrency)}</span>
+              <span>{t("onboarding.min")} {formatAmount(budgetMin, budgetCurrency, i18n.language)}</span>
+              <span>{t("onboarding.max")} {formatAmount(budgetMax, budgetCurrency, i18n.language)}</span>
             </div>
           </div>
 
@@ -147,12 +165,19 @@ export function BudgetStep({
                     {item.icon}
                   </div>
                   <span className={styles.allocName}>{t(`onboarding.alloc${item.key.charAt(0).toUpperCase() + item.key.slice(1)}`)}</span>
-                  <div className={styles.allocBarWrap}>
-                    <div className={styles.allocBarTrack}>
-                      <div className={styles.allocBarFill} style={{ width: `${item.percent}%`, background: item.color }} />
-                    </div>
-                  </div>
-                  <span className={styles.allocPercent}>{item.percent}%</span>
+                  <label className={styles.allocInputWrap}>
+                    <input
+                      type="number"
+                      className={styles.allocationInput}
+                      min={0}
+                      max={100}
+                      step="1"
+                      value={item.percent}
+                      onChange={(event) => handleAllocationChange(item.key, Number(event.target.value))}
+                      aria-label={t(`onboarding.alloc${item.key.charAt(0).toUpperCase() + item.key.slice(1)}`)}
+                    />
+                    <span>%</span>
+                  </label>
                 </div>
               ))}
             </div>

@@ -4,20 +4,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { getPseudoRandomEvents } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
-
-const MONTHS = [
-  "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-  "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-] as const;
-
-const DAY_NAMES = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
+import { localizedEvent } from "../lib/localizedContent";
+import { LOCALE_TAGS, normalizeLocale, useLocalizedPath } from "../lib/locale";
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 interface DayInfo {
   index: number;
   month: number;
   date: number;
-  dayName: string;
   isWeekend: boolean;
 }
 
@@ -30,7 +24,6 @@ for (let m = 0; m < 12; m++) {
       index: dayIndex++,
       month: m,
       date: d,
-      dayName: DAY_NAMES[dayOfWeek % 7],
       isWeekend: (dayOfWeek % 7) >= 5
     });
     dayOfWeek++;
@@ -40,7 +33,14 @@ for (let m = 0; m < 12; m++) {
 const ITEM_HEIGHT = 100; // Height of each date item
 
 export default function EventsSection() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { href } = useLocalizedPath();
+  const localeTag = LOCALE_TAGS[normalizeLocale(i18n.language)];
+  const months = Array.from({ length: 12 }, (_, month) =>
+    new Intl.DateTimeFormat(localeTag, { month: "long" }).format(new Date(2026, month, 1)),
+  );
+  const weekday = (index: number) =>
+    new Intl.DateTimeFormat(localeTag, { weekday: "short" }).format(new Date(2026, 0, 5 + index));
   const containerRef = useRef<HTMLDivElement>(null);
   
   // State for scroll position
@@ -83,7 +83,8 @@ export default function EventsSection() {
   // We display a window around the current index
   const visibleDays = yearDays.slice(Math.max(0, scrollIndex - 3), scrollIndex + 4);
 
-  const events = getPseudoRandomEvents(currentMonth, scrollIndex, [], 3);
+  const events = getPseudoRandomEvents(currentMonth, scrollIndex, [], 3)
+    .map((event) => localizedEvent(event, i18n.language));
 
   return (
     <section className="w-full bg-white py-16 md:py-32 px-4 md:px-6 text-black relative z-10">
@@ -115,7 +116,7 @@ export default function EventsSection() {
                     transition={{ duration: 0.2 }}
                     className="text-xl md:text-2xl font-bold absolute left-8"
                   >
-                    {MONTHS[currentMonth]}
+                    {months[currentMonth]}
                   </motion.span>
                 </AnimatePresence>
                 <ChevronDropdown className={`w-6 h-6 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -130,7 +131,7 @@ export default function EventsSection() {
                     className="absolute top-full left-0 w-full mt-2 bg-white border border-black/10 rounded-2xl overflow-hidden py-2"
                   >
                     <div className="max-h-[300px] overflow-y-auto no-scrollbar">
-                      {MONTHS.map((m, idx) => (
+                      {months.map((m, idx) => (
                         <button
                           key={idx}
                           onClick={() => scrollToMonth(idx)}
@@ -202,7 +203,7 @@ export default function EventsSection() {
                           {day.date < 10 ? `0${day.date}` : day.date}
                         </span>
                         <span className="text-sm md:text-base uppercase text-gray-600">
-                          {day.dayName}
+                          {weekday(day.index)}
                         </span>
                       </motion.div>
                     );
@@ -227,7 +228,7 @@ export default function EventsSection() {
                 {events.map((event) => (
                   <Link 
                     key={event.id} 
-                    to={`/event/${event.id}`} 
+                    to={href(`/event/${event.id}`)}
                     className="group relative aspect-[4/5] w-full overflow-hidden rounded-xl md:rounded-2xl transition-all duration-300 transform md:hover:-translate-y-2 block"
                   >
                     <img 
@@ -255,7 +256,7 @@ export default function EventsSection() {
             
             <div className="mt-12 flex justify-start lg:justify-end">
               <Link 
-                to="/events" 
+                to={href("/events")}
                 className="inline-flex items-center gap-2 bg-black text-white hover:bg-neutral-800 font-bold px-8 py-4 rounded-full transition-colors uppercase tracking-widest text-sm"
               >
                 {t('events.viewAll')}

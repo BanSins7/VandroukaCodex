@@ -92,7 +92,9 @@ export function validateAlesyaAction(action: unknown): AlesyaActionValidation {
     }
     case "set-budget": {
       const amount = Number(payload.amount);
-      if (!Number.isFinite(amount) || amount < 0 || amount > 5000) return { valid: false, reason: "Budget must be 0-5000 BYN" };
+      if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000) {
+        return { valid: false, reason: "Budget must be 0-1,000,000 BYN" };
+      }
       payload.amount = Math.round(amount);
       payload.currency = cleanString(payload.currency).toUpperCase() || "BYN";
       return { valid: true, normalized };

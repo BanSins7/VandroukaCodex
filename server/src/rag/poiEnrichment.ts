@@ -94,7 +94,7 @@ async function extractPoisFromSnippets(
         },
       ],
       temperature: 0.1,
-      max_tokens: 1500,
+      max_tokens: 5000,
       timeoutMs: 20_000,
     });
 

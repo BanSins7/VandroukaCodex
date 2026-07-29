@@ -4,6 +4,7 @@ import {
   type Attraction,
 } from "@/constants/attractions";
 import type { TripGoal, DepartureLocation, TravelDates } from "./onboardingTypes";
+import { localizeAttraction } from "@/i18n/publicContent";
 
 const MINSK_LAT = 53.9006;
 const MINSK_LNG = 27.559;
@@ -119,16 +120,14 @@ export function getAttractionDisplayName(
   a: Attraction,
   lang: string,
 ): string {
-  if (lang === "en") return a.nameEn || a.name;
-  return a.name;
+  return localizeAttraction(a, lang).name;
 }
 
 export function getAttractionDisplayDescription(
   a: Attraction,
   lang: string,
 ): string {
-  if (lang === "en") return a.descriptionEn || a.description;
-  return a.description;
+  return localizeAttraction(a, lang).description;
 }
 
 export function computeDistanceFromDeparture(

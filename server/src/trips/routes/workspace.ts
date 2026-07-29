@@ -2,7 +2,6 @@ import { Router } from "express";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import {
-  loadBookingsSection,
   loadBudgetSection,
   loadLocationsSection,
   loadRouteSection,
@@ -18,7 +17,6 @@ const sectionLoaders: Record<
 > = {
   route: (tripId) => loadRouteSection(tripId),
   budget: (tripId, userId, trip) => loadBudgetSection(tripId, userId, trip),
-  bookings: (tripId) => loadBookingsSection(tripId),
   locations: (tripId) => loadLocationsSection(tripId),
 };
 

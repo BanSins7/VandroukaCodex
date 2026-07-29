@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
   Bot,
   Calendar,
   CheckSquare,
@@ -23,16 +22,14 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripEstimateSummary } from "@/hooks/useTripEstimateSummary";
 import { getTripProgress, type TripProgressStep } from "@/lib/groupTripProgress";
-import { formatDisplayDate } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
 import styles from "./GroupContextPanel.module.scss";
 
-export type ContextTab = "plan" | "group" | "booking";
+export type ContextTab = "plan" | "group";
 
 const TABS: { key: ContextTab; icon: typeof Route; labelKey: string }[] = [
   { key: "plan", icon: Route, labelKey: "groupsMessenger.tabPlan" },
   { key: "group", icon: Users, labelKey: "groupsMessenger.tabGroup" },
-  { key: "booking", icon: BookOpen, labelKey: "groupsMessenger.tabBooking" },
 ];
 
 const PROGRESS_STEPS: { key: TripProgressStep; icon: typeof Route; labelKey: string }[] = [
@@ -306,29 +303,6 @@ export function GroupContextPanel({
           </div>
         )}
 
-        {activeTab === "booking" && (
-          <div className={styles.section}>
-            <div className={styles.bookingCard}>
-              <h3>{trip.route?.destination ?? trip.name}</h3>
-              <p>
-                {trip.startDate && trip.endDate
-                  ? `${trip.startDate} — ${trip.endDate}`
-                  : t("groupsMessenger.bookingHint")}
-              </p>
-              {estimate.participantCount > 1 && (
-                <span className={styles.bookingMeta}>
-                  {t("groupsMessenger.participants")}: {estimate.participantCount}
-                </span>
-              )}
-            </div>
-            {!trip.startDate && (
-              <p className={styles.hint}>{t("groupsMessenger.bookingDatesHint")}</p>
-            )}
-            <Link href="/dashboard/booking" className={styles.cta}>
-              {t("groupsMessenger.openBooking")}
-            </Link>
-          </div>
-        )}
       </div>
     </aside>
   );

@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import { Sparkles, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TOP_BELARUS_ATTRACTIONS } from "@/constants/attractions";
+import { localizeAttraction } from "@/i18n/publicContent";
 import styles from "./AuthHeroPanel.module.scss";
 
 const ROTATING_PLACES = TOP_BELARUS_ATTRACTIONS.slice(0, 6);
 
 export function AuthHeroPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [placeIndex, setPlaceIndex] = useState(0);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export function AuthHeroPanel() {
     return () => window.clearInterval(id);
   }, []);
 
-  const place = ROTATING_PLACES[placeIndex];
+  const place = localizeAttraction(ROTATING_PLACES[placeIndex], i18n.language);
 
   return (
     <aside className={styles.hero} aria-hidden="true">

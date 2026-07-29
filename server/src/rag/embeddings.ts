@@ -2,7 +2,6 @@ import crypto from "node:crypto";
 
 const EMBEDDING_DIM = 1536;
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/embeddings";
-const OPENAI_URL = "https://api.openai.com/v1/embeddings";
 
 export function contentHash(text: string): string {
   return crypto.createHash("sha256").update(text).digest("hex");
@@ -10,24 +9,12 @@ export function contentHash(text: string): string {
 
 function getEmbeddingConfig(): { url: string; apiKey: string; model: string } | null {
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  if (openRouterKey) {
-    return {
-      url: OPENROUTER_URL,
-      apiKey: openRouterKey,
-      model: process.env.RAG_EMBEDDING_MODEL?.trim() || "openai/text-embedding-3-small",
-    };
-  }
-
-  const openAiKey = process.env.OPENAI_API_KEY?.trim();
-  if (openAiKey) {
-    return {
-      url: OPENAI_URL,
-      apiKey: openAiKey,
-      model: process.env.RAG_EMBEDDING_MODEL?.trim() || "text-embedding-3-small",
-    };
-  }
-
-  return null;
+  if (!openRouterKey) return null;
+  return {
+    url: OPENROUTER_URL,
+    apiKey: openRouterKey,
+    model: process.env.RAG_EMBEDDING_MODEL?.trim() || "openai/text-embedding-3-small",
+  };
 }
 
 export function isEmbeddingConfigured(): boolean {
@@ -46,15 +33,21 @@ export async function embedText(text: string): Promise<number[] | null> {
     Authorization: `Bearer ${config.apiKey}`,
   };
 
-  if (config.url === OPENROUTER_URL) {
-    headers["HTTP-Referer"] = process.env.FRONTEND_URL ?? "http://localhost:3000";
-    headers["X-Title"] = "Vandrouka RAG";
-  }
+  headers["HTTP-Referer"] = process.env.FRONTEND_URL ?? "http://localhost:3000";
+  headers["X-Title"] = "Vandrouka RAG";
 
   const res = await fetch(config.url, {
     method: "POST",
     headers,
-    body: JSON.stringify({ model: config.model, input: trimmed }),
+    body: JSON.stringify({
+      model: config.model,
+      input: trimmed,
+      provider: {
+        allow_fallbacks: false,
+        require_parameters: true,
+        data_collection: "deny",
+      },
+    }),
   });
 
   if (!res.ok) {

@@ -1,22 +1,26 @@
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Map, CheckCircle2, Ticket } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useLocalizedPath } from "../lib/locale";
 
 export default function FlowSection() {
+  const { t } = useTranslation();
+  const { href: localizedPath } = useLocalizedPath();
   const steps = [
     {
-      title: "Выбирайте места",
-      description: "Просматривайте нашу базу уникальных локаций, музеев и мероприятий по всей Беларуси.",
+      title: t("flow.steps.places.title"),
+      description: t("flow.steps.places.description"),
       icon: <Map className="w-8 h-8 text-black" />
     },
     {
-      title: "Составляйте маршрут",
-      description: "Добавляйте понравившиеся точки в свой личный план одним кликом.",
+      title: t("flow.steps.route.title"),
+      description: t("flow.steps.route.description"),
       icon: <CheckCircle2 className="w-8 h-8 text-black" />
     },
     {
-      title: "Путешествуйте",
-      description: "Получите готовый тайминг и карту маршрута, забронируйте билеты и наслаждайтесь отдыхом.",
+      title: t("flow.steps.travel.title"),
+      description: t("flow.steps.travel.description"),
       icon: <Ticket className="w-8 h-8 text-black" />
     }
   ];
@@ -26,7 +30,7 @@ export default function FlowSection() {
       <div className="max-w-[1440px] mx-auto flex flex-col items-center">
         {/* Title */}
         <h2 className="text-[40px] md:text-[60px] lg:text-[80px] leading-tight font-black uppercase tracking-tighter text-black mb-20 text-center">
-          Спланировать <span className="text-black drop-shadow-[0_0_15px_rgba(203,247,109,0.3)]">легко</span>
+          {t("flow.title")} <span className="text-black drop-shadow-[0_0_15px_rgba(203,247,109,0.3)]">{t("flow.titleAccent")}</span>
         </h2>
 
         {/* 3 Steps Horizontally */}
@@ -59,10 +63,10 @@ export default function FlowSection() {
         {/* Text and Button below */}
         <div className="flex flex-col items-center text-center max-w-2xl mx-auto">
           <p className="text-black/80 font-light text-lg md:text-xl mb-10 leading-relaxed">
-            От идеи до готового путешествия всего три простых шага. Мы берем на себя планирование, чтобы вы наслаждались открытиями.
+            {t("flow.description")}
           </p>
-          <Link to="/events" className="inline-flex items-center gap-3 bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm py-4 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 group">
-            Попробовать
+          <Link to={localizedPath("/events")} className="inline-flex items-center gap-3 bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm py-4 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 group">
+            {t("flow.cta")}
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>

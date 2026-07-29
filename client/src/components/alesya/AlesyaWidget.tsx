@@ -34,6 +34,7 @@ export interface AlesyaWidgetProps {
   hideFab?: boolean;
   avoidMobileBottomNav?: boolean;
   layout?: "default" | "mobile" | "onboarding";
+  embedded?: boolean;
   placeholder?: string;
   panelId?: string;
 }
@@ -61,6 +62,7 @@ export function AlesyaWidget({
   toolbar,
   avoidMobileBottomNav = false,
   layout = "default",
+  embedded = false,
   placeholder,
   panelId: panelIdProp,
 }: AlesyaWidgetProps) {
@@ -90,7 +92,8 @@ export function AlesyaWidget({
     styles.root,
     avoidMobileBottomNav && styles.rootAvoidMobileBottomNav,
     isMobile && styles.rootMobile,
-    isOnboarding && styles.rootOnboarding
+    isOnboarding && styles.rootOnboarding,
+    embedded && styles.rootEmbedded,
   );
 
   return (
@@ -107,7 +110,7 @@ export function AlesyaWidget({
       {open && (
         <aside
           id={panelId}
-          className={cn(styles.panel, isMobile && styles.panelMobile)}
+          className={cn(styles.panel, isMobile && styles.panelMobile, embedded && styles.panelEmbedded)}
           aria-label={t("tripWorkspace.assistant.title")}
         >
           <header className={styles.panelHeader}>
@@ -116,14 +119,16 @@ export function AlesyaWidget({
               <strong>{t("tripWorkspace.assistant.title")}</strong>
               <span>{contextLabel}</span>
             </div>
-            <button
-              type="button"
-              className={styles.panelCloseBtn}
-              onClick={() => onOpenChange(false)}
-              aria-label={t("common.close")}
-            >
-              <X size={18} />
-            </button>
+            {!embedded && (
+              <button
+                type="button"
+                className={styles.panelCloseBtn}
+                onClick={() => onOpenChange(false)}
+                aria-label={t("common.close")}
+              >
+                <X size={18} />
+              </button>
+            )}
           </header>
 
           {toolbar && <div className={styles.toolbar}>{toolbar}</div>}

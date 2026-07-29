@@ -8,6 +8,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overflow-x: hidden;
   background: var(--c-bg);
   padding: $space-10 $space-12 $space-24;
 
@@ -67,6 +68,8 @@
   align-items: center;
   gap: $space-6;
   flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
 
   @media (max-width: 900px) {
     width: 100%;
@@ -79,13 +82,18 @@
   flex-shrink: 0;
 }
 
+.cityFilter {
+  width: min(100%, 220px);
+  flex-shrink: 0;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: $space-4;
   margin-bottom: $space-10;
-
-  @include tripMobile.trip-horizontal-scroll-chips;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .filterBtn {

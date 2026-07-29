@@ -1,4 +1,3 @@
-type ChatProvider = "openrouter" | "groq";
 type ChatTask = "chat" | "classify" | "route" | "validate";
 
 export type ChatRole = "system" | "user" | "assistant";
@@ -20,7 +19,6 @@ export interface ServerChatCompletionOptions {
 }
 
 interface ProviderConfig {
-  provider: ChatProvider;
   url: string;
   apiKey: string;
   model: string;
@@ -38,7 +36,7 @@ class ProviderResponseError extends Error {
 }
 
 const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
+const DEFAULT_OPENROUTER_MODEL = "google/gemini-3.1-flash-lite";
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 function env(name: string): string {
@@ -48,50 +46,29 @@ function env(name: string): string {
 function getOpenRouterModel(task: ChatTask, override?: string): string {
   if (override?.trim()) return override.trim();
   if (task === "validate") {
-    return env("OPENROUTER_MODEL_VALIDATE") || env("OPENROUTER_MODEL");
+    return env("OPENROUTER_MODEL_VALIDATE") || env("OPENROUTER_MODEL") || DEFAULT_OPENROUTER_MODEL;
   }
   if (task === "classify") {
-    return env("OPENROUTER_MODEL_CLASSIFY") || env("OPENROUTER_MODEL");
+    return env("OPENROUTER_MODEL_CLASSIFY") || env("OPENROUTER_MODEL") || DEFAULT_OPENROUTER_MODEL;
   }
   if (task === "route") {
-    return env("OPENROUTER_MODEL_ROUTE") || env("OPENROUTER_MODEL");
+    return env("OPENROUTER_MODEL_ROUTE") || env("OPENROUTER_MODEL") || DEFAULT_OPENROUTER_MODEL;
   }
-  return env("OPENROUTER_MODEL_CHAT") || env("OPENROUTER_MODEL");
+  return env("OPENROUTER_MODEL_CHAT") || env("OPENROUTER_MODEL") || DEFAULT_OPENROUTER_MODEL;
 }
 
-function getProviderConfigs(task: ChatTask, override?: string): ProviderConfig[] {
-  const configs: ProviderConfig[] = [];
+function getProviderConfig(task: ChatTask, override?: string): ProviderConfig | null {
   const openRouterKey = env("OPENROUTER_API_KEY");
-  const openRouterModel = getOpenRouterModel(task, override);
-  if (openRouterKey && openRouterModel) {
-    configs.push({
-      provider: "openrouter",
-      url: OPENROUTER_CHAT_URL,
-      apiKey: openRouterKey,
-      model: openRouterModel,
-    });
-  }
-
-  const groqKey = env("GROQ_API_KEY");
-  const groqModel = env("GROQ_MODEL");
-  if (groqKey && groqModel) {
-    configs.push({
-      provider: "groq",
-      url: GROQ_CHAT_URL,
-      apiKey: groqKey,
-      model: groqModel,
-    });
-  }
-
-  return configs;
+  if (!openRouterKey) return null;
+  return {
+    url: OPENROUTER_CHAT_URL,
+    apiKey: openRouterKey,
+    model: getOpenRouterModel(task, override),
+  };
 }
 
 export function isServerAiConfigured(task: ChatTask = "chat"): boolean {
-  return getProviderConfigs(task).length > 0;
-}
-
-function providerLabel(provider: ChatProvider): string {
-  return provider === "openrouter" ? "OpenRouter" : "Groq";
+  return getProviderConfig(task) !== null;
 }
 
 async function readResponseError(response: Response): Promise<string> {
@@ -111,13 +88,12 @@ async function readResponseError(response: Response): Promise<string> {
 }
 
 async function assertUsableProviderResponse(
-  provider: ChatProvider,
   response: Response,
   stream: boolean
 ): Promise<void> {
   if (!response.ok) {
     throw new ProviderResponseError(
-      `${providerLabel(provider)} HTTP ${response.status}`,
+      `OpenRouter HTTP ${response.status}`,
       response.status,
       await readResponseError(response)
     );
@@ -130,7 +106,7 @@ async function assertUsableProviderResponse(
     payload = await response.clone().json();
   } catch (error) {
     throw new ProviderResponseError(
-      `${providerLabel(provider)} returned invalid JSON`,
+      "OpenRouter returned invalid JSON",
       response.status,
       error instanceof Error ? error.message : String(error)
     );
@@ -139,7 +115,7 @@ async function assertUsableProviderResponse(
   const choices = (payload as { choices?: unknown }).choices;
   if (!Array.isArray(choices) || choices.length === 0) {
     throw new ProviderResponseError(
-      `${providerLabel(provider)} returned an invalid response`,
+      "OpenRouter returned an invalid response",
       response.status
     );
   }
@@ -148,7 +124,7 @@ async function assertUsableProviderResponse(
   const content = firstChoice?.message?.content ?? firstChoice?.delta?.content;
   if (typeof content === "string" && content.trim() === "") {
     throw new ProviderResponseError(
-      `${providerLabel(provider)} returned empty assistant content`,
+      "OpenRouter returned empty assistant content",
       response.status
     );
   }
@@ -176,11 +152,9 @@ async function requestProvider(
     Authorization: `Bearer ${config.apiKey}`,
   };
 
-  if (config.provider === "openrouter") {
-    headers["HTTP-Referer"] =
-      env("FRONTEND_URL") || env("PUBLIC_APP_URL") || "http://localhost:3000";
-    headers["X-Title"] = options.title ?? "Vandrouka";
-  }
+  headers["HTTP-Referer"] =
+    env("FRONTEND_URL") || env("PUBLIC_APP_URL") || "http://localhost:3000";
+  headers["X-Title"] = options.title ?? "Vandrouka";
 
   return fetch(config.url, {
     method: "POST",
@@ -191,6 +165,15 @@ async function requestProvider(
       temperature: options.temperature ?? 0.7,
       max_tokens: options.max_tokens ?? 1000,
       stream: options.stream ?? false,
+      response_format:
+        options.task && options.task !== "chat" && !options.stream
+          ? { type: "json_object" }
+          : undefined,
+      provider: {
+        allow_fallbacks: false,
+        require_parameters: true,
+        data_collection: "deny",
+      },
     }),
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -200,40 +183,18 @@ export async function createServerChatCompletion(
   options: ServerChatCompletionOptions
 ): Promise<Response> {
   const task = options.task ?? "chat";
-  const configs = getProviderConfigs(task, options.model);
-  if (configs.length === 0) {
-    throw new Error(
-      "No AI provider configured. Set OPENROUTER_API_KEY/OPENROUTER_MODEL or GROQ_API_KEY/GROQ_MODEL."
-    );
+  const config = getProviderConfig(task, options.model);
+  if (!config) {
+    throw new Error("OpenRouter is not configured. Set OPENROUTER_API_KEY.");
   }
 
-  let lastError: unknown = null;
-  for (const config of configs) {
-    const label = providerLabel(config.provider);
-    if (config.provider === "openrouter") {
-      console.info("Using OpenRouter...");
-    } else if (lastError) {
-      console.warn("Falling back to Groq...");
-    } else {
-      console.info("Using Groq...");
-    }
-
-    try {
-      const response = await requestProvider(config, options);
-      await assertUsableProviderResponse(
-        config.provider,
-        response,
-        options.stream ?? false
-      );
-      if (config.provider === "groq") {
-        console.info("Groq response received.");
-      }
-      return response;
-    } catch (error) {
-      lastError = error;
-      console.warn(`${label} failed: ${formatProviderError(error)}`);
-    }
+  console.info("Using OpenRouter...");
+  try {
+    const response = await requestProvider(config, options);
+    await assertUsableProviderResponse(response, options.stream ?? false);
+    return response;
+  } catch (error) {
+    console.warn(`OpenRouter failed: ${formatProviderError(error)}`);
+    throw error;
   }
-
-  throw lastError instanceof Error ? lastError : new Error("All AI providers failed.");
 }

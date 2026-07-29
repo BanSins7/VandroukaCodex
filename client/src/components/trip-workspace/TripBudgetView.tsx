@@ -1,14 +1,12 @@
 "use client";
 
-import { BedDouble, Check, MapPin, Minus, Pencil, Plane, Plus, RefreshCw, RotateCcw, Sparkles, UtensilsCrossed, X } from "lucide-react";
+import { BedDouble, Pencil, Plane, Plus, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { Avatar, Badge, Button, Input, Modal, Select } from "@/components/ui";
 import {
   createEmptyBudget,
   formatBudgetAmount,
-  type BalanceStatus,
   type BudgetCategory,
   type BudgetCategoryId,
   type TripBudgetSnapshot,
@@ -20,9 +18,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import {
   createTripBudgetExpense,
-  deleteTripBudgetExpense,
   saveTripBudget,
-  updateTripBudgetExpense,
   useTripBudget,
 } from "@/hooks/useTripWorkspaceSections";
 import { TripBudgetSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
@@ -88,12 +84,6 @@ function createEmptyBudgetState(): TripBudgetSnapshot {
     categories: empty.categories.map((c) => ({ ...c })),
     balances: empty.balances.map((b) => ({ ...b })),
   };
-}
-
-function balanceStatusLabel(status: BalanceStatus, t: TFunction) {
-  if (status === "owes_you") return t("tripWorkspace.budget.balances.owesYou");
-  if (status === "you_owe") return t("tripWorkspace.budget.balances.youOwe");
-  return t("tripWorkspace.budget.balances.settled");
 }
 
 function formatBalanceAmount(amount: number, currency: string) {
@@ -200,9 +190,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const [settleOpen, setSettleOpen] = useState(false);
   const [categoryDetail, setCategoryDetail] = useState<BudgetCategory | null>(null);
   const [savingBudget, setSavingBudget] = useState(false);
-  const [visitExpense, setVisitExpense] = useState<BudgetExpense | null>(null);
-  const [visitAmount, setVisitAmount] = useState(0);
-  const [dismissedExpenses, setDismissedExpenses] = useState<Record<string, number>>({});
 
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
@@ -398,14 +385,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     } finally {
       setSavingBudget(false);
     }
-  };
-
-  const applyTotalBudgetChange = async (nextTotal: number) => {
-    await persistBudget(
-      nextTotal,
-      budget.categories,
-      t("tripWorkspace.budget.budgetUpdated")
-    );
   };
 
   const openEditBudget = () => {
@@ -604,14 +583,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     showToast.success(t("tripWorkspace.budget.settleDone"));
   };
 
-  const statusBadgeLabel = () => {
-    if (statusTone === "danger") return t("tripWorkspace.budget.overBudget");
-    if (statusTone === "warning") return t("tripWorkspace.budget.tight");
-    return t("tripWorkspace.budget.onTrack");
-  };
-
   const ledgerRows = ledger.slice(0, 8);
-  const possibleExpenses = ledger.filter((row) => row.estimated || row.id.startsWith("route-plan-"));
   const expenseCategoryLabel = (categoryId: BudgetCategoryId) => {
     const category = budget.categories.find((item) => item.id === categoryId);
     return category ? t(category.labelKey) : t("tripWorkspace.budget.categories.other");
@@ -624,72 +596,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     }))
     .filter((segment) => segment.value > 0);
   const chartGradient = buildConicGradient(chartSegments);
-
-  const openVisitExpense = (expense: BudgetExpense) => {
-    setVisitExpense(expense);
-    setVisitAmount(Math.max(1, Math.round(expense.amount)));
-  };
-
-  const visitRange = visitExpense
-    ? {
-        min: Math.max(1, Math.floor(visitExpense.amount * 0.35)),
-        max: Math.max(10, Math.ceil(visitExpense.amount * 2.5)),
-        step: visitExpense.amount >= 500 ? 10 : visitExpense.amount >= 100 ? 5 : 1,
-      }
-    : { min: 1, max: 100, step: 1 };
-
-  const confirmVisited = async () => {
-    if (!visitExpense) return;
-    try {
-      if (!isGuest) {
-        await updateTripBudgetExpense(tripId, visitExpense.id, {
-          amount: visitAmount,
-          estimated: false,
-        });
-        await refetch();
-      }
-      setLedger((rows) => rows.map((row) => row.id === visitExpense.id
-        ? { ...row, amount: visitAmount, estimated: false }
-        : row));
-      setVisitExpense(null);
-      showToast.success(t("tripWorkspace.budget.visitSaved"));
-    } catch {
-      showToast.error(t("tripWorkspace.budget.expenseSaveError"));
-    }
-  };
-
-  const dismissExpense = (expense: BudgetExpense) => {
-    const timeout = window.setTimeout(async () => {
-      try {
-        if (!isGuest) await deleteTripBudgetExpense(tripId, expense.id);
-        setLedger((rows) => rows.filter((row) => row.id !== expense.id));
-        setDismissedExpenses((current) => {
-          const next = { ...current };
-          delete next[expense.id];
-          return next;
-        });
-        if (!isGuest) await refetch();
-      } catch {
-        setDismissedExpenses((current) => {
-          const next = { ...current };
-          delete next[expense.id];
-          return next;
-        });
-        showToast.error(t("tripWorkspace.budget.expenseSaveError"));
-      }
-    }, 8000);
-    setDismissedExpenses((current) => ({ ...current, [expense.id]: timeout }));
-  };
-
-  const restoreExpense = (expenseId: string) => {
-    const timeout = dismissedExpenses[expenseId];
-    if (timeout) window.clearTimeout(timeout);
-    setDismissedExpenses((current) => {
-      const next = { ...current };
-      delete next[expenseId];
-      return next;
-    });
-  };
 
   return (
     <div className={styles.root} data-trip-id={tripId}>
@@ -749,9 +655,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           <div className={styles.cardHead}>
             <h2>{t("tripWorkspace.budget.totalEstimatedCost")}</h2>
             <div className={styles.totalHeadActions}>
-              <Badge tone={statusTone} size="sm">
-                {statusBadgeLabel()}
-              </Badge>
               <button
                 type="button"
                 className={styles.iconBtn}
@@ -769,31 +672,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
               / {formatBudgetAmount(budget.totalBudget, budget.currency)}
             </button>
-          </div>
-
-          <div className={styles.budgetQuickAdjust} aria-label={t("tripWorkspace.budget.quickAdjust")}>
-            {BUDGET_STEPS.map((step) => (
-              <div key={step} className={styles.budgetQuickPair}>
-                <button
-                  type="button"
-                  className={styles.budgetQuickBtn}
-                  disabled={savingBudget || budget.totalBudget < step}
-                  onClick={() => void applyTotalBudgetChange(budget.totalBudget - step)}
-                >
-                  <Minus size={14} aria-hidden />
-                  {formatBudgetAmount(step, budget.currency)}
-                </button>
-                <button
-                  type="button"
-                  className={cn(styles.budgetQuickBtn, styles.budgetQuickBtnPlus)}
-                  disabled={savingBudget}
-                  onClick={() => void applyTotalBudgetChange(budget.totalBudget + step)}
-                >
-                  <Plus size={14} aria-hidden />
-                  {formatBudgetAmount(step, budget.currency)}
-                </button>
-              </div>
-            ))}
           </div>
 
           <div className={styles.totalBar} aria-hidden>
@@ -815,45 +693,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               })}
             </span>
           </div>
-        </section>
-
-        <section className={cn(styles.card, styles.possibleCard)}>
-          <div className={styles.cardHead}>
-            <div>
-              <h2>{t("tripWorkspace.budget.possibleExpenses")}</h2>
-              <p className={styles.possibleHint}>{t("tripWorkspace.budget.possibleExpensesHint")}</p>
-            </div>
-          </div>
-          <ul className={styles.possibleList}>
-            {possibleExpenses.map((expense) => {
-              const dismissed = Boolean(dismissedExpenses[expense.id]);
-              return (
-                <li key={expense.id} className={cn(styles.placeExpense, dismissed && styles.placeExpenseDismissed)}>
-                  <div className={styles.placeImage}>
-                    {expense.image ? <img src={expense.image} alt="" /> : <MapPin size={18} />}
-                  </div>
-                  <div className={styles.placeMain}>
-                    <strong>{expense.title}</strong>
-                    <span>{expense.day ? t("tripWorkspace.budget.day", { day: expense.day }) : expenseCategoryLabel(expense.categoryId)}</span>
-                    <b>{formatBudgetAmount(expense.amount, expense.currency)}</b>
-                  </div>
-                  {dismissed ? (
-                    <button className={styles.restoreExpense} type="button" onClick={() => restoreExpense(expense.id)}>
-                      <RotateCcw size={14} /> {t("tripWorkspace.budget.restoreExpense")}
-                    </button>
-                  ) : (
-                    <>
-                      <button className={styles.dismissExpense} type="button" onClick={() => dismissExpense(expense)} aria-label={t("common.delete")}><X size={15} /></button>
-                      <Button size="sm" variant="outline" onClick={() => openVisitExpense(expense)}>
-                        <Check size={14} /> {t("tripWorkspace.budget.iVisited")}
-                      </Button>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-            {possibleExpenses.length === 0 && <li className={styles.possibleEmpty}>{t("tripWorkspace.budget.noPossibleExpenses")}</li>}
-          </ul>
         </section>
 
         <section className={cn(styles.card, styles.categoriesCard)}>
@@ -944,20 +783,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           </ul>
         </section>
       </div>
-
-      <Modal
-        open={Boolean(visitExpense)}
-        onClose={() => setVisitExpense(null)}
-        title={t("tripWorkspace.budget.actualSpend")}
-        subtitle={visitExpense?.title}
-        footer={<div className={styles.modalFooter}><Button variant="outline" onClick={() => setVisitExpense(null)}>{t("common.cancel")}</Button><Button variant="primary" onClick={() => void confirmVisited()}>{t("common.save")}</Button></div>}
-      >
-        <div className={styles.visitAmount}>
-          <strong>{formatBudgetAmount(visitAmount, budget.currency)}</strong>
-          <input type="range" min={visitRange.min} max={visitRange.max} step={visitRange.step} value={visitAmount} onChange={(event) => setVisitAmount(Number(event.target.value))} />
-          <div><span>{formatBudgetAmount(visitRange.min, budget.currency)}</span><span>{formatBudgetAmount(visitRange.max, budget.currency)}</span></div>
-        </div>
-      </Modal>
 
       <Modal
         open={addExpenseOpen}

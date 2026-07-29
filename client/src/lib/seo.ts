@@ -1,14 +1,45 @@
 import type { Metadata } from "next";
-import { DEFAULT_LOCALE, type AppLocale, SUPPORTED_LOCALES, withLocale } from "@/i18n/locales";
+import { headers } from "next/headers";
+import { DEFAULT_LOCALE, type AppLocale, SUPPORTED_LOCALES, withLocale, isSupportedLocale } from "@/i18n/locales";
+import ruMessages from "@/i18n/locales/ru/translation.json";
+import beMessages from "@/i18n/locales/be/translation.json";
+import enMessages from "@/i18n/locales/en/translation.json";
+import zhMessages from "@/i18n/locales/zh/translation.json";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 export const SITE_NAME = "Vandrouka";
+const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = {
+  ru: "ru_BY",
+  be: "be_BY",
+  en: "en_US",
+  zh: "zh_CN",
+};
 
 type SeoText = {
   title: string;
   description: string;
   keywords?: string[];
 };
+const SEO_MESSAGES: Record<AppLocale, Record<string, unknown>> = {
+  ru: ruMessages,
+  be: beMessages,
+  en: enMessages,
+  zh: zhMessages,
+};
+
+function message(locale: AppLocale, key?: string): string | undefined {
+  if (!key) return undefined;
+  const value = key
+    .split(".")
+    .reduce<unknown>(
+      (current, segment) =>
+        current && typeof current === "object"
+          ? (current as Record<string, unknown>)[segment]
+          : undefined,
+      SEO_MESSAGES[locale],
+    );
+  return typeof value === "string" ? value : undefined;
+}
 
 export const SEO_TEXT: Record<AppLocale, SeoText> = {
   ru: {
@@ -69,8 +100,10 @@ export function createPageMetadata(pathname: string, title?: string, description
       url: localizedUrl(pathname, locale),
       title: pageTitle,
       description: pageDescription,
-      locale: "ru_BY",
-      alternateLocale: ["en_US", "be_BY", "zh_CN"],
+      locale: OPEN_GRAPH_LOCALES[locale],
+      alternateLocale: SUPPORTED_LOCALES
+        .filter((candidate) => candidate !== locale)
+        .map((candidate) => OPEN_GRAPH_LOCALES[candidate]),
       images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: SITE_NAME }],
     },
     twitter: {
@@ -82,7 +115,26 @@ export function createPageMetadata(pathname: string, title?: string, description
   };
 }
 
-export function siteJsonLd() {
+export async function createRequestPageMetadata(
+  pathname: string,
+  titleKey?: string,
+  descriptionKey?: string,
+): Promise<Metadata> {
+  const locale = await requestAppLocale();
+  return createPageMetadata(
+    pathname,
+    message(locale, titleKey),
+    message(locale, descriptionKey),
+    locale,
+  );
+}
+
+export async function requestAppLocale(): Promise<AppLocale> {
+  const headerLocale = (await headers()).get("x-vandrouka-locale");
+  return isSupportedLocale(headerLocale) ? headerLocale : DEFAULT_LOCALE;
+}
+
+export function siteJsonLd(locale: AppLocale = DEFAULT_LOCALE) {
   return {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -90,8 +142,8 @@ export function siteJsonLd() {
     url: SITE_URL,
     applicationCategory: "TravelApplication",
     operatingSystem: "Web",
-    description: SEO_TEXT.en.description,
-    inLanguage: SUPPORTED_LOCALES,
+    description: SEO_TEXT[locale].description,
+    inLanguage: BROWSER_LANGUAGE_TAG(locale),
     offers: {
       "@type": "Offer",
       price: "0",
@@ -102,4 +154,8 @@ export function siteJsonLd() {
       name: "Tourist Information Centre for Belarus",
     },
   };
+}
+
+function BROWSER_LANGUAGE_TAG(locale: AppLocale): string {
+  return { ru: "ru-BY", be: "be-BY", en: "en-US", zh: "zh-CN" }[locale];
 }

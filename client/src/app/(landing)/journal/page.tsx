@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 import { LandingJournal } from "@/landing/LandingJournal";
 
-export const metadata: Metadata = createPageMetadata("/journal");
+export const generateMetadata = () =>
+  createRequestPageMetadata("/journal", "journal.title", "journal.subtitle");
 
 export default function JournalPage() {
   return <LandingJournal />;

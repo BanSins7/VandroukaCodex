@@ -4,10 +4,16 @@ import { ArrowLeft } from "lucide-react";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { articles } from "../data/articles";
+import { useTranslation } from "react-i18next";
+import { localizedArticle } from "../lib/localizedContent";
+import { useLocalizedPath } from "../lib/locale";
 
 export default function ArticleDetail() {
   const { id } = useParams();
-  const article = articles.find(a => a.id === id);
+  const { t, i18n } = useTranslation();
+  const { href } = useLocalizedPath();
+  const sourceArticle = articles.find(a => a.id === id);
+  const article = sourceArticle ? localizedArticle(sourceArticle, i18n.language) : undefined;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -16,7 +22,7 @@ export default function ArticleDetail() {
   if (!article) {
     return (
       <div className="bg-white min-h-screen text-black flex items-center justify-center">
-        <h1 className="text-2xl font-bold">Статья не найдена</h1>
+        <h1 className="text-2xl font-bold">{t("article.notFound")}</h1>
       </div>
     );
   }
@@ -36,9 +42,9 @@ export default function ArticleDetail() {
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 to-transparent"></div>
           
           <div className="relative z-10 w-full max-w-[1000px] mx-auto px-6 pb-16">
-            <Link to="/journal" className="inline-flex items-center gap-3 bg-black text-white hover:bg-black/80 transition-colors uppercase tracking-widest text-sm md:text-base font-bold mb-10 px-6 py-3 rounded-full drop-shadow-md">
+            <Link to={href("/journal")} className="inline-flex items-center gap-3 bg-black text-white hover:bg-black/80 transition-colors uppercase tracking-widest text-sm md:text-base font-bold mb-10 px-6 py-3 rounded-full drop-shadow-md">
               <ArrowLeft size={18} />
-              В журнал
+              {t("article.back")}
             </Link>
             
             <span className="block w-fit bg-white/20 backdrop-blur-md border border-black/10 text-black text-xs font-medium px-4 py-1.5 rounded-full uppercase tracking-wider mb-6">
@@ -105,10 +111,10 @@ export default function ArticleDetail() {
             </div>
             
             <div className="mt-24 pt-16 border-t border-black/10 text-center">
-              <h3 className="text-3xl md:text-5xl font-black uppercase tracking-tight mb-6 text-black">Понравилась статья?</h3>
-              <p className="text-gray-600 mb-10 font-light text-lg">Спланируйте свое следующее путешествие по этим местам с помощью нашего планировщика.</p>
-              <Link to="/events" className="bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
-                Спланировать свое путешествие
+              <h3 className="text-3xl md:text-5xl font-black uppercase tracking-tight mb-6 text-black">{t("article.likedTitle")}</h3>
+              <p className="text-gray-600 mb-10 font-light text-lg">{t("article.likedText")}</p>
+              <Link to={href("/events")} className="bg-black hover:bg-neutral-800 text-white font-extrabold uppercase tracking-widest text-sm md:text-base py-5 px-10 rounded-full transition-all drop-shadow-lg scale-100 hover:scale-105 inline-block">
+                {t("article.cta")}
               </Link>
             </div>
           </div>

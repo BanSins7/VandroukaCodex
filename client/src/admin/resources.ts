@@ -5,7 +5,6 @@ import type { AdminRole } from "./server";
 export const ADMIN_RESOURCES = [
   "users",
   "trips",
-  "bookings",
   "messages",
   "members",
   "invites",
@@ -54,17 +53,6 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     count: "SELECT count(*)::int AS total FROM public.trips",
     search: "(t.name ILIKE $1 OR u.email ILIKE $1 OR t.id::text ILIKE $1)",
     order: "t.created_at DESC",
-  },
-  bookings: {
-    roles: operations,
-    select: `SELECT b.id, b.title, b.type, b.category, b.status, b.amount, b.currency,
-                    t.name AS trip, u.email AS paid_by, b.created_at, b.updated_at
-             FROM public.trip_bookings b
-             LEFT JOIN public.trips t ON t.id=b.trip_id
-             LEFT JOIN public.users u ON u.id=b.paid_by`,
-    count: "SELECT count(*)::int AS total FROM public.trip_bookings",
-    search: "(b.title ILIKE $1 OR t.name ILIKE $1 OR u.email ILIKE $1 OR b.id::text ILIKE $1)",
-    order: "b.created_at DESC",
   },
   messages: {
     roles: moderation,

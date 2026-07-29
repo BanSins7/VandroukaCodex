@@ -16,6 +16,14 @@ const RETRY_DELAYS_MS = [350, 900];
 
 let accessToken: string | null = null;
 let tokenGeneration = 0;
+let authRejectionNotified = false;
+let authRejectedHandler: (() => void) | null = null;
+
+type RefreshResult =
+  | { status: "refreshed" }
+  | { status: "missing" | "superseded" }
+  | { status: "rejected"; error: ApiError }
+  | { status: "unavailable"; error: ApiError };
 
 function getRefreshToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -24,6 +32,7 @@ function getRefreshToken(): string | null {
 function setTokens(access: string, refresh: string) {
   tokenGeneration += 1;
   accessToken = access;
+  authRejectionNotified = false;
   if (typeof window !== "undefined") {
     localStorage.setItem("vandrouka.refreshToken", refresh);
   }
@@ -45,20 +54,31 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
+export function setAuthRejectedHandler(handler: (() => void) | null): void {
+  authRejectedHandler = handler;
+}
+
+function notifyAuthRejected(): void {
+  if (authRejectionNotified) return;
+  authRejectionNotified = true;
+  authRejectedHandler?.();
+}
+
 // ── Refresh logic ─────────────────────────────────────────────────────────────
 
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 
-async function tryRefresh(): Promise<boolean> {
+async function tryRefresh(): Promise<RefreshResult> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
     const rt = getRefreshToken();
-    if (!rt) return false;
+    if (!rt) return { status: "missing" };
     const generationAtStart = tokenGeneration;
+    const url = `${getApiBase()}/auth/refresh`;
     try {
       const res = await fetchWithNetworkRetry(
-        `${getApiBase()}/auth/refresh`,
+        url,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -67,17 +87,34 @@ async function tryRefresh(): Promise<boolean> {
         1,
         REQUEST_TIMEOUT_MS,
       );
-      if (!res.ok) {
-        clearTokens();
-        return false;
+      // Another login/logout or browser tab replaced the token while this
+      // request was in flight. Its result must not clear or overwrite that session.
+      if (generationAtStart !== tokenGeneration || getRefreshToken() !== rt) {
+        return { status: "superseded" };
       }
-      const data = await res.json();
-      // Logout or another login happened while refresh was in flight.
-      if (generationAtStart !== tokenGeneration) return false;
+      if (!res.ok) {
+        const error = await responseApiError(res, url);
+        if (res.status === 401 || res.status === 403) {
+          clearTokens();
+          return { status: "rejected", error };
+        }
+        return { status: "unavailable", error };
+      }
+      const data = await res.json().catch(() => null);
+      if (
+        !data ||
+        typeof data.accessToken !== "string" ||
+        typeof data.refreshToken !== "string"
+      ) {
+        return {
+          status: "unavailable",
+          error: new ApiError(502, "Сервер вернул некорректный ответ при восстановлении сессии."),
+        };
+      }
       setTokens(data.accessToken, data.refreshToken);
-      return true;
-    } catch {
-      return false;
+      return { status: "refreshed" };
+    } catch (error) {
+      return { status: "unavailable", error: makeNetworkError(error, url) };
     } finally {
       refreshPromise = null;
     }
@@ -161,11 +198,44 @@ function makeNetworkError(error: unknown, url: string): ApiError {
   );
 }
 
+async function responseApiError(res: Response, url?: string): Promise<ApiError> {
+  const raw = await res.text();
+  let body: { error?: string; message?: string } = {};
+  try {
+    body = raw ? JSON.parse(raw) : {};
+  } catch {
+    body = {};
+  }
+  const fallback =
+    res.status === 502
+      ? "Сервер Vandrouka недоступен. Запустите backend: cd server && npm run dev"
+      : res.status >= 500
+        ? "Ошибка сервера. Попробуйте позже или перезапустите backend."
+        : res.statusText || "Request failed";
+  return new ApiError(res.status, body.error ?? body.message ?? fallback, {
+    ...body,
+    ...(url ? { url } : {}),
+  });
+}
+
 export async function apiFetch<T = any>(
   path: string,
   options: ApiOptions = {}
 ): Promise<T> {
   const { skipAuth, retry, timeoutMs, ...fetchOptions } = options;
+
+  // On a cold page load Zustand can hydrate before the module-scoped access
+  // token is restored. Join the single refresh request before sending several
+  // guaranteed-to-fail protected requests without Authorization.
+  if (!skipAuth && !accessToken && getRefreshToken()) {
+    const refresh = await tryRefresh();
+    if (refresh.status === "rejected") {
+      notifyAuthRejected();
+      throw refresh.error;
+    } else if (refresh.status === "unavailable") {
+      throw refresh.error;
+    }
+  }
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -194,8 +264,17 @@ export async function apiFetch<T = any>(
 
   // Token expired — try refresh once
   if (res.status === 401 && !skipAuth) {
-    const refreshed = await tryRefresh();
-    if (refreshed && accessToken) {
+    const refresh = await tryRefresh();
+    if (refresh.status === "unavailable") {
+      throw refresh.error;
+    }
+    if (refresh.status === "rejected" || refresh.status === "missing") {
+      notifyAuthRejected();
+    }
+    if (
+      (refresh.status === "refreshed" || refresh.status === "superseded") &&
+      accessToken
+    ) {
       headers["Authorization"] = `Bearer ${accessToken}`;
       try {
         res = await fetchWithNetworkRetry(
@@ -207,24 +286,15 @@ export async function apiFetch<T = any>(
       } catch (error) {
         throw makeNetworkError(error, `${base}${path}`);
       }
+      if (res.status === 401) {
+        clearTokens();
+        notifyAuthRejected();
+      }
     }
   }
 
   if (!res.ok) {
-    const raw = await res.text();
-    let body: { error?: string; message?: string } = {};
-    try {
-      body = raw ? JSON.parse(raw) : {};
-    } catch {
-      body = {};
-    }
-    const fallback =
-      res.status === 502
-        ? "Сервер Vandrouka недоступен. Запустите backend: cd server && npm run dev"
-        : res.status >= 500
-          ? "Ошибка сервера. Попробуйте позже или перезапустите backend."
-          : res.statusText || "Request failed";
-    throw new ApiError(res.status, body.error ?? body.message ?? fallback, body);
+    throw await responseApiError(res, url);
   }
 
   // 204 No Content
@@ -288,5 +358,6 @@ export { clearTokens, setTokens };
 // Экспортируем для использования в authStore при инициализации
 export { getRefreshToken };
 export async function tryRefreshTokens(): Promise<boolean> {
-  return tryRefresh();
+  const result = await tryRefresh();
+  return result.status === "refreshed";
 }

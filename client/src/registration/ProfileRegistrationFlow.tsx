@@ -20,6 +20,12 @@ import {
 import Link from "next/link";
 import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import styles from "./ProfileRegistrationFlow.module.scss";
+import {
+  LOCALE_LABELS,
+  getBrowserLocale,
+  isSupportedLocale,
+  type AppLocale,
+} from "@/i18n/locales";
 
 const TOTAL_STEPS = 4;
 
@@ -36,11 +42,8 @@ function browserTimezone() {
   }
 }
 
-function browserLanguage() {
-  if (typeof navigator === "undefined") return "English";
-  const lang = navigator.language?.split("-")[0];
-  const map: Record<string, string> = { ru: "Russian", be: "Belarusian", en: "English", zh: "Chinese" };
-  return map[lang] ?? "English";
+function browserLanguage(): AppLocale {
+  return getBrowserLocale() ?? "ru";
 }
 
 function readFileAsDataUrl(file: File) {
@@ -501,11 +504,22 @@ export function ProfileRegistrationFlow() {
               onChange={(event) => setIdentity({ ...identity, homeCity: event.target.value })}
               placeholder={t("registration.homeCityPlaceholder")}
             />
-            <Input
+            <Select
               label={t("registration.language")}
               value={identity.language}
-              onChange={(event) => setIdentity({ ...identity, language: event.target.value })}
-            />
+              onChange={(event) =>
+                setIdentity({
+                  ...identity,
+                  language: isSupportedLocale(event.target.value)
+                    ? event.target.value
+                    : "",
+                })
+              }
+            >
+              {Object.entries(LOCALE_LABELS).map(([code, option]) => (
+                <option key={code} value={code}>{option.name}</option>
+              ))}
+            </Select>
             <div className={styles.fullWidth}>
               <Input
                 label={t("registration.timezone")}

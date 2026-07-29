@@ -91,7 +91,7 @@ export default async function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }}
         />
       </head>
       <body className={`${manrope.variable} ${jetbrainsMono.variable} ${plusJakarta.variable}`}>

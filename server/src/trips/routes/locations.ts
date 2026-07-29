@@ -140,6 +140,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 
     const payload = {
       items: rows.map(mapCatalogRow),
+      cities: [],
       total: rows.length,
       page: 1,
       limit: ids.length,
@@ -151,6 +152,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const category = typeof req.query.category === "string" ? req.query.category : null;
+  const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
   const limit = Math.min(48, Math.max(1, Number.parseInt(String(req.query.limit ?? "24"), 10) || 24));
@@ -170,6 +172,14 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     }
   }
 
+  const cityFilterParams = [...params];
+  const cityFilterWhere = conditions.join(" AND ");
+
+  if (city) {
+    params.push(city);
+    conditions.push(`lc.city = $${params.length}`);
+  }
+
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
@@ -180,6 +190,16 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 
   const where = conditions.join(" AND ");
   params.push(limit, offset);
+
+  const cityRows = await query<{ city: string }>(
+    `SELECT DISTINCT lc.city
+     FROM location_catalog lc
+     WHERE ${cityFilterWhere}
+       AND lc.city IS NOT NULL
+       AND btrim(lc.city) <> ''
+     ORDER BY lc.city ASC`,
+    cityFilterParams,
+  );
 
   const rows = await query<CatalogRow>(
     `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
@@ -201,6 +221,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 
   const payload = {
     items: rows.map(mapCatalogRow),
+    cities: cityRows.map((row) => row.city),
     total,
     page,
     limit,

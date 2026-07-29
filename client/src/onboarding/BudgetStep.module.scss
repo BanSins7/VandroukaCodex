@@ -111,6 +111,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: $space-5;
   margin-bottom: $space-4;
 }
 
@@ -120,18 +121,37 @@
   color: var(--c-text);
 }
 
-.budgetRight {
+.amountInputWrap {
   display: flex;
-  align-items: baseline;
-  gap: $space-3;
+  align-items: center;
+  gap: $space-2;
+  min-width: 0;
+
+  span {
+    color: var(--c-text-subtle);
+    font-size: $fs-13;
+    font-weight: $fw-bold;
+  }
 }
 
-.budgetAmount {
-  font-size: $fs-24;
-  font-weight: $fw-bold;
+.amountInput {
+  width: min(220px, 48vw);
+  min-height: 46px;
+  padding: 0 $space-5;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
   color: var(--c-text);
-  letter-spacing: $letter-title;
-  line-height: 1;
+  font: inherit;
+  font-size: $fs-18;
+  font-weight: $fw-bold;
+  text-align: right;
+
+  &:focus {
+    border-color: var(--c-plum-brand);
+    outline: 2px solid var(--c-plum-shadow);
+    outline-offset: 1px;
+  }
 }
 
 .currencyToggle {
@@ -176,83 +196,8 @@
   }
 }
 
-.sliderWrap {
-  position: relative;
+.amountBounds {
   margin-bottom: $space-8;
-}
-
-.sliderTrack {
-  position: relative;
-  height: 6px;
-  border-radius: $radius-full;
-  background: var(--c-border);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.sliderFill {
-  height: 100%;
-  border-radius: $radius-full;
-  background: var(--c-plum-brand);
-  transition: width $dur-fast $ease-out;
-}
-
-.sliderInput {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  background: transparent;
-  cursor: pointer;
-  position: absolute;
-  top: 0;
-  left: 0;
-  margin: 0;
-  z-index: 1;
-
-  &::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--c-plum-brand);
-    border: 3px solid var(--c-surface);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-    cursor: pointer;
-    margin-top: -8px;
-    transition: box-shadow $dur-fast $ease-out;
-
-    &:hover {
-      box-shadow: 0 0 0 6px var(--c-plum-shadow);
-    }
-  }
-
-  &::-moz-range-thumb {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--c-plum-brand);
-    border: 3px solid var(--c-surface);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
-    cursor: pointer;
-  }
-
-  &::-webkit-slider-runnable-track {
-    height: 6px;
-    background: transparent;
-  }
-
-  &::-moz-range-track {
-    height: 6px;
-    background: transparent;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--c-plum-brand);
-    outline-offset: 4px;
-    border-radius: $radius-full;
-  }
 }
 
 .sliderLabels {
@@ -290,7 +235,7 @@
   display: flex;
   align-items: center;
   gap: $space-3;
-  height: 28px;
+  min-height: 44px;
 }
 
 .allocIcon {
@@ -307,31 +252,34 @@
   flex-shrink: 0;
 }
 
-.allocBarWrap {
-  flex: 1;
-  min-width: 0;
-}
-
-.allocBarTrack {
-  height: 5px;
-  border-radius: $radius-full;
-  background: var(--c-border);
-  overflow: hidden;
-}
-
-.allocBarFill {
-  height: 100%;
-  border-radius: $radius-full;
-  transition: width $dur-fast $ease-out;
-}
-
-.allocPercent {
-  font-size: $fs-11;
-  font-weight: $fw-semibold;
+.allocInputWrap {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
   color: var(--c-text-subtle);
-  width: 30px;
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+}
+
+.allocationInput {
+  width: 88px;
+  min-height: 38px;
+  padding: 0 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-sm;
+  background: var(--c-bg-subtle);
+  color: var(--c-text);
+  font: inherit;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
   text-align: right;
-  flex-shrink: 0;
+
+  &:focus {
+    border-color: var(--c-plum-brand);
+    outline: 2px solid var(--c-plum-shadow);
+    outline-offset: 1px;
+  }
 }
 
 .noLimitCard {
@@ -381,8 +329,14 @@
     padding: $space-8 $space-6;
   }
 
-  .budgetAmount {
-    font-size: $fs-24;
+  .budgetTop {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .amountInputWrap,
+  .amountInput {
+    width: 100%;
   }
 
   .allocName {
@@ -391,12 +345,8 @@
     line-height: $lh-snug;
   }
 
-  .allocBarWrap {
-    flex: 0 0 82px;
-  }
-
-  .allocPercent {
-    width: 26px;
+  .allocationInput {
+    width: 76px;
   }
 }
 

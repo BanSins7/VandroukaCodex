@@ -13,7 +13,6 @@ async function importProvider(): Promise<typeof import("../src/llmProvider.js")>
 }
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 function resetEnv() {
   process.env = { ...originalEnv };
@@ -23,206 +22,102 @@ function resetEnv() {
   delete process.env.OPENROUTER_MODEL_CLASSIFY;
   delete process.env.OPENROUTER_MODEL_ROUTE;
   delete process.env.OPENROUTER_MODEL_VALIDATE;
-  delete process.env.GROQ_API_KEY;
-  delete process.env.GROQ_MODEL;
   delete process.env.AI_PROVIDER_TIMEOUT_MS;
-}
-
-function configureProviders() {
-  process.env.OPENROUTER_API_KEY = "openrouter-test";
-  process.env.OPENROUTER_MODEL = "openrouter-model";
-  process.env.OPENROUTER_MODEL_CHAT = "openrouter-chat-model";
-  process.env.GROQ_API_KEY = "groq-test";
-  process.env.GROQ_MODEL = "groq-model";
+  process.env.GROQ_API_KEY = "ignored-groq-key";
+  process.env.GROQ_MODEL = "ignored-groq-model";
 }
 
 function okResponse(content: string): Response {
   return Response.json({ choices: [{ message: { content } }] });
 }
 
-function badResponse(status: number, message: string): Response {
-  return new Response(message, { status });
-}
-
 try {
   resetEnv();
   let provider = await importProvider();
-  assert.equal(provider.isServerAiConfigured("chat"), false);
+  assert.equal(
+    provider.isServerAiConfigured("chat"),
+    false,
+    "Groq must not configure the server AI provider"
+  );
 
-  resetEnv();
   process.env.OPENROUTER_API_KEY = "openrouter-test";
-  process.env.OPENROUTER_MODEL = "openrouter-model";
   provider = await importProvider();
-  const singleCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    singleCalls.push(String(url));
-    return Promise.resolve(okResponse("openrouter-ok"));
+
+  const calls: Array<{
+    url: string;
+    authorization: string | null;
+    body: {
+      model: string;
+      response_format?: { type?: string };
+      provider?: {
+        allow_fallbacks?: boolean;
+        require_parameters?: boolean;
+        data_collection?: string;
+      };
+    };
+  }> = [];
+  globalThis.fetch = (async (url, init) => {
+    const headers = new Headers(init?.headers);
+    calls.push({
+      url: String(url),
+      authorization: headers.get("Authorization"),
+      body: JSON.parse(String(init?.body ?? "{}")),
+    });
+    return okResponse("openrouter-ok");
   }) as typeof fetch;
+
   let response = await provider.createServerChatCompletion({
     task: "chat",
     messages: [{ role: "user", content: "ping" }],
     stream: false,
   });
   assert.equal(response.ok, true);
-  assert.deepEqual(singleCalls, [OPENROUTER_URL]);
-  assert.deepEqual(singleCalls, [OPENROUTER_URL]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0]?.url, OPENROUTER_URL);
+  assert.equal(calls[0]?.authorization, "Bearer openrouter-test");
+  assert.equal(calls[0]?.body.model, "google/gemini-3.1-flash-lite");
+  assert.equal(calls[0]?.body.response_format, undefined, "plain chat must stay textual");
+  assert.deepEqual(calls[0]?.body.provider, {
+    allow_fallbacks: false,
+    require_parameters: true,
+    data_collection: "deny",
+  });
 
-  resetEnv();
-  configureProviders();
+  process.env.OPENROUTER_MODEL_ROUTE = "route-model";
   provider = await importProvider();
-
-  const tracked: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    tracked.push(String(url));
-    return Promise.resolve(okResponse("openrouter-ok"));
+  const taskBodies: Array<{ model: string }> = [];
+  globalThis.fetch = (async (_url, init) => {
+    taskBodies.push(JSON.parse(String(init?.body ?? "{}")));
+    return okResponse("route-ok");
   }) as typeof fetch;
-
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
+  await provider.createServerChatCompletion({
+    task: "route",
+    messages: [{ role: "user", content: "route" }],
     stream: false,
   });
-  assert.equal(response.ok, true);
-  assert.deepEqual(tracked, [OPENROUTER_URL]);
+  assert.equal(taskBodies[0]?.model, "route-model");
+  assert.deepEqual(
+    (taskBodies[0] as { response_format?: { type?: string } })?.response_format,
+    { type: "json_object" }
+  );
 
-  const fallbackCases: Array<{ name: string; respond: () => Response }> = [
-    { name: "402", respond: () => badResponse(402, "balance") },
-    { name: "429", respond: () => badResponse(429, "rate") },
-    { name: "500", respond: () => badResponse(500, "boom") },
-  ];
-  for (const cause of fallbackCases) {
-    const calls: string[] = [];
-    globalThis.fetch = ((url: string | URL | Request) => {
-      calls.push(String(url));
-      if (String(url) === OPENROUTER_URL) return Promise.resolve(cause.respond());
-      return Promise.resolve(okResponse("groq-ok"));
-    }) as typeof fetch;
-    response = await provider.createServerChatCompletion({
-      task: "chat",
-      messages: [{ role: "user", content: "ping" }],
-      stream: false,
-    });
-    assert.equal(response.ok, true, `${cause.name} should fall back`);
-    assert.deepEqual(calls, [OPENROUTER_URL, GROQ_URL], `${cause.name} call order`);
-  }
-
-  const networkCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    networkCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) return Promise.reject(new Error("network down"));
-    return Promise.resolve(okResponse("groq-ok"));
+  const manualBodies: Array<{ model: string }> = [];
+  globalThis.fetch = (async (_url, init) => {
+    manualBodies.push(JSON.parse(String(init?.body ?? "{}")));
+    return okResponse("manual-ok");
   }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
+  await provider.createServerChatCompletion({
     task: "chat",
-    messages: [{ role: "user", content: "ping" }],
+    model: "manual-model",
+    messages: [{ role: "user", content: "manual" }],
     stream: false,
   });
-  assert.equal(response.ok, true);
-  assert.equal(networkCalls.length, 2);
+  assert.equal(manualBodies[0]?.model, "manual-model");
 
-  const invalidJsonCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    invalidJsonCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) return Promise.resolve(new Response("not-json", { status: 200 }));
-    return Promise.resolve(okResponse("groq-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-  });
-  assert.equal(response.ok, true);
-  assert.equal(invalidJsonCalls.length, 2);
-
-  const invalidStructCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    invalidStructCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) return Promise.resolve(Response.json({ wrong: true }));
-    return Promise.resolve(okResponse("groq-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-  });
-  assert.equal(response.ok, true);
-  assert.equal(invalidStructCalls.length, 2);
-
-  const emptyContentCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    emptyContentCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) return Promise.resolve(Response.json({ choices: [{ message: { content: "   " } }] }));
-    return Promise.resolve(okResponse("groq-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-  });
-  assert.equal(response.ok, true);
-  assert.equal(emptyContentCalls.length, 2);
-
-  const timeoutCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
-    timeoutCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) {
-      return new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new Error("timeout abort")), { once: true });
-      });
-    }
-    return Promise.resolve(okResponse("groq-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-    timeoutMs: 1,
-  });
-  assert.equal(response.ok, true);
-  assert.equal(timeoutCalls.length, 2);
-
-  resetEnv();
-  process.env.OPENROUTER_API_KEY = "openrouter-test";
-  process.env.OPENROUTER_MODEL = "openrouter-model";
-  provider = await importProvider();
-  const onlyOpenCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    onlyOpenCalls.push(String(url));
-    return Promise.resolve(okResponse("openrouter-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-  });
-  assert.equal(response.ok, true);
-  assert.deepEqual(onlyOpenCalls, [OPENROUTER_URL]);
-
-  resetEnv();
-  process.env.GROQ_API_KEY = "groq-test";
-  process.env.GROQ_MODEL = "groq-model";
-  provider = await importProvider();
-  const onlyGroqCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    onlyGroqCalls.push(String(url));
-    return Promise.resolve(okResponse("groq-ok"));
-  }) as typeof fetch;
-  response = await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-  });
-  assert.equal(response.ok, true);
-  assert.deepEqual(onlyGroqCalls, [GROQ_URL]);
-
-  resetEnv();
-  configureProviders();
-  provider = await importProvider();
-  const bothFailCalls: string[] = [];
-  globalThis.fetch = ((url: string | URL | Request) => {
-    bothFailCalls.push(String(url));
-    if (String(url) === OPENROUTER_URL) return Promise.resolve(badResponse(500, "openrouter boom"));
-    return Promise.resolve(Response.json({ bogus: true }));
+  const failureCalls: string[] = [];
+  globalThis.fetch = (async (url) => {
+    failureCalls.push(String(url));
+    return new Response("balance", { status: 402 });
   }) as typeof fetch;
   let thrown: unknown = null;
   try {
@@ -231,53 +126,53 @@ try {
       messages: [{ role: "user", content: "ping" }],
       stream: false,
     });
-  } catch (err) {
-    thrown = err;
+  } catch (error) {
+    thrown = error;
   }
-  assert.ok(thrown instanceof Error, "both-fail should throw");
-  assert.equal(bothFailCalls.length, 2);
-  const message = (thrown as Error).message;
-  assert.ok(!message.includes("groq-test"), "must not leak key");
-  assert.ok(!message.includes("openrouter-test"), "must not leak key");
+  assert.ok(thrown instanceof Error);
+  assert.deepEqual(failureCalls, [OPENROUTER_URL], "must not call another AI service");
+  assert.ok(!(thrown as Error).message.includes("openrouter-test"), "must not leak key");
+  assert.ok(!(thrown as Error).message.includes("ignored-groq-key"), "must not leak ignored keys");
 
   resetEnv();
-  configureProviders();
   provider = await importProvider();
-  const modelCalls: { url: string; body: string }[] = [];
-  globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
-    modelCalls.push({ url: String(url), body: String(init?.body ?? "") });
-    return Promise.resolve(okResponse("ok"));
-  }) as typeof fetch;
-  await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-    model: "manual-model",
-  });
-  assert.equal(modelCalls.length, 1);
-  const used = JSON.parse(modelCalls[0].body) as { model: string };
-  assert.equal(used.model, "manual-model");
+  await assert.rejects(
+    provider.createServerChatCompletion({
+      task: "chat",
+      messages: [{ role: "user", content: "ping" }],
+    }),
+    /OPENROUTER_API_KEY/
+  );
 
   resetEnv();
-  configureProviders();
-  provider = await importProvider();
-  const fallbackModelCalls: { url: string; body: string }[] = [];
-  globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
-    fallbackModelCalls.push({ url: String(url), body: String(init?.body ?? "") });
-    if (String(url) === OPENROUTER_URL) return Promise.resolve(badResponse(500, "boom"));
-    return Promise.resolve(okResponse("groq-ok"));
+  process.env.OPENROUTER_API_KEY = "openrouter-test";
+  const embeddingCalls: Array<{
+    url: string;
+    body: {
+      model?: string;
+      provider?: {
+        allow_fallbacks?: boolean;
+        require_parameters?: boolean;
+        data_collection?: string;
+      };
+    };
+  }> = [];
+  globalThis.fetch = (async (url, init) => {
+    embeddingCalls.push({
+      url: String(url),
+      body: JSON.parse(String(init?.body ?? "{}")),
+    });
+    return Response.json({ data: [{ embedding: Array.from({ length: 1536 }, () => 0) }] });
   }) as typeof fetch;
-  await provider.createServerChatCompletion({
-    task: "chat",
-    messages: [{ role: "user", content: "ping" }],
-    stream: false,
-    model: "manual-openrouter-model",
+  const embeddings = await import(`../src/rag/embeddings.js?t=${Date.now()}-${Math.random()}`);
+  const vector = await embeddings.embedText("Беларусь");
+  assert.equal(vector?.length, 1536);
+  assert.equal(embeddingCalls[0]?.url, "https://openrouter.ai/api/v1/embeddings");
+  assert.deepEqual(embeddingCalls[0]?.body.provider, {
+    allow_fallbacks: false,
+    require_parameters: true,
+    data_collection: "deny",
   });
-  assert.equal(fallbackModelCalls.length, 2);
-  const orBody = JSON.parse(fallbackModelCalls[0].body) as { model: string };
-  const groqBody = JSON.parse(fallbackModelCalls[1].body) as { model: string };
-  assert.equal(orBody.model, "manual-openrouter-model");
-  assert.equal(groqBody.model, "groq-model", "groq must always use GROQ_MODEL, not caller override");
 } finally {
   globalThis.fetch = originalFetch;
   console.info = originalConsoleInfo;
@@ -285,4 +180,4 @@ try {
   process.env = originalEnv;
 }
 
-console.log("Server AI provider fallback checks passed");
+console.log("OpenRouter-only server AI provider checks passed");

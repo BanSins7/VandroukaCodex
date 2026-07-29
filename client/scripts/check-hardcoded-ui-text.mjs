@@ -3,6 +3,7 @@ import path from "node:path";
 import ts from "typescript";
 
 const root = path.resolve("src");
+const scanRoots = [root, path.resolve("..", "server", "landing", "src")];
 const extensions = new Set([".ts", ".tsx"]);
 const ignoredSegments = new Set(["api", "payload", "dev", "data"]);
 const ignoredFiles = new Set([
@@ -45,6 +46,7 @@ const allowedExact = new Set([
   "Minsk, Belarus", "Minsk", "Belarus",
   // Branded header stamp (Vandrouka + official partner org) — kept verbatim.
   "Vandrouka · TIC Belarus",
+  "Русский", "Беларуская", "English", "简体中文",
 ]);
 const allowedPatterns = [
   /^https?:\/\//,
@@ -135,6 +137,18 @@ function scanNode(source, file, node) {
     }
   }
 
+  if (
+    ts.isArrayLiteralExpression(node) &&
+    ts.isVariableDeclaration(node.parent) &&
+    ts.isIdentifier(node.parent.name) &&
+    /(LABELS|TITLES|MESSAGES|MONTHS|DAYS|STEPS)$/i.test(node.parent.name.text)
+  ) {
+    for (const element of node.elements) {
+      const value = literalValue(element);
+      if (value !== null) report(source, file, element, value, `${node.parent.name.text} array`);
+    }
+  }
+
   if (ts.isCallExpression(node) && userMessageCalls.has(expressionName(node.expression))) {
     for (const argument of node.arguments) {
       const value = literalValue(argument);
@@ -150,10 +164,10 @@ function scanNode(source, file, node) {
   ts.forEachChild(node, (child) => scanNode(source, file, child));
 }
 
-const files = walkFiles(root);
+const files = scanRoots.flatMap(walkFiles);
 files.push(path.join(root, "payload", "components", "Dashboard.tsx"));
 for (const file of [...new Set(files)]) {
-  if (ignoredFiles.has(path.relative(root, file).replaceAll("\\", "/"))) continue;
+  if (file.startsWith(root) && ignoredFiles.has(path.relative(root, file).replaceAll("\\", "/"))) continue;
   const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, kind);
   scanNode(source, file, source);

@@ -4,9 +4,15 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import { articles } from "../data/articles";
+import { localizeArticle } from "@/i18n/publicContent";
+import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function Journal() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.language);
+  const localizedArticles = articles.map((article) =>
+    localizeArticle(article, locale),
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -16,7 +22,7 @@ export default function Journal() {
     <div className="min-h-screen bg-white w-full flex flex-col">
       <main className="flex-1 w-full mx-auto px-4 md:px-6 pt-24 pb-16 md:pt-32 md:pb-24 text-black">
         {/* Back Button */}
-        <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-12">
+        <Link href={withLocale("/", locale)} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-12">
           <ArrowLeft className="w-5 h-5" />
           {t("journal.back")}
         </Link>
@@ -31,10 +37,10 @@ export default function Journal() {
 
         {/* Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
-          {articles.map((article) => (
+          {localizedArticles.map((article) => (
             <Link 
               key={article.id} 
-              href={`/article/${article.id}`} 
+              href={withLocale(`/article/${article.id}`, locale)}
               className="group relative aspect-square w-full overflow-hidden rounded-xl md:rounded-2xl transition-all duration-300 transform md:hover:-translate-y-2 block"
             >
               <img 

@@ -6,8 +6,7 @@ import { useAuth } from "@payloadcms/ui";
 
 const resources: Record<string, { title: string; description: string }> = {
   users: { title: "Пользователи", description: "Живые аккаунты без паролей, токенов и закрытых security-полей." },
-  trips: { title: "Поездки", description: "Поездки только для чтения. Карточка объединяет маршрут, бюджет, календарь, задачи и участников." },
-  bookings: { title: "Бронирования", description: "Операционные бронирования из основной базы." },
+  trips: { title: "Поездки", description: "Редактирование основных данных и полная карточка маршрута, бюджета, календаря, задач и участников." },
   messages: { title: "Сообщения", description: "Личные данные. Доступ только администраторам и модераторам; удаление мягкое." },
   members: { title: "Участники поездок", description: "Роли и статусы участников." },
   invites: { title: "Приглашения", description: "Приглашения в поездки." },
@@ -20,7 +19,7 @@ const resources: Record<string, { title: string; description: string }> = {
 };
 
 const resourceRoles: Record<string, string[]> = {
-  users: ["superadmin", "admin"], trips: ["superadmin", "admin"], bookings: ["superadmin", "admin"],
+  users: ["superadmin", "admin"], trips: ["superadmin", "admin"],
   messages: ["superadmin", "admin", "moderator"], members: ["superadmin", "admin"],
   invites: ["superadmin", "admin"], friends: ["superadmin", "admin"],
   "escort-requests": ["superadmin", "admin"], news: ["superadmin", "admin", "content-manager"],
@@ -47,18 +46,37 @@ const columnLabels: Record<string, string> = {
   admin_role: "Роль администратора", action: "Действие", resource: "Раздел", resource_id: "ID записи",
   description: "Описание", settings_json: "Настройки", owner_id: "ID владельца", owner_name: "Имя владельца",
   stops: "Точки", legs: "Переезды", categories: "Категории", limit_amount: "Лимит", spent_amount: "Потрачено",
-  calendar: "Календарь", bookings: "Бронирования", locations: "Места", invites: "Приглашения",
+  calendar: "Календарь", locations: "Места", invites: "Приглашения",
 };
 
 const sectionLabels: Record<string, string> = {
   trip: "Поездка", members: "Участники", route: "Маршрут", budget: "Бюджет",
-  calendar: "Календарь", bookings: "Бронирования", tasks: "Задачи", invites: "Приглашения", locations: "Места",
+  calendar: "Календарь", tasks: "Задачи", invites: "Приглашения", locations: "Места",
 };
 
 type Row = Record<string, unknown>;
 type Result = { rows: Row[]; total: number; page: number; limit: number };
 
 const editorFields: Record<string, Array<{ key: string; label: string; type?: string; options?: Array<{ label: string; value: string }> }>> = {
+  users: [
+    { key: "name", label: "Имя" },
+    { key: "is_verified", label: "Email подтверждён", type: "checkbox" },
+    { key: "profile_complete", label: "Профиль заполнен", type: "checkbox" },
+    { key: "onboarding_step", label: "Шаг онбординга", type: "number" },
+  ],
+  trips: [
+    { key: "name", label: "Название" },
+    { key: "start_date", label: "Дата начала", type: "date" },
+    { key: "end_date", label: "Дата окончания", type: "date" },
+    { key: "total_budget", label: "Бюджет", type: "number" },
+    { key: "currency", label: "Валюта", type: "select", options: [
+      { label: "BYN", value: "BYN" }, { label: "RUB", value: "RUB" },
+      { label: "USD", value: "USD" }, { label: "EUR", value: "EUR" },
+    ] },
+    { key: "workspace_mode", label: "Тип поездки", type: "select", options: [
+      { label: "Личная", value: "solo" }, { label: "Групповая", value: "group" },
+    ] },
+  ],
   news: [
     { key: "tag", label: "Тег" }, { key: "title", label: "Заголовок" },
     { key: "summary", label: "Краткое описание" }, { key: "image", label: "URL изображения" },
@@ -102,6 +120,20 @@ function localizeDetails(value: unknown): unknown {
 }
 
 function patchBody(resource: string, row: Row) {
+  if (resource === "users") return {
+    name: row.name,
+    isVerified: Boolean(row.is_verified),
+    profileComplete: Boolean(row.profile_complete),
+    onboardingStep: Number(row.onboarding_step),
+  };
+  if (resource === "trips") return {
+    name: row.name,
+    startDate: row.start_date || null,
+    endDate: row.end_date || null,
+    totalBudget: Number(row.total_budget),
+    currency: row.currency,
+    workspaceMode: row.workspace_mode,
+  };
   if (resource === "news") return {
     tag: row.tag, title: row.title, summary: row.summary, image: row.image,
     position: Number(row.position), isPublished: Boolean(row.is_published),
@@ -157,10 +189,10 @@ export default function ResourceBrowser() {
   const columns = useMemo(() => result?.rows[0] ? Object.keys(result.rows[0]).filter((key) => key !== "description") : [], [result]);
   const pages = result ? Math.max(1, Math.ceil(result.total / result.limit)) : 1;
 
-  async function mutate(path: string, body: Row, success: string) {
+  async function mutate(path: string, body: Row, success: string, method: "PATCH" | "POST" = "PATCH") {
     setBusy(path); setError(""); setNotice("");
     try {
-      const response = await fetch(path, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const response = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Не удалось сохранить");
       setNotice(payload.rag === "pending" ? `${success} Обновление RAG ожидает повторного запуска.` : success);
@@ -197,14 +229,18 @@ export default function ResourceBrowser() {
 
   function actions(row: Row) {
     const id = String(row.id ?? "");
-    if (resource === "trips") return <button type="button" disabled={busy === id} onClick={() => openTrip(id)}>Открыть всё</button>;
+    if (resource === "trips") return <><button type="button" disabled={busy === id} onClick={() => openTrip(id)}>Открыть всё</button><button type="button" onClick={() => setEditing({
+      ...row,
+      start_date: String(row.start_date ?? "").slice(0, 10),
+      end_date: String(row.end_date ?? "").slice(0, 10),
+    })}>Изменить</button></>;
     if (resource === "messages") return <button type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/moderation/messages/${encodeURIComponent(id)}`, { isDeleted: !row.is_deleted }, row.is_deleted ? "Сообщение восстановлено." : "Сообщение скрыто.")}>{row.is_deleted ? "Восстановить" : "Скрыть"}</button>;
     if (resource === "escort-requests") return <select value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/escort-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="done">Выполнена</option><option value="closed">Закрыта</option></select>;
     if (editorFields[resource]) return <button type="button" onClick={() => setEditing({ ...row })}>Изменить</button>;
     return null;
   }
 
-  return <main className="vandrouka-admin-page"><header className="vandrouka-admin-heading"><div><h1>{meta.title}</h1><p>{meta.description}</p></div><a className="vandrouka-export" href={`/api/admin/resources/${resource}?format=csv&limit=5000&q=${encodeURIComponent(submitted)}`}>Экспорт CSV</a></header>
+  return <main className="vandrouka-admin-page"><header className="vandrouka-admin-heading"><div><h1>{meta.title}</h1><p>{meta.description}</p></div><div>{resource === "news" && <button type="button" onClick={() => setEditing({ _new: true, tag: "", title: "", summary: "", image: "", position: 0, is_published: true })}>Добавить новость</button>}<a className="vandrouka-export" href={`/api/admin/resources/${resource}?format=csv&limit=5000&q=${encodeURIComponent(submitted)}`}>Экспорт CSV</a></div></header>
     <nav className="vandrouka-resource-tabs">{visibleResources.map(([slug, item]) => <a className={slug === resource ? "is-active" : ""} key={slug} href={`/admin/data?resource=${slug}`}>{item.title}</a>)}</nav>
     <form className="vandrouka-search" onSubmit={(event) => { event.preventDefault(); setPage(1); setSubmitted(query.trim()); }}><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск" /><button type="submit">Найти</button></form>
     {error && <div className="vandrouka-admin-error">{error}</div>}{notice && <div className="vandrouka-admin-notice">{notice}{pendingRagId && <button type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить обновление RAG</button>}</div>}
@@ -212,6 +248,6 @@ export default function ResourceBrowser() {
     {result && <><div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}{result.rows.some((row) => actions(row)) && <th>Действие</th>}</tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={String(row[column] ?? "")}>{render(row[column])}</td>)}{actions(row) && <td className="vandrouka-row-action">{actions(row)}</td>}</tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
       <footer className="vandrouka-pagination"><span>Всего: {result.total}</span><button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Назад</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Вперёд</button></footer></>}
     {details != null && <DetailsPanel title="Полная карточка поездки" data={details} onClose={() => setDetails(null)} />}
-    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => setEditing(null)}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}><header><h2>Изменить запись</h2><button type="button" onClick={() => setEditing(null)}>Закрыть</button></header><form onSubmit={(event) => { event.preventDefault(); const id = String(editing.id); const path = resource === "news" ? `/api/admin/content/news/${encodeURIComponent(id)}` : `/api/admin/content/catalog/${encodeURIComponent(id)}`; void mutate(path, patchBody(resource, editing), resource === "catalog" ? "Место сохранено." : "Новость сохранена."); }}>{editorFields[resource].map((field) => <label key={field.key}>{field.type === "checkbox" ? <><input type="checkbox" checked={Boolean(editing[field.key])} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.checked })} /> {field.label}</> : field.type === "select" ? <>{field.label}<select value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })}><option value="" disabled>Выберите категорию</option>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></> : <>{field.label}<input type={field.type ?? "text"} step={field.type === "number" ? "any" : undefined} value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })} /></>}</label>)}<button type="submit" disabled={Boolean(busy)}>Сохранить</button></form></aside></div>}
+    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => setEditing(null)}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}><header><h2>{editing._new ? "Добавить запись" : "Изменить запись"}</h2><button type="button" onClick={() => setEditing(null)}>Закрыть</button></header><form onSubmit={(event) => { event.preventDefault(); const id = String(editing.id); const isNew = Boolean(editing._new); const path = resource === "news" ? (isNew ? "/api/admin/content/news" : `/api/admin/content/news/${encodeURIComponent(id)}`) : resource === "catalog" ? `/api/admin/content/catalog/${encodeURIComponent(id)}` : `/api/admin/operations/${resource}/${encodeURIComponent(id)}`; const success = resource === "catalog" ? "Место сохранено." : resource === "news" ? "Новость сохранена." : resource === "users" ? "Пользователь сохранён." : "Поездка сохранена."; void mutate(path, patchBody(resource, editing), success, isNew ? "POST" : "PATCH"); }}>{editorFields[resource].map((field) => <label key={field.key}>{field.type === "checkbox" ? <><input type="checkbox" checked={Boolean(editing[field.key])} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.checked })} /> {field.label}</> : field.type === "select" ? <>{field.label}<select value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })}><option value="" disabled>Выберите значение</option>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></> : <>{field.label}<input type={field.type ?? "text"} step={field.type === "number" ? "any" : undefined} value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })} /></>}</label>)}<button type="submit" disabled={Boolean(busy)}>Сохранить</button></form></aside></div>}
   </main>;
 }

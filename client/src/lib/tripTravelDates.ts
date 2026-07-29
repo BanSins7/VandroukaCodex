@@ -122,6 +122,17 @@ export function scheduleRouteSlots(
     const previous = points[index - 1];
     const move = index === 0 ? 0 : travelMinutes(previous?.coordinates, point.coordinates);
     const visit = Math.max(45, Math.min(240, point.durationMinutes ?? 120));
+    const desiredDay = points.length === 1
+      ? 1
+      : points.length <= days
+        ? Math.round((index * (days - 1)) / (points.length - 1)) + 1
+        : Math.min(days, Math.floor((index * days) / points.length) + 1);
+
+    if (desiredDay > day) {
+      day = desiredDay;
+      cursor = startMinutes;
+    }
+
     const proposed = cursor + (index === 0 ? 0 : move);
 
     if (proposed + visit > dayEnd && day < days) {

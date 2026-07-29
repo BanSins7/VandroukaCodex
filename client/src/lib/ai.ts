@@ -1,5 +1,5 @@
 /**
- * Клиентская обёртка над Next.js API routes для AI функций.
+ * Клиентская обёртка над Next.js API routes для AI-функций.
  * API ключи хранятся на сервере — клиент их не видит.
  */
 
@@ -50,6 +50,14 @@ export interface AIContext {
   activities?: string[];
   currentRoute?: string;
   routePoints?: string[];   // names of points in the current route (for AI context)
+  memberCount?: number;
+  startDate?: string;
+  endDate?: string;
+  departure?: string;
+  preferredTransport?: string;
+  budgetPlanned?: number;
+  budgetAmount?: number;
+  budgetCurrency?: string;
 }
 
 // ── Classify intent ───────────────────────────────────────────────────────────
@@ -108,29 +116,22 @@ export async function generateRoute(
     });
     if (!res.ok) throw new Error("Route API error");
     const data = await res.json();
+    if (!data.route?.points?.length) {
+      return {
+        destination: "",
+        description: i18n.t("aiFallback.catalogRouteError"),
+        totalDuration: "",
+        points: [],
+      };
+    }
     return data.route;
   } catch (error) {
     console.error("Error generating route:", error);
     return {
-      destination: i18n.t("aiFallback.minsk"),
-      description: i18n.t("aiFallback.classicMinskRoute"),
-      totalDuration: i18n.t("aiFallback.oneDay"),
-      points: [
-        {
-          name: i18n.t("aiFallback.independenceSquare"),
-          description: i18n.t("aiFallback.independenceSquareDescription"),
-          coordinates: [53.8938, 27.5474],
-          category: i18n.t("aiFallback.culture"),
-          estimatedTime: i18n.t("aiFallback.thirtyMinutes"),
-        },
-        {
-          name: i18n.t("aiFallback.upperTown"),
-          description: i18n.t("aiFallback.upperTownDescription"),
-          coordinates: [53.9045, 27.5615],
-          category: i18n.t("aiFallback.culture"),
-          estimatedTime: i18n.t("aiFallback.oneHour"),
-        },
-      ],
+      destination: "",
+      description: i18n.t("aiFallback.routeError"),
+      totalDuration: "",
+      points: [],
     };
   }
 }

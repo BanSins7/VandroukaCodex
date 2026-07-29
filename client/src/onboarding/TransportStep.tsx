@@ -56,17 +56,12 @@ const TRANSPORT_OPTIONS: {
   labelKey: string;
   icon: typeof Car;
 }[] = [
+  { key: "flight", labelKey: "onboarding.transportFlight", icon: Plane },
+  { key: "mixed", labelKey: "onboarding.transportMixed", icon: Split },
+  { key: "bus", labelKey: "onboarding.transportBus", icon: Bus },
   { key: "car", labelKey: "onboarding.transportCar", icon: Car },
   { key: "train", labelKey: "onboarding.transportTrain", icon: Train },
-  { key: "bus", labelKey: "onboarding.transportBus", icon: Bus },
-  { key: "mixed", labelKey: "onboarding.transportMixed", icon: Split },
 ];
-
-const FLIGHT_TRANSPORT_OPTION: {
-  key: PreferredTransport;
-  labelKey: string;
-  icon: typeof Car;
-} = { key: "flight", labelKey: "onboarding.transportFlight", icon: Plane };
 
 function formatDuration(minutes?: number) {
   if (!minutes) return "";
@@ -172,30 +167,12 @@ const DEPARTURE_CITY_COORDINATES: Record<string, [number, number]> = {
   mogilev: [53.9007, 30.3314],
 };
 
-const BELARUS_DEPARTURE_ALIASES = new Set([
-  "minsk", "минск", "мінск",
-  "brest", "брест", "брэст",
-  "grodno", "hrodna", "гродно", "гродна",
-  "vitebsk", "витебск", "віцебск",
-  "gomel", "homel", "гомель",
-  "mogilev", "могилев", "могилёв", "магілёў",
-]);
-
 function departureCoordinates(location: DepartureLocation): [number, number] | null {
   if (Number.isFinite(location.lat) && Number.isFinite(location.lng)) {
     return [Number(location.lat), Number(location.lng)];
   }
   const city = (location.city || location.label.split(",")[0] || "").trim().toLowerCase();
   return DEPARTURE_CITY_COORDINATES[city] ?? null;
-}
-
-function isBelarusDeparture(location: DepartureLocation): boolean {
-  const country = `${location.country ?? ""} ${location.label ?? ""}`.toLowerCase();
-  const city = (location.city || location.label.split(",")[0] || "").trim().toLowerCase();
-  return country.includes("belarus") ||
-    country.includes("беларус") ||
-    BELARUS_DEPARTURE_ALIASES.has(city) ||
-    Boolean(DEPARTURE_CITY_COORDINATES[city]);
 }
 
 function buildSegment(
@@ -276,10 +253,7 @@ export function TransportStep({
   onTransportChange,
 }: TransportStepProps) {
   const { t, i18n } = useTranslation();
-  const transportOptions = useMemo(
-    () => (isBelarusDeparture(departureLocation) ? TRANSPORT_OPTIONS : [FLIGHT_TRANSPORT_OPTION, ...TRANSPORT_OPTIONS]),
-    [departureLocation]
-  );
+  const transportOptions = TRANSPORT_OPTIONS;
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
     () => new Map(),
   );
@@ -532,6 +506,31 @@ export function TransportStep({
     if (!startDate || !endDate) return "";
     return `${t("onboarding.departureDate")}: ${startDate} · ${t("onboarding.endDate")}: ${endDate}`;
   }, [t, travelDates.departureDate, travelDates.endDate, travelDates.returnDate, travelDates.startDate]);
+
+  if (transportOptions.length === TRANSPORT_OPTIONS.length) {
+    return (
+      <div className={styles.root}>
+        <div className={styles.transportGrid}>
+          {transportOptions.map((option) => {
+            const Icon = option.icon;
+            const active = transport.preferredTransport === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                className={`${styles.transportCard} ${active ? styles.transportCardActive : ""}`}
+                onClick={() => selectTransport(option.key)}
+                aria-pressed={active}
+              >
+                <Icon size={28} aria-hidden />
+                <span>{t(option.labelKey)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.root}>

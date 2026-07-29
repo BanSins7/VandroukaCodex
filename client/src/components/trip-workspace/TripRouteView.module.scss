@@ -311,30 +311,30 @@
   width: 9px;
   height: 9px;
   border-radius: $radius-full;
-  background: var(--c-surface);
-  border: 2px solid var(--c-border-strong);
+  background: #2563eb;
+  border: 2px solid #2563eb;
   flex-shrink: 0;
   @include transition-colors;
 }
 
 .timelineDotActive {
-  background: var(--c-brand);
-  border-color: var(--c-brand);
-  box-shadow: 0 0 0 3px var(--c-brand-ring);
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 22%);
 }
 
 .timelineDotAccommodation {
   width: 8px;
   height: 8px;
-  background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
-  border-color: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
+  background: #f97316;
+  border-color: #f97316;
 }
 
 .timelineDotRestaurant {
   width: 8px;
   height: 8px;
-  background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
-  border-color: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
+  background: #dc2626;
+  border-color: #dc2626;
 }
 
 .timelineLine {
@@ -469,19 +469,19 @@
 }
 
 .stopCardAccommodation {
-  border-color: color-mix(in srgb, var(--c-brand) 24%, var(--c-border));
+  border-color: color-mix(in srgb, #f97316 40%, var(--c-border));
 
   .stopIndex {
-    background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
+    background: #f97316;
     color: var(--c-text-inverse);
   }
 }
 
 .stopCardRestaurant {
-  border-color: color-mix(in srgb, var(--c-brand) 28%, var(--c-border));
+  border-color: color-mix(in srgb, #dc2626 40%, var(--c-border));
 
   .stopIndex {
-    background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
+    background: #dc2626;
     color: var(--c-text-inverse);
   }
 }
@@ -504,8 +504,8 @@
   width: 40px;
   height: 40px;
   border-radius: $radius-full;
-  background: color-mix(in srgb, var(--c-brand-soft) 55%, var(--c-surface));
-  color: var(--c-brand);
+  background: #111827;
+  color: #fff;
 }
 
 .originEyebrow {
@@ -519,8 +519,9 @@
 }
 
 .timelineDotOrigin {
-  background: var(--c-brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-brand-soft) 70%, transparent);
+  background: #111827;
+  border-color: #111827;
+  box-shadow: 0 0 0 3px rgb(17 24 39 / 16%);
 }
 
 .stopImageWrap,
@@ -548,12 +549,12 @@
   flex-shrink: 0;
   padding: 2px $space-3;
   border-radius: $radius-full;
-  background: color-mix(in srgb, var(--c-surface) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c-border) 80%, transparent);
+  background: #2563eb;
+  border: 1px solid #2563eb;
   font-size: 10px;
   font-weight: $fw-semibold;
   letter-spacing: 0.06em;
-  color: var(--c-brand-text);
+  color: #fff;
   backdrop-filter: blur(6px);
 }
 

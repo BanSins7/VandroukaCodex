@@ -5,9 +5,9 @@ function resolveLocale(lang?: string): string {
   return APP_LOCALES.includes(code as (typeof APP_LOCALES)[number]) ? code : "ru";
 }
 
-/** Platform auth on the same host; Next.js expects /{locale}/auth. */
-export function platformAuthUrl(lang?: string): string {
-  const path = `/${resolveLocale(lang)}/auth`;
+export function platformPageUrl(pathname: string, lang?: string): string {
+  const cleanPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  const path = `/${resolveLocale(lang)}${cleanPath}`;
   const configuredOrigin = (
     import.meta.env.VITE_PLATFORM_ORIGIN
     ?? import.meta.env.VITE_PLATFORM_URL
@@ -21,4 +21,9 @@ export function platformAuthUrl(lang?: string): string {
   }
 
   return path;
+}
+
+/** Platform auth on the same host; Next.js expects /{locale}/auth. */
+export function platformAuthUrl(lang?: string): string {
+  return platformPageUrl("/auth", lang);
 }

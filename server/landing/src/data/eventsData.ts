@@ -9,11 +9,28 @@ export interface AppEvent {
   monthIndex?: number;
 }
 
-export const CATEGORIES = [
-  "АКТИВНЫЙ", "СОБЫТИЙНЫЙ", "РЕЛИГИОЗНЫЙ", "ОХОТНИЧИЙ", "ОБРАЗОВАТЕЛЬНЫЙ", 
-  "ИСТОРИКО-КУЛЬТУРНЫЙ", "ЛЕЧЕБНО-ОЗДОРОВИТЕЛЬНЫЙ", "АГРОЭКОТУРИЗМ", 
-  "ГАСТРОНОМИЧЕСКИЙ", "ЭКОЛОГИЧЕСКИЙ", "ПРОМЫШЛЕННЫЙ"
-];
+export const EVENT_CATEGORY_SOURCE = {
+  active: "АКТИВНЫЙ",
+  festival: "СОБЫТИЙНЫЙ",
+  religious: "РЕЛИГИОЗНЫЙ",
+  hunting: "ОХОТНИЧИЙ",
+  educational: "ОБРАЗОВАТЕЛЬНЫЙ",
+  heritage: "ИСТОРИКО-КУЛЬТУРНЫЙ",
+  wellness: "ЛЕЧЕБНО-ОЗДОРОВИТЕЛЬНЫЙ",
+  agritourism: "АГРОЭКОТУРИЗМ",
+  gastronomy: "ГАСТРОНОМИЧЕСКИЙ",
+  ecology: "ЭКОЛОГИЧЕСКИЙ",
+  industrial: "ПРОМЫШЛЕННЫЙ",
+} as const;
+export type EventCategoryId = keyof typeof EVENT_CATEGORY_SOURCE;
+export const CATEGORIES = Object.keys(EVENT_CATEGORY_SOURCE) as EventCategoryId[];
+
+export function eventCategoryId(sourceCategory: string): EventCategoryId {
+  return (
+    Object.entries(EVENT_CATEGORY_SOURCE).find(([, value]) => value === sourceCategory)?.[0] ??
+    "festival"
+  ) as EventCategoryId;
+}
 
 export const allEvents: AppEvent[] = [
   // Январь (monthIndex: 0)
@@ -1010,7 +1027,7 @@ export const getPseudoRandomEvents = (monthIndex: number, segment: number, categ
 
   // Filter by selected categories if any
   const filtered = categories.length > 0 
-    ? monthEvents.filter(e => categories.includes(e.category)) 
+    ? monthEvents.filter(e => categories.includes(eventCategoryId(e.category)))
     : monthEvents;
     
   if (filtered.length === 0) return [];
@@ -1021,4 +1038,3 @@ export const getPseudoRandomEvents = (monthIndex: number, segment: number, categ
 export const getEventById = (id: string): AppEvent | undefined => {
   return allEvents.find(e => e.id === id);
 };
-

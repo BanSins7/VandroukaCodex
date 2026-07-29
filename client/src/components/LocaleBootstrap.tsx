@@ -5,12 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
   DEFAULT_LOCALE,
-  LANGUAGE_STORAGE_KEY,
   getBrowserLocale,
   getLocaleFromPath,
   isSupportedLocale,
   persistLocale,
   readCookieLocale,
+  readStoredLocale,
   stripLocaleFromPath,
   withLocale,
 } from "@/i18n/locales";
@@ -28,17 +28,29 @@ export function LocaleBootstrap() {
 
   useEffect(() => {
     const localeFromPath = getLocaleFromPath(window.location.pathname);
-    const storedLocale = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    const storedLocale = readStoredLocale();
     const cookieLocale = readCookieLocale();
+    const isAuthRoute =
+      normalizedPathname === "/auth" ||
+      normalizedPathname.startsWith("/auth/") ||
+      normalizedPathname === "/register";
+    const eligibleProfileLocale =
+      isAuthenticated &&
+      !isGuest &&
+      !isAuthRoute &&
+      isSupportedLocale(profileLanguage)
+        ? profileLanguage
+        : null;
     const locale =
       localeFromPath ??
+      storedLocale ??
+      eligibleProfileLocale ??
       cookieLocale ??
-      (isSupportedLocale(storedLocale) ? storedLocale : null) ??
       getBrowserLocale() ??
       DEFAULT_LOCALE;
 
     document.documentElement.lang = locale;
-    persistLocale(locale);
+    persistLocale(locale, { explicit: false });
 
     if (scopedI18n.language !== locale) {
       scopedI18n.changeLanguage(locale);
@@ -47,14 +59,20 @@ export function LocaleBootstrap() {
     if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
       router.replace(withLocale(`${window.location.pathname}${window.location.search}${window.location.hash}`, locale));
     }
-  }, [pathname, router, scopedI18n]);
+  }, [isAuthenticated, isGuest, normalizedPathname, pathname, profileLanguage, router, scopedI18n]);
 
   useEffect(() => {
-    if (!isAuthenticated || isGuest || !isSupportedLocale(profileLanguage)) return;
+    if (
+      !isAuthenticated ||
+      isGuest ||
+      !isSupportedLocale(profileLanguage) ||
+      readStoredLocale() ||
+      getLocaleFromPath(window.location.pathname)
+    ) return;
     if (normalizedPathname === "/auth" || normalizedPathname.startsWith("/auth/") || normalizedPathname === "/register") return;
 
     document.documentElement.lang = profileLanguage;
-    persistLocale(profileLanguage);
+    persistLocale(profileLanguage, { explicit: false });
 
     if (scopedI18n.language !== profileLanguage) {
       scopedI18n.changeLanguage(profileLanguage);
@@ -71,7 +89,7 @@ export function LocaleBootstrap() {
     const syncLanguage = (lng: string) => {
       if (!isSupportedLocale(lng)) return;
       document.documentElement.lang = lng;
-      persistLocale(lng);
+      persistLocale(lng, { explicit: false });
     };
 
     scopedI18n.on("languageChanged", syncLanguage);

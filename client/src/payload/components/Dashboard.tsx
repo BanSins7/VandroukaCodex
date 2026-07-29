@@ -25,7 +25,6 @@ type Overview = {
   timeline: Array<Record<string, string | number>>;
   distributions: {
     tripModes: Array<{ label: string; value: number }>;
-    bookingStatuses: Array<{ label: string; value: number }>;
     catalogCategories: Array<{ label: string; value: number }>;
   };
   queue: Record<string, number | null>;
@@ -99,7 +98,6 @@ export default function Dashboard() {
         <Card title={t("adminDashboard.verifiedUsers")} value={`${verifiedPercent}%`} />
         <Card title={t("adminDashboard.trips")} value={overview.totals.trips} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_trips })} />
         <Card title={t("adminDashboard.chatMessages")} value={overview.totals.messages} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_messages })} />
-        <Card title={t("adminDashboard.bookings")} value={overview.totals.bookings} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_bookings })} />
         <Card title={t("adminDashboard.activePlaces")} value={`${overview.totals.active_catalog}/${overview.totals.catalog}`} note={t("adminDashboard.withPhotos", { count: overview.totals.catalog_with_photos })} />
       </div></section>
 
@@ -110,7 +108,6 @@ export default function Dashboard() {
             <Line type="monotone" dataKey="users" name={t("adminDashboard.users")} stroke="#2563eb" strokeWidth={2} dot={false} />
             <Line type="monotone" dataKey="trips" name={t("adminDashboard.trips")} stroke="#7c3aed" strokeWidth={2} dot={false} />
             <Line type="monotone" dataKey="messages" name={t("adminDashboard.messages")} stroke="#0891b2" strokeWidth={2} dot={false} />
-            <Line type="monotone" dataKey="bookings" name={t("adminDashboard.bookings")} stroke="#16a34a" strokeWidth={2} dot={false} />
           </LineChart></ResponsiveContainer>
         </div></article>
         <article className="vandrouka-chart-card"><h2>{t("adminDashboard.catalogByCategory")}</h2><div className="vandrouka-chart">
@@ -122,7 +119,6 @@ export default function Dashboard() {
 
       <section className="vandrouka-distribution-grid">
         <Distribution title={t("adminDashboard.tripsByType")} rows={overview.distributions.tripModes} emptyLabel={t("adminDashboard.noData")} />
-        <Distribution title={t("adminDashboard.bookingsByStatus")} rows={overview.distributions.bookingStatuses} emptyLabel={t("adminDashboard.noData")} />
       </section>
 
       <section><h2>{t("adminDashboard.actionQueue")}</h2><div className="vandrouka-stat-grid vandrouka-queue-grid">

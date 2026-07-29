@@ -157,6 +157,28 @@ export async function fetchNearestLodging(
   const limit = options.limit ?? 25;
   const locale = options.locale ?? "ru";
 
+  if (typeof window !== "undefined") {
+    try {
+      const response = await fetch("/api/places/lodging", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          coordinates,
+          radiusMeters: radius,
+          limit,
+          locale,
+          excludeNames: options.excludeNames ?? [],
+        }),
+      });
+      if (!response.ok) return null;
+      const data = (await response.json()) as { lodging?: LodgingPlace | null };
+      return data.lodging ?? null;
+    } catch (error) {
+      console.warn("[overpass] lodging proxy failed:", error);
+      return null;
+    }
+  }
+
   const query =
     `[out:json][timeout:25];` +
     `(node["tourism"~"^(${LODGING_TAG_VALUES})$"](around:${radius},${coordinates[0]},${coordinates[1]});` +
@@ -212,9 +234,12 @@ export async function fetchLodgingPerStop(
     radiusMeters?: number;
     locale?: string;
     limit?: number;
+    excludeNames?: ReadonlyArray<string>;
   } = {},
 ): Promise<(LodgingPlace | null)[]> {
-  const usedNames = new Set<string>();
+  const usedNames = new Set(
+    (options.excludeNames ?? []).map((name) => name.toLowerCase().trim()),
+  );
   const results: (LodgingPlace | null)[] = [];
 
   for (const stop of stops) {

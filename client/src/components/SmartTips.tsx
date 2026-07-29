@@ -173,9 +173,9 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
           "smartTips.readyDesc"
         ),
         action: {
-          label: t("smartTips.startBooking"),
+          label: t("tripWorkspace.nav.calendar"),
           onClick: () => {
-            // TODO: перейти к бронированию
+            // The containing workspace owns navigation to the trip calendar.
           },
         },
       });

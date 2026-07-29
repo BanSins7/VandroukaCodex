@@ -25,6 +25,17 @@ export interface TripTravelDates {
 export interface TripRoutePlanning {
   selectedRouteStops: unknown[];
   servicePlaceIds?: string[];
+  selectedServiceStops?: Array<{
+    id: string;
+    anchorId: string;
+    kind: "lodging" | "food";
+    name: string;
+    description: string;
+    coordinates: [number, number];
+    city?: string;
+    region?: string;
+    priceLabel?: string;
+  }>;
   recommendedPlaceIds: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
@@ -89,6 +100,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
   routePlanning: {
     selectedRouteStops: [],
     servicePlaceIds: [],
+    selectedServiceStops: [],
     recommendedPlaceIds: [],
     selectedPlaceModalId: null,
     lastAlesyaQuery: "",

@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-6 text-black font-sans pt-24">
       
       <div className="w-full max-w-md bg-white p-8 md:p-10 rounded-3xl border border-black/5">
         <h1 className="text-3xl font-black uppercase tracking-tight mb-2">
-          {isLogin ? "С Возвращением" : "Создать аккаунт"}
+          {isLogin ? t("landingAuth.welcomeBack") : t("landingAuth.createAccount")}
         </h1>
         <p className="text-gray-600 mb-8 text-sm font-light">
-          {isLogin ? "Войдите, чтобы продолжить планирование" : "Присоединяйтесь, чтобы сохранять маршруты и места"}
+          {isLogin ? t("landingAuth.loginHint") : t("landingAuth.registerHint")}
         </p>
 
         <button className="w-full bg-white text-black font-bold uppercase tracking-wider py-4 rounded-xl flex items-center justify-center gap-3 mb-6 border border-black/10 hover:bg-white transition-colors">
@@ -23,29 +23,29 @@ export default function Auth() {
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
           </svg>
-          Войти через Google
+          {t("landingAuth.google")}
         </button>
 
         <div className="flex items-center gap-4 mb-6">
           <div className="flex-1 h-px bg-black/10"></div>
-          <span className="text-gray-500 text-xs uppercase tracking-widest font-semibold">Или email</span>
+          <span className="text-gray-500 text-xs uppercase tracking-widest font-semibold">{t("landingAuth.orEmail")}</span>
           <div className="flex-1 h-px bg-black/10"></div>
         </div>
 
         <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
           {!isLogin && (
             <div>
-              <input type="text" placeholder="Имя" className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
+              <input type="text" placeholder={t("landingAuth.name")} className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
             </div>
           )}
           <div>
-            <input type="email" placeholder="Email" className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
+            <input type="email" placeholder={t("landingAuth.email")} className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
           </div>
           <div>
-            <input type="password" placeholder="Пароль" className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
+            <input type="password" placeholder={t("landingAuth.password")} className="w-full bg-white border border-black/5 rounded-xl px-4 py-4 text-black placeholder:text-black/30 focus:outline-none focus:border-black transition-colors" />
           </div>
           <button className="w-full bg-black text-white font-bold uppercase tracking-widest py-4 rounded-xl hover:bg-neutral-800 transition-colors mt-2">
-            {isLogin ? "Войти" : "Продолжить"}
+            {isLogin ? t("landingAuth.login") : t("landingAuth.continue")}
           </button>
         </form>
 
@@ -54,7 +54,7 @@ export default function Auth() {
             onClick={() => setIsLogin(!isLogin)} 
             className="text-gray-600 hover:text-black transition-colors text-sm"
           >
-            {isLogin ? "Нет аккаунта? Создать" : "Уже есть аккаунт? Войти"}
+            {isLogin ? t("landingAuth.noAccount") : t("landingAuth.hasAccount")}
           </button>
         </div>
       </div>

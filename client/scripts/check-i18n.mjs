@@ -100,17 +100,6 @@ function findDuplicateKeys(text) {
 let failed = false;
 const parsed = new Map();
 
-function deepMerge(target, source) {
-  for (const [key, value] of Object.entries(source)) {
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      target[key] = deepMerge({ ...(target[key] ?? {}) }, value);
-    } else {
-      target[key] = value;
-    }
-  }
-  return target;
-}
-
 for (const language of LANGUAGES) {
   const file = path.join(LOCALES_DIR, language, "translation.json");
   const text = fs.readFileSync(file, "utf8");
@@ -119,13 +108,14 @@ for (const language of LANGUAGES) {
     failed = true;
     console.error(`[i18n] ${language}: duplicate keys:\n${duplicates.join("\n")}`);
   }
-  const base = JSON.parse(text);
-  const generatedFiles = fs.readdirSync(path.join(LOCALES_DIR, language)).filter((name) => /^generated-\d+\.json$/.test(name));
-  const effective = generatedFiles.reduce(
-    (result, name) => deepMerge(result, JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, language, name), "utf8"))),
-    base,
-  );
-  parsed.set(language, effective);
+  const staleFiles = fs
+    .readdirSync(path.join(LOCALES_DIR, language))
+    .filter((name) => /^generated-\d+\.json$/.test(name));
+  if (staleFiles.length > 0) {
+    failed = true;
+    console.error(`[i18n] ${language}: remove generated overlays: ${staleFiles.join(", ")}`);
+  }
+  parsed.set(language, JSON.parse(text));
 }
 
 const baseKeys = flatten(parsed.get(BASE_LANGUAGE)).map(([key]) => key);
@@ -143,21 +133,137 @@ for (const language of LANGUAGES) {
     if (missing.length > 0) console.error(`Missing:\n${missing.join("\n")}`);
     if (extra.length > 0) console.error(`Extra:\n${extra.join("\n")}`);
   }
+
+  for (const [key, value] of flatten(parsed.get(language))) {
+    if (typeof value === "string" && (!value.trim() || /\?{2,}/.test(value))) {
+      failed = true;
+      console.error(`[i18n] ${language}.${key}: empty or corrupted value`);
+    }
+  }
 }
 
-for (const language of ["be", "zh"]) {
+function placeholders(value) {
+  if (typeof value !== "string") return [];
+  return [...value.matchAll(/\{\{?\s*([\w.]+)\s*\}?\}/g)]
+    .map((match) => match[1])
+    .sort();
+}
+
+const baseFlat = new Map(flatten(parsed.get(BASE_LANGUAGE)));
+for (const language of LANGUAGES) {
+  const localized = new Map(flatten(parsed.get(language)));
+  for (const [key, baseValue] of baseFlat) {
+    const expected = placeholders(baseValue);
+    const actual = placeholders(localized.get(key));
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+      failed = true;
+      console.error(`[i18n] ${language}.${key}: placeholders ${actual.join(",")} != ${expected.join(",")}`);
+    }
+  }
+}
+
+for (const language of ["ru", "be", "zh"]) {
   const base = flatten(parsed.get(BASE_LANGUAGE));
   const localized = new Map(flatten(parsed.get(language)));
   const suspicious = base
     .filter(([key, value]) => typeof value === "string" && /[A-Za-z]/.test(value))
     .filter(([key, value]) => localized.get(key) === value)
-    .filter(([, value]) => !/^(Vandrouka|Alesya|@Alesya|AI|PDF|FAQ|BYN|USD|EUR|RUB|CNY|Google|Yandex|OpenStreetMap|OSM|CARTO|ESC|VT|NF)$/.test(value))
+    .filter(([, value]) => !/^(Vandrouka|Alesya|@Alesya|AI|PDF|FAQ|BYN|USD|EUR|RUB|CNY|Google|Google Maps|Apple Maps|Yandex|OpenStreetMap|OSM|CARTO|ESC|VT|NF|Email)$/.test(value))
     .filter(([, value]) => !/^[\w.+-]+@[\w.-]+$/.test(value))
     .filter(([, value]) => /[A-Za-z]/.test(value.replace(/\{\{[^}]+\}\}/g, "")));
   if (suspicious.length > 0) {
     failed = true;
     console.error(`[i18n] ${language}: ${suspicious.length} values still copy English:`);
     console.error(suspicious.map(([key]) => key).join("\n"));
+  }
+}
+
+const belarusianRussianLetters = flatten(parsed.get("be"))
+  .filter(([, value]) => typeof value === "string" && /[иъщ]/i.test(value));
+if (belarusianRussianLetters.length > 0) {
+  failed = true;
+  console.error("[i18n] be: Russian-only letters found outside the explicit brand/code allowlist:");
+  console.error(belarusianRussianLetters.map(([key]) => key).join("\n"));
+}
+
+const traditionalChineseCharacters = /[體國門這個與為於學時會來說後發裡遊區點開關書處樂義萬東風龍線網頁標題覽聯繫應該還讓見過將從對實現選擇設語寫報導務費預訂隱條資訊衛據續專業聲愛圖備編輯刪總薦歡碼誤敗]/;
+const traditionalChineseValues = flatten(parsed.get("zh"))
+  .filter(([, value]) => typeof value === "string" && traditionalChineseCharacters.test(value));
+if (traditionalChineseValues.length > 0) {
+  failed = true;
+  console.error("[i18n] zh: Traditional Chinese characters found:");
+  console.error(traditionalChineseValues.map(([key]) => key).join("\n"));
+}
+
+const projectRoot = path.resolve(process.cwd(), "..");
+const publicContentPath = path.join(process.cwd(), "src", "i18n", "publicContent.json");
+const publicContent = JSON.parse(fs.readFileSync(publicContentPath, "utf8"));
+const expectedContentCounts = {
+  articles: 7,
+  events: 96,
+  places: 8,
+  blog: 8,
+  attractions: 420,
+};
+for (const language of LANGUAGES) {
+  const localeContent = publicContent[language];
+  if (!localeContent) {
+    failed = true;
+    console.error(`[i18n] publicContent.${language}: missing locale`);
+    continue;
+  }
+  for (const [section, expectedCount] of Object.entries(expectedContentCounts)) {
+    const count = Object.keys(localeContent[section] ?? {}).length;
+    if (count !== expectedCount) {
+      failed = true;
+      console.error(`[i18n] publicContent.${language}.${section}: ${count} != ${expectedCount}`);
+    }
+  }
+  for (const [key, value] of flatten(localeContent)) {
+    if (typeof value === "string" && !value.trim()) {
+      failed = true;
+      console.error(`[i18n] publicContent.${language}.${key}: empty value`);
+    }
+    if (
+      typeof value === "string"
+      && /Verified Belarus place|PLACES_400_VERIFIED\.md/i.test(value)
+    ) {
+      failed = true;
+      console.error(`[i18n] publicContent.${language}.${key}: source provenance leaked into UI`);
+    }
+    if (language === "be" && typeof value === "string" && /[иъщ]/i.test(value)) {
+      failed = true;
+      console.error(`[i18n] publicContent.be.${key}: Russian-only letter found`);
+    }
+    if (language === "zh" && typeof value === "string" && traditionalChineseCharacters.test(value)) {
+      failed = true;
+      console.error(`[i18n] publicContent.zh.${key}: Traditional Chinese character found`);
+    }
+  }
+}
+
+const landingKeys = [
+  "header", "hero", "section2", "section3", "events", "journal",
+  "footer", "article", "event", "languageSwitcher", "flow", "landingAuth",
+];
+const landingResourcesPath = path.join(projectRoot, "server", "landing", "src", "i18nResources.json");
+const landingResources = JSON.parse(fs.readFileSync(landingResourcesPath, "utf8"));
+for (const language of LANGUAGES) {
+  const expected = Object.fromEntries(
+    landingKeys.map((key) => [key, parsed.get(language)[key]]),
+  );
+  if (JSON.stringify(landingResources[language]?.translation) !== JSON.stringify(expected)) {
+    failed = true;
+    console.error(`[i18n] landing resources for ${language} are stale; run node scripts/sync-public-localization.mjs`);
+  }
+}
+
+for (const name of ["articles.ts", "eventsData.ts", "places.ts"]) {
+  const clientFile = path.join(projectRoot, "client", "src", "landing", "data", name);
+  const landingFile = path.join(projectRoot, "server", "landing", "src", "data", name);
+  if (fs.readFileSync(clientFile, "utf8") !== fs.readFileSync(landingFile, "utf8")) {
+    failed = true;
+    console.error(`[i18n] duplicated landing data differs: ${name}`);
   }
 }
 

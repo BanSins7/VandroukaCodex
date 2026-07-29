@@ -1,9 +1,9 @@
 /**
  * Onboarding / route planning service-stop resolver.
  *
- * Returns ONE lodging and ONE food place per route attraction — both with
- * REAL human-readable names (lodging from OpenStreetMap Overpass, food from
- * the project's own catalog `food` category). The caller feeds these into
+ * Resolves the requested lodging and/or food place per route attraction —
+ * both with REAL human-readable names (lodging from OpenStreetMap Overpass,
+ * food from the project's own catalog `food` category). The caller feeds these into
  * `buildRoutePlanFromPlaces` so the route map and the onboarding stop list
  * show actual place names instead of the legacy "Lunch near <area>" /
  * "Accommodation near <area>" placeholders.
@@ -36,7 +36,7 @@ export interface ServiceStopPlaceInput extends RoutePlaceInput {
   /** Attraction placeId this service stop is anchored to. */
   anchorId: string;
   kind: "lodging" | "food";
-  /** Optional average-check / price brief (e.g. "~120 BYN") rendered in the
+  /** Optional source-backed average-check / price brief rendered in the
    * onboarding stop list as secondary grey text under the service name. */
   priceLabel?: string;
 }
@@ -57,26 +57,44 @@ export async function resolveServiceStopsForRoute(
     coordinates: [number, number];
   }>,
   locale = "ru",
+  options: {
+    kinds?: ReadonlyArray<"lodging" | "food">;
+    excludeNames?: ReadonlyArray<string>;
+  } = {},
 ): Promise<{ perAnchor: ServiceStopPlaces[]; inputs: ServiceStopPlaceInput[] }> {
   if (anchors.length === 0) {
     return { perAnchor: [], inputs: [] };
   }
 
   // ── Lodging (OSM Overpass) ──────────────────────────────────────────────
-  const lodgingPerAnchor = await fetchLodgingPerStop(
-    anchors.map((a) => a),
-    { locale, radiusMeters: 20000, limit: 12 },
-  );
+  const requestedKinds = new Set(options.kinds ?? ["lodging", "food"]);
+  const lodgingPerAnchor = requestedKinds.has("lodging")
+      ? await fetchLodgingPerStop(
+        anchors.map((a) => a),
+        {
+          locale,
+          radiusMeters: 20000,
+          limit: 12,
+          excludeNames: options.excludeNames,
+        },
+      )
+    : anchors.map(() => null);
 
   // ── Food (project catalog) ──────────────────────────────────────────────
   // Fetch catalog food near EACH anchor independently so every attraction gets
   // food picked from its own vicinity — not a single pool biased to whichever
   // anchor happened to seed it. De-duplicate selected food names across the
   // batch so each attraction still gets a distinct nearby restaurant.
-  const usedFoodNames = new Set<string>();
+  const usedFoodNames = new Set(
+    (options.excludeNames ?? []).map((name) => name.toLowerCase().trim()),
+  );
   const foodPerAnchor: (CatalogLocation | null)[] = [];
 
   for (const anchor of anchors) {
+    if (!requestedKinds.has("food")) {
+      foodPerAnchor.push(null);
+      continue;
+    }
     let foodPool: CatalogLocation[] = [];
     try {
       foodPool = await fetchCatalogFoodNear(anchor.coordinates, 36);
@@ -110,16 +128,15 @@ export async function resolveServiceStopsForRoute(
   const inputs: ServiceStopPlaceInput[] = [];
   anchors.forEach((anchor, idx) => {
     const { lodging, food } = perAnchor[idx] ?? { lodging: null, food: null };
-    // Average check (BYN) for the chip row. Lodging from OSM lacks pricing —
-    // fall back to the per-night estimate used by the rest of the route
-    // planner. For food, prefer catalog entryFee, then the catalog price
-    // string (if not a placeholder), else ~25 BYN (~LUNCH_PER_PERSON_BYN).
+    // Show a price only when it exists in the source record. OSM lodging has
+    // no price data, and missing catalog food prices must not become invented
+    // "average checks".
     if (food) {
       const foodPrice = food.entryFee != null && food.entryFee > 0
         ? `${food.entryFee} BYN`
-        : food.price && !/уточнять|уточнять/i.test(food.price)
+        : food.price && !/уточнять|уточняется/i.test(food.price)
           ? food.price
-          : "~25 BYN";
+          : undefined;
       inputs.push({
         id: food.id,
         anchorId: anchor.id,
@@ -142,7 +159,6 @@ export async function resolveServiceStopsForRoute(
         description: "",
         coordinates: lodging.coordinates,
         type: "accommodation",
-        priceLabel: "~120 BYN / night",
       });
     }
   });

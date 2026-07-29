@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 import { DEFAULT_LOCALE, isSupportedLocale } from "@/i18n/locales";
 import OnboardingClient from "./OnboardingClient";
 
-export const metadata: Metadata = {
-  ...createPageMetadata("/onboarding", "Onboarding", "Set up your trip with Vandrouka"),
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    ...(await createRequestPageMetadata("/onboarding", "onboarding.tripTypeTitle", "onboarding.tripTypeSubtitle")),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function OnboardingPage() {
   const headerStore = await headers();

@@ -2,7 +2,7 @@
  * PDF и Excel экспорт.
  * pdfmake требует браузерный window — все функции вызываются только на клиенте.
  */
-import { TravelRoute } from "./groq";
+import { TravelRoute } from "./ai";
 import { showToast } from "./toast";
 import i18n from "../i18n/config";
 import { normalizeAppLocale, type SupportedDateLocale } from "./dateUtils";
@@ -58,7 +58,7 @@ const REQUIRED_ROBOTO_FILES = Object.values(ROBOTO_FONTS);
 let pdfMakePromise: Promise<PdfMakeInstance> | null = null;
 
 const BROWSER_DATE_LOCALES: Record<SupportedDateLocale, string> = {
-  ru: "ru-RU",
+  ru: "ru-BY",
   en: "en-US",
   be: "be-BY",
   zh: "zh-CN",

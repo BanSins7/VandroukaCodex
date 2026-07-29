@@ -10,6 +10,7 @@ import {
   Ticket,
   UtensilsCrossed,
 } from "lucide-react";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
 export type BudgetCategoryId =
   | "transport"
@@ -108,9 +109,12 @@ export function createEmptyBudget(): TripBudgetSnapshot {
   };
 }
 
-export function formatBudgetAmount(value: number, currency = "USD"): string {
+export function formatBudgetAmount(value: number, currency = "USD", locale?: string): string {
   const abs = Math.abs(value);
-  const formatted = abs.toLocaleString("en-US", {
+  const activeLocale =
+    locale ??
+    (typeof document !== "undefined" ? document.documentElement.lang : undefined);
+  const formatted = abs.toLocaleString(BROWSER_LOCALE_TAGS[normalizeAppLocale(activeLocale)], {
     minimumFractionDigits: abs % 1 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   });

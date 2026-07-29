@@ -6,8 +6,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
   Check, Zap, Crown, Shield, ArrowRight, ChevronDown,
-  Infinity, Users, MapPin, FileText, MessageSquare, Bell, Ticket,
-  Hotel, Car, Headphones, Star,
+  Infinity, Users, MapPin, FileText, MessageSquare, Bell,
+  Headphones, Star,
 } from "lucide-react";
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
@@ -108,27 +108,6 @@ const COMPARISON_FEATURES: FeatureRow[] = [
     icon: <Star size={14} />,
     free: false,
     paid: true,
-    escort: true,
-  },
-  {
-    labelKey: "pricing.comparison.tickets",
-    icon: <Ticket size={14} />,
-    free: false,
-    paid: false,
-    escort: true,
-  },
-  {
-    labelKey: "pricing.comparison.hotels",
-    icon: <Hotel size={14} />,
-    free: false,
-    paid: false,
-    escort: true,
-  },
-  {
-    labelKey: "pricing.comparison.transfer",
-    icon: <Car size={14} />,
-    free: false,
-    paid: false,
     escort: true,
   },
   {
@@ -280,7 +259,7 @@ export function TariffsContent() {
 
               {tier === SubscriptionTier.ESCORT && (
                 <Link
-                  href="/dashboard/booking"
+                  href="/dashboard/assistant"
                   className={styles.cardCtaSecondary}
                 >
                   <Headphones size={13} />

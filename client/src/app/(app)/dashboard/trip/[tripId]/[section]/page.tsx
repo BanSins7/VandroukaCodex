@@ -12,6 +12,9 @@ export default async function TripSectionPage({ params }: SectionPageProps) {
   if (section === "notes") {
     redirect(`/dashboard/trip/${tripId}`);
   }
+  if (section === "booking") {
+    redirect(`/dashboard/trip/${tripId}/route`);
+  }
 
   return <TripSectionPageClient tripId={tripId} section={section} />;
 }

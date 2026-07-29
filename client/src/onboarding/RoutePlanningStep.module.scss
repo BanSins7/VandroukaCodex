@@ -464,6 +464,7 @@
 // lucide Bed / UtensilsCrossed icon in the slot where the numbered circle
 // would be, and the real place name + optional average check (grey).
 .serviceRow {
+  appearance: none;
   display: flex;
   align-items: center;
   gap: $space-4;
@@ -475,8 +476,11 @@
   margin-bottom: $space-2;
   padding: $space-3 $space-5 $space-3 $space-5;
   border-radius: $radius-md;
-  border: 1px dashed transparent;
+  border: 1px solid var(--c-border);
   background: var(--c-bg-subtle);
+  color: var(--c-text);
+  text-align: left;
+  font-family: inherit;
   font-size: $fs-13;
   line-height: 1.2;
 }
@@ -510,56 +514,66 @@
   font-weight: $fw-regular;
 }
 
-.serviceRowLodging .serviceIcon {
-  background: #6f72b8;
+.serviceRowLodging {
+  border-color: color-mix(in srgb, #6f72b8 32%, var(--c-border));
+  background: color-mix(in srgb, #6f72b8 9%, var(--c-surface));
+
+  .serviceIcon {
+    background: #6f72b8;
+  }
 }
 
-.serviceRowFood .serviceIcon {
-  background: #d97706;
+.serviceRowFood {
+  border-color: color-mix(in srgb, #d97706 35%, var(--c-border));
+  background: color-mix(in srgb, #d97706 9%, var(--c-surface));
+
+  .serviceIcon {
+    background: #d97706;
+  }
 }
 
 .serviceRowPending {
-  background: transparent;
-  border: 1px dashed color-mix(in srgb, var(--c-border) 80%, transparent);
-  animation: serviceRowPulse 1.6s ease-in-out infinite;
+  border-style: dashed;
+  cursor: pointer;
+  transition: border-color $dur-fast $ease-out, transform $dur-fast $ease-out;
 
   .serviceName {
-    color: var(--c-text-faint);
-    font-style: italic;
+    color: var(--c-text-subtle);
   }
 
-  .serviceIcon {
-    background: color-mix(in srgb, var(--c-bg-subtle) 30%, var(--c-border));
-    color: var(--c-text-faint);
-    animation: serviceIconPulse 1.6s ease-in-out infinite;
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.72;
+  }
+}
+
+.serviceRowFood.serviceRowPending:hover:not(:disabled) {
+  border-color: color-mix(in srgb, #d97706 72%, var(--c-border));
+}
+
+.serviceRowLodging.serviceRowPending:hover:not(:disabled) {
+  border-color: color-mix(in srgb, #6f72b8 72%, var(--c-border));
+}
+
+.serviceRemoveBtn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  @include flex-center;
+  border: 0;
+  border-radius: $radius-xs;
+  background: transparent;
+  color: var(--c-text-subtle);
+  cursor: pointer;
+  transition: background $dur-fast $ease-out, color $dur-fast $ease-out;
 
   &:hover {
-    border-style: solid;
-    border-color: color-mix(in srgb, var(--c-brand) 40%, var(--c-border));
-    .serviceName { color: var(--c-text-muted); }
-  }
-}
-
-@keyframes serviceRowPulse {
-  0%, 100% {
-    border-color: color-mix(in srgb, var(--c-border) 80%, transparent);
-    background: transparent;
-  }
-  50% {
-    border-color: color-mix(in srgb, var(--c-brand) 36%, transparent);
-    background: color-mix(in srgb, var(--c-brand) 6%, transparent);
-  }
-}
-
-@keyframes serviceIconPulse {
-  0%, 100% {
-    transform: scale(0.92);
-    opacity: 0.65;
-  }
-  50% {
-    transform: scale(1.04);
-    opacity: 1;
+    background: color-mix(in srgb, var(--c-danger) 10%, transparent);
+    color: var(--c-danger);
   }
 }
 

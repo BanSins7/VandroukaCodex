@@ -80,10 +80,24 @@ export interface RouteStop {
   duration?: string;
 }
 
+export interface RouteServiceStopSelection {
+  id: string;
+  anchorId: string;
+  kind: "lodging" | "food";
+  name: string;
+  description: string;
+  coordinates: [number, number];
+  city?: string;
+  region?: string;
+  priceLabel?: string;
+}
+
 export interface RoutePlanningState {
   selectedRouteStops: RouteStop[];
   /** Verified AI/RAG food and accommodation points shown separately on map. */
   servicePlaceIds: string[];
+  /** Food/lodging explicitly selected by the user for a route attraction. */
+  selectedServiceStops: RouteServiceStopSelection[];
   recommendedPlaceIds: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;

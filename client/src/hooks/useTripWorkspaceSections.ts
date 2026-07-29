@@ -77,6 +77,7 @@ export function useTripLocations(tripId: string) {
 
 export type LocationCatalogPage = {
   items: unknown[];
+  cities: string[];
   total: number;
   page: number;
   limit: number;
@@ -90,11 +91,13 @@ export function useLocationCatalog(options?: {
   category?: string;
   page?: number;
   q?: string;
+  city?: string;
   limit?: number;
 }) {
   const category = options?.category ?? "all";
   const page = options?.page ?? 1;
   const q = options?.q?.trim() ?? "";
+  const city = options?.city?.trim() ?? "";
   const limit = options?.limit ?? CATALOG_PAGE_SIZE;
 
   const params = new URLSearchParams();
@@ -102,6 +105,7 @@ export function useLocationCatalog(options?: {
   params.set("limit", String(limit));
   if (category && category !== "all") params.set("category", category);
   if (q) params.set("q", q);
+  if (city) params.set("city", city);
 
   const path = `/locations/catalog?${params.toString()}`;
 
@@ -166,6 +170,10 @@ export async function updateTripBooking(tripId: string, bookingId: string, paylo
 
 export async function saveTripCalendarEvent(tripId: string, payload: Record<string, unknown>) {
   return api.put(`/trips/${tripId}/calendar/events`, payload);
+}
+
+export async function saveTripCalendarEvents(tripId: string, events: Record<string, unknown>[]) {
+  return api.put(`/trips/${tripId}/calendar/events/batch`, { events });
 }
 
 export async function syncTripRouteFromCalendar(tripId: string) {

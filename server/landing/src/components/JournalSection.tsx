@@ -1,10 +1,13 @@
 import { Link } from "react-router-dom";
 import { articles } from "../data/articles";
 import { useTranslation } from "react-i18next";
+import { localizedArticle } from "../lib/localizedContent";
+import { useLocalizedPath } from "../lib/locale";
 
 export default function JournalSection() {
-  const { t } = useTranslation();
-  const displayArticles = articles.slice(0, 4);
+  const { t, i18n } = useTranslation();
+  const { href } = useLocalizedPath();
+  const displayArticles = articles.slice(0, 4).map((article) => localizedArticle(article, i18n.language));
 
   return (
     <section className="w-full bg-white py-24 md:py-32 px-4 md:px-6 text-black relative z-10">
@@ -17,7 +20,7 @@ export default function JournalSection() {
           {displayArticles.map((article) => (
             <Link 
               key={article.id} 
-              to={`/article/${article.id}`} 
+              to={href(`/article/${article.id}`)}
               className="group relative aspect-square w-full overflow-hidden rounded-xl md:rounded-2xl transition-all duration-300 transform md:hover:-translate-y-2 block"
             >
               <img 
@@ -44,7 +47,7 @@ export default function JournalSection() {
 
         <div className="flex justify-center">
           <Link 
-            to="/journal" 
+            to={href("/journal")}
             className="bg-black hover:bg-neutral-800 text-white font-bold text-sm md:text-base uppercase tracking-widest py-4 px-10 rounded-full transition-colors flex items-center gap-2"
           >
             {t('journal.readAll')} 

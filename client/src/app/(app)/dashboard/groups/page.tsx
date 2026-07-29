@@ -1,12 +1,8 @@
-import type { Metadata } from "next";
 import { GroupsScreenClient } from "@/components/screens/GroupsScreenClient";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = createPageMetadata(
-  "/dashboard/groups",
-  "Группы",
-  "Планирование путешествий по Беларуси с друзьями и туристическими группами"
-);
+export const generateMetadata = () =>
+  createRequestPageMetadata("/dashboard/groups", "groups.title", "groups.subtitle");
 
 export default function GroupsPage() {
   return <GroupsScreenClient />;

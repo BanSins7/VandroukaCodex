@@ -1,12 +1,12 @@
 "use client";
 
 import { PageTransition } from "@/components/PageTransition";
-import { TripBookingView } from "@/components/trip-workspace/TripBookingView";
 import { TripBudgetView } from "@/components/trip-workspace/TripBudgetView";
 import { TripCalendarView } from "@/components/trip-workspace/TripCalendarView";
 import { TripLocationsView } from "@/components/trip-workspace/TripLocationsView";
 import { TripRouteView } from "@/components/trip-workspace/TripRouteView";
 import { TripSettingsView } from "@/components/trip-workspace/TripSettingsView";
+import { TripAssistantView } from "@/components/trip-workspace/TripAssistantView";
 import { TripSectionPlaceholder } from "@/components/trip-workspace/TripSectionPlaceholder";
 
 interface TripSectionPageClientProps {
@@ -31,8 +31,8 @@ function TripSectionContent({ tripId, section }: TripSectionPageClientProps) {
     return <TripCalendarView tripId={tripId} />;
   }
 
-  if (section === "booking") {
-    return <TripBookingView tripId={tripId} />;
+  if (section === "assistant") {
+    return <TripAssistantView tripId={tripId} />;
   }
 
   if (section === "settings") {

@@ -49,8 +49,8 @@ export function convertCurrency(amount: number, from: string, to: string): numbe
 
 /** Onboarding budget slider anchors in BYN (default currency). */
 export const ONBOARDING_BUDGET_SLIDER_MIN_BYN = 0;
-export const ONBOARDING_BUDGET_SLIDER_MAX_BYN = 5000;
-export const ONBOARDING_BUDGET_SLIDER_STEP_BYN = 100;
+export const ONBOARDING_BUDGET_SLIDER_MAX_BYN = 1_000_000;
+export const ONBOARDING_BUDGET_SLIDER_STEP_BYN = 1_000;
 
 export function getOnboardingBudgetSliderBounds(currency: string): {
   min: number;

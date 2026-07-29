@@ -11,7 +11,7 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { TravelRoute } from "@/lib/groq";
+import type { TravelRoute } from "@/lib/ai";
 import { api } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type Trip, type TripMember } from "@/store/tripsStore";

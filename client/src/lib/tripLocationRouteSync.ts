@@ -37,6 +37,8 @@ export type RouteEnhancementOptions = {
   startDate?: string;
   endDate?: string;
   preferredTransport?: string | null;
+  /** Disable synthetic food/lodging search markers on selection-only surfaces. */
+  includeServicePlaceholders?: boolean;
 };
 
 const FALLBACK_CURRENCY = "BYN";
@@ -435,7 +437,12 @@ export function buildRoutePlanFromPlaces(
         dayAttractions[0]!;
       const shouldAddLunch =
         resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
-      if (allowFood && shouldAddLunch && verifiedMealsOnDay.length === 0) {
+      if (
+        options.includeServicePlaceholders !== false &&
+        allowFood &&
+        shouldAddLunch &&
+        verifiedMealsOnDay.length === 0
+      ) {
         stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn, perMealBudgetByn));
       }
     }
@@ -447,6 +454,7 @@ export function buildRoutePlanFromPlaces(
     }
 
     if (
+      options.includeServicePlaceholders !== false &&
       allowStay &&
       activeDaySet.has(day) &&
       activeDays.some((activeDay) => activeDay > day) &&

@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     const days = daysFor(range);
     const db = adminPool();
 
-    const [totals, timeline, tripModes, bookingStatuses, catalogCategories, queue, pendingBlog] = await Promise.all([
+    const [totals, timeline, tripModes, catalogCategories, queue, pendingBlog] = await Promise.all([
       db.query(`SELECT
         (SELECT count(*)::int FROM public.users) AS users,
         (SELECT count(*)::int FROM public.users WHERE is_verified) AS verified_users,
@@ -24,8 +24,6 @@ export async function GET(req: NextRequest) {
         (SELECT count(*)::int FROM public.trips WHERE created_at >= now() - ($1 || ' days')::interval) AS new_trips,
         (SELECT count(*)::int FROM public.messages) AS messages,
         (SELECT count(*)::int FROM public.messages WHERE created_at >= now() - ($1 || ' days')::interval) AS new_messages,
-        (SELECT count(*)::int FROM public.trip_bookings) AS bookings,
-        (SELECT count(*)::int FROM public.trip_bookings WHERE created_at >= now() - ($1 || ' days')::interval) AS new_bookings,
         (SELECT count(*)::int FROM public.location_catalog) AS catalog,
         (SELECT count(*)::int FROM public.location_catalog WHERE is_active) AS active_catalog,
         (SELECT count(DISTINCT catalog_id)::int FROM public.location_catalog_photos) AS catalog_with_photos`, [days]),
@@ -35,11 +33,9 @@ export async function GET(req: NextRequest) {
         SELECT to_char(d.day, 'DD.MM') AS day,
           (SELECT count(*)::int FROM public.users u WHERE u.created_at::date=d.day) AS users,
           (SELECT count(*)::int FROM public.trips t WHERE t.created_at::date=d.day) AS trips,
-          (SELECT count(*)::int FROM public.messages m WHERE m.created_at::date=d.day) AS messages,
-          (SELECT count(*)::int FROM public.trip_bookings b WHERE b.created_at::date=d.day) AS bookings
+          (SELECT count(*)::int FROM public.messages m WHERE m.created_at::date=d.day) AS messages
         FROM dates d ORDER BY d.day`, [Math.min(days, 365)]),
       db.query("SELECT workspace_mode AS label, count(*)::int AS value FROM public.trips GROUP BY workspace_mode ORDER BY value DESC"),
-      db.query("SELECT status AS label, count(*)::int AS value FROM public.trip_bookings GROUP BY status ORDER BY value DESC"),
       db.query("SELECT category AS label, count(*)::int AS value FROM public.location_catalog GROUP BY category ORDER BY value DESC"),
       db.query(`SELECT
         (SELECT count(*)::int FROM public.escort_requests WHERE status NOT IN ('done','closed')) AS open_escort,
@@ -54,7 +50,7 @@ export async function GET(req: NextRequest) {
       range,
       totals: totals.rows[0],
       timeline: timeline.rows,
-      distributions: { tripModes: tripModes.rows, bookingStatuses: bookingStatuses.rows, catalogCategories: catalogCategories.rows },
+      distributions: { tripModes: tripModes.rows, catalogCategories: catalogCategories.rows },
       queue: { ...queue.rows[0], pending_blog: pendingBlog.rows[0]?.pending_blog ?? null },
       generatedAt: new Date().toISOString(),
     });

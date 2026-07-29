@@ -7,11 +7,9 @@ import {
   CalendarDays,
   Check,
   Loader2,
-  MapPin,
   Route,
   Users,
 } from "lucide-react";
-import { getAttractionById } from "@/constants/attractions";
 import type { OnboardingState } from "./onboardingTypes";
 import styles from "./TripSummaryStep.module.scss";
 
@@ -57,7 +55,7 @@ export function TripSummaryStep({
   isOpeningPlanner = false,
   completionError = null,
 }: TripSummaryStepProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [loadingStep, setLoadingStep] = useState(0);
   const loadingSteps = useMemo(() => getLoadingSteps(t), [t]);
 
@@ -72,36 +70,18 @@ export function TripSummaryStep({
         const next = prev + 1;
         return next >= loadingSteps.length ? loadingSteps.length - 1 : next;
       });
-    }, 1800);
+    }, 800);
     return () => window.clearInterval(timer);
   }, [isOpeningPlanner, loadingSteps.length]);
-
-  const routePlaces = useMemo(() => {
-    const stops = state.routePlanning.selectedRouteStops
-      .map((stop) => getAttractionById(stop.placeId))
-      .filter(Boolean);
-
-    if (stops.length === 0) {
-      return [t("onboarding.summaryDestinationFallback")];
-    }
-
-    return stops
-      .map((place) =>
-        i18n.language === "en"
-          ? place?.nameEn || place?.name
-          : place?.name,
-      )
-      .filter(Boolean) as string[];
-  }, [state.routePlanning.selectedRouteStops, i18n.language, t]);
 
   const tripDays = getTripDays(
     state.travelDates.departureDate,
     state.travelDates.returnDate,
   );
-  const participants =
-    state.tripType === "friends"
-      ? Math.max(state.selectedFriends.length + 1, 2)
-      : 1;
+  const participants = Math.max(
+    1,
+    1 + state.selectedFriends.length + state.emailInvites.length,
+  );
 
   return (
     <div className={styles.root}>
@@ -180,17 +160,6 @@ export function TripSummaryStep({
             </div>
 
             <div className={styles.detailList}>
-              <div className={styles.detailRow}>
-                <MapPin size={18} />
-                <div>
-                  <span>{t("onboarding.summaryDestination")}</span>
-                  <ul className={styles.routeList}>
-                    {routePlaces.map((place, idx) => (
-                      <li key={`${place}-${idx}`}>{place}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
               <div className={styles.detailRow}>
                 <CalendarDays size={18} />
                 <div>

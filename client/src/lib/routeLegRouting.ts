@@ -103,6 +103,7 @@ export function buildOriginStop(
   const [lat, lng] = resolveDepartureCoordinates(departure);
   return {
     id: ORIGIN_STOP_ID,
+    type: "start",
     day: 0,
     time: "",
     name: title,

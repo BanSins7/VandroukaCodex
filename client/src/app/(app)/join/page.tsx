@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JoinTripClient } from "@/components/JoinTripClient";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  ...createPageMetadata("/join", "Принять приглашение", "Присоединитесь к совместному путешествию в Vandrouka."),
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    ...(await createRequestPageMetadata("/join", "join.groupTripsTag", "join.visualSub")),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function JoinPage() {
   return (

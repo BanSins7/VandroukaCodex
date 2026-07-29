@@ -17,6 +17,8 @@ import {
   BookmarkCheck,
 } from "lucide-react";
 import { type BlogCategory } from "../data/blogPosts";
+import { localizeBlogPost } from "@/i18n/publicContent";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
 // в”Ђв”Ђ helpers (same as Blog.tsx) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
 
@@ -42,6 +44,8 @@ function categoryTone(cat: BlogCategory) {
 
 export function SavedPosts() {
   const { t, i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.language);
+  const localeTag = BROWSER_LOCALE_TAGS[locale];
   const { savedIds, toggleSave, isSaved } = useBookmarksStore();
   const [remotePosts, setRemotePosts] = useState<BlogPost[]>([]);
   const [openPost, setOpenPost] = useState<BlogPost | null>(null);
@@ -55,7 +59,13 @@ export function SavedPosts() {
     return () => { alive = false; };
   }, []);
 
-  const allPosts = useMemo(() => [...remotePosts, ...BLOG_POSTS], [remotePosts]);
+  const allPosts = useMemo(
+    () => [
+      ...remotePosts,
+      ...BLOG_POSTS.map((post) => localizeBlogPost(post, locale)),
+    ],
+    [remotePosts, locale],
+  );
 
   const savedPosts = useMemo(
     () => allPosts.filter((p) => savedIds.includes(p.id)),
@@ -111,7 +121,7 @@ export function SavedPosts() {
                 <span className={styles.articleAuthorName}>{openPost.author.name}</span>
                 <span className={styles.articleMetaDot} aria-hidden="true">·</span>
                 <span className={styles.articleMetaItem}>
-                  <Calendar size={13} aria-hidden="true" /> {formatDate(openPost.publishedAt, i18n.language)}
+                  <Calendar size={13} aria-hidden="true" /> {formatDate(openPost.publishedAt, localeTag)}
                 </span>
                 <span className={styles.articleMetaDot} aria-hidden="true">·</span>
                 <span className={styles.articleMetaItem}>
@@ -200,7 +210,7 @@ export function SavedPosts() {
                       <div className={styles.cardStats}>
                         <span className={styles.cardStat}>
                           <Calendar size={12} aria-hidden="true" />
-                          {formatDate(post.publishedAt, i18n.language)}
+                          {formatDate(post.publishedAt, localeTag)}
                         </span>
                         <span className={styles.cardStat}>
                           <Clock size={12} aria-hidden="true" />

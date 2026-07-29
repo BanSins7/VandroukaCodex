@@ -3,27 +3,56 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlesyaWidget, type AlesyaWidgetMessage } from "@/components/alesya/AlesyaWidget";
+import { useAuthStore } from "@/store/authStore";
 
 interface DashboardAlesyaWidgetProps {
-  view?: "trips" | "news" | "friends";
+  view?: "trips" | "news" | "friends" | "assistant";
+  embedded?: boolean;
 }
 
-export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetProps) {
+export function DashboardAlesyaWidget({ view = "trips", embedded = false }: DashboardAlesyaWidgetProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const userId = useAuthStore((state) => state.user?.id ?? "guest");
+  const [open, setOpen] = useState(embedded);
   const [messages, setMessages] = useState<AlesyaWidgetMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const storageKey = `vandrouka-alesya-private:${userId}`;
+  const [historyLoadedFor, setHistoryLoadedFor] = useState(embedded ? "" : storageKey);
 
   const viewLabels = {
     trips: t("alesya.context.trips"),
     news: t("alesya.context.news"),
     friends: t("alesya.context.friends"),
+    assistant: t("alesya.context.private"),
   };
 
   useEffect(() => {
-    if (open && messages.length === 0) {
+    if (!embedded || typeof window === "undefined") return;
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? "[]");
+      if (Array.isArray(saved) && saved.length > 0) {
+        setMessages(saved.slice(-100));
+      } else {
+        setMessages([{ id: "welcome", role: "assistant", content: t("alesya.dashboardWelcome") }]);
+      }
+    } catch {
+      setMessages([{ id: "welcome", role: "assistant", content: t("alesya.dashboardWelcome") }]);
+    }
+    setHistoryLoadedFor(storageKey);
+  }, [embedded, storageKey, t]);
+
+  useEffect(() => {
+    if (!embedded || historyLoadedFor !== storageKey || typeof window === "undefined" || messages.length === 0) return;
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify(messages.slice(-100)),
+    );
+  }, [embedded, historyLoadedFor, messages, storageKey]);
+
+  useEffect(() => {
+    if (!embedded && open && messages.length === 0) {
       setMessages([
         {
           id: "welcome",
@@ -34,7 +63,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
         },
       ]);
     }
-  }, [open, messages.length, t]);
+  }, [embedded, open, messages.length, t]);
 
   const sendMessage = useCallback(
     async (rawText?: string) => {
@@ -120,7 +149,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
     <AlesyaWidget
       contextLabel={viewLabels[view]}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={embedded ? () => undefined : setOpen}
       messages={messages}
       draft={draft}
       onDraftChange={setDraft}
@@ -129,6 +158,7 @@ export function DashboardAlesyaWidget({ view = "trips" }: DashboardAlesyaWidgetP
       error={error}
       avoidMobileBottomNav
       layout="default"
+      embedded={embedded}
       panelId="dashboard-alesya-panel"
       quickPrompts={quickPrompts.map((label, index) => ({
         id: `q-${index}`,

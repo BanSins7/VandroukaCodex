@@ -6,20 +6,14 @@ import { useTranslation } from "react-i18next";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { getPseudoRandomEvents, CATEGORIES } from "../data/eventsData";
-
-const MONTHS = [
-  "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-  "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-] as const;
-
-const DAY_NAMES = ["ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС"];
+import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 interface DayInfo {
   index: number;
   month: number;
   date: number;
-  dayName: string;
   isWeekend: boolean;
 }
 
@@ -32,7 +26,6 @@ for (let m = 0; m < 12; m++) {
       index: dayIndex++,
       month: m,
       date: d,
-      dayName: DAY_NAMES[dayOfWeek % 7],
       isWeekend: (dayOfWeek % 7) >= 5
     });
     dayOfWeek++;
@@ -42,7 +35,14 @@ for (let m = 0; m < 12; m++) {
 const ITEM_HEIGHT = 100;
 
 export default function Events() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.language);
+  const localeTag = BROWSER_LOCALE_TAGS[locale];
+  const months = Array.from({ length: 12 }, (_, month) =>
+    new Intl.DateTimeFormat(localeTag, { month: "long" }).format(new Date(2026, month, 1)),
+  );
+  const weekday = (index: number) =>
+    new Intl.DateTimeFormat(localeTag, { weekday: "short" }).format(new Date(2026, 0, 5 + index));
   const [scrollIndex, setScrollIndex] = useState(212);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -87,7 +87,8 @@ export default function Events() {
     );
   };
 
-  const events = getPseudoRandomEvents(currentMonth, scrollIndex, selectedCategories, 8);
+  const events = getPseudoRandomEvents(currentMonth, scrollIndex, selectedCategories, 8)
+    .map((event) => localizeEvent(event, locale));
 
   return (
     <div className="bg-white min-h-screen text-black font-sans flex flex-col">
@@ -97,7 +98,7 @@ export default function Events() {
         <div className="w-full mx-auto">
           
           <div className="mb-12">
-            <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-8">
+            <Link href={withLocale("/", locale)} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-8">
               <ArrowLeft className="w-4 h-4" /> {t("events.backHome")}</Link>
             <h1 className="text-4xl md:text-[80px] font-black uppercase tracking-tight text-black mb-8">
               {t("events.allTitle")}
@@ -115,7 +116,7 @@ export default function Events() {
                       : 'bg-transparent text-black border-black/10 hover:border-black/50'
                   }`}
                 >
-                  {cat}
+                  {localizedEventCategory(cat, locale)}
                 </button>
               ))}
             </div>
@@ -139,7 +140,7 @@ export default function Events() {
                       transition={{ duration: 0.2 }}
                       className="text-xl md:text-2xl font-bold absolute left-8"
                     >
-                      {MONTHS[currentMonth]}
+                      {months[currentMonth]}
                     </motion.span>
                   </AnimatePresence>
                   <ChevronDropdown className={`w-6 h-6 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
@@ -154,7 +155,7 @@ export default function Events() {
                       className="absolute top-full left-0 w-full mt-2 bg-white border border-black/10 rounded-2xl overflow-hidden py-2"
                     >
                       <div className="max-h-[300px] overflow-y-auto no-scrollbar">
-                        {MONTHS.map((m, idx) => (
+                        {months.map((m, idx) => (
                           <button
                             key={idx}
                             onClick={() => scrollToMonth(idx)}
@@ -221,7 +222,7 @@ export default function Events() {
                             {day.date < 10 ? `0${day.date}` : day.date}
                           </span>
                           <span className="text-sm md:text-base uppercase text-gray-600">
-                            {day.dayName}
+                            {weekday(day.index)}
                           </span>
                         </motion.div>
                       );
@@ -245,7 +246,7 @@ export default function Events() {
                   {events.length > 0 ? events.map((event) => (
                     <Link 
                       key={event.id} 
-                      href={`/event/${event.id}`} 
+                      href={withLocale(`/event/${event.id}`, locale)}
                       className="group relative aspect-[4/5] w-full overflow-hidden rounded-xl md:rounded-2xl transition-all duration-300 transform md:hover:-translate-y-2 block"
                     >
                       <img 

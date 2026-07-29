@@ -2,7 +2,6 @@
 
 import {
   Bell,
-  CalendarDays,
   Camera,
   CheckCircle2,
   ChevronDown,
@@ -13,7 +12,6 @@ import {
   LogOut,
   Mail,
   MapPin,
-  Pencil,
   RotateCcw,
   Save,
   Send,
@@ -35,10 +33,7 @@ import {
   useProfileStore,
 } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
-import { useTripsStore } from "@/store/tripsStore";
 import { useFriendsStore } from "@/store/friendsStore";
-import { getListedTrips } from "@/lib/tripList";
-import { getTripCardCoverImage } from "@/lib/tripCardLocations";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
@@ -67,14 +62,6 @@ const SECTION_LABELS: Record<ProfileSection, string> = {
   support: "profileScreen.nav.support",
   danger: "profileScreen.nav.danger",
 };
-
-function formatTripRange(startDate: string | undefined, endDate: string | undefined, locale: string, emptyLabel: string) {
-  if (!startDate && !endDate) return emptyLabel;
-  const fmt = (value: string) =>
-    new Date(value).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
-  if (startDate && endDate) return `${fmt(startDate)} - ${fmt(endDate)}`;
-  return fmt(startDate ?? endDate!);
-}
 
 function readFileAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -158,11 +145,9 @@ function SectionNav({ active }: { active: ProfileSection }) {
 function ProfileHeader({
   profile,
   onAvatar,
-  onCover,
 }: {
   profile: ProfileData;
   onAvatar: (event: ChangeEvent<HTMLInputElement>) => void;
-  onCover: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
   const { t } = useTranslation();
   const avatarStyle = profile.avatar ? { backgroundImage: `url("${profile.avatar}")` } : undefined;
@@ -172,13 +157,7 @@ function ProfileHeader({
 
   return (
     <section className={styles.profileHero}>
-      <div className={styles.cover} style={coverStyle}>
-        <label className={styles.coverUpload}>
-          <Camera size={18} />
-          <span>{t("profileScreen.changeCover")}</span>
-          <input type="file" accept="image/*" onChange={onCover} />
-        </label>
-      </div>
+      <div className={styles.cover} style={coverStyle} />
       <div className={styles.heroBody}>
         <label className={styles.avatarUpload}>
           <i className={profile.avatar ? undefined : styles.avatarFallback} style={avatarStyle} aria-label={t("profileScreen.avatarAria", { name: profile.name || t("profileScreen.traveler") })}>
@@ -198,94 +177,25 @@ function ProfileHeader({
   );
 }
 
-function OverviewSection({ setStatus }: { setStatus: (message: string) => void }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { t, i18n } = useTranslation();
-  const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
-  const { profile } = useProfileStore();
-  const trips = useTripsStore((state) => state.trips);
-  const fetchTrips = useTripsStore((state) => state.fetchTrips);
+function OverviewSection() {
+  const { t } = useTranslation();
   const friendsCount = useFriendsStore((state) => state.friends.length);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
-  const [editingProfile, setEditingProfile] = useState(false);
-  const listedTrips = useMemo(() => getListedTrips(trips ?? []), [trips]);
-  const safeTrips = listedTrips;
 
   useEffect(() => {
-    void fetchTrips();
     void loadRemoteFriends();
-  }, [fetchTrips, loadRemoteFriends]);
-
-  const recentTrips = useMemo(() => {
-    return safeTrips.slice(0, 3).map((trip) => ({
-      id: trip.id,
-      title: trip.name || t("profileScreen.untitledTrip"),
-      date: formatTripRange(trip.startDate, trip.endDate, i18n.language, t("profileScreen.datesTbd")),
-      image: getTripCardCoverImage(trip),
-    }));
-  }, [i18n.language, safeTrips, t]);
+  }, [loadRemoteFriends]);
 
   return (
     <div className={styles.stack}>
       <div className={styles.statsGrid}>
-        {[
-          [String(safeTrips.length), t("profileScreen.stats.trips")],
-          [String(friendsCount), t("profileScreen.friends")],
-        ].map(([value, label]) => (
-          <article key={label} className={styles.statCard}>
-            <strong>{value}</strong>
-            <span>{label}</span>
-          </article>
-        ))}
+        <article className={styles.statCard}>
+          <strong>{friendsCount}</strong>
+          <span>{t("profileScreen.friends")}</span>
+        </article>
       </div>
       <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t("profileScreen.aboutTraveler")}</h2>
-          <button type="button" className={styles.headerActionBtn} onClick={() => setEditingProfile((value) => !value)}>
-            <Pencil size={16} /> {t("profileScreen.quickEdit")}
-          </button>
-        </div>
-        {editingProfile ? (
-          <EditProfileSection setStatus={setStatus} embedded onDone={() => setEditingProfile(false)} />
-        ) : (
-          <>
-            <p className={styles.bodyText}>{profile.bio || t("profileScreen.bioEmpty")}</p>
-            <div className={styles.infoGrid}>
-              <span><small>{t("profileScreen.fields.homeCity")}</small><strong>{profile.homeCity || t("profileScreen.notSet")}</strong></span>
-              <span><small>{t("profileScreen.fields.email")}</small><strong>{profile.email || t("profileScreen.notSet")}</strong></span>
-            </div>
-          </>
-        )}
-      </section>
-      <section className={styles.card}>
         <LanguageSwitcher />
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2>{t("profileScreen.recentTrips")}</h2>
-          <button type="button" onClick={() => router.push(withLocale("/dashboard/trips", locale))}>{t("profileScreen.viewAll")}</button>
-        </div>
-        <div className={styles.tripStrip}>
-          {recentTrips.length ? recentTrips.map((trip) => (
-            <article key={trip.id} className={styles.smallTrip}>
-              <div
-                className={cn(styles.tripCover, !trip.image && styles.tripCoverEmpty)}
-                style={trip.image ? { backgroundImage: `url("${trip.image}")` } : undefined}
-              >
-                {!trip.image && <MapPin size={28} aria-hidden />}
-              </div>
-              <h3>{trip.title}</h3>
-              <p><CalendarDays size={15} />{trip.date}</p>
-            </article>
-          )) : (
-            <div className={styles.emptyState}>
-              <CalendarDays size={42} />
-              <strong>{t("profileScreen.noTripsTitle")}</strong>
-              <span>{t("profileScreen.noTripsText")}</span>
-            </div>
-          )}
-        </div>
       </section>
     </div>
   );
@@ -341,11 +251,10 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
   const router = useRouter();
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
-  const { security, updateSecurity, revokeSession } = useProfileStore();
+  const { security } = useProfileStore();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const [sendingVerification, setSendingVerification] = useState(false);
-  const sessions = security.sessions ?? [];
   const emailVerified = user?.isVerified ?? security.emailVerified;
 
   async function sendVerificationAgain() {
@@ -375,23 +284,6 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
           <button type="button" className={styles.secondaryBtn} disabled={emailVerified || sendingVerification} onClick={sendVerificationAgain}>
             <CheckCircle2 size={18} />{emailVerified ? t("profileScreen.security.verified") : sendingVerification ? t("common.loading") : t("profileScreen.security.verify")}
           </button>
-        </div>
-      </section>
-      <section className={styles.card}>
-        <div className={styles.cardHeader}><h2>{t("profileScreen.security.activeSessions")}</h2><button type="button" onClick={() => { updateSecurity({ sessions: sessions.filter((session) => session.current) }); setStatus(t("profileScreen.status.otherSessionsRemoved")); }}>{t("profileScreen.security.logoutAllOthers")}</button></div>
-        <div className={styles.sessionList}>
-          {sessions.map((session) => (
-            <article key={session.id}>
-              <span>
-                <strong>{session.device === "Current browser" ? t("profileScreen.security.currentBrowser") : session.device}</strong>
-                <small>
-                  {session.location === "Unknown" ? t("profileScreen.security.unknownLocation") : session.location} ·{" "}
-                  {session.lastSeen === "Now" ? t("profileScreen.security.now") : session.lastSeen}
-                </small>
-              </span>
-              {!session.current && <button type="button" onClick={() => revokeSession(session.id)}>{t("profileScreen.security.revoke")}</button>}
-            </article>
-          ))}
         </div>
       </section>
       <section className={styles.accountLinks}>
@@ -662,7 +554,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
       case "privacy": return <PrivacySection setStatus={setStatus} />;
       case "support": return <SupportSection setStatus={setStatus} />;
       case "danger": return <DangerSection setStatus={setStatus} />;
-      default: return <OverviewSection setStatus={setStatus} />;
+      default: return <OverviewSection />;
     }
   }, [section]);
 
@@ -675,13 +567,6 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
       user: state.user ? { ...state.user, avatar } : state.user,
     }));
     setStatus(t("profileScreen.status.avatarUpdated"));
-  }
-
-  async function uploadCover(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    updateProfile({ cover: await readFileAsDataUrl(file) });
-    setStatus(t("profileScreen.status.coverUpdated"));
   }
 
   return (
@@ -704,7 +589,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
             {t("profileScreen.backToDashboard")}
           </button>
         </header>
-        <ProfileHeader profile={displayProfile} onAvatar={uploadAvatar} onCover={uploadCover} />
+        <ProfileHeader profile={displayProfile} onAvatar={uploadAvatar} />
         <div className={styles.contentGrid}>
           <SectionNav active={section} />
           <div className={styles.content}>

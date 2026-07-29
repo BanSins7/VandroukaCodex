@@ -1,6 +1,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { api, initTokens, clearTokens, ApiError, getRefreshToken, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
+import {
+  api,
+  initTokens,
+  clearTokens,
+  ApiError,
+  getRefreshToken,
+  getAccessToken,
+  setAuthRejectedHandler,
+  tryRefreshTokens,
+} from "../lib/apiClient";
 import { getPublicApiBase } from "../lib/backendUrl";
 import { track as trackAnalytics, reset as resetAnalytics } from "../analytics";
 import {
@@ -103,6 +112,7 @@ interface AuthState {
   checkSessionExpiry: () => void;
   refreshUser: () => Promise<void>;
   initializeAuth: () => Promise<void>; // вызывается при старте
+  expireRejectedSession: () => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -325,6 +335,29 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
+      expireRejectedSession: () => {
+        clearTokens();
+        clearPersistedTripsForAuth();
+        set({
+          user: null,
+          isAuthenticated: false,
+          isGuest: false,
+          isLoading: false,
+          isHydrated: true,
+          sessionExpiresAt: null,
+          resetEmailSent: false,
+          resetEmail: null,
+        });
+        resetAnalytics();
+
+        // Clear a possibly stale Auth.js/httpOnly-cookie session without
+        // delaying the local redirect to /auth.
+        void Promise.allSettled([
+          fetch("/api/auth/session", { method: "DELETE", credentials: "include" }),
+          import("next-auth/react").then(({ signOut }) => signOut({ redirect: false })),
+        ]);
+      },
+
       // Вызывается один раз при старте приложения.
       // Восстанавливает accessToken через refresh, не делает редирект при ошибке сети.
       initializeAuth: async () => {
@@ -477,3 +510,7 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+setAuthRejectedHandler(() => {
+  useAuthStore.getState().expireRejectedSession();
+});

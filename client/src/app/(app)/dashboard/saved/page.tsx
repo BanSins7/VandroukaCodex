@@ -1,12 +1,8 @@
-import type { Metadata } from "next";
 import { SavedScreenClient } from "@/components/screens/SavedScreenClient";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = createPageMetadata(
-  "/dashboard/saved",
-  "Сохранённое",
-  "Статьи и материалы, которые вы отложили для чтения."
-);
+export const generateMetadata = () =>
+  createRequestPageMetadata("/dashboard/saved", "savedPosts.title", "savedPosts.subtitle");
 
 export default function SavedPage() {
   return <SavedScreenClient />;

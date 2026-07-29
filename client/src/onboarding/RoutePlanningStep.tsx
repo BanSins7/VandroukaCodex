@@ -4,9 +4,7 @@ import {
   useState,
   useCallback,
   useEffect,
-  useRef,
   useMemo,
-  type ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
@@ -14,14 +12,9 @@ import {
   GripVertical,
   Navigation,
   X,
-  Send,
-  Loader2,
   Sparkles,
   Clock,
   Banknote,
-  Utensils,
-  Bed,
-  UtensilsCrossed,
 } from "lucide-react";
 import {
   DndContext,
@@ -121,35 +114,6 @@ function uniquePlaceIds(ids: string[]) {
   });
 }
 
-const ROUTE_ID_RE = /\b[a-z0-9]+-[a-z0-9-]+\b/g;
-const ROUTE_RELEVANT_RE =
-  /(\u043c\u0430\u0440\u0448\u0440\u0443\u0442|\u0442\u0443\u0440|\u043f\u043e\u0435\u0437\u0434|\u043f\u0443\u0442\u0435\u0448\u0435\u0441\u0442\u0432|\u0442\u043e\u0447\u043a|\u043c\u0435\u0441\u0442|\u0437\u0430\u043c\u043e\u043a|\u0434\u0432\u043e\u0440\u0435\u0446|\u043c\u0443\u0437\u0435|\u043f\u0430\u0440\u043a|\u043a\u043e\u0441\u0442\u0435\u043b|\u0446\u0435\u0440\u043a|\u043f\u0440\u0438\u0440\u043e\u0434|\u043e\u0437\u0435\u0440|\u0433\u043e\u0440\u043e\u0434|\u0434\u043e\u0431\u0430\u0432|\u0443\u0431\u0435\u0440|\u0443\u0434\u0430\u043b|\u0437\u0430\u043c\u0435\u043d|\u043f\u0435\u0440\u0435\u0441\u0442\u0430\u0432|\u043f\u043e\u043a\u0430\u0436|\u043f\u043e\u0441\u0435\u0442|route|trip|tour|travel|stop|place|castle|palace|museum|park|church|nature|city|add|remove|delete|replace|reorder|visit)/i;
-
-function getMentionedPlaceIds(text: string, catalogById: Map<string, CatalogLocation>) {
-  const lower = text.toLowerCase();
-  const byId = text.match(ROUTE_ID_RE) ?? [];
-  const byName = [...catalogById.values()].filter((place) => {
-    const names = [place.name, place.nameEn]
-      .filter(Boolean)
-      .map((name) => String(name).toLowerCase());
-    return names.some((name) => name.length > 3 && lower.includes(name));
-  }).map((place) => place.id);
-  return uniquePlaceIds([...byId, ...byName]);
-}
-
-function isRoutePlanningRequest(text: string, catalogById: Map<string, CatalogLocation>) {
-  return ROUTE_RELEVANT_RE.test(text) || getMentionedPlaceIds(text, catalogById).length > 0;
-}
-
-function getBriefRouteAnswer(text: string, locale: string) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  const fallback = locale === "en" ? "Route updated." : "\u041c\u0430\u0440\u0448\u0440\u0443\u0442 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d.";
-  const source = clean || fallback;
-  const max = locale === "en" ? 58 : 64;
-  if (source.length <= max) return source;
-  const cut = source.slice(0, max);
-  return `${cut.slice(0, Math.max(0, cut.lastIndexOf(" ")))}...`;
-}
 interface RoutePlanningStepProps {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
@@ -252,45 +216,6 @@ function SortableStop({
   );
 }
 
-/**
- * Compact inline service stop row. Rendered in the flat onboarding stop list
- * right after the route attraction it is anchored to. Full-width like the
- * attraction card above it, no number, smaller visual weight, with a lucide
- * Bed (lodging) or UtensilsCrossed (food) icon and the real place name — never
- * a "Lunch near <area>" placeholder. Average check (when known) is shown as
- * secondary grey text. When no service place has been resolved yet (async
- * fetch in flight, network error, or no nearby candidate) a fallback
- * suggestion row is rendered so the user always sees food + lodging cues
- * beneath every tour point — including places just added via Discover.
- */
-function ServiceStopRow({
-  place,
-  kind,
-  kindLabel,
-  pending,
-}: {
-  place: { id: string; name: string; priceLabel?: string } | null;
-  kind: "lodging" | "food";
-  kindLabel: string;
-  pending?: boolean;
-}) {
-  const Icon = kind === "lodging" ? Bed : UtensilsCrossed;
-  const rowClass = kind === "lodging" ? styles.serviceRowLodging : styles.serviceRowFood;
-  const name = place?.name?.trim() || kindLabel;
-  const price = place?.priceLabel;
-  return (
-    <div
-      className={`${styles.serviceRow} ${rowClass} ${pending ? styles.serviceRowPending : ""}`}
-      role="listitem"
-      aria-label={name}
-    >
-      <Icon size={14} className={styles.serviceIcon} aria-hidden />
-      <span className={styles.serviceName}>{pending ? kindLabel : name}</span>
-      {price && !pending ? <span className={styles.servicePrice}>{price}</span> : null}
-    </div>
-  );
-}
-
 function DiscoverCard({
   place,
   locale,
@@ -307,8 +232,7 @@ function DiscoverCard({
   const { t } = useTranslation();
   const name = catalogDisplayName(place, locale);
   const catLabel = catalogCategoryLabel(place);
-  const isFoodPlace = place.category === "food";
-  const imageSrc = isFoodPlace ? "" : resolveCatalogImageSrc(place);
+  const imageSrc = resolveCatalogImageSrc(place);
 
   const reasonText = useMemo(() => {
     const desc = place.description;
@@ -352,11 +276,7 @@ function DiscoverCard({
         className={styles.discoverImgWrap}
         aria-hidden="true"
       >
-        {isFoodPlace ? (
-          <div className={styles.discoverFoodFallback}>
-            <Utensils size={24} aria-hidden />
-          </div>
-        ) : imageSrc ? (
+        {imageSrc ? (
           <img
             src={imageSrc}
             alt={name}
@@ -424,17 +344,11 @@ export function RoutePlanningStep({
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
 
-  const [alesyaInput, setAlesyaInput] = useState("");
-  const [alesyaLoading, setAlesyaLoading] = useState(false);
-  const [alesyaStatus, setAlesyaStatus] = useState("");
   const [activeMapStopId, setActiveMapStopId] = useState<string | null>(null);
   const [initialRouteLoading, setInitialRouteLoading] = useState(
     () => routePlanning.selectedRouteStops.length === 0,
   );
   const [loadingStep, setLoadingStep] = useState(0);
-
-  const statusTimerRef = useRef<number | null>(null);
-
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
     () => new Map(),
   );
@@ -449,7 +363,6 @@ export function RoutePlanningStep({
     () => [
       t("onboarding.routeLoading.building"),
       t("onboarding.routeLoading.selectingPlaces"),
-      t("onboarding.routeLoading.addingStaysFood"),
       t("onboarding.routeLoading.checkingBudget"),
       t("onboarding.routeLoading.preparingMap"),
     ],
@@ -476,8 +389,7 @@ export function RoutePlanningStep({
     const recommendedMissing = routePlanning.recommendedPlaceIds.filter(
       (id) => !catalogById.has(id),
     );
-    const serviceMissing = (routePlanning.servicePlaceIds ?? []).filter((id) => !catalogById.has(id));
-    const ids = uniquePlaceIds([...missing, ...recommendedMissing, ...serviceMissing]);
+    const ids = uniquePlaceIds([...missing, ...recommendedMissing]);
     if (ids.length === 0) return;
 
     let cancelled = false;
@@ -488,7 +400,7 @@ export function RoutePlanningStep({
     return () => {
       cancelled = true;
     };
-  }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds, routePlanning.servicePlaceIds]);
+  }, [catalogById, mergeCatalogPlaces, routePlaceIds, routePlanning.recommendedPlaceIds]);
 
   const recommendedPlaces = useMemo(() => {
     const departure = {
@@ -498,6 +410,7 @@ export function RoutePlanningStep({
     return routePlanning.recommendedPlaceIds
       .map((id) => catalogById.get(id))
       .filter((place): place is CatalogLocation => place != null)
+      .filter((place) => catalogServiceKind(place) == null)
       .sort(
         (a, b) =>
           haversineKmFromDeparture(departure, a.coordinates) -
@@ -512,18 +425,25 @@ export function RoutePlanningStep({
   ]);
 
   const routePlaces = useMemo(() => {
-    return uniquePlaceIds([...routePlaceIds, ...(routePlanning.servicePlaceIds ?? [])])
+    return routePlaceIds
       .map((id) => catalogById.get(id))
-      .filter((place): place is CatalogLocation => place != null);
-  }, [catalogById, routePlaceIds, routePlanning.servicePlaceIds]);
+      .filter((place): place is CatalogLocation => place != null)
+      .filter((place) => catalogServiceKind(place) == null);
+  }, [catalogById, routePlaceIds]);
 
   // Persist route-point essentials in onboarding state. Transport step must
   // not lose all coordinates when catalog refetch fails or backend is offline.
   useEffect(() => {
-    let changed = false;
-    const hydrated = routeStops.map((stop) => {
+    let changed =
+      (routePlanning.selectedServiceStops?.length ?? 0) > 0 ||
+      (routePlanning.servicePlaceIds?.length ?? 0) > 0;
+    const hydrated = routeStops.flatMap((stop) => {
       const place = catalogById.get(stop.placeId);
-      if (!place) return stop;
+      if (!place) return [stop];
+      if (catalogServiceKind(place) != null) {
+        changed = true;
+        return [];
+      }
       const title = catalogDisplayName(place, locale);
       const coordinates = place.coordinates;
       const sameCoordinates = stop.coordinates?.[0] === coordinates[0]
@@ -533,18 +453,23 @@ export function RoutePlanningStep({
         && sameCoordinates
         && stop.city === place.city
         && stop.duration === place.duration
-      ) return stop;
+      ) return [stop];
       changed = true;
-      return {
+      return [{
         ...stop,
         title,
         coordinates,
         city: place.city,
         duration: place.duration,
-      };
-    });
+      }];
+    }).map((stop, order) => ({ ...stop, order }));
     if (!changed) return;
-    onRoutePlanningChange({ ...routePlanning, selectedRouteStops: hydrated });
+    onRoutePlanningChange({
+      ...routePlanning,
+      selectedRouteStops: hydrated,
+      servicePlaceIds: [],
+      selectedServiceStops: [],
+    });
   }, [catalogById, locale, onRoutePlanningChange, routePlanning, routeStops]);
 
   const startDate = resolveTravelDateString(travelDates.departureDate ?? travelDates.startDate);
@@ -572,67 +497,6 @@ export function RoutePlanningStep({
     );
   }, [departureLocation, t]);
 
-  // ── Real service stops (lodging via OSM Overpass + food from catalog
-  // `food` category). Fetched once per change of effective route attraction
-  // set: exactly ONE lodging + ONE food stop is attached per attraction.
-  // The result drives `tripMapPlan` so the map and the stop list show actual
-  // place names instead of "Lunch near <area>" / "Accommodation near <area>".
-  const [serviceStopInputs, setServiceStopInputs] = useState<
-    import("@/lib/routeServicePlaces").ServiceStopPlaceInput[]
-  >([]);
-  // Reserved for a future skeleton/loading state on service rows. Currently
-  // `pending` is derived per-row from the absence of a resolved input, but
-  // this flag is kept in sync so consumers can render a global spinner.
-  const [, setServiceStopsLoading] = useState(false);
-  const lastServiceStopsKeyRef = useRef<string>("");
-
-  useEffect(() => {
-    // Only resolve when real attraction pools exist. `routeRoutePlaces`
-    // excludes any prior service entries (routePlaceIds are attractions only).
-    const attractionCandidates = routePlaces.filter(
-      (place) => catalogServiceKind(place) == null,
-    );
-    if (attractionCandidates.length === 0) {
-      lastServiceStopsKeyRef.current = "";
-      setServiceStopInputs([]);
-      setServiceStopsLoading(false);
-      return;
-    }
-
-    const key = attractionCandidates
-      .map((p) => `${p.id}@${p.coordinates[0]},${p.coordinates[1]}`)
-      .join("|");
-    if (key === lastServiceStopsKeyRef.current) return;
-    lastServiceStopsKeyRef.current = key;
-    setServiceStopsLoading(true);
-
-    let cancelled = false;
-    void (async () => {
-      try {
-        const { resolveServiceStopsForRoute } = await import("@/lib/routeServicePlaces");
-        const anchors = attractionCandidates.map((p) => ({
-          id: p.id,
-          name: catalogDisplayName(p, locale),
-          coordinates: p.coordinates,
-        }));
-        const result = await resolveServiceStopsForRoute(anchors, locale);
-        if (cancelled) return;
-        setServiceStopInputs(result.inputs);
-        setServiceStopsLoading(false);
-      } catch (err) {
-        console.warn("[routePlanning] resolveServiceStopsForRoute failed:", err);
-        if (!cancelled) {
-          setServiceStopInputs([]);
-          setServiceStopsLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [routePlaces, locale]);
-
   const tripMapPlan = useMemo(() => {
     const places: RoutePlaceInput[] = routePlaces.map((place) => ({
       id: place.id,
@@ -642,40 +506,13 @@ export function RoutePlanningStep({
       image: resolveCatalogImageSrc(place),
       city: place.city,
       region: place.region,
-      type: catalogServiceKind(place) ?? "attraction",
+      type: "attraction",
     }));
-    // Append the real-per-attraction service-stop inputs (lodging + food).
-    // `buildRoutePlanFromPlaces` attaches each one to the day of its anchor
-    // attraction via `anchorId`, so we never insert the legacy placeholder
-    // service stops alongside them.
-    places.push(...serviceStopInputs);
-    return buildRoutePlanFromPlaces(places, tripDays, routeEnhancementOptions);
-  }, [locale, routeEnhancementOptions, routePlaces, serviceStopInputs, tripDays]);
-
-  // Compact per-attraction service stops for the onboarding route list —
-  // one food + one lodging each, with real names. Mirrors the data shown on
-  // the map; projected into the SortableStop cards as compact chips below
-  // the main numbered attraction entry.
-  const serviceStopsByAttraction = useMemo(() => {
-    const map = new Map<string, {
-      id: string;
-      name: string;
-      kind: "lodging" | "food";
-      priceLabel?: string;
-    }[]>();
-    for (const input of serviceStopInputs) {
-      if (!input.anchorId) continue;
-      const arr = map.get(input.anchorId) ?? [];
-      arr.push({
-        id: input.id,
-        name: input.name,
-        kind: input.kind,
-        priceLabel: input.priceLabel,
-      });
-      map.set(input.anchorId, arr);
-    }
-    return map;
-  }, [serviceStopInputs]);
+    return buildRoutePlanFromPlaces(places, tripDays, {
+      ...routeEnhancementOptions,
+      includeServicePlaceholders: false,
+    });
+  }, [locale, routeEnhancementOptions, routePlaces, tripDays]);
 
   const tripMapStops = useMemo((): TripMapStop[] => tripMapPlan.stops, [tripMapPlan.stops]);
 
@@ -702,14 +539,6 @@ export function RoutePlanningStep({
   }, [originStop, tripMapPlan.legs, tripMapStops]);
 
   useEffect(() => {
-    return () => {
-      if (statusTimerRef.current != null) {
-        window.clearInterval(statusTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (!showRouteLoading) return;
     setLoadingStep(0);
     const timer = window.setInterval(() => {
@@ -732,16 +561,25 @@ export function RoutePlanningStep({
       servicePlaceIds: string[],
       apiPlaces: ApiRoutePlace[] = [],
     ) {
-      if (cancelled || nextRoutePlaceIds.length === 0) return;
+      const serviceIds = new Set([
+        ...servicePlaceIds,
+        ...apiPlaces
+          .map(apiRoutePlaceToCatalog)
+          .filter((place) => catalogServiceKind(place) != null)
+          .map((place) => place.id),
+      ]);
+      const visitPlaceIds = nextRoutePlaceIds.filter((id) => !serviceIds.has(id));
+      if (cancelled || visitPlaceIds.length === 0) return;
       mergeApiPlaces(apiPlaces);
       onRoutePlanningChange({
         ...routePlanning,
-        selectedRouteStops: nextRoutePlaceIds.map((placeId, order) => ({
+        selectedRouteStops: visitPlaceIds.map((placeId, order) => ({
           placeId,
           order,
         })),
-        servicePlaceIds: uniquePlaceIds(servicePlaceIds),
-        recommendedPlaceIds: uniquePlaceIds(recommendedPlaceIds),
+        servicePlaceIds: [],
+        selectedServiceStops: [],
+        recommendedPlaceIds: uniquePlaceIds(recommendedPlaceIds).filter((id) => !serviceIds.has(id)),
       });
     }
 
@@ -898,6 +736,8 @@ export function RoutePlanningStep({
       onRoutePlanningChange({
         ...routePlanning,
         selectedRouteStops: newStops,
+        servicePlaceIds: [],
+        selectedServiceStops: [],
       });
     },
     [routeStops, routePlanning, onRoutePlanningChange],
@@ -916,77 +756,6 @@ export function RoutePlanningStep({
       });
     },
     [routeStops, routePlanning, onRoutePlanningChange],
-  );
-
-  const applyAlesyaRouteCommand = useCallback(
-    (command: RouteCommand, userText: string, recommendedPlaceIds: string[] = [], availableServiceIds: string[] = []) => {
-      const currentServiceIds = routePlanning.servicePlaceIds ?? [];
-      const currentIds = [...routeStops.map((stop) => stop.placeId), ...currentServiceIds];
-      const serviceIds = new Set([...currentServiceIds, ...availableServiceIds]);
-      let nextIds = [...currentIds];
-
-      if (command.mode === "append") {
-        nextIds = uniquePlaceIds([
-          ...currentIds,
-          ...command.placeIds,
-        ]);
-      } else if (command.mode === "replace") {
-        nextIds = command.placeIds;
-      } else if (command.mode === "remove") {
-        const toRemove = new Set(command.placeIds);
-        nextIds = currentIds.filter((id) => !toRemove.has(id));
-      } else if (command.mode === "reorder") {
-        const requested = command.placeIds.filter((id) =>
-          currentIds.includes(id),
-        );
-        nextIds = uniquePlaceIds([
-          ...requested,
-          ...currentIds.filter((id) => !requested.includes(id)),
-        ]);
-      }
-
-      const changed =
-        nextIds.length !== currentIds.length ||
-        nextIds.some((id, idx) => id !== currentIds[idx]);
-
-      if (!changed) return "";
-
-      onRoutePlanningChange({
-        ...routePlanning,
-        lastAlesyaQuery: userText,
-        recommendedPlaceIds: recommendedPlaceIds.length
-          ? uniquePlaceIds(recommendedPlaceIds)
-          : routePlanning.recommendedPlaceIds,
-        selectedRouteStops: nextIds.filter((id) => !serviceIds.has(id)).map((placeId, order) => ({
-          placeId,
-          order,
-        })),
-        servicePlaceIds: nextIds.filter((id) => serviceIds.has(id)),
-      });
-
-      if (command.mode === "remove") {
-        return locale === "en"
-          ? "Removed matching stops from the route."
-          : "\u0423\u0431\u0440\u0430\u043b\u0430 \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0438\u0435 \u0442\u043e\u0447\u043a\u0438 \u0438\u0437 \u043c\u0430\u0440\u0448\u0440\u0443\u0442\u0430.";
-      }
-
-      if (command.mode === "replace") {
-        return locale === "en"
-          ? "Rebuilt the route from matching database places."
-          : "\u041f\u0435\u0440\u0435\u0441\u043e\u0431\u0440\u0430\u043b\u0430 \u043c\u0430\u0440\u0448\u0440\u0443\u0442 \u0438\u0437 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u044b\u0445 \u0442\u043e\u0447\u0435\u043a.";
-      }
-
-      if (command.mode === "reorder") {
-        return locale === "en"
-          ? "Updated the stop order."
-          : "\u041e\u0431\u043d\u043e\u0432\u0438\u043b\u0430 \u043f\u043e\u0440\u044f\u0434\u043e\u043a \u0442\u043e\u0447\u0435\u043a.";
-      }
-
-      return locale === "en"
-        ? "Added matching places from the database."
-        : "\u0414\u043e\u0431\u0430\u0432\u0438\u043b\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d\u043d\u044b\u0435 \u0442\u043e\u0447\u043a\u0438 \u0438\u0437 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0430.";
-    },
-    [locale, onRoutePlanningChange, routePlanning, routeStops],
   );
 
   const openDetails = useCallback(
@@ -1030,118 +799,6 @@ export function RoutePlanningStep({
       }
     },
     [routeStops, reorderStops],
-  );
-
-  const handleAlesyaSend = useCallback(async () => {
-    const text = alesyaInput.trim();
-    if (!text || alesyaLoading) return;
-
-    if (statusTimerRef.current != null) {
-      window.clearInterval(statusTimerRef.current);
-      statusTimerRef.current = null;
-    }
-
-    setAlesyaInput("");
-
-    if (!isRoutePlanningRequest(text, catalogById)) {
-      const rejected =
-        locale === "en"
-          ? "I only change trip stops here."
-          : "\u0417\u0434\u0435\u0441\u044c \u044f \u043c\u0435\u043d\u044f\u044e \u0442\u043e\u043b\u044c\u043a\u043e \u0442\u043e\u0447\u043a\u0438 \u043c\u0430\u0440\u0448\u0440\u0443\u0442\u0430.";
-      setAlesyaStatus("");
-      for (let i = 1; i <= rejected.length; i += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 18));
-        setAlesyaStatus(rejected.slice(0, i));
-      }
-      return;
-    }
-
-    setAlesyaStatus(text);
-    setAlesyaLoading(true);
-
-    try {
-      const res = await fetch("/api/ai/onboarding-route", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "command",
-          message: text,
-          currentRouteIds: [...routePlaceIds, ...(routePlanning.servicePlaceIds ?? [])],
-          recommendedPlaceIds: routePlanning.recommendedPlaceIds,
-          context: {
-            tripGoal: selectedTripGoal,
-            customTripGoal: customTripGoal.trim(),
-            departureCity:
-              departureLocation.city || "Minsk",
-            departureLat: departureLocation.lat,
-            departureLng: departureLocation.lng,
-            dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
-            language: i18n.language,
-            budgetMode,
-            budgetAmount,
-            budgetCurrency,
-            budgetAllocation,
-          },
-        }),
-      });
-
-      if (!res.ok) throw new Error("API error");
-
-      const data = (await res.json()) as OnboardingRouteAiResponse;
-      mergeApiPlaces(data.places ?? []);
-      const command = data.command ?? { mode: "none", placeIds: [] };
-      const actionNote = applyAlesyaRouteCommand(
-        command,
-        text,
-        data.recommendedPlaceIds ?? [],
-        data.servicePlaceIds ?? [],
-      );
-      const finalText = [data.reply, actionNote]
-        .filter(Boolean)
-        .join("\n\n");
-
-      const brief = getBriefRouteAnswer(finalText.replace(/\s+/g, " "), locale);
-
-      setAlesyaStatus("");
-      for (let i = 1; i <= brief.length; i += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 18));
-        setAlesyaStatus(brief.slice(0, i));
-      }
-    } catch {
-      const errorText = getBriefRouteAnswer(t("onboarding.alesyaError"), locale);
-      setAlesyaStatus("");
-      for (let i = 1; i <= errorText.length; i += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 18));
-        setAlesyaStatus(errorText.slice(0, i));
-      }
-    } finally {
-      setAlesyaLoading(false);
-    }
-  }, [
-    alesyaInput,
-    alesyaLoading,
-    routePlaceIds,
-    routePlanning.recommendedPlaceIds,
-    routePlanning.servicePlaceIds,
-    selectedTripGoal,
-    customTripGoal,
-    budgetAllocation,
-    budgetAmount,
-    budgetCurrency,
-    budgetMode,
-    departureLocation,
-    travelDates,
-    i18n.language,
-    t,
-    locale,
-    catalogById,
-    mergeApiPlaces,
-    applyAlesyaRouteCommand,
-  ]);
-
-  const alesyaPlaceholder = t(
-    "onboarding.alesyaRoutePlaceholder",
-    { city: departureLocation.city || "Brest" },
   );
 
   return (
@@ -1251,72 +908,16 @@ export function RoutePlanningStep({
               >
                 <div className={styles.stopsList}>
                   {routeStops.length ? (
-                    <>
-                      {(() => {
-                        const rows: ReactNode[] = [];
-                        // Per-attraction fallback labels. Shown when the
-                        // resolver is still loading OR no candidate was
-                        // found near this anchor, so the user always sees food
-                        // + lodging cues under every tour point — including
-                        // freshly-added Discover places.
-                        const foodKindLabel = locale === "en"
-                          ? "Suggest where to eat"
-                          : "Подобрать, где поесть";
-                        const lodgingKindLabel = locale === "en"
-                          ? "Suggest where to stay"
-                          : "Подобрать, где переночевать";
-                        routeStops.forEach((stop) => {
-                          const place = catalogById.get(stop.placeId) ?? null;
-                          rows.push(
-                            <SortableStop
-                              key={stop.placeId}
-                              stop={stop}
-                              place={place}
-                              locale={locale}
-                              onRemove={() =>
-                                removeFromRoute(stop.placeId)
-                              }
-                              onOpenDetails={() =>
-                                openDetails(stop.placeId)
-                              }
-                            />,
-                          );
-                          // Inline service stops (1 lodging + 1 food per
-                          // route attraction) — flat in the same list, no
-                          // number, compact. Mirrors the map hierarchy.
-                          const services =
-                            serviceStopsByAttraction.get(stop.placeId) ?? [];
-                          let lodging: { id: string; name: string; priceLabel?: string } | null = null;
-                          let food: { id: string; name: string; priceLabel?: string } | null = null;
-                          for (const svc of services) {
-                            if (svc.kind === "lodging" && !lodging) lodging = svc;
-                            else if (svc.kind === "food" && !food) food = svc;
-                          }
-                          // Fallback "suggestion" rows when no real place
-                          // resolved yet (or fetch still in flight). Always
-                          // exactly one row per kind per attraction.
-                          rows.push(
-                            <ServiceStopRow
-                              key={`svc-food-${stop.placeId}`}
-                              place={food}
-                              kind="food"
-                              kindLabel={foodKindLabel}
-                              pending={!food}
-                            />,
-                          );
-                          rows.push(
-                            <ServiceStopRow
-                              key={`svc-lodging-${stop.placeId}`}
-                              place={lodging}
-                              kind="lodging"
-                              kindLabel={lodgingKindLabel}
-                              pending={!lodging}
-                            />,
-                          );
-                        });
-                        return rows;
-                      })()}
-                    </>
+                    routeStops.map((stop) => (
+                      <SortableStop
+                        key={stop.placeId}
+                        stop={stop}
+                        place={catalogById.get(stop.placeId) ?? null}
+                        locale={locale}
+                        onRemove={() => removeFromRoute(stop.placeId)}
+                        onOpenDetails={() => openDetails(stop.placeId)}
+                      />
+                    ))
                   ) : showRouteLoading ? (
                     <div className={styles.routeSkeletonList} aria-hidden>
                       {Array.from({ length: 4 }).map((_, index) => (
@@ -1372,49 +973,6 @@ export function RoutePlanningStep({
           )}
         </div>
 
-        <div className={styles.alesyaBar}>
-          <div className={styles.alesyaInputRow}>
-            <Sparkles
-              size={17}
-              className={styles.alesyaInputIcon}
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              className={`${styles.alesyaInput} ${alesyaLoading ? styles.alesyaInputLoading : ""}`}
-              placeholder={alesyaStatus || alesyaPlaceholder}
-              value={alesyaInput}
-              onChange={(e) =>
-                setAlesyaInput(e.target.value)
-              }
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleAlesyaSend();
-                }
-              }}
-              disabled={alesyaLoading}
-            />
-            <button
-              type="button"
-              className={styles.alesyaSendBtn}
-              onClick={handleAlesyaSend}
-              disabled={
-                alesyaLoading || !alesyaInput.trim()
-              }
-              aria-label={t("onboarding.alesyaSend")}
-            >
-              {alesyaLoading ? (
-                <Loader2
-                  size={18}
-                  className={styles.spin}
-                />
-              ) : (
-                <Send size={18} />
-              )}
-            </button>
-          </div>
-        </div>
       </div>
 
       {routePlanning.selectedPlaceModalId && (

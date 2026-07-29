@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import { PublicLayout } from "@/components/PublicLayout";
 import { ContactsContent } from "@/components/pages/ContactsContent";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = createPageMetadata(
-  "/contacts",
-  "Контакты",
-  "Свяжитесь с командой Vandrouka — задайте вопрос или оставьте отзыв."
-);
+export const generateMetadata = () =>
+  createRequestPageMetadata("/contacts", "contacts.title", "contacts.subtitle");
 
 export default function ContactsPage() {
   return (

@@ -40,7 +40,7 @@ import { PDFPreview } from "../components/PDFPreview";
 import { MapView } from "../components/MapView";
 import { OnboardingTour, useOnboardingControls } from "../components/OnboardingTour";
 import { TripSwitcher } from "../components/TripSwitcher";
-import { chatWithAIStream, generateRoute, classifyIntent, generateTripMeta, type TravelRoute, type AIContext } from "@/lib/groq";
+import { chatWithAIStream, generateRoute, classifyIntent, generateTripMeta, type TravelRoute, type AIContext } from "@/lib/ai";
 import { exportRouteToPDF } from "../lib/pdfExport";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useRouteStore } from "../store/routeStore";

@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useTripCalendar, useTripRoute, saveTripCalendarEvent, saveTripRoute, deleteTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
+import { useTripCalendar, useTripRoute, saveTripCalendarEvent, saveTripCalendarEvents, saveTripRoute, deleteTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
@@ -482,15 +482,15 @@ function calendarEventPayload(event: CalendarEvent, date: string, position: numb
 async function persistCalendarDays(tripId: string, days: CalendarDay[], dates: Iterable<string>) {
   await ensureTripOnServer(tripId);
   const uniqueDates = [...new Set(dates)];
+  const events: Record<string, unknown>[] = [];
   for (const date of uniqueDates) {
     const day = days.find((d) => d.date === date);
     if (!day) continue;
-    await Promise.all(
-      day.events.map((event, position) =>
-        saveTripCalendarEvent(tripId, calendarEventPayload(event, day.date, position))
-      )
-    );
+    day.events.forEach((event, position) => {
+      events.push(calendarEventPayload(event, day.date, position));
+    });
   }
+  if (events.length > 0) await saveTripCalendarEvents(tripId, events);
   await syncTripRouteFromCalendar(tripId);
   dispatchItineraryUpdated(tripId);
 }
@@ -868,6 +868,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     void materializeOnboardingRoute(tripId, rawStops, {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
+      ...(trip.creationState?.routePlanning?.selectedServiceStops
+        ? { selectedServiceStops: trip.creationState.routePlanning.selectedServiceStops }
+        : {}),
       ...routeEnhancementOptions,
     })
       .then((result) => {
@@ -1031,7 +1034,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const handleEventAction = () => {
     if (!selectedEvent) return;
     if (selectedEvent.type === "flight") {
-      router.push(href("booking"));
+      router.push(href("route"));
       setSelectedEvent(null);
       return;
     }
@@ -1092,46 +1095,33 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     if (!snapshot) return;
 
     const overId = String(over.id);
+    const { next, changed } = applyDragEnd(days, activeEventId, overId);
+    const finalDays = changed ? next : days;
+    const finalDate = findEventDay(finalDays, activeEventId);
+    const finalDay = finalDays.find((day) => day.date === finalDate);
+    const finalPosition = finalDay?.events.findIndex((event) => event.id === activeEventId) ?? -1;
+    const didMove = Boolean(
+      finalDate &&
+      finalPosition >= 0 &&
+      (snapshot.date !== finalDate || snapshot.position !== finalPosition)
+    );
 
-    setDays((prev) => {
-      const { next, changed } = applyDragEnd(prev, activeEventId, overId);
-      const finalDays = changed ? next : prev;
+    setDays(finalDays);
+    if (!didMove || !finalDate) return;
 
-      const finalDate = findEventDay(finalDays, activeEventId);
-      const finalDay = finalDays.find((d) => d.date === finalDate);
-      const finalPosition = finalDay?.events.findIndex((e) => e.id === activeEventId) ?? -1;
-
-      const didMove =
-        snapshot &&
-        finalDate &&
-        finalPosition >= 0 &&
-        (snapshot.date !== finalDate || snapshot.position !== finalPosition);
-
-      if (!didMove) return finalDays;
-
-      if (!isGuest) {
-        const datesToPersist = new Set<string>();
-        if (snapshot?.date) datesToPersist.add(snapshot.date);
-        datesToPersist.add(finalDate);
-
-        void persistCalendarDays(tripId, finalDays, datesToPersist)
-          .then(() => {
-            showToast.success(t("tripWorkspace.calendar.eventMoved"));
-          })
-          .catch(() => {
-            showToast.error(
-              t("tripWorkspace.calendar.saveError")
-            );
-            void refetch();
-          });
-      } else {
-        showToast.info(
-          t("tripWorkspace.calendar.guestDragHint")
-        );
-      }
-
-      return finalDays;
-    });
+    if (!isGuest) {
+      const datesToPersist = new Set<string>([snapshot.date, finalDate]);
+      void persistCalendarDays(tripId, finalDays, datesToPersist)
+        .then(() => {
+          showToast.success(t("tripWorkspace.calendar.eventMoved"));
+        })
+        .catch(() => {
+          showToast.error(t("tripWorkspace.calendar.saveError"));
+          void refetch();
+        });
+    } else {
+      showToast.info(t("tripWorkspace.calendar.guestDragHint"));
+    }
   };
 
   const activeEvent = activeId
@@ -1239,9 +1229,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
                 {t("common.close")}
               </Button>
               <Button onClick={handleEventAction}>
-                {selectedEvent.type === "flight"
-                  ? t("tripWorkspace.calendar.openBooking")
-                  : selectedEvent.type === "activity"
+                {selectedEvent.type === "flight" || selectedEvent.type === "activity"
                     ? t("tripWorkspace.calendar.openRoute")
                     : t("tripWorkspace.calendar.viewDetails")}
               </Button>

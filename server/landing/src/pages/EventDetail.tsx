@@ -4,21 +4,27 @@ import { ArrowLeft, Plus } from "lucide-react";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { getEventById } from "../data/eventsData";
+import { useTranslation } from "react-i18next";
+import { localizedEvent } from "../lib/localizedContent";
+import { useLocalizedPath } from "../lib/locale";
 
 export default function EventDetail() {
   const { id } = useParams();
+  const { t, i18n } = useTranslation();
+  const { href } = useLocalizedPath();
   const [isAdded, setIsAdded] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const event = id ? getEventById(id) : null;
+  const sourceEvent = id ? getEventById(id) : null;
+  const event = sourceEvent ? localizedEvent(sourceEvent, i18n.language) : null;
 
   if (!event) {
     return (
       <div className="bg-white min-h-screen text-black flex items-center justify-center">
-        <h1 className="text-2xl">Событие не найдено</h1>
+        <h1 className="text-2xl">{t("event.notFound")}</h1>
       </div>
     );
   }
@@ -42,8 +48,8 @@ export default function EventDetail() {
         {/* Content Area */}
         <div className="w-full max-w-[1200px] mx-auto px-4 md:px-6 relative -mt-24">
           
-          <Link to="/events" className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-8 relative z-10 drop-shadow-md">
-            <ArrowLeft className="w-4 h-4" /> Назад к событиям
+          <Link to={href("/events")} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-8 relative z-10 drop-shadow-md">
+            <ArrowLeft className="w-4 h-4" /> {t("event.back")}
           </Link>
 
           <div className="bg-white border border-black/5 rounded-3xl p-6 md:p-12 relative z-10 backdrop-blur-sm">
@@ -59,17 +65,17 @@ export default function EventDetail() {
               </div>
               
               <Link 
-                to="/auth"
+                to={href("/auth")}
                 className="flex items-center gap-2 font-bold px-6 py-3 rounded-full transition-all uppercase tracking-widest text-xs md:text-sm shrink-0 border bg-transparent text-black border-black/10 hover:border-black hover:text-black"
               >
                 <Plus className="w-4 h-4" />
-                Добавить в маршрут
+                {t("event.add")}
               </Link>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-16 mt-8 md:mt-16">
               <div className="lg:col-span-2">
-                <h3 className="text-xl md:text-2xl font-bold uppercase text-black mb-6">О событии</h3>
+                <h3 className="text-xl md:text-2xl font-bold uppercase text-black mb-6">{t("event.about")}</h3>
                 <p className="text-black/80 text-base md:text-lg leading-relaxed font-normal max-w-3xl">
                   {event.description}
                 </p>
@@ -77,12 +83,12 @@ export default function EventDetail() {
               
               <div className="space-y-8 bg-white p-8 md:p-10 rounded-2xl border border-black/5">
                 <div>
-                  <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">Локация</h4>
-                  <p className="text-lg md:text-xl font-bold text-black leading-tight">{event.location || "Уточняется"}</p>
+                  <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">{t("event.location")}</h4>
+                  <p className="text-lg md:text-xl font-bold text-black leading-tight">{event.location || t("event.locationUnknown")}</p>
                 </div>
                 <div>
-                  <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">Вход</h4>
-                  <p className="text-lg md:text-xl text-black font-bold uppercase tracking-widest">{event.price || "БЕСПЛАТНО"}</p>
+                  <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">{t("event.price")}</h4>
+                  <p className="text-lg md:text-xl text-black font-bold uppercase tracking-widest">{event.price || t("event.free")}</p>
                 </div>
               </div>
             </div>

@@ -117,7 +117,7 @@ function numberFromContext(context: unknown, keys: string[]): number {
 }
 
 function budgetByn(context: unknown): number {
-  return Math.max(0, Math.min(5000, Math.round(numberFromContext(context, ["budgetPlanned", "budgetAmount", "totalBudget"]))));
+  return Math.max(0, Math.min(1_000_000, Math.round(numberFromContext(context, ["budgetPlanned", "budgetAmount", "totalBudget"]))));
 }
 
 function memberCount(context: unknown): number {

@@ -1,5 +1,6 @@
 import { getAttractionById, TOP_BELARUS_ATTRACTIONS } from "@/constants/attractions";
 import type { Trip } from "@/store/tripsStore";
+import { localizeAttraction } from "@/i18n/publicContent";
 
 export interface TripCardLocationSlide {
   id: string;
@@ -37,13 +38,6 @@ function parseRouteStop(raw: unknown): { placeId?: string } | null {
         ? record.id
         : undefined;
   return placeId ? { placeId } : null;
-}
-
-function localizedAttractionName(
-  attraction: { name: string; nameEn: string },
-  locale: string,
-): string {
-  return locale.startsWith("en") ? attraction.nameEn || attraction.name : attraction.name;
 }
 
 export function getTripCardLocationSlides(
@@ -89,7 +83,7 @@ export function getTripCardLocationSlides(
 
     pushSlide({
       id: attraction.id,
-      name: localizedAttractionName(attraction, locale),
+      name: localizeAttraction(attraction, locale).name,
       image: attraction.image,
       category: attraction.category,
     });

@@ -28,7 +28,14 @@
     "retry": "Retry",
     "breadcrumb": "Breadcrumb",
     "previous": "Previous",
-    "done": "Done"
+    "done": "Done",
+    "send": "Send",
+    "saveFailed": "Failed to save",
+    "day": "day",
+    "days": "day",
+    "dismiss": "Close",
+    "share": "Share",
+    "more": "More"
   },
   "auth": {
     "signInAs": "Sign in as",
@@ -102,7 +109,9 @@
     "resetDoneTitle": "Password changed",
     "resetDoneSub": "You can now sign in with your new password.",
     "resetError": "Failed to save password",
-    "passwordMismatch": "Passwords do not match"
+    "passwordMismatch": "Passwords do not match",
+    "guestTitle": "Sign in to save routes",
+    "guestHint": "Create an account and get access to route history, groups, estimates and export to PDF."
   },
   "registration": {
     "stepAccount": "Account",
@@ -220,9 +229,9 @@
         "Everything in Free"
       ],
       "escort": [
-        "Ticket booking",
-        "Hotel booking",
-        "Transfer ordering",
+        "Personal trip plan",
+        "On-the-go route adjustments",
+        "Help finding transport and accommodation",
         "24/7 online support",
         "Personal manager",
         "Priority support",
@@ -232,7 +241,8 @@
     "freePrice": "0 ₽",
     "trialDaysLeft_one": "Trial: {{count}} day left",
     "trialDaysLeft_other": "Trial: {{count}} days left",
-    "trialEnded": "Trial ended. Upgrade your plan for access."
+    "trialEnded": "Trial ended. Upgrade your plan for access.",
+    "processing": "Processing..."
   },
   "planner": {
     "title": "Route Planner",
@@ -318,7 +328,8 @@
     "minutesShort": "min",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "locate": "Show my location"
+    "locate": "Show my location",
+    "goBack": "Back"
   },
   "groups": {
     "title": "My Groups",
@@ -664,7 +675,7 @@
     "tierDescriptions": {
       "free": "For a first look: essential trip planning tools.",
       "paid": "For active travelers: unlimited routes and group trips.",
-      "escort": "Full service with a personal manager and booking help."
+      "escort": "A personal manager, route adjustments, and support during the trip."
     },
     "notIncluded": "Not included",
     "tableFeature": "Feature",
@@ -680,9 +691,6 @@
       "invites": "Participant invites",
       "push": "Push notifications",
       "history": "Trip history",
-      "tickets": "Ticket booking",
-      "hotels": "Hotel booking",
-      "transfer": "Transfer order",
       "support": "24/7 support"
     },
     "faq": {
@@ -700,7 +708,7 @@
       },
       "escort": {
         "q": "What is included in Escort?",
-        "a": "A personal manager helps with tickets, hotels, and transfers. Online support is available throughout the trip."
+        "a": "A personal manager helps find transport and accommodation, adjusts the route, and stays available throughout the trip."
       },
       "annual": {
         "q": "Is there a discount for annual billing?",
@@ -867,7 +875,9 @@
     "name": "Name",
     "category": "Category",
     "cost": "Cost",
-    "noRouteHint": "Describe your trip to AI Guide in chat or add activities in the planner — budget will be calculated automatically."
+    "noRouteHint": "Describe your trip to AI Guide in chat or add activities in the planner — budget will be calculated automatically.",
+    "citySplit": "by departure cities",
+    "splitNoteCity": "Transport is calculated by departure cities. The remaining expenses are divided equally."
   },
   "mapExtra": {
     "noRoute": "No route built",
@@ -938,7 +948,18 @@
     "preferences": "Preferences",
     "memberPreferences": "Member preferences",
     "groupName": "Group name",
-    "editGroupName": "Edit name"
+    "editGroupName": "Edit name",
+    "dateInvalid": "Please enter a valid start date",
+    "noteSaved": "Note saved",
+    "groupNote": "Organizer's note",
+    "editNote": "Edit note",
+    "notePlaceholder": "Add a note for group members...",
+    "noteEmptyOrganizer": "Add a note for group members...",
+    "noteEmptyMember": "The organizer has not added a note yet",
+    "acceptedTitle": "Accepted the invitation",
+    "declinedTitle": "Declined the invitation",
+    "accepted": "Accepted",
+    "declined": "Rejected"
   },
   "profileExtra": {
     "trips": "Trips",
@@ -1058,19 +1079,7 @@
     "select": "select",
     "open": "open"
   },
-  "route": {
-    "destination": "Destination",
-    "description": "Description",
-    "duration": "Duration",
-    "points": "Points",
-    "budget": "Budget",
-    "transport": "Transport",
-    "accommodation": "Accommodation",
-    "food": "Food",
-    "activities": "Activities",
-    "total": "Total",
-    "summary": "Route summary"
-  },
+  "route": "Route",
   "appShell": {
     "verifyBannerText": "Confirm your email to unlock all features. Check your Inbox for {{email}}.",
     "sendVerificationAgain": "Send code again",
@@ -1160,7 +1169,12 @@
     "searchPlaceholder": "Search chat",
     "participantCount": "{{count}} participants",
     "inputHint": "Enter to send, Shift + Enter for a new line",
-    "humanTyping": "{{names}} is typing"
+    "humanTyping": "{{names}} is typing",
+    "createPoll": "Create a survey",
+    "stopLocation": "Stop broadcasting a location",
+    "shareLocation": "Share location",
+    "removeOption": "Remove option",
+    "addOption": "Add an option"
   },
   "mapViewExtra": {
     "onlineNow": "Online now",
@@ -1274,7 +1288,8 @@
     "pagination": "Page navigation",
     "suggestArticle": "Suggest an article",
     "authorLine": "Author: {{author}}",
-    "loginToSubmit": "Sign in to submit a story."
+    "loginToSubmit": "Sign in to submit a story.",
+    "submitFailed": "Could not submit the article."
   },
   "paymentHistoryExtra": {
     "added": "Payment added",
@@ -1334,7 +1349,7 @@
     "stepPlaces": "Places",
     "stepRoute": "Route",
     "stepBudget": "Budget",
-    "stepBook": "Book",
+    "stepBook": "Dates",
     "alisaTitle": "Alisa in group",
     "alisaSub": "Builds a route based on everyone's preferences",
     "alisaBar": "Alisa",
@@ -1358,7 +1373,19 @@
       "Optimize route",
       "Consider diets",
       "Split budget"
-    ]
+    ],
+    "alisaHelp": "Help plan a trip",
+    "viewOnMap": "On the map",
+    "details": "Details",
+    "tripReady": "Ready",
+    "tripSoon": "Coming soon",
+    "tripPlanning": "Planning",
+    "tripStarting": "Home",
+    "daysLeft": "left {{days}} d.",
+    "progress": "Progress",
+    "activeTrips": "Active",
+    "pastTrips": "Completed",
+    "pastTrip": "Completed trip"
   },
   "tripWorkspace": {
     "brandSubtitle": "Travel Planner",
@@ -1382,9 +1409,11 @@
       "locations": "Locations",
       "budget": "Budget",
       "calendar": "Calendar",
+      "assistant": "Alesya AI Guide",
       "booking": "Booking",
       "notes": "Notes",
-      "settings": "Settings"
+      "settings": "Settings",
+      "subtitle": "Travel Planner"
     },
     "mobile": {
       "tabbar": "Trip sections",
@@ -1488,11 +1517,14 @@
             "prompt": "give me a short trip summary"
           }
         ]
-      }
+      },
+      "routeApplied": "Route updated",
+      "alesyaRouteApplied": "Done - **{{count}}** stops on the route. Look at the \"Route\" section."
     },
     "assistant": {
       "open": "Open Alesya assistant",
       "title": "Alesya",
+      "tripPageSubtitle": "A personal AI guide with the context of this trip.",
       "context": "Context: {{section}}",
       "spotlights": "Interface tips",
       "placeholder": "Ask about this page…",
@@ -1504,6 +1536,7 @@
         "locations": "Location catalog for «{{tripName}}». I'll help you search and add to the route.",
         "budget": "Budget for «{{tripName}}». I'll explain spending, categories, and balances.",
         "calendar": "Calendar for «{{tripName}}». I'll explain events, drag-and-drop, and the week view.",
+        "assistant": "I'm Alesya, the AI guide for «{{tripName}}». Ask me about the route, budget, places, or schedule.",
         "booking": "Booking for «{{tripName}}». I'll help find tickets and use saved ones.",
         "notes": "Notes for «{{tripName}}». I'll show lists, / commands, and collaborative editing.",
         "settings": "Settings for «{{tripName}}». Edit the name, dates, destination, and manage participants here."
@@ -1607,7 +1640,9 @@
       "deleteTripConfirmTitle": "Delete this trip?",
       "deleteTripConfirmMessage": "\"{{name}}\" and all related data will be permanently deleted.",
       "deleteTripConfirm": "Delete permanently",
-      "deleteTripError": "Could not delete trip"
+      "deleteTripError": "Could not delete trip",
+      "exportSection": "Export",
+      "exportPdfDesc": "Download the route plan in the format PDF."
     },
     "group": {
       "title": "Trip group",
@@ -1700,6 +1735,8 @@
       "subtitle": "Find and add the best locations to your route.",
       "searchPlaceholder": "Search locations...",
       "filtersLabel": "Categories",
+      "cityFilter": "Filter by city",
+      "allCities": "All cities",
       "filters": {
         "all": "All",
         "culture": "Culture",
@@ -1768,7 +1805,9 @@
           "description": "Legendary Belarusian restaurant in Minsk's historic center.",
           "duration": "~1.5 hours"
         }
-      }
+      },
+      "loadError": "Failed to load location catalog.",
+      "loadErrorHint": "Check that the backend is running: cd server && npm run dev"
     },
     "route": {
       "title": "Route Plan",
@@ -1843,7 +1882,21 @@
         "dinnerConfirmed": "Dinner confirmed"
       },
       "mapBuilding": "Building route...",
-      "mapError": "Could not load route geometry."
+      "mapError": "Could not load route geometry.",
+      "walk": "On foot",
+      "alesyaHintDynamic": "From {{from}} to {{to}} around {{duration}}. Find lunch spots along the route?",
+      "alesyaHintGeneric": "Looking for lunch spots near your stops?",
+      "findLunchQuery": "cafe restaurant along the way",
+      "invalidTime": "Enter the correct time",
+      "timeBeforePrevious": "The time must be later than the previous point",
+      "timeAfterNext": "The time must be earlier than the next point",
+      "timeSaveError": "Failed to save time",
+      "removeStopError": "Failed to match stop to directory",
+      "viewList": "List",
+      "viewMap": "Map",
+      "addFirstStop": "Add first stop",
+      "exportPdfEmpty": "The route is still empty",
+      "exportPdfError": "Failed to export PDF"
     },
     "budget": {
       "title": "Trip Budget",
@@ -1923,7 +1976,27 @@
       "alesyaHint": "You're slightly over your daily food budget. Want me to suggest some highly-rated, budget-friendly dining options in Minsk?",
       "alesyaYes": "Yes, please",
       "alesyaDismiss": "Dismiss",
-      "alesyaSearching": "Alesya is looking for budget-friendly restaurants…"
+      "alesyaSearching": "Alesya is looking for budget-friendly restaurants…",
+      "budgetSaveError": "Failed to save budget",
+      "budgetUpdated": "Budget updated",
+      "budgetInvalid": "Please enter the correct budget amount",
+      "setTotalFirst": "First, enter your total budget.",
+      "categoryLimitUpdated": "Category limit updated",
+      "expenseSaveError": "Failed to save expense",
+      "editBudget": "Set up budget",
+      "quickAdjust": "Quick setup",
+      "categoryChart": "Budget category chart",
+      "spent": "spent",
+      "chartEmpty": "Set budget limits or add expenses to fill the chart.",
+      "ledgerEmpty": "No expenses yet",
+      "ledgerEmptyHint": "Add first expense and it appears here",
+      "editBudgetHint": "Change the overall limit and category distribution",
+      "totalBudgetLimit": "Total limit",
+      "categoryLimits": "Limits by category",
+      "distributeEvenly": "Distribute equally",
+      "saveLimit": "Save limit",
+      "categoryLimitLabel": "Category limit",
+      "estimatedAllocation": "Estimated allocation"
     },
     "notes": {
       "listTitle": "Notes",
@@ -1998,7 +2071,9 @@
       "sectionTodo": "To Do",
       "sectionPlaces": "Places",
       "sectionTodoHint": "To Do",
-      "sectionPlacesHint": "Places"
+      "sectionPlacesHint": "Places",
+      "deleteError": "Failed to delete note",
+      "createError": "Failed to create note"
     },
     "calendar": {
       "today": "Today",
@@ -2028,6 +2103,14 @@
       "dinnerHint": "Dinner ideas near DoubleTree?",
       "dinnerSearching": "Alesya is looking for restaurants…",
       "alesyaHintShort": "Ask @Alesya in chat",
+      "types": {
+        "activity": "Activity",
+        "walk": "Walk",
+        "routeStop": "Route stop",
+        "restaurant": "Food",
+        "fuel": "Fuel stop",
+        "note": "Note"
+      },
       "tags": {
         "flight": "Flight",
         "hotel": "Hotel",
@@ -2035,7 +2118,11 @@
         "restaurant": "Restaurant",
         "lunch": "Lunch",
         "dinner": "Dinner",
-        "breakfast": "Breakfast"
+        "breakfast": "Breakfast",
+        "walk": "Walk",
+        "routeStop": "Route stop",
+        "fuel": "Fuel stop",
+        "note": "Note"
       },
       "events": {
         "flight": {
@@ -2120,7 +2207,8 @@
         }
       },
       "addSoon": "Add event ? soon",
-      "addForDay": "Add event for {{date}} ? soon"
+      "addForDay": "Add event for {{date}} ? soon",
+      "createEventTypeLabel": "Event type"
     },
     "booking": {
       "title": "Transport Booking",
@@ -2191,7 +2279,23 @@
         "busEcolines": "Comfort class • Power outlets • 1 bag included",
         "busMinsktrans": "Regional service • Central bus station",
         "busFlix": "Green line • USB charging • App ticket"
-      }
+      },
+      "openSaved": "Open",
+      "openSchedule": "Go to schedule",
+      "carTitle": "Route by car",
+      "carSubtitle": "You don't need tickets to travel by car. We save useful road actions: route, gas stations and services along the way.",
+      "carMode": "Personal car selected",
+      "carHint": "The transport booking block is hidden so as not to offer buses or trains for a car route.",
+      "carActions": "Actions for the road",
+      "openRoadRoute": "Open route",
+      "openRoadRouteSub": "Yandex Maps, driving route",
+      "findFuel": "Gas station along the way",
+      "findFuelSub": "Search in Yandex Maps",
+      "roadServices": "Services nearby",
+      "roadServicesSub": "Fuel, cafe, help",
+      "carAlesyaHint": "I can tell you where to stop, refuel and eat along the route {{route}}.",
+      "demoHint": "The examples below are for group planning. Schedule and ticketing for {{provider}}.",
+      "openProvider": "Go to {{provider}}"
     },
     "cards": {
       "excursion": "Excursion",
@@ -2216,8 +2320,10 @@
       "confirm": "Confirm",
       "calendar": "Calendar",
       "routeUpdate": "Route",
-      "applyRoute": "Apply route"
-    }
+      "applyRoute": "Apply route",
+      "apply": "Apply"
+    },
+    "backToTrips": "All trips"
   },
   "calendar": {
     "title": "Event Calendar",
@@ -2550,7 +2656,8 @@
     "sendInviteMock": "Send invitation",
     "sendInvite": "Send invitation",
     "emailInviteMockSent": "Mock invitation queued for {{email}}",
-    "emailInvitePending": "Invitation queued for {{email}}.",
+    "emailInvitePending": "Invitation sent to {{email}}.",
+    "emailInviteFailed": "The invitation could not be sent. Check the email and try again.",
     "emailInvitesSent": "Email invitations ({{count}})",
     "closeEmailInvite": "Close email invite",
     "inviteByLink": "Invite by link",
@@ -2820,7 +2927,12 @@
     "loadingRoute": "Building the route",
     "loadingBudget": "Setting up the budget",
     "loadingSync": "Syncing with server",
-    "loadingRedirect": "Almost there, opening…"
+    "loadingRedirect": "Almost there, opening…",
+    "openDetails": "More info",
+    "transportMapSuggestHint": "Alesya will finalize the route.",
+    "bestSeason": "Best season",
+    "transportActionOpenMapRoute": "Open map route",
+    "transportExternalConfirm": "Let's open the provider's page. Checking the schedule and issuing tickets takes place there."
   },
   "metadata": {
     "settingsDescription": "Account, theme, notification and language settings in Vandrouka.",
@@ -2965,7 +3077,8 @@
   "languageSwitcher": {
     "title": "Language",
     "optionAria": "Switch language to {{language}}",
-    "selected": "Selected"
+    "selected": "Selected",
+    "localOnly": "The language was changed on this device but has not synced with your profile yet."
   },
   "contacts": {
     "label": "Contacts",
@@ -3205,6 +3318,11 @@
     }
   },
   "personal": {
+    "alesya": {
+      "title": "Alesya AI guide",
+      "short": "Alesya",
+      "subtitle": "This private conversation is visible only to you and is not posted to trip chats."
+    },
     "location": {
       "use": "Use my location",
       "unavailable": "Location unavailable",
@@ -3442,5 +3560,202 @@
     "text": "We use cookies for site functionality, authentication, and language preferences. See our Privacy Policy for details.",
     "accept": "Accept",
     "dismiss": "Close"
+  },
+  "alesya": {
+    "context": {
+      "trips": "My trips",
+      "news": "News",
+      "friends": "Friends",
+      "private": "Private conversation"
+    },
+    "dashboardWelcome": "Hi! I’m Alesya. I’ll help plan your route, budget and transport, and suggest where to begin.",
+    "prompt": {
+      "planDays": "Plan 3 days",
+      "optimizeRoute": "Optimize route",
+      "budget": "Ideas on a budget"
+    }
+  },
+  "escort": {
+    "bannerTitle": "Personal support",
+    "bannerDesc": "Leave a request - our manager will take care of the entire booking",
+    "requestBtn": "Leave a request",
+    "subtype": {
+      "flight": "Flights",
+      "hotel": "Hotel",
+      "transfer": "Transfer"
+    },
+    "fieldRequired": "Please enter your name",
+    "emailRequired": "Please enter the correct email",
+    "error": "Failed to submit application. Try again.",
+    "formTitle": "Application for support",
+    "formSubtitle": "The manager will contact you within 24 hours",
+    "success": "Application sent!",
+    "successDesc": "Our manager will contact you within 24 hours at the specified email or phone number.",
+    "preferences": "Wishes",
+    "preferencesHint": "Class, luggage, other wishes...",
+    "hotelHint": "Stardom, area, breakfast...",
+    "transferDate": "Date",
+    "passengerCount": "Passengers",
+    "pickup": "Where from",
+    "pickupHint": "Airport, address...",
+    "destination": "Where",
+    "destinationHint": "Hotel, address...",
+    "transferHint": "Type of car, wishes...",
+    "contactSection": "Contact details",
+    "contact": {
+      "name": "Your name",
+      "email": "Email",
+      "phone": "Phone/Telegram"
+    },
+    "namePlaceholder": "How to contact you",
+    "sending": "Sending...",
+    "submit": "Send a request"
+  },
+  "smartTips": {
+    "prefsTitle": "Participants' preferences",
+    "prefsDesc": "{{count}} member(s) did not indicate a preference",
+    "fillPrefs": "Fill in",
+    "datesTitle": "Travel dates",
+    "datesDesc": "Enter travel dates to book accommodation and tickets",
+    "setDates": "Specify dates",
+    "optimizeTitle": "Alesya can help",
+    "optimizeDesc": "The route can be optimized taking into account the preferences of all participants",
+    "askAlisa": "Ask Alesya",
+    "budgetTitle": "Travel estimate",
+    "budgetDesc": "Add prices for locations to calculate your total budget",
+    "addPrices": "Add prices",
+    "readyTitle": "The trip is ready!",
+    "readyDesc": "All stages are completed. You can book accommodation and tickets.",
+    "startBooking": "Start booking"
+  },
+  "overview": "Overview",
+  "notSpecified": "Not set yet",
+  "fromDate": "From {{date}}",
+  "untilDate": "Until {{date}}",
+  "flexibleDates": "Flexible dates",
+  "duration": "{{days}} days {{nights}} nights",
+  "budgetValue": "~{{amount}} {{currency}}",
+  "budgetTracked": "{{amount}} {{currency}} tracked",
+  "routeEmpty": "Add stops in Route — Alesya will update the summary",
+  "routeMore": "{{route}} and {{count}} more",
+  "departure": "From",
+  "dates": "Dates",
+  "transport": "Transport",
+  "goal": "Trip goal",
+  "budget": "Budget",
+  "title": "Trip overview",
+  "subtitle": "Key details for \"{{name}}\"",
+  "alesyaTitle": "What can you ask Alesya",
+  "alesyaHint": "Tap a topic or tag @Alesya in chat — she'll suggest hotels, food, routes, transport, and budget options.",
+  "header": {
+    "brand": "Vandrouka",
+    "login": "Log in",
+    "register": "Sign up"
+  },
+  "hero": {
+    "discover": "DISCOVERING THE WORLD",
+    "inspire": "WE INSPIRE FOR",
+    "hundreds": "hundreds",
+    "new": "NEW",
+    "discoveries": "DISCOVERIES",
+    "plan": "Plan your trip",
+    "ariaLabel": "Vandrouka travel video",
+    "videoLabel": "Vandrouka travel video"
+  },
+  "section2": {
+    "title1": "DISCOVER THE BEAUTY OF BELARUS",
+    "title2": "PLACES WHERE HISTORY COMES ALIVE"
+  },
+  "section3": {
+    "title1": "VANDROUKA — YOUR DIGITAL GUIDE",
+    "title2": "AND ASSISTANT IN TRAVELS",
+    "features": [
+      {
+        "title": "PERSONAL ASSISTANT",
+        "description": "Our smart assistant will answer any of your questions during the trip, becoming a reliable companion at every point of the route."
+      },
+      {
+        "title": "IDEAL ROUTES",
+        "description": "We will automatically build the perfect path, carefully taking into account the tastes, rhythm, and preferences of each member of your team."
+      },
+      {
+        "title": "TICKETS AND BUDGET",
+        "description": "All purchased tickets, necessary documents, and a detailed summary of probable costs are always at your fingertips."
+      },
+      {
+        "title": "BOOKINGS AND GUIDES",
+        "description": "Find a professional guide and book the best hotels, baths, and other leisure places you dream of visiting."
+      }
+    ]
+  },
+  "events": {
+    "title": "EVENTS",
+    "viewAll": "VIEW ALL",
+    "backHome": "Back to home",
+    "allTitle": "All events",
+    "empty": "No events in selected categories for this period"
+  },
+  "journal": {
+    "title": "JOURNAL",
+    "readAll": "READ ALL",
+    "back": "BACK",
+    "subtitle": "Inspiring stories, guides, and notes about the most interesting places. Explore, plan, and discover new horizons with us."
+  },
+  "footer": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Use",
+    "contacts": "CONTACTS"
+  },
+  "article": {
+    "notFound": "Article not found",
+    "back": "To journal",
+    "likedTitle": "Liked the article?",
+    "likedText": "Plan your next trip to these places with our planner.",
+    "cta": "Plan your trip"
+  },
+  "event": {
+    "notFound": "Event not found",
+    "back": "Back to events",
+    "add": "Add to route",
+    "about": "About event",
+    "location": "Location",
+    "price": "Entry",
+    "locationUnknown": "To be confirmed",
+    "free": "FREE"
+  },
+  "flow": {
+    "title": "Planning made",
+    "titleAccent": "easy",
+    "description": "Go from an idea to a complete trip in just three simple steps. We handle the planning so you can enjoy every discovery.",
+    "cta": "Try it",
+    "steps": {
+      "places": {
+        "title": "Choose places",
+        "description": "Browse our collection of unique destinations, museums and events across Belarus."
+      },
+      "route": {
+        "title": "Build your route",
+        "description": "Add the places you like to your personal plan with one click."
+      },
+      "travel": {
+        "title": "Start travelling",
+        "description": "Get a complete schedule and route map, book tickets and enjoy your trip."
+      }
+    }
+  },
+  "landingAuth": {
+    "welcomeBack": "Welcome back",
+    "createAccount": "Create an account",
+    "loginHint": "Sign in to continue planning",
+    "registerHint": "Join to save routes and places",
+    "google": "Continue with Google",
+    "orEmail": "Or email",
+    "name": "Name",
+    "password": "Password",
+    "login": "Sign in",
+    "continue": "Continue",
+    "noAccount": "No account? Create one",
+    "hasAccount": "Already have an account? Sign in",
+    "email": "Email"
   }
 }

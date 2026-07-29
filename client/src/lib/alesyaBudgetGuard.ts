@@ -3,7 +3,7 @@ import { convertCurrency } from "@/lib/currencyRates";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
 
 export const ALESYA_BUDGET_MIN_BYN = 0;
-export const ALESYA_BUDGET_MAX_BYN = 5000;
+export const ALESYA_BUDGET_MAX_BYN = 1_000_000;
 
 export type AlesyaBudgetBreakdown = {
   currency: "BYN";

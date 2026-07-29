@@ -1,6 +1,6 @@
 # Alesya Architecture and Guardrails
 
-Canonical contract for every agent changing Alesya, route generation, live services, calendar, budget, booking, or group chat. Update this file in the same commit whenever behavior changes.
+Canonical contract for every agent changing Alesya, route generation, live services, calendar, budget, or group chat. Update this file in the same commit whenever behavior changes.
 
 ## Product Contract
 
@@ -8,10 +8,11 @@ Alesya plans trips whose tourist POIs are inside Belarus. A trip may start/end a
 
 Alesya uses:
 
-1. Current trip state: dates, people, interests, route, transport, budget, bookings, preferences, calendar, and recent group messages.
+1. Current trip state: dates, people, interests, route, transport, budget, preferences, calendar, and recent group messages. Legacy booking data may be read for compatibility but has no user-facing section.
 2. Canonical RAG/catalog data for stable Belarus POIs and descriptions.
 3. Fresh web/provider search for volatile data: hotels, restaurants, cafes, fuel, pharmacies, tickets, schedules, prices, availability, and opening hours.
 4. Deterministic policy, budget, scheduling, and action validation before any mutation.
+5. OpenRouter as the only model API for chat, classification, route generation, validation, enrichment, and optional embeddings. Requests name one exact model and disable model/provider fallbacks; OpenRouter failure degrades to deterministic non-mutating behavior rather than another AI service.
 
 Model output is advice, not truth. The application validates every executable action and never trusts model-provided coordinates, prices, or availability without an approved source.
 
@@ -19,10 +20,9 @@ Model output is advice, not truth. The application validates every executable ac
 
 | Surface | Entry | Main endpoint | Purpose |
 | --- | --- | --- | --- |
-| Onboarding | `OnboardingAlesyaWidget`, route planning | `/api/ai/onboarding-route`, `/api/ai/route` | Pick verified Belarus POIs, adjust stops, build initial route |
+| Onboarding | Route planning | `/api/ai/onboarding-route`, `/api/ai/route` | Pick verified Belarus tourist POIs and build the initial visit-only route; there is no step-7 chat input |
 | Group chat | `alesyaChatReply.ts` | `/api/ai/group-chat`, server `/trips/:id/messages/ai-reply` | Contextual answers, typed actions, shared persisted replies |
-| Trip section | `TripAlesyaAssistant.tsx` | `/api/ai/group-chat` | Section-aware route/budget/booking/calendar help |
-| Dashboard | `DashboardAlesyaWidget` | Alesya intent/scope APIs | Start planning and product help |
+| Trip AI guide | `TripAlesyaAssistant.tsx` at `/dashboard/trip/:id/assistant` | `/api/ai/group-chat` | Dedicated Alesya conversation scoped to the current trip |
 | Live services | Dynamic cards | `/api/ai/live-services` -> server `/api/rag/live-services` | Route-anchor web results for changing services |
 | RAG | Next API helpers | server `/api/rag/context`, `/route-places`, `/transport` | Trip context, stable POIs, transport context, optional web enrichment |
 
@@ -37,7 +37,7 @@ Model output is advice, not truth. The application validates every executable ac
    - Stable POIs: `location_catalog`/RAG.
    - Volatile services: fresh route-anchor search. Query first/middle/last route anchors, not one generic city.
    - Reject news, politics, social feeds, missing URLs, and type-irrelevant results.
-7. **Budget guard**: total 0-5000 BYN. Estimate transport, lodging, food, tickets, and reserve for all people/days. Zero means free places/walking only unless user explicitly changes budget.
+7. **Budget guard**: total 0-1,000,000 BYN. Estimate transport, lodging, food, activities, and reserve for all people/days. Zero means free places/walking only unless user explicitly changes budget.
 8. **Route/schedule guard**: logical geographic order, real active days, no filler hotels/restaurants after last active day, one meal slot per active day, lodging only before another active route day, valid chronological dates/times.
 9. **Generate answer**: concise localized text, uncertainty labels, sources for changing facts. Never claim booking/purchase/availability.
 10. **Build widgets**: only current trip, verified catalog, or fresh-source data. No demo restaurants, fake hotel prices, stock-photo implication, or dead buttons.
@@ -51,19 +51,20 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 
 - Tourist `add-stop`: exact resolved name + valid Belarus coordinates.
 - Foreign point: `add-transit-stop` or `set-departure`; explicit pickup/transit semantics.
-- Budget: integer 0-5000 BYN.
+- Budget: integer 0-1,000,000 BYN.
 - Dates: valid ISO order, maximum 60 days.
 - Transport: `walk|public|train|bus|car|mixed|flight`.
 - Bulk mutation: suggest up to six verified candidates; user chooses exact place.
 - Invalid/truncated action: no mutation; visible explanation.
 - Structured API `actions` is preferred. Hidden HTML action blocks remain backward-compatible only.
 
-## Live Data and Booking
+## Live Service Research
 
-- Hotels: fresh source first; catalog only as clearly labeled fallback. Booking link includes city, dates, guests, rooms. Never show an invented price.
+- Hotels: fresh source first; catalog only as clearly labeled fallback. Search inputs include city, dates, guests, and rooms. Never show an invented price or an in-app booking claim.
 - Food/cafes: fresh route-anchor results; dietary constraints stay in prompt/context. No static demo restaurant cards.
+- Onboarding step 7 contains tourist visit points only. Food/lodging controls and the Alesya message field are absent; accommodation and meal needs remain deterministic budget estimates and can be researched later from the trip AI guide.
 - Train/bus/flight: resolve city/station endpoints, reject same origin/destination, preserve dates/passengers. Cross-border trips may show flights; Belarus domestic trips do not by default.
-- Car: no transport booking. Show full-route Yandex Maps and fuel/services along route.
+- Car: show full-route Yandex Maps and fuel/services along route.
 - Sources: valid HTTP URL, relevant service type, no politics/news/social noise.
 
 ## Route, Calendar, Budget Invariants
@@ -71,11 +72,21 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 - No repeated generic hotels/restaurants to fill unused dates.
 - Empty future dates do not create cost. UI may invite user to add content or shorten trip.
 - Generated service prompts marked `requiresUserChoice` are not confirmed bookings.
+- Onboarding routes disable synthetic and selected food/lodging stops. Step 7 clears legacy `servicePlaceIds`/`selectedServiceStops` before materialization so only tourist visit points appear on its map and in the new trip.
 - No `[0,0]`, arbitrary Minsk fallback, or foreign coordinates for tourist POIs.
 - Calendar cannot move transfer before its origin or make arrival precede departure.
 - Route edits update calendar/budget; calendar edits update route when semantically valid.
+- Calendar reorder writes are bounded and batched; one logical edit emits one synchronization broadcast. Generated locations are spread across the selected trip range while travel and visit durations remain within each day.
 - Return leg is required when departure/return setting requests a round trip.
 - Estimates state uncertainty and source; planning prompts do not count as confirmed spend.
+- After onboarding, route-backed costs plus deterministic lodging, food, transport, and reserve estimates populate the budget as explicitly estimated `configured-fallback` rows when no sourced cost exists.
+
+## 2026-07-29 Workspace Simplification and Scheduling Repair
+
+- Alesya is exposed as a dedicated current-trip section at `/dashboard/trip/:id/assistant`; the personal dashboard no longer contains an Alesya navigation item.
+- Raised the validated Alesya and trip budget ceiling from 5,000 to 1,000,000 BYN.
+- Removed the user-facing booking section and booking action links. Legacy booking persistence remains read-compatible and must not be deleted as part of UI cleanup.
+- Calendar drag/reorder now uses the bounded batch event endpoint, updates translation keys during conflict resolution, and performs a single route synchronization after the batch succeeds.
 
 ## Ownership
 
@@ -173,10 +184,43 @@ Known tradeoff:
 - Tests run: server type-check/build and production route/calendar backfill.
 - Known tradeoff: none; both UUID-shaped and deterministic string IDs remain valid text keys.
 
-### 2026-07-15 HCNSEC AI fallback
+### 2026-07-15 HCNSEC AI fallback (historical, superseded)
 
 - Changed files: `client/src/lib/aiProvider.ts`, `client/.env.example`, `client/scripts/test-ai-provider.ts`.
 - Invariant changed: Alesya chat/classification/route calls now try configured AI providers in order: OpenRouter, HCNSEC DeepSeek V4 Flash, then Groq. HTTP or network failure on an earlier provider falls through to the next provider before returning degraded behavior.
 - Migration/API compatibility: no database migration; adds optional `HCNSEC_API_KEY`, `HCNSEC_BASE_URL`, and `HCNSEC_MODEL` env names.
 - Tests run: client `test:ai-provider`, client `test:alesya`, client `type-check`, client build, server type-check/build, and production smoke.
 - Known tradeoff: provider fallback improves model availability, but executable trip mutations still depend on deterministic validators and persistence checks.
+
+### 2026-07-29 OpenRouter-only AI contract
+
+- Changed files: client/server AI providers, OpenRouter embedding adapter, provider tests, env examples, and the legacy client AI wrapper filename.
+- Invariant changed: every model request uses only `https://openrouter.ai/api/v1/*` with one exact model ID. Groq, HCNSEC, direct OpenAI, and cross-model/provider fallbacks are removed. OpenRouter routing uses `allow_fallbacks: false`, `require_parameters: true`, and `data_collection: deny`; provider failure reaches the existing safe non-mutating degradation path.
+- Model: `google/gemini-3.1-flash-lite` is the default for chat, classification, routes, and validation; task-specific `OPENROUTER_MODEL_*` overrides remain supported.
+- Migration/API compatibility: no public API change. Migration `028_route_legs_transit_mode.sql` extends the existing route-leg check constraint with internal `transit`, allowing the already-supported user transport mode `mixed` to persist and backfill without rewriting rows. `GROQ_*`, `HCNSEC_*`, `GEMINI_API_KEY`, and direct `OPENAI_API_KEY` are no longer part of the Alesya runtime contract.
+- Tests run: client/server AI-provider unit checks, Alesya policy regression, client/server type-check/build, i18n, `qa:static` 10/10, local provider QA 5/5 with email delivery intentionally skipped, and authenticated OpenRouter JSON smoke requests through both the raw API and the server adapter.
+- Known tradeoff: an OpenRouter or selected-model outage reduces generative quality immediately because no external model service is allowed to take over.
+
+### 2026-07-29 four-locale public responses
+
+- Changed files: Alesya localization helpers, group-chat and streaming-chat fallbacks, onboarding route messages, widget labels, and public locale dictionaries.
+- Invariant changed: Alesya detects and answers in Russian, official Belarusian, English, or Simplified Chinese. Provider-failure, scope-protection, budget-risk, live-source, and route-mutation messages use the selected/detected language without changing validation, persistence, provider, or Belarus-scope rules.
+- Migration/API compatibility: no endpoint, payload, database, action, or provider contract changed. User, CMS, and provider text remains in its source language when no curated translation exists.
+- Tests run: client i18n, Alesya policy regression, type-check/build, and localized route-switch browser QA are required.
+- Known tradeoff: runtime machine translation is intentionally absent; only application-owned Alesya copy and curated stable-ID catalog content are localized.
+
+### 2026-07-29 onboarding service selection and map stability
+
+- Changed files: onboarding route planning/state, route materialization, service-place lookup, trip route map, `POST /api/places/lodging`, Alesya policy tests, and `docs/ai-and-onboarding-cost-audit.md`.
+- Invariant changed: step-7 food and lodging lookups run only after the corresponding user action. Food comes from the canonical `location_catalog` food category; lodging comes from named OSM Overpass results through a same-origin server proxy. Only selected real places enter the route, can be removed individually, and no missing source price is invented. Parent renders that do not change stop geometry must not restart route geometry loading.
+- Migration/API compatibility: no database migration. Persisted creation state gains an additive `selectedServiceStops` JSON field. Legacy drafts without the field retain materialization-time service lookup compatibility; new drafts explicitly store an empty selection. The new internal `POST /api/places/lodging` route accepts only bounded Belarus coordinates.
+- Tests run: client Alesya policy regression, i18n, type-check/build, server type-check/build, static QA, and desktop/mobile browser QA of select/remove behavior and map stability.
+- Known tradeoff: catalog food is stable canonical data rather than live opening/availability data; Overpass lodging does not supply price or booking availability, so those values remain absent.
+
+### 2026-07-29 visit-only onboarding and trip AI guide
+
+- Changed files: personal and trip navigation, trip Alesya context/view, onboarding route planning/summary/budget, route map styling, and budget synchronization.
+- Invariant changed: the personal dashboard no longer exposes Alesya. Each trip has a dedicated localized AI-guide section. Step 7 has only tourist visit points and no Alesya input, food, or lodging controls; legacy service selections are cleared before trip materialization. Lodging and meal costs remain estimated budget rows rather than route stops.
+- Migration/API compatibility: no database migration or public endpoint change. Existing service-selection fields and `/api/places/lodging` remain read-compatible but are no longer populated by this onboarding UI.
+- Tests run: client/server type-check, client i18n, Alesya regression, builds, static QA, and desktop/mobile browser smoke are required.
+- Known tradeoff: users add or research hotels/restaurants after onboarding through trip surfaces; step 7 intentionally does not capture them.

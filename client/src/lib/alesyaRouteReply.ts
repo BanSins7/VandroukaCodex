@@ -1,6 +1,6 @@
 import type { GroupMessage, Trip, ChatAttachment } from "@/store/tripsStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { generateRoute, type AIContext, type TravelRoute } from "@/lib/groq";
+import { generateRoute, type AIContext, type TravelRoute } from "@/lib/ai";
 import { buildRouteUpdateCard } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
 import {

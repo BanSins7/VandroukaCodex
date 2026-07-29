@@ -6,6 +6,10 @@ import {
   formatSourcesFooter,
 } from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
+import {
+  detectAlesyaLanguage,
+  localizedAlesyaUnavailable,
+} from "@/lib/alesyaLocalization";
 
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
@@ -115,10 +119,9 @@ export async function POST(req: NextRequest) {
     return new Response(stream, { headers });
   } catch (error) {
     console.error("Chat error:", error);
-    const acceptLang = req.headers.get("accept-language") ?? "";
-    const fallbackMsg = acceptLang.startsWith("en")
-      ? "Sorry, the service is temporarily unavailable. Please try again."
-      : "Извините, сервис временно недоступен. Попробуйте ещё раз.";
+    const fallbackMsg = localizedAlesyaUnavailable(
+      detectAlesyaLanguage("", req.headers.get("accept-language") ?? ""),
+    );
     return new Response(
       `data: ${JSON.stringify({ choices: [{ delta: { content: fallbackMsg } }] })}\n\ndata: [DONE]\n\n`,
       {

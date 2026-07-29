@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { places } from "../data/places";
 import { useTranslation } from "react-i18next";
+import { localizedPlace } from "../lib/localizedContent";
 
 export default function Section2() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const visiblePlaces = places.map((place) => localizedPlace(place, i18n.language));
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCards, setVisibleCards] = useState(3);
   
@@ -19,13 +21,10 @@ export default function Section2() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const maxIndex = Math.max(0, places.length - visibleCards);
+  const maxIndex = Math.max(0, visiblePlaces.length - visibleCards);
 
   const next = () => setCurrentIndex(prev => Math.min(prev + 1, maxIndex));
   const prev = () => setCurrentIndex(prev => Math.max(prev - 1, 0));
-
-  // Also need to translate places data dynamically if we want, or at least the section title
-  // I will translate the section title now.
 
   return (
     <section className="relative w-full min-h-screen bg-white flex flex-col justify-center py-16 md:py-24 overflow-hidden">
@@ -51,7 +50,7 @@ export default function Section2() {
           className="flex transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
           style={{ transform: `translateX(-${currentIndex * (100 / visibleCards)}%)` }}
         >
-          {places.map((place) => (
+          {visiblePlaces.map((place) => (
             <div 
               key={place.id} 
               className="flex-none w-full md:w-1/2 lg:w-1/3 h-[52svh] min-h-[360px] max-h-[700px] md:h-[60vh] md:min-h-[400px] relative group border-r border-black/5 overflow-hidden block"

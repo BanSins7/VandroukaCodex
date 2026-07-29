@@ -2,42 +2,25 @@
 
 import { useTranslation } from "react-i18next";
 import { Check, Globe } from "lucide-react";
-import { useRouter } from "next/navigation";
 import {
   DEFAULT_LOCALE,
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
   isSupportedLocale,
-  persistLocale,
-  withLocale,
-  type AppLocale,
 } from "@/i18n/locales";
-import { useAuthStore } from "@/store/authStore";
-import { useProfileStore } from "@/store/profileStore";
+import { useLocaleController } from "@/i18n/useLocaleController";
 import styles from "./LanguageSwitcher.module.scss";
 
 const languages = SUPPORTED_LOCALES.map((code) => ({ code, ...LOCALE_LABELS[code] }));
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
-  const router = useRouter();
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const isGuest = useAuthStore((state) => state.isGuest);
-  const updateProfile = useProfileStore((state) => state.updateProfile);
+  const { changeLocale, pendingLocale } = useLocaleController();
   const currentLanguage = isSupportedLocale(i18n.resolvedLanguage)
     ? i18n.resolvedLanguage
     : isSupportedLocale(i18n.language)
       ? i18n.language
       : DEFAULT_LOCALE;
-
-  const changeLanguage = (lng: AppLocale) => {
-    persistLocale(lng);
-    void i18n.changeLanguage(lng);
-    if (isAuthenticated && !isGuest) {
-      updateProfile({ language: lng });
-    }
-    router.replace(withLocale(window.location.pathname + window.location.search + window.location.hash, lng));
-  };
 
   return (
     <div className={styles.container}>
@@ -52,9 +35,10 @@ export function LanguageSwitcher() {
             <button
               key={lang.code}
               type="button"
-              onClick={() => changeLanguage(lang.code)}
+              onClick={() => void changeLocale(lang.code)}
               className={`${styles.langButton} ${selected ? styles.active : ""}`}
               aria-pressed={selected}
+              aria-busy={pendingLocale === lang.code}
               aria-label={t("languageSwitcher.optionAria", { language: lang.name })}
             >
               <span className={styles.flag}>{lang.flag}</span>

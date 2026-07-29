@@ -1,13 +1,9 @@
-import type { Metadata } from "next";
 import { PublicLayout } from "@/components/PublicLayout";
 import { TariffsContent } from "@/components/pages/TariffsContent";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = createPageMetadata(
-  "/tariffs",
-  "Тарифы",
-  "Выберите тариф Vandrouka: бесплатный план, Paid с безлимитом или Escort с персональным менеджером."
-);
+export const generateMetadata = () =>
+  createRequestPageMetadata("/tariffs", "pricing.title", "pricing.subtitle");
 
 export default function TariffsPage() {
   return (

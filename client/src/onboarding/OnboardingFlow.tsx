@@ -40,6 +40,7 @@ import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
 import { getAttractionById } from "@/constants/attractions";
+import { localizeAttraction } from "@/i18n/publicContent";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { track as trackAnalytics } from "@/analytics";
@@ -80,6 +81,7 @@ function isTravelDateRangeValid(dates: TravelDates): boolean {
 const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
   selectedRouteStops: [],
   servicePlaceIds: [],
+  selectedServiceStops: [],
   recommendedPlaceIds: [],
   selectedPlaceModalId: null,
   lastAlesyaQuery: "",
@@ -128,8 +130,7 @@ function toCreationState(state: OnboardingState): TripCreationState {
 function placeLocalizedName(placeId: string, locale: string): string {
   const attraction = getAttractionById(placeId);
   if (attraction) {
-    if (locale.startsWith("en") || locale.startsWith("zh")) return attraction.nameEn || attraction.name;
-    return attraction.name;
+    return localizeAttraction(attraction, locale).name;
   }
   return catalogCleanName(placeId, placeId);
 }
@@ -199,7 +200,11 @@ function onboardingStateFromCreation(cs: TripCreationState): OnboardingState {
       departureDate: cs.travelDates.departureDate ?? cs.travelDates.startDate ?? null,
       returnDate: cs.travelDates.returnDate ?? cs.travelDates.endDate ?? null,
     },
-    routePlanning: cs.routePlanning as RoutePlanningState,
+    routePlanning: {
+      ...DEFAULT_ROUTE_PLANNING,
+      ...(cs.routePlanning as Partial<RoutePlanningState>),
+      selectedServiceStops: cs.routePlanning.selectedServiceStops ?? [],
+    },
     transport: cs.transport as TransportState,
   };
 }
@@ -502,18 +507,25 @@ export function OnboardingFlow() {
     }));
   }, []);
 
-  const handleAddEmailInvite = useCallback((invite: OnboardingEmailInvite) => {
-    setState((s) => {
-      const exists = s.emailInvites.some(
-        (item) => item.email.toLowerCase() === invite.email.toLowerCase(),
-      );
-      if (exists) return s;
-      return {
-        ...s,
-        emailInvites: [...s.emailInvites, invite],
-      };
-    });
-  }, []);
+  const handleAddEmailInvite = useCallback(async (invite: OnboardingEmailInvite) => {
+    const exists = state.emailInvites.some(
+      (item) => item.email.toLowerCase() === invite.email.toLowerCase(),
+    );
+    if (exists) return;
+
+    const nextState = {
+      ...state,
+      emailInvites: [...state.emailInvites, invite],
+    };
+
+    if (isAuthenticated && !isDemoInviteEmail(invite.email)) {
+      const tripId = await ensureDraftTrip(nextState);
+      await sendInvites(tripId, [invite.email]);
+      invitedEmailsRef.current.add(invite.email.trim().toLowerCase());
+    }
+
+    setState(nextState);
+  }, [ensureDraftTrip, isAuthenticated, sendInvites, state]);
 
   const handleClearAll = useCallback(() => {
     setState((s) => ({
@@ -656,11 +668,27 @@ export function OnboardingFlow() {
   const handleOpenPlanner = useCallback(async () => {
     if (isOpeningPlanner || isCompletingRef.current) return;
 
+    const loaderStartedAt = Date.now();
+    const waitForLoaderAnimation = async () => {
+      const remaining = 4000 - (Date.now() - loaderStartedAt);
+      if (remaining > 0) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, remaining));
+      }
+    };
+
     isCompletingRef.current = true;
     setIsOpeningPlanner(true);
     setCompletionError(null);
 
-    const snapshot = { ...state, step: "placeholder" as const };
+    const snapshot = {
+      ...state,
+      step: "placeholder" as const,
+      routePlanning: {
+        ...state.routePlanning,
+        servicePlaceIds: [],
+        selectedServiceStops: [],
+      },
+    };
 
     // Do not chain onto autosave queue — a hung POST /trips would block completion forever.
     saveQueueRef.current = Promise.resolve();
@@ -687,6 +715,7 @@ export function OnboardingFlow() {
             budgetAmount: snapshot.budgetAmount,
             budgetCurrency: snapshot.budgetCurrency,
             budgetAllocation: snapshot.budgetAllocation,
+            selectedServiceStops: [],
             startDate: start || undefined,
             endDate: end || undefined,
             preferredTransport: snapshot.transport.preferredTransport,
@@ -739,6 +768,7 @@ export function OnboardingFlow() {
         trip_type: snapshot.tripType ?? "solo",
       });
       trackAnalytics("trip_created", { source: "onboarding" });
+      await waitForLoaderAnimation();
       router.push(`/dashboard/trip/${tripId}`);
     } catch (error) {
       console.warn("[onboarding] complete onboarding failed", error);
@@ -769,6 +799,7 @@ export function OnboardingFlow() {
               budgetAmount: snapshot.budgetAmount,
               budgetCurrency: snapshot.budgetCurrency,
               budgetAllocation: snapshot.budgetAllocation,
+              selectedServiceStops: [],
               startDate: start || undefined,
               endDate: end || undefined,
               preferredTransport: snapshot.transport.preferredTransport,
@@ -791,6 +822,7 @@ export function OnboardingFlow() {
           }
           useTripsStore.getState().setActiveTrip(fallbackTripId);
           localStorage.removeItem(ONBOARDING_LOCAL_DRAFT_KEY);
+          await waitForLoaderAnimation();
           router.push(`/dashboard/trip/${fallbackTripId}`);
           return;
         } catch (patchError) {
@@ -800,6 +832,7 @@ export function OnboardingFlow() {
 
       setCompletionError(message);
     } finally {
+      await waitForLoaderAnimation();
       isCompletingRef.current = false;
       setIsOpeningPlanner(false);
     }

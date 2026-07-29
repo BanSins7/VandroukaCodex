@@ -155,12 +155,18 @@
   min-height: 0;
   overflow-y: auto;
   display: grid;
+  align-content: start;
+  grid-auto-rows: 38px;
   gap: clamp(6px, 1.4vh, 10px);
   padding-right: 2px;
 }
 
 .link {
   @include dp.dashboard-nav-item;
+  min-height: 38px;
+  gap: 12px;
+  padding: 0 12px;
+  font-size: 14px;
 
   .linkIcon {
     display: flex;

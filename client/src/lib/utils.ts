@@ -1,4 +1,5 @@
 import { type ClassValue, clsx } from "clsx";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
@@ -33,9 +34,9 @@ function toCurrency(value: string): Currency {
  * `formatPrice(13, "EUR")` → «€13»; `formatPrice(5, "BYN")` → «5 Br».
  * Число форматируется через Intl, символ — из явной таблицы.
  */
-export function formatPrice(amount: number, currency: string = "EUR"): string {
+export function formatPrice(amount: number, currency: string = "EUR", locale?: string): string {
   const cur = toCurrency(currency);
-  const formatted = new Intl.NumberFormat("ru-RU", {
+  const formatted = new Intl.NumberFormat(BROWSER_LOCALE_TAGS[normalizeAppLocale(locale)], {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   }).format(amount);
   // EUR/USD — символ ПЕРЕД числом, BYN/RUB — ПОСЛЕ.
@@ -48,10 +49,10 @@ export function formatPrice(amount: number, currency: string = "EUR"): string {
  * Полная форма валюты для текстов/смет: `formatCurrency(13, "RUB")` → «13 руб.».
  * Сохраняет прежнюю сигнатуру, но теперь безопасна относительно «?».
  */
-export function formatCurrency(amount: number, currency: string = "BYN"): string {
+export function formatCurrency(amount: number, currency: string = "BYN", locale?: string): string {
   const cur = toCurrency(currency);
   const symbol = CURRENCY_LABEL[cur];
-  const formatted = new Intl.NumberFormat("ru-RU", {
+  const formatted = new Intl.NumberFormat(BROWSER_LOCALE_TAGS[normalizeAppLocale(locale)], {
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount);

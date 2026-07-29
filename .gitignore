@@ -23,12 +23,6 @@ desktop.ini
 !server/.env.example
 !server/landing/.env.example
 
-# Tracking env files in private repo (user opted in)
-!client/.env.local
-!client/.env.production
-!server/.env.local
-!server/.env.production
-
 # Node
 node_modules/
 server/landing/node_modules/
@@ -89,5 +83,6 @@ public/media/
 
 # Misc
 .claude/
+.local-preserved/
 nul
 env.new

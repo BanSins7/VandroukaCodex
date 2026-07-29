@@ -33,7 +33,8 @@ assert.equal(validateAlesyaAction({
   payload: { startDate: "2026-08-12", endDate: "2026-08-10" },
 }).valid, false);
 assert.equal(validateAlesyaAction({ type: "set-budget", payload: { amount: 0, currency: "BYN" } }).valid, true);
-assert.equal(validateAlesyaAction({ type: "set-budget", payload: { amount: 5001, currency: "BYN" } }).valid, false);
+assert.equal(validateAlesyaAction({ type: "set-budget", payload: { amount: 5001, currency: "BYN" } }).valid, true);
+assert.equal(validateAlesyaAction({ type: "set-budget", payload: { amount: 1_000_001, currency: "BYN" } }).valid, false);
 assert.equal(validateAlesyaAction({ type: "set-transport", payload: { transport: "teleport" } }).valid, false);
 
 assert.equal(isBulkRouteMutation("добавь 20 дворцов"), true);
@@ -75,6 +76,44 @@ const sparseLongTrip = buildRoutePlanFromPlaces([
 ], 14, { tripDays: 14, travelerCount: 2, budgetAmount: 3500, budgetCurrency: "BYN", budgetMode: "use-budget", budgetAllocation: { transport: 30, stay: 30, food: 20, fun: 20 } });
 const generatedHotels = sparseLongTrip.stops.filter((stop) => stop.type === "accommodation" && stop.requiresUserChoice);
 assert.ok(generatedHotels.length <= 1, "Sparse long trips must not be padded with repeated hotels");
-assert.ok(sparseLongTrip.stops.every((stop) => stop.day <= 2), "No generated filler after the last active route day");
+assert.deepEqual(
+  sparseLongTrip.stops.filter((stop) => stop.type === "attraction").map((stop) => stop.day),
+  [1, 14],
+  "Sparse routes must span the selected trip range",
+);
+assert.ok(sparseLongTrip.stops.every((stop) => stop.day <= 14), "No generated content after the trip range");
+
+const selectionOnlyPlan = buildRoutePlanFromPlaces([
+  { id: "mir", name: "Мирский замок", description: "", coordinates: [53.4514, 26.4724] },
+  { id: "nesvizh", name: "Несвижский замок", description: "", coordinates: [53.2226, 26.6914] },
+], 2, {
+  tripDays: 2,
+  includeServicePlaceholders: false,
+});
+assert.equal(
+  selectionOnlyPlan.stops.some((stop) => stop.type === "restaurant" || stop.type === "accommodation"),
+  false,
+  "Onboarding must not add food/lodging before an explicit click",
+);
+
+const explicitServicePlan = buildRoutePlanFromPlaces([
+  { id: "mir", name: "Мирский замок", description: "", coordinates: [53.4514, 26.4724] },
+  {
+    id: "food-mir",
+    anchorId: "mir",
+    type: "restaurant",
+    name: "Проверенное кафе",
+    description: "",
+    coordinates: [53.452, 26.473],
+  },
+], 1, {
+  tripDays: 1,
+  includeServicePlaceholders: false,
+});
+assert.deepEqual(
+  explicitServicePlan.stops.filter((stop) => stop.type === "restaurant").map((stop) => stop.id),
+  ["food-mir"],
+  "Only explicitly selected service stops may enter the onboarding route",
+);
 
 console.log("Alesya policy/booking checks passed");

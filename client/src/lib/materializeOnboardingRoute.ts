@@ -1,5 +1,8 @@
 import { saveLocationSelections } from "@/hooks/useTripWorkspaceSections";
-import type { RouteStop as OnboardingRouteStop } from "@/onboarding/onboardingTypes";
+import type {
+  RouteServiceStopSelection,
+  RouteStop as OnboardingRouteStop,
+} from "@/onboarding/onboardingTypes";
 import {
   buildRoutePointsFromCatalog,
   catalogToRoutePlaceInput,
@@ -17,7 +20,11 @@ import { api } from "@/lib/apiClient";
 import { getAttractionById } from "@/constants/attractions";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
-import { resolveServiceStopsForRoute } from "@/lib/routeServicePlaces";
+import {
+  resolveServiceStopsForRoute,
+  type ServiceStopPlaceInput,
+} from "@/lib/routeServicePlaces";
+import { localizeAttraction, localizedCatalogFields } from "@/i18n/publicContent";
 
 function parseOnboardingStops(stops: unknown[]): OnboardingRouteStop[] {
   return stops
@@ -50,13 +57,11 @@ export async function onboardingStopsToCatalogPlaces(
 function attractionToRoutePlaceInput(id: string, locale = "ru"): RoutePlaceInput | null {
   const attraction = getAttractionById(id);
   if (!attraction) return null;
-  const english = locale.startsWith("en") || locale.startsWith("zh");
+  const localized = localizeAttraction(attraction, locale);
   return {
     id: attraction.id,
-    name: english ? attraction.nameEn || attraction.name : attraction.name,
-    description: english
-      ? attraction.descriptionEn || attraction.description
-      : attraction.description,
+    name: localized.name,
+    description: localized.description,
     coordinates: attraction.coordinates,
     image: attraction.image,
   };
@@ -65,15 +70,13 @@ function attractionToRoutePlaceInput(id: string, locale = "ru"): RoutePlaceInput
 function attractionToRoutePoint(id: string, locale = "ru"): Trip["routePoints"][number] | null {
   const attraction = getAttractionById(id);
   if (!attraction) return null;
-  const english = locale.startsWith("en") || locale.startsWith("zh");
+  const localized = localizeAttraction(attraction, locale);
   return {
     id: attraction.id,
-    name: english ? attraction.nameEn || attraction.name : attraction.name,
+    name: localized.name,
     coordinates: attraction.coordinates,
-    description: english
-      ? attraction.descriptionEn || attraction.description
-      : attraction.description,
-    estimatedTime: attraction.estimatedTime,
+    description: localized.description,
+    estimatedTime: localized.estimatedTime,
   };
 }
 
@@ -88,7 +91,10 @@ async function hasPersistedRoute(tripId: string, expectedStops: number): Promise
 export async function materializeOnboardingRoute(
   tripId: string,
   stops: unknown[],
-  options?: RouteEnhancementOptions & { locale?: string },
+  options?: RouteEnhancementOptions & {
+    locale?: string;
+    selectedServiceStops?: RouteServiceStopSelection[];
+  },
 ): Promise<{ routePoints: Trip["routePoints"]; plan: { stops: RouteStop[]; legs: RouteLeg[] } } | null> {
   const orderedStops = parseOnboardingStops(stops);
   const orderedIds = orderedStops.map((stop) => stop.placeId);
@@ -108,27 +114,59 @@ export async function materializeOnboardingRoute(
   const tripDays = options?.tripDays ?? 3;
   const locale = options?.locale ?? "ru";
 
-  // ── Resolve lodging/food from OSM/catalog and merge into route places ────
-  const servicePlaces = await resolveServiceStopsForRoute(
-    orderedIds.map((id, index) => {
-      const place = catalogById.get(id);
-      const stop = orderedStops[index];
-      return {
-        id: stop?.placeId ?? id,
-        name: place ? (locale.startsWith("en") || locale.startsWith("zh") ? place.nameEn || place.name : place.name) : stop?.title ?? id,
-        coordinates: place?.coordinates ?? stop?.coordinates ?? [0, 0],
-      };
-    }),
-    locale,
+  const hasExplicitServiceSelection = Object.prototype.hasOwnProperty.call(
+    options ?? {},
+    "selectedServiceStops",
   );
+  let serviceInputs: ServiceStopPlaceInput[];
+
+  if (hasExplicitServiceSelection) {
+    const allowedAnchors = new Set(orderedIds);
+    serviceInputs = (options?.selectedServiceStops ?? [])
+      .filter((selection) => {
+        const [lat, lng] = selection.coordinates;
+        return (
+          allowedAnchors.has(selection.anchorId) &&
+          Number.isFinite(lat) &&
+          Number.isFinite(lng) &&
+          lat !== 0 &&
+          lng !== 0
+        );
+      })
+      .map((selection) => ({
+        ...selection,
+        type: selection.kind === "lodging" ? "accommodation" : "restaurant",
+      }));
+  } else {
+    // Compatibility for trips saved before explicit service selection existed.
+    const legacyServices = await resolveServiceStopsForRoute(
+      orderedIds.map((id, index) => {
+        const place = catalogById.get(id);
+        const stop = orderedStops[index];
+        return {
+          id: stop?.placeId ?? id,
+          name: place
+            ? String(localizedCatalogFields(place.id, locale).name ?? place.name)
+            : stop?.title ?? id,
+          coordinates: place?.coordinates ?? stop?.coordinates ?? [0, 0],
+        };
+      }),
+      locale,
+    );
+    serviceInputs = legacyServices.inputs;
+  }
 
   // Merge service inputs into routePlaces (attractions first, then services)
-  const allPlaces: RoutePlaceInput[] = [...routePlaces, ...servicePlaces.inputs];
+  const allPlaces: RoutePlaceInput[] = [...routePlaces, ...serviceInputs];
+  const routeOptions = {
+    ...options,
+    includeServicePlaceholders: false,
+  };
 
   const catalogLocationIds = routePlaces
     .filter((place) => catalogById.has(place.id))
     .map((place) => place.id);
-  const plan = buildRoutePlanFromPlaces(allPlaces, tripDays, options);
+  const plan = buildRoutePlanFromPlaces(allPlaces, tripDays, routeOptions);
   const routePoints = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
     if (catalogPlace) return buildRoutePointsFromCatalog([catalogPlace], options?.locale);
@@ -144,11 +182,11 @@ export async function materializeOnboardingRoute(
       console.warn("[onboarding-route] location selections sync failed", error);
     }
   }
-  await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, options);
+  await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, routeOptions);
 
   let persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   if (!persisted) {
-    await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, options);
+    await syncLocationSelectionsToRoute(tripId, allPlaces, tripDays, routeOptions);
     persisted = await hasPersistedRoute(tripId, routePlaces.length).catch(() => false);
   }
   if (!persisted) {
@@ -162,4 +200,3 @@ export async function materializeOnboardingRoute(
     plan,
   };
 }
-

@@ -372,7 +372,7 @@ export async function loadLocationsSection(tripId: string) {
   };
 }
 
-export const WORKSPACE_SECTIONS = ["route", "budget", "bookings", "locations"] as const;
+export const WORKSPACE_SECTIONS = ["route", "budget", "locations"] as const;
 export type WorkspaceSection = (typeof WORKSPACE_SECTIONS)[number];
 
 export function parseWorkspaceSections(raw: string | undefined): WorkspaceSection[] {

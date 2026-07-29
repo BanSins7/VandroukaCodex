@@ -8,6 +8,7 @@ import { touchTrip } from "../onboarding.js";
 import { loadBudgetSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
+import { convertCurrency } from "../../lib/currency.js";
 
 export const budgetRouter = Router({ mergeParams: true });
 
@@ -20,8 +21,8 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
 });
 
 const budgetPatchSchema = z.object({
-  total_budget: z.number().min(0).max(5000).optional(),
-  totalBudget: z.number().min(0).max(5000).optional(),
+  total_budget: z.number().min(0).max(100_000_000).optional(),
+  totalBudget: z.number().min(0).max(100_000_000).optional(),
   currency: z.string().optional(),
   categories: z
     .array(
@@ -43,6 +44,51 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
   const totalBudget = parsed.data.total_budget ?? parsed.data.totalBudget;
+  const nextCurrency = parsed.data.currency;
+  const currentCurrency = access.trip.currency ?? "BYN";
+  const budgetCurrency = nextCurrency ?? currentCurrency;
+  if (
+    typeof totalBudget === "number" &&
+    convertCurrency(totalBudget, budgetCurrency, "BYN") > 1_000_000
+  ) {
+    return res.status(400).json({ error: "Budget exceeds 1,000,000 BYN equivalent" });
+  }
+  if (nextCurrency && nextCurrency !== currentCurrency) {
+    const expenses = await query<{ id: string; amount: string }>(
+      "SELECT id, amount FROM budget_expenses WHERE trip_id = $1",
+      [tripId],
+    );
+    for (const expense of expenses) {
+      await query(
+        "UPDATE budget_expenses SET amount = $1, currency = $2 WHERE id = $3 AND trip_id = $4",
+        [
+          Math.round(convertCurrency(Number(expense.amount), currentCurrency, nextCurrency) * 100) / 100,
+          nextCurrency,
+          expense.id,
+          tripId,
+        ],
+      );
+    }
+
+    if (!parsed.data.categories) {
+      const categories = await query<{ id: string; limit_amount: string; spent_amount: string }>(
+        "SELECT id, limit_amount, spent_amount FROM budget_categories WHERE trip_id = $1",
+        [tripId],
+      );
+      for (const category of categories) {
+        await query(
+          `UPDATE budget_categories SET limit_amount = $1, spent_amount = $2
+           WHERE trip_id = $3 AND id = $4`,
+          [
+            Math.round(convertCurrency(Number(category.limit_amount), currentCurrency, nextCurrency) * 100) / 100,
+            Math.round(convertCurrency(Number(category.spent_amount), currentCurrency, nextCurrency) * 100) / 100,
+            tripId,
+            category.id,
+          ],
+        );
+      }
+    }
+  }
   if (typeof totalBudget === "number" || parsed.data.currency) {
     await query(
       `UPDATE trips

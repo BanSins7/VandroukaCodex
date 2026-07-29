@@ -19,12 +19,13 @@ import {
   CATEGORY_LABELS,
   type BlogCategory, type BlogPost,
 } from "../data/blogPosts";
+import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 import styles from "./Blog.module.scss";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("ru-RU", {
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, {
     day: "numeric", month: "long", year: "numeric",
   });
 }
@@ -80,7 +81,8 @@ interface PostCardProps {
 }
 
 function PostCard({ post, featured, onOpen }: PostCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const localeTag = BROWSER_LOCALE_TAGS[normalizeAppLocale(i18n.language)];
   const { isSaved, toggleSave } = useBookmarksStore();
   const saved = isSaved(post.id);
   return (
@@ -108,7 +110,7 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
         />
         <div className={styles.cardImageOverlay} aria-hidden="true" />
         <Badge tone={categoryTone(post.category)} size="sm" className={styles.cardCategory}>
-          {CATEGORY_LABELS[post.category]}
+          {t(`blog.categories.${post.category}`)}
         </Badge>
       </div>
 
@@ -124,7 +126,7 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
           <div className={styles.cardStats}>
             <span className={styles.cardStat}>
               <Calendar size={12} aria-hidden="true" />
-              {formatDate(post.publishedAt)}
+              {formatDate(post.publishedAt, localeTag)}
             </span>
             <span className={styles.cardStat}>
               <Clock size={12} aria-hidden="true" />
@@ -166,7 +168,8 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
 // ── ArticleView ──────────────────────────────────────────────────────────────
 
 function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => void; related: BlogPost[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const localeTag = BROWSER_LOCALE_TAGS[normalizeAppLocale(i18n.language)];
   const { isSaved, toggleSave } = useBookmarksStore();
   const saved = isSaved(post.id);
   return (
@@ -192,7 +195,7 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
           {saved
             ? <BookmarkCheck size={18} aria-hidden="true" />
             : <Bookmark size={18} aria-hidden="true" />}
-          <span>{saved ? "Сохранено" : "Сохранить"}</span>
+          <span>{saved ? t("savedPosts.saved") : t("savedPosts.save")}</span>
         </button>
       </div>
 
@@ -209,7 +212,7 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
         <div className={styles.articleHeroOverlay} aria-hidden="true" />
         <div className={styles.articleHeroContent}>
           <Badge tone={categoryTone(post.category)} size="md">
-            {CATEGORY_LABELS[post.category]}
+            {t(`blog.categories.${post.category}`)}
           </Badge>
           <h1 className={styles.articleTitle}>{post.title}</h1>
           <div className={styles.articleHeroMeta}>
@@ -217,7 +220,7 @@ function ArticleView({ post, onBack, related }: { post: BlogPost; onBack: () => 
             <span className={styles.articleAuthorName}>{post.author.name}</span>
             <span className={styles.articleMetaDot} aria-hidden="true">·</span>
             <span className={styles.articleMetaItem}>
-              <Calendar size={13} aria-hidden="true" /> {formatDate(post.publishedAt)}
+              <Calendar size={13} aria-hidden="true" /> {formatDate(post.publishedAt, localeTag)}
             </span>
             <span className={styles.articleMetaDot} aria-hidden="true">·</span>
             <span className={styles.articleMetaItem}>
@@ -312,7 +315,10 @@ export function Blog() {
 
   const categories: Array<{ value: Filter; label: string }> = [
     { value: ALL, label: t("blog.allFilter") },
-    ...Object.entries(CATEGORY_LABELS).map(([v, l]) => ({ value: v as BlogCategory, label: l })),
+    ...Object.keys(CATEGORY_LABELS).map((value) => ({
+      value: value as BlogCategory,
+      label: t(`blog.categories.${value}`),
+    })),
   ];
 
   const allPosts = useMemo(() => remotePosts, [remotePosts]);
@@ -393,7 +399,7 @@ export function Blog() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Не удалось отправить статью.");
+      if (!res.ok) throw new Error(data.error || t("blogExtra.submitFailed"));
 
       showToast.success(t("blogExtra.submitted"));
       setDraft({
@@ -475,8 +481,8 @@ export function Blog() {
               label={t("blogExtra.categoryLabel")}
               disabled={isSubmitting}
             >
-              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+              {Object.keys(CATEGORY_LABELS).map((value) => (
+                <option key={value} value={value}>{t(`blog.categories.${value}`)}</option>
               ))}
             </Select>
           </div>

@@ -6,7 +6,7 @@ import { Bell, X, Clock, MapPin, Users, CreditCard, Check, Trash2, MessageSquare
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/utils";
 import { formatDistanceToNow } from "date-fns";
-import { ru, enUS, be, zhCN } from "date-fns/locale";
+import { getDateFnsLocale } from "@/lib/dateUtils";
 import { useTripsStore } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { countUnreadMessages } from "@/lib/tripChatCardActions";
@@ -64,8 +64,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
   const user = useAuthStore((s) => s.user);
   const { tier, subscription } = useSubscriptionStore();
 
-  const dateLocale =
-    i18n.language === "en" ? enUS : i18n.language === "be" ? be : i18n.language === "zh" ? zhCN : ru;
+  const dateLocale = getDateFnsLocale(i18n.language);
 
   // Генерируем уведомления из реальных данных store
   const generatedNotifications = useMemo((): Notification[] => {
@@ -178,7 +177,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
     return items.sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-  }, [trips, user, tier, subscription, t, i18n.language]);
+  }, [trips, user, tier, subscription, t]);
 
   // Локальное состояние для read/delete поверх сгенерированных
   const [readIds, setReadIds] = useState<Set<string>>(new Set());

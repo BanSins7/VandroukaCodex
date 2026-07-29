@@ -1,1 +1,1 @@
-export { metadata, default } from "../tariffs/page";
+export { generateMetadata, default } from "../tariffs/page";

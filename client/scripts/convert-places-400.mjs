@@ -4,6 +4,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const SOURCE = path.join(ROOT, "PLACES_400_VERIFIED.md");
 const OUT = path.join(ROOT, "client", "src", "constants", "attractions.ts");
+const LOCALIZED_CONTENT = path.join(ROOT, "client", "src", "i18n", "publicContent.json");
 const IMAGE_OVERRIDES_PATH = path.join(ROOT, "client", "scripts", "place-image-overrides.json");
 const IMAGE_OVERRIDES = fs.existsSync(IMAGE_OVERRIDES_PATH)
   ? JSON.parse(fs.readFileSync(IMAGE_OVERRIDES_PATH, "utf8"))
@@ -88,8 +89,8 @@ function imageUrlFromSource(url) {
 }
 
 function descriptionFor(place) {
-  const bits = [place.name, place.city, place.region].filter(Boolean);
-  return `${bits.join(", ")}. Verified Belarus place from PLACES_400_VERIFIED.md.`;
+  const location = [place.city, place.region].filter(Boolean).join(", ");
+  return `${place.name} — достопримечательность Беларуси${location ? ` в населённом пункте ${location}` : ""}.`;
 }
 
 function parse() {
@@ -142,7 +143,7 @@ function parse() {
     return {
       ...place,
       description: descriptionFor(place),
-      descriptionEn: `${place.nameEn || place.name}, ${place.city}, ${place.region}. Verified Belarus place from PLACES_400_VERIFIED.md.`,
+      descriptionEn: `${place.nameEn || place.name} is a Belarusian attraction in ${[place.city, place.region].filter(Boolean).join(", ")}.`,
       country: "Беларусь",
       entryFee: DEFAULTS.entryFee,
       estimatedTime: DEFAULTS.estimatedTime[category],
@@ -253,6 +254,19 @@ export function calculateAttractionsBudget(attractionIds: string[]): number {
 
 const places = parse();
 fs.writeFileSync(OUT, render(places), "utf8");
+
+if (fs.existsSync(LOCALIZED_CONTENT)) {
+  const translations = JSON.parse(fs.readFileSync(LOCALIZED_CONTENT, "utf8"));
+  for (const locale of ["ru", "be", "en", "zh"]) {
+    const localizedIds = new Set(Object.keys(translations[locale]?.attractions ?? {}));
+    const missing = places.filter((place) => !localizedIds.has(place.id));
+    if (missing.length > 0) {
+      throw new Error(
+        `${locale} attraction translations are stale: ${missing.length} stable IDs are missing. Run scripts/generate-public-content-locales.ts.`,
+      );
+    }
+  }
+}
 
 const missingImages = places.filter((p) => !p.image).length;
 console.log(`Parsed ${places.length} places`);

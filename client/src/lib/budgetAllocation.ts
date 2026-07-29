@@ -14,14 +14,8 @@ export function categoryLimitsFromAllocation(
   if (totalBudget <= 0) return [];
 
   const keys = Object.keys(ALLOCATION_TO_CATEGORY) as Array<keyof typeof ALLOCATION_TO_CATEGORY>;
-  let assigned = 0;
-
-  return keys.map((key, index) => {
-    const isLast = index === keys.length - 1;
-    const limit = isLast
-      ? totalBudget - assigned
-      : Math.floor((totalBudget * allocation[key]) / 100);
-    assigned += limit;
+  return keys.map((key) => {
+    const limit = Math.floor((totalBudget * allocation[key]) / 100);
     return {
       id: ALLOCATION_TO_CATEGORY[key],
       limit: Math.max(0, limit),

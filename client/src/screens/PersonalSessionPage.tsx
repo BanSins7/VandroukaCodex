@@ -4,23 +4,15 @@ import {
   ArrowLeft,
   Bell,
   CalendarDays,
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudRain,
-  CloudSnow,
   Clock3,
   Compass,
   Globe2,
   Loader2,
   Mail,
-  MapPin,
   MessageCircle,
   Newspaper,
   Plus,
   Search,
-  Snowflake,
-  Sun,
   Trash2,
   UserRound,
   UsersRound,
@@ -40,7 +32,7 @@ import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
-import { DashboardAlesyaWidget } from "@/components/alesya/DashboardAlesyaWidget";
+import { Avatar } from "@/components/ui/Avatar";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -52,8 +44,7 @@ interface TripCardModel {
   startDate?: string;
   endDate?: string;
   status: TripStatus;
-  members: string[];
-  hasTransport?: boolean;
+  members: Array<{ id: string; name: string }>;
 }
 
 const ENDPOINTS = {
@@ -66,7 +57,6 @@ const ENDPOINTS = {
   support: "/dashboard/profile/support",
   trip: (id: string) => `/dashboard/trip/${id}`,
   article: (id: string) => `/dashboard/news/${id}`,
-  assistant: "/dashboard/assistant",
 } as const;
 
 function personalViewFromPath(pathname: string, fallback: View = "trips"): View {
@@ -137,148 +127,6 @@ function ActionButton({
   );
 }
 
-type WeatherInfo = { key: string; Icon: typeof Cloud };
-
-const WEATHER_BY_CODE: Record<number, WeatherInfo> = {
-  [-1]: { key: "", Icon: Cloud },
-  0: { key: "Sun", Icon: Sun },
-  1: { key: "MainlySun", Icon: Sun },
-  2: { key: "PartlyCloudy", Icon: Cloud },
-  3: { key: "Cloudy", Icon: Cloud },
-  45: { key: "Fog", Icon: CloudFog },
-  48: { key: "Fog", Icon: CloudFog },
-  51: { key: "Drizzle", Icon: CloudDrizzle },
-  53: { key: "Drizzle", Icon: CloudDrizzle },
-  55: { key: "Drizzle", Icon: CloudDrizzle },
-  61: { key: "Rain", Icon: CloudRain },
-  63: { key: "Rain", Icon: CloudRain },
-  65: { key: "Rain", Icon: CloudRain },
-  71: { key: "Snow", Icon: CloudSnow },
-  73: { key: "Snow", Icon: CloudSnow },
-  75: { key: "Snow", Icon: CloudSnow },
-  77: { key: "Snow", Icon: Snowflake },
-  80: { key: "Shower", Icon: CloudRain },
-  81: { key: "Shower", Icon: CloudRain },
-  82: { key: "Shower", Icon: CloudRain },
-  85: { key: "Snow", Icon: CloudSnow },
-  86: { key: "Snow", Icon: CloudSnow },
-  95: { key: "Tstorm", Icon: CloudRain },
-  96: { key: "Tstorm", Icon: CloudRain },
-  99: { key: "Tstorm", Icon: CloudRain },
-};
-
-function ContextPills() {
-  const { t, i18n } = useTranslation();
-  const [locationLabel, setLocationLabel] = useState(t("personal.location.use"));
-  const [loadingLocation, setLoadingLocation] = useState(false);
-  const [weatherLabel, setWeatherLabel] = useState<string>("");
-  const [weatherCode, setWeatherCode] = useState<number>(-1);
-  const [weatherError, setWeatherError] = useState(false);
-
-  async function fetchWeather(lat: number, lon: number) {
-    setWeatherError(false);
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`;
-      const res = await fetch(url);
-      const data = await res.json() as { current?: { temperature_2m?: number; weather_code?: number } };
-      const temp = data.current?.temperature_2m;
-      const code = data.current?.weather_code ?? -1;
-      if (typeof temp === "number") {
-        const info = WEATHER_BY_CODE[code] ?? WEATHER_BY_CODE[-1];
-        const label = t(`personal.weather.code${info.key}`, { temp: Math.round(temp), defaultValue: `${Math.round(temp)}°` });
-        const cache = `${label}|${code}`;
-        window.localStorage.setItem("vandrouka.weather", cache);
-        setWeatherLabel(label);
-        setWeatherCode(code);
-      } else {
-        setWeatherError(true);
-      }
-    } catch {
-      setWeatherError(true);
-    }
-  }
-
-  useEffect(() => {
-    const saved = window.localStorage.getItem("vandrouka.location.label");
-    if (saved) setLocationLabel(saved);
-    const savedWeather = window.localStorage.getItem("vandrouka.weather");
-    if (savedWeather) {
-      const parts = savedWeather.split("|");
-      setWeatherLabel(parts[0]);
-      setWeatherCode(Number(parts[1]) || -1);
-    }
-    const savedCoords = window.localStorage.getItem("vandrouka.location.coords");
-    if (savedCoords) {
-      const [lat, lon] = savedCoords.split("|").map(Number);
-      if (Number.isFinite(lat) && Number.isFinite(lon) && !savedWeather) void fetchWeather(lat, lon);
-    } else if (!savedWeather && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        ({ coords }) => {
-          window.localStorage.setItem("vandrouka.location.coords", `${coords.latitude}|${coords.longitude}`);
-          void fetchWeather(coords.latitude, coords.longitude);
-        },
-        () => { setWeatherError(true); },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 1000 * 60 * 20 },
-      );
-    } else if (!savedWeather) {
-      setWeatherError(true);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function detectLocation() {
-    if (!navigator.geolocation) {
-      setLocationLabel(t("personal.location.unavailable"));
-      return;
-    }
-
-    setLoadingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        const { latitude, longitude } = coords;
-        window.localStorage.setItem("vandrouka.location.coords", `${latitude}|${longitude}`);
-        void fetchWeather(latitude, longitude);
-        try {
-          const response = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${i18n.language}`,
-          );
-          const data = await response.json() as { city?: string; locality?: string; countryCode?: string };
-          const city = data.city || data.locality;
-          const label = city && data.countryCode ? `${city}, ${data.countryCode}` : `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
-          window.localStorage.setItem("vandrouka.location.label", label);
-          setLocationLabel(label);
-        } catch {
-          const fallback = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
-          window.localStorage.setItem("vandrouka.location.label", fallback);
-          setLocationLabel(fallback);
-        } finally {
-          setLoadingLocation(false);
-        }
-      },
-      () => {
-        setLocationLabel(t("personal.location.blocked"));
-        setLoadingLocation(false);
-      },
-      { enableHighAccuracy: false, timeout: 7000, maximumAge: 1000 * 60 * 20 },
-    );
-  }
-
-  const WeatherIcon = (WEATHER_BY_CODE[weatherCode] ?? WEATHER_BY_CODE[-1]).Icon;
-  const weatherPillText = weatherLabel
-    ? weatherLabel
-    : weatherError
-      ? t("personal.weather.unavailable")
-      : t("personal.weather.loading");
-  return (
-    <div className={styles.contextPills}>
-      <span className={styles.pill}><WeatherIcon size={18} />{weatherPillText}</span>
-      <button type="button" className={styles.pill} onClick={detectLocation}>
-        <MapPin size={18} />{loadingLocation ? t("personal.location.detecting") : locationLabel}
-      </button>
-    </div>
-  );
-}
-
 function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tripId: string) => void; onDelete: (tripId: string, tripName: string) => void }) {
   const { t, i18n } = useTranslation();
 
@@ -295,7 +143,7 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
             <h2>{trip.name}</h2>
             {trip.members.length > 0 && (
               <div className={styles.avatarStack}>
-                {trip.members.slice(0, 2).map((member) => <span key={member} className={styles.avatarMini}>{initials(member)}</span>)}
+                {trip.members.slice(0, 2).map((member) => <span key={member.id} className={styles.avatarMini}>{initials(member.name)}</span>)}
                 {trip.members.length > 2 && <span className={styles.avatarMore}>+{trip.members.length - 2}</span>}
               </div>
             )}
@@ -303,7 +151,6 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
           <p className={styles.tripDate}><CalendarDays size={16} />{formatDateRange(trip.startDate, trip.endDate, i18n.language, t("personal.trips.datesNotSet"))}</p>
           <div className={styles.tripFooter}>
             <span className={cn(styles.status, styles[trip.status])}>{t(`personal.status.${trip.status}`)}</span>
-            {trip.hasTransport && <span className={styles.transportBadge}><Globe2 size={15} /></span>}
           </div>
         </div>
       </ActionButton>
@@ -331,7 +178,7 @@ function TripsView({
   const { t } = useTranslation();
   return (
     <>
-      <header className={styles.header}><h1>{t("personal.trips.title")}</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.trips.title")}</h1></header>
       <div className={styles.tripGrid}>
         <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.createCard} label={t("personal.trips.createAria")}>
           <span className={styles.createIcon}><Plus size={28} /></span>
@@ -475,7 +322,7 @@ function FriendsView({
 
   return (
     <>
-      <header className={styles.header}><h1>{t("personal.friends.title")}</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.friends.title")}</h1></header>
       {inviteStatus && <p className={styles.inviteStatus} role="status">{inviteStatus}</p>}
       <div className={styles.friendsToolbar}>
         <label className={styles.searchBox}><Search size={20} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("personal.friends.searchPlaceholder")} /></label>
@@ -485,7 +332,16 @@ function FriendsView({
       <div className={styles.friendGrid}>
         {filtered.map((friend) => (
           <article key={friend.id} className={styles.friendCard}>
-            <span className={styles.friendAvatar}>{friend.avatar}<i className={cn(friend.online && styles.online, friend.away && styles.away)} /></span>
+            <span className={styles.friendAvatar}>
+              <Avatar
+                src={friend.avatar}
+                name={friend.name}
+                alt={friend.name}
+                size="xl"
+                className={styles.friendAvatarImage}
+              />
+              <i className={cn(friend.online && styles.online, friend.away && styles.away)} />
+            </span>
             <div>
               <strong>{friend.name}</strong>
               <p>{friend.note}</p>
@@ -534,7 +390,7 @@ function NewsView({
 
   return (
     <>
-      <header className={styles.header}><h1>{t("personal.news.title")}</h1><ContextPills /></header>
+      <header className={styles.header}><h1>{t("personal.news.title")}</h1></header>
       {!articles.length ? (
         <p className={styles.emptyState}>{t("personal.news.empty")}</p>
       ) : (
@@ -590,10 +446,7 @@ export function PersonalSessionPage({
   const loadRemoteProfile = useProfileStore((state) => state.loadRemoteProfile);
   const { tier } = useSubscriptionStore();
   const tierInfo = TIER_FEATURES[tier] ?? TIER_FEATURES[SubscriptionTier.FREE];
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const dropdownWrapRef = useRef<HTMLDivElement | null>(null);
-  const mobileControlsRef = useRef<HTMLDivElement | null>(null);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
   const friends = useFriendsStore((state) => state.friends);
   const addFriend = useFriendsStore((state) => state.addFriend);
@@ -620,8 +473,9 @@ export function PersonalSessionPage({
       startDate: trip.startDate,
       endDate: trip.endDate,
       status: statusForTrip(trip),
-      members: (trip.members ?? []).map((member) => member.name).filter(Boolean),
-      hasTransport: Boolean(trip.route?.points?.length),
+      members: (trip.members ?? [])
+        .filter((member) => Boolean(member.name))
+        .map(({ id, name }) => ({ id, name })),
     }));
   }, [listedTrips, t]);
 
@@ -637,23 +491,6 @@ export function PersonalSessionPage({
     document.addEventListener("mousedown", closeOnOutsideClick);
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, [profileOpen]);
-
-  useEffect(() => {
-    if (!dropdownOpen) return;
-
-    function closeOnOutsideClick(event: MouseEvent) {
-      const target = event.target as Node;
-      if (
-        !dropdownWrapRef.current?.contains(target) &&
-        !mobileControlsRef.current?.contains(target)
-      ) {
-        setDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener("mousedown", closeOnOutsideClick);
-    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
-  }, [dropdownOpen]);
 
   useEffect(() => {
     void loadRemoteProfile();
@@ -742,7 +579,13 @@ export function PersonalSessionPage({
   function switchView(next: View) {
     setActiveArticle(null);
     router.push(
-      hrefFor(next === "trips" ? ENDPOINTS.trips : next === "news" ? ENDPOINTS.news : ENDPOINTS.friends),
+      hrefFor(
+        next === "trips"
+          ? ENDPOINTS.trips
+          : next === "news"
+            ? ENDPOINTS.news
+            : ENDPOINTS.friends,
+      ),
     );
   }
 
@@ -768,28 +611,6 @@ export function PersonalSessionPage({
             <button type="button" className={styles.brand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>
               <strong>Vandrouka</strong><span>{t("publicLayout.tagline")}</span>
             </button>
-            <div className={styles.dropdownWrap} ref={dropdownWrapRef}>
-              <button
-                type="button"
-                data-control="trip-filter"
-                className={cn(styles.filterSelect, dropdownOpen && styles.open)}
-                aria-haspopup="listbox"
-                aria-expanded={dropdownOpen}
-                onClick={() => setDropdownOpen((v) => !v)}
-              >
-                <span>{t("personal.trips.all")}</span><span className={styles.chevrons}>⌄</span>
-              </button>
-              {dropdownOpen && (
-                <div className={styles.dropdownMenu} role="listbox" aria-label={t("personal.trips.all")}>
-                  {tripCards.map((trip) => (
-                    <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
-                      {trip.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <ActionButton endpoint={ENDPOINTS.newTrip} className={styles.newTripButton} label={t("personal.trips.createAria")} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={19} /><span>{t("personal.trips.new")}</span></ActionButton>
             <nav className={styles.nav}>
               <button type="button" data-view="news" data-endpoint={ENDPOINTS.news} className={cn(styles.navItem, view === "news" && styles.active)} onClick={() => switchView("news")}><Newspaper size={18} /><span>{t("personal.news.title")}</span></button>
               <button type="button" data-view="trips" data-endpoint={ENDPOINTS.trips} className={cn(styles.navItem, view === "trips" && styles.active)} onClick={() => switchView("trips")}><Compass size={18} /><span>{t("personal.trips.title")}</span></button>
@@ -825,28 +646,6 @@ export function PersonalSessionPage({
           </div>
         </aside>
         <section className={styles.content}>
-          <div className={styles.mobileControls} ref={mobileControlsRef}>
-            <button
-              type="button"
-              data-control="mobile-trip-filter"
-              className={styles.mobileFilter}
-              aria-haspopup="listbox"
-              aria-expanded={dropdownOpen}
-              onClick={() => setDropdownOpen((value) => !value)}
-            >
-              {t("personal.trips.all")} <span>⌄</span>
-            </button>
-            <button type="button" className={styles.mobileNewTrip} onClick={() => router.push(hrefFor(ENDPOINTS.newTrip))}><Plus size={18} />{t("personal.trips.new")}</button>
-            {dropdownOpen && (
-              <div className={styles.mobileDropdown} role="listbox" aria-label={t("personal.trips.all")}>
-                {tripCards.map((trip) => (
-                  <button key={trip.id} type="button" role="option" onClick={() => { setDropdownOpen(false); openTrip(trip.id); }}>
-                    {trip.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
           {view === "trips" && <TripsView tripCards={tripCards} onOpenTrip={openTrip} onDeleteTrip={confirmDeleteTrip} />}
           {view === "friends" && (
             <FriendsView
@@ -865,7 +664,6 @@ export function PersonalSessionPage({
             />
           )}
         </section>
-        <DashboardAlesyaWidget view={view} />
         {friendModalOpen && (
           <AddFriendModal
             onClose={() => setFriendModalOpen(false)}
@@ -890,7 +688,6 @@ export function PersonalSessionPage({
           <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>{t("personal.news.title")}</span></button>
           <button type="button" className={view === "trips" ? styles.active : undefined} onClick={() => switchView("trips")}><Compass size={22} /><span>{t("personal.trips.title")}</span></button>
           <button type="button" className={view === "friends" ? styles.active : undefined} onClick={() => switchView("friends")}><UsersRound size={22} /><span>{t("personal.friends.title")}</span></button>
-          <button type="button" onClick={() => router.push(hrefFor(ENDPOINTS.profile))}><UserRound size={22} /><span>{t("personal.profile.short")}</span></button>
         </nav>
       </div>
     </main>

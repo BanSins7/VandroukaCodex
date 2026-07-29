@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { PublicLayout } from "@/components/PublicLayout";
 import { PrivacyContent } from "@/components/pages/PrivacyContent";
-import { createPageMetadata } from "@/lib/seo";
+import { createRequestPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  ...createPageMetadata("/privacy", "Политика конфиденциальности", "Политика конфиденциальности платформы Vandrouka."),
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    ...(await createRequestPageMetadata("/privacy", "privacy.title", "privacy.s1Text")),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function PrivacyPage() {
   return (

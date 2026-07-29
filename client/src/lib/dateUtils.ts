@@ -1,7 +1,12 @@
 import { format } from "date-fns";
 import { be, enUS, ru, zhCN } from "date-fns/locale";
+import {
+  normalizeAppLocale,
+  type AppLocale,
+} from "@/i18n/locales";
 
-export type SupportedDateLocale = "ru" | "en" | "be" | "zh";
+export { normalizeAppLocale };
+export type SupportedDateLocale = AppLocale;
 
 const DATE_FNS_LOCALES = {
   ru,
@@ -10,9 +15,8 @@ const DATE_FNS_LOCALES = {
   zh: zhCN,
 } as const;
 
-export function normalizeAppLocale(locale?: string): SupportedDateLocale {
-  const short = locale?.split("-")[0];
-  return short === "en" || short === "be" || short === "zh" ? short : "ru";
+export function getDateFnsLocale(locale?: string) {
+  return DATE_FNS_LOCALES[normalizeAppLocale(locale)];
 }
 
 export function toDateInputValue(value?: string | Date | null): string {
@@ -40,6 +44,6 @@ export function formatDisplayDate(value?: string | null, locale?: string): strin
   if (Number.isNaN(date.getTime())) return null;
 
   return format(date, "d MMMM yyyy", {
-    locale: DATE_FNS_LOCALES[normalizeAppLocale(locale)],
+    locale: getDateFnsLocale(locale),
   });
 }

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { TravelRoute } from "../lib/groq";
+import { TravelRoute } from "../lib/ai";
 import { ApiError, api, getAccessToken, tryRefreshTokens } from "../lib/apiClient";
 import { toDateInputValue } from "../lib/dateUtils";
 import type { TripCreationState } from "../types/tripCreationState";
@@ -556,6 +556,7 @@ export const useTripsStore = create<TripsState>()(
                 ? state.activeTrip
                 : null,
           }));
+          if (err instanceof ApiError && err.status === 401) return;
           console.error("[trips] fetchTrips error:", err);
         }
       },
@@ -593,6 +594,7 @@ export const useTripsStore = create<TripsState>()(
             console.warn("[trips] syncTrip skipped: trip not found on server", { tripId });
             return;
           }
+          if (err instanceof ApiError && err.status === 401) return;
           console.error("[trips] syncTrip error:", err);
         }
       },
@@ -684,12 +686,24 @@ export const useTripsStore = create<TripsState>()(
 
       deleteTrip: async (tripId) => {
         const { trips, activeTrip } = get();
+        const targetTrip = trips.find((trip) => trip.id === tripId);
+        const currentUserId = getAuthUserId();
         const keepTripId = activeTrip && activeTrip !== tripId ? activeTrip : null;
         const shellIds = shellTripIdsToPurge(trips, keepTripId).filter((id) => id !== tripId);
         const removeIds = [tripId, ...shellIds];
 
         if (!getIsGuest()) {
-          await deleteTripsRemote(removeIds);
+          if (targetTrip?.ownerId && currentUserId && targetTrip.ownerId !== currentUserId) {
+            await api.delete(`/trips/${tripId}/members/${currentUserId}`);
+          } else {
+            try {
+              await api.delete(`/trips/${tripId}`);
+            } catch (error) {
+              if (!(error instanceof ApiError) || error.status !== 403 || !currentUserId) throw error;
+              await api.delete(`/trips/${tripId}/members/${currentUserId}`);
+            }
+          }
+          await deleteTripsRemote(shellIds);
         }
 
         set((state) => ({
@@ -806,6 +820,7 @@ export const useTripsStore = create<TripsState>()(
             ),
           }));
         } catch (err) {
+          if (err instanceof ApiError && err.status === 401) return;
           console.error("[trips] fetchGroupMessages error:", err);
         } finally {
           set((state) => ({
@@ -994,6 +1009,10 @@ export const useTripsStore = create<TripsState>()(
           `/trips/${tripId}/invite`,
           { emails }
         );
+        const failed = results.results.filter((result) => result.status === "delivery_failed");
+        if (failed.length > 0) {
+          throw new Error(`Invite delivery failed for ${failed.map((result) => result.email).join(", ")}`);
+        }
         // Добавляем pending invites локально
         const now = new Date().toISOString().split("T")[0];
         results.results

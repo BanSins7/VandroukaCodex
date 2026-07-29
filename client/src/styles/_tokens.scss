@@ -7,7 +7,8 @@
 
 // ---- Typography ------------------------------------------------------------
 $font-sans: var(--font-sans, "Manrope", "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont,
-            "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+            "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans CJK SC",
+            "PingFang SC", "Microsoft YaHei", sans-serif);
 $font-mono: var(--font-mono, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace);
 
 // Realistic product type scale — compact, not hero-y

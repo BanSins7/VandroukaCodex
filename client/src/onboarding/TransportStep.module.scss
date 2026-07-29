@@ -31,13 +31,19 @@
 }
 
 .transportGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: $space-5;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp($space-4, 2vw, $space-7);
 }
 
 .transportCard {
-  min-height: 112px;
+  flex: 1 1 140px;
+  width: min(170px, 100%);
+  max-width: 180px;
+  min-width: 132px;
+  min-height: clamp(128px, 18vh, 168px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -94,6 +100,7 @@
 }
 
 .transportMain {
+  display: none !important;
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
   gap: $space-4;
@@ -422,6 +429,7 @@
 }
 
 .emptySegments {
+  display: none !important;
   min-height: 128px;
   display: grid;
   place-items: center;
@@ -451,6 +459,7 @@
 }
 
 .totalsCard {
+  display: none !important;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -492,7 +501,7 @@
   }
 
   .transportGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $space-4;
   }
 
   .transportMain {
@@ -523,12 +532,14 @@
   }
 
   .transportGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: $space-2;
   }
 
   .transportCard {
-    min-height: 62px;
+    flex-basis: calc(50% - #{$space-2});
+    min-width: 118px;
+    max-width: 160px;
+    min-height: 104px;
     gap: $space-2;
     padding: $space-2;
 

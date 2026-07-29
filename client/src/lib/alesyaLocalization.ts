@@ -32,20 +32,44 @@ export function localizeAlesyaLabel(
   key: "hotelSource" | "liveSearch" | "openSearch" | "budgetWarning" | "routeEstimate",
   language: AlesyaLanguage
 ): string {
-  const ru: Record<typeof key, string> = {
-    hotelSource: "Живой поиск",
-    liveSearch: "Актуально из веба",
-    openSearch: "Открыть поиск",
-    budgetWarning: "Бюджетный риск",
-    routeEstimate: "Оценка, проверьте детали",
+  const labels: Record<AlesyaLanguage, Record<typeof key, string>> = {
+    ru: {
+      hotelSource: "Живой поиск",
+      liveSearch: "Актуально из веба",
+      openSearch: "Открыть поиск",
+      budgetWarning: "Бюджетный риск",
+      routeEstimate: "Оценка, проверьте детали",
+    },
+    be: {
+      hotelSource: "Жывы пошук",
+      liveSearch: "Актуальна з інтэрнэту",
+      openSearch: "Адкрыць пошук",
+      budgetWarning: "Рызыка для бюджэту",
+      routeEstimate: "Ацэнка, праверце падрабязнасці",
+    },
+    en: {
+      hotelSource: "Live search",
+      liveSearch: "Fresh web result",
+      openSearch: "Open search",
+      budgetWarning: "Budget risk",
+      routeEstimate: "Estimate, verify details",
+    },
+    zh: {
+      hotelSource: "实时搜索",
+      liveSearch: "最新网络结果",
+      openSearch: "打开搜索",
+      budgetWarning: "预算风险",
+      routeEstimate: "估算值，请核实详情",
+    },
   };
-  const en: Record<typeof key, string> = {
-    hotelSource: "Live search",
-    liveSearch: "Fresh web result",
-    openSearch: "Open search",
-    budgetWarning: "Budget risk",
-    routeEstimate: "Estimate, verify details",
-  };
+  return labels[language][key];
+}
 
-  return language === "en" || language === "zh" ? en[key] : ru[key];
+export function localizedAlesyaUnavailable(language: AlesyaLanguage): string {
+  return {
+    ru: "Извините, сервис временно недоступен. Попробуйте ещё раз.",
+    be: "Прабачце, сэрвіс часова недаступны. Паспрабуйце яшчэ раз.",
+    en: "Sorry, the service is temporarily unavailable. Please try again.",
+    zh: "抱歉，服务暂时不可用。请稍后重试。",
+  }[language];
 }

@@ -1,0 +1,36 @@
+@use '../../styles/tokens' as *;
+
+.root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+  padding: $space-8 $space-10;
+  overflow: hidden;
+  background: var(--c-bg);
+
+  @media (max-width: $bp-md - 1) {
+    padding: $space-5;
+  }
+}
+
+.header {
+  h1 {
+    margin: 0 0 $space-2;
+    color: var(--c-text);
+    font-size: $fs-24;
+    font-weight: $fw-bold;
+  }
+
+  p {
+    margin: 0;
+    color: var(--c-text-muted);
+    font-size: $fs-14;
+  }
+}
+
+.assistant {
+  flex: 1;
+  min-height: 0;
+}

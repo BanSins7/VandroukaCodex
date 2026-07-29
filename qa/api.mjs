@@ -132,8 +132,12 @@ if (!hasCredentials) {
     const { response } = await request(`/api/trips/${createdTripId}/budget`, { method: "PATCH", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ totalBudget: 0, currency: "BYN" }) });
     assert(response.status === 200, `budget ${response.status}`);
   });
-  await report.check("budget rejects totals above 5000 BYN", async () => {
+  await report.check("budget accepts totals above the former 5000 BYN cap", async () => {
     const { response } = await request(`/api/trips/${createdTripId}/budget`, { method: "PATCH", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ totalBudget: 5001, currency: "BYN" }) });
+    assert(response.status === 200, `expanded budget ${response.status}`);
+  });
+  await report.check("budget rejects totals above the supported ceiling", async () => {
+    const { response } = await request(`/api/trips/${createdTripId}/budget`, { method: "PATCH", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ totalBudget: 1000001, currency: "BYN" }) });
     assert(response.status === 400, `oversized budget ${response.status}`);
   });
   await report.check("route rejects null-island coordinates", async () => {

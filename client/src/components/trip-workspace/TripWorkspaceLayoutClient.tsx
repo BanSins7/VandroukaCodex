@@ -12,6 +12,7 @@ import { useTripCreationState } from "@/hooks/useTripCreationState";
 import { useTripItinerarySync } from "@/hooks/useTripItinerarySync";
 import { useTripSync } from "@/hooks/useTripSync";
 import { prefetchTripWorkspaceSections } from "@/lib/tripQueryKeys";
+import { ApiError } from "@/lib/apiClient";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import { usePathname } from "next/navigation";
@@ -77,11 +78,14 @@ export function TripWorkspaceLayoutClient({
 
   useEffect(() => {
     if (!isHydrated || isGuest || !isAuthenticated) return;
-    void prefetchTripWorkspaceSections(queryClient, tripId);
+    void prefetchTripWorkspaceSections(queryClient, tripId).catch((error) => {
+      if (error instanceof ApiError && error.status === 401) return;
+      console.warn("[trip workspace] prefetch failed:", error);
+    });
   }, [tripId, isHydrated, isGuest, isAuthenticated, queryClient]);
 
   const section = getTripSectionFromPath(pathname, tripId);
-  const showAlesyaAssistant = section !== "chat";
+  const showAlesyaAssistant = section !== "chat" && section !== "assistant";
 
   return (
     <PageTransition fullscreen>

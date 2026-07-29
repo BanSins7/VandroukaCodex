@@ -15,7 +15,7 @@ export default async function LandingLayout({ children }: { children: ReactNode 
         <link rel="stylesheet" href="/landing/landing.css" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }}
         />
       </head>
       <body>

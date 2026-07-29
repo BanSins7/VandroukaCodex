@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   Banknote,
   ChevronLeft,
   ChevronRight,
@@ -10,7 +9,6 @@ import {
   MapPin,
   MessageSquare,
   Plus,
-  Route,
   Search,
   Star,
   X,
@@ -19,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Input, Modal } from "@/components/ui";
+import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
 import { catalogDisplayName } from "@/lib/catalogLocations";
@@ -105,6 +103,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState<LocationCategory>("all");
+  const [city, setCity] = useState("");
   const [detailPlace, setDetailPlace] = useState<CatalogLocation | null>(null);
   const placeCacheRef = useRef(new Map<string, CatalogLocation>());
 
@@ -115,7 +114,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
 
   useEffect(() => {
     setPage(1);
-  }, [category, debouncedQuery]);
+  }, [category, city, debouncedQuery]);
 
   const {
     data: catalogPage,
@@ -127,6 +126,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     category,
     page,
     q: debouncedQuery,
+    city,
     limit: PAGE_SIZE,
   });
   const { data: tripLocations, isLoading: selectedLoading, hasLoaded: selectedLoaded, refetch } = useTripLocations(tripId);
@@ -146,6 +146,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   }, [catalogPage?.items]);
 
   const totalCount = catalogPage?.total ?? 0;
+  const cities = catalogPage?.cities ?? [];
   const totalPages = catalogPage?.totalPages ?? 0;
   const pageFetching = catalogLoading && catalogLoaded;
 
@@ -284,6 +285,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    setCity(searchParams.get("city") ?? "");
+  }, [searchParams]);
+
   const setCategoryFilter = (next: LocationCategory) => {
     setCategory(next);
     const params = new URLSearchParams(searchParams.toString());
@@ -291,6 +296,15 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     else params.set("category", next);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  const setCityFilter = (next: string) => {
+    setCity(next);
+    setPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next) params.set("city", next);
+    else params.delete("city");
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ""}`, { scroll: false });
   };
 
   const filtered = catalogLocations;
@@ -429,10 +443,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     window.open(mapsUrl(place.coordinates), "_blank", "noopener,noreferrer");
   };
 
-  const goToRoute = () => router.push(href("route"));
   const goToBudget = () => router.push(href("budget"));
   const goToCalendar = () => router.push(href("calendar"));
-  const goToBooking = () => router.push(href("booking"));
   const goToChat = () => router.push(withLocale(`/dashboard/trip/${tripId}`, locale));
 
   const clearFilters = () => {
@@ -462,6 +474,18 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         </div>
 
         <div className={styles.headerActions}>
+          <div className={styles.cityFilter}>
+            <Select
+              value={city}
+              onChange={(event) => setCityFilter(event.target.value)}
+              aria-label={t("tripWorkspace.locations.cityFilter")}
+            >
+              <option value="">{t("tripWorkspace.locations.allCities")}</option>
+              {cities.map((item) => (
+                <option key={item} value={item}>{item}</option>
+              ))}
+            </Select>
+          </div>
           <div className={styles.searchWrap} data-alesya-target="locations-search">
             <Input
               value={query}
@@ -471,11 +495,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               aria-label={t("tripWorkspace.locations.searchPlaceholder")}
             />
           </div>
-          {inRouteCount > 0 && (
-            <Button size="sm" variant="outline" leftIcon={<Route size={15} />} onClick={goToRoute}>
-              {t("tripWorkspace.locations.openRoute")}
-            </Button>
-          )}
         </div>
       </header>
 
@@ -646,18 +665,13 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           detailPlace && (
             <div className={styles.sheetFooter}>
               {routePointIds.has(detailPlace.id) ? (
-                <>
-                  <Button variant="primary" block rightIcon={<ArrowRight size={16} />} onClick={goToRoute}>
-                    {t("tripWorkspace.locations.openRoute")}
-                  </Button>
-                  <button
-                    type="button"
-                    className={styles.sheetRemoveLink}
-                    onClick={() => void handleToggleRoute(detailPlace)}
-                  >
-                    {t("tripWorkspace.locations.removeFromRoute")}
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className={styles.sheetRemoveLink}
+                  onClick={() => void handleToggleRoute(detailPlace)}
+                >
+                  {t("tripWorkspace.locations.removeFromRoute")}
+                </button>
               ) : (
                 <Button
                   variant="primary"
@@ -728,12 +742,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   <ExternalLink size={18} />
                   <span>{t("tripWorkspace.locations.openMaps")}</span>
                 </button>
-                {(detailPlace.category === "food" || detailPlace.price.includes("BYN")) && (
-                  <button type="button" className={styles.sheetAction} onClick={goToBooking}>
-                    <Banknote size={18} />
-                    <span>{t("tripWorkspace.locations.bookVisit")}</span>
-                  </button>
-                )}
                 <button type="button" className={styles.sheetAction} onClick={goToChat}>
                   <MessageSquare size={18} />
                   <span>{t("tripWorkspace.locations.askAlesyaShort")}</span>

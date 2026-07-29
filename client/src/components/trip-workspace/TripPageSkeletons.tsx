@@ -307,6 +307,7 @@ const SECTION_SKELETONS: Record<TripWorkspaceSection, () => ReactElement> = {
   booking: TripBookingSkeleton,
   calendar: TripCalendarSkeleton,
   group: TripGroupSkeleton,
+  assistant: TripChatSkeleton,
   settings: TripSettingsSkeleton,
 };
 

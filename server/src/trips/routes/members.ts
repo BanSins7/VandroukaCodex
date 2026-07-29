@@ -112,7 +112,10 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
   const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
   const joinUrl = `${appUrl}/join?token=${encodeURIComponent(tripId)}`;
 
-  const results: Array<{ email: string; status: "member_added" | "already_member" | "pending" }> = [];
+  const results: Array<{
+    email: string;
+    status: "member_added" | "already_member" | "pending" | "delivery_failed";
+  }> = [];
   for (const rawEmail of parsed.data.emails) {
     const email = rawEmail.trim().toLowerCase();
     const existingUser = await query<{ id: string }>(
@@ -134,8 +137,11 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
       if (!before[0]) hub.broadcast(tripId, { type: "member_joined", userId });
       results.push({ email, status: before[0] ? "already_member" : "member_added" });
       // Notify the existing user that they were added to the trip.
-      void sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: true })
-        .catch((err) => console.warn("[invite] email to existing user failed:", err));
+      try {
+        await sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: true });
+      } catch (err) {
+        console.warn("[invite] email to existing user failed:", err);
+      }
       continue;
     }
     await query(
@@ -144,10 +150,14 @@ membersRouter.post("/invite", async (req: AuthedRequest, res) => {
        ON CONFLICT (trip_id, email) DO UPDATE SET status = 'pending', sent_at = now()`,
       [tripId, email]
     );
-    results.push({ email, status: "pending" });
-    // Send the actual invite email so the person can register & join.
-    void sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: false })
-      .catch((err) => console.warn("[invite] email to new user failed:", err));
+    // Report success only after the configured mail transport accepts the message.
+    try {
+      await sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: false });
+      results.push({ email, status: "pending" });
+    } catch (err) {
+      console.warn("[invite] email to new user failed:", err);
+      results.push({ email, status: "delivery_failed" });
+    }
   }
   res.json({ results });
 });

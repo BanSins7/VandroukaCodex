@@ -55,7 +55,7 @@
     width: 28px;
     height: 28px;
     border-radius: 999px;
-    background: var(--c-brand);
+    background: #2563eb;
     border: 3px solid var(--c-map-control-bg);
     box-shadow: 0 4px 14px var(--c-brand-ring);
     color: var(--c-text-inverse);
@@ -65,7 +65,7 @@
   }
 
   :global(.route-map-marker--active .route-map-marker__dot) {
-    background: var(--c-brand-hover);
+    background: #1d4ed8;
     transform: scale(1.08);
   }
 
@@ -73,8 +73,8 @@
     width: 18px;
     height: 18px;
     border-width: 2px;
-    background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--c-brand-ring) 75%, transparent);
+    background: #f97316;
+    box-shadow: 0 4px 14px rgb(249 115 22 / 28%);
     color: var(--c-text-inverse);
   }
 
@@ -82,8 +82,8 @@
     width: 18px;
     height: 18px;
     border-width: 2px;
-    background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--c-brand-ring) 80%, transparent);
+    background: #dc2626;
+    box-shadow: 0 4px 14px rgb(220 38 38 / 28%);
     color: var(--c-text-inverse);
   }
 
@@ -95,17 +95,17 @@
   }
 
   :global(.route-map-marker--accommodation.route-map-marker--active .route-map-marker__dot) {
-    background: color-mix(in srgb, var(--c-brand-hover) 78%, var(--c-text-muted));
+    background: #ea580c;
   }
 
   :global(.route-map-marker--restaurant.route-map-marker--active .route-map-marker__dot) {
-    background: color-mix(in srgb, var(--c-brand-hover) 62%, #6f63a5);
+    background: #b91c1c;
   }
 
   :global(.route-map-marker--origin .route-map-marker__dot) {
     position: relative;
-    background: var(--c-brand-hover);
-    box-shadow: 0 4px 14px var(--c-brand-ring);
+    background: #111827;
+    box-shadow: 0 4px 14px rgb(17 24 39 / 28%);
 
     &::before {
       content: "";
@@ -118,7 +118,7 @@
   }
 
   :global(.route-map-marker--origin.route-map-marker--active .route-map-marker__dot) {
-    background: color-mix(in srgb, var(--c-brand-hover) 82%, var(--c-text));
+    background: #000;
   }
 
   :global(.route-map-marker__label) {
@@ -348,19 +348,19 @@
 }
 
 .legendAttraction {
-  background: var(--c-brand);
+  background: #2563eb;
 }
 
 .legendAccommodation {
-  background: color-mix(in srgb, var(--c-brand) 72%, var(--c-text-muted));
+  background: #f97316;
 }
 
 .legendRestaurant {
-  background: color-mix(in srgb, var(--c-brand) 60%, #7b6fb0);
+  background: #dc2626;
 }
 
 .legendStart {
-  background: var(--c-brand-hover);
+  background: #111827;
 }
 
 @keyframes route-map-spin {

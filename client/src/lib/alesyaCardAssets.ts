@@ -187,7 +187,7 @@ export function buildCalendarCard(): ChatAttachment {
   };
 }
 
-import type { TravelRoute } from "@/lib/groq";
+import type { TravelRoute } from "@/lib/ai";
 
 export function buildRouteUpdateCard(tripName: string, route: TravelRoute): ChatAttachment {
   const points = route.points.map((p) => p.name);

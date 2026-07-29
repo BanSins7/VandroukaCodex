@@ -20,6 +20,7 @@ import widgetStyles from "@/components/alesya/AlesyaWidget.module.scss";
 
 interface TripAlesyaAssistantProps {
   tripId: string;
+  embedded?: boolean;
 }
 
 const TRAVEL_QUESTION_PATTERN =
@@ -29,7 +30,7 @@ function isTravelQuestion(text: string): boolean {
   return TRAVEL_QUESTION_PATTERN.test(text);
 }
 
-export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
+export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssistantProps) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const mobile = useTripWorkspaceMobile();
@@ -69,12 +70,14 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
     clearAlesyaSpotlights();
   }, [context, t, trip?.name]);
 
+  const widgetOpen = embedded || open;
+
   useEffect(() => {
-    if (!open) {
+    if (!widgetOpen) {
       clearAlesyaSpotlights();
       setActiveSpotId(null);
     }
-  }, [open]);
+  }, [widgetOpen]);
 
   useEffect(() => () => clearAlesyaSpotlights(), []);
 
@@ -147,15 +150,16 @@ export function TripAlesyaAssistant({ tripId }: TripAlesyaAssistantProps) {
   return (
     <AlesyaWidget
       contextLabel={contextLabel}
-      open={open}
-      onOpenChange={setOpen}
+      open={widgetOpen}
+      onOpenChange={embedded ? () => undefined : setOpen}
       messages={messages}
       draft={draft}
       onDraftChange={setDraft}
       onSubmit={() => void handleUserMessage(draft)}
       typing={typing}
       hideFab={hideFab}
-      layout={isMobile ? "mobile" : "default"}
+      layout={embedded ? "default" : isMobile ? "mobile" : "default"}
+      embedded={embedded}
       panelId="trip-alesya-panel"
       quickPrompts={context.quickPrompts.map((prompt) => ({
         id: prompt.key,

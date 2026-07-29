@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Download, ExternalLink, FileText } from "lucide-react";
-import { TravelRoute } from "../lib/groq";
+import { TravelRoute } from "../lib/ai";
 import { previewRoutePDF, exportRouteToPDF, openRoutePDFInNewTab } from "../lib/pdfExport";
 import { Button } from "./ui/Button";
 import { showToast } from "../lib/toast";
@@ -149,4 +149,3 @@ export function PDFPreview({ isOpen, onClose, route }: PDFPreviewProps) {
     </>
   );
 }
-

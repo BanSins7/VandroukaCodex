@@ -27,16 +27,10 @@ export function categoryLimitsFromAllocation(
 
   const keys = Object.keys(ALLOCATION_TO_CATEGORY) as Array<keyof typeof ALLOCATION_TO_CATEGORY>;
   const limits: Record<string, number> = {};
-  let assigned = 0;
-
-  keys.forEach((key, index) => {
+  keys.forEach((key) => {
     const categoryId = ALLOCATION_TO_CATEGORY[key];
-    const isLast = index === keys.length - 1;
-    const raw = isLast
-      ? totalBudget - assigned
-      : Math.floor((totalBudget * allocation[key]) / 100);
+    const raw = Math.floor((totalBudget * allocation[key]) / 100);
     limits[categoryId] = Math.max(0, raw);
-    assigned += limits[categoryId]!;
   });
 
   return limits;
@@ -212,6 +206,14 @@ function transportEstimateByn(mode: string, km: number, travelerCount: number): 
   return adjustedKm * 0.35;
 }
 
+function inclusiveTripDays(startDate: string | null, endDate: string | null): number {
+  if (!startDate || !endDate) return 1;
+  const start = new Date(`${startDate.slice(0, 10)}T00:00:00Z`).getTime();
+  const end = new Date(`${endDate.slice(0, 10)}T00:00:00Z`).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 1;
+  return Math.min(90, Math.floor((end - start) / 86_400_000) + 1);
+}
+
 /** Seed category limits from onboarding allocation when only total_budget was saved. */
 export async function ensureBudgetLimitsFromCreationState(
   tripId: string,
@@ -371,7 +373,20 @@ export async function syncGeneratedRoutePlanCostsToBudget(
 
   const participants = await loadBudgetParticipants(tripId);
   if (!participants.paidBy) return;
-  const travelerCount = Math.max(1, participants.splitWith.length);
+  const tripDates = await queryOne<{
+    start_date: string | null;
+    end_date: string | null;
+    creation_state_json: unknown;
+  }>(
+    "SELECT start_date::text, end_date::text, creation_state_json FROM trips WHERE id = $1",
+    [tripId]
+  );
+  const creationState = parseCreationState(tripDates?.creation_state_json);
+  const plannedTravelerCount = creationState?.tripType === "friends"
+    ? 1 + creationState.selectedFriends.length + creationState.emailInvites.length
+    : 1;
+  const travelerCount = Math.max(1, participants.splitWith.length, plannedTravelerCount);
+  const tripDays = inclusiveTripDays(tripDates?.start_date ?? null, tripDates?.end_date ?? null);
 
   const stops = await query<{
     id: string;
@@ -391,6 +406,7 @@ export async function syncGeneratedRoutePlanCostsToBudget(
   );
 
   let generatedSubtotal = 0;
+  const generatedCategories = new Set<string>();
 
   for (const stop of stops) {
     if (stop.stop_type === "free-day" || (stop.requires_user_choice && stop.source === "user-choice")) {
@@ -402,6 +418,7 @@ export async function syncGeneratedRoutePlanCostsToBudget(
 
     const amount = convertCurrency(cost.amount, cost.currency, tripCurrency);
     const categoryId = stopTypeToBudgetCategory(stop.stop_type);
+    generatedCategories.add(categoryId);
     generatedSubtotal += amount;
 
     await insertGeneratedExpense({
@@ -417,6 +434,44 @@ export async function syncGeneratedRoutePlanCostsToBudget(
       source: cost.source ?? stop.source ?? "estimated",
       day: stop.day,
       itemType: stop.stop_type,
+    });
+  }
+
+  if (!generatedCategories.has("accommodation") && tripDays > 1) {
+    const nights = tripDays - 1;
+    const rooms = Math.max(1, Math.ceil(travelerCount / 2));
+    const amount = convertCurrency(nights * rooms * 140, "BYN", tripCurrency);
+    generatedSubtotal += amount;
+    await insertGeneratedExpense({
+      id: routePlanExpenseId("accommodation-estimate"),
+      tripId,
+      categoryId: "accommodation",
+      title: `Accommodation estimate: ${nights} night${nights === 1 ? "" : "s"}`,
+      amount,
+      currency: tripCurrency,
+      paidBy: participants.paidBy,
+      splitWith: participants.splitWith,
+      estimated: true,
+      source: "configured-fallback",
+      itemType: "accommodation",
+    });
+  }
+
+  if (!generatedCategories.has("food")) {
+    const amount = convertCurrency(tripDays * travelerCount * 75, "BYN", tripCurrency);
+    generatedSubtotal += amount;
+    await insertGeneratedExpense({
+      id: routePlanExpenseId("food-estimate"),
+      tripId,
+      categoryId: "food",
+      title: `Meals estimate: ${tripDays} day${tripDays === 1 ? "" : "s"}`,
+      amount,
+      currency: tripCurrency,
+      paidBy: participants.paidBy,
+      splitWith: participants.splitWith,
+      estimated: true,
+      source: "configured-fallback",
+      itemType: "restaurant",
     });
   }
 

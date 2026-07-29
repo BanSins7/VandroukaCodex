@@ -17,7 +17,6 @@ import {
   Plane,
   Plus,
   Sparkles,
-  Ticket,
   Train,
   Trash2,
   Utensils,
@@ -31,7 +30,6 @@ import type { TFunction } from "i18next";
 import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage, Loader } from "@/components/ui";
 import {
   applyLegModeOption,
-  bookingsForLegMode,
   getLegModeOptions,
   type RouteLeg,
   type RouteLegMode,
@@ -46,8 +44,7 @@ import { catalogCleanName } from "@/lib/catalogLocations";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { useTripBookings, useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
-import type { SavedTransportBooking } from "@/types/tripTransportBooking";
+import { useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
@@ -113,7 +110,7 @@ function legModeLabel(mode: RouteLegMode, t: TFunction) {
 }
 
 function tagIcon(id: string) {
-  if (id === "tickets") return Ticket;
+  if (id === "tickets") return Banknote;
   if (id === "accommodation") return BedDouble;
   if (id === "lunch" || id === "dinner" || id === "requires-user-choice") return Utensils;
   return null;
@@ -247,7 +244,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const { data: apiRoute, isLoading, hasLoaded, refetch } = useTripRoute(tripId);
-  const { data: apiBookings } = useTripBookings(isGuest ? "" : tripId);
   const {
     data: tripLocations,
     isLoading: locationsLoading,
@@ -256,29 +252,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     refetch: refetchLocations,
   } = useTripLocations(isGuest ? "" : tripId);
 
-  const resolveRouteBooking = useCallback(
-    (id: string | undefined): SavedTransportBooking | undefined => {
-      if (!id) return undefined;
-      const saved = apiBookings?.saved;
-      if (!Array.isArray(saved)) return undefined;
-      const row = saved.find((item) => {
-        if (!item || typeof item !== "object") return false;
-        return (item as { id?: string }).id === id;
-      }) as Record<string, unknown> | undefined;
-      if (!row) return undefined;
-      return {
-        id: String(row.id),
-        offerId: String(row.offerId ?? row.offer_id ?? ""),
-        mode: (row.transportMode ?? row.transport_mode ?? row.mode ?? "bus") as SavedTransportBooking["mode"],
-        title: String(row.title ?? ""),
-        date: String(row.date ?? ""),
-        status: "confirmed",
-        amount: String(row.amount ?? ""),
-        details: String(row.description ?? row.details ?? ""),
-      };
-    },
-    [apiBookings]
-  );
 
   useEffect(() => {
     const onRouteUpdated = (event: Event) => {
@@ -308,10 +281,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         if (event.tripId !== tripId) return;
         void refetch();
         void refetchLocations();
-      },
-      "booking:added": (event) => {
-        if (event.tripId !== tripId) return;
-        void refetch();
       },
     });
   }, [refetch, refetchLocations, tripId]);
@@ -359,6 +328,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     void materializeOnboardingRoute(tripId, rawStops, {
       tripDays: tripDurationDaysFromTrip(trip),
       locale: i18n.language,
+      ...(trip.creationState?.routePlanning?.selectedServiceStops
+        ? { selectedServiceStops: trip.creationState.routePlanning.selectedServiceStops }
+        : {}),
       ...routeEnhancementOptions,
     })
       .then((result) => {
@@ -496,24 +468,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     [locale, tripId]
   );
 
-  const savedBookings = useMemo((): SavedTransportBooking[] => {
-    const saved = apiBookings?.saved;
-    if (!Array.isArray(saved)) return [];
-    return saved.map((raw) => {
-      const item = raw as Record<string, unknown>;
-      return {
-        id: String(item.id),
-        offerId: String(item.offerId ?? item.offer_id ?? ""),
-        mode: (item.transportMode ?? item.transport_mode ?? item.mode ?? "bus") as SavedTransportBooking["mode"],
-        title: String(item.title ?? ""),
-        date: String(item.date ?? item.created_at ?? ""),
-        status: item.status === "confirmed" ? "confirmed" : "pending",
-        amount: String(item.amount ?? ""),
-        details: String(item.description ?? item.details ?? ""),
-      };
-    });
-  }, [apiBookings?.saved]);
-
   const participants = useMemo(
     () => [
       { id: user?.id ?? "me", name: user?.name ?? t("common.you"), avatar: user?.avatar },
@@ -618,12 +572,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     switch (tagId) {
       case "tickets":
-        router.push(href("booking"));
+        if (!openActionUrl()) router.push(href("locations"));
         break;
       case "accommodation":
       case "requires-user-choice":
         if (openActionUrl()) break;
-        router.push(href("booking"));
+        router.push(href("locations"));
         break;
       case "lunch":
         if (openActionUrl()) break;
@@ -646,7 +600,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setLegPickerIndex(index);
   };
 
-  const applyLegSelection = (mode: RouteLegMode, bookedBookingId?: string) => {
+  const applyLegSelection = (mode: RouteLegMode) => {
     if (legPickerIndex == null || legPickerIndex < 0) return;
     const leg = displayLegs[legPickerIndex];
     const sourceLeg = legs[legPickerIndex];
@@ -655,16 +609,11 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     if (!option) return;
     setLegs((prev) =>
       prev.map((item, i) =>
-        i === legPickerIndex ? applyLegModeOption(item, option, bookedBookingId) : item
+        i === legPickerIndex ? applyLegModeOption(item, option) : item
       )
     );
     setLegPickerIndex(null);
     showToast.success(t("tripWorkspace.route.transportUpdated"));
-  };
-
-  const openBookingForLeg = () => {
-    setLegPickerIndex(null);
-    router.push(href("booking"));
   };
 
   const handleFindLunch = () => {
@@ -825,7 +774,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const renderLegBlock = (leg: RouteLeg | OriginLegSegment, index: number, interactive = true) => {
     const LegIcon = legModeIcon(leg.mode);
-    const booking = "bookedBookingId" in leg ? resolveRouteBooking(leg.bookedBookingId) : undefined;
     const content = (
       <>
         <span className={styles.legIcon} aria-hidden>
@@ -839,12 +787,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             {leg.via ? ` · ${t("tripWorkspace.route.via")} ${leg.via}` : ""}
           </span>
         </span>
-        {booking && (
-          <Badge tone="success" size="sm" className={styles.legBookedBadge}>
-            <Ticket size={12} aria-hidden />
-            {t("tripWorkspace.route.booked")}
-          </Badge>
-        )}
       </>
     );
 
@@ -859,7 +801,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     return (
       <button
         type="button"
-        className={cn(styles.leg, booking && styles.legBooked)}
+        className={styles.leg}
         data-mode={leg.mode}
         onClick={() => handleLegClick(index)}
       >
@@ -1154,18 +1096,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
                 <div className={styles.timelineContent}>
                   {renderStopCard(stop, originStop ? index + 1 : index + 1)}
-                  {displayLegs[index] && (() => {
-                    const leg = displayLegs[index]!;
-                    const booking = resolveRouteBooking(leg.bookedBookingId);
-                    return (
-                      <>
-                        {renderLegBlock(leg, index)}
-                        {booking && (
-                          <p className={styles.legBookingDetails}>{booking.details}</p>
-                        )}
-                      </>
-                    );
-                  })()}
+                  {displayLegs[index] && renderLegBlock(displayLegs[index]!, index)}
                 </div>
               </div>
             ))}
@@ -1418,11 +1349,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             ? `${stops[legPickerIndex]?.name ?? ""} → ${stops[legPickerIndex + 1]?.name ?? ""}`
             : undefined
         }
-        footer={
-          <Button variant="outline" onClick={openBookingForLeg}>
-            {t("tripWorkspace.route.openBooking")}
-          </Button>
-        }
       >
         {legPickerIndex != null && legPickerIndex >= 0 && displayLegs[legPickerIndex] && (
           <div className={styles.transportPicker}>
@@ -1451,41 +1377,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 );
               })}
             </div>
-
-            {(() => {
-              const mode = legs[legPickerIndex]?.mode;
-              if (!mode) return null;
-              const bookings = bookingsForLegMode(mode, savedBookings);
-              if (bookings.length === 0) return null;
-              return (
-                <div className={styles.transportBookings}>
-                  <h3>{t("tripWorkspace.route.savedTickets")}</h3>
-                  <ul className={styles.transportBookingList}>
-                    {bookings.map((booking) => (
-                      <li key={booking.id}>
-                        <button
-                          type="button"
-                          className={cn(
-                            styles.transportBookingRow,
-                            legs[legPickerIndex]?.bookedBookingId === booking.id && styles.transportBookingRowActive
-                          )}
-                          onClick={() => applyLegSelection(mode, booking.id)}
-                        >
-                          <Ticket size={14} aria-hidden />
-                          <div>
-                            <strong>{booking.title}</strong>
-                            <span>{booking.details}</span>
-                          </div>
-                          <Badge tone="success" size="sm">
-                            {booking.amount}
-                          </Badge>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })()}
           </div>
         )}
       </Modal>
