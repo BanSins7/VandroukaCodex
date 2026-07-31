@@ -1,0 +1,24 @@
+name: vandrouka-qa
+
+services:
+  postgres-qa:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${QA_DB_USER:?QA_DB_USER is required}
+      POSTGRES_PASSWORD: ${QA_DB_PASSWORD:?QA_DB_PASSWORD is required}
+      POSTGRES_DB: ${QA_DB_NAME:?QA_DB_NAME is required}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - vandrouka_qa_pg_data:/var/lib/postgresql/data
+      - ./qa/docker/postgres-init.sql:/docker-entrypoint-initdb.d/001-qa-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  vandrouka_qa_pg_data:
+    name: vandrouka_qa_pg_data

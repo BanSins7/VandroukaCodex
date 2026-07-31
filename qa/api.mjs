@@ -1,4 +1,4 @@
-import { QaReport, assert, assertQaIdentity, bearer, request, runId } from "./lib.mjs";
+import { QaReport, assert, assertQaIdentity, baseUrl, bearer, request, runId } from "./lib.mjs";
 
 const report = new QaReport("api");
 const credentials = ["ORGANIZER", "MEMBER", "OUTSIDER"].map((role) => ({
@@ -41,7 +41,7 @@ await report.check("news list", async () => {
   assert(response.status === 200 && Array.isArray(body), `news ${response.status}`);
 });
 await report.check("security headers", async () => {
-  const { response } = await request("/ru/auth");
+  const response = await fetch(`${baseUrl}/ru/auth`, { redirect: "manual", signal: AbortSignal.timeout(20_000) });
   const missing = ["strict-transport-security", "x-content-type-options", "content-security-policy", "referrer-policy"].filter((name) => !response.headers.get(name));
   assert(missing.length === 0, `missing headers: ${missing.join(", ")}`);
 });

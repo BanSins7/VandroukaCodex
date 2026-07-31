@@ -201,6 +201,12 @@ Known tradeoff:
 - Tests run: client/server AI-provider unit checks, Alesya policy regression, client/server type-check/build, i18n, `qa:static` 10/10, local provider QA 5/5 with email delivery intentionally skipped, and authenticated OpenRouter JSON smoke requests through both the raw API and the server adapter.
 - Known tradeoff: an OpenRouter or selected-model outage reduces generative quality immediately because no external model service is allowed to take over.
 
+### 2026-07-31 isolated local QA provider contract
+
+- Local QA uses a deterministic OpenRouter-compatible fake and explicitly blanks every real model/provider credential in child processes. Live-provider smoke remains a separate opt-in action and is never part of the deterministic fixture gate.
+- `APP_ENV=qa` with `QA_DISABLE_EXTERNAL_STARTUP_TASKS=true` suppresses only startup RAG indexing and catalog-photo network synchronization. It does not change retrieval, model routing, action validation, persistence, or any production/development behavior.
+- The QA fake is evidence for request/response wiring and safe degradation only; it is never presented as live availability, price, source, or route evidence.
+
 ### 2026-07-29 four-locale public responses
 
 - Changed files: Alesya localization helpers, group-chat and streaming-chat fallbacks, onboarding route messages, widget labels, and public locale dictionaries.

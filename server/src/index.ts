@@ -36,6 +36,7 @@ import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
+const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
 const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? "http://localhost:3000")
   .split(",")
   .map((s) => s.trim())
@@ -160,7 +161,8 @@ async function main() {
   await runStartupTask("migrations", runMigrations);
   await runStartupTask("location catalog seed", seedLocationCatalog);
   await runStartupTask("news seed", seedNewsArticles);
-  await runStartupTask("dev user seed", ensureSerafimDevUser);
+  if (qaExternalStartupDisabled) console.log("[qa] legacy developer user seed disabled");
+  else await runStartupTask("dev user seed", ensureSerafimDevUser);
   await runStartupTask("AI guide user seed", ensureAiGuideUser);
   await runStartupTask("trip calendar backfill", seedCalendarsForRoutedTrips);
   await runStartupTask("missing trip route backfill", backfillMissingRoutesFromSelections);
@@ -169,6 +171,10 @@ async function main() {
   server.listen(PORT, () => {
     console.log(`[server] listening on :${PORT}`);
     console.log(`[server] REST /api/*  WS /ws  CORS ${CORS_ORIGIN.join(", ")}`);
+    if (qaExternalStartupDisabled) {
+      console.log("[qa] external RAG indexing and catalog photo sync disabled");
+      return;
+    }
     void indexKnowledgeBase().catch((err) => {
       console.warn("[rag] initial index skipped:", err instanceof Error ? err.message : err);
     });

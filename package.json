@@ -9,7 +9,14 @@
     "qa:alesya": "node qa/alesya.mjs",
     "qa:providers": "node qa/providers.mjs",
     "qa:release": "node qa/release.mjs",
-    "qa:codex-policy": "node qa/codex-policy.mjs"
+    "qa:codex-policy": "node qa/codex-policy.mjs",
+    "qa:env:test": "node qa/env/safety.test.mjs",
+    "qa:env:up": "node qa/env/cli.mjs up",
+    "qa:env:status": "node qa/env/cli.mjs status",
+    "qa:env:down": "node qa/env/cli.mjs down",
+    "qa:fixtures": "node qa/fixtures.mjs",
+    "qa:smoke": "node qa/smoke.mjs",
+    "qa:artifacts:check": "node qa/artifacts-check.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

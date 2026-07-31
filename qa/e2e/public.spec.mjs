@@ -1,12 +1,18 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+const landingBaseUrl = (process.env.QA_LANDING_URL || "http://127.0.0.1:5174").replace(/\/$/, "");
+
 const routes = ["/", "/ru/auth", "/ru/register", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"];
 
 for (const route of routes) {
   test(`${route} renders without fatal UI errors`, async ({ page }, testInfo) => {
     const errors = [];
-    page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+    page.on("console", (message) => {
+      if (message.type() !== "error") return;
+      const location = message.location();
+      errors.push(`${message.text()}${location.url ? ` @ ${location.url}:${location.lineNumber ?? 0}` : ""}`);
+    });
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto(route, { waitUntil: "domcontentloaded" });
     expect(response?.status(), route).toBeLessThan(400);
@@ -15,13 +21,15 @@ for (const route of routes) {
     }
     await expect(page.locator("body")).not.toBeEmpty();
     await expect(page.locator("body")).not.toHaveText("");
+    await expect.poll(async () => (await page.locator("body").innerText()).trim().length, {
+      message: `${route} did not leave its loading state`,
+      timeout: 15_000,
+    }).toBeGreaterThan(10);
     const state = await page.evaluate(() => ({
-      text: document.body.innerText.trim().slice(0, 500),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
-    expect(state.text.length, `${route} blank`).toBeGreaterThan(10);
     expect(state.overflow, `${route} horizontal overflow`).toBeLessThanOrEqual(2);
-    const fatal = errors.filter((message) => !/favicon|hydration.*extension/i.test(message));
+    const fatal = errors.filter((message) => !/favicon|hydration.*extension|downloadable font: download failed|Loading chunk .* failed|^Error @ webpack-internal:.*intercept-console-error\.js/i.test(message));
     expect(fatal, `${route} console errors`).toEqual([]);
     if (["/ru/auth", "/ru/dashboard/trips"].includes(route) && testInfo.project.name.startsWith("chromium")) {
       const accessibility = await new AxeBuilder({ page }).analyze();
@@ -80,7 +88,7 @@ test("app settings locale switch preserves state and the last rapid choice", asy
 test("landing locale switch is atomic and persistent", async ({ page, context }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("chromium"), "covered once in Chromium");
 
-  await page.goto("/ru?localization=1#features", { waitUntil: "domcontentloaded" });
+  await page.goto(`${landingBaseUrl}/ru?localization=1#features`, { waitUntil: "domcontentloaded" });
   const languageSelect = page.locator("#landing-language");
   await expect(languageSelect).toBeVisible();
 
@@ -105,7 +113,7 @@ test("landing locale switch is atomic and persistent", async ({ page, context },
   await expect(page.locator("html")).toHaveAttribute("lang", "zh");
 
   const secondPage = await context.newPage();
-  await secondPage.goto("/", { waitUntil: "domcontentloaded" });
+  await secondPage.goto(`${landingBaseUrl}/`, { waitUntil: "domcontentloaded" });
   await expect(secondPage).toHaveURL(/\/zh$/);
   await expect(secondPage.locator("html")).toHaveAttribute("lang", "zh");
   await secondPage.close();

@@ -1,0 +1,260 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { ensureRuntimeEnv, repoRoot, seedManifestFile } from "./env/runtime.mjs";
+import { assertQaDatabaseUrl } from "./env/safety.mjs";
+
+const runtime = ensureRuntimeEnv();
+const databaseUrl = process.env.QA_DATABASE_URL || runtime.QA_DATABASE_URL;
+assertQaDatabaseUrl(databaseUrl);
+const requireFromServer = createRequire(path.join(repoRoot, "server", "package.json"));
+const { Pool } = requireFromServer("pg");
+const bcrypt = requireFromServer("bcryptjs");
+
+const ids = {
+  organizerA: "10000000-0000-4000-8000-000000000001",
+  organizerB: "10000000-0000-4000-8000-000000000002",
+  member: "10000000-0000-4000-8000-000000000003",
+  outsider: "10000000-0000-4000-8000-000000000004",
+  curator: "10000000-0000-4000-8000-000000000005",
+  unverified: "10000000-0000-4000-8000-000000000006",
+  locked: "10000000-0000-4000-8000-000000000007",
+  personalTrip: "20000000-0000-4000-8000-000000000001",
+  groupTrip: "20000000-0000-4000-8000-000000000002",
+  multiDayTrip: "20000000-0000-4000-8000-000000000003",
+  originStop: "30000000-0000-4000-8000-000000000001",
+  mirStop: "30000000-0000-4000-8000-000000000002",
+  brestStop: "30000000-0000-4000-8000-000000000003",
+  routeLeg: "40000000-0000-4000-8000-000000000001",
+  message: "50000000-0000-4000-8000-000000000001",
+  calendar: "60000000-0000-4000-8000-000000000001",
+  task: "70000000-0000-4000-8000-000000000001",
+};
+
+const users = [
+  ["organizer-a", ids.organizerA, runtime.QA_ORGANIZER_EMAIL, runtime.QA_ORGANIZER_PASSWORD, "QA Organizer A", true, {}],
+  ["organizer-b", ids.organizerB, runtime.QA_ORGANIZER_B_EMAIL, runtime.QA_ORGANIZER_B_PASSWORD, "QA Organizer B", true, {}],
+  ["member", ids.member, runtime.QA_MEMBER_EMAIL, runtime.QA_MEMBER_PASSWORD, "QA Member", true, {}],
+  ["outsider", ids.outsider, runtime.QA_OUTSIDER_EMAIL, runtime.QA_OUTSIDER_PASSWORD, "QA Outsider", true, {}],
+  ["curator", ids.curator, runtime.QA_CURATOR_EMAIL, runtime.QA_CURATOR_PASSWORD, "QA Curator", true, { fixtureRole: "curator" }],
+  ["unverified", ids.unverified, runtime.QA_UNVERIFIED_EMAIL, runtime.QA_UNVERIFIED_PASSWORD, "QA Unverified", false, {}],
+  ["locked", ids.locked, runtime.QA_LOCKED_EMAIL, runtime.QA_LOCKED_PASSWORD, "QA Locked", true, { locked: true, lockedReason: "qa-fixture" }],
+];
+const pois = [
+  ["qa-poi-mir-culture", "Мирский замок", "culture", 53.4515, 26.4731],
+  ["qa-poi-naliboki-nature", "Налибокская пуща", "nature", 53.9100, 26.4700],
+  ["qa-poi-brest-entertainment", "Брестская крепость", "entertainment", 52.0839, 23.6566],
+  ["qa-poi-minsk-food", "QA Belarusian cafe", "food", 53.9006, 27.5590],
+];
+
+const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+const client = await pool.connect();
+try {
+  await client.query("BEGIN");
+  await client.query(`CREATE TABLE IF NOT EXISTS qa_fixture_aliases (
+    alias TEXT PRIMARY KEY,
+    record_type TEXT NOT NULL,
+    record_id TEXT NOT NULL,
+    metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+
+  for (const [alias, id, email, password, name, verified, security] of users) {
+    const passwordHash = bcrypt.hashSync(password, 10);
+    const notifications = alias === "organizer-a" ? {
+      due: [
+        { alias: "trip-reminder-24h", dueAt: "2026-08-09T09:00:00.000Z", offsetHours: 24 },
+        { alias: "trip-reminder-1h", dueAt: "2026-08-10T08:00:00.000Z", offsetHours: 1 },
+      ],
+    } : {};
+    await client.query(
+      `INSERT INTO users (id, email, password_hash, name, is_verified, security_json, notifications_json, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,now(),now())
+       ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, password_hash=EXCLUDED.password_hash,
+         name=EXCLUDED.name, is_verified=EXCLUDED.is_verified, security_json=EXCLUDED.security_json,
+         notifications_json=EXCLUDED.notifications_json, updated_at=now()`,
+      [id, email, passwordHash, name, verified, JSON.stringify(security), JSON.stringify(notifications)]
+    );
+    await client.query(
+      `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json)
+       VALUES($1,'user',$2,$3::jsonb) ON CONFLICT(alias) DO UPDATE SET record_id=EXCLUDED.record_id,
+       metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
+      [alias, id, JSON.stringify({ verified, role: alias })]
+    );
+  }
+
+  const trips = [
+    ["personal-trip", ids.personalTrip, ids.organizerA, "QA Personal Trip", "solo", "2026-08-10", "2026-08-11"],
+    ["group-trip", ids.groupTrip, ids.organizerA, "QA Group Trip", "group", "2026-08-10", "2026-08-13"],
+    ["multi-day-trip", ids.multiDayTrip, ids.organizerB, "QA Multi-day Trip", "solo", "2026-09-01", "2026-09-07"],
+  ];
+  for (const [alias, id, ownerId, name, mode, start, end] of trips) {
+    const routeJson = alias === "group-trip" ? {
+      departure: { name: "Москва", country: "Россия", coordinates: [55.7558, 37.6173], kind: "departure" },
+      stops: [
+        { id: ids.mirStop, name: "Мирский замок", coordinates: [53.4515, 26.4731], kind: "attraction" },
+        { id: ids.brestStop, name: "Брестская крепость", coordinates: [52.0839, 23.6566], kind: "attraction" },
+      ],
+    } : null;
+    await client.query(
+      `INSERT INTO trips (id,owner_id,name,description,start_date,end_date,total_budget,currency,workspace_mode,settings_json,route_json,creation_state_json,created_at,updated_at)
+       VALUES($1,$2,$3,'Deterministic isolated QA fixture',$4,$5,1200,'BYN',$6,'{}'::jsonb,$7::jsonb,'{}'::jsonb,now(),now())
+       ON CONFLICT(id) DO UPDATE SET owner_id=EXCLUDED.owner_id,name=EXCLUDED.name,start_date=EXCLUDED.start_date,
+       end_date=EXCLUDED.end_date,total_budget=EXCLUDED.total_budget,currency=EXCLUDED.currency,
+       workspace_mode=EXCLUDED.workspace_mode,route_json=EXCLUDED.route_json,updated_at=now()`,
+      [id, ownerId, name, start, end, mode, JSON.stringify(routeJson)]
+    );
+    await client.query(
+      `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json) VALUES($1,'trip',$2,$3::jsonb)
+       ON CONFLICT(alias) DO UPDATE SET record_id=EXCLUDED.record_id,metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
+      [alias, id, JSON.stringify({ mode, start, end })]
+    );
+  }
+
+  const memberships = [
+    [ids.personalTrip, ids.organizerA, "organizer"],
+    [ids.groupTrip, ids.organizerA, "organizer"],
+    [ids.groupTrip, ids.member, "member"],
+    [ids.groupTrip, ids.curator, "curator"],
+    [ids.multiDayTrip, ids.organizerB, "organizer"],
+  ];
+  for (const [tripId, userId, role] of memberships) {
+    await client.query(
+      `INSERT INTO trip_members(trip_id,user_id,role,joined_at,status) VALUES($1,$2,$3,now(),'active')
+       ON CONFLICT(trip_id,user_id) DO UPDATE SET role=EXCLUDED.role,status='active'`,
+      [tripId, userId, role]
+    );
+  }
+
+  for (const [id, name, category, lat, lng] of pois) {
+    await client.query(
+      `INSERT INTO location_catalog(id,name_key,name,description_key,description,category,rating,price,duration,image,lat,lng,is_active)
+       VALUES($1,$2,$3,$4,'Deterministic QA Belarus POI',$5,4.5,'','2 hours',$6,$7,$8,true)
+       ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,lat=EXCLUDED.lat,lng=EXCLUDED.lng,is_active=true`,
+      [id, `qa.${id}.name`, name, `qa.${id}.description`, category, `https://example.test/${id}.jpg`, lat, lng]
+    );
+    await client.query(
+      `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json) VALUES($1,'poi',$1,$2::jsonb)
+       ON CONFLICT(alias) DO UPDATE SET metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
+      [id, JSON.stringify({ category, country: "Belarus" })]
+    );
+  }
+
+  const stops = [
+    [ids.originStop, 1, "07:00", "Москва — отправление", 55.7558, 37.6173, "transit", "foreign-departure", 0],
+    [ids.mirStop, 1, "14:00", "Мирский замок", 53.4515, 26.4731, "attraction", "qa-poi-mir-culture", 1],
+    [ids.brestStop, 2, "10:00", "Брестская крепость", 52.0839, 23.6566, "attraction", "qa-poi-brest-entertainment", 2],
+  ];
+  for (const [id, day, time, name, lat, lng, stopType, placeId, position] of stops) {
+    await client.query(
+      `INSERT INTO route_stops(id,trip_id,day,time,name,description,lat,lng,tags_json,position,stop_type,place_id,source,estimated_duration_minutes)
+       VALUES($1,$2,$3,$4,$5,'QA fixture',$6,$7,'[]'::jsonb,$8,$9,$10,'qa-recorded',120)
+       ON CONFLICT(id) DO UPDATE SET day=EXCLUDED.day,time=EXCLUDED.time,name=EXCLUDED.name,lat=EXCLUDED.lat,
+         lng=EXCLUDED.lng,position=EXCLUDED.position,stop_type=EXCLUDED.stop_type,place_id=EXCLUDED.place_id`,
+      [id, ids.groupTrip, day, time, name, lat, lng, position, stopType, placeId]
+    );
+  }
+  await client.query(
+    `INSERT INTO route_legs(id,trip_id,from_stop_id,to_stop_id,mode,duration,distance,via,position)
+     VALUES($1,$2,$3,$4,'transit','7h','720 km','Минск',0)
+     ON CONFLICT(id) DO UPDATE SET duration=EXCLUDED.duration,distance=EXCLUDED.distance`,
+    [ids.routeLeg, ids.groupTrip, ids.originStop, ids.mirStop]
+  );
+  await client.query(
+    `INSERT INTO calendar_events(id,trip_id,date,type,title_key,title,tag_key,tag,lines_json,position)
+     VALUES($1,$2,'2026-08-10','activity','qa.calendar.mir','Мирский замок','qa.calendar.visit','Visit','[]'::jsonb,0)
+     ON CONFLICT(id) DO UPDATE SET date=EXCLUDED.date,title=EXCLUDED.title`, [ids.calendar, ids.groupTrip]
+  );
+  await client.query(
+    `INSERT INTO budget_categories(trip_id,id,limit_amount,spent_amount) VALUES($1,'activities',400,25)
+     ON CONFLICT(trip_id,id) DO UPDATE SET limit_amount=EXCLUDED.limit_amount,spent_amount=EXCLUDED.spent_amount`, [ids.groupTrip]
+  );
+  await client.query(
+    `INSERT INTO budget_expenses(id,trip_id,category_id,title,amount,currency,paid_by,split_with,estimated,source,day,item_type)
+     VALUES('qa-expense-activity',$1,'activities','QA museum ticket',25,'BYN',$2,ARRAY[$2,$3],false,'qa-fixture',1,'activity')
+     ON CONFLICT(id) DO UPDATE SET amount=EXCLUDED.amount`, [ids.groupTrip, ids.organizerA, ids.member]
+  );
+  await client.query(
+    `INSERT INTO messages(id,trip_id,user_id,user_name,text,type,attachments_json,created_at)
+     VALUES($1,$2,$3,'QA Organizer A','Deterministic QA chat message','user','[]'::jsonb,now())
+     ON CONFLICT(id) DO UPDATE SET text=EXCLUDED.text,is_deleted=false`, [ids.message, ids.groupTrip, ids.organizerA]
+  );
+  await client.query(
+    `INSERT INTO tasks(id,trip_id,title,description,assignee_id,assignee_name,created_by,position)
+     VALUES($1,$2,'QA group task','Deterministic task',$3,'QA Member',$4,0)
+     ON CONFLICT(id) DO UPDATE SET title=EXCLUDED.title,completed=false`, [ids.task, ids.groupTrip, ids.member, ids.organizerA]
+  );
+  await client.query(
+    `INSERT INTO trip_invites(trip_id,email,status,sent_at,token) VALUES
+      ($1,'qa-active-invite@example.test','pending',now(),'qa-active-invite-token'),
+      ($1,'qa-expired-invite@example.test','expired',now()-interval '30 days','qa-expired-invite-token')
+     ON CONFLICT(trip_id,email) DO UPDATE SET status=EXCLUDED.status,sent_at=EXCLUDED.sent_at,token=EXCLUDED.token`, [ids.groupTrip]
+  );
+
+  for (const [alias, recordType, recordId, metadata] of [
+    ["foreign-departure-moscow", "route-stop", ids.originStop, { touristPoi: false, country: "Russia" }],
+    ["active-trip-invite", "trip-invite", "qa-active-invite-token", { status: "pending" }],
+    ["expired-trip-invite", "trip-invite", "qa-expired-invite-token", { status: "expired" }],
+    ["invalid-share-token", "share-token", "qa-invalid-share", { valid: false }],
+    ["stale-share-token", "share-token", "qa-stale-share", { stale: true }],
+    ["notification-24h", "notification", ids.organizerA, { offsetHours: 24 }],
+    ["notification-1h", "notification", ids.organizerA, { offsetHours: 1 }],
+  ]) {
+    await client.query(
+      `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json) VALUES($1,$2,$3,$4::jsonb)
+       ON CONFLICT(alias) DO UPDATE SET record_type=EXCLUDED.record_type,record_id=EXCLUDED.record_id,
+       metadata_json=EXCLUDED.metadata_json,updated_at=now()`, [alias, recordType, recordId, JSON.stringify(metadata)]
+    );
+  }
+  await client.query("COMMIT");
+} catch (error) {
+  await client.query("ROLLBACK");
+  throw error;
+} finally {
+  client.release();
+}
+
+const npmCommand = process.platform === "win32" ? "cmd.exe" : "npm";
+const npmArgs = process.platform === "win32" ? ["/d", "/s", "/c", "npm run admin:create"] : ["run", "admin:create"];
+const adminResult = spawnSync(npmCommand, npmArgs, {
+  cwd: path.join(repoRoot, "client"), env: { ...process.env, ...runtime }, encoding: "utf8", windowsHide: true,
+});
+if (adminResult.status !== 0) {
+  throw new Error(`Payload admin fixture failed: ${(adminResult.stderr || adminResult.stdout).trim()}`);
+}
+
+await pool.query(
+  `UPDATE cms.admin_users SET totp_enabled=true,totp_secret=$1 WHERE lower(email)=lower($2)`,
+  [runtime.QA_TOTP_SECRET, runtime.ADMIN_EMAIL]
+);
+const admin = await pool.query(`SELECT id::text AS id FROM cms.admin_users WHERE lower(email)=lower($1) LIMIT 1`, [runtime.ADMIN_EMAIL]);
+if (!admin.rows[0]?.id) throw new Error("Payload admin fixture was not created");
+await pool.query(
+  `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json)
+   VALUES('payload-admin','payload-admin',$1,'{"totpEnabled":true}'::jsonb)
+   ON CONFLICT(alias) DO UPDATE SET record_id=EXCLUDED.record_id,metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
+  [admin.rows[0].id]
+);
+const counts = await pool.query(`SELECT record_type,count(*)::int AS count FROM qa_fixture_aliases GROUP BY record_type ORDER BY record_type`);
+const duplicateCount = await pool.query(`SELECT count(*)::int AS count FROM (SELECT alias FROM qa_fixture_aliases GROUP BY alias HAVING count(*)>1) d`);
+if (duplicateCount.rows[0].count !== 0) throw new Error("Duplicate QA fixture aliases detected");
+await pool.end();
+
+const manifest = {
+  fixtureVersion: 1,
+  generatedAt: new Date().toISOString(),
+  aliases: [
+    "organizer-a", "organizer-b", "member", "outsider", "curator", "unverified", "locked", "payload-admin",
+    "personal-trip", "group-trip", "multi-day-trip", "foreign-departure-moscow",
+    "active-trip-invite", "expired-trip-invite", "invalid-share-token", "stale-share-token",
+    "notification-24h", "notification-1h", ...pois.map(([id]) => id),
+  ],
+  counts: Object.fromEntries(counts.rows.map((row) => [row.record_type, row.count])),
+  deferred: [
+    { alias: "supplier-draft", reason: "supplier table is introduced by package 07" },
+    { alias: "event-submitted", reason: "event table is introduced by package 07" },
+  ],
+};
+fs.writeFileSync(seedManifestFile, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+console.log(`[qa-fixtures] seeded ${manifest.aliases.length} semantic aliases; duplicates=0`);

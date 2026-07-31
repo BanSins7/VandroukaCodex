@@ -40,6 +40,7 @@ dist/
 build/
 coverage/
 qa/artifacts/
+qa/.runtime/
 playwright-report/
 test-results/
 
@@ -57,6 +58,8 @@ uploads/
 *.sql
 !server/migrations/
 !server/migrations/*.sql
+!qa/docker/
+!qa/docker/postgres-init.sql
 *.dump
 *.backup
 *.db

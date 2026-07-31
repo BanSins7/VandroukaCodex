@@ -1,0 +1,152 @@
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import path from "node:path";
+import { loadRuntimeEnv, runtimeDir } from "./env/runtime.mjs";
+
+loadRuntimeEnv(true);
+const eventsFile = path.join(runtimeDir, "fake-events.json");
+const state = fs.existsSync(eventsFile)
+  ? JSON.parse(fs.readFileSync(eventsFile, "utf8"))
+  : { mail: [], push: [], openrouter: [], geocode: [] };
+
+function persist() {
+  fs.writeFileSync(eventsFile, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+}
+
+function parseJson(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => { body += chunk; if (body.length > 1_000_000) reject(new Error("body too large")); });
+    req.on("end", () => {
+      try { resolve(body ? JSON.parse(body) : {}); } catch (error) { reject(error); }
+    });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload));
+}
+
+const httpServer = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://127.0.0.1:4200");
+  try {
+    if (req.method === "GET" && url.pathname === "/health") return sendJson(res, 200, { ok: true });
+    if (req.method === "GET" && url.pathname === "/events") {
+      return sendJson(res, 200, {
+        mail: state.mail.map(({ recipient, subjectKey, hasLocalLink }) => ({ recipient, subjectKey, hasLocalLink })),
+        push: state.push,
+        openrouter: state.openrouter,
+        geocode: state.geocode,
+      });
+    }
+    if (req.method === "POST" && url.pathname === "/reset") {
+      state.mail = []; state.push = []; state.openrouter = []; state.geocode = []; persist();
+      return sendJson(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && url.pathname === "/push") {
+      const body = await parseJson(req);
+      state.push.push({ alias: String(body.alias || "unknown"), messageKey: String(body.messageKey || "") });
+      persist();
+      return sendJson(res, 202, { accepted: true, deliveryId: `qa-push-${state.push.length}` });
+    }
+    if (req.method === "POST" && url.pathname === "/api/v1/chat/completions") {
+      const body = await parseJson(req);
+      state.openrouter.push({ model: body.model || null, kind: "chat" }); persist();
+      return sendJson(res, 200, {
+        id: "qa-openrouter-chat",
+        choices: [{ message: { role: "assistant", content: "QA deterministic OpenRouter response" } }],
+      });
+    }
+    if (req.method === "POST" && url.pathname === "/api/v1/embeddings") {
+      const body = await parseJson(req);
+      state.openrouter.push({ model: body.model || null, kind: "embeddings" }); persist();
+      return sendJson(res, 200, { data: [{ index: 0, embedding: [0.25, 0.5, 0.75] }] });
+    }
+    if (req.method === "GET" && url.pathname === "/search") {
+      state.geocode.push({ kind: "search", query: url.searchParams.get("q") || "" }); persist();
+      return sendJson(res, 200, [{ place_id: 1001, display_name: "Минск, Беларусь", lat: "53.9006", lon: "27.5590" }]);
+    }
+    if (req.method === "GET" && url.pathname === "/reverse") {
+      state.geocode.push({ kind: "reverse" }); persist();
+      return sendJson(res, 200, { place_id: 1001, display_name: "Минск, Беларусь", lat: "53.9006", lon: "27.5590" });
+    }
+    return sendJson(res, 404, { error: "qa_fake_not_found" });
+  } catch (error) {
+    return sendJson(res, 400, { error: "qa_fake_invalid_request", detail: String(error?.message || error) });
+  }
+});
+
+function headerValue(raw, name) {
+  const match = raw.match(new RegExp(`^${name}:\\s*(.+)$`, "im"));
+  return match?.[1]?.trim() || "";
+}
+
+function searchableMailBody(raw) {
+  const quotedPrintable = raw
+    .replace(/=\r?\n/g, "")
+    .replace(/=([0-9A-F]{2})/gi, (_match, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+  const decodedBase64 = [];
+  const base64Part = /Content-Transfer-Encoding:\s*base64\s*\r?\n(?:[^\r\n]+:\s*[^\r\n]*\r?\n)*\r?\n([A-Za-z0-9+/=\r\n]+)/gi;
+  for (const match of raw.matchAll(base64Part)) {
+    try { decodedBase64.push(Buffer.from(match[1].replace(/\s/g, ""), "base64").toString("utf8")); } catch { /* ignore malformed MIME part */ }
+  }
+  return `${raw}\n${quotedPrintable}\n${decodedBase64.join("\n")}`;
+}
+
+const smtpServer = net.createServer((socket) => {
+  let buffer = "";
+  let dataMode = false;
+  let dataLines = [];
+  let recipients = [];
+  socket.setEncoding("utf8");
+  socket.write("220 qa-smtp ESMTP\r\n");
+  socket.on("data", (chunk) => {
+    buffer += chunk;
+    while (buffer.includes("\n")) {
+      const index = buffer.indexOf("\n");
+      const line = buffer.slice(0, index).replace(/\r$/, "");
+      buffer = buffer.slice(index + 1);
+      if (dataMode) {
+        if (line === ".") {
+          const raw = dataLines.join("\r\n");
+          const searchable = searchableMailBody(raw);
+          state.mail.push({
+            recipient: recipients[0] || "",
+            subjectKey: headerValue(raw, "X-QA-Subject-Key") || "application-generated",
+            hasLocalLink: /http:\/\/(?:127\.0\.0\.1|localhost):3100[\s\S]{0,80}(?:verify-email|auth)/i.test(searchable),
+          });
+          persist();
+          dataMode = false; dataLines = []; recipients = [];
+          socket.write("250 2.0.0 queued\r\n");
+        } else {
+          dataLines.push(line.startsWith("..") ? line.slice(1) : line);
+        }
+        continue;
+      }
+      const command = line.toUpperCase();
+      if (command.startsWith("EHLO") || command.startsWith("HELO")) socket.write("250-qa-smtp\r\n250 PIPELINING\r\n");
+      else if (command.startsWith("MAIL FROM")) socket.write("250 2.1.0 ok\r\n");
+      else if (command.startsWith("RCPT TO")) {
+        recipients.push(line.match(/<([^>]+)>/)?.[1] || line.slice(8).trim());
+        socket.write("250 2.1.5 ok\r\n");
+      } else if (command === "DATA") {
+        dataMode = true; socket.write("354 end with <CRLF>.<CRLF>\r\n");
+      } else if (command === "RSET" || command === "NOOP") socket.write("250 2.0.0 ok\r\n");
+      else if (command === "QUIT") { socket.write("221 2.0.0 bye\r\n"); socket.end(); }
+      else socket.write("250 2.0.0 ok\r\n");
+    }
+  });
+});
+
+httpServer.listen(4200, "127.0.0.1", () => console.log("[qa-fakes] HTTP ready on 127.0.0.1:4200"));
+smtpServer.listen(4125, "127.0.0.1", () => console.log("[qa-fakes] SMTP ready on 127.0.0.1:4125"));
+
+function shutdown() {
+  httpServer.close(); smtpServer.close();
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

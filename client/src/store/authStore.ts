@@ -215,6 +215,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       loginAsDevUser: async () => {
+        if (process.env.NEXT_PUBLIC_QA_MODE === "true") {
+          get().loginAsGuest();
+          return;
+        }
         if (!isDevAuthEnabled()) return;
         set({ isLoading: true });
         try {

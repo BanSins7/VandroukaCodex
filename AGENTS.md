@@ -194,6 +194,20 @@ Read `ALESYA_GUARDRAILS.md` before touching any related file.
 
 Run smallest relevant set during iteration, then full affected subsystem before push.
 
+The reproducible local QA foundation is documented in `docs/local-qa-environment.md`. For packages that need API, browser, realtime, migrations, or deterministic providers, use the isolated gate below; it rejects non-local/production-like database targets before connecting and preserves the QA volume on normal shutdown.
+
+```bash
+npm run qa:env:up
+npm run qa:env:status
+npm run qa:fixtures
+npm run qa:static
+npm run qa:api
+npm run qa:e2e
+npm run qa:smoke
+npm run qa:artifacts:check
+npm run qa:env:down
+```
+
 ```bash
 cd client
 npm run type-check
@@ -275,6 +289,8 @@ pm2 list
 Check no crash loop, correct commit, current runtime paths, migrations applied, provider readiness, auth callback host, and public routes.
 
 ## Recent Integration Ledger
+
+- 2026-07-31 isolated local QA foundation: `docker-compose.qa.yml` now owns a loopback-only PostgreSQL database with QA-specific name/user/volume; one idempotent command applies Express and Payload migrations, seeds stable semantic fixtures, starts Express/Next/Vite plus recorded SMTP/push/OpenRouter/geocoder services, warms routes, and waits for readiness. Runtime secrets stay in ignored `qa/.runtime`, all real provider credentials are blanked in QA child processes, and production-like database/service URLs fail before connection. Normal shutdown preserves data; `--destroy-data` is required for the bounded QA-volume deletion. Smoke covers two authenticated WebSocket clients, fixtures, email/push/provider contracts, and Belarus coordinates. Artifacts use `<suite>-<UTC>` reports with git/environment/skip metadata and a scanner that inspects text, HAR, and trace ZIP contents. QA-only seams suppress startup RAG/photo network work and the legacy developer account, while anonymous browser checks use an in-memory guest; ordinary development and production are unchanged. Public navigation active-state comparison now strips locale prefixes consistently on server and client, preventing rewrite-induced hydration mismatch without changing routes or APIs.
 
 Current reviewed `origin/deploy`: `64f0b1f`.
 

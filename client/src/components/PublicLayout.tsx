@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
 import { Providers } from "@/components/Providers";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
-import { getLocaleFromPath, withLocale, type AppLocale } from "@/i18n/locales";
+import { getLocaleFromPath, stripLocaleFromPath, withLocale, type AppLocale } from "@/i18n/locales";
 import styles from "./PublicLayout.module.scss";
 
 interface PublicLayoutProps {
@@ -21,7 +21,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const { isAuthenticated } = useAuthStore();
   const locale = getLocaleFromPath(pathname) ?? (i18n.language as AppLocale);
   const href = (path: string) => withLocale(path, locale);
-  const isActive = (path: string) => pathname === href(path);
+  const activePathname = stripLocaleFromPath(pathname);
+  const isActive = (path: string) => activePathname === stripLocaleFromPath(path);
 
   return (
     <Providers>
