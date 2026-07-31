@@ -8,7 +8,8 @@
     "qa:e2e": "playwright test",
     "qa:alesya": "node qa/alesya.mjs",
     "qa:providers": "node qa/providers.mjs",
-    "qa:release": "node qa/release.mjs"
+    "qa:release": "node qa/release.mjs",
+    "qa:codex-policy": "node qa/codex-policy.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

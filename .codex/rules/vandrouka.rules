@@ -1,0 +1,126 @@
+# Repository-local Codex execution policy for Vandrouka.
+# Rules are an additional guardrail; AGENTS.md remains the behavioral contract.
+
+prefix_rule(
+    pattern = [["deploy.sh", "./deploy.sh"]],
+    decision = "forbidden",
+    justification = "Production deployment is forbidden. Use the documented local QA commands instead.",
+    match = ["deploy.sh", "./deploy.sh"],
+    not_match = ["./scripts/check.sh"],
+)
+
+prefix_rule(
+    pattern = [["bash", "sh"], ["deploy.sh", "./deploy.sh"]],
+    decision = "forbidden",
+    justification = "Production deployment is forbidden. Use the documented local QA commands instead.",
+    match = ["bash deploy.sh", "bash ./deploy.sh", "sh deploy.sh", "sh ./deploy.sh"],
+    not_match = ["bash scripts/check.sh"],
+)
+
+prefix_rule(
+    pattern = ["ssh"],
+    decision = "forbidden",
+    justification = "Remote shell access is outside this local-only program; use isolated local QA instead.",
+    match = ["ssh 87.232.65.200", "ssh -p 22 root@87.232.65.200"],
+)
+
+prefix_rule(
+    pattern = [["scp", "rsync"]],
+    decision = "forbidden",
+    justification = "Remote file transfer is outside this local-only program; use local QA artifacts instead.",
+    match = [
+        "scp build.tar root@87.232.65.200:/var/www/vandrouka",
+        "rsync -av dist/ root@87.232.65.200:/var/www/vandrouka",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease"]],
+    decision = "forbidden",
+    justification = "Force-push is forbidden. Integrate the latest deploy branch without rewriting history.",
+    match = [
+        "git push --force origin deploy",
+        "git push -f origin deploy",
+        "git push --force-with-lease origin deploy",
+    ],
+    not_match = ["git push origin codex/tz-02"],
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Push only after an explicit request from the task owner.",
+    match = ["git push origin codex/tz-02"],
+    not_match = ["git status --short --branch"],
+)
+
+prefix_rule(
+    pattern = ["psql"],
+    decision = "prompt",
+    justification = "Confirm that direct SQL targets an isolated local or QA database before execution.",
+    match = ["psql -d vandrouka_qa"],
+)
+
+prefix_rule(
+    pattern = ["npm", "run", ["migrate", "payload:migrate"]],
+    decision = "prompt",
+    justification = "Confirm the database target is isolated and non-production before running migrations.",
+    match = ["npm run migrate", "npm run payload:migrate"],
+    not_match = ["npm run type-check"],
+)
+
+prefix_rule(
+    pattern = ["npm", "run", "test:email"],
+    decision = "prompt",
+    justification = "Email transport tests may contact an external provider; use a fake transport unless explicitly approved.",
+    match = ["npm run test:email"],
+    not_match = ["npm run type-check"],
+)
+
+prefix_rule(
+    pattern = ["git", ["status", "diff", "log", "show", "rev-list", "fetch"]],
+    decision = "allow",
+    justification = "Repository inspection and baseline refresh are required local workflow steps.",
+    match = [
+        "git status --short --branch",
+        "git diff --check",
+        "git log -5 --oneline",
+        "git show HEAD",
+        "git rev-list --left-right --count HEAD...origin/deploy",
+        "git fetch origin",
+    ],
+    not_match = ["git push origin deploy"],
+)
+
+prefix_rule(
+    pattern = [
+        "npm",
+        "run",
+        [
+            "type-check",
+            "check:i18n",
+            "lint",
+            "build",
+            "qa:static",
+            "qa:api",
+            "qa:e2e",
+            "qa:alesya",
+            "qa:providers",
+            "qa:release",
+            "qa:codex-policy",
+            "test:alesya",
+            "test:analytics",
+        ],
+    ],
+    decision = "allow",
+    justification = "These are documented local verification commands.",
+    match = [
+        "npm run type-check",
+        "npm run check:i18n",
+        "npm run lint",
+        "npm run build",
+        "npm run qa:static",
+        "npm run qa:codex-policy",
+    ],
+    not_match = ["npm run migrate", "npm run test:email"],
+)

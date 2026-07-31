@@ -214,6 +214,17 @@ npm run qa:providers      # provider smoke checks
 npm run qa:e2e            # browser matrix when UI/journeys change
 ```
 
+### Codex Project Tooling
+
+- Project-local execution rules live in `.codex/rules/vandrouka.rules`; do not move them into or
+  overwrite a developer's global Codex profile.
+- Run `npm run qa:codex-policy` whenever Codex rules change. Set `CODEX_CLI_PATH` only in the local
+  shell when the packaged Windows app binary is not directly executable.
+- MCP servers are opt-in by task. Do not add PostgreSQL, email, chat, remote-shell, or arbitrary
+  web-search MCP access for routine work in this repository.
+- Hooks require a separate reviewed change set. They must be deterministic, local-only, fast, and
+  must not edit files or hide failures.
+
 Manual minimum for shared behavior:
 
 - Desktop `1440x900`, tablet `1024x768`, mobile `390x844` and `360x800`.
@@ -265,7 +276,13 @@ Check no crash loop, correct commit, current runtime paths, migrations applied, 
 
 ## Recent Integration Ledger
 
-Current reviewed `origin/deploy`: `0d17390`.
+Current reviewed `origin/deploy`: `64f0b1f`.
+
+- 2026-07-31 project-local Codex safety tooling: `.codex/rules/vandrouka.rules` now forbids the
+  documented production deploy/VPS/remote-copy and force-push prefixes, prompts for push/direct
+  SQL/migrations/external email checks, and allows the standard local verification commands.
+  `npm run qa:codex-policy` verifies the decisions without editing global Codex config. No MCP,
+  hook, product runtime, database, migration, provider, or environment contract changed.
 
 - 2026-07-29 onboarding/workspace visual simplification: weather/location controls and the personal Alesya tab are removed from the main dashboard; a localized Alesya section now lives inside each trip. Onboarding budget uses numeric amount/percentage inputs whose total cannot exceed 100%, step 7 keeps visit POIs only and clears legacy food/lodging selections, step 8 centers five transport tiles, and step 9 counts the owner plus selected and emailed participants while enforcing the full four-second completion animation. Route/map markers use blue attractions, orange hotels, red restaurants, and black origin. The trip budget no longer duplicates estimates in a “Possible expenses” card; estimated rows remain in the ledger. Trip navigation is compact and Locations has no route shortcut or horizontal overflow. No migration or endpoint removal.
 - 2026-07-29 trip workspace and onboarding repair (partly superseded by the visual simplification above): the personal shell had a dedicated per-user Alesya tab, no trip dropdown/new-trip shortcut, and members leave shared trips instead of attempting owner deletion. Profile overview/security clutter was removed. Onboarding email invites now await real transport delivery, category allocation and totals up to 1,000,000 are supported, and completion keeps its visible staged loader. Route scheduling spreads verified locations across the full selected date range while respecting travel/visit time; calendar reorder persistence uses one bounded batch write and one broadcast. Location catalog supports a server-backed city filter. The booking UI, links, workspace prefetch, and admin reporting surfaces are removed while legacy tables/endpoints remain for compatibility. Payload admin can create/update news and edit allowlisted user/trip fields with audit records.
