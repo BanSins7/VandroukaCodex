@@ -1,5 +1,4 @@
 import { getPublicApiBase } from "@/lib/backendUrl";
-import { resolvePlaceImage } from "@/lib/placeImageFallback";
 
 /** Stable API URL for a stored catalog WebP (browser HTTP cache + our memory cache). */
 export function catalogPhotoApiUrl(catalogId: string): string {
@@ -22,12 +21,7 @@ export function resolveCatalogImageSrc(input: {
   if (input.hasStoredPhoto || isStoredCatalogPhotoRef(input.image, input.id)) {
     return catalogPhotoApiUrl(input.id);
   }
-  return resolvePlaceImage({
-    image: input.image,
-    id: input.id,
-    name: input.name,
-    category: input.category,
-  });
+  return "";
 }
 
 const objectUrlCache = new Map<string, string>();
@@ -59,7 +53,7 @@ export async function loadCatalogPhotoObjectUrl(catalogId: string): Promise<stri
     })
     .catch(() => {
       inflight.delete(catalogId);
-      return apiUrl;
+      return "";
     });
 
   inflight.set(catalogId, promise);

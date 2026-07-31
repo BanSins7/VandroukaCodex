@@ -19,9 +19,12 @@ export type ApiRoutePlace = {
   description: string;
   category: string;
   sourceCategory?: string | null;
-  rating: number;
-  price: string;
-  duration: string;
+  rating: number | null;
+  ratingMeta?: CatalogLocation["ratingMeta"];
+  price: number | null;
+  duration: string | null;
+  durationMinutes?: number | null;
+  durationMeta?: CatalogLocation["durationMeta"];
   image: string;
   coordinates: [number, number];
   city?: string | null;
@@ -30,6 +33,12 @@ export type ApiRoutePlace = {
   workingHours?: string | null;
   bestSeason?: string | null;
   hasStoredPhoto?: boolean;
+  entryFeeMeta?: CatalogLocation["entryFeeMeta"];
+  workingHoursMeta?: CatalogLocation["workingHoursMeta"];
+  descriptions?: CatalogNames | null;
+  localeFallbacks?: string[];
+  photo?: CatalogLocation["photo"];
+  source?: CatalogLocation["source"];
 };
 
 const GOAL_TO_CATALOG_CATEGORY: Record<TripGoal, LocationCategory> = {
@@ -105,8 +114,9 @@ export function catalogDisplayName(place: CatalogLocation, locale: string): stri
 }
 
 export function catalogDescription(place: CatalogLocation, locale: string): string {
+  const lang = catalogLocale(locale);
   return String(
-    localizedCatalogFields(place.id, locale).description ?? place.description,
+    localizedCatalogFields(place.id, locale).description ?? place.descriptions?.[lang] ?? place.description,
   );
 }
 
@@ -129,8 +139,11 @@ export function apiRoutePlaceToCatalog(place: ApiRoutePlace): CatalogLocation {
     description: place.description,
     category: normalizeCatalogCategory(place.category),
     rating: place.rating,
+    ratingMeta: place.ratingMeta,
     price: place.price,
     duration: place.duration,
+    durationMinutes: place.durationMinutes,
+    durationMeta: place.durationMeta,
     image: hasStoredPhoto ? catalogPhotoApiUrl(place.id) : place.image,
     hasStoredPhoto,
     coordinates: place.coordinates,
@@ -138,12 +151,18 @@ export function apiRoutePlaceToCatalog(place: ApiRoutePlace): CatalogLocation {
     region: place.region ?? undefined,
     sourceCategory: place.sourceCategory ?? undefined,
     entryFee: place.entryFee ?? undefined,
+    entryFeeMeta: place.entryFeeMeta,
     workingHours: place.workingHours ?? undefined,
+    workingHoursMeta: place.workingHoursMeta,
     bestSeason: place.bestSeason ?? undefined,
     nameRu: place.nameRu ?? place.names?.ru ?? undefined,
     nameEn: place.nameEn ?? place.names?.en ?? undefined,
     nameBe: place.nameBe ?? place.names?.be ?? undefined,
     nameZh: place.nameZh ?? place.names?.zh ?? undefined,
+    descriptions: place.descriptions ?? undefined,
+    localeFallbacks: place.localeFallbacks,
+    photo: place.photo,
+    source: place.source,
   };
 }
 
@@ -263,6 +282,6 @@ export function buildRoutePointsFromCatalog(
     name: catalogDisplayName(place, locale),
     coordinates: place.coordinates,
     description: place.description,
-    estimatedTime: place.duration,
+    estimatedTime: place.duration ?? undefined,
   }));
 }

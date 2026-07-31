@@ -11,24 +11,33 @@ export interface CatalogLocation {
   descriptionKey: string;
   description: string;
   category: string;
-  rating: number;
+  rating: number | null;
+  ratingMeta?: { sourceUrl: string; scale: number; count: number; verifiedAt?: string | null } | null;
   priceKey?: string;
-  price: string;
+  price: number | null;
+  entryFeeMeta?: { sourceUrl?: string | null; verifiedAt?: string | null; stale: boolean } | null;
   durationKey?: string;
-  duration: string;
+  duration: string | null;
+  durationMinutes?: number | null;
+  durationMeta?: { source: string; verifiedAt?: string | null } | null;
   image?: string;
   hasStoredPhoto?: boolean;
   coordinates: [number, number];
   city?: string;
   region?: string;
   sourceCategory?: string;
-  entryFee?: number;
-  workingHours?: string;
+  entryFee?: number | null;
+  workingHours?: string | null;
+  workingHoursMeta?: { sourceUrl: string; verifiedAt?: string | null; stale: boolean } | null;
   bestSeason?: string;
   nameRu?: string;
   nameEn?: string;
   nameBe?: string;
   nameZh?: string;
+  descriptions?: CatalogNames;
+  localeFallbacks?: string[];
+  photo?: { attribution: string; license: string; licenseUrl?: string | null; sourceUrl: string; verifiedAt?: string | null } | null;
+  source?: { url?: string | null; verifiedAt?: string | null; stale: boolean };
 }
 
 export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string }[] = [

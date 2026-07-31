@@ -78,6 +78,12 @@ Owns the anonymous localized `/planner` preview and authenticated `/planner/impo
 
 Primary files: `client/src/components/guest-planner/*`, `client/src/lib/guestPlanner.ts`, `server/src/guestPlanner/*`, and `qa/e2e/guest-planner.spec.mjs`.
 
+### Canonical Catalog and Image Rights
+
+Owns stable Belarus POI/food lifecycle, provenance, public filters, stored-photo rights, catalog RAG linkage, and content moderation. Public reads require active `published` rows. Unknown price is null; rating needs a safe source, scale, and review count; duration is visit duration, not opening hours. A stored photo is public only with approval, attribution, allowed license, safe source page, and verification timestamp; otherwise the image region collapses. Hotels, availability, tickets, current prices, and opening hours remain live-provider data and never fall back to static catalog claims. Internal source references and supplier data are admin-only and must not enter public responses or RAG. Full contract: `docs/catalog-content-rights.md`.
+
+Primary files: `server/src/catalog/*`, `server/src/seeds/locationCatalog.ts`, `server/src/trips/routes/locations.ts`, `server/src/rag/*`, catalog admin routes, catalog client cards, migration `035_catalog_content_rights.sql`, and catalog QA.
+
 ### Trip Workspace
 
 Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
@@ -218,6 +224,7 @@ npm run qa:env:down
 cd client
 npm run type-check
 npm run check:i18n
+npm run test:catalog      # when catalog/content/image rights change
 npm run test:guest-planner # when public planner/import changes
 npm run test:analytics    # when analytics/admin privacy changes
 npm run test:alesya       # when Alesya/route/booking changes
@@ -225,6 +232,8 @@ npm run build
 
 cd ../server
 npm run type-check
+npm run catalog:validate # when canonical catalog/content changes
+npm run test:catalog     # when catalog/content/image rights change
 npm run test:guest-planner # when public planner/import changes
 npm run build
 
@@ -269,6 +278,7 @@ Read `docs/production-deployment-runbook.md` only for an explicitly authorized d
 
 Historical and superseded behavior lives in `docs/integration-ledger.md`; read it only for regression or merge-context work.
 
+- 2026-07-31 catalog content/rights: additive migration `035` adds lifecycle, provenance, locale fallback, freshness, rating/duration, photo-rights, and RAG status metadata without deleting catalog rows. Canonical seed reruns preserve unrelated/admin-moderated rows and approved photo provenance. Public catalog/guest/RAG reads are active+published only; filters are server-side with explicit unknown-price policy and stable pagination. Unverified ratings, volatile claims, internal source references, and unlicensed images stay hidden. Photo import pins validated public DNS and bounds redirects, timeout, type, and size. `catalog:validate` writes the sanitized quality report; static lodging fallback is forbidden.
 - 2026-07-29 onboarding/workspace visual simplification: weather/location controls and the personal Alesya tab are removed from the main dashboard; a localized Alesya section now lives inside each trip. Onboarding budget uses numeric amount/percentage inputs whose total cannot exceed 100%, step 7 keeps visit POIs only and clears legacy food/lodging selections, step 8 centers five transport tiles, and step 9 counts the owner plus selected and emailed participants while enforcing the full four-second completion animation. Route/map markers use blue attractions, orange hotels, red restaurants, and black origin. The trip budget no longer duplicates estimates in a “Possible expenses” card; estimated rows remain in the ledger. Trip navigation is compact and Locations has no route shortcut or horizontal overflow. No migration or endpoint removal.
 - 2026-07-29 trip workspace and onboarding repair (partly superseded by the visual simplification above): the personal shell had a dedicated per-user Alesya tab, no trip dropdown/new-trip shortcut, and members leave shared trips instead of attempting owner deletion. Profile overview/security clutter was removed. Onboarding email invites now await real transport delivery, category allocation and totals up to 1,000,000 are supported, and completion keeps its visible staged loader. Route scheduling spreads verified locations across the full selected date range while respecting travel/visit time; calendar reorder persistence uses one bounded batch write and one broadcast. Location catalog supports a server-backed city filter. The booking UI, links, workspace prefetch, and admin reporting surfaces are removed while legacy tables/endpoints remain for compatibility. Payload admin can create/update news and edit allowlisted user/trip fields with audit records.
 - 2026-07-29 onboarding step-7 service selection: food and lodging are now explicit per-attraction actions with distinct colors and individual removal. Food is selected from canonical `location_catalog` records; lodging is fetched from named OSM Overpass results through bounded same-origin `POST /api/places/lodging`. New drafts persist only user-selected service stops, never synthetic placeholders or invented prices; legacy drafts without the additive field retain compatibility lookup. Route geometry now keys off semantic coordinates/legs so unrelated parent renders do not restart the map. The AI/provider cost inventory is maintained in `docs/ai-and-onboarding-cost-audit.md`.

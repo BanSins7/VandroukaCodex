@@ -251,10 +251,10 @@ function DiscoverCard({
 
   const estimatedTime = place.duration || "";
   const fee =
-    place.entryFee != null && place.entryFee > 0
+    place.entryFee != null
       ? `${place.entryFee} BYN`
-      : place.price && place.price !== "Уточнять"
-        ? place.price
+      : place.price != null
+        ? `${place.price} BYN`
         : null;
 
   return (

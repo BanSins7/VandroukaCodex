@@ -1764,6 +1764,11 @@
       "saveError": "无法保存地点",
       "priceHint": "价格：{{price}}",
       "durationHint": "时长：{{duration}}",
+      "unknownPrice": "请查询当前价格",
+      "unknownDuration": "暂无建议游览时长",
+      "stale": "需要核实",
+      "photoCredit": "照片：{{attribution}}，{{license}}。",
+      "source": "来源",
       "places": {
         "mirCastle": {
           "name": "米尔城堡",
@@ -2430,6 +2435,19 @@
     "subtitle": "城堡、宫殿、自然公园和其他有趣的地方",
     "searchPlaceholder": "按名称、城市、地区搜索……",
     "all": "全部",
+    "categoryFilter": "目录类别",
+    "city": "城市",
+    "allCities": "所有城市",
+    "minPrice": "最低价格（BYN）",
+    "maxPrice": "最高价格（BYN）",
+    "unknownPrices": "未知价格",
+    "unknownInclude": "显示",
+    "unknownExclude": "隐藏",
+    "unknownOnly": "仅未知价格",
+    "unknownPrice": "请查询当前价格",
+    "stale": "需要核实",
+    "pricePolicy": "默认显示没有已核实价格的地点，且不会将其视为免费地点。",
+    "photoCreditAria": "照片来源：{{attribution}}，许可 {{license}}",
     "loadError": "无法加载景点",
     "loading": "正在加载景点……",
     "categories": {
@@ -2440,7 +2458,10 @@
       "museum": "博物馆",
       "fortress": "要塞",
       "industrial": "工业",
-      "estate": "庄园"
+      "estate": "庄园",
+      "culture": "文化",
+      "food": "美食",
+      "entertainment": "娱乐"
     }
   },
   "paymentHistory": {
@@ -3067,6 +3088,7 @@
     "fromCatalog": "来自目录",
     "accommodationUnder": "住宿每晚不超过 {{amount}} BYN",
     "accommodationCatalog": "目录中的住宿",
+    "accommodationUnavailable": "当前住宿选项暂时不可用",
     "topPick": "首选",
     "restaurantsCatalog": "目录中的餐厅",
     "tripIdeas": "旅行灵感",

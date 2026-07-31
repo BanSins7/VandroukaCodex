@@ -17,6 +17,8 @@ npm run qa:release
 
 Public guest planner changes additionally require `npm run test:guest-planner` in both `client/` and `server/`, then `npm run qa:e2e -- --grep "guest planner"`. The isolated QA environment provides deterministic Nominatim/OSRM fixtures and exercises provider timeout, HMAC expiry/tampering, rate limits, oversized payloads, and concurrent exactly-once import without contacting production services.
 
+Catalog/content-rights changes additionally require server `npm run catalog:validate && npm run test:catalog`, client `npm run test:catalog && npm run check:i18n && npm run test:alesya`, then isolated `npm run qa:api` and `npm run qa:e2e -- --grep "catalog"`. Review `qa/artifacts/catalog-<UTC>/catalog-quality.json`: blocking findings must be zero; stale, duplicate-review, missing-source, placeholder, and unlicensed-photo warnings must have an explicit moderation disposition and must remain hidden from public image/rating/volatile metadata surfaces.
+
 Set `QA_BASE_URL` to change target. Full authenticated suite requires three disposable users:
 
 ```bash

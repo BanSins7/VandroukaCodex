@@ -29,7 +29,7 @@ export type GuestPlannerPlace = {
   names: Record<GuestPlannerLocale, string>;
   description: string;
   category: GuestPlannerInterest;
-  rating: number;
+  rating: number | null;
   duration: string | null;
   coordinates: [number, number];
   city: string | null;

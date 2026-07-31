@@ -58,7 +58,70 @@ await report.check("catalog unfiltered", async () => {
   const items = Array.isArray(body) ? body : body?.items;
   assert(response.status === 200 && Array.isArray(items) && items.length > 0, `catalog ${response.status}`);
   assert(items.every((item) => Number.isFinite(item.coordinates?.[0]) && Number.isFinite(item.coordinates?.[1])), "catalog invalid coordinates");
+  assert(body?.limit <= 48 && body?.pricePolicy?.unknown === "include", "catalog page/unknown-price policy missing");
   return { count: items.length };
+});
+await report.check("catalog admin mutation rejects anonymous users", async () => {
+  const response = await fetch(`${baseUrl}/api/admin/content/catalog/qa-poi-mir-culture`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contentStatus: "published" }),
+    redirect: "manual",
+    signal: AbortSignal.timeout(20_000),
+  });
+  assert([401, 403].includes(response.status), `anonymous catalog admin ${response.status}`);
+});
+await report.check("catalog normalized and legacy categories return all four groups", async () => {
+  for (const category of ["culture", "food", "nature", "entertainment"]) {
+    const { response, body } = await request(`/api/locations/catalog?category=${category}&limit=48&page=1`);
+    assert(response.status === 200 && body?.items?.length > 0, `${category} catalog ${response.status}`);
+    assert(body.items.every((item) => item.category === category), `${category} returned a different normalized group`);
+  }
+});
+await report.check("catalog city, price and stable-order filters", async () => {
+  const city = await request(`/api/locations/catalog?city=${encodeURIComponent("Минск")}&limit=48`);
+  assert(city.response.status === 200 && city.body?.items?.length > 0, `city filter ${city.response.status}`);
+  assert(city.body.items.every((item) => item.city === "Минск"), "city filter leaked another city");
+
+  const unknown = await request("/api/locations/catalog?unknownPrice=only&limit=48");
+  assert(unknown.response.status === 200 && unknown.body?.pricePolicy?.unknown === "only", `unknown price ${unknown.response.status}`);
+  assert(unknown.body.items.length > 0 && unknown.body.items.every((item) => item.entryFee == null), "unknown-only returned a verified price");
+
+  const bounded = await request("/api/locations/catalog?minPrice=0&maxPrice=10&unknownPrice=exclude&limit=48");
+  assert(bounded.response.status === 200 && bounded.body?.items?.length > 0, `bounded price ${bounded.response.status}`);
+  assert(bounded.body.items.every((item) => item.entryFee != null && item.entryFee >= 0 && item.entryFee <= 10), "price range returned unknown/out-of-range fee");
+
+  const invalid = await request("/api/locations/catalog?minPrice=20&maxPrice=10");
+  assert(invalid.response.status === 400 && invalid.body?.error === "CATALOG_INVALID_PRICE_FILTER", `invalid price ${invalid.response.status}`);
+
+  const first = await request("/api/locations/catalog?limit=48&page=1");
+  const second = await request("/api/locations/catalog?limit=48&page=1");
+  assert(JSON.stringify(first.body?.items?.map((item) => item.id)) === JSON.stringify(second.body?.items?.map((item) => item.id)), "catalog order is unstable");
+});
+await report.check("catalog public visibility and metadata provenance", async () => {
+  for (const hiddenQuery of ["QA Draft hidden", "QA Foreign attraction"]) {
+    const hidden = await request(`/api/locations/catalog?q=${encodeURIComponent(hiddenQuery)}`);
+    assert(hidden.response.status === 200 && hidden.body?.items?.length === 0, `unpublished catalog leak: ${hiddenQuery}`);
+  }
+
+  const unrated = await request(`/api/locations/catalog?q=${encodeURIComponent("QA Belarusian cafe")}`);
+  assert(unrated.response.status === 200 && unrated.body?.items?.length === 1, `provenance fixture ${unrated.response.status}`);
+  assert(unrated.body.items[0].rating == null, "editorial rating leaked without source/scale/count");
+  assert(unrated.body.items[0].image === "" && !unrated.body.items[0].photo, "unlicensed catalog photo leaked");
+
+  const licensed = await request("/api/locations/catalog?ids=qa-poi-mir-culture");
+  const place = licensed.body?.items?.[0];
+  assert(licensed.response.status === 200 && place?.image?.endsWith("/photo.webp"), `licensed photo ${licensed.response.status}`);
+  assert(place.photo?.attribution === "QA Photographer" && place.photo?.license === "cc-by-4.0" && place.photo?.sourceUrl === "https://example.test/mir-source", "licensed photo provenance missing");
+
+  const unlicensedPhoto = await request("/api/locations/catalog/qa-poi-naliboki-nature/photo.webp");
+  assert(unlicensedPhoto.response.status === 404, `unlicensed photo endpoint ${unlicensedPhoto.response.status}`);
+  const licensedPhoto = await request("/api/locations/catalog/qa-poi-mir-culture/photo.webp");
+  assert(licensedPhoto.response.status === 200 && licensedPhoto.response.headers.get("content-type")?.startsWith("image/webp"), `licensed photo endpoint ${licensedPhoto.response.status}`);
+});
+await report.check("catalog preserves non-canonical fixture row", async () => {
+  const { response, body } = await request(`/api/locations/catalog?q=${encodeURIComponent("QA Existing preserved place")}`);
+  assert(response.status === 200 && body?.items?.some((item) => item.id === "qa-poi-existing-preserved"), `preservation sentinel ${response.status}`);
 });
 await report.check("news list", async () => {
   const { response, body } = await request("/api/news");

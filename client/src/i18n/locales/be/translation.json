@@ -1764,6 +1764,11 @@
       "saveError": "Не атрымалася захаваць лакацыі",
       "priceHint": "Кошт: {{price}}",
       "durationHint": "Працягласць: {{duration}}",
+      "unknownPrice": "Кошт удакладняйце",
+      "unknownDuration": "Працягласць наведвання не пазначана",
+      "stale": "патрабуе праверкі",
+      "photoCredit": "Фота: {{attribution}}, {{license}}.",
+      "source": "Крыніца",
       "places": {
         "mirCastle": {
           "name": "Мірскі замак",
@@ -2430,6 +2435,19 @@
     "subtitle": "Замі, палацы, прыродныя паркі і іншыя цікавыя месцы",
     "searchPlaceholder": "Пошук па назве, горадзе, вобласці...",
     "all": "Усе",
+    "categoryFilter": "Катэгорыі каталога",
+    "city": "Горад",
+    "allCities": "Усе гарады",
+    "minPrice": "Кошт ад, BYN",
+    "maxPrice": "Кошт да, BYN",
+    "unknownPrices": "Невядомы кошт",
+    "unknownInclude": "Паказваць",
+    "unknownExclude": "Хаваць",
+    "unknownOnly": "Толькі невядомыя",
+    "unknownPrice": "Кошт удакладняйце",
+    "stale": "патрабуе праверкі",
+    "pricePolicy": "Месцы без пацверджанага кошту паказваюцца па змаўчанні і не лічацца бясплатнымі.",
+    "photoCreditAria": "Крыніца фота: {{attribution}}, ліцэнзія {{license}}",
     "loadError": "Не атрымалася загрузіць славутасці",
     "loading": "Загружаем славутасці…",
     "categories": {
@@ -2440,7 +2458,10 @@
       "museum": "Музеі",
       "fortress": "Крэпасці",
       "industrial": "Прамысловы",
-      "estate": "Маёнткі"
+      "estate": "Маёнткі",
+      "culture": "Культура",
+      "food": "Ежа",
+      "entertainment": "Забавы"
     }
   },
   "paymentHistory": {
@@ -3067,6 +3088,7 @@
     "fromCatalog": "З каталога",
     "accommodationUnder": "Пражыванне да {{amount}} BYN/ноч",
     "accommodationCatalog": "Пражыванне ў каталогу",
+    "accommodationUnavailable": "Актуальныя варыянты пражывання часова недаступныя",
     "topPick": "Лепшы выбар",
     "restaurantsCatalog": "Рэстараны ў каталогу",
     "tripIdeas": "Ідэі для паездкі",

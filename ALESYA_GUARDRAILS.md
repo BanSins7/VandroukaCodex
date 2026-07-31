@@ -230,3 +230,11 @@ Known tradeoff:
 - Migration/API compatibility: no database migration or public endpoint change. Existing service-selection fields and `/api/places/lodging` remain read-compatible but are no longer populated by this onboarding UI.
 - Tests run: client/server type-check, client i18n, Alesya regression, builds, static QA, and desktop/mobile browser smoke are required.
 - Known tradeoff: users add or research hotels/restaurants after onboarding through trip surfaces; step 7 intentionally does not capture them.
+
+### 2026-07-31 catalog publication and rights boundary
+
+- Changed files: catalog lifecycle/provenance migration and seed, public catalog/guest reads, stored-photo importer, RAG catalog indexing/retrieval, catalog widgets, and catalog admin moderation.
+- Invariant changed: Alesya and RAG can retrieve only active published catalog rows. Ratings require safe source/scale/count metadata; current price/opening-hour claims require provenance; internal source references and supplier fields are never embedded or returned publicly. Catalog images have no generic fallback and are available only after explicit rights approval.
+- Live-data boundary: accommodation results come only from the existing live-service path. Provider timeout/empty result yields an empty localized degraded widget; catalog hotels/agro-estates are never presented as current accommodation offers or partner inventory.
+- Migration/API compatibility: append-only migration `035_catalog_content_rights.sql`; public catalog payloads make rating, price, duration, hours, and image nullable and add provenance/freshness metadata. No Alesya mutation, provider, booking, budget, route, calendar, or persistence endpoint changes.
+- Tests required: server/client catalog contracts, `catalog:validate`, Alesya regression, four-locale parity, server/client type-check/build, isolated API catalog checks, and catalog browser matrix.

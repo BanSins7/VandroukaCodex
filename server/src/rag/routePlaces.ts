@@ -1,5 +1,6 @@
 import { query } from "../db.js";
 import { haversineKm, proximityScore } from "../lib/geo.js";
+import { publicRating } from "../catalog/contracts.js";
 
 export type RoutePlace = {
   id: string;
@@ -10,9 +11,9 @@ export type RoutePlace = {
   description: string;
   category: string;
   sourceCategory: string | null;
-  rating: number;
-  price: string;
-  duration: string;
+  rating: number | null;
+  price: string | null;
+  duration: string | null;
   image: string;
   coordinates: [number, number];
   city: string | null;
@@ -44,6 +45,15 @@ type RoutePlaceRow = {
   entry_fee: string | null;
   working_hours: string | null;
   best_season: string | null;
+  rating_source_url: string | null;
+  rating_scale: string | null;
+  rating_count: number | null;
+  duration_source: string | null;
+  entry_fee_source_url: string | null;
+  entry_fee_source_reference: string | null;
+  entry_fee_verified_at: Date | string | null;
+  working_hours_source_url: string | null;
+  working_hours_verified_at: Date | string | null;
   score: string | number | null;
 };
 
@@ -61,15 +71,24 @@ function mapRow(row: RoutePlaceRow): RoutePlace {
     description: row.description,
     category: row.category,
     sourceCategory: row.source_category,
-    rating: Number(row.rating),
-    price: row.price,
-    duration: row.duration,
-    image: row.image,
+    rating: publicRating({
+      value: Number(row.rating),
+      sourceUrl: row.rating_source_url,
+      scale: row.rating_scale == null ? null : Number(row.rating_scale),
+      count: row.rating_count,
+    }),
+    price: row.entry_fee != null && (row.entry_fee_source_url || row.entry_fee_source_reference) && row.entry_fee_verified_at
+      ? `${Number(row.entry_fee)} BYN`
+      : null,
+    duration: row.duration_source ? row.duration : null,
+    image: "",
     coordinates: [Number(row.lat), Number(row.lng)],
     city: row.city,
     region: row.region,
-    entryFee: row.entry_fee != null ? Number(row.entry_fee) : null,
-    workingHours: row.working_hours,
+    entryFee: row.entry_fee != null && (row.entry_fee_source_url || row.entry_fee_source_reference) && row.entry_fee_verified_at
+      ? Number(row.entry_fee)
+      : null,
+    workingHours: row.working_hours_source_url && row.working_hours_verified_at ? row.working_hours : null,
     bestSeason: row.best_season,
     score: Number(row.score ?? 0),
   };
@@ -274,9 +293,11 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              rating_source_url, rating_scale::text, rating_count, duration_source,
+              entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               2.0 AS score
        FROM location_catalog
-       WHERE is_active = true AND id = ANY($1::text[])`,
+       WHERE is_active = true AND content_status = 'published' AND id = ANY($1::text[])`,
       [includeIds]
     );
     rows.forEach((row) => rowsById.set(row.id, row));
@@ -286,9 +307,11 @@ export async function retrieveRoutePlacesOnly(
     `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
             rating::text, price, duration, image, lat::text, lng::text,
             city, region, entry_fee::text, working_hours, best_season,
+            rating_source_url, rating_scale::text, rating_count, duration_source,
+            entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
             0 AS score
      FROM location_catalog
-     WHERE is_active = true`
+     WHERE is_active = true AND content_status = 'published'`
   );
 
   if (trimmed && allRows.length) {
@@ -303,6 +326,8 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              rating_source_url, rating_scale::text, rating_count, duration_source,
+              entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               CASE
                 WHEN name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 THEN 1.0
                 WHEN city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1 THEN 0.7
@@ -310,7 +335,7 @@ export async function retrieveRoutePlacesOnly(
                 ELSE 0.1
               END AS score
        FROM location_catalog
-       WHERE is_active = true
+       WHERE is_active = true AND content_status = 'published'
          AND (name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 OR description ILIKE $1 OR city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1)
        ORDER BY score DESC, rating DESC, name ASC
        LIMIT $2`,
@@ -324,9 +349,11 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              rating_source_url, rating_scale::text, rating_count, duration_source,
+              entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               0.1 AS score
        FROM location_catalog
-       WHERE is_active = true
+       WHERE is_active = true AND content_status = 'published'
        ORDER BY rating DESC, name ASC
        LIMIT $1`,
       [limit]
@@ -336,6 +363,6 @@ export async function retrieveRoutePlacesOnly(
 
   return [...rowsById.values()]
     .map(mapRow)
-    .sort((a, b) => b.score - a.score || b.rating - a.rating || a.name.localeCompare(b.name))
+    .sort((a, b) => b.score - a.score || (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name))
     .slice(0, limit);
 }

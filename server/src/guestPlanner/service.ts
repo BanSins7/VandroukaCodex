@@ -2,6 +2,7 @@ import { query, withTransaction } from "../db.js";
 import type { DbClient } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { catalogPhotoPublicPath } from "../catalog/photos.js";
+import { LEGACY_CATEGORY_GROUPS, isPhotoPublishable, publicRating } from "../catalog/contracts.js";
 import { defaultTripCreationState } from "../trips/creationState.js";
 import { seedTripWorkspace } from "../trips/onboarding.js";
 import {
@@ -19,13 +20,24 @@ type CatalogRow = {
   description: string;
   category: string;
   rating: string;
+  rating_source_url: string | null;
+  rating_scale: string | null;
+  rating_count: number | null;
   duration: string;
+  duration_source: string | null;
   lat: string;
   lng: string;
   city: string | null;
   region: string | null;
   entry_fee: string | null;
-  has_stored_photo: boolean | null;
+  entry_fee_source_url: string | null;
+  entry_fee_source_reference: string | null;
+  photo_stored: boolean | null;
+  photo_attribution: string | null;
+  photo_license_code: string | null;
+  photo_source_page_url: string | null;
+  photo_verified_at: Date | string | null;
+  photo_is_approved: boolean | null;
   total_count?: string;
 };
 
@@ -35,7 +47,7 @@ export type GuestPlannerPlace = {
   names: { ru: string; en: string; be: string; zh: string };
   description: string;
   category: "culture" | "nature" | "food" | "entertainment";
-  rating: number;
+  rating: number | null;
   duration: string | null;
   coordinates: [number, number];
   city: string | null;
@@ -56,12 +68,7 @@ export type GuestRoutePreview = {
   suggestedMode: "walk" | "drive";
 };
 
-const CATEGORY_GROUPS: Record<string, string[]> = {
-  culture: ["culture", "castle", "church", "estate", "fortress", "industrial", "memorial", "museum", "palace", "interactive-museum", "beverage-museum", "children-railway"],
-  nature: ["nature", "active-recreation"],
-  food: ["food", "restaurant", "cafe", "market", "farm-tasting", "food-workshop", "food-production-tour", "beverage-production-tour"],
-  entertainment: ["entertainment", "theatre", "circus", "zoo", "water-park", "karting", "active-recreation"],
-};
+const CATEGORY_GROUPS: Record<string, readonly string[]> = LEGACY_CATEGORY_GROUPS;
 
 const DESTINATION_ALIASES: Record<string, string[]> = {
   minsk: ["минск", "minsk", "мінск", "明斯克"],
@@ -101,21 +108,34 @@ function catalogNames(row: CatalogRow): GuestPlannerPlace["names"] {
 
 function mapCatalogRow(row: CatalogRow, locale: GuestPlannerInput["locale"] = "ru"): GuestPlannerPlace {
   const names = catalogNames(row);
-  const entryFee = row.entry_fee == null ? null : Number(row.entry_fee);
+  const hasVerifiedPrice = Boolean(row.entry_fee_source_url || row.entry_fee_source_reference);
+  const entryFee = hasVerifiedPrice && row.entry_fee != null ? Number(row.entry_fee) : null;
+  const photoPublishable = Boolean(row.photo_stored) && isPhotoPublishable({
+    approved: Boolean(row.photo_is_approved),
+    attribution: row.photo_attribution,
+    licenseCode: row.photo_license_code,
+    sourceUrl: row.photo_source_page_url,
+    verifiedAt: row.photo_verified_at,
+  });
   return {
     id: row.id,
     name: names[locale],
     names,
     description: plainText(row.description),
     category: normalizedCategory(row.category),
-    rating: Number(row.rating ?? 0),
-    duration: plainText(row.duration, 80) || null,
+    rating: publicRating({
+      value: Number(row.rating),
+      sourceUrl: row.rating_source_url,
+      scale: row.rating_scale == null ? null : Number(row.rating_scale),
+      count: row.rating_count,
+    }),
+    duration: row.duration_source ? plainText(row.duration, 80) || null : null,
     coordinates: [Number(row.lat), Number(row.lng)],
     city: plainText(row.city, 120) || null,
     region: plainText(row.region, 120) || null,
     entryFee: Number.isFinite(entryFee) ? entryFee : null,
     isFree: entryFee === 0,
-    image: row.has_stored_photo ? catalogPhotoPublicPath(row.id) : null,
+    image: photoPublishable ? catalogPhotoPublicPath(row.id) : null,
   };
 }
 
@@ -143,6 +163,7 @@ export async function listGuestPlannerCatalog(options: {
   const params: unknown[] = [];
   const conditions = [
     "lc.is_active = true",
+    "lc.content_status = 'published'",
     "lc.lat BETWEEN 51.2 AND 56.2",
     "lc.lng BETWEEN 23.1 AND 32.9",
   ];
@@ -154,7 +175,7 @@ export async function listGuestPlannerCatalog(options: {
     params.push([...new Set(rawCategories)]);
     conditions.push(`lc.category = ANY($${params.length}::text[])`);
   }
-  if (options.freeOnly) conditions.push("lc.entry_fee = 0");
+  if (options.freeOnly) conditions.push("lc.entry_fee = 0 AND (lc.entry_fee_source_url IS NOT NULL OR lc.entry_fee_source_reference IS NOT NULL)");
   if (options.q) {
     params.push(`%${options.q.replace(/[%_\\]/g, "")}%`);
     const index = params.length;
@@ -165,14 +186,17 @@ export async function listGuestPlannerCatalog(options: {
   params.push(options.limit, offset);
   const rows = await query<CatalogRow>(
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
-            lc.description, lc.category, lc.rating, lc.duration, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee,
-            (lcp.catalog_id IS NOT NULL) AS has_stored_photo,
+            lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
+            lc.duration, lc.duration_source, lc.lat, lc.lng,
+            lc.city, lc.region, lc.entry_fee, lc.entry_fee_source_url, lc.entry_fee_source_reference,
+            (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
+            lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
+            lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
             COUNT(*) OVER()::text AS total_count
      FROM location_catalog lc
      LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
      WHERE ${conditions.join(" AND ")}
-     ORDER BY CASE WHEN lc.entry_fee = 0 THEN 0 ELSE 1 END, lc.rating DESC, lc.name ASC
+     ORDER BY lc.category ASC, COALESCE(lc.city, '') ASC, lc.name ASC, lc.id ASC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
@@ -189,12 +213,15 @@ export async function listGuestPlannerCatalog(options: {
 export async function loadGuestPlannerPlaces(input: GuestPlannerInput): Promise<GuestPlannerPlace[]> {
   const rows = await query<CatalogRow>(
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
-            lc.description, lc.category, lc.rating, lc.duration, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee,
-            (lcp.catalog_id IS NOT NULL) AS has_stored_photo
+            lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
+            lc.duration, lc.duration_source, lc.lat, lc.lng,
+            lc.city, lc.region, lc.entry_fee, lc.entry_fee_source_url, lc.entry_fee_source_reference,
+            (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
+            lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
+            lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved
      FROM location_catalog lc
      LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-     WHERE lc.is_active = true AND lc.id = ANY($1::text[])
+     WHERE lc.is_active = true AND lc.content_status = 'published' AND lc.id = ANY($1::text[])
      ORDER BY array_position($1::text[], lc.id)`,
     [input.poiIds],
   );

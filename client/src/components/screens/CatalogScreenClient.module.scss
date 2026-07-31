@@ -20,7 +20,7 @@
 
 .subtitle {
   font-size: $fs-15;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
 }
 
 .controls {
@@ -65,6 +65,51 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.advancedFilters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(2, minmax(112px, 0.7fr)) minmax(190px, 1fr);
+  gap: 10px;
+
+  label {
+    display: grid;
+    gap: 5px;
+    color: var(--c-text-muted);
+    font-size: $fs-11;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-control;
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--c-brand) 35%, transparent);
+      outline-offset: 1px;
+      border-color: var(--c-brand);
+    }
+  }
+
+  @media (max-width: $bp-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: $bp-sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pricePolicy {
+  margin: 0;
+  font-size: $fs-11;
+  color: var(--c-text-muted);
 }
 
 .filterIcon {
@@ -141,6 +186,33 @@
   }
 }
 
+.photoCredit {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 7px;
+  overflow: hidden;
+  border-radius: $radius-control;
+  background: color-mix(in srgb, var(--c-surface) 90%, transparent);
+  color: var(--c-text-muted);
+  font-size: 9px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inlineBadge {
+  display: inline-flex;
+  margin-bottom: 8px;
+  padding: 3px 8px;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand-text);
+  font-size: $fs-11;
+  font-weight: $fw-medium;
+}
+
 .cardBadge {
   position: absolute;
   top: 10px;
@@ -178,7 +250,7 @@
   align-items: center;
   gap: 4px;
   font-size: $fs-11;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
 
   svg {
     flex-shrink: 0;
@@ -187,7 +259,7 @@
 
 .cardDesc {
   font-size: $fs-12;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -212,7 +284,7 @@
 
 .cardSeason {
   font-size: $fs-11;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
 }
 
 .state {
@@ -222,7 +294,7 @@
   justify-content: center;
   padding: 80px 20px;
   gap: 12px;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
   font-size: $fs-14;
 }
 

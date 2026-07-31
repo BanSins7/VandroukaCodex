@@ -132,10 +132,10 @@ export async function resolveServiceStopsForRoute(
     // no price data, and missing catalog food prices must not become invented
     // "average checks".
     if (food) {
-      const foodPrice = food.entryFee != null && food.entryFee > 0
+      const foodPrice = food.entryFee != null
         ? `${food.entryFee} BYN`
-        : food.price && !/уточнять|уточняется/i.test(food.price)
-          ? food.price
+        : food.price != null
+          ? `${food.price} BYN`
           : undefined;
       inputs.push({
         id: food.id,

@@ -23,6 +23,13 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
       rag = "pending";
     }
 
+    await adminPool().query(
+      `UPDATE public.location_catalog
+       SET rag_status=$1, rag_indexed_at=CASE WHEN $1='indexed' THEN now() ELSE NULL END
+       WHERE id=$2`,
+      [rag === "updated" ? "indexed" : "pending", id],
+    );
+
     await withTransaction((client) => writeAdminAudit(client, admin, "catalog.rag-reindex", "location_catalog", id,
       null, { rag, name: exists.rows[0].name }));
     return Response.json({ ok: rag === "updated", rag });

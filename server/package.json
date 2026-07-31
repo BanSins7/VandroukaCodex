@@ -11,6 +11,8 @@
     "type-check": "tsc --noEmit",
     "test:email": "tsx scripts/testEmailTransports.ts",
     "test:ai-provider": "tsx scripts/testAiProvider.ts",
+    "test:catalog": "tsx scripts/testCatalogContracts.ts",
+    "test:catalog:db": "node --import ../qa/env/load-runtime.mjs --import ./node_modules/tsx/dist/loader.mjs scripts/testCatalogDatabase.ts",
     "test:guest-planner": "tsx scripts/testGuestPlanner.ts",
     "migrate": "tsx -e \"import('./src/env.js').then(() => import('./src/db/migrate.js')).then(m => m.runMigrations())\"",
     "seed:locations": "tsx -e \"import('./src/seeds/locationCatalog.js').then(m => m.seedLocationCatalog().then(() => process.exit(0)))\"",

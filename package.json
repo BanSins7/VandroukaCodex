@@ -5,6 +5,8 @@
   "scripts": {
     "qa:static": "node qa/static.mjs",
     "qa:api": "node qa/api.mjs",
+    "qa:catalog": "node qa/catalog.mjs",
+    "qa:catalog:fixtures": "node qa/catalog-fixtures.mjs",
     "qa:e2e": "playwright test",
     "qa:alesya": "node qa/alesya.mjs",
     "qa:providers": "node qa/providers.mjs",

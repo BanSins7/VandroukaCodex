@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
-  MapPin,
   MessageSquare,
   Plus,
   Search,
@@ -76,14 +75,7 @@ function LocationImage({
       place={place}
       alt={label}
       className={variant === "hero" ? styles.heroImage : styles.cardImage}
-      fallbackClassName={cn(
-        styles.cardImageFallback,
-        variant === "hero" && styles.heroImageFallback,
-        styles[`fallback_${place.category}`]
-      )}
-      iconSize={variant === "hero" ? 36 : 28}
       loading={variant === "hero" ? "eager" : "lazy"}
-      fallback={<MapPin size={variant === "hero" ? 36 : 28} aria-hidden />}
     />
   );
 }
@@ -518,8 +510,12 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           const isAdded = routePointIds.has(place.id);
           const name = catalogDisplayName(place, locale);
           const description = truncateDescription(t(place.descriptionKey, place.description));
-          const priceLabel = place.priceKey ? t(place.priceKey, place.price) : place.price;
-          const durationLabel = place.durationKey ? t(place.durationKey, place.duration) : place.duration;
+          const priceLabel = place.entryFee != null
+            ? `${place.entryFee} BYN${place.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
+            : t("tripWorkspace.locations.unknownPrice");
+          const durationLabel = place.durationKey && place.duration
+            ? t(place.durationKey, place.duration)
+            : place.duration ?? t("tripWorkspace.locations.unknownDuration");
 
           return (
             <article
@@ -537,14 +533,17 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             >
               <div className={styles.cardImageWrap}>
                 <LocationImage place={place} label={name} />
-                <span className={styles.ratingBadge}>
-                  <Star size={12} fill="currentColor" aria-hidden />
-                  {place.rating.toFixed(1)}
-                </span>
+                {place.rating != null && (
+                  <span className={styles.ratingBadge} title={place.ratingMeta?.sourceUrl ?? undefined}>
+                    <Star size={12} fill="currentColor" aria-hidden />
+                    {place.rating.toFixed(1)}
+                  </span>
+                )}
                 <span className={styles.categoryBadge}>{categoryLabel(place.category, t)}</span>
               </div>
 
               <div className={styles.cardBody}>
+                <span className={styles.categoryBadgeInline}>{categoryLabel(place.category, t)}</span>
                 <h2 className={styles.cardTitle}>{name}</h2>
                 <p className={styles.cardDescription}>{description}</p>
 
@@ -657,7 +656,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       <Modal
         open={!!detailPlace}
         onClose={() => setDetailPlace(null)}
-        hideCloseButton
+        hideCloseButton={false}
         size="sm"
         className={styles.locationModal}
         bodyClassName={styles.locationModalBody}
@@ -697,22 +696,16 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 variant="hero"
               />
               <div className={styles.sheetHeroOverlay} aria-hidden />
-              <button
-                type="button"
-                className={styles.sheetClose}
-                onClick={() => setDetailPlace(null)}
-                aria-label={t("common.close")}
-              >
-                <X size={18} />
-              </button>
               <div className={styles.sheetHeroBadges}>
                 <Badge tone="neutral" size="sm">
                   {categoryLabel(detailPlace.category, t)}
                 </Badge>
-                <span className={styles.sheetRating}>
-                  <Star size={12} fill="currentColor" aria-hidden />
-                  {detailPlace.rating.toFixed(1)}
-                </span>
+                {detailPlace.rating != null && (
+                  <span className={styles.sheetRating} title={detailPlace.ratingMeta?.sourceUrl ?? undefined}>
+                    <Star size={12} fill="currentColor" aria-hidden />
+                    {detailPlace.rating.toFixed(1)}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -725,17 +718,33 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               <div className={styles.sheetStats}>
                 <div className={styles.statChip}>
                   <Banknote size={15} aria-hidden />
-                  <span>{detailPlace.priceKey ? t(detailPlace.priceKey, detailPlace.price) : detailPlace.price}</span>
+                  <span>
+                    {detailPlace.entryFee != null
+                      ? `${detailPlace.entryFee} BYN${detailPlace.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
+                      : t("tripWorkspace.locations.unknownPrice")}
+                  </span>
                 </div>
                 <div className={styles.statChip}>
                   <Clock size={15} aria-hidden />
                   <span>
-                    {detailPlace.durationKey
+                    {detailPlace.durationKey && detailPlace.duration
                       ? t(detailPlace.durationKey, detailPlace.duration)
-                      : detailPlace.duration}
+                      : detailPlace.duration ?? t("tripWorkspace.locations.unknownDuration")}
                   </span>
                 </div>
               </div>
+
+              {detailPlace.photo && (
+                <p className={styles.photoCredit}>
+                  {t("tripWorkspace.locations.photoCredit", {
+                    attribution: detailPlace.photo.attribution,
+                    license: detailPlace.photo.license,
+                  })}{" "}
+                  <a href={detailPlace.photo.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    {t("tripWorkspace.locations.source")}
+                  </a>
+                </p>
+              )}
 
               <div className={styles.sheetActions}>
                 <button type="button" className={styles.sheetAction} onClick={() => openMaps(detailPlace)}>

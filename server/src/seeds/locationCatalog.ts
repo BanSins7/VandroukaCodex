@@ -1,4 +1,5 @@
 import { query } from "../db.js";
+import { normalizeCatalogCategory } from "../catalog/contracts.js";
 import { TOP_BELARUS_ATTRACTIONS, type Attraction } from "./attractions.js";
 
 const LEGACY_DEMO_IDS = [
@@ -21,34 +22,7 @@ export const CANONICAL_LOCATION_IDS = {
 
 function mapCategory(attraction: Attraction): string {
   if (attraction.appGroup) return attraction.appGroup;
-
-  const category = attraction.category;
-  if (category === "nature") return "nature";
-  if (
-    category === "restaurant" ||
-    category === "cafe" ||
-    category === "market" ||
-    category === "food-workshop" ||
-    category === "food-production-tour" ||
-    category === "beverage-museum" ||
-    category === "beverage-production-tour" ||
-    category === "farm-tasting"
-  ) {
-    return "food";
-  }
-  if (
-    category === "zoo" ||
-    category === "circus" ||
-    category === "children-railway" ||
-    category === "water-park" ||
-    category === "interactive-museum" ||
-    category === "karting" ||
-    category === "active-recreation" ||
-    category === "theatre"
-  ) {
-    return "entertainment";
-  }
-  return "culture";
+  return normalizeCatalogCategory(attraction.category);
 }
 
 function formatPrice(entryFee: number | null): string {
@@ -74,7 +48,6 @@ function buildDescription(attraction: Attraction): string {
     base || `${attraction.name}, ${attraction.city}, ${attraction.region}.`,
     attraction.city ? `Город: ${attraction.city}.` : "",
     attraction.region ? `Область: ${attraction.region}.` : "",
-    attraction.workingHours ? `Часы работы: ${attraction.workingHours}.` : "",
     attraction.bestSeason ? `Лучший сезон: ${attraction.bestSeason}.` : "",
   ]
     .filter(Boolean)
@@ -83,8 +56,29 @@ function buildDescription(attraction: Attraction): string {
   return details.slice(0, 2000);
 }
 
+function estimatedDurationMinutes(value: string): number | null {
+  const normalized = value.toLowerCase().replace(",", ".");
+  const range = normalized.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*(час|мин)/);
+  const single = normalized.match(/(\d+(?:\.\d+)?)\s*(час|мин|день|дня)/);
+  const match = range ?? single;
+  if (!match) return null;
+  const amount = range ? (Number(match[1]) + Number(match[2])) / 2 : Number(match[1]);
+  const unit = match[range ? 3 : 2] ?? "";
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  if (unit.startsWith("мин")) return Math.round(amount);
+  if (unit.startsWith("д")) return Math.round(amount * 8 * 60);
+  return Math.round(amount * 60);
+}
+
+function verifiedTimestamp(value: string | undefined): string | null {
+  if (!value) return null;
+  const timestamp = new Date(value);
+  return Number.isNaN(timestamp.getTime()) ? null : timestamp.toISOString();
+}
+
 function toRow(attraction: Attraction) {
   const [lat, lng] = attraction.coordinates;
+  const verifiedAt = verifiedTimestamp(attraction.lastVerifiedAt);
   return {
     id: attraction.id,
     nameKey: catalogNameKey(attraction.id),
@@ -108,6 +102,20 @@ function toRow(attraction: Attraction) {
     nameEn: attraction.nameEn,
     nameBe: attraction.name,
     nameZh: attraction.name,
+    descriptionRu: buildDescription(attraction),
+    descriptionEn: attraction.descriptionEn,
+    descriptionBe: buildDescription(attraction),
+    descriptionZh: buildDescription(attraction),
+    localeFallbacks: ["be", "zh"],
+    sourceReference: `canonical-seed:batch-${attraction.sourceBatch ?? "unknown"}:index-${attraction.sourceIndex ?? attraction.id}`,
+    sourceVerifiedAt: verifiedAt,
+    lastVerifiedAt: verifiedAt,
+    durationMinutes: estimatedDurationMinutes(attraction.estimatedTime),
+    photoSourceUrl: attraction.sourceImageUrl ?? null,
+    photoAttribution: [attraction.imageTitle, attraction.imageSource].filter(Boolean).join(" — ") || null,
+    entryFeeSourceReference: attraction.entryFee == null
+      ? null
+      : `canonical-seed:batch-${attraction.sourceBatch ?? "unknown"}:index-${attraction.sourceIndex ?? attraction.id}`,
   };
 }
 
@@ -121,10 +129,17 @@ export async function seedLocationCatalog(): Promise<void> {
          id, name_key, name, description_key, description, category, rating,
          price, duration, image, lat, lng, is_active,
          city, region, source_category, entry_fee, working_hours, best_season,
-         name_ru, name_en, name_be, name_zh
+         name_ru, name_en, name_be, name_zh,
+         content_status, source_reference, source_verified_at, last_verified_at,
+         geocoding_source, description_ru, description_en, description_be, description_zh,
+         locale_fallbacks, duration_minutes, duration_source, duration_verified_at,
+         photo_source_url, photo_attribution, photo_approved, rag_status,
+         entry_fee_source_reference
        ) VALUES (
          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true,
-         $13,$14,$15,$16,$17,$18,$19,$20,$21,$22
+         $13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
+         'published',$23,$24,$25,'canonical-editorial-snapshot',$26,$27,$28,$29,
+         $30::text[],$31,'canonical-editorial-snapshot',$32,$33,$34,false,'pending',$35
        )
        ON CONFLICT (id) DO UPDATE SET
          name_key = EXCLUDED.name_key,
@@ -138,7 +153,10 @@ export async function seedLocationCatalog(): Promise<void> {
          image = EXCLUDED.image,
          lat = EXCLUDED.lat,
          lng = EXCLUDED.lng,
-         is_active = true,
+         is_active = CASE
+           WHEN location_catalog.moderated_at IS NOT NULL THEN location_catalog.is_active
+           ELSE true
+         END,
          city = EXCLUDED.city,
          region = EXCLUDED.region,
          source_category = EXCLUDED.source_category,
@@ -148,7 +166,60 @@ export async function seedLocationCatalog(): Promise<void> {
          name_ru = EXCLUDED.name_ru,
          name_en = EXCLUDED.name_en,
          name_be = EXCLUDED.name_be,
-         name_zh = EXCLUDED.name_zh`,
+         name_zh = EXCLUDED.name_zh,
+         content_status = CASE
+           WHEN location_catalog.moderated_at IS NOT NULL THEN location_catalog.content_status
+           ELSE 'published'
+         END,
+         source_reference = EXCLUDED.source_reference,
+         source_verified_at = EXCLUDED.source_verified_at,
+         last_verified_at = EXCLUDED.last_verified_at,
+         geocoding_source = EXCLUDED.geocoding_source,
+         description_ru = EXCLUDED.description_ru,
+         description_en = EXCLUDED.description_en,
+         description_be = EXCLUDED.description_be,
+         description_zh = EXCLUDED.description_zh,
+         locale_fallbacks = EXCLUDED.locale_fallbacks,
+         duration_minutes = EXCLUDED.duration_minutes,
+         duration_source = EXCLUDED.duration_source,
+         duration_verified_at = EXCLUDED.duration_verified_at,
+         photo_source_url = CASE
+           WHEN location_catalog.photo_approved THEN location_catalog.photo_source_url
+           ELSE EXCLUDED.photo_source_url
+         END,
+         photo_attribution = CASE
+           WHEN location_catalog.photo_approved THEN location_catalog.photo_attribution
+           ELSE EXCLUDED.photo_attribution
+         END,
+         rag_status = CASE
+           WHEN ROW(
+             location_catalog.name, location_catalog.description, location_catalog.category,
+             location_catalog.lat, location_catalog.lng, location_catalog.entry_fee,
+             location_catalog.working_hours, location_catalog.duration,
+             location_catalog.source_reference, location_catalog.last_verified_at
+           ) IS DISTINCT FROM ROW(
+             EXCLUDED.name, EXCLUDED.description, EXCLUDED.category,
+             EXCLUDED.lat, EXCLUDED.lng, EXCLUDED.entry_fee,
+             EXCLUDED.working_hours, EXCLUDED.duration,
+             EXCLUDED.source_reference, EXCLUDED.last_verified_at
+           ) THEN 'pending'
+           ELSE location_catalog.rag_status
+         END,
+         rag_indexed_at = CASE
+           WHEN ROW(
+             location_catalog.name, location_catalog.description, location_catalog.category,
+             location_catalog.lat, location_catalog.lng, location_catalog.entry_fee,
+             location_catalog.working_hours, location_catalog.duration,
+             location_catalog.source_reference, location_catalog.last_verified_at
+           ) IS DISTINCT FROM ROW(
+             EXCLUDED.name, EXCLUDED.description, EXCLUDED.category,
+             EXCLUDED.lat, EXCLUDED.lng, EXCLUDED.entry_fee,
+             EXCLUDED.working_hours, EXCLUDED.duration,
+             EXCLUDED.source_reference, EXCLUDED.last_verified_at
+           ) THEN NULL
+           ELSE location_catalog.rag_indexed_at
+         END,
+         entry_fee_source_reference = EXCLUDED.entry_fee_source_reference`,
       [
         row.id,
         row.nameKey,
@@ -172,6 +243,19 @@ export async function seedLocationCatalog(): Promise<void> {
         row.nameEn,
         row.nameBe,
         row.nameZh,
+        row.sourceReference,
+        row.sourceVerifiedAt,
+        row.lastVerifiedAt,
+        row.descriptionRu,
+        row.descriptionEn,
+        row.descriptionBe,
+        row.descriptionZh,
+        row.localeFallbacks,
+        row.durationMinutes,
+        row.sourceVerifiedAt,
+        row.photoSourceUrl,
+        row.photoAttribution,
+        row.entryFeeSourceReference,
       ]
     );
     upserted += 1;
@@ -179,10 +263,10 @@ export async function seedLocationCatalog(): Promise<void> {
 
   const activeIds = TOP_BELARUS_ATTRACTIONS.map((a) => a.id);
 
-  // Deactivate legacy demo slugs and any catalog entries not in the current batch.
+  // Only retire the explicitly known demo slugs. Unrelated/admin-created rows are preserved.
   await query(
     `UPDATE location_catalog SET is_active = false
-     WHERE id = ANY($1::text[]) OR NOT (id = ANY($2::text[]))`,
+     WHERE id = ANY($1::text[]) AND NOT (id = ANY($2::text[]))`,
     [[...LEGACY_DEMO_IDS], activeIds]
   );
 

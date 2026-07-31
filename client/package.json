@@ -16,6 +16,7 @@
     "test:ai-provider": "tsx scripts/test-ai-provider.ts",
     "test:alesya": "node --import ./node_modules/tsx/dist/loader.mjs scripts/test-alesya-policy.ts",
     "test:analytics": "tsx scripts/test-analytics.ts",
+    "test:catalog": "tsx scripts/test-catalog-policy.ts",
     "test:guest-planner": "tsx scripts/test-guest-planner.ts",
     "admin:create": "tsx src/payload/scripts/create-admin.ts",
     "admin:migrate-content": "tsx src/payload/scripts/migrate-legacy-blog.ts",

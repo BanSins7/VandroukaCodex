@@ -13,7 +13,7 @@ import i18n from "@/i18n/config";
 import { estimateAlesyaTripBudget } from "@/lib/alesyaBudgetGuard";
 import { detectAlesyaLanguage, localizeAlesyaLabel } from "@/lib/alesyaLocalization";
 import { collectAlesyaRouteStops, fetchLiveServices, yandexServiceSearchUrl } from "@/lib/alesyaLiveServices";
-import { generateHotelBookingUrl, generateTransportBookingUrl } from "@/lib/bookingUrls";
+import { generateTransportBookingUrl } from "@/lib/bookingUrls";
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 
@@ -58,61 +58,9 @@ function memberCount(trip: Trip): number {
   return Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1);
 }
 
-function normalizeText(value: string | null | undefined): string {
-  return (value ?? "").toLowerCase().replace(/ё/g, "е");
-}
-
-function isAccommodationPlace(place: ApiRoutePlace): boolean {
-  const blob = normalizeText(
-    [
-      place.name,
-      place.displayName,
-      place.nameRu,
-      place.nameEn,
-      place.description,
-      place.sourceCategory,
-      place.category,
-    ]
-      .filter(Boolean)
-      .join(" ")
-  );
-
-  return /(отел|гостиниц|хостел|hostel|hotel|проживан|ночев|агроусадьб|farmstay|санатор|апартамент)/i.test(blob);
-}
-
-function parseBynAmount(value: string | null | undefined): number | null {
-  if (!value) return null;
-  const normalized = value.replace(/\s+/g, " ").replace(",", ".");
-  const match = normalized.match(/(\d+(?:\.\d+)?)/);
-  if (!match) return null;
-  const amount = Number(match[1]);
-  return Number.isFinite(amount) ? amount : null;
-}
-
-function requestedNightLimit(question: string): number | null {
-  const q = question.toLowerCase().replace(",", ".");
-  const explicit = q.match(/(?:до|не дороже|max|максимум)\s*(\d+(?:\.\d+)?)\s*(byn|бын|руб|р|₽|eur|€|usd|\$)?/i);
-  if (!explicit) return null;
-  const amount = Number(explicit[1]);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const currency = explicit[2]?.toLowerCase();
-  if (currency === "eur" || currency === "€") return Math.round(amount * 3.6);
-  if (currency === "usd" || currency === "$") return Math.round(amount * 3.25);
-  return amount;
-}
-
-function tripStayNightLimit(trip: Trip, nights: number, people: number): number | null {
-  const total = trip.creationState?.budgetAmount ?? trip.totalBudget ?? 0;
-  if (!total || total <= 0) return null;
-  const stayShare = trip.creationState?.budgetAllocation?.stay ?? 35;
-  const currency = trip.creationState?.budgetCurrency ?? trip.currency ?? "BYN";
-  const totalByn = currency === "EUR" ? total * 3.6 : currency === "USD" ? total * 3.25 : total;
-  return Math.max(1, Math.floor((totalByn * (stayShare / 100)) / Math.max(1, nights) / Math.max(1, people)));
-}
-
-function hotelPriceLabel(place: ApiRoutePlace): string {
-  const price = place.price?.trim();
-  if (price && !/уточ/i.test(price)) return price;
+function catalogPriceLabel(place: ApiRoutePlace): string {
+  if (place.price != null) return `${place.price} BYN`;
+  if (place.entryFee != null) return `${place.entryFee} BYN`;
   return t("aiCards.priceOnRequest");
 }
 
@@ -217,9 +165,9 @@ export async function buildFoodAlongRoute(
     items.push({
       id: `${stop}-${pick.id}`,
       title: `${stop} → ${foodName}`,
-      image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
-      duration: pick.duration || "1–1.5 ч",
-      price: pick.price || (pick.entryFee ? `${pick.entryFee} BYN` : "уточните"),
+      image: resolveCatalogImageSrc(cat),
+      duration: pick.duration || t("notSpecified"),
+      price: catalogPriceLabel(pick),
       tag: t("tripWorkspace.budget.categories.food"),
     });
   }
@@ -294,53 +242,9 @@ export async function buildDynamicWidgetAttachment(
           })),
         };
       }
-      const rawPlaces = [
-        ...(await searchCatalog(`${city} отель гостиница проживание ${question}`, { limit: 8 })),
-        ...(await searchCatalog(`${city} агроусадьба санаторий проживание`, { limit: 8 })),
-      ];
-      const seen = new Set<string>();
-      const nightLimit = requestedNightLimit(question) ?? tripStayNightLimit(trip, nights, people);
-      const stayPlaces = rawPlaces
-        .filter((p) => {
-          if (seen.has(p.id) || !isAccommodationPlace(p)) return false;
-          seen.add(p.id);
-          const price = parseBynAmount(p.price);
-          return !nightLimit || price === null || price <= nightLimit;
-        })
-        .slice(0, 4);
-
-      if (stayPlaces.length >= 1) {
-        return {
-          type: "hotel-vote",
-          hotels: stayPlaces.slice(0, 3).map((p, i) => {
-            const cat = apiRoutePlaceToCatalog(p);
-            return {
-              id: p.id,
-              name: catalogDisplayName(cat, locale),
-              stars: p.rating >= 4.5 ? 5 : 4,
-              rating: p.rating,
-              nights,
-              price: hotelPriceLabel(p),
-              badge: i === 0 ? t("aiCards.fromCatalog") : undefined,
-              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.hotel,
-              location: p.city ?? city,
-              url: generateHotelBookingUrl({
-                city: p.city ?? city,
-                checkIn: trip.startDate ?? trip.creationState?.travelDates?.departureDate,
-                checkOut: trip.endDate ?? trip.creationState?.travelDates?.returnDate,
-                guests: people,
-                rooms: Math.max(1, Math.ceil(people / 2)),
-              }) ?? undefined,
-              source: "Booking.com",
-            };
-          }),
-        };
-      }
       return {
         type: "activity-grid",
-        title: nightLimit
-          ? t("aiCards.accommodationUnder", { amount: Math.round(nightLimit) })
-          : t("aiCards.accommodationCatalog"),
+        title: t("aiCards.accommodationUnavailable"),
         items: [],
       };
     }
@@ -403,9 +307,9 @@ export async function buildDynamicWidgetAttachment(
               id: p.id,
               name: catalogDisplayName(cat, locale),
               cuisine: p.sourceCategory ?? p.category,
-              price: p.price || "$$",
-              rating: p.rating,
-              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.draniki,
+              price: catalogPriceLabel(p),
+              rating: p.rating ?? 0,
+              image: resolveCatalogImageSrc(cat),
               tag: i === 0 ? t("aiCards.topPick") : undefined,
             };
           }),
@@ -454,9 +358,9 @@ export async function buildDynamicWidgetAttachment(
             return {
               id: p.id,
               title: catalogDisplayName(cat, locale),
-              image: resolveCatalogImageSrc(cat) || ALESYA_IMAGES.castle,
-              duration: p.duration || "2–3 ч",
-              price: p.price || (p.entryFee ? `${p.entryFee} BYN` : "Бесплатно"),
+              image: resolveCatalogImageSrc(cat),
+              duration: p.duration || t("notSpecified"),
+              price: catalogPriceLabel(p),
               tag: p.category,
             };
           }),

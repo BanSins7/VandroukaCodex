@@ -1764,6 +1764,11 @@
       "saveError": "Could not save locations",
       "priceHint": "Price: {{price}}",
       "durationHint": "Duration: {{duration}}",
+      "unknownPrice": "Check the current price",
+      "unknownDuration": "Visit duration unavailable",
+      "stale": "needs verification",
+      "photoCredit": "Photo: {{attribution}}, {{license}}.",
+      "source": "Source",
       "places": {
         "mirCastle": {
           "name": "Mir Castle",
@@ -2430,6 +2435,19 @@
     "subtitle": "Castles, palaces, nature parks and other interesting places",
     "searchPlaceholder": "Search by name, city, region...",
     "all": "All",
+    "categoryFilter": "Catalog categories",
+    "city": "City",
+    "allCities": "All cities",
+    "minPrice": "Price from, BYN",
+    "maxPrice": "Price to, BYN",
+    "unknownPrices": "Unknown price",
+    "unknownInclude": "Include",
+    "unknownExclude": "Exclude",
+    "unknownOnly": "Unknown only",
+    "unknownPrice": "Check the current price",
+    "stale": "needs verification",
+    "pricePolicy": "Places without a verified price are included by default and are not treated as free.",
+    "photoCreditAria": "Photo source: {{attribution}}, license {{license}}",
     "loadError": "Failed to load attractions",
     "loading": "Loading attractions…",
     "categories": {
@@ -2440,7 +2458,10 @@
       "museum": "Museums",
       "fortress": "Fortresses",
       "industrial": "Industrial",
-      "estate": "Estates"
+      "estate": "Estates",
+      "culture": "Culture",
+      "food": "Food",
+      "entertainment": "Entertainment"
     }
   },
   "paymentHistory": {
@@ -3067,6 +3088,7 @@
     "fromCatalog": "From catalog",
     "accommodationUnder": "Accommodation up to {{amount}} BYN/night",
     "accommodationCatalog": "Accommodation in catalog",
+    "accommodationUnavailable": "Current accommodation options are temporarily unavailable",
     "topPick": "Top pick",
     "restaurantsCatalog": "Restaurants in catalog",
     "tripIdeas": "Trip ideas",

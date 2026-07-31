@@ -40,12 +40,6 @@ function haversineKm(a: [number, number], b: [number, number]): number {
   return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function isSpecificPrice(value?: string | null) {
-  if (!value) return false;
-  const normalized = value.toLowerCase();
-  return !normalized.includes("уточ") && !normalized.includes("specif");
-}
-
 export function RoutePlaceModal({
   placeId,
   initialPlace = null,
@@ -103,10 +97,10 @@ export function RoutePlaceModal({
   }, [departure.lat, departure.lng, place]);
 
   const fee =
-    place?.entryFee != null && place.entryFee > 0
+    place?.entryFee != null
       ? `${place.entryFee} BYN`
-      : isSpecificPrice(place?.price)
-        ? place?.price
+      : place?.price != null
+        ? `${place.price} BYN`
         : t("onboarding.notSpecified");
 
   const dist =

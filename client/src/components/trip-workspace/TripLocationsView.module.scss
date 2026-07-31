@@ -213,6 +213,10 @@
   aspect-ratio: 4 / 3;
   background: var(--c-bg-subtle);
   overflow: hidden;
+
+  &:not(:has(img)) {
+    display: none;
+  }
 }
 
 .cardImage {
@@ -220,34 +224,6 @@
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.cardImageFallback {
-  @include flex-center;
-  width: 100%;
-  height: 100%;
-  color: var(--c-brand);
-  background: var(--c-brand-soft);
-}
-
-.fallback_culture {
-  background: color-mix(in srgb, #6366f1 18%, var(--c-bg-subtle));
-  color: #6366f1;
-}
-
-.fallback_food {
-  background: color-mix(in srgb, #f59e0b 18%, var(--c-bg-subtle));
-  color: #d97706;
-}
-
-.fallback_nature {
-  background: color-mix(in srgb, #22c55e 18%, var(--c-bg-subtle));
-  color: #16a34a;
-}
-
-.fallback_entertainment {
-  background: color-mix(in srgb, #ec4899 18%, var(--c-bg-subtle));
-  color: #db2777;
 }
 
 .categoryBadge {
@@ -403,6 +379,10 @@
   min-height: 180px;
   background: var(--c-bg-subtle);
   overflow: hidden;
+
+  &:not(:has(img)) {
+    display: none;
+  }
 }
 
 .heroImage {
@@ -410,10 +390,6 @@
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.heroImageFallback {
-  min-height: 180px;
 }
 
 .sheetHeroOverlay {
@@ -494,6 +470,28 @@
   display: flex;
   flex-wrap: wrap;
   gap: $space-4;
+}
+
+.categoryBadgeInline {
+  align-self: flex-start;
+  padding: $space-2 $space-4;
+  border-radius: $radius-full;
+  background: var(--c-bg-subtle);
+  color: var(--c-text-subtle);
+  font-size: 10px;
+  font-weight: $fw-semibold;
+}
+
+.photoCredit {
+  margin: 0;
+  font-size: $fs-12;
+  line-height: $lh-relaxed;
+  color: var(--c-text-muted);
+
+  a {
+    color: var(--c-brand);
+    text-underline-offset: 2px;
+  }
 }
 
 .statChip {

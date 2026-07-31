@@ -14,6 +14,13 @@ import {
   catalogPhotoPublicPath,
   getStoredCatalogPhoto,
 } from "../../catalog/photos.js";
+import {
+  LEGACY_CATEGORY_GROUPS,
+  isPhotoPublishable,
+  parseCatalogPriceQuery,
+  publicRating,
+  validatePublicRemoteUrl,
+} from "../../catalog/contracts.js";
 
 export const catalogRouter = Router();
 
@@ -42,6 +49,33 @@ type CatalogRow = {
   name_en: string | null;
   name_be: string | null;
   name_zh: string | null;
+  description_ru: string | null;
+  description_en: string | null;
+  description_be: string | null;
+  description_zh: string | null;
+  locale_fallbacks: string[] | null;
+  source_url: string | null;
+  source_reference: string | null;
+  last_verified_at: Date | string | null;
+  stale_after: Date | string | null;
+  rating_source_url: string | null;
+  rating_scale: string | null;
+  rating_count: number | null;
+  rating_verified_at: Date | string | null;
+  duration_minutes: number | null;
+  duration_source: string | null;
+  duration_verified_at: Date | string | null;
+  entry_fee_source_url: string | null;
+  entry_fee_source_reference: string | null;
+  entry_fee_verified_at: Date | string | null;
+  working_hours_source_url: string | null;
+  working_hours_verified_at: Date | string | null;
+  photo_attribution: string | null;
+  photo_license_code: string | null;
+  photo_license_url: string | null;
+  photo_source_page_url: string | null;
+  photo_verified_at: Date | string | null;
+  photo_is_approved: boolean | null;
   has_stored_photo?: boolean;
   total_count?: string;
 };
@@ -54,9 +88,48 @@ function catalogNames(r: CatalogRow) {
   return { ru, en, be, zh };
 }
 
+function isStale(staleAfter: Date | string | null): boolean {
+  if (!staleAfter) return true;
+  const timestamp = new Date(staleAfter).getTime();
+  return !Number.isFinite(timestamp) || timestamp <= Date.now();
+}
+
+function publicUrlOrNull(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return validatePublicRemoteUrl(value).toString();
+  } catch {
+    return null;
+  }
+}
+
 function mapCatalogRow(r: CatalogRow) {
-  const hasStoredPhoto = Boolean(r.has_stored_photo);
+  const photoPublishable = Boolean(r.has_stored_photo) && isPhotoPublishable({
+    approved: Boolean(r.photo_is_approved),
+    attribution: r.photo_attribution,
+    licenseCode: r.photo_license_code,
+    sourceUrl: r.photo_source_page_url,
+    verifiedAt: r.photo_verified_at,
+  });
   const names = catalogNames(r);
+  const descriptions = {
+    ru: r.description_ru || r.description,
+    en: r.description_en || r.description_ru || r.description,
+    be: r.description_be || r.description_ru || r.description,
+    zh: r.description_zh || r.description_ru || r.description,
+  };
+  const rating = publicRating({
+    value: Number.isFinite(Number(r.rating)) ? Number(r.rating) : null,
+    sourceUrl: r.rating_source_url,
+    scale: r.rating_scale == null ? null : Number(r.rating_scale),
+    count: r.rating_count,
+  });
+  const entryFeeSourceUrl = publicUrlOrNull(r.entry_fee_source_url);
+  const hoursSourceUrl = publicUrlOrNull(r.working_hours_source_url);
+  const sourceUrl = publicUrlOrNull(r.source_url);
+  const hasVerifiedPrice = Boolean(entryFeeSourceUrl || r.entry_fee_source_reference);
+  const hasVerifiedHours = Boolean(hoursSourceUrl && r.working_hours_verified_at);
+  const stale = isStale(r.stale_after);
   return {
     id: r.id,
     nameKey: r.name_key,
@@ -64,57 +137,78 @@ function mapCatalogRow(r: CatalogRow) {
     displayName: names.ru,
     names,
     descriptionKey: r.description_key,
-    description: r.description,
+    description: descriptions.ru,
+    descriptions,
+    localeFallbacks: r.locale_fallbacks ?? [],
     category: r.category,
-    rating: Number(r.rating),
-    priceKey: r.price_key ?? undefined,
-    price: r.price,
+    rating,
+    ratingMeta: rating == null ? null : {
+      sourceUrl: r.rating_source_url,
+      scale: Number(r.rating_scale),
+      count: r.rating_count,
+      verifiedAt: r.rating_verified_at,
+    },
+    priceKey: undefined,
+    price: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
     durationKey: r.duration_key ?? undefined,
-    duration: r.duration,
-    image: hasStoredPhoto ? catalogPhotoPublicPath(r.id) : (r.image?.trim() ?? ""),
-    hasStoredPhoto,
+    duration: r.duration_source ? r.duration : null,
+    durationMinutes: r.duration_source ? r.duration_minutes : null,
+    durationMeta: r.duration_source ? {
+      source: r.duration_source,
+      verifiedAt: r.duration_verified_at,
+    } : null,
+    image: photoPublishable ? catalogPhotoPublicPath(r.id) : "",
+    hasStoredPhoto: photoPublishable,
+    photo: photoPublishable ? {
+      attribution: r.photo_attribution,
+      license: r.photo_license_code,
+      licenseUrl: publicUrlOrNull(r.photo_license_url),
+      sourceUrl: publicUrlOrNull(r.photo_source_page_url),
+      verifiedAt: r.photo_verified_at,
+    } : null,
     coordinates: [Number(r.lat), Number(r.lng)] as [number, number],
     city: r.city ?? undefined,
     region: r.region ?? undefined,
     sourceCategory: r.source_category ?? undefined,
-    entryFee: r.entry_fee != null ? Number(r.entry_fee) : undefined,
-    workingHours: r.working_hours ?? undefined,
+    entryFee: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
+    entryFeeMeta: hasVerifiedPrice ? {
+      sourceUrl: entryFeeSourceUrl,
+      verifiedAt: r.entry_fee_verified_at,
+      stale,
+    } : null,
+    workingHours: hasVerifiedHours ? r.working_hours : null,
+    workingHoursMeta: hasVerifiedHours ? {
+      sourceUrl: hoursSourceUrl,
+      verifiedAt: r.working_hours_verified_at,
+      stale,
+    } : null,
     bestSeason: r.best_season ?? undefined,
     nameRu: names.ru,
     nameEn: r.name_en ?? undefined,
     nameBe: names.be,
     nameZh: names.zh,
+    source: {
+      url: sourceUrl,
+      verifiedAt: r.last_verified_at,
+      stale,
+    },
   };
 }
 
-const CATEGORY_GROUPS: Record<string, string[]> = {
-  culture: [
-    "culture",
-    "castle",
-    "church",
-    "estate",
-    "fortress",
-    "industrial",
-    "memorial",
-    "museum",
-    "palace",
-    "interactive-museum",
-    "beverage-museum",
-    "children-railway",
-  ],
-  food: [
-    "food",
-    "restaurant",
-    "cafe",
-    "market",
-    "farm-tasting",
-    "food-workshop",
-    "food-production-tour",
-    "beverage-production-tour",
-  ],
-  nature: ["nature", "active-recreation"],
-  entertainment: ["entertainment", "theatre", "circus", "zoo", "water-park", "karting", "active-recreation"],
-};
+const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
+  lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
+  lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
+  lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
+  lc.description_ru, lc.description_en, lc.description_be, lc.description_zh, lc.locale_fallbacks,
+  lc.source_url, lc.source_reference, lc.last_verified_at, lc.stale_after,
+  lc.rating_source_url, lc.rating_scale, lc.rating_count, lc.rating_verified_at,
+  lc.duration_minutes, lc.duration_source, lc.duration_verified_at,
+  lc.entry_fee_source_url, lc.entry_fee_source_reference, lc.entry_fee_verified_at,
+  lc.working_hours_source_url, lc.working_hours_verified_at,
+  lcp.attribution AS photo_attribution, lcp.license_code AS photo_license_code,
+  lcp.license_url AS photo_license_url, lcp.source_page_url AS photo_source_page_url,
+  lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
+  (lcp.catalog_id IS NOT NULL) AS has_stored_photo`;
 
 catalogRouter.get("/", optionalAuth, async (req, res) => {
   const idsRaw = typeof req.query.ids === "string" ? req.query.ids : "";
@@ -126,14 +220,10 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 
   if (ids.length > 0) {
     const rows = await query<CatalogRow>(
-      `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
-              lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
-              lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
-              lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
-              (lcp.catalog_id IS NOT NULL) AS has_stored_photo
+      `SELECT ${PUBLIC_COLUMNS}
        FROM location_catalog lc
        LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-       WHERE lc.is_active = true AND lc.id = ANY($1::text[])
+       WHERE lc.is_active = true AND lc.content_status = 'published' AND lc.id = ANY($1::text[])
        ORDER BY array_position($1::text[], lc.id)`,
       [ids]
     );
@@ -145,6 +235,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
       page: 1,
       limit: ids.length,
       totalPages: rows.length > 0 ? 1 : 0,
+      pricePolicy: { unknown: "include", currency: "BYN" },
     };
 
     sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
@@ -157,12 +248,25 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
   const limit = Math.min(48, Math.max(1, Number.parseInt(String(req.query.limit ?? "24"), 10) || 24));
   const offset = (page - 1) * limit;
+  let priceQuery: ReturnType<typeof parseCatalogPriceQuery>;
+  try {
+    priceQuery = parseCatalogPriceQuery({
+      minPrice: req.query.minPrice,
+      maxPrice: req.query.maxPrice,
+      unknownPrice: req.query.unknownPrice,
+    });
+  } catch (error) {
+    return res.status(400).json({
+      error: "CATALOG_INVALID_PRICE_FILTER",
+      message: error instanceof Error ? error.message : "Invalid price filter",
+    });
+  }
 
   const params: unknown[] = [];
-  const conditions = ["lc.is_active = true"];
+  const conditions = ["lc.is_active = true", "lc.content_status = 'published'"];
 
   if (category && category !== "all") {
-    const group = CATEGORY_GROUPS[category];
+    const group = LEGACY_CATEGORY_GROUPS[category as keyof typeof LEGACY_CATEGORY_GROUPS];
     if (group?.length) {
       params.push(group);
       conditions.push(`lc.category = ANY($${params.length}::text[])`);
@@ -188,6 +292,27 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     );
   }
 
+  const verifiedPrice = "(lc.entry_fee IS NOT NULL AND (lc.entry_fee_source_url IS NOT NULL OR lc.entry_fee_source_reference IS NOT NULL))";
+  if (priceQuery.unknownPrice === "only") {
+    conditions.push(`NOT ${verifiedPrice}`);
+  } else {
+    const priceBounds: string[] = [];
+    if (priceQuery.minPrice != null) {
+      params.push(priceQuery.minPrice);
+      priceBounds.push(`lc.entry_fee >= $${params.length}`);
+    }
+    if (priceQuery.maxPrice != null) {
+      params.push(priceQuery.maxPrice);
+      priceBounds.push(`lc.entry_fee <= $${params.length}`);
+    }
+    if (priceQuery.unknownPrice === "exclude") {
+      conditions.push(verifiedPrice);
+      if (priceBounds.length) conditions.push(...priceBounds);
+    } else if (priceBounds.length) {
+      conditions.push(`(NOT ${verifiedPrice} OR (${verifiedPrice} AND ${priceBounds.join(" AND ")}))`);
+    }
+  }
+
   const where = conditions.join(" AND ");
   params.push(limit, offset);
 
@@ -202,16 +327,12 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   );
 
   const rows = await query<CatalogRow>(
-    `SELECT lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
-            lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
-            lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
-            lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
-            (lcp.catalog_id IS NOT NULL) AS has_stored_photo,
+    `SELECT ${PUBLIC_COLUMNS},
             COUNT(*) OVER()::text AS total_count
      FROM location_catalog lc
      LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
      WHERE ${where}
-     ORDER BY lc.rating DESC, lc.name ASC
+     ORDER BY lc.category ASC, COALESCE(lc.city, '') ASC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
   );
@@ -226,6 +347,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     page,
     limit,
     totalPages,
+    pricePolicy: { unknown: priceQuery.unknownPrice, currency: "BYN" },
   };
 
   sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });

@@ -1764,6 +1764,11 @@
       "saveError": "Не удалось сохранить локации",
       "priceHint": "Стоимость: {{price}}",
       "durationHint": "Время: {{duration}}",
+      "unknownPrice": "Стоимость уточняйте",
+      "unknownDuration": "Время посещения не указано",
+      "stale": "требует проверки",
+      "photoCredit": "Фото: {{attribution}}, {{license}}.",
+      "source": "Источник",
       "places": {
         "mirCastle": {
           "name": "Мирский замок",
@@ -2430,6 +2435,19 @@
     "subtitle": "Замки, дворцы, природные парки и другие интересные места",
     "searchPlaceholder": "Поиск по названию, городу, области...",
     "all": "Все",
+    "categoryFilter": "Категории каталога",
+    "city": "Город",
+    "allCities": "Все города",
+    "minPrice": "Цена от, BYN",
+    "maxPrice": "Цена до, BYN",
+    "unknownPrices": "Неизвестная цена",
+    "unknownInclude": "Показывать",
+    "unknownExclude": "Скрывать",
+    "unknownOnly": "Только неизвестные",
+    "unknownPrice": "Стоимость уточняйте",
+    "stale": "требует проверки",
+    "pricePolicy": "Места без подтверждённой цены показываются по умолчанию и не считаются бесплатными.",
+    "photoCreditAria": "Источник фото: {{attribution}}, лицензия {{license}}",
     "loadError": "Не удалось загрузить достопримечательности",
     "loading": "Загружаем достопримечательности…",
     "categories": {
@@ -2440,7 +2458,10 @@
       "museum": "Музеи",
       "fortress": "Крепости",
       "industrial": "Индустриальные объекты",
-      "estate": "Усадьбы"
+      "estate": "Усадьбы",
+      "culture": "Культура",
+      "food": "Еда",
+      "entertainment": "Развлечения"
     }
   },
   "paymentHistory": {
@@ -3067,6 +3088,7 @@
     "fromCatalog": "Из каталога",
     "accommodationUnder": "Проживание до {{amount}} BYN/ночь",
     "accommodationCatalog": "Проживание в каталоге",
+    "accommodationUnavailable": "Актуальные варианты проживания временно недоступны",
     "topPick": "Топ",
     "restaurantsCatalog": "Рестораны в каталоге",
     "tripIdeas": "Идеи для поездки",
