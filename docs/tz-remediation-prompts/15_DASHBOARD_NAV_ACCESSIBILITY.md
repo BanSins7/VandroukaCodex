@@ -1,8 +1,8 @@
 # Пакет 15 — кабинет, навигация, адаптивность и доступность
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Проведи системное доведение текущего кабинета и trip workspace: единая понятная навигация, необходимые footer/legal/support links, active states, mobile shell, keyboard/a11y, маршруты доступны за разумное число действий. Не меняй product ownership разделов.
+Доведи dashboard/trip workspace navigation, footer/legal/support links, active states, mobile shell и keyboard/a11y. Product ownership не менять.
 
 ## Владение
 
@@ -100,24 +100,9 @@
 - organizer/member/outsider navigation visibility;
 - regression removed Alesya/booking/dropdown.
 
-## Acceptance
-
-- Core destinations достижимы напрямую и предсказуемо.
-- 320px usable.
-- Ноль serious/critical automated a11y findings; manual keyboard passed.
-- Removed product surfaces не вернулись.
-- Footer/legal/support соответствуют ТЗ и не ломают app shell.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd client
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
-cd ..
-npm run qa:static
 npm run qa:e2e -- --grep "navigation|accessibility|responsive"
 ```
 

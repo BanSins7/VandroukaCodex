@@ -1,8 +1,8 @@
 # Пакет 14 — профиль и тариф без реальной оплаты
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Доведи профиль до требований ТЗ и замени текущую фиктивную/local-only подписку на честную модель доступности без платежей. Добавь управляемые определения тарифов и ручные entitlement-события, но не платежи. Не восстанавливай удаленный clutter travel-preferences.
+Доведи профиль до ТЗ; замени local-only/fake subscription на server entitlement model без платежей. Добавь plan definitions и manual entitlement events; не возвращай travel-preference clutter.
 
 ## Владение
 
@@ -70,6 +70,7 @@ UI:
 
 ## Auth/security
 
+- Preserve two-layer Auth.js + Express session contract.
 - transient `/auth/me`/profile `5xx` не logout;
 - explicit `401/403/missing user 404` может revoke согласно contract;
 - refresh rotation/replay не ломается;
@@ -96,27 +97,9 @@ UI:
 - delete/re-auth and orphan checks;
 - mobile/accessibility.
 
-## Acceptance
-
-- Пользователь видит правдивый профиль/тариф.
-- Нельзя получить paid capability через клиент.
-- Нет фиктивной оплаты.
-- Account/security paths сохраняют двухслойный Auth.js + Express contract.
-- Profile UI остается упрощенным.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd client
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
-cd ../server
-npm run type-check
-npm run build
-cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "profile|tariff|account"
 ```

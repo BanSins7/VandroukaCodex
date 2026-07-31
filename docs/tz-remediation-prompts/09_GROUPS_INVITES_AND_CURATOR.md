@@ -1,8 +1,8 @@
 # Пакет 09 — группы, приглашения и куратор
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Исправь модель групповой поездки: максимум 8 участников, приглашает только организатор, вход только по валидному invite, полный accept/decline/revoke/expire flow, роль куратора с доступом только к назначенным поездкам.
+Исправь group model: максимум 8 участников, приглашает только organizer, вход только по valid invite, полный accept/decline/revoke/expire flow и assignment-bound curator.
 
 ## Миграция
 
@@ -84,28 +84,9 @@
 - legacy >8 preserved and blocked;
 - invite redirect through password/email-code/OAuth bridge.
 
-## Acceptance
-
-- Невозможно попасть в поездку по одному `tripId`.
-- Невозможно пригласить без organizer permission.
-- Девятый участник невозможен даже при гонке.
-- Curator access least-privilege и assignment-bound.
-- Все lifecycle states видимы и persisted.
-- Существующие legitimate memberships не потеряны.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd server
-npm run type-check
-npm run build
-cd ../client
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
-cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "invite|member|curator"
 ```

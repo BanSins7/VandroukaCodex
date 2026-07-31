@@ -4,9 +4,9 @@
 
 После 09; полная приемка после 10–12.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md` и `ALESYA_GUARDRAILS.md`. Доведи экспорт поездки до полного, воспроизводимого и защищенного snapshot: даты/время, все точки/карта, календарь, участники и отправления, per-person/общий бюджет. Добавь revocable read-only share link и QR на нее.
+Прочитай `ALESYA_GUARDRAILS.md`. Создай согласованный trip snapshot для PDF/XLSX/share: даты, все точки/карта, календарь, participants/origins и per-person/общий budget. Добавь revocable read-only link и QR.
 
 ## Миграция
 
@@ -88,30 +88,12 @@
 - concurrent regeneration;
 - direct/reload/mobile print.
 
-## Acceptance
-
-- Один snapshot дает согласованные PDF/XLSX/share данные.
-- Share read-only и отзывается немедленно.
-- QR не содержит секретов кроме самого bounded share URL.
-- Все отправления и per-person budgets включены после merge пакетов 11/12.
-- Экспорт не создает booking/payment illusion.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd client
-npm run type-check
-npm run check:i18n
-npm run test:alesya
-npm run build
-cd ../server
-npm run type-check
-npm run build
-cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "export|share|QR"
 ```
 
-Дополнительно render/inspect PDF и открыть XLSX библиотекой-парсером в automated test.
+Automated test обязан render/inspect PDF и открыть XLSX parser-ом.
 

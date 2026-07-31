@@ -4,9 +4,9 @@
 
 После 09; согласовать shared route/calendar files с 10 и 12.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md` и `ALESYA_GUARDRAILS.md`. Реализуй для каждого участника собственные точки отправления/возвращения, способ транспорта, проверяемые route legs и визуально различимые линии на общей карте.
+Прочитай `ALESYA_GUARDRAILS.md`. Реализуй per-participant origin/return, transport, verified route legs и различимые линии общей карты.
 
 ## Миграция
 
@@ -88,27 +88,12 @@ Participant travel plan:
 - route export all points;
 - removed member stops receiving/appearing.
 
-## Acceptance
-
-- У каждого участника может быть собственное отправление и транспорт.
-- Общая карта показывает, кто и как едет, без двусмысленности.
-- Стоимость/время имеют источник и freshness.
-- Никакой booking illusion.
-- Route/calendar/Alesya regressions зеленые.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
-npm run check:i18n
 npm run test:alesya
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:alesya
 npm run qa:providers

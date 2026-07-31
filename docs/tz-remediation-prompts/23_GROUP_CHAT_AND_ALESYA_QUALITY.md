@@ -4,9 +4,9 @@
 
 После пакета 09; перед правками полностью прочитать `ALESYA_GUARDRAILS.md`.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Доведи групповой чат до проверяемого мессенджера: realtime text, mentions, emoji, persisted history, reconnect/pagination и строгая trip authorization. Затем проведи предметную QA Алеси: ответы только в контексте актуального маршрута, расписания и города, с canonical knowledge и честной деградацией.
+Доведи group chat: realtime text, mentions, emoji, persisted history, reconnect/pagination и strict trip authorization. Проведи Alesya QA по current trip context, canonical knowledge и honest degradation.
 
 ## Владение
 
@@ -110,28 +110,14 @@ Score exact deterministic invariants automatically; subjective helpfulness uses 
 - OpenRouter-only static scan;
 - no false mutation;
 - locales.
+- zero open P0/P1 in adversarial suite.
 
-## Acceptance
-
-- Чат сохраняет историю и не теряет сообщения при reconnect.
-- Mention/realtime доступны только authorized participants.
-- Алеся отвечает по текущей поездке и не выдумывает volatile facts.
-- Provider outage дает полезную честную деградацию.
-- Zero open P0/P1 in adversarial suite.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
-npm run check:i18n
 npm run test:alesya
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:alesya
 npm run qa:providers

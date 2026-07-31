@@ -1,8 +1,8 @@
 # Пакет 18 — нагрузка до 500 зарегистрированных пользователей
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Создай воспроизводимый локальный/staging-ready performance test plan и suite, подтверждающий работу при 500 зарегистрированных пользователях. Это не означает 500 браузеров и не разрешает нагрузку на production.
+Создай reproducible local/staging-ready suite для 500 зарегистрированных пользователей. Это не 500 браузеров и не разрешение нагружать production.
 
 ## Владение
 
@@ -111,18 +111,9 @@ Writes используют разные deterministic users/trips, чтобы �
 
 Каждый новый DB index проверяется на write cost и query plan.
 
-## Acceptance
+## Focused checks
 
-- Target profile 500 пользователей завершается без crash/data corruption.
-- Thresholds пройдены либо есть честный P1 с evidence; не объявлять ready при P1.
-- WebSocket hot-trip работает.
-- DB pool и memory восстанавливаются после ramp-down.
-- Report воспроизводим: SHA, env resources, dataset, profile, results.
-- Production не затрагивался.
-
-## Команды
-
-Добавь/используй:
+Pass: target без crash/data-corruption и P1; WebSocket hot-trip работает; DB pool/memory восстанавливаются после ramp-down; report фиксирует SHA, resources, dataset, profile и results.
 
 ```bash
 npm run qa:perf:preflight

@@ -1,8 +1,8 @@
 # Пакет 06 — публичные страницы из Payload CMS
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Подключи публичные информационные страницы, FAQ и блог к Payload как источнику управляемого контента, сохранив безопасный локализованный fallback. Не переносить operational trip data в Payload.
+Подключи публичные страницы, FAQ и блог к Payload как источнику управляемого контента с безопасным localized fallback. Operational trip data в Payload не переносить.
 
 ## Владение
 
@@ -90,26 +90,12 @@
 11. SEO metadata/heading order/accessibility.
 12. Blog last-10 pagination, legacy migration idempotency, draft exclusion.
 
-## Acceptance
-
-- Заказчик может изменить страницу/FAQ/блог без code deploy.
-- Draft никогда не виден публично.
-- Public не получает Payload internal fields.
-- Four locales и SEO работают.
-- Legal/support content остается доступен при безопасном fallback.
-- Ни один operational resource не дублируется в Payload.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
 npm run payload:generate
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
 npm run test:analytics
 cd ..
-npm run qa:static
 npm run qa:e2e -- --grep "CMS|FAQ|public page"
 ```

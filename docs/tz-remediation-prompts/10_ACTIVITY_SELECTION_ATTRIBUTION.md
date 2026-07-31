@@ -4,9 +4,9 @@
 
 Выполнять после пакета 09.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md` и `ALESYA_GUARDRAILS.md`. Сделай совместный выбор мест/активностей атомарным и сохраняющим авторство. Текущий destructive PUT, удаляющий и вставляющий все строки с текущим `added_by`, должен быть заменен безопасной mutation-моделью.
+Прочитай `ALESYA_GUARDRAILS.md`. Сделай совместный выбор activity/location атомарным и сохраняющим авторство; замени destructive PUT/delete-all/reinsert безопасной mutation-моделью.
 
 ## Миграция
 
@@ -79,28 +79,14 @@ Legacy rows backfill:
 - route/calendar sync exactly once;
 - no orphan/duplicate selections;
 - reload and second browser persistence.
+- onboarding step 7 and existing trip locations regression.
 
-## Acceptance
-
-- Любой выбранный объект имеет корректного автора либо честный legacy marker.
-- Ни одна обычная правка не переписывает историю авторства.
-- Bulk update не удаляет/пересоздает неизмененные rows.
-- Realtime и downstream route/calendar согласованы.
-- Regression onboarding step 7 и existing trip locations зеленый.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
-npm run check:i18n
 npm run test:alesya
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:alesya
 npm run qa:e2e -- --grep "activity|location attribution"

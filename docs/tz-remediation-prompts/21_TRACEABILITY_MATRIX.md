@@ -2,6 +2,8 @@
 
 Матрица обновляется после каждого пакета. `Evidence` не может быть «посмотрел код»: нужна команда, test name, screenshot, report или migration assertion.
 
+Не загружай всю матрицу в обычную задачу. Для пакета `NN` найди только его строки через `rg '\| NN(,| |\|)' docs/tz-remediation-prompts/21_TRACEABILITY_MATRIX.md`; полный файл нужен пакету 20.
+
 Статусы:
 
 - `BASELINE`: что реально есть на коммите `3d44a49`;
@@ -11,9 +13,9 @@
 
 | Требование ТЗ / комментарий заказчика | Baseline на 3d44a49 | Target | Обязательное evidence |
 |---|---|---|---|
-| Анонимный предварительный маршрут | Нет | 04 | E2E anonymous, DB zero rows |
-| Не более 5 точек гостю | Нет | 04 | client+API boundary tests |
-| Departure/destination/dates/people/budget questionnaire | Частично только auth onboarding | 04 | RU/EN flow + validation |
+| Анонимный предварительный маршрут | Нет | 04 PASS `15fbf4a` | `qa/e2e/guest-planner.spec.mjs`, DB zero rows |
+| Не более 5 точек гостю | Нет | 04 PASS `15fbf4a` | client/server guest-planner tests |
+| Departure/destination/dates/people/budget questionnaire | Частично только auth onboarding | 04 PASS `15fbf4a` | localized E2E + boundary validation |
 | Landing ясно объясняет продукт и ведет к planner | Есть, заказчик считает нецепляющим | 22 | before/after screenshots + CTA E2E |
 | Все публичные разделы доступны из меню | Частично | 22 | localized route inventory |
 | Реальные POI-карточки на первом плане | Запрятаны | 22 | published card/empty-state E2E |

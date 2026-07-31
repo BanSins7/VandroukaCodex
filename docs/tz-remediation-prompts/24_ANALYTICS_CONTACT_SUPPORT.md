@@ -1,8 +1,8 @@
 # Пакет 24 — аналитика, контакты и поддержка
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Доведи текущую PostHog/admin аналитику до честных проверяемых показателей и создай полный путь обращения в поддержку: публичные контакты/форма → persisted ticket → role-limited admin queue → ответ/закрытие. Не добавляй fake revenue/payment metrics.
+Сделай PostHog/admin метрики проверяемыми и реализуй support flow: public form → persisted ticket → role-limited admin queue → reply/close. Fake revenue/payment metrics запрещены.
 
 ## Владение
 
@@ -104,30 +104,14 @@ Email transport:
 - sponsored label/organic separation;
 - RU/EN/BE/ZH contact page;
 - mobile/a11y.
+- Russian operator runbook and admin/content/support security/privacy checklist.
 
-## Acceptance
-
-- Каждая цифра admin dashboard объяснима и воспроизводима.
-- Нет revenue/payment fiction.
-- Обращение не теряется при сбое почты.
-- Support видит только необходимое.
-- Пользователь получает честный receipt/status channel.
-- Есть русскоязычный operator runbook и checklist инструктажа для admin/content/support по security/privacy.
-- Production не затронут.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
-npm run check:i18n
 npm run test:analytics
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "analytics|contact|support"
 ```

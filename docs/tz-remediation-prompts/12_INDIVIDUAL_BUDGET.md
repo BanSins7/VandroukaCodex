@@ -4,9 +4,9 @@
 
 После 09; использует transport cost interface из 11, но может реализовываться с typed fixture до merge.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md` и `ALESYA_GUARDRAILS.md`. Расширь существующий ledger: каждый участник видит собственные расходы на активности, транспорт, проживание и питание; organizer видит per-person breakdown и общий итог. Не добавляй оплату/checkout.
+Прочитай `ALESYA_GUARDRAILS.md`. Расширь ledger: участник видит свои activity/transport/lodging/food расходы; organizer — per-person breakdown и общий итог. Payment/checkout запрещены.
 
 ## Владение
 
@@ -93,27 +93,12 @@
 
 Property-based tests полезны для allocation sums и rounding.
 
-## Acceptance
-
-- Для каждой строки можно объяснить, чей это расход и почему.
-- Сумма per-person всегда равна общему каноническому итогу.
-- UI/exports используют server-calculated values.
-- Нет фиктивной финансовой операции.
-- Existing budget main ledger layout invariant сохранен.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
-npm run check:i18n
 npm run test:alesya
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:alesya
 npm run qa:e2e -- --grep "budget|expense"

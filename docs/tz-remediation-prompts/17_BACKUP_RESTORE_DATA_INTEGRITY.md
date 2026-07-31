@@ -1,8 +1,8 @@
 # Пакет 17 — backup, restore и целостность данных
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Создай безопасный, локально проверяемый комплект scripts/runbook для ежедневного backup, отдельного хранения 30 дней и регулярного restore drill. В этой задаче не подключаться к production и не настраивать production cron.
+Создай локально проверяемые backup/30-day offsite-adapter/restore-drill scripts и runbook. Production connection, upload и cron запрещены.
 
 ## Владение
 
@@ -62,7 +62,7 @@
 5. Запускает integrity assertions.
 6. Поднимает API на alternate port и выполняет smoke.
 7. Сравнивает manifest counts/checksums с допустимыми преобразованиями.
-8. Генерирует report.
+8. Генерирует report с фактическими RPO/RTO, counts и failures.
 9. Не переключает active database.
 
 ## Integrity assertions
@@ -92,17 +92,9 @@ Checks read-only; repair — отдельная explicit команда/зада
 - retention dry run;
 - restore target accidentally equals source → hard refusal.
 
-## Acceptance
+## Focused checks
 
-- Fresh QA backup восстанавливается в отдельную DB.
-- API smoke проходит на восстановленной копии.
-- Report содержит RPO/RTO фактическое время, counts и failures.
-- Retention не может удалить вне validated directory.
-- Production setup остается документированным, но не выполненным.
-
-## Проверки
-
-Запусти только на QA:
+Только QA:
 
 ```bash
 npm run qa:env:up

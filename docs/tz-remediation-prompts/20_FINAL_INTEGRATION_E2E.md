@@ -4,9 +4,9 @@
 
 Запускать только после слияния всех принятых предметных пакетов `03`–`19` и `22`–`24` в актуальную ветку. Это не production deploy.
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Выступи release integrator: проверь, что независимо разработанные пакеты образуют одну согласованную систему, устрани только интеграционные дефекты, запусти полную локальную приемку и создай evidence-based отчет. Не добавляй новую продуктовую функцию во время финального прогона.
+Выступи release integrator: проверь согласованность merged packages, исправь только integration defects, запусти полную local acceptance и создай evidence-based report. Новые product features в финальном прогоне запрещены.
 
 ## 1. Baseline и конфликт-аудит
 
@@ -175,31 +175,12 @@ Viewports:
 
 ## 5. Полный автоматический шлюз
 
-В изолированной QA-среде:
+Общие type/build checks выполняются по `AGENTS.md`. В изолированной QA-среде:
 
 ```bash
 npm run qa:env:up
 npm run qa:fixtures
-
-cd client
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run test:analytics
-npm run test:alesya
-npm run build
-
-cd ../server
-npm run type-check
-npm run catalog:validate
-npm run build
-
-cd ..
-npm run qa:static
-npm run qa:api
-npm run qa:alesya
-npm run qa:providers
-npm run qa:e2e
+npm run qa:release
 npm run qa:integrity
 npm run qa:backup
 npm run qa:backup:verify

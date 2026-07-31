@@ -1,8 +1,8 @@
 # Пакет 19 — security/privacy приемка
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Проведи системный security/privacy hardening и acceptance по всей локальной реализации. Исправляй только подтвержденные дефекты, сохраняй Auth.js + Express contract и не ослабляй guardrails.
+Проведи local security/privacy hardening и acceptance. Исправляй подтверждённые дефекты; сохраняй Auth.js + Express и guardrails.
 
 ## Scope
 
@@ -127,27 +127,12 @@
 
 Нельзя закрыть finding только комментарием; нужен fix + regression test либо explicit accepted-risk вне полномочий.
 
-## Acceptance
-
-- Zero open P0/P1.
-- Матрица endpoints/roles покрыта automated tests.
-- No tracked secrets/production env.
-- Provider failure не включает bypass.
-- Security headers/config валидны для local и production-like values.
-- Production не сканируется активно и не затрагивается.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
-npm run type-check
 npm run test:analytics
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e
 ```

@@ -1,8 +1,8 @@
 # Пакет 05 — каталог, качество контента и права на изображения
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md` и прочитай `ALESYA_GUARDRAILS.md`. Доведи canonical catalog до проверяемого источника туристических мест, питания и связанных данных Беларуси. Не превращай volatile lodging/transport данные в выдуманный статический каталог.
+Доведи canonical catalog до проверяемого источника туристических мест и питания Беларуси. Прочитай `ALESYA_GUARDRAILS.md`; volatile lodging/transport не превращай в статический каталог.
 
 ## Владение
 
@@ -106,28 +106,14 @@ Lodging, transport, tickets, prices, availability, opening hours:
 - seed idempotency;
 - existing catalog rows preserved.
 
-## Acceptance
-
-- Каталог не содержит ложных туристических точек вне Беларуси.
-- Нет фиктивных цен/расписаний/доступности.
-- Каждое отображаемое фото имеет проверяемое происхождение либо не показывается.
-- Four-category filters не возвращают ложный zero из-за mapping.
-- Public/admin/RAG visibility разделены.
-- Отчет качества воспроизводим и приложен как sanitized artifact.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd server
 npm run catalog:validate
-npm run type-check
-npm run build
 cd ../client
-npm run type-check
-npm run check:i18n
 npm run test:alesya
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:alesya
 ```

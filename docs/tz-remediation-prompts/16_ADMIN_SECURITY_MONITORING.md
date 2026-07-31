@@ -1,8 +1,8 @@
 # Пакет 16 — безопасность Payload admin и технический мониторинг
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Усиль единственный поддерживаемый admin `/admin`: обязательная 2FA, fail-closed IP policy в production-like configuration, least-privilege roles, audit и техническая наблюдаемость. Не создавай второй admin и не дублируй operational tables.
+Усиль единственный admin `/admin`: mandatory 2FA, fail-closed production-like IP policy, least-privilege roles, audit и monitoring. Второй admin и operational mirrors запрещены.
 
 ## Владение
 
@@ -87,28 +87,13 @@ Failed catalog reindex remains `pending` until Express confirms success.
 - PostHog consent/privacy regression;
 - Payload endpoint routing vs Express 404 regression.
 
-## Acceptance
-
-- Admin нельзя использовать без 2FA по активной policy.
-- Production-like empty allowlist не открывает `/admin`.
-- Роли реально ограничены server-side.
-- Monitoring отделяет outage от optional provider degradation.
-- Нет второго источника operational truth.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd client
 npm run payload:generate
-npm run type-check
-npm run check:i18n
 npm run test:analytics
-npm run build
-cd ../server
-npm run type-check
-npm run build
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "admin|TOTP|monitoring"
 ```

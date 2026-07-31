@@ -1,8 +1,8 @@
 # Пакет 07 — заявки поставщиков и календарь событий
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Реализуй две отдельные публичные формы: заявка на добавление объекта/услуги в каталог и заявка на публикацию события. Добавь moderation workflow в Payload/admin, email acknowledgement через безопасный transport и публичный календарь только из одобренных событий.
+Реализуй публичные формы заявки каталога и события, moderation workflow в Payload/admin, email acknowledgement и календарь только из одобренных событий.
 
 ## Миграция
 
@@ -97,6 +97,7 @@
 
 ## Тесты
 
+- RU/EN full и BE/ZH smoke для обеих форм;
 - valid supplier/event submissions;
 - validation boundary каждого поля;
 - double submit/idempotency;
@@ -111,29 +112,13 @@
 - no PII in logs/PostHog;
 - approved catalog merge detects duplicate coordinates/name.
 
-## Acceptance
-
-- Обе формы доступны и полностью локализованы.
-- Заявка не публикуется без человека-модератора.
-- События больше не генерируются псевдослучайно.
-- Админ видит очередь, детали, файлы, историю и может запросить изменения.
-- Публично видны только одобренные записи.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd server
-npm run type-check
-npm run build
-cd ../client
+cd client
 npm run payload:generate
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
 npm run test:analytics
 cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "supplier|event|moderation"
 ```

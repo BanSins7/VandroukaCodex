@@ -1,8 +1,8 @@
 # Пакет 22 — landing, публичная навигация и discovery
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Доработай публичную часть так, чтобы она сразу объясняла ценность сервиса, выводила реальные карточки беларуско-туристических объектов на первый план и давала прямой вход в «Составить свой маршрут». Не делай произвольный ребрендинг: сначала зафиксируй проблемы текущего landing доказательствами и предложи минимальную систему улучшений.
+Сделай public landing ясным: реальные Belarus POI на первом плане и прямой вход в guest planner. Сначала зафиксируй current evidence; arbitrary rebrand запрещён.
 
 ## Владение
 
@@ -102,26 +102,12 @@ Locale-prefixed URLs, direct/reload/back-forward обязательны. Dropdow
 - localized auth URL;
 - performance budget regression.
 
-## Acceptance
-
-- Пользователь за первые секунды понимает продукт и может открыть реальные места или planner.
-- Карточки объектов не спрятаны.
-- Нет fake content/metrics/partner claims.
-- Все public sections доступны из меню.
-- Landing и Next locale contracts не расходятся.
-- Не было production deploy.
-
-## Проверки
+## Focused checks
 
 ```bash
 cd server/landing
 npm run build
-cd ../../client
-npm run type-check
-npm run check:i18n
-npm run build
-cd ..
-npm run qa:static
+cd ../..
 npm run qa:e2e -- --grep "landing|public navigation|catalog discovery"
 ```
 

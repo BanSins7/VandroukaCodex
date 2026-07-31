@@ -10,6 +10,7 @@
     "qa:providers": "node qa/providers.mjs",
     "qa:release": "node qa/release.mjs",
     "qa:codex-policy": "node qa/codex-policy.mjs",
+    "qa:tz-prompts": "node qa/tz-prompts.mjs",
     "qa:env:test": "node qa/env/safety.test.mjs",
     "qa:env:up": "node qa/env/cli.mjs up",
     "qa:env:status": "node qa/env/cli.mjs status",

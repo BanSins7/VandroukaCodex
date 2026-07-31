@@ -1,8 +1,8 @@
 # Пакет 08 — уведомления и напоминания 24ч/1ч
 
-## Готовый промпт
+## Цель
 
-Применяй `01_GLOBAL_EXECUTION_CONTRACT.md`. Реализуй серверный центр уведомлений и идемпотентные напоминания о событиях поездки за 24 часа и 1 час. Каналы по ТЗ: запись/обновление календаря, системное сообщение во встроенном чате и push через adapter; in-app центр обязателен, email допустим как дополнительный канал. Не полагайся на открытый браузер.
+Реализуй server notification center и идемпотентные напоминания за 24 часа и 1 час. Обязательны in-app, calendar update, chat system message и typed push adapter; email дополнительный. Browser timer запрещён.
 
 ## Миграция
 
@@ -81,29 +81,11 @@ Push не должен считаться работающим без реаль
 12. Localization snapshot RU/EN/BE/ZH.
 13. Calendar event create/update/cancel idempotency.
 14. Chat system reminder attribution/history.
+15. Local one-shot scheduler command; production cron/deploy не настраивается.
 
-## Acceptance
-
-- Reminders возникают из persisted calendar, а не client timer.
-- 24ч/1ч не дублируются при рестарте worker.
-- In-app центр работает полностью.
-- Calendar/chat/email/push честно отражают readiness.
-- Уведомления не утекают бывшим участникам или outsider.
-- Scheduler имеет локальную one-shot/test команду, но production cron/deploy в этом пакете не настраивается.
-
-## Проверки
+## Focused checks
 
 ```bash
-cd server
-npm run type-check
-npm run build
-cd ../client
-npm run type-check
-npm run check:i18n
-npm run lint
-npm run build
-cd ..
-npm run qa:static
 npm run qa:api
 npm run qa:e2e -- --grep "notification|reminder"
 ```
