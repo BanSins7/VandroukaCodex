@@ -1,0 +1,404 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Compass,
+  Footprints,
+  MapPinned,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { ApiError } from "@/lib/apiClient";
+import {
+  createGuestPlannerPreview,
+  fetchGuestPlannerCatalog,
+  loadPlannerSession,
+  saveGuestImportDraft,
+  savePlannerSession,
+  type GuestPlannerDestination,
+  type GuestPlannerForm,
+  type GuestPlannerInterest,
+  type GuestPlannerLocale,
+  type GuestPlannerPlace,
+  type GuestPlannerPreview,
+} from "@/lib/guestPlanner";
+import { isSupportedLocale, withLocale } from "@/i18n/locales";
+import styles from "./GuestPlannerClient.module.scss";
+
+const GuestRouteMap = dynamic(() => import("./GuestRouteMap"), {
+  ssr: false,
+  loading: () => <div className={styles.mapLoading} aria-hidden />,
+});
+
+type Step = 1 | 2 | 3;
+type FieldErrors = Partial<Record<"departure" | "startDate" | "endDate" | "travelers" | "budget" | "poiIds", string>>;
+
+const DESTINATIONS: GuestPlannerDestination[] = ["belarus", "minsk", "minsk-region", "brest-region", "grodno-region", "vitebsk-region", "gomel-region", "mogilev-region"];
+const INTERESTS: GuestPlannerInterest[] = ["culture", "nature", "food", "entertainment"];
+
+function currentLocale(language: string): GuestPlannerLocale {
+  const code = language.slice(0, 2);
+  return isSupportedLocale(code) ? code : "ru";
+}
+
+function newDraftId(): string {
+  if (typeof crypto === "undefined") throw new Error("Secure browser random source unavailable");
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0"));
+  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
+}
+
+function defaultForm(locale: GuestPlannerLocale): GuestPlannerForm {
+  return {
+    draftId: "",
+    departure: { label: "", country: "", city: "" },
+    destination: "belarus",
+    startDate: "",
+    endDate: "",
+    travelers: 1,
+    budget: 0,
+    interests: [],
+    poiIds: [],
+    locale,
+  };
+}
+
+export function GuestPlannerClient() {
+  const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const locale = currentLocale(i18n.language);
+  const [mounted, setMounted] = useState(false);
+  const [step, setStep] = useState<Step>(1);
+  const [form, setForm] = useState<GuestPlannerForm>(() => defaultForm(locale));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [catalog, setCatalog] = useState<GuestPlannerPlace[]>([]);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const [selectionError, setSelectionError] = useState("");
+  const [preview, setPreview] = useState<GuestPlannerPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+
+  useEffect(() => {
+    if (mounted) return;
+    const restored = loadPlannerSession();
+    const restorableStep: Step = restored?.step === 3 ? 2 : (restored?.step ?? 1);
+    if (restored) {
+      setForm({ ...restored.form, locale });
+      setStep(restorableStep);
+    } else {
+      setForm((current) => ({ ...current, draftId: newDraftId(), locale }));
+    }
+    const initialStep = restorableStep;
+    history.replaceState({ ...(history.state ?? {}), guestPlannerStep: initialStep }, "", `#${["details", "places", "preview"][initialStep - 1]}`);
+    setMounted(true);
+  }, [locale, mounted]);
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const requested = Number(event.state?.guestPlannerStep);
+      if (requested === 1 || requested === 2 || requested === 3) {
+        setStep(requested);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    setForm((current) => current.locale === locale ? current : { ...current, locale });
+  }, [locale, mounted]);
+
+  useEffect(() => {
+    if (!mounted || !form.draftId || !form.startDate || !form.endDate) return;
+    try {
+      savePlannerSession(step, form);
+    } catch {
+      setPreviewError(t("guestPlanner.errors.storage"));
+    }
+  }, [form, mounted, step, t]);
+
+  const goToStep = useCallback((next: Step) => {
+    setStep(next);
+    const hash = ["details", "places", "preview"][next - 1];
+    history.pushState({ ...(history.state ?? {}), guestPlannerStep: next }, "", `#${hash}`);
+  }, []);
+
+  const validateDetails = useCallback(() => {
+    const next: FieldErrors = {};
+    if (form.departure.label.trim().length < 2) next.departure = t("guestPlanner.errors.departure");
+    const start = Date.parse(`${form.startDate}T00:00:00Z`);
+    const end = Date.parse(`${form.endDate}T00:00:00Z`);
+    if (!form.startDate || !Number.isFinite(start)) next.startDate = t("guestPlanner.errors.startDate");
+    if (!form.endDate || !Number.isFinite(end) || end < start || end - start > 60 * 86_400_000) next.endDate = t("guestPlanner.errors.endDate");
+    if (!Number.isInteger(form.travelers) || form.travelers < 1 || form.travelers > 8) next.travelers = t("guestPlanner.errors.travelers");
+    if (!Number.isInteger(form.budget) || form.budget < 0 || form.budget > 1_000_000) next.budget = t("guestPlanner.errors.budget");
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }, [form, t]);
+
+  const loadCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError("");
+    try {
+      const result = await fetchGuestPlannerCatalog({
+        destination: form.destination,
+        interests: form.interests,
+        query: catalogQuery,
+        freeOnly: form.budget === 0,
+        locale,
+      });
+      setCatalog(result.items);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.message : "GUEST_PLANNER_CATALOG_UNAVAILABLE";
+      setCatalogError(t(`guestPlanner.apiErrors.${code}`, { defaultValue: t("guestPlanner.errors.catalog") }));
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, [catalogQuery, form.budget, form.destination, form.interests, locale, t]);
+
+  useEffect(() => {
+    if (!mounted || step !== 2) return;
+    const timeout = window.setTimeout(() => void loadCatalog(), 250);
+    return () => window.clearTimeout(timeout);
+  }, [loadCatalog, mounted, step]);
+
+  function continueToPlaces() {
+    if (!validateDetails()) return;
+    setPreview(null);
+    goToStep(2);
+  }
+
+  function toggleInterest(interest: GuestPlannerInterest) {
+    setForm((current) => ({
+      ...current,
+      interests: current.interests.includes(interest)
+        ? current.interests.filter((item) => item !== interest)
+        : [...current.interests, interest],
+    }));
+  }
+
+  function togglePlace(place: GuestPlannerPlace) {
+    setSelectionError("");
+    setForm((current) => {
+      if (current.poiIds.includes(place.id)) {
+        return { ...current, poiIds: current.poiIds.filter((id) => id !== place.id) };
+      }
+      if (current.poiIds.length >= 5) {
+        setSelectionError(t("guestPlanner.errors.poiLimit"));
+        return current;
+      }
+      return { ...current, poiIds: [...current.poiIds, place.id] };
+    });
+  }
+
+  async function buildPreview() {
+    if (form.poiIds.length < 1) {
+      setErrors((current) => ({ ...current, poiIds: t("guestPlanner.errors.poiRequired") }));
+      return;
+    }
+    setErrors((current) => ({ ...current, poiIds: undefined }));
+    setPreviewLoading(true);
+    setPreviewError("");
+    try {
+      const result = await createGuestPlannerPreview({ ...form, locale });
+      setPreview(result);
+      saveGuestImportDraft(result);
+      goToStep(3);
+    } catch (error) {
+      const code = error instanceof ApiError ? error.message : "GUEST_PLANNER_FAILED";
+      setPreviewError(t(`guestPlanner.apiErrors.${code}`, { defaultValue: t("guestPlanner.errors.preview") }));
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  function saveRoute() {
+    if (!preview) return;
+    try {
+      saveGuestImportDraft(preview);
+      const importPath = withLocale("/planner/import", locale);
+      router.push(`${withLocale("/auth", locale)}?redirect=${encodeURIComponent(importPath)}`);
+    } catch {
+      setPreviewError(t("guestPlanner.errors.storage"));
+    }
+  }
+
+  const selectedPlaces = useMemo(() => {
+    const byId = new Map(catalog.map((place) => [place.id, place]));
+    return form.poiIds.flatMap((id) => byId.get(id) ? [byId.get(id)!] : []);
+  }, [catalog, form.poiIds]);
+
+  const stepLabels = [t("guestPlanner.steps.details"), t("guestPlanner.steps.places"), t("guestPlanner.steps.preview")];
+  const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+  const durationLabel = preview?.plan.route.durationSeconds != null
+    ? t("guestPlanner.preview.durationValue", { hours: Math.floor(preview.plan.route.durationSeconds / 3600), minutes: Math.round((preview.plan.route.durationSeconds % 3600) / 60) })
+    : null;
+
+  if (!mounted) {
+    return <div className={styles.page}><div className={styles.loadingState} role="status"><span />{t("guestPlanner.import.loading")}</div></div>;
+  }
+
+  return (
+    <div className={styles.page} data-testid="guest-planner">
+      <div className={styles.ambient} aria-hidden />
+      <section className={styles.hero}>
+        <p className={styles.eyebrow}><Compass size={16} /> {t("guestPlanner.eyebrow")}</p>
+        <h1>{t("guestPlanner.title")}</h1>
+        <p>{t("guestPlanner.subtitle")}</p>
+        <div className={styles.promise}><ShieldCheck size={17} /> {t("guestPlanner.noRegistration")}</div>
+      </section>
+
+      <nav className={styles.stepper} aria-label={t("guestPlanner.steps.label")}>
+        {stepLabels.map((label, index) => {
+          const value = (index + 1) as Step;
+          return (
+            <button key={label} type="button" className={step === value ? styles.stepActive : step > value ? styles.stepDone : ""} onClick={() => value < step && goToStep(value)} disabled={value > step}>
+              <span>{step > value ? <Check size={15} /> : value}</span>
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {step === 1 && (
+        <section className={styles.sheet} aria-labelledby="guest-details-title">
+          <div className={styles.sheetHeading}>
+            <div><span>01</span><h2 id="guest-details-title">{t("guestPlanner.details.title")}</h2></div>
+            <p>{t("guestPlanner.details.subtitle")}</p>
+          </div>
+          <div className={styles.formGrid}>
+            <label className={`${styles.field} ${styles.fieldWide}`}>
+              <span><MapPinned size={16} /> {t("guestPlanner.fields.departure")}</span>
+              <input data-testid="guest-departure" value={form.departure.label} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, label: event.target.value } }))} placeholder={t("guestPlanner.fields.departurePlaceholder")} aria-invalid={!!errors.departure} aria-describedby={errors.departure ? "guest-departure-error" : undefined} />
+              {errors.departure && <small id="guest-departure-error" className={styles.errorText}>{errors.departure}</small>}
+            </label>
+            <label className={styles.field}>
+              <span>{t("guestPlanner.fields.country")}</span>
+              <input value={form.departure.country} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, country: event.target.value } }))} placeholder={t("guestPlanner.fields.countryPlaceholder")} />
+            </label>
+            <label className={styles.field}>
+              <span>{t("guestPlanner.fields.city")}</span>
+              <input value={form.departure.city} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, city: event.target.value } }))} placeholder={t("guestPlanner.fields.cityPlaceholder")} />
+            </label>
+            <label className={`${styles.field} ${styles.fieldWide}`}>
+              <span>{t("guestPlanner.fields.destination")}</span>
+              <select data-testid="guest-destination" value={form.destination} onChange={(event) => setForm((current) => ({ ...current, destination: event.target.value as GuestPlannerDestination, poiIds: [] }))}>
+                {DESTINATIONS.map((destination) => <option key={destination} value={destination}>{t(`guestPlanner.destinations.${destination}`)}</option>)}
+              </select>
+              <small>{t("guestPlanner.fields.destinationHint")}</small>
+            </label>
+            <label className={styles.field}>
+              <span><CalendarDays size={16} /> {t("guestPlanner.fields.startDate")}</span>
+              <input data-testid="guest-start-date" type="date" value={form.startDate} onChange={(event) => setForm((current) => ({ ...current, startDate: event.target.value }))} aria-invalid={!!errors.startDate} aria-describedby={errors.startDate ? "guest-start-error" : undefined} />
+              {errors.startDate && <small id="guest-start-error" className={styles.errorText}>{errors.startDate}</small>}
+            </label>
+            <label className={styles.field}>
+              <span><CalendarDays size={16} /> {t("guestPlanner.fields.endDate")}</span>
+              <input data-testid="guest-end-date" type="date" value={form.endDate} min={form.startDate || undefined} onChange={(event) => setForm((current) => ({ ...current, endDate: event.target.value }))} aria-invalid={!!errors.endDate} aria-describedby={errors.endDate ? "guest-end-error" : undefined} />
+              {errors.endDate && <small id="guest-end-error" className={styles.errorText}>{errors.endDate}</small>}
+            </label>
+            <label className={styles.field}>
+              <span><Users size={16} /> {t("guestPlanner.fields.travelers")}</span>
+              <input data-testid="guest-travelers" type="number" min={1} max={8} step={1} value={form.travelers} onChange={(event) => setForm((current) => ({ ...current, travelers: Number(event.target.value) }))} aria-invalid={!!errors.travelers} aria-describedby={errors.travelers ? "guest-travelers-error" : undefined} />
+              {errors.travelers && <small id="guest-travelers-error" className={styles.errorText}>{errors.travelers}</small>}
+            </label>
+            <label className={styles.field}>
+              <span><Wallet size={16} /> {t("guestPlanner.fields.budget")}</span>
+              <div className={styles.moneyInput}><input data-testid="guest-budget" type="number" min={0} max={1_000_000} step={1} value={form.budget} onChange={(event) => setForm((current) => ({ ...current, budget: Number(event.target.value), poiIds: Number(event.target.value) === 0 && current.budget !== 0 ? [] : current.poiIds }))} aria-invalid={!!errors.budget} aria-describedby={errors.budget ? "guest-budget-error" : undefined} /><b>BYN</b></div>
+              {errors.budget && <small id="guest-budget-error" className={styles.errorText}>{errors.budget}</small>}
+            </label>
+          </div>
+          <fieldset className={styles.interests}>
+            <legend>{t("guestPlanner.fields.interests")}</legend>
+            <div>{INTERESTS.map((interest) => <button key={interest} type="button" aria-pressed={form.interests.includes(interest)} onClick={() => toggleInterest(interest)}>{t(`guestPlanner.interests.${interest}`)}</button>)}</div>
+          </fieldset>
+          {form.budget === 0 && <div className={styles.zeroNote}><Footprints size={18} /><span><strong>{t("guestPlanner.zeroBudget.title")}</strong>{t("guestPlanner.zeroBudget.text")}</span></div>}
+          <div className={styles.actionsEnd}><button data-testid="guest-continue" type="button" className={styles.primaryButton} onClick={continueToPlaces}>{t("guestPlanner.actions.choosePlaces")}<ArrowRight size={17} /></button></div>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section className={styles.sheet} aria-labelledby="guest-places-title">
+          <div className={styles.sheetHeading}>
+            <div><span>02</span><h2 id="guest-places-title">{t("guestPlanner.places.title")}</h2></div>
+            <p>{t("guestPlanner.places.counter", { count: form.poiIds.length })}</p>
+          </div>
+          <label className={styles.catalogSearch}>
+            <Search size={18} />
+            <span className={styles.srOnly}>{t("guestPlanner.places.search")}</span>
+            <input type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder={t("guestPlanner.places.searchPlaceholder")} maxLength={80} />
+          </label>
+          {selectionError && <p role="alert" className={styles.inlineAlert}>{selectionError}</p>}
+          {errors.poiIds && <p role="alert" className={styles.inlineAlert}>{errors.poiIds}</p>}
+          {catalogLoading && <div className={styles.loadingState} role="status"><span />{t("guestPlanner.places.loading")}</div>}
+          {!catalogLoading && catalogError && <div className={styles.emptyState}><AlertTriangle size={25} /><p>{catalogError}</p><button type="button" onClick={() => void loadCatalog()}><RotateCcw size={16} />{t("guestPlanner.actions.retry")}</button></div>}
+          {!catalogLoading && !catalogError && catalog.length === 0 && <div className={styles.emptyState}><MapPinned size={25} /><p>{t("guestPlanner.places.empty")}</p></div>}
+          {!catalogLoading && !catalogError && catalog.length > 0 && (
+            <div className={styles.catalogGrid}>
+              {catalog.map((place) => {
+                const selected = form.poiIds.includes(place.id);
+                return (
+                  <button data-testid={`guest-place-${place.id}`} key={place.id} type="button" className={selected ? styles.placeSelected : styles.placeCard} aria-pressed={selected} onClick={() => togglePlace(place)}>
+                    <span className={styles.placeIndex}>{selected ? form.poiIds.indexOf(place.id) + 1 : <Compass size={17} />}</span>
+                    <span className={styles.placeBody}><strong>{place.name}</strong><small>{[place.city, place.region].filter(Boolean).join(" · ") || t("guestPlanner.destinations.belarus")}</small><span>{place.description}</span></span>
+                    <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : place.entryFee != null ? t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee) }) : t("guestPlanner.places.feeUnknown")}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {selectedPlaces.length > 0 && <div className={styles.selectionStrip}>{selectedPlaces.map((place, index) => <span key={place.id}>{index + 1}. {place.name}</span>)}</div>}
+          <div className={styles.actionsSplit}><button type="button" className={styles.secondaryButton} onClick={() => goToStep(1)}><ArrowLeft size={17} />{t("guestPlanner.actions.back")}</button><button data-testid="guest-build" type="button" className={styles.primaryButton} onClick={() => void buildPreview()} disabled={previewLoading}>{previewLoading ? t("guestPlanner.actions.building") : t("guestPlanner.actions.build")}<ArrowRight size={17} /></button></div>
+          {previewError && <p role="alert" className={styles.inlineAlert}>{previewError}</p>}
+        </section>
+      )}
+
+      {step === 3 && preview && (
+        <section data-testid="guest-preview" className={`${styles.sheet} ${styles.previewSheet}`} aria-labelledby="guest-preview-title">
+          <div className={styles.sheetHeading}>
+            <div><span>03</span><h2 id="guest-preview-title">{t("guestPlanner.preview.title")}</h2></div>
+            <p>{t("guestPlanner.preview.subtitle")}</p>
+          </div>
+          <div className={styles.previewGrid}>
+            <div className={styles.mapFrame}>
+              <GuestRouteMap departure={preview.plan.departure} places={preview.plan.places} geometry={preview.plan.route.geometry} label={t("guestPlanner.preview.mapLabel")} />
+              <span className={styles.mapStamp}>{t("guestPlanner.preview.poiCount", { count: preview.plan.places.length })}</span>
+            </div>
+            <aside className={styles.routeSummary}>
+              <div className={styles.summaryNumbers}>
+                <span><small>{t("guestPlanner.preview.distance")}</small><strong>{preview.plan.route.distanceMeters != null ? t("guestPlanner.preview.distanceValue", { value: numberFormat.format(Math.round(preview.plan.route.distanceMeters / 1000)) }) : "—"}</strong></span>
+                <span><small>{t("guestPlanner.preview.duration")}</small><strong>{durationLabel ?? "—"}</strong></span>
+              </div>
+              {preview.plan.route.status === "ready" ? <p data-testid="guest-route-estimate" className={styles.estimateNote}>{t("guestPlanner.preview.estimate", { source: "OSRM", updatedAt: new Date(preview.plan.route.updatedAt).toLocaleString(locale) })}</p> : <div data-testid="guest-route-degraded" className={styles.degraded} role="status"><AlertTriangle size={20} /><span><strong>{t("guestPlanner.preview.degradedTitle")}</strong>{t(`guestPlanner.preview.${preview.plan.route.error === "DEPARTURE_NOT_RESOLVED" ? "departureUnavailable" : "providerUnavailable"}`)}</span></div>}
+              {preview.plan.budget === 0 && <div className={styles.walkSuggestion}><Footprints size={18} />{t("guestPlanner.zeroBudget.preview")}</div>}
+              <ol className={styles.routeList} aria-label={t("guestPlanner.preview.textAlternative")}>
+                <li className={styles.departureStop}><span>0</span><div><strong>{preview.plan.departure.label}</strong><small>{t("guestPlanner.preview.transitOnly")}</small></div></li>
+                {preview.plan.places.map((place, index) => <li key={place.id}><span>{index + 1}</span><div><strong>{place.name}</strong><small>{[place.city, place.region].filter(Boolean).join(" · ")}</small></div></li>)}
+              </ol>
+            </aside>
+          </div>
+          <div className={styles.conversion}><div><strong>{t("guestPlanner.conversion.title")}</strong><p>{t("guestPlanner.conversion.text")}</p></div><button data-testid="guest-save" type="button" className={styles.primaryButton} onClick={saveRoute}>{t("guestPlanner.actions.save")}<ArrowRight size={17} /></button></div>
+          <div className={styles.actionsSplit}><button type="button" className={styles.secondaryButton} onClick={() => goToStep(2)}><ArrowLeft size={17} />{t("guestPlanner.actions.edit")}</button>{preview.plan.route.status === "degraded" && <button type="button" className={styles.secondaryButton} onClick={() => void buildPreview()}><RotateCcw size={16} />{t("guestPlanner.actions.retryRoute")}</button>}</div>
+          {previewError && <p role="alert" className={styles.inlineAlert}>{previewError}</p>}
+        </section>
+      )}
+    </div>
+  );
+}

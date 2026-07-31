@@ -2416,6 +2416,7 @@
     "delete": "Delete task"
   },
   "publicLayout": {
+    "planner": "Plan a route",
     "tariffs": "Pricing",
     "faq": "FAQ",
     "tagline": "Belarus Travel Planner",
@@ -3649,6 +3650,7 @@
   "alesyaHint": "Tap a topic or tag @Alesya in chat — she'll suggest hotels, food, routes, transport, and budget options.",
   "header": {
     "brand": "Vandrouka",
+    "planner": "Plan a route",
     "login": "Log in",
     "register": "Sign up"
   },
@@ -3742,6 +3744,25 @@
         "description": "Get a complete schedule and route map, book tickets and enjoy your trip."
       }
     }
+  },
+  "guestPlanner": {
+    "eyebrow": "Route preview",
+    "title": "Shape your own Belarus journey",
+    "subtitle": "Set the trip details, choose up to five verified places, and get a route without creating an account.",
+    "noRegistration": "No account or database records are created before you confirm",
+    "steps": { "label": "Planner steps", "details": "Trip details", "places": "Places", "preview": "Route" },
+    "details": { "title": "Trip context", "subtitle": "You may depart from anywhere; tourist places remain inside Belarus." },
+    "fields": { "departure": "Departure point", "departurePlaceholder": "For example, Warsaw, Poland", "country": "Departure country", "countryPlaceholder": "Poland", "city": "Departure city", "cityPlaceholder": "Warsaw", "destination": "Destination in Belarus", "destinationHint": "A selected region limits the tourist places shown.", "startDate": "Start date", "endDate": "End date", "travelers": "Travelers", "budget": "Total budget", "interests": "Interests" },
+    "destinations": { "belarus": "All Belarus", "minsk": "Minsk", "minsk-region": "Minsk Region", "brest-region": "Brest Region", "grodno-region": "Grodno Region", "vitebsk-region": "Vitebsk Region", "gomel-region": "Gomel Region", "mogilev-region": "Mogilev Region" },
+    "interests": { "culture": "Culture and history", "nature": "Nature", "food": "Food", "entertainment": "Leisure and fun" },
+    "zeroBudget": { "title": "Zero budget preserved", "text": "Only places with confirmed free entry are shown, with walking suggested between nearby stops.", "preview": "Consider walking between nearby stops. No transport cost was added and your budget remains unchanged." },
+    "places": { "title": "Choose route stops", "counter": "Selected: {{count}} of 5", "search": "Search places", "searchPlaceholder": "Name, city, or region", "loading": "Loading the verified catalog…", "empty": "No verified places match these conditions. Change the filters or destination.", "free": "Free", "fee": "Entry {{amount}} BYN", "feeUnknown": "Price not verified" },
+    "preview": { "title": "Route preview", "subtitle": "It remains in this tab only until you confirm an import.", "mapLabel": "Guest route preview map", "poiCount": "{{count}} tourist places", "distance": "Distance", "duration": "Travel time", "distanceValue": "≈ {{value}} km", "durationValue": "≈ {{hours}} h {{minutes}} min", "estimate": "Estimate from {{source}}, updated {{updatedAt}}. This is not a schedule.", "degradedTitle": "Route line unavailable", "providerUnavailable": "The routing provider did not respond. The ordered list remains available without a false line or metrics.", "departureUnavailable": "Departure coordinates could not be resolved. Belarus places remain available as a list.", "textAlternative": "Route order in text", "transitOnly": "Departure point, not a tourist place" },
+    "conversion": { "title": "Want to save and collaborate?", "text": "Sign in or register, then confirm the import separately. No trip is created before confirmation." },
+    "actions": { "choosePlaces": "Choose places", "back": "Back", "build": "Build route", "building": "Building…", "retry": "Try again", "save": "Save route", "edit": "Edit places", "retryRoute": "Retry routing" },
+    "errors": { "departure": "Enter a departure point.", "startDate": "Enter a valid start date.", "endDate": "The end must not precede the start; maximum duration is 60 days.", "travelers": "Enter between 1 and 8 travelers.", "budget": "Enter a whole amount from 0 to 1,000,000 BYN.", "poiRequired": "Choose at least one tourist place.", "poiLimit": "You can choose no more than five places.", "catalog": "The catalog is temporarily unavailable.", "preview": "The route could not be validated.", "storage": "The browser could not securely keep the draft in this tab." },
+    "apiErrors": { "GUEST_PLANNER_INVALID_INPUT": "Check the dates, travelers, budget, and selected places.", "GUEST_PLANNER_POI_NOT_FOUND": "One selected place is no longer available in the catalog.", "GUEST_PLANNER_FOREIGN_POI": "Tourist places outside Belarus are not allowed.", "GUEST_PLANNER_DESTINATION_MISMATCH": "One place is outside the selected region.", "GUEST_PLANNER_ZERO_BUDGET_PAID_POI": "A zero budget allows only places with confirmed free entry.", "GUEST_PLANNER_RATE_LIMIT": "Too many requests. Wait a minute and retry.", "GUEST_PLANNER_CATALOG_UNAVAILABLE": "The catalog is temporarily unavailable.", "GUEST_PLANNER_DRAFT_INVALID": "The draft was damaged or modified.", "GUEST_PLANNER_DRAFT_EXPIRED": "The draft has expired.", "GUEST_PLANNER_IMPORT_CONFLICT": "This draft already belongs to another trip.", "GUEST_PLANNER_PAYLOAD_TOO_LARGE": "The request is too large. Reduce the amount of data.", "GUEST_PLANNER_FAILED": "The service is temporarily unavailable." },
+    "import": { "loading": "Checking the local draft…", "eyebrow": "Explicit confirmation", "title": "Import this route?", "text": "Only your confirmation creates one trip in your account.", "dates": "Dates", "travelers": "Travelers", "budget": "Budget", "places": "Route places", "authRequired": "Sign in to import this route.", "signIn": "Sign in", "cancel": "Cancel import", "confirm": "Confirm import", "importing": "Importing…", "error": "The import was not completed. No data was created.", "invalidTitle": "Draft unavailable", "invalidText": "It expired, was modified, or was created in another tab.", "back": "Build a new route" }
   },
   "landingAuth": {
     "welcomeBack": "Welcome back",

@@ -34,6 +34,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <span>Vandrouka</span>
           </Link>
           <nav className={styles.nav}>
+            <Link href={href("/planner")} className={isActive("/planner") ? styles.active : undefined}>{t("publicLayout.planner")}</Link>
             <Link href={href("/#features")}>{t("landing.navFeatures")}</Link>
             <Link href={href("/tariffs")} className={isActive("/tariffs") ? styles.active : undefined}>{t("publicLayout.tariffs")}</Link>
             <Link href={href("/faq")} className={isActive("/faq") ? styles.active : undefined}>{t("publicLayout.faq")}</Link>
@@ -86,6 +87,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           <div className={styles.footerCol}>
             <p className={styles.footerColTitle}>{t("publicLayout.product")}</p>
             <nav className={styles.footerLinks}>
+              <Link href={href("/planner")}>{t("publicLayout.planner")}</Link>
               <Link href={href("/tariffs")}>{t("publicLayout.tariffs")}</Link>
               <Link href={href("/faq")}>{t("publicLayout.faq")}</Link>
               <Link href={href("/catalog")}>{t("publicLayout.catalog")}</Link>

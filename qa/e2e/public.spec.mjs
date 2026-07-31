@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 const landingBaseUrl = (process.env.QA_LANDING_URL || "http://127.0.0.1:5174").replace(/\/$/, "");
 
-const routes = ["/", "/ru/auth", "/ru/register", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"];
+const routes = ["/", "/ru/auth", "/ru/register", "/ru/planner", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"];
 
 for (const route of routes) {
   test(`${route} renders without fatal UI errors`, async ({ page }, testInfo) => {

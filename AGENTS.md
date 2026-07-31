@@ -72,6 +72,12 @@ Primary files:
 
 Owns creation state, departure, dates, interests, route selection, transport, budget, summary, recovery, and transition into trip workspace. Foreign cities are allowed as departure/return/pickup/transit, not tourist POIs.
 
+### Public Guest Planner
+
+Owns the anonymous localized `/planner` preview and authenticated `/planner/import` confirmation, the narrow `/api/guest-planner/catalog|preview|import` facade, and session-only guest draft recovery. Anonymous preview never creates a user, trip, membership, route, or budget row. Canonical Belarus POIs are revalidated server-side with a hard five-place limit; foreign departure is transit-only. Route metrics come only from the configured OSRM response and degrade to a textual itinerary with null geometry, distance, and duration when geocoding or routing is unavailable. Import requires authentication, explicit confirmation, and an unexpired HMAC-signed draft; the draft UUID plus a transaction advisory lock makes retry/concurrent import create at most one trip. This subsystem must not reuse or change authorized onboarding, Alesya mutation, booking, or budget-ledger behavior. No database migration is required.
+
+Primary files: `client/src/components/guest-planner/*`, `client/src/lib/guestPlanner.ts`, `server/src/guestPlanner/*`, and `qa/e2e/guest-planner.spec.mjs`.
+
 ### Trip Workspace
 
 Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
@@ -212,12 +218,14 @@ npm run qa:env:down
 cd client
 npm run type-check
 npm run check:i18n
+npm run test:guest-planner # when public planner/import changes
 npm run test:analytics    # when analytics/admin privacy changes
 npm run test:alesya       # when Alesya/route/booking changes
 npm run build
 
 cd ../server
 npm run type-check
+npm run test:guest-planner # when public planner/import changes
 npm run build
 
 cd ..
@@ -289,6 +297,8 @@ pm2 list
 Check no crash loop, correct commit, current runtime paths, migrations applied, provider readiness, auth callback host, and public routes.
 
 ## Recent Integration Ledger
+
+- 2026-07-31 public guest planner: the four localized `/planner` routes now provide an anonymous, session-only Belarus itinerary preview using a bounded public catalog facade and provider-backed OSRM estimates. Public preview never persists rows; routing failure returns a textual degraded state with null metrics. Saving stores an expiring HMAC-signed draft only in `sessionStorage`, sends the user through the existing safe auth redirect, and requires explicit confirmation on `/planner/import`. Server-side catalog, bounds, field, zero-budget, and five-POI validation is repeated during import; the signed draft UUID and transaction advisory lock make retry and concurrent confirmation idempotent. Landing/app headers link to the planner. No migration, onboarding, Alesya, booking, or budget-ledger contract changed.
 
 - 2026-07-31 isolated local QA foundation: `docker-compose.qa.yml` now owns a loopback-only PostgreSQL database with QA-specific name/user/volume; one idempotent command applies Express and Payload migrations, seeds stable semantic fixtures, starts Express/Next/Vite plus recorded SMTP/push/OpenRouter/geocoder services, warms routes, and waits for readiness. Runtime secrets stay in ignored `qa/.runtime`, all real provider credentials are blanked in QA child processes, and production-like database/service URLs fail before connection. Normal shutdown preserves data; `--destroy-data` is required for the bounded QA-volume deletion. Smoke covers two authenticated WebSocket clients, fixtures, email/push/provider contracts, and Belarus coordinates. Artifacts use `<suite>-<UTC>` reports with git/environment/skip metadata and a scanner that inspects text, HAR, and trace ZIP contents. QA-only seams suppress startup RAG/photo network work and the legacy developer account, while anonymous browser checks use an in-memory guest; ordinary development and production are unchanged. Public navigation active-state comparison now strips locale prefixes consistently on server and client, preventing rewrite-induced hydration mismatch without changing routes or APIs.
 

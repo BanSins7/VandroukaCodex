@@ -67,8 +67,27 @@ const httpServer = http.createServer(async (req, res) => {
       return sendJson(res, 200, { data: [{ index: 0, embedding: [0.25, 0.5, 0.75] }] });
     }
     if (req.method === "GET" && url.pathname === "/search") {
-      state.geocode.push({ kind: "search", query: url.searchParams.get("q") || "" }); persist();
-      return sendJson(res, 200, [{ place_id: 1001, display_name: "Минск, Беларусь", lat: "53.9006", lon: "27.5590" }]);
+      const query = url.searchParams.get("q") || "";
+      state.geocode.push({ kind: "search", query }); persist();
+      const foreign = /moscow|москва/i.test(query);
+      return sendJson(res, 200, [foreign
+        ? { place_id: 1002, display_name: "Москва, Россия", lat: "55.7558", lon: "37.6173" }
+        : { place_id: 1001, display_name: "Минск, Беларусь", lat: "53.9006", lon: "27.5590" }]);
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/route/v1/driving/")) {
+      const encoded = decodeURIComponent(url.pathname.slice("/route/v1/driving/".length));
+      const coordinates = encoded.split(";").map((point) => point.split(",").map(Number));
+      if (coordinates.length < 2 || coordinates.some(([lon, lat]) => !Number.isFinite(lon) || !Number.isFinite(lat))) {
+        return sendJson(res, 400, { code: "InvalidQuery", routes: [] });
+      }
+      return sendJson(res, 200, {
+        code: "Ok",
+        routes: [{
+          distance: Math.max(1, (coordinates.length - 1) * 145_000),
+          duration: Math.max(60, (coordinates.length - 1) * 8_400),
+          geometry: { type: "LineString", coordinates },
+        }],
+      });
     }
     if (req.method === "GET" && url.pathname === "/reverse") {
       state.geocode.push({ kind: "reverse" }); persist();

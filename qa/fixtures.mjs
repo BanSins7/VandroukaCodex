@@ -42,10 +42,13 @@ const users = [
   ["locked", ids.locked, runtime.QA_LOCKED_EMAIL, runtime.QA_LOCKED_PASSWORD, "QA Locked", true, { locked: true, lockedReason: "qa-fixture" }],
 ];
 const pois = [
-  ["qa-poi-mir-culture", "Мирский замок", "culture", 53.4515, 26.4731],
-  ["qa-poi-naliboki-nature", "Налибокская пуща", "nature", 53.9100, 26.4700],
-  ["qa-poi-brest-entertainment", "Брестская крепость", "entertainment", 52.0839, 23.6566],
-  ["qa-poi-minsk-food", "QA Belarusian cafe", "food", 53.9006, 27.5590],
+  ["qa-poi-mir-culture", "Мирский замок", "culture", 53.4515, 26.4731, 0],
+  ["qa-poi-naliboki-nature", "Налибокская пуща", "nature", 53.9100, 26.4700, 0],
+  ["qa-poi-brest-entertainment", "Брестская крепость", "entertainment", 52.0839, 23.6566, 12],
+  ["qa-poi-minsk-food", "QA Belarusian cafe", "food", 53.9006, 27.5590, 25],
+  ["qa-poi-vitebsk-culture", "QA Vitebsk museum", "culture", 55.1904, 30.2049, 0],
+  ["qa-poi-gomel-nature", "QA Gomel park", "nature", 52.4345, 30.9754, 0],
+  ["qa-poi-foreign-rejected", "QA Foreign attraction", "culture", 55.7558, 37.6173, 0],
 ];
 
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
@@ -127,17 +130,24 @@ try {
     );
   }
 
-  for (const [id, name, category, lat, lng] of pois) {
+  for (const [id, name, category, lat, lng, entryFee] of pois) {
     await client.query(
-      `INSERT INTO location_catalog(id,name_key,name,description_key,description,category,rating,price,duration,image,lat,lng,is_active)
-       VALUES($1,$2,$3,$4,'Deterministic QA Belarus POI',$5,4.5,'','2 hours',$6,$7,$8,true)
-       ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,lat=EXCLUDED.lat,lng=EXCLUDED.lng,is_active=true`,
-      [id, `qa.${id}.name`, name, `qa.${id}.description`, category, `https://example.test/${id}.jpg`, lat, lng]
+      `INSERT INTO location_catalog(id,name_key,name,description_key,description,category,rating,price,duration,image,lat,lng,entry_fee,is_active)
+       VALUES($1,$2,$3,$4,'Deterministic QA Belarus POI',$5,4.5,'','2 hours',$6,$7,$8,$9,true)
+       ON CONFLICT(id) DO UPDATE SET name=EXCLUDED.name,category=EXCLUDED.category,lat=EXCLUDED.lat,lng=EXCLUDED.lng,entry_fee=EXCLUDED.entry_fee,is_active=true`,
+      [id, `qa.${id}.name`, name, `qa.${id}.description`, category, `https://example.test/${id}.jpg`, lat, lng, entryFee]
     );
     await client.query(
       `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json) VALUES($1,'poi',$1,$2::jsonb)
        ON CONFLICT(alias) DO UPDATE SET metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
-      [id, JSON.stringify({ category, country: "Belarus" })]
+      [
+        id,
+        JSON.stringify({
+          category,
+          country: id === "qa-poi-foreign-rejected" ? "Russia" : "Belarus",
+          entryFee,
+        }),
+      ]
     );
   }
 

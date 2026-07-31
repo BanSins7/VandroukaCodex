@@ -15,6 +15,8 @@ npm run qa:e2e
 npm run qa:release
 ```
 
+Public guest planner changes additionally require `npm run test:guest-planner` in both `client/` and `server/`, then `npm run qa:e2e -- --grep "guest planner"`. The isolated QA environment provides deterministic Nominatim/OSRM fixtures and exercises provider timeout, HMAC expiry/tampering, rate limits, oversized payloads, and concurrent exactly-once import without contacting production services.
+
 Set `QA_BASE_URL` to change target. Full authenticated suite requires three disposable users:
 
 ```bash

@@ -159,7 +159,6 @@ async function up() {
   docker(["exec", "-T", "postgres-qa", "psql", "-U", env.QA_DB_USER, "-d", env.QA_DB_NAME, "-c", "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"], env);
   npmRun(path.join(repoRoot, "server"), "migrate", env);
   npmRun(path.join(repoRoot, "client"), "payload:migrate", env);
-  run(process.execPath, [path.join(repoRoot, "qa", "fixtures.mjs")], { env, label: "QA fixtures", capture: false });
 
   startService("fake", env);
   await waitForUrl("QA fake services", `${env.QA_FAKE_URL}/health`, 30_000);
@@ -171,7 +170,10 @@ async function up() {
     waitForUrl("Next application", `${env.QA_BASE_URL}/ru/auth`),
     waitForUrl("Vite landing", `${env.QA_LANDING_URL}/ru`),
   ]);
-  for (const route of ["/", "/ru/auth", "/ru/register", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"]) {
+  // Express seeds and deactivates the canonical catalog during startup. Apply
+  // semantic QA aliases only after readiness so deterministic POIs stay active.
+  run(process.execPath, [path.join(repoRoot, "qa", "fixtures.mjs")], { env, label: "QA fixtures", capture: false });
+  for (const route of ["/", "/ru/auth", "/ru/register", "/ru/planner", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"]) {
     await waitForUrl(`Next warmup ${route}`, `${env.QA_BASE_URL}${route}`);
   }
   console.log(JSON.stringify({ ok: true, versions, ...publicRuntimeSummary(env) }, null, 2));

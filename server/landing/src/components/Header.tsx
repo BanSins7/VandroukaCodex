@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { platformAuthUrl } from "../lib/platformUrl";
+import { platformAuthUrl, platformPlannerUrl } from "../lib/platformUrl";
 import { SUPPORTED_LOCALES, withLocale, useLocalizedPath, type AppLocale } from "../lib/locale";
 
 export default function Header() {
@@ -9,6 +9,7 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const authUrl = platformAuthUrl(locale);
+  const plannerUrl = platformPlannerUrl(locale);
 
   const changeLanguage = async (nextLocale: AppLocale) => {
     localStorage.setItem("vandrouka.language.preference", nextLocale);
@@ -29,6 +30,9 @@ export default function Header() {
 
       {/* Buttons */}
       <div className="flex items-center gap-4 lg:gap-6">
+        <a href={plannerUrl} className="text-black text-sm font-bold hover:text-black/70 transition-colors hidden md:block">
+          {t('header.planner')}
+        </a>
         <label className="sr-only" htmlFor="landing-language">{t("languageSwitcher.title")}</label>
         <select
           id="landing-language"

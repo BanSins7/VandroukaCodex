@@ -27,3 +27,7 @@ export function platformPageUrl(pathname: string, lang?: string): string {
 export function platformAuthUrl(lang?: string): string {
   return platformPageUrl("/auth", lang);
 }
+
+export function platformPlannerUrl(lang?: string): string {
+  return platformPageUrl("/planner", lang);
+}

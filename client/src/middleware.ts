@@ -103,7 +103,16 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  requestHeaders.set("x-vandrouka-locale", request.cookies.get("vandrouka.language")?.value ?? "ru");
+  // A localized rewrite passes through middleware a second time without the
+  // locale path segment. Preserve the explicit URL locale from that first pass
+  // instead of replacing it with the previous cookie value.
+  const forwardedLocale = request.headers.get("x-vandrouka-locale");
+  requestHeaders.set(
+    "x-vandrouka-locale",
+    SUPPORTED_LOCALES.includes(forwardedLocale as (typeof SUPPORTED_LOCALES)[number])
+      ? forwardedLocale!
+      : request.cookies.get("vandrouka.language")?.value ?? "ru",
+  );
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

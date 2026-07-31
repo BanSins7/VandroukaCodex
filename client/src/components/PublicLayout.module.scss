@@ -64,7 +64,7 @@
     &:hover { color: var(--c-text); }
 
     &.active {
-      color: var(--c-brand);
+      color: var(--c-brand-text);
       background: var(--c-brand-soft);
     }
   }
@@ -147,7 +147,7 @@
   font-weight: $fw-semibold;
   letter-spacing: $letter-meta;
   text-transform: uppercase;
-  color: var(--c-text-subtle);
+  color: var(--c-text-muted);
 }
 
 .footerColText {
@@ -184,7 +184,7 @@
 .footerCopy {
   grid-column: 1 / -1;
   font-size: $fs-12;
-  color: var(--c-text-faint);
+  color: var(--c-text-muted);
   margin: $space-8 0 0;
   padding-top: $space-12;
   border-top: 1px solid var(--c-divider);

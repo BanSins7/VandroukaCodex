@@ -8,3 +8,7 @@ function resolveLocale(lang?: string): string {
 export function platformAuthUrl(lang?: string): string {
   return `/${resolveLocale(lang)}/auth`;
 }
+
+export function platformPlannerUrl(lang?: string): string {
+  return `/${resolveLocale(lang)}/planner`;
+}

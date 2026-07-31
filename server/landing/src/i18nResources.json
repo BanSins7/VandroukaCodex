@@ -3,6 +3,7 @@
     "translation": {
       "header": {
         "brand": "Вандроука",
+        "planner": "Спланировать",
         "login": "Войти",
         "register": "Зарегистрироваться"
       },
@@ -124,6 +125,7 @@
     "translation": {
       "header": {
         "brand": "Vandrouka",
+        "planner": "Plan a route",
         "login": "Log in",
         "register": "Sign up"
       },
@@ -245,6 +247,7 @@
     "translation": {
       "header": {
         "brand": "Вандроўка",
+        "planner": "Спланаваць",
         "login": "Увайсці",
         "register": "Зарэгістравацца"
       },
@@ -366,6 +369,7 @@
     "translation": {
       "header": {
         "brand": "Vandrouka",
+        "planner": "规划路线",
         "login": "登录",
         "register": "注册"
       },

@@ -1,4 +1,5 @@
 import { QaReport, assert, assertQaIdentity, baseUrl, bearer, request, runId } from "./lib.mjs";
+import { randomUUID } from "node:crypto";
 
 const report = new QaReport("api");
 const credentials = ["ORGANIZER", "MEMBER", "OUTSIDER"].map((role) => ({
@@ -12,6 +13,29 @@ let createdTaskId = null;
 let createdExpenseId = null;
 let createdBookingId = null;
 let createdMessageId = null;
+let guestImportedTripId = null;
+let guestDraftToken = null;
+let expiredGuestDraftToken = null;
+const guestDraftId = randomUUID();
+const guestPoiIds = [
+  "qa-poi-mir-culture",
+  "qa-poi-naliboki-nature",
+  "qa-poi-brest-entertainment",
+  "qa-poi-minsk-food",
+  "qa-poi-vitebsk-culture",
+];
+const guestInput = {
+  draftId: guestDraftId,
+  departure: { label: "Moscow, Russia", country: "Russia", city: "Moscow" },
+  destination: "belarus",
+  startDate: "2026-08-10",
+  endDate: "2026-08-12",
+  travelers: 2,
+  budget: 1000,
+  interests: ["culture", "nature"],
+  poiIds: [guestPoiIds[0]],
+  locale: "en",
+};
 
 await report.check("health", async () => {
   const { response, body } = await request("/api/health");
@@ -74,6 +98,73 @@ await report.check("forged OAuth exchange is rejected", async () => {
   assert(response.status === 401, `forged OAuth ${response.status}`);
 });
 
+await report.check("guest planner catalog is bounded and public-safe", async () => {
+  const { response, body } = await request("/api/guest-planner/catalog?destination=belarus&limit=24&page=1&locale=en");
+  assert(response.status === 200 && Array.isArray(body?.items) && body.items.length > 0 && body.items.length <= 24, `guest catalog ${response.status}`);
+  const allowed = new Set(["id", "name", "names", "description", "category", "rating", "duration", "coordinates", "city", "region", "entryFee", "isFree", "image"]);
+  assert(body.items.every((item) => Object.keys(item).every((key) => allowed.has(key))), "guest catalog exposed internal fields");
+  assert(body.items.every((item) => item.coordinates[0] >= 51.2 && item.coordinates[0] <= 56.2 && item.coordinates[1] >= 23.1 && item.coordinates[1] <= 32.9), "guest catalog exposed foreign POI");
+});
+await report.check("guest planner builds one and five POI previews", async () => {
+  const one = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify(guestInput) });
+  assert(one.response.status === 200 && one.body?.plan?.places?.length === 1, `one POI preview ${one.response.status}`);
+  const five = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, poiIds: guestPoiIds }) });
+  assert(five.response.status === 200 && five.body?.plan?.places?.length === 5 && five.body?.draft?.token, `five POI preview ${five.response.status}`);
+  guestDraftToken = five.body.draft.token;
+});
+await report.check("guest planner rejects sixth POI and invalid trip fields", async () => {
+  const sixth = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, poiIds: [...guestPoiIds, "qa-poi-gomel-nature"] }) });
+  assert(sixth.response.status === 400, `sixth POI ${sixth.response.status}`);
+  for (const patch of [
+    { travelers: 0 }, { travelers: 9 }, { budget: -1 }, { budget: 1_000_001 },
+    { startDate: "2026-08-13", endDate: "2026-08-12" },
+  ]) {
+    const result = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, ...patch }) });
+    assert(result.response.status === 400, `invalid guest fields ${JSON.stringify(patch)} -> ${result.response.status}`);
+  }
+});
+await report.check("guest planner accepts foreign departure and rejects foreign tourist POI", async () => {
+  const accepted = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify(guestInput) });
+  const departure = accepted.body?.plan?.departure;
+  const outsideBelarus = departure && (departure.lat < 51.2 || departure.lat > 56.2 || departure.lng < 23.1 || departure.lng > 32.9);
+  assert(accepted.response.status === 200 && outsideBelarus, `foreign departure ${accepted.response.status}`);
+  const rejected = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, poiIds: ["qa-poi-foreign-rejected"] }) });
+  assert(rejected.response.status === 400 && rejected.body?.error === "GUEST_PLANNER_FOREIGN_POI", `foreign POI ${rejected.response.status}`);
+});
+await report.check("guest planner preserves zero budget", async () => {
+  const free = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, budget: 0, poiIds: ["qa-poi-mir-culture"] }) });
+  assert(free.response.status === 200 && free.body?.plan?.budget === 0 && free.body?.plan?.route?.suggestedMode === "walk", `zero budget ${free.response.status}`);
+  const paid = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, budget: 0, poiIds: ["qa-poi-brest-entertainment"] }) });
+  assert(paid.response.status === 400 && paid.body?.error === "GUEST_PLANNER_ZERO_BUDGET_PAID_POI", `paid zero budget ${paid.response.status}`);
+});
+await report.check("guest planner provider timeout is honest degraded state", async () => {
+  const { response, body } = await request("/api/guest-planner/preview", { method: "POST", headers: { "x-qa-routing-mode": "timeout" }, body: JSON.stringify(guestInput) });
+  assert(response.status === 200 && body?.plan?.route?.status === "degraded" && body.plan.route.geometry === null && body.plan.route.distanceMeters === null, `degraded preview ${response.status}`);
+});
+await report.check("guest planner rejects oversized query and payload", async () => {
+  const query = await request(`/api/guest-planner/catalog?q=${"x".repeat(81)}`);
+  assert(query.response.status === 400, `oversized query ${query.response.status}`);
+  const payload = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, padding: "x".repeat(40_000) }) });
+  assert(payload.response.status === 413 && payload.body?.error === "GUEST_PLANNER_PAYLOAD_TOO_LARGE", `oversized payload ${payload.response.status}`);
+});
+await report.check("guest planner public rate limit", async () => {
+  const attempts = [];
+  for (let index = 0; index < 21; index += 1) {
+    attempts.push(request("/api/guest-planner/preview", { method: "POST", headers: { "x-forwarded-for": "198.51.100.44", "x-qa-routing-mode": "timeout" }, body: JSON.stringify({ ...guestInput, draftId: randomUUID() }) }));
+  }
+  const results = await Promise.all(attempts);
+  assert(results.some(({ response }) => response.status === 429), `rate statuses ${results.map(({ response }) => response.status).join(",")}`);
+});
+await report.check("guest planner expired draft fixture", async () => {
+  const { response, body } = await request("/api/guest-planner/preview", { method: "POST", headers: { "x-qa-draft-mode": "expired", "x-forwarded-for": "198.51.100.45" }, body: JSON.stringify({ ...guestInput, draftId: randomUUID() }) });
+  assert(response.status === 200 && body?.draft?.token, `expired fixture ${response.status}`);
+  expiredGuestDraftToken = body.draft.token;
+});
+await report.check("guest planner import rejects anonymous", async () => {
+  const { response } = await request("/api/guest-planner/import", { method: "POST", body: JSON.stringify({ token: guestDraftToken, confirm: true }) });
+  assert(response.status === 401, `anonymous guest import ${response.status}`);
+});
+
 if (!hasCredentials) {
   await report.check("authenticated production suite", () => { throw new Error("Set QA_ORGANIZER/MEMBER/OUTSIDER_EMAIL and *_PASSWORD"); }, { optional: true });
 } else {
@@ -108,6 +199,38 @@ if (!hasCredentials) {
     const rejected = attempts.filter(({ response }) => response.status === 401);
     assert(winners.length === 1 && rejected.length === 1, `refresh race statuses ${attempts.map(({ response }) => response.status).join(",")}`);
     sessions.OUTSIDER = { ...sessions.OUTSIDER, ...winners[0].body };
+  });
+  await report.check("guest draft creates no trip before confirmed import", async () => {
+    const before = await request(`/api/trips/${guestDraftId}`, { headers: bearer(sessions.ORGANIZER.accessToken) });
+    assert(before.response.status === 404, `guest draft already persisted ${before.response.status}`);
+    const unconfirmed = await request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: guestDraftToken, confirm: false }) });
+    assert(unconfirmed.response.status === 400, `unconfirmed import ${unconfirmed.response.status}`);
+    const tampered = await request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: `${guestDraftToken.slice(0, -2)}aa`, confirm: true }) });
+    assert(tampered.response.status === 400, `tampered import ${tampered.response.status}`);
+    const expired = await request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: expiredGuestDraftToken, confirm: true }) });
+    assert(expired.response.status === 410, `expired import ${expired.response.status}`);
+    const after = await request(`/api/trips/${guestDraftId}`, { headers: bearer(sessions.ORGANIZER.accessToken) });
+    assert(after.response.status === 404, `rejected import persisted ${after.response.status}`);
+  });
+  await report.check("guest draft confirmed import is exactly once", async () => {
+    const concurrent = await Promise.all([
+      request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: guestDraftToken, confirm: true }) }),
+      request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: guestDraftToken, confirm: true }) }),
+    ]);
+    const statuses = concurrent.map(({ response }) => response.status).sort();
+    assert(statuses[0] === 200 && statuses[1] === 201, `concurrent import ${statuses.join(",")}`);
+    assert(concurrent.every(({ body }) => body?.tripId === guestDraftId), "concurrent import returned another trip");
+    assert(concurrent.filter(({ body }) => body?.created === true).length === 1, "concurrent import created more than once");
+    guestImportedTripId = guestDraftId;
+    const second = await request("/api/guest-planner/import", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ token: guestDraftToken, confirm: true }) });
+    assert(second.response.status === 200 && second.body?.tripId === guestDraftId && second.body?.created === false, `repeat import ${second.response.status}`);
+    const trips = await request("/api/trips", { headers: bearer(sessions.ORGANIZER.accessToken) });
+    assert(trips.response.status === 200 && trips.body.filter((trip) => trip.id === guestDraftId).length === 1, "import created duplicate trip");
+  });
+  await report.check("cleanup guest planner imported trip", async () => {
+    const { response } = await request(`/api/trips/${guestImportedTripId}`, { method: "DELETE", headers: bearer(sessions.ORGANIZER.accessToken) });
+    assert(response.status === 204, `guest import cleanup ${response.status}`);
+    guestImportedTripId = null;
   });
   await report.check("create isolated trip", async () => {
     const { response, body } = await request("/api/trips", { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ name: runId, description: "Automated release QA" }) });
@@ -215,5 +338,6 @@ if (!hasCredentials) {
 
 const output = await report.save();
 if (createdTripId) console.error(`Manual cleanup required for QA trip ${createdTripId}`);
+if (guestImportedTripId) console.error(`Manual cleanup required for guest planner trip ${guestImportedTripId}`);
 if (output.results.some((item) => item.status === "failed")) process.exitCode = 1;
 if (process.env.QA_REQUIRE_AUTH === "1" && output.results.some((item) => item.status === "skipped")) process.exitCode = 2;

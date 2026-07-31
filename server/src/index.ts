@@ -34,6 +34,7 @@ import { validateServerEnv } from "./env.js";
 import { emailDeliveryStatus, verifyEmailTransport } from "./lib/email.js";
 import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
+import { guestPlannerRouter } from "./guestPlanner/routes.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
@@ -61,6 +62,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(cors({ origin: CORS_ORIGIN, credentials: true }));
+app.use("/api/guest-planner", express.json({ limit: "32kb" }), guestPlannerRouter);
 app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
 
@@ -91,6 +93,13 @@ app.use((req, res) => {
 
 app.use(
   (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (
+      typeof err === "object" && err !== null && "type" in err && err.type === "entity.too.large" &&
+      _req.originalUrl.startsWith("/api/guest-planner")
+    ) {
+      res.status(413).json({ error: "GUEST_PLANNER_PAYLOAD_TOO_LARGE" });
+      return;
+    }
     console.error("[error]", err);
     const message = err instanceof Error ? err.message : "Internal error";
     res.status(500).json({ error: message });

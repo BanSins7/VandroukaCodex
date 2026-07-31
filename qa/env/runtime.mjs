@@ -60,6 +60,7 @@ export function createRuntimeEnv() {
     SMTP_FROM: "qa-sender@example.test",
     EMAIL_FROM: "qa-sender@example.test",
     NOMINATIM_BASE: "http://127.0.0.1:4200",
+    OSRM_BASE: "http://127.0.0.1:4200",
     GEOCODER_MIN_INTERVAL_MS: "0",
     OPENROUTER_API_KEY: "",
     RESEND_API_KEY: "",
