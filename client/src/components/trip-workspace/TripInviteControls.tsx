@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Button, Input, Modal } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthGate } from "@/hooks/useAuthGate";
@@ -26,7 +25,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const { isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const sendInvites = useTripsStore((s) => s.sendInvites);
-  const addPendingInvite = useTripsStore((s) => s.addPendingInvite);
+  const createInviteLink = useTripsStore((s) => s.createInviteLink);
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const { ensureAuth, gate } = useAuthGate(
     t("authGate.descGroup")
@@ -39,6 +38,9 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
 
   const members = trip?.members ?? [];
   const isSolo = trip?.workspaceMode === "solo" || members.length === 0;
+  const activeReservations = trip?.pendingInvites?.filter((invite) => invite.status === "pending").length ?? 0;
+  const hasCapacity = members.length + activeReservations < 8;
+  const canInvite = trip?.permissions?.can_invite ?? true;
 
   const addEmail = (): boolean => {
     const email = emailInput.trim().toLowerCase();
@@ -90,14 +92,8 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
     setSending(true);
     const count = batch.length;
     try {
-      if (isGuest) {
-        const sentAt = new Date().toISOString().split("T")[0];
-        batch.forEach((email) => {
-          addPendingInvite(trip.id, { email, status: "pending", sentAt });
-        });
-      } else {
-        await sendInvites(trip.id, batch);
-      }
+      if (isGuest) return;
+      await sendInvites(trip.id, batch);
       if (isSolo) {
         await updateTrip(trip.id, { workspaceMode: "group" });
       }
@@ -114,19 +110,20 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
     }
   };
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     if (!ensureAuth() || !trip) return;
-    const link = buildTripJoinLink(trip.id);
-    void copyTextToClipboard(link)
-      .then(() => {
-        showToast.success(t("tripWorkspace.group.linkCopied"));
-      })
-      .catch(() => {
-        showToast.error(t("tripWorkspace.group.linkCopyError"));
-      });
+    try {
+      const link = await createInviteLink(trip.id);
+      await copyTextToClipboard(link);
+      showToast.success(t("tripWorkspace.group.linkCopied"));
+    } catch {
+      showToast.error(t("tripWorkspace.group.linkCopyError"));
+    }
   };
 
   const openInviteModal = () => ensureAuth(() => setInviteOpen(true));
+
+  if (!canInvite) return null;
 
   return (
     <>
@@ -138,6 +135,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           block={variant === "panel"}
           leftIcon={<UserPlus size={14} />}
           onClick={openInviteModal}
+          disabled={!hasCapacity}
           data-alesya-target="group-invite"
         >
           {t("tripWorkspace.group.invite")}
@@ -148,7 +146,8 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           size="sm"
           block={variant === "panel"}
           leftIcon={<Copy size={14} />}
-          onClick={handleCopyLink}
+          onClick={() => void handleCopyLink()}
+          disabled={!hasCapacity}
         >
           {t("tripWorkspace.group.copyLink")}
         </Button>
@@ -166,7 +165,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
         footerClassName={modalStyles.footerCompact}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
+            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()} disabled={!hasCapacity}>
               {t("tripWorkspace.group.copyLink")}
             </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>

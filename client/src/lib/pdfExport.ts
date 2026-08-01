@@ -7,6 +7,7 @@ import { showToast } from "./toast";
 import i18n from "../i18n/config";
 import { normalizeAppLocale, type SupportedDateLocale } from "./dateUtils";
 import { buildTripJoinLink } from "./tripInviteLink";
+import { api } from "./apiClient";
 import { copyTextToClipboard } from "./clipboard";
 
 /** Workspace route plan — matches TripRouteView timeline. */
@@ -695,13 +696,18 @@ export async function exportActivitiesToExcel(
 
 // ── Share link ────────────────────────────────────────────────────────────────
 
-export function generateShareLink(tripId: string): string {
-  return buildTripJoinLink(tripId);
+export function generateShareLink(token: string): string {
+  return buildTripJoinLink(token);
+}
+
+export async function requestInviteShareLink(tripId: string): Promise<string> {
+  const result = await api.post<{ url: string }>(`/trips/${tripId}/invite-link`, {});
+  return result.url;
 }
 
 export async function copyShareLink(tripId: string): Promise<void> {
-  const link = generateShareLink(tripId);
   try {
+    const link = await requestInviteShareLink(tripId);
     await copyTextToClipboard(link);
     showToast.success(tr("linkCopied"));
   } catch {
@@ -716,7 +722,7 @@ export async function shareRoute(route: TravelRoute, tripId?: string): Promise<v
     duration: route.totalDuration,
     budget: budgetText,
   });
-  const url = tripId ? generateShareLink(tripId) : (typeof window !== "undefined" ? window.location.href : "");
+  const url = tripId ? await requestInviteShareLink(tripId) : (typeof window !== "undefined" ? window.location.href : "");
 
   if (navigator.share) {
     try {

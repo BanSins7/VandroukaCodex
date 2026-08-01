@@ -2,6 +2,7 @@ import type { DbClient } from "../db/pool.js";
 import { withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
+import { applyActivitySelectionDiffInTx } from "./activitySelections.js";
 import { toDateKey } from "../lib/dates.js";
 import { loadTripTravelDates } from "../lib/tripTravelDates.js";
 import { safeJSON } from "./mapper.js";
@@ -179,10 +180,6 @@ async function syncLocationSelectionsFromRouteStops(
      FROM trip_location_selections WHERE trip_id = $1`,
     [tripId]
   );
-  const existingById = new Map(
-    existingSelections.rows.map((row) => [row.catalog_location_id, row])
-  );
-
   const catalogIds: string[] = [];
   for (const stopId of orderedStopIds) {
     const stop = stopById.get(stopId);
@@ -203,18 +200,12 @@ async function syncLocationSelectionsFromRouteStops(
     .filter((id) => !matched.has(id));
   const finalIds = [...catalogIds, ...preserved];
 
-  await client.query("DELETE FROM trip_location_selections WHERE trip_id = $1", [tripId]);
-  for (const locId of finalIds) {
-    const fromCatalog = catalog.rows.find((c) => c.id === locId);
-    const fromExisting = existingById.get(locId);
-    const row = fromCatalog ?? fromExisting;
-    if (!row) continue;
-    await client.query(
-      `INSERT INTO trip_location_selections (trip_id, catalog_location_id, added_by, lat, lng, name, description)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [tripId, locId, userId, row.lat, row.lng, row.name, row.description]
-    );
-  }
+  await applyActivitySelectionDiffInTx(client, {
+    tripId,
+    actorUserId: userId,
+    source: "manual",
+    orderedCatalogIds: finalIds,
+  });
 }
 
 export async function syncRouteFromCalendar(tripId: string, userId: string): Promise<boolean> {
@@ -223,8 +214,7 @@ export async function syncRouteFromCalendar(tripId: string, userId: string): Pro
     updated = await syncRouteFromCalendarInTx(client, tripId, userId);
   });
   if (updated) {
-    hub.broadcast(tripId, { type: "route_updated" });
-    hub.broadcast(tripId, { type: "calendar_updated" });
+    hub.broadcast(tripId, { type: "activity_selections_updated", tripId });
   }
   return updated;
 }

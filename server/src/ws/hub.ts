@@ -81,6 +81,20 @@ class Hub {
     }
   }
 
+  disconnectUser(tripId: string, userId: string, reason = "Trip access revoked") {
+    const room = this.rooms.get(tripId);
+    if (!room) return;
+    for (const client of Array.from(room.clients)) {
+      if (client.userId !== userId) continue;
+      this.send(client.ws, { type: "access_revoked", tripId, reason });
+      try {
+        client.ws.close(4003, reason.slice(0, 120));
+      } catch {
+        this.leave(client);
+      }
+    }
+  }
+
   private send(ws: WebSocket, payload: unknown) {
     try {
       ws.send(JSON.stringify(payload));

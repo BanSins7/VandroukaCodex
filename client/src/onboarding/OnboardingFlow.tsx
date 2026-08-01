@@ -42,7 +42,6 @@ import { RoutePlanningStep } from "./RoutePlanningStep";
 import { getAttractionById } from "@/constants/attractions";
 import { localizeAttraction } from "@/i18n/publicContent";
 import { catalogCleanName } from "@/lib/catalogLocations";
-import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { track as trackAnalytics } from "@/analytics";
 
 const TOTAL_STEPS = 9;
@@ -662,7 +661,7 @@ export function OnboardingFlow() {
 
   const handleCreateInviteLink = useCallback(async () => {
     const tripId = await ensureDraftTrip(state);
-    return buildTripJoinLink(tripId);
+    return useTripsStore.getState().createInviteLink(tripId);
   }, [ensureDraftTrip, state]);
 
   const handleOpenPlanner = useCallback(async () => {

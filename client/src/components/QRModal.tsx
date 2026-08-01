@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Download, Copy, Check } from "lucide-react";
-import { generateShareLink } from "../lib/pdfExport";
+import { requestInviteShareLink } from "../lib/pdfExport";
 import { showToast } from "../lib/toast";
 import { useTranslation } from "react-i18next";
 import styles from "./QRModal.module.scss";
@@ -20,11 +20,22 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [copied, setCopied] = useState(false);
   const [generated, setGenerated] = useState(false);
-
-  const shareUrl = generateShareLink(tripId);
+  const [shareUrl, setShareUrl] = useState("");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !canvasRef.current) return;
+    if (!isOpen || shareUrl) return;
+    setLoadError(false);
+    void requestInviteShareLink(tripId)
+      .then(setShareUrl)
+      .catch(() => {
+        setLoadError(true);
+        showToast.error(t("groupsExtra.linkCopyError"));
+      });
+  }, [isOpen, shareUrl, t, tripId]);
+
+  useEffect(() => {
+    if (!isOpen || !canvasRef.current || !shareUrl) return;
 
     setGenerated(false);
 
@@ -115,7 +126,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
                 className={styles.canvas}
                 style={{ opacity: generated ? 1 : 0 }}
               />
-              {!generated && (
+              {!generated && !loadError && (
                 <div className={styles.qrPlaceholder}>
                   <div className={styles.spinner} />
                 </div>

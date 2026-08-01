@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
+import { authorizeTrip, type TripAccess } from "../access.js";
 import {
   loadBudgetSection,
   loadLocationsSection,
@@ -13,7 +13,7 @@ export const workspaceRouter = Router({ mergeParams: true });
 
 const sectionLoaders: Record<
   WorkspaceSection,
-  (tripId: string, userId: string, trip: NonNullable<Awaited<ReturnType<typeof assertTripMember>>>["trip"]) => Promise<unknown>
+  (tripId: string, userId: string, trip: TripAccess["trip"]) => Promise<unknown>
 > = {
   route: (tripId) => loadRouteSection(tripId),
   budget: (tripId, userId, trip) => loadBudgetSection(tripId, userId, trip),
@@ -23,16 +23,37 @@ const sectionLoaders: Record<
 workspaceRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const userId = req.user!.sub;
-  const access = await assertTripMember(tripId, userId);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, userId, "trip:read");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
+  const access = authorization.access;
 
-  const sections = parseWorkspaceSections(
+  const requestedSections = parseWorkspaceSections(
     typeof req.query.sections === "string" ? req.query.sections : undefined
   );
+  const sections = access.role === "curator"
+    ? requestedSections.filter((section) => section === "route" || section === "budget")
+    : requestedSections;
+  if (sections.length === 0) {
+    return res.status(403).json({ error: "Curator section is not available", code: "CURATOR_SCOPE_FORBIDDEN" });
+  }
 
   const results = await Promise.allSettled(
     sections.map(async (section) => {
-      const data = await sectionLoaders[section](tripId, userId, access.trip);
+      const raw = await sectionLoaders[section](tripId, userId, access.trip);
+      const data = access.role === "curator" && section === "budget" && raw && typeof raw === "object"
+        ? (() => {
+            const budget = raw as Record<string, unknown>;
+            return {
+              currency: budget.currency,
+              total_budget: budget.total_budget,
+              total_spent: budget.total_spent,
+              traveler_count: budget.traveler_count,
+              warnings: budget.warnings,
+              categories: budget.categories,
+              read_only: true,
+            };
+          })()
+        : raw;
       return [section, data] as const;
     })
   );

@@ -2,7 +2,7 @@ import { QaReport, assert, assertQaIdentity, baseUrl, bearer, request, runId } f
 import { randomUUID } from "node:crypto";
 
 const report = new QaReport("api");
-const credentials = ["ORGANIZER", "MEMBER", "OUTSIDER"].map((role) => ({
+const credentials = ["ORGANIZER", "MEMBER", "OUTSIDER", "CURATOR"].map((role) => ({
   role,
   email: process.env[`QA_${role}_EMAIL`],
   password: process.env[`QA_${role}_PASSWORD`],
@@ -16,6 +16,7 @@ let createdMessageId = null;
 let guestImportedTripId = null;
 let guestDraftToken = null;
 let expiredGuestDraftToken = null;
+let memberInviteToken = null;
 const guestDraftId = randomUUID();
 const guestPoiIds = [
   "qa-poi-mir-culture",
@@ -24,6 +25,8 @@ const guestPoiIds = [
   "qa-poi-minsk-food",
   "qa-poi-vitebsk-culture",
 ];
+const groupTripId = "20000000-0000-4000-8000-000000000002";
+const mirStopId = "30000000-0000-4000-8000-000000000002";
 const guestInput = {
   draftId: guestDraftId,
   departure: { label: "Moscow, Russia", country: "Russia", city: "Moscow" },
@@ -186,13 +189,16 @@ await report.check("guest planner rejects sixth POI and invalid trip fields", as
     assert(result.response.status === 400, `invalid guest fields ${JSON.stringify(patch)} -> ${result.response.status}`);
   }
 });
-await report.check("guest planner accepts foreign departure and rejects foreign tourist POI", async () => {
+await report.check("guest planner accepts foreign departure and hides rejected foreign tourist POI", async () => {
   const accepted = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify(guestInput) });
   const departure = accepted.body?.plan?.departure;
   const outsideBelarus = departure && (departure.lat < 51.2 || departure.lat > 56.2 || departure.lng < 23.1 || departure.lng > 32.9);
   assert(accepted.response.status === 200 && outsideBelarus, `foreign departure ${accepted.response.status}`);
   const rejected = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, poiIds: ["qa-poi-foreign-rejected"] }) });
-  assert(rejected.response.status === 400 && rejected.body?.error === "GUEST_PLANNER_FOREIGN_POI", `foreign POI ${rejected.response.status}`);
+  assert(
+    rejected.response.status === 404 && rejected.body?.error === "GUEST_PLANNER_POI_NOT_FOUND",
+    `foreign POI ${rejected.response.status}`
+  );
 });
 await report.check("guest planner preserves zero budget", async () => {
   const free = await request("/api/guest-planner/preview", { method: "POST", body: JSON.stringify({ ...guestInput, budget: 0, poiIds: ["qa-poi-mir-culture"] }) });
@@ -229,7 +235,7 @@ await report.check("guest planner import rejects anonymous", async () => {
 });
 
 if (!hasCredentials) {
-  await report.check("authenticated production suite", () => { throw new Error("Set QA_ORGANIZER/MEMBER/OUTSIDER_EMAIL and *_PASSWORD"); }, { optional: true });
+  await report.check("authenticated production suite", () => { throw new Error("Set QA_ORGANIZER/MEMBER/OUTSIDER/CURATOR_EMAIL and *_PASSWORD"); }, { optional: true });
 } else {
   for (const item of credentials) assertQaIdentity(item.email);
   const sessions = {};
@@ -262,6 +268,139 @@ if (!hasCredentials) {
     const rejected = attempts.filter(({ response }) => response.status === 401);
     assert(winners.length === 1 && rejected.length === 1, `refresh race statuses ${attempts.map(({ response }) => response.status).join(",")}`);
     sessions.OUTSIDER = { ...sessions.OUTSIDER, ...winners[0].body };
+  });
+  await report.check("curator lists only assigned trips and reads allowed summaries", async () => {
+    const listed = await request("/api/trips", { headers: bearer(sessions.CURATOR.accessToken) });
+    assert(listed.response.status === 200 && Array.isArray(listed.body), `curator list ${listed.response.status}`);
+    assert(listed.body.length === 1 && listed.body[0]?.name === "QA Group Trip", `curator scope ${listed.body?.map?.((trip) => trip.name).join(",")}`);
+    const tripId = listed.body[0].id;
+    for (const section of ["messages", "route", "calendar", "budget"]) {
+      const result = await request(`/api/trips/${tripId}/${section}`, { headers: bearer(sessions.CURATOR.accessToken) });
+      assert(result.response.status === 200, `curator ${section} read ${result.response.status}`);
+    }
+    const otherTrip = await request("/api/trips/20000000-0000-4000-8000-000000000001", { headers: bearer(sessions.CURATOR.accessToken) });
+    assert(otherTrip.response.status === 404, `curator read unassigned trip ${otherTrip.response.status}`);
+  });
+  await report.check("curator can advise in chat but cannot mutate planning or invitations", async () => {
+    const trips = await request("/api/trips", { headers: bearer(sessions.CURATOR.accessToken) });
+    const tripId = trips.body[0].id;
+    const advised = await request(`/api/trips/${tripId}/messages`, {
+      method: "POST",
+      headers: bearer(sessions.CURATOR.accessToken),
+      body: JSON.stringify({ text: `${runId} curator advice`, type: "user" }),
+    });
+    const invite = await request(`/api/trips/${tripId}/invite-link`, { method: "POST", headers: bearer(sessions.CURATOR.accessToken), body: "{}" });
+    const route = await request(`/api/trips/${tripId}/route`, { method: "PUT", headers: bearer(sessions.CURATOR.accessToken), body: JSON.stringify({ stops: [], legs: [] }) });
+    const budget = await request(`/api/trips/${tripId}/budget`, { method: "PATCH", headers: bearer(sessions.CURATOR.accessToken), body: JSON.stringify({ totalBudget: 1, currency: "BYN" }) });
+    const removed = await request(`/api/trips/${tripId}/messages/${advised.body.id}`, { method: "DELETE", headers: bearer(sessions.CURATOR.accessToken) });
+    assert([200, 201].includes(advised.response.status), `curator advice ${advised.response.status}`);
+    assert(advised.body?.author_role === "curator", `curator attribution ${advised.body?.author_role ?? "missing"}`);
+    assert(invite.response.status === 403 && route.response.status === 403 && budget.response.status === 403, `curator mutation ${invite.response.status}/${route.response.status}/${budget.response.status}`);
+    assert([200, 204].includes(removed.response.status), `curator advice cleanup ${removed.response.status}`);
+  });
+  await report.check("participant transport is role-scoped and saves verified provider evidence", async () => {
+    const organizerView = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.ORGANIZER.accessToken) });
+    const memberView = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.MEMBER.accessToken) });
+    const curatorView = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.CURATOR.accessToken) });
+    const outsiderView = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.OUTSIDER.accessToken) });
+    assert(organizerView.response.status === 200 && memberView.response.status === 200 && curatorView.response.status === 200, `participant reads ${organizerView.response.status}/${memberView.response.status}/${curatorView.response.status}`);
+    assert(outsiderView.response.status === 404, `outsider participant read ${outsiderView.response.status}`);
+
+    const member = memberView.body?.participants?.find((participant) => participant.userId === sessions.MEMBER.user.id);
+    const previous = memberView.body?.plans?.find((plan) => plan.membershipId === member?.membershipId);
+    assert(member?.membershipId, "member participant membership missing");
+    const saved = await request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, {
+      method: "PUT",
+      headers: bearer(sessions.MEMBER.accessToken),
+      body: JSON.stringify({
+        revision: previous?.revision ?? 0,
+        originQuery: "Moscow, Russia",
+        returnQuery: "Moscow, Russia",
+        transitQueries: [],
+        destinationStopId: mirStopId,
+        outboundAt: "2026-08-10T06:00:00.000Z",
+        returnAt: "2026-08-13T18:00:00.000Z",
+        mode: "car",
+        currency: "BYN",
+        confirm: true,
+      }),
+    });
+    const plan = saved.body?.plan;
+    assert(saved.response.status === 200 && plan?.status === "confirmed", `participant save ${saved.response.status}/${plan?.status}`);
+    assert(plan.origin?.source === "nominatim" && plan.destination?.countryCode === "BY", "participant places are not deterministically verified");
+    assert(plan.estimatedCost == null && saved.body?.snapshot?.costs?.find((cost) => cost.membershipId === member.membershipId)?.amount == null, "participant transport invented a cost");
+    assert(plan.providerSource === "osrm" && plan.providerFetchedAt && plan.providerExpiresAt, "participant provider freshness missing");
+    assert(plan.legs?.length === 2 && plan.legs.every((leg) => leg.status === "ready" && leg.geometrySource === "osrm"), "participant OSRM geometry missing");
+    const actionKinds = plan.legs.flatMap((leg) => leg.actions ?? []).map((action) => action.kind);
+    assert(actionKinds.includes("route") && actionKinds.includes("fuel") && !actionKinds.includes("booking"), "participant actions violate route/fuel contract");
+  });
+  await report.check("participant transport enforces ownership and optimistic revision", async () => {
+    const snapshot = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.MEMBER.accessToken) });
+    const member = snapshot.body.participants.find((participant) => participant.userId === sessions.MEMBER.user.id);
+    const organizer = snapshot.body.participants.find((participant) => participant.userId === sessions.ORGANIZER.user.id);
+    const current = snapshot.body.plans.find((plan) => plan.membershipId === member.membershipId);
+    const payload = {
+      revision: current.revision,
+      originQuery: "Moscow, Russia",
+      returnQuery: "Moscow, Russia",
+      transitQueries: [],
+      destinationStopId: mirStopId,
+      outboundAt: "2026-08-10T06:00:00.000Z",
+      returnAt: "2026-08-13T18:00:00.000Z",
+      mode: "car",
+      currency: "BYN",
+      confirm: false,
+    };
+    const forbiddenMember = await request(`/api/trips/${groupTripId}/participant-transport/${organizer.membershipId}`, { method: "PUT", headers: bearer(sessions.MEMBER.accessToken), body: JSON.stringify({ ...payload, revision: 0 }) });
+    const forbiddenCurator = await request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, { method: "PUT", headers: bearer(sessions.CURATOR.accessToken), body: JSON.stringify(payload) });
+    assert(forbiddenMember.response.status === 403 && forbiddenCurator.response.status === 403, `participant ownership ${forbiddenMember.response.status}/${forbiddenCurator.response.status}`);
+
+    const raced = await Promise.all([
+      request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, { method: "PUT", headers: bearer(sessions.MEMBER.accessToken), body: JSON.stringify(payload) }),
+      request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, { method: "PUT", headers: bearer(sessions.MEMBER.accessToken), body: JSON.stringify(payload) }),
+    ]);
+    const statuses = raced.map(({ response }) => response.status).sort((a, b) => a - b);
+    assert(statuses[0] === 200 && statuses[1] === 409, `participant revision race ${statuses.join(",")}`);
+    assert(raced.find(({ response }) => response.status === 409)?.body?.code === "PARTICIPANT_PLAN_REVISION_CONFLICT", "participant revision conflict code missing");
+  });
+  await report.check("organizer may coordinate participants while domestic flights stay hidden", async () => {
+    const snapshot = await request(`/api/trips/${groupTripId}/participant-transport`, { headers: bearer(sessions.ORGANIZER.accessToken) });
+    const member = snapshot.body.participants.find((participant) => participant.userId === sessions.MEMBER.user.id);
+    const current = snapshot.body.plans.find((plan) => plan.membershipId === member.membershipId);
+    const coordinated = await request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, {
+      method: "PUT",
+      headers: bearer(sessions.ORGANIZER.accessToken),
+      body: JSON.stringify({
+        revision: current.revision,
+        originQuery: "Moscow, Russia",
+        returnQuery: "Moscow, Russia",
+        transitQueries: [],
+        destinationStopId: mirStopId,
+        outboundAt: "2026-08-10T06:00:00.000Z",
+        returnAt: "2026-08-13T18:00:00.000Z",
+        mode: "car",
+        currency: "BYN",
+        confirm: true,
+      }),
+    });
+    assert(coordinated.response.status === 200, `organizer participant save ${coordinated.response.status}`);
+    const domesticFlight = await request(`/api/trips/${groupTripId}/participant-transport/${member.membershipId}`, {
+      method: "PUT",
+      headers: bearer(sessions.ORGANIZER.accessToken),
+      body: JSON.stringify({
+        revision: coordinated.body.plan.revision,
+        originQuery: "Minsk, Belarus",
+        returnQuery: "Minsk, Belarus",
+        transitQueries: [],
+        destinationStopId: mirStopId,
+        outboundAt: "2026-08-10T06:00:00.000Z",
+        returnAt: "2026-08-13T18:00:00.000Z",
+        mode: "flight",
+        currency: "BYN",
+        confirm: true,
+      }),
+    });
+    assert(domesticFlight.response.status === 422 && domesticFlight.body?.code === "DOMESTIC_FLIGHT_HIDDEN", `domestic participant flight ${domesticFlight.response.status}/${domesticFlight.body?.code}`);
   });
   await report.check("guest draft creates no trip before confirmed import", async () => {
     const before = await request(`/api/trips/${guestDraftId}`, { headers: bearer(sessions.ORGANIZER.accessToken) });
@@ -304,9 +443,76 @@ if (!hasCredentials) {
     const { response } = await request(`/api/trips/${createdTripId}`, { headers: bearer(sessions.OUTSIDER.accessToken) });
     assert(response.status === 404, `outsider read ${response.status}`);
   });
-  await report.check("member joins invite-bearing trip id", async () => {
-    const { response, body } = await request("/api/trips/join-by-trip", { method: "POST", headers: bearer(sessions.MEMBER.accessToken), body: JSON.stringify({ tripId: createdTripId }) });
-    assert(response.status === 200 && body?.ok, `join ${response.status}`);
+  await report.check("outsider cannot join by trip id", async () => {
+    const { response, body } = await request("/api/trips/join-by-trip", { method: "POST", headers: bearer(sessions.OUTSIDER.accessToken), body: JSON.stringify({ tripId: createdTripId }) });
+    assert(response.status === 410 && body?.code === "VALID_INVITE_REQUIRED", `join-by-trip ${response.status}`);
+  });
+  await report.check("organizer creates addressed hashed-token invite", async () => {
+    const { response, body } = await request(`/api/trips/${createdTripId}/invite`, {
+      method: "POST",
+      headers: bearer(sessions.ORGANIZER.accessToken),
+      body: JSON.stringify({ emails: [credentials.find((item) => item.role === "MEMBER").email] }),
+    });
+    const result = body?.results?.[0];
+    assert(response.status === 201 && result?.id && result?.url, `invite create ${response.status}`);
+    assert(["pending", "delivery_failed"].includes(result.status), `invite delivery state ${result?.status}`);
+    memberInviteToken = new URL(result.url).searchParams.get("token");
+    assert(memberInviteToken && memberInviteToken !== createdTripId, "invite leaked/reused trip id");
+  });
+  await report.check("public invite preview is minimal", async () => {
+    const { response, body } = await request(`/api/trips/invites/${encodeURIComponent(memberInviteToken)}`);
+    assert(response.status === 200 && body?.status === "pending" && body?.trip?.id === createdTripId, `invite preview ${response.status}`);
+    assert(!body.trip.description && !body.trip.budget && !body.trip.members && !body.email, "invite preview leaked sensitive details");
+  });
+  await report.check("addressed invite rejects wrong email", async () => {
+    const { response, body } = await request(`/api/trips/invites/${encodeURIComponent(memberInviteToken)}/accept`, {
+      method: "POST",
+      headers: bearer(sessions.OUTSIDER.accessToken),
+      body: JSON.stringify({}),
+    });
+    assert(response.status === 403 && body?.code === "INVITE_EMAIL_MISMATCH", `wrong email ${response.status}`);
+  });
+  await report.check("valid invite accept is idempotent", async () => {
+    const first = await request(`/api/trips/invites/${encodeURIComponent(memberInviteToken)}/accept`, {
+      method: "POST",
+      headers: bearer(sessions.MEMBER.accessToken),
+      body: JSON.stringify({}),
+    });
+    const second = await request(`/api/trips/invites/${encodeURIComponent(memberInviteToken)}/accept`, {
+      method: "POST",
+      headers: bearer(sessions.MEMBER.accessToken),
+      body: JSON.stringify({}),
+    });
+    assert(first.response.status === 200 && second.response.status === 200, `accept ${first.response.status}/${second.response.status}`);
+    assert(second.body?.alreadyAccepted === true, "repeat accept was not idempotent");
+  });
+  await report.check("member cannot invite", async () => {
+    const { response } = await request(`/api/trips/${createdTripId}/invite`, {
+      method: "POST",
+      headers: bearer(sessions.MEMBER.accessToken),
+      body: JSON.stringify({ emails: [credentials.find((item) => item.role === "OUTSIDER").email] }),
+    });
+    assert(response.status === 403, `member invite ${response.status}`);
+  });
+  await report.check("decline is idempotent and creates no membership", async () => {
+    const created = await request(`/api/trips/${createdTripId}/invite`, {
+      method: "POST",
+      headers: bearer(sessions.ORGANIZER.accessToken),
+      body: JSON.stringify({ emails: [credentials.find((item) => item.role === "OUTSIDER").email] }),
+    });
+    const token = new URL(created.body.results[0].url).searchParams.get("token");
+    const first = await request(`/api/trips/invites/${encodeURIComponent(token)}/decline`, { method: "POST", headers: bearer(sessions.OUTSIDER.accessToken), body: "{}" });
+    const second = await request(`/api/trips/invites/${encodeURIComponent(token)}/decline`, { method: "POST", headers: bearer(sessions.OUTSIDER.accessToken), body: "{}" });
+    assert(first.response.status === 200 && second.response.status === 200 && second.body?.alreadyDeclined, `decline ${first.response.status}/${second.response.status}`);
+    const read = await request(`/api/trips/${createdTripId}`, { headers: bearer(sessions.OUTSIDER.accessToken) });
+    assert(read.response.status === 404, `decline created membership ${read.response.status}`);
+  });
+  await report.check("revoked token cannot join", async () => {
+    const created = await request(`/api/trips/${createdTripId}/invite-link`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: "{}" });
+    const token = new URL(created.body.url).searchParams.get("token");
+    const revoked = await request(`/api/trips/${createdTripId}/invites/${encodeURIComponent(created.body.id)}/revoke`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: "{}" });
+    const accepted = await request(`/api/trips/invites/${encodeURIComponent(token)}/accept`, { method: "POST", headers: bearer(sessions.OUTSIDER.accessToken), body: "{}" });
+    assert(revoked.response.status === 204 && accepted.response.status === 409 && accepted.body?.code === "INVITE_REVOKED", `revoked accept ${accepted.response.status}`);
   });
   for (const section of ["workspace", "creation", "messages", "route", "budget", "calendar", "bookings", "locations", "tasks"]) {
     await report.check(`trip ${section} loads`, async () => {
@@ -377,6 +583,26 @@ if (!hasCredentials) {
     const removed = await request(`/api/trips/${createdTripId}/messages/${createdMessageId}`, { method: "DELETE", headers: bearer(sessions.ORGANIZER.accessToken) });
     assert([200, 204].includes(removed.response.status), `message delete ${removed.response.status}`);
     createdMessageId = null;
+  });
+  await report.check("closed group is read-only and organizer can restore it", async () => {
+    const closed = await request(`/api/trips/${createdTripId}/group/status`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ status: "closed" }) });
+    const blocked = await request(`/api/trips/${createdTripId}/messages`, { method: "POST", headers: bearer(sessions.MEMBER.accessToken), body: JSON.stringify({ text: "must not persist" }) });
+    const history = await request(`/api/trips/${createdTripId}/messages`, { headers: bearer(sessions.MEMBER.accessToken) });
+    const restored = await request(`/api/trips/${createdTripId}/group/status`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ status: "active" }) });
+    assert(closed.response.status === 200 && blocked.response.status === 409 && history.response.status === 200 && restored.response.status === 200, `group lifecycle ${closed.response.status}/${blocked.response.status}/${history.response.status}/${restored.response.status}`);
+  });
+  await report.check("organizer removes member and access is revoked", async () => {
+    const removed = await request(`/api/trips/${createdTripId}/members/${sessions.MEMBER.user.id}`, { method: "DELETE", headers: bearer(sessions.ORGANIZER.accessToken) });
+    const read = await request(`/api/trips/${createdTripId}`, { headers: bearer(sessions.MEMBER.accessToken) });
+    assert(removed.response.status === 204 && read.response.status === 404, `member remove ${removed.response.status}/${read.response.status}`);
+  });
+  await report.check("member can rejoin by a fresh invite and leave", async () => {
+    const created = await request(`/api/trips/${createdTripId}/invite-link`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: "{}" });
+    const token = new URL(created.body.url).searchParams.get("token");
+    const accepted = await request(`/api/trips/invites/${encodeURIComponent(token)}/accept`, { method: "POST", headers: bearer(sessions.MEMBER.accessToken), body: "{}" });
+    const left = await request(`/api/trips/${createdTripId}/leave`, { method: "POST", headers: bearer(sessions.MEMBER.accessToken), body: "{}" });
+    const read = await request(`/api/trips/${createdTripId}`, { headers: bearer(sessions.MEMBER.accessToken) });
+    assert(accepted.response.status === 200 && left.response.status === 204 && read.response.status === 404, `member leave ${accepted.response.status}/${left.response.status}/${read.response.status}`);
   });
   await report.check("cleanup isolated trip", async () => {
     assert(String(runId).startsWith("qa-release-"), "unsafe cleanup prefix");

@@ -167,7 +167,7 @@ async function main() {
   if (email.configured && !(await verifyEmailTransport())) {
     console.warn("[email] provider configured but connection verification failed");
   }
-  await runStartupTask("migrations", runMigrations);
+  await runStartupTask("migrations", runMigrations, { critical: true });
   await runStartupTask("location catalog seed", seedLocationCatalog);
   await runStartupTask("news seed", seedNewsArticles);
   if (qaExternalStartupDisabled) console.log("[qa] legacy developer user seed disabled");

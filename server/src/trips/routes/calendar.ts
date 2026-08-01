@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
+import { assertTripMember, authorizeTrip } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
@@ -15,8 +15,8 @@ export const calendarRouter = Router({ mergeParams: true });
 
 calendarRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const access = await authorizeTrip(tripId, req.user!.sub, "calendar:read");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
 
   const from = typeof req.query.from === "string" ? req.query.from : null;
   const to = typeof req.query.to === "string" ? req.query.to : null;
@@ -116,7 +116,7 @@ const eventSchema = z.object({
 
 calendarRouter.put("/events", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "calendar:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = eventSchema.safeParse(req.body);
@@ -160,7 +160,7 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
 
 calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "calendar:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = z.object({ events: z.array(eventSchema).min(1).max(200) }).safeParse(req.body);
@@ -212,7 +212,7 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
 
 calendarRouter.post("/sync-route", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "calendar:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const updated = await syncRouteFromCalendar(tripId, req.user!.sub);
@@ -221,7 +221,7 @@ calendarRouter.post("/sync-route", async (req: AuthedRequest, res) => {
 
 calendarRouter.delete("/events/:eventId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "calendar:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   await query("DELETE FROM calendar_events WHERE id = $1 AND trip_id = $2", [

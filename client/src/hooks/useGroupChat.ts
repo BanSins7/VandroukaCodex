@@ -280,6 +280,30 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
               );
             }
             break;
+          case "budget_updated":
+            if (tid && typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("trip-budget-updated", { detail: { tripId: tid } }));
+            }
+            break;
+          case "activity_selections_updated":
+            if (tid && typeof window !== "undefined") {
+              window.dispatchEvent(new CustomEvent("trip-route-updated", { detail: { tripId: tid } }));
+              window.dispatchEvent(new CustomEvent("trip-calendar-updated", { detail: { tripId: tid } }));
+              window.dispatchEvent(new CustomEvent("trip-budget-updated", { detail: { tripId: tid } }));
+            }
+            if (tid) {
+              store.syncTrip(tid).catch((err) =>
+                console.error("[WS] syncTrip after activity selection event:", err)
+              );
+            }
+            break;
+          case "participant_transport_updated":
+            if (tid && typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("trip-participant-transport-updated", { detail: { tripId: tid } })
+              );
+            }
+            break;
           case "pong":
             break;
         }

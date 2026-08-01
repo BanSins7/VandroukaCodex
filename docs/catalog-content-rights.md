@@ -64,4 +64,4 @@ npm run check:i18n
 
 `catalog:validate` writes a sanitized `qa/artifacts/catalog-<UTC>/catalog-quality.json` report with duplicate, coordinate, category, locale, source, URL, staleness, image-rights, publication, and RAG-policy findings plus counts by group, locale, region, source batch, and status. Blocking violations produce a nonzero exit; missing/stale/unlicensed candidates remain visible warnings and are never deleted automatically.
 
-Migration `035_catalog_content_rights.sql` is additive. Production rollback requires restoring the pre-migration database backup if the new columns must be removed; there is deliberately no destructive down migration.
+Migrations `035_catalog_content_rights.sql` and `036_catalog_nullable_rating_compat.sql` are additive. Migration 036 drops only the legacy `location_catalog.rating NOT NULL` constraint so unknown ratings can be represented honestly as null. Production rollback requires restoring the pre-migration database backup if the new columns must be removed; there is deliberately no destructive down migration.

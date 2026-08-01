@@ -4,7 +4,7 @@ import { query, queryOne, withTransaction } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import { requireAuth, type AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember, tripPermissions } from "../access.js";
+import { assertTripMember, authorizeTrip, tripPermissions, type TripCapability } from "../access.js";
 import { ensureMember, seedTripWorkspace, touchTrip } from "../onboarding.js";
 import {
   tripInvites,
@@ -16,7 +16,6 @@ import {
   tripToApi,
 } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
-import { ensureFriendship } from "../../friends/service.js";
 import { chatRouter } from "./chat.js";
 import { pollsRouter } from "./polls.js";
 import { routeRouter } from "./route.js";
@@ -28,85 +27,114 @@ import { tasksRouter } from "./tasks.js";
 import { membersRouter } from "./members.js";
 import { creationRouter } from "./creation.js";
 import { workspaceRouter } from "./workspace.js";
+import { participantTransportRouter } from "./participantTransport.js";
 import {
   defaultTripCreationState,
   ensureTripCreationState,
 } from "../creationState.js";
+import {
+  GroupServiceError,
+  acceptGroupInvite,
+  declineGroupInvite,
+  inspectGroupInvite,
+} from "../groupService.js";
 
 export const tripsRouter = Router();
-tripsRouter.use(requireAuth);
 
 const joinSchema = z.object({ token: z.string().min(1) });
+
+function membersForRole<T extends { email?: string }>(members: T[], role: "organizer" | "member" | "curator") {
+  return role === "curator" ? members.map((member) => ({ ...member, email: "" })) : members;
+}
+
+function inviteError(res: Response, error: unknown) {
+  if (error instanceof GroupServiceError) {
+    return res.status(error.status).json({ error: error.message, code: error.code });
+  }
+  console.error("[invite] lifecycle failed", error);
+  return res.status(500).json({ error: "Invite operation failed", code: "INVITE_OPERATION_FAILED" });
+}
+
+// Public, deliberately minimal invite preview. No member emails, notes, route,
+// budget, chat, or other sensitive trip details are returned.
+tripsRouter.get("/invites/:token", async (req, res: Response) => {
+  try {
+    return res.json(await inspectGroupInvite(req.params.token!));
+  } catch (error) {
+    return inviteError(res, error);
+  }
+});
+
+tripsRouter.use(requireAuth);
 
 // ── POST /trips/join ───────────────────────────────────────────────────────────
 tripsRouter.post("/join", async (req: AuthedRequest, res) => {
   const parsed = joinSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-
-  const tripId = parsed.data.token.trim();
-  const userId = req.user!.sub;
-
-  const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]);
-  if (!trip) return res.status(404).json({ error: "Trip not found or invite expired" });
-
-  const existing = await queryOne<{ ok: number }>(
-    `SELECT 1 AS ok FROM trip_members WHERE trip_id = $1 AND user_id = $2`,
-    [tripId, userId]
-  );
-  if (!existing && trip.owner_id !== userId) {
-    await ensureFriendship(userId, trip.owner_id, "Added by trip invite");
-    await ensureMember(tripId, userId, "member", "planning");
-    hub.broadcast(tripId, { type: "member_joined", userId });
+  try {
+    const result = await acceptGroupInvite(parsed.data.token.trim(), req.user!.sub);
+    hub.broadcast(result.tripId, { type: "member_joined", userId: req.user!.sub });
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    return inviteError(res, error);
   }
-
-  await query(
-    `UPDATE trips SET workspace_mode = 'group', updated_at = now() WHERE id = $1`,
-    [tripId]
-  );
-
-  const user = await queryOne<{ email: string }>("SELECT email FROM users WHERE id = $1", [userId]);
-  if (user?.email) {
-    await query(
-      `UPDATE trip_invites SET status = 'accepted' WHERE trip_id = $1 AND email = $2`,
-      [tripId, user.email]
-    );
-  }
-
-  res.json({ ok: true, tripId });
 });
 
-const joinByTripSchema = z.object({ tripId: z.string().min(1) });
-
-// ── POST /trips/join-by-trip (deploy-compatible open join) ───────────────────
-tripsRouter.post("/join-by-trip", async (req: AuthedRequest, res) => {
-  const parsed = joinByTripSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-
-  const { tripId } = parsed.data;
-  const userId = req.user!.sub;
-  const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]);
-  if (!trip) return res.status(404).json({ error: "Trip not found" });
-
-  if (trip.owner_id === userId) {
-    return res.json({ ok: true, tripId, alreadyMember: true });
+tripsRouter.post("/invites/:token/accept", async (req: AuthedRequest, res: Response) => {
+  try {
+    const result = await acceptGroupInvite(req.params.token!, req.user!.sub);
+    hub.broadcast(result.tripId, { type: "member_joined", userId: req.user!.sub });
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    return inviteError(res, error);
   }
+});
 
-  const existing = await queryOne<{ ok: number }>(
-    "SELECT 1 AS ok FROM trip_members WHERE trip_id = $1 AND user_id = $2",
-    [tripId, userId]
-  );
-  if (existing) {
-    return res.json({ ok: true, tripId, alreadyMember: true });
+tripsRouter.post("/invites/:token/decline", async (req: AuthedRequest, res: Response) => {
+  try {
+    const result = await declineGroupInvite(req.params.token!, req.user!.sub);
+    hub.broadcast(result.tripId, { type: "group_invites_updated" });
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    return inviteError(res, error);
   }
+});
 
-  await ensureFriendship(userId, trip.owner_id, "Added by trip invite");
-  await ensureMember(tripId, userId, "member", "planning");
-  await query(
-    "UPDATE trips SET workspace_mode = 'group', updated_at = now() WHERE id = $1",
-    [tripId]
-  );
-  hub.broadcast(tripId, { type: "member_joined", userId });
-  res.json({ ok: true, tripId, alreadyMember: false });
+// Fail closed for legacy clients. A trip ID is never an invitation credential.
+tripsRouter.post("/join-by-trip", (_req: AuthedRequest, res: Response) => {
+  return res.status(410).json({
+    error: "A valid invite token is required",
+    code: "VALID_INVITE_REQUIRED",
+  });
+});
+
+function capabilityForRequest(method: string, path: string): TripCapability | null {
+  if (/^\/(?:invite|invites|members|leave|group)(?:\/|$)/.test(path)) return null;
+  if (path.startsWith("/messages/read")) return "chat:read";
+  if (path.startsWith("/messages")) return method === "GET" ? "chat:read" : "chat:write";
+  if (path.startsWith("/route")) return method === "GET" ? "route:read" : "route:write";
+  if (path.startsWith("/participant-transport")) {
+    return method === "GET" ? "participant-transport:read" : "participant-transport:write";
+  }
+  if (path.startsWith("/calendar")) return method === "GET" ? "calendar:read" : "calendar:write";
+  if (path.startsWith("/budget")) return method === "GET" ? "budget:read" : "budget:write";
+  if (path.startsWith("/workspace")) return method === "GET" ? "trip:read" : "workspace:collaborate";
+  if (path === "/" || path === "") {
+    if (method === "GET") return "trip:read";
+    if (method === "PATCH") return "trip:settings";
+    if (method === "DELETE") return "trip:delete";
+  }
+  return "workspace:collaborate";
+}
+
+// One capability gate covers every trip sub-route, including legacy routers.
+// Group lifecycle endpoints perform their more specific checks transactionally.
+tripsRouter.use("/:tripId", async (req: AuthedRequest, res: Response, next) => {
+  const capability = capabilityForRequest(req.method, req.path);
+  if (!capability) return next();
+  const result = await authorizeTrip(req.params.tripId!, req.user!.sub, capability);
+  if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+  return next();
 });
 
 // ── GET /trips ─────────────────────────────────────────────────────────────────
@@ -115,7 +143,10 @@ tripsRouter.get("/", async (req: AuthedRequest, res) => {
   const rows = await query<TripRow>(
     `SELECT DISTINCT t.* FROM trips t
      LEFT JOIN trip_members tm ON tm.trip_id = t.id
-     WHERE t.owner_id = $1 OR tm.user_id = $1
+     LEFT JOIN trip_curator_assignments ca
+       ON ca.trip_id = t.id AND ca.user_id = $1 AND ca.status = 'active'
+      AND ca.starts_at <= now() AND (ca.ends_at IS NULL OR ca.ends_at > now())
+     WHERE t.owner_id = $1 OR tm.user_id = $1 OR ca.user_id = $1
      ORDER BY t.updated_at DESC`,
     [userId]
   );
@@ -131,8 +162,8 @@ tripsRouter.get("/", async (req: AuthedRequest, res) => {
     const role = rolesByTrip.get(t.id) ?? "member";
     return {
       ...tripToApi(t, tripPermissions(t, userId, role)),
-      members: membersByTrip.get(t.id) ?? [],
-      pending_invites: invitesByTrip.get(t.id) ?? [],
+      members: membersForRole(membersByTrip.get(t.id) ?? [], role),
+      pending_invites: role === "organizer" ? invitesByTrip.get(t.id) ?? [] : [],
       locationPreviews: locationPreviews.get(t.id) ?? [],
     };
   });
@@ -208,15 +239,16 @@ tripsRouter.post("/", async (req: AuthedRequest, res) => {
 
 // ── GET /trips/:id ─────────────────────────────────────────────────────────────
 tripsRouter.get("/:tripId", async (req: AuthedRequest, res) => {
-  const access = await assertTripMember(req.params.tripId!, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(req.params.tripId!, req.user!.sub, "trip:read");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
+  const access = authorization.access;
   const { trip, role } = access;
   const creationState = await ensureTripCreationState(trip.id);
   res.json({
     ...tripToApi(trip, tripPermissions(trip, req.user!.sub, role)),
     creationState,
-    members: await tripMembers(trip.id),
-    pending_invites: await tripInvites(trip.id),
+    members: membersForRole(await tripMembers(trip.id), role),
+    pending_invites: role === "organizer" ? await tripInvites(trip.id) : [],
   });
 });
 
@@ -298,6 +330,7 @@ tripsRouter.use("/:tripId/creation", creationRouter);
 tripsRouter.use("/:tripId/messages", chatRouter);
 tripsRouter.use("/:tripId/polls", pollsRouter);
 tripsRouter.use("/:tripId/route", routeRouter);
+tripsRouter.use("/:tripId/participant-transport", participantTransportRouter);
 tripsRouter.use("/:tripId/budget", budgetRouter);
 tripsRouter.use("/:tripId/calendar", calendarRouter);
 tripsRouter.use("/:tripId/bookings", bookingsRouter);

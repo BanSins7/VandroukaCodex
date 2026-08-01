@@ -1,175 +1,278 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { query } from "../../db.js";
+import { query, withTransaction } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
-import { ensureMember } from "../onboarding.js";
+import { authorizeTrip } from "../access.js";
 import { onTripMembershipChanged } from "../../friends/sharedCount.js";
-import { ensureFriendship } from "../../friends/service.js";
 import { hub } from "../../ws/hub.js";
 import { sendMail } from "../../lib/email.js";
+import {
+  GroupServiceError,
+  auditGroupMutation,
+  createGroupInvites,
+  currentGroupCapacity,
+  listGroupInvites,
+  resendGroupInvite,
+  revokeGroupInvite,
+  setGroupStatus,
+  type CreatedInvite,
+} from "../groupService.js";
 
 export const membersRouter = Router({ mergeParams: true });
 
-membersRouter.delete("/members/:memberId", async (req: AuthedRequest, res: Response) => {
-  const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
-
-  if (access.trip.owner_id !== req.user!.sub && req.user!.sub !== req.params.memberId) {
-    return res.status(403).json({ error: "Only owner can remove others" });
+function groupError(res: Response, error: unknown) {
+  if (error instanceof GroupServiceError) {
+    return res.status(error.status).json({ error: error.message, code: error.code });
   }
-  if (access.trip.owner_id === req.params.memberId) {
-    return res.status(400).json({ error: "Cannot remove owner" });
-  }
+  console.error("[groups] operation failed", error);
+  return res.status(500).json({ error: "Group operation failed", code: "GROUP_OPERATION_FAILED" });
+}
 
-  const memberId = req.params.memberId!;
-  await query("DELETE FROM trip_members WHERE trip_id = $1 AND user_id = $2", [
-    tripId,
-    memberId,
-  ]);
-  void onTripMembershipChanged(tripId, memberId).catch((err) => {
-    console.warn("[sharedCount] recompute after member remove failed:", err);
-  });
-  hub.broadcast(tripId, { type: "member_removed", userId: memberId });
-  res.status(204).end();
-});
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]!);
+}
 
-const inviteSchema = z.object({ emails: z.array(z.string().email()).min(1) });
+function joinUrl(token: string): string {
+  const appUrl = (process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return `${appUrl}/join?token=${encodeURIComponent(token)}`;
+}
+
+async function inviterName(userId: string): Promise<string> {
+  const users = await query<{ name: string }>("SELECT name FROM users WHERE id = $1", [userId]);
+  return users[0]?.name ?? "Путешественник";
+}
 
 async function sendTripInviteEmail(opts: {
   to: string;
   tripName: string;
   inviterName: string;
-  joinUrl: string;
-  alreadyMember: boolean;
+  url: string;
 }): Promise<void> {
-  const { to, tripName, inviterName, joinUrl, alreadyMember } = opts;
-  if (alreadyMember) {
-    const subject = `Вас добавили в поездку «${tripName}» на Vandrouka`;
-    const text = `Здравствуйте!\n\n${inviterName} добавил(а) вас в поездку «${tripName}» на Vandrouka.\n\nОткрыть Vandrouka: ${joinUrl}`;
-    const html = `
-      <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
-        <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
-          <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
-            <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
-            <h1 style="margin:10px 0 0;font-size:22px;line-height:1.2">Вас добавили в поездку</h1>
-          </div>
-          <div style="padding:28px">
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">
-              ${inviterName} добавил(а) вас в поездку <strong>«${tripName}»</strong> на Vandrouka.
-            </p>
-            <a href="${joinUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть Vandrouka</a>
-          </div>
-        </div>
-      </div>`;
-    await sendMail({ to, subject, text, html });
-    return;
-  }
-
-  const subject = `Приглашение в поездку «${tripName}» на Vandrouka`;
-  const text = `Здравствуйте!\n\n${inviterName} приглашает вас в поездку «${tripName}» на Vandrouka.\n\nЧтобы присоединиться, перейдите по ссылке: ${joinUrl}`;
+  const tripName = escapeHtml(opts.tripName);
+  const sender = escapeHtml(opts.inviterName);
+  const url = escapeHtml(opts.url);
+  const subject = `Приглашение в поездку «${opts.tripName}» на Vandrouka`;
+  const text = `Здравствуйте!\n\n${opts.inviterName} приглашает вас в поездку «${opts.tripName}» на Vandrouka.\n\nПринять или отклонить приглашение: ${opts.url}`;
   const html = `
     <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
-      <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
-        <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
+      <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#fff;overflow:hidden">
+        <div style="padding:24px 28px;background:#274c3f;color:#fff">
           <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
           <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">Приглашение в поездку</h1>
         </div>
         <div style="padding:28px">
           <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">
-            ${inviterName} приглашает вас в поездку <strong>«${tripName}»</strong> на Vandrouka — планировщик путешествий по Беларуси.
+            ${sender} приглашает вас в поездку <strong>«${tripName}»</strong>.
           </p>
-          <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">
-            Нажмите кнопку ниже, чтобы зарегистрироваться и присоединиться к поездке.
-          </p>
-          <a href="${joinUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Присоединиться</a>
+          <a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#fff;text-decoration:none;font-weight:700">Посмотреть приглашение</a>
         </div>
       </div>
     </div>`;
-  await sendMail({ to, subject, text, html });
+  await sendMail({ to: opts.to, subject, text, html });
 }
 
-membersRouter.post("/invite", async (req: AuthedRequest, res) => {
-  const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
-
-  const parsed = inviteSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-
-  // Fetch trip name + inviter display name for email personalization.
-  const tripNameRow = await query<{ name: string }>(
-    "SELECT name FROM trips WHERE id = $1",
-    [tripId]
-  );
-  const tripName = tripNameRow[0]?.name ?? "Поездка";
-  const inviterNameRow = await query<{ name: string }>(
-    "SELECT name FROM users WHERE id = $1",
-    [req.user!.sub]
-  );
-  const inviterName = inviterNameRow[0]?.name ?? "Путешественник";
-  const appUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
-  const joinUrl = `${appUrl}/join?token=${encodeURIComponent(tripId)}`;
-
-  const results: Array<{
-    email: string;
-    status: "member_added" | "already_member" | "pending" | "delivery_failed";
-  }> = [];
-  for (const rawEmail of parsed.data.emails) {
-    const email = rawEmail.trim().toLowerCase();
-    const existingUser = await query<{ id: string }>(
-      "SELECT id FROM users WHERE lower(email) = lower($1)",
-      [email]
-    );
-    if (existingUser[0]) {
-      const userId = existingUser[0].id;
-      await ensureFriendship(req.user!.sub, userId, "Added from trip invite");
-      const before = await query<{ ok: number }>(
-        "SELECT 1 AS ok FROM trip_members WHERE trip_id = $1 AND user_id = $2",
-        [tripId, userId]
-      );
-      await ensureMember(tripId, userId, "member", "planning");
-      await query(
-        "UPDATE trips SET workspace_mode = 'group', updated_at = now() WHERE id = $1",
-        [tripId]
-      );
-      if (!before[0]) hub.broadcast(tripId, { type: "member_joined", userId });
-      results.push({ email, status: before[0] ? "already_member" : "member_added" });
-      // Notify the existing user that they were added to the trip.
-      try {
-        await sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: true });
-      } catch (err) {
-        console.warn("[invite] email to existing user failed:", err);
-      }
-      continue;
+async function deliverInvites(
+  tripName: string,
+  actorId: string,
+  invites: CreatedInvite[]
+): Promise<Array<Record<string, unknown>>> {
+  const sender = await inviterName(actorId);
+  return Promise.all(invites.map(async (invite) => {
+    if (invite.status === "already_member") {
+      return { id: invite.id, email: invite.email, status: invite.status };
     }
-    await query(
-      `INSERT INTO trip_invites (trip_id, email, status, sent_at)
-       VALUES ($1, $2, 'pending', now())
-       ON CONFLICT (trip_id, email) DO UPDATE SET status = 'pending', sent_at = now()`,
-      [tripId, email]
-    );
-    // Report success only after the configured mail transport accepts the message.
+    const url = joinUrl(invite.token!);
+    if (!invite.email) {
+      return { id: invite.id, email: null, status: "pending", url, expiresAt: invite.expiresAt };
+    }
     try {
-      await sendTripInviteEmail({ to: email, tripName, inviterName, joinUrl, alreadyMember: false });
-      results.push({ email, status: "pending" });
-    } catch (err) {
-      console.warn("[invite] email to new user failed:", err);
-      results.push({ email, status: "delivery_failed" });
+      await sendTripInviteEmail({ to: invite.email, tripName, inviterName: sender, url });
+      return { id: invite.id, email: invite.email, status: "pending", url, expiresAt: invite.expiresAt };
+    } catch (error) {
+      console.warn("[invite] delivery failed", error);
+      return { id: invite.id, email: invite.email, status: "delivery_failed", url, expiresAt: invite.expiresAt };
     }
-  }
-  res.json({ results });
+  }));
+}
+
+const inviteSchema = z.object({
+  emails: z.array(z.string().trim().email()).min(1).max(8),
 });
 
-membersRouter.delete("/invites/:email", async (req: AuthedRequest, res) => {
+async function createAddressedInvites(req: AuthedRequest, res: Response) {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const parsed = inviteSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload", code: "INVALID_PAYLOAD" });
+  try {
+    const created = await createGroupInvites(tripId, req.user!.sub, parsed.data.emails);
+    const results = await deliverInvites(created.tripName, req.user!.sub, created.invites);
+    hub.broadcast(tripId, { type: "group_invites_updated" });
+    return res.status(201).json({ results });
+  } catch (error) {
+    return groupError(res, error);
+  }
+}
 
-  await query("DELETE FROM trip_invites WHERE trip_id = $1 AND email = $2", [
-    tripId,
-    decodeURIComponent(req.params.email!),
+membersRouter.post("/invite", createAddressedInvites);
+membersRouter.post("/invites", createAddressedInvites);
+
+membersRouter.post("/invite-link", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  try {
+    const created = await createGroupInvites(tripId, req.user!.sub, [null]);
+    const invite = created.invites[0]!;
+    hub.broadcast(tripId, { type: "group_invites_updated" });
+    return res.status(201).json({
+      id: invite.id,
+      status: invite.status,
+      url: joinUrl(invite.token!),
+      expiresAt: invite.expiresAt,
+    });
+  } catch (error) {
+    return groupError(res, error);
+  }
+});
+
+membersRouter.get("/invites", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const [items, capacity] = await Promise.all([
+    listGroupInvites(tripId),
+    currentGroupCapacity(tripId),
   ]);
-  res.status(204).end();
+  return res.json({ items, capacity });
+});
+
+membersRouter.post("/invites/:inviteId/revoke", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  try {
+    await revokeGroupInvite(tripId, req.params.inviteId!, req.user!.sub);
+    hub.broadcast(tripId, { type: "group_invites_updated" });
+    return res.status(204).end();
+  } catch (error) {
+    return groupError(res, error);
+  }
+});
+
+membersRouter.post("/invites/:inviteId/resend", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  try {
+    const invite = await resendGroupInvite(tripId, req.params.inviteId!, req.user!.sub);
+    const delivered = await deliverInvites(access.access.trip.name, req.user!.sub, [invite]);
+    hub.broadcast(tripId, { type: "group_invites_updated" });
+    return res.json(delivered[0]);
+  } catch (error) {
+    return groupError(res, error);
+  }
+});
+
+// Compatibility route: preserve the URL but revoke instead of deleting history.
+membersRouter.delete("/invites/:email", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const email = decodeURIComponent(req.params.email!).trim().toLowerCase();
+  const invite = await query<{ id: string }>(
+    `SELECT id FROM trip_group_invites
+     WHERE trip_id = $1 AND lower(email) = $2 AND status = 'pending'
+     ORDER BY created_at DESC LIMIT 1`,
+    [tripId, email]
+  );
+  if (!invite[0]) return res.status(404).json({ error: "Invite not found", code: "INVITE_NOT_FOUND" });
+  try {
+    await revokeGroupInvite(tripId, invite[0].id, req.user!.sub);
+    hub.broadcast(tripId, { type: "group_invites_updated" });
+    return res.status(204).end();
+  } catch (error) {
+    return groupError(res, error);
+  }
+});
+
+async function removeMembership(
+  tripId: string,
+  actorId: string,
+  memberId: string,
+  eventType: "member.removed" | "member.left"
+): Promise<boolean> {
+  return withTransaction(async (client) => {
+    const deleted = await client.query<{ user_id: string }>(
+      `DELETE FROM trip_members tm
+       USING trips t
+       WHERE tm.trip_id = $1 AND tm.user_id = $2
+         AND t.id = tm.trip_id AND t.owner_id <> tm.user_id
+       RETURNING tm.user_id`,
+      [tripId, memberId]
+    );
+    if (!deleted.rows[0]) return false;
+    await auditGroupMutation(client, {
+      tripId,
+      actorUserId: actorId,
+      eventType,
+      targetRef: memberId,
+    });
+    return true;
+  });
+}
+
+membersRouter.delete("/members/:memberId", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const memberId = req.params.memberId!;
+  const selfLeave = memberId === req.user!.sub;
+  const access = await authorizeTrip(tripId, req.user!.sub, selfLeave ? "group:leave" : "group:manage");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const removed = await removeMembership(
+    tripId,
+    req.user!.sub,
+    memberId,
+    selfLeave ? "member.left" : "member.removed"
+  );
+  if (!removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
+  void onTripMembershipChanged(tripId, memberId).catch((error) => console.warn("[sharedCount] recompute failed", error));
+  hub.broadcast(tripId, { type: selfLeave ? "member_left" : "member_removed", userId: memberId });
+  hub.disconnectUser(tripId, memberId, selfLeave ? "You left the trip" : "Trip membership removed");
+  return res.status(204).end();
+});
+
+membersRouter.post("/leave", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const access = await authorizeTrip(tripId, req.user!.sub, "group:leave");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const removed = await removeMembership(tripId, req.user!.sub, req.user!.sub, "member.left");
+  if (!removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
+  hub.broadcast(tripId, { type: "member_left", userId: req.user!.sub });
+  hub.disconnectUser(tripId, req.user!.sub, "You left the trip");
+  return res.status(204).end();
+});
+
+const groupStatusSchema = z.object({ status: z.enum(["active", "closed", "archived"]) });
+
+membersRouter.post("/group/status", async (req: AuthedRequest, res: Response) => {
+  const tripId = req.params.tripId!;
+  const parsed = groupStatusSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload", code: "INVALID_PAYLOAD" });
+  const capability = parsed.data.status === "active" ? "group:restore" : "group:manage";
+  const access = await authorizeTrip(tripId, req.user!.sub, capability);
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  try {
+    const status = await setGroupStatus(tripId, req.user!.sub, parsed.data.status);
+    hub.broadcast(tripId, { type: "group_status_changed", status });
+    return res.json({ status });
+  } catch (error) {
+    return groupError(res, error);
+  }
 });

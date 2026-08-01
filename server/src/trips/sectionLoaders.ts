@@ -1,10 +1,12 @@
-import { query } from "../db.js";
+import { query, withTransaction } from "../db.js";
 import type { TripRow } from "../db/types.js";
 import { backfillConfirmedBookingsToBudget } from "./bookingBudgetSync.js";
 import { safeJSON, tripMembers } from "./mapper.js";
+import { ensureBudgetAllocationsInTx } from "./budgetAllocations.js";
 
 function computeBalances(
-  expenses: Array<{ paid_by: string; amount: string; split_with: string[] }>,
+  expenses: Array<{ id: string; paid_by: string; amount: string }>,
+  allocations: Array<{ expense_id: string; participant_user_id: string; amount: string }>,
   members: Array<{ id: string; name: string; avatar?: string }>,
   currentUserId: string
 ) {
@@ -13,10 +15,11 @@ function computeBalances(
 
   for (const exp of expenses) {
     const amount = Number(exp.amount);
-    const splitWith = exp.split_with.length > 0 ? exp.split_with : [exp.paid_by];
-    const share = amount / splitWith.length;
-    for (const uid of splitWith) {
-      if (net[uid] !== undefined) net[uid] -= share;
+    for (const allocation of allocations) {
+      if (allocation.expense_id !== exp.id) continue;
+      if (net[allocation.participant_user_id] !== undefined) {
+        net[allocation.participant_user_id] -= Number(allocation.amount);
+      }
     }
     if (net[exp.paid_by] !== undefined) net[exp.paid_by] += amount;
   }
@@ -174,13 +177,31 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     ensureBudgetLimitsFromCreationState,
     resolveTripBudgetCurrency,
     syncGeneratedRoutePlanCostsToBudget,
+    syncParticipantTransportCostsToBudget,
     syncRouteEntryFeesToBudget,
   } =
     await import("./budgetSync.js");
   const tripCurrency = resolveTripBudgetCurrency(trip);
   await ensureBudgetLimitsFromCreationState(tripId, trip);
   await syncRouteEntryFeesToBudget(tripId, tripCurrency);
+  await syncParticipantTransportCostsToBudget(tripId, tripCurrency);
   await syncGeneratedRoutePlanCostsToBudget(tripId, tripCurrency);
+  await withTransaction(async (client) => {
+    await ensureBudgetAllocationsInTx(client, tripId);
+    await client.query(
+      `INSERT INTO budget_categories (trip_id, id, limit_amount, spent_amount)
+       SELECT $1, category_id, 0, 0 FROM budget_expenses WHERE trip_id = $1 GROUP BY category_id
+       ON CONFLICT (trip_id, id) DO NOTHING`,
+      [tripId]
+    );
+    await client.query(
+      `UPDATE budget_categories c SET spent_amount = COALESCE((
+         SELECT SUM(e.amount) FROM budget_expenses e
+         WHERE e.trip_id = c.trip_id AND e.category_id = c.id
+       ), 0) WHERE c.trip_id = $1`,
+      [tripId]
+    );
+  });
 
   const categories = await query<{
     id: string;
@@ -202,9 +223,26 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     item_type: string | null;
     image: string | null;
     created_at: string;
+    split_policy: "equal" | "exact" | "percentage" | "individual";
+    normalized_amount_byn: string | null;
+    conversion_source: string;
+    conversion_date: string;
+    source_kind: string;
+    source_id: string | null;
+    source_fetched_at: string | null;
+    source_expires_at: string | null;
+    created_by: string | null;
+    updated_by: string | null;
+    updated_at: string;
+    revision: number;
+    settled: boolean;
   }>(
     `SELECT be.id, be.category_id, be.title, be.paid_by, be.amount, be.currency, be.split_with,
             be.estimated, be.source, be.day, be.item_type, be.created_at,
+            be.split_policy, be.normalized_amount_byn, be.conversion_source,
+            be.conversion_date::text, be.source_kind, be.source_id,
+            be.source_fetched_at, be.source_expires_at, be.created_by::text,
+            be.updated_by::text, be.updated_at, be.revision, be.settled,
             COALESCE(rs.image, lc.image) AS image
      FROM budget_expenses be
      LEFT JOIN route_stops rs
@@ -216,6 +254,28 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     [tripId]
   );
 
+  const allocations = await query<{
+    expense_id: string;
+    membership_id: string | null;
+    participant_user_id: string;
+    participant_name_snapshot: string;
+    amount: string;
+    percentage: string | null;
+  }>(
+    `SELECT expense_id, membership_id, participant_user_id,
+            participant_name_snapshot, amount, percentage
+     FROM budget_expense_allocations
+     WHERE trip_id = $1
+     ORDER BY participant_name_snapshot ASC, participant_user_id ASC`,
+    [tripId]
+  );
+  const allocationsByExpense = new Map<string, typeof allocations>();
+  for (const allocation of allocations) {
+    const rows = allocationsByExpense.get(allocation.expense_id) ?? [];
+    rows.push(allocation);
+    allocationsByExpense.set(allocation.expense_id, rows);
+  }
+
   const members = await tripMembers(tripId);
   const memberById = new Map(members.map((member) => [member.id, member]));
   const participantIds = new Set<string>([userId]);
@@ -224,11 +284,30 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     if (expense.paid_by) participantIds.add(expense.paid_by);
     for (const id of expense.split_with) participantIds.add(id);
   }
+  for (const allocation of allocations) participantIds.add(allocation.participant_user_id);
   const balanceMembers = [...participantIds].map((id) => {
     const member = memberById.get(id);
     return member ?? { id, name: id === userId ? "You" : "Traveler", avatar: undefined };
   });
-  const totalSpent = categories.reduce((s, c) => s + Number(c.spent_amount), 0);
+  const totalSpent = allocations.reduce((sum, allocation) => sum + Number(allocation.amount), 0);
+  const categoryIds = [...new Set(expenses.map((expense) => expense.category_id))];
+  const participantTotals = [...participantIds].map((participantUserId) => {
+    const member = memberById.get(participantUserId);
+    const participantAllocations = allocations.filter(
+      (allocation) => allocation.participant_user_id === participantUserId
+    );
+    return {
+      userId: participantUserId,
+      name: member?.name ?? (participantUserId === userId ? "You" : "Former participant"),
+      amount: participantAllocations.reduce((sum, allocation) => sum + Number(allocation.amount), 0),
+      categories: categoryIds.map((categoryId) => ({
+        categoryId,
+        amount: participantAllocations
+          .filter((allocation) => expenses.find((expense) => expense.id === allocation.expense_id)?.category_id === categoryId)
+          .reduce((sum, allocation) => sum + Number(allocation.amount), 0),
+      })).filter((category) => category.amount > 0),
+    };
+  });
   const warnings: Array<{ key: string; fallback: string; severity: "warning" | "danger" | "info" }> = [];
   const totalBudget = Number(trip.total_budget);
   const hasEstimated = expenses.some((e) => e.estimated);
@@ -274,6 +353,8 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
     currency: tripCurrency,
     total_budget: totalBudget,
     total_spent: totalSpent,
+    my_total: participantTotals.find((participant) => participant.userId === userId)?.amount ?? 0,
+    participant_totals: participantTotals,
     traveler_count: Math.max(1, balanceMembers.length),
     warnings,
     categories: categories.map((c) => ({
@@ -281,7 +362,7 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
       spent: Number(c.spent_amount),
       limit: Number(c.limit_amount),
     })),
-    balances: computeBalances(expenses, balanceMembers, userId),
+    balances: computeBalances(expenses, allocations, balanceMembers, userId),
     expenses: expenses.map((e) => ({
       id: e.id,
       category_id: e.category_id,
@@ -299,6 +380,26 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
       image: e.image ?? undefined,
       split_with: e.split_with,
       splitWith: e.split_with,
+      splitPolicy: e.split_policy,
+      normalizedAmountByn: e.normalized_amount_byn == null ? null : Number(e.normalized_amount_byn),
+      conversionSource: e.conversion_source,
+      conversionDate: e.conversion_date,
+      sourceKind: e.source_kind,
+      sourceId: e.source_id,
+      sourceFetchedAt: e.source_fetched_at,
+      sourceExpiresAt: e.source_expires_at,
+      createdBy: e.created_by,
+      updatedBy: e.updated_by,
+      updatedAt: e.updated_at,
+      revision: e.revision,
+      settled: e.settled,
+      allocations: (allocationsByExpense.get(e.id) ?? []).map((allocation) => ({
+        membershipId: allocation.membership_id,
+        userId: allocation.participant_user_id,
+        name: allocation.participant_name_snapshot,
+        amount: Number(allocation.amount),
+        percentage: allocation.percentage == null ? null : Number(allocation.percentage),
+      })),
       created_at: e.created_at,
       createdAt: e.created_at,
     })),
@@ -342,31 +443,71 @@ export async function loadBookingsSection(tripId: string) {
 
 export async function loadLocationsSection(tripId: string) {
   const selected = await query<{
+    selection_id: string;
     catalog_location_id: string;
     lat: string;
     lng: string;
     name: string | null;
     description: string | null;
     estimated_time: string | null;
+    added_by: string | null;
+    added_by_kind: "user" | "system" | "unknown";
+    added_by_name: string | null;
+    added_at: string;
+    updated_by: string | null;
+    updated_by_name: string | null;
+    updated_at: string;
+    source: "manual" | "onboarding" | "alesya" | "import";
+    status: "planned" | "confirmed" | "completed" | "cancelled";
+    day: number | null;
+    start_time: string | null;
+    assigned_membership_ids: string[];
+    revision: number;
+    position: number;
   }>(
-    `SELECT tls.catalog_location_id, tls.lat, tls.lng,
+    `SELECT tls.selection_id, tls.catalog_location_id, tls.lat, tls.lng,
             COALESCE(NULLIF(lc.name_ru, ''), NULLIF(lc.name, ''), tls.name, '') AS name,
             COALESCE(tls.description, lc.description, '') AS description,
-            tls.estimated_time
+            tls.estimated_time, tls.added_by::text, tls.added_by_kind,
+            CASE
+              WHEN tls.added_by_kind = 'system' THEN 'Алеся'
+              WHEN tls.added_by_kind = 'unknown' THEN NULL
+              ELSE added_user.name
+            END AS added_by_name,
+            tls.added_at, tls.updated_by::text, updated_user.name AS updated_by_name,
+            tls.updated_at, tls.source, tls.status, tls.day, tls.start_time,
+            tls.assigned_membership_ids, tls.revision, tls.position
      FROM trip_location_selections tls
      LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
+     LEFT JOIN users added_user ON added_user.id = tls.added_by
+     LEFT JOIN users updated_user ON updated_user.id = tls.updated_by
      WHERE tls.trip_id = $1
-     ORDER BY tls.position ASC NULLS LAST, tls.catalog_location_id ASC`,
+     ORDER BY tls.position ASC NULLS LAST, tls.selection_id ASC`,
     [tripId]
   );
 
   return {
     selected: selected.map((s) => ({
+      selectionId: s.selection_id,
       id: s.catalog_location_id,
       name: s.name ?? "",
       description: s.description ?? "",
       coordinates: [Number(s.lat), Number(s.lng)] as [number, number],
       estimatedTime: s.estimated_time ?? undefined,
+      addedBy: s.added_by,
+      addedByKind: s.added_by_kind,
+      addedByName: s.added_by_name ?? (s.added_by_kind === "unknown" ? "Unknown" : undefined),
+      addedAt: s.added_at,
+      updatedBy: s.updated_by,
+      updatedByName: s.updated_by_name ?? undefined,
+      updatedAt: s.updated_at,
+      source: s.source,
+      status: s.status,
+      day: s.day ?? undefined,
+      startTime: s.start_time ?? undefined,
+      assignedMembershipIds: s.assigned_membership_ids,
+      revision: s.revision,
+      position: s.position,
     })),
     catalog_version: "2024-06",
   };

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { queryOne } from "../db.js";
 import { insertAiMessage, validateAttachments } from "../trips/routes/chat.js";
 import { sendEmail } from "../lib/email.js";
+import { hub } from "../ws/hub.js";
 
 export const internalRouter = Router();
 
@@ -33,6 +34,22 @@ internalRouter.post("/trips/:tripId/messages/ai", async (req, res) => {
   const attachments = validateAttachments(parsed.data.attachments ?? []);
   const payload = await insertAiMessage(tripId, parsed.data.text, attachments);
   res.json(payload);
+});
+
+const revokeTripAccessSchema = z.object({
+  userId: z.string().min(1),
+  reason: z.string().trim().min(1).max(120).optional(),
+});
+
+internalRouter.post("/trips/:tripId/revoke-access", async (req, res) => {
+  const parsed = revokeTripAccessSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  hub.disconnectUser(
+    req.params.tripId!,
+    parsed.data.userId,
+    parsed.data.reason ?? "Trip access revoked"
+  );
+  res.json({ ok: true });
 });
 
 const payloadAdminEmailSchema = z.object({

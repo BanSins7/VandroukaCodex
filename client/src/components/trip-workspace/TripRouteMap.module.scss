@@ -363,6 +363,104 @@
   background: #111827;
 }
 
+.participantLegend {
+  position: absolute;
+  left: 16px;
+  top: 92px;
+  z-index: 500;
+  display: grid;
+  gap: 6px;
+  width: min(310px, calc(100% - 32px));
+  max-height: min(48%, 330px);
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--c-map-control-border);
+  border-radius: 10px;
+  background: var(--c-map-control-bg);
+  color: var(--c-map-control-text);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+
+  > strong { font-size: 12px; }
+  label {
+    display: grid;
+    grid-template-columns: auto 28px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    cursor: pointer;
+  }
+  input { width: 16px; height: 16px; accent-color: var(--c-brand); }
+  i { width: 28px; height: 0; border-top: 3px solid; }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; }
+  small { grid-column: 3; margin-top: -5px; color: var(--c-text-muted); font-size: 10px; }
+}
+
+.participantTextAlternative {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 500;
+  width: min(420px, calc(100% - 28px));
+  max-height: 45%;
+  overflow: auto;
+  border: 1px solid var(--c-map-control-border);
+  border-radius: 10px;
+  background: var(--c-map-control-bg);
+  color: var(--c-map-control-text);
+  box-shadow: var(--shadow-sm);
+
+  summary { padding: 9px 11px; cursor: pointer; font-size: 11px; font-weight: 700; }
+  ol { margin: 0; padding: 0 16px 12px 32px; }
+  li { margin-top: 6px; font-size: 11px; line-height: 1.4; }
+}
+
+.wrap :global(.participant-map-origin) {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: var(--participant-color);
+  color: white;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 28%);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.wrap :global(.participant-map-line-label) {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: var(--participant-color);
+  color: white;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 25%);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+@media (max-width: 480px) {
+  .participantLegend {
+    top: auto;
+    bottom: 52px;
+    left: 8px;
+    width: calc(100% - 16px);
+    max-height: 34%;
+  }
+  .participantTextAlternative {
+    right: 8px;
+    bottom: 8px;
+    width: calc(100% - 16px);
+  }
+  .participantTextAlternative[open] {
+    max-height: 46%;
+  }
+}
+
 @keyframes route-map-spin {
   to {
     transform: rotate(360deg);

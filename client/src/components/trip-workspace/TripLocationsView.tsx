@@ -30,7 +30,12 @@ import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
-import { saveLocationSelections, useLocationCatalog, useTripLocations } from "@/hooks/useTripWorkspaceSections";
+import {
+  addLocationSelection,
+  removeLocationSelection,
+  useLocationCatalog,
+  useTripLocations,
+} from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { emitTripSync } from "@/lib/tripSyncBus";
@@ -311,10 +316,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   };
 
   const inRouteCount = routePointIds.size;
-
-  const catalogIdsForSave = useCallback((ids: Iterable<string>) => {
-    return [...ids].filter((id) => !id.startsWith("stop-") && !id.startsWith("leg-"));
-  }, []);
+  const selectionByCatalogId = useMemo(
+    () => new Map((tripLocations?.selected ?? []).map((selection) => [selection.id, selection])),
+    [tripLocations?.selected]
+  );
 
   const handleToggleRoute = async (place: CatalogLocation, e?: React.MouseEvent) => {
     if (savingRoute) return;
@@ -345,6 +350,16 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     labels.set(place.id, { name, description });
 
     if (next.has(place.id)) {
+      const persistedSelection = selectionByCatalogId.get(place.id);
+      if (
+        !isGuest &&
+        !window.confirm(t("tripWorkspace.locations.removeImpactConfirm", {
+          name,
+          defaultValue: `Remove ${name}? The route, calendar, and budget will be recalculated.`,
+        }))
+      ) {
+        return;
+      }
       next.delete(place.id);
       labels.delete(place.id);
       applyRoutePoints(next, labels);
@@ -354,7 +369,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         skipServerSyncRef.current = true;
         try {
           await ensureTripOnServer(tripId);
-          await saveLocationSelections(tripId, catalogIdsForSave(next));
+          if (!persistedSelection) throw new Error("Selection metadata is not loaded");
+          await removeLocationSelection(tripId, persistedSelection.selectionId, persistedSelection.revision);
           emitTripSync({
             type: "location:removed",
             tripId,
@@ -392,7 +408,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       skipServerSyncRef.current = true;
       try {
         await ensureTripOnServer(tripId);
-        await saveLocationSelections(tripId, catalogIdsForSave(next));
+        await addLocationSelection(tripId, place.id);
         emitTripSync({
           type: "location:added",
           tripId,
@@ -443,6 +459,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     setQuery("");
     setCategoryFilter("all");
   };
+
+  const detailSelection = detailPlace ? selectionByCatalogId.get(detailPlace.id) : undefined;
 
   if (!isGuest && !catalogLoaded && !selectedLoaded && (catalogLoading || selectedLoading)) {
     return <TripLocationsSkeleton />;
@@ -508,6 +526,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       <div className={cn(styles.grid, pageFetching && styles.gridLoading)}>
         {filtered.map((place, index) => {
           const isAdded = routePointIds.has(place.id);
+          const selection = selectionByCatalogId.get(place.id);
           const name = catalogDisplayName(place, locale);
           const description = truncateDescription(t(place.descriptionKey, place.description));
           const priceLabel = place.entryFee != null
@@ -546,6 +565,16 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 <span className={styles.categoryBadgeInline}>{categoryLabel(place.category, t)}</span>
                 <h2 className={styles.cardTitle}>{name}</h2>
                 <p className={styles.cardDescription}>{description}</p>
+                {selection && (
+                  <p className={styles.attribution}>
+                    {t("tripWorkspace.locations.addedBy", {
+                      name: selection.addedByName ?? t("tripWorkspace.locations.unknownAuthor"),
+                      date: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" })
+                        .format(new Date(selection.addedAt)),
+                    })}
+                    {selection.source === "alesya" ? ` · ${t("tripWorkspace.locations.sourceAlesya")}` : ""}
+                  </p>
+                )}
 
                 <div className={styles.cardMeta}>
                   <button
@@ -714,6 +743,18 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               <p className={styles.sheetDescription}>
                 {t(detailPlace.descriptionKey, detailPlace.description)}
               </p>
+              {detailSelection && (
+                <p className={styles.attribution}>
+                  {t("tripWorkspace.locations.addedBy", {
+                    name: detailSelection.addedByName ?? t("tripWorkspace.locations.unknownAuthor"),
+                    date: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" })
+                      .format(new Date(detailSelection.addedAt)),
+                  })}
+                  {detailSelection.updatedByName && detailSelection.updatedAt !== detailSelection.addedAt
+                    ? ` · ${t("tripWorkspace.locations.updatedBy", { name: detailSelection.updatedByName })}`
+                    : ""}
+                </p>
+              )}
 
               <div className={styles.sheetStats}>
                 <div className={styles.statChip}>

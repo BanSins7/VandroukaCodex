@@ -28,6 +28,7 @@ function mapMemberRow(
 ) {
   return {
     id: r.user_id,
+    membershipId: r.membership_id,
     name: r.name,
     email: r.email,
     avatar: r.avatar ?? undefined,
@@ -47,7 +48,7 @@ export async function tripMembersByTripIds(tripIds: string[]): Promise<Map<strin
   const rows = await query<
     TripMemberRow & { email: string; name: string; avatar: string | null }
   >(
-    `SELECT tm.trip_id, tm.user_id, tm.role, tm.joined_at, tm.preferences_json, tm.status, tm.location,
+    `SELECT tm.trip_id, tm.user_id, tm.membership_id, tm.role, tm.joined_at, tm.preferences_json, tm.status, tm.location,
             u.email, u.name, u.avatar
      FROM trip_members tm
      JOIN users u ON u.id = tm.user_id
@@ -71,18 +72,22 @@ export async function tripInvites(tripId: string) {
 }
 
 type InviteApiRow = {
-  email: string;
+  id: string;
+  email: string | null;
   status: string;
-  sentAt: string;
-  sent_at: string;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
 function mapInviteRow(r: TripInviteRow): InviteApiRow {
   return {
+    id: r.id,
     email: r.email,
     status: r.status,
-    sentAt: r.sent_at,
-    sent_at: r.sent_at,
+    expiresAt: r.expires_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
   };
 }
 
@@ -91,7 +96,10 @@ export async function tripInvitesByTripIds(tripIds: string[]): Promise<Map<strin
   if (tripIds.length === 0) return result;
 
   const rows = await query<TripInviteRow>(
-    "SELECT trip_id, email, status, sent_at FROM trip_invites WHERE trip_id = ANY($1)",
+    `SELECT id, trip_id, email, role, token_hash, status, expires_at, created_by,
+            accepted_by, responded_by, accepted_at, responded_at, revoked_at, created_at, updated_at
+     FROM trip_group_invites WHERE trip_id = ANY($1)
+     ORDER BY created_at DESC`,
     [tripIds]
   );
 
@@ -107,8 +115,8 @@ export async function tripInvitesByTripIds(tripIds: string[]): Promise<Map<strin
 export async function tripRolesByTripIds(
   tripIds: string[],
   userId: string
-): Promise<Map<string, "organizer" | "member">> {
-  const result = new Map<string, "organizer" | "member">();
+): Promise<Map<string, "organizer" | "member" | "curator">> {
+  const result = new Map<string, "organizer" | "member" | "curator">();
   if (tripIds.length === 0) return result;
 
   const rows = await query<{ trip_id: string; role: string }>(
@@ -116,16 +124,23 @@ export async function tripRolesByTripIds(
             CASE
               WHEN t.owner_id = $2 THEN 'organizer'
               WHEN tm.role = 'organizer' THEN 'organizer'
-              ELSE 'member'
+              WHEN tm.user_id IS NOT NULL THEN 'member'
+              ELSE 'curator'
             END AS role
      FROM trips t
      LEFT JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = $2
-     WHERE t.id = ANY($1) AND (t.owner_id = $2 OR tm.user_id IS NOT NULL)`,
+     LEFT JOIN trip_curator_assignments ca
+       ON ca.trip_id = t.id AND ca.user_id = $2 AND ca.status = 'active'
+      AND ca.starts_at <= now() AND (ca.ends_at IS NULL OR ca.ends_at > now())
+     WHERE t.id = ANY($1) AND (t.owner_id = $2 OR tm.user_id IS NOT NULL OR ca.user_id IS NOT NULL)`,
     [tripIds, userId]
   );
 
   for (const row of rows) {
-    result.set(row.trip_id, row.role === "organizer" ? "organizer" : "member");
+    result.set(
+      row.trip_id,
+      row.role === "organizer" ? "organizer" : row.role === "curator" ? "curator" : "member"
+    );
   }
 
   return result;
@@ -185,6 +200,7 @@ export function tripToApi(row: TripRow, permissions?: TripPermissions) {
     total_budget: Number(row.total_budget ?? 0),
     currency: row.currency ?? "USD",
     workspace_mode: row.workspace_mode ?? "solo",
+    group_status: row.group_status ?? "active",
     route: safeJSON(row.route_json, null),
     creationState: parseCreationState(row.creation_state_json) ?? undefined,
     ...(permissions ? { permissions } : {}),
@@ -200,6 +216,7 @@ export function messageToApi(row: MessageRow) {
     user_avatar: row.user_avatar ?? undefined,
     text: row.text,
     type: row.type,
+    author_role: row.author_role,
     reply_to: row.reply_to ?? null,
     reactions: safeJSON(row.reactions_json, []),
     poll: safeJSON(row.poll_json, null),

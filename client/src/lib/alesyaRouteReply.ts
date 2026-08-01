@@ -183,7 +183,7 @@ export async function applyAlesyaRouteToTrip(tripId: string, stops: RouteStopPay
   const catalogIds = await resolveCatalogIdsForStops(validStops);
 
   if (catalogIds.length === validStops.length) {
-    await saveLocationSelections(tripId, catalogIds);
+    await saveLocationSelections(tripId, catalogIds, "alesya");
   } else {
     const places = validStops.map((stop, index) => ({
       id: catalogIds[index] ?? `alesya-${index}`,

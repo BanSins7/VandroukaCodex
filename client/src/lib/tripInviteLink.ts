@@ -7,8 +7,7 @@ import {
 
 /** Build a locale-aware join URL for sharing a trip invite. */
 export function buildTripJoinLink(
-  tripId: string,
-  token?: string | null,
+  token: string,
   locale?: AppLocale
 ): string {
   const base =
@@ -22,7 +21,6 @@ export function buildTripJoinLink(
       ? getLocaleFromPath(window.location.pathname) ?? DEFAULT_LOCALE
       : DEFAULT_LOCALE);
 
-  const key = token ?? tripId;
-  const path = withLocale(`/join?token=${encodeURIComponent(key)}`, resolvedLocale);
+  const path = withLocale(`/join?token=${encodeURIComponent(token)}`, resolvedLocale);
   return `${base}${path}`;
 }

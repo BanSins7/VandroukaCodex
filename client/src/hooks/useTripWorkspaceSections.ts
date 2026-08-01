@@ -4,6 +4,11 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/apiClient";
 import { tripQueryKeys } from "@/lib/tripQueryKeys";
+import type {
+  ParticipantTransportSnapshot,
+  SaveParticipantTravelPlanPayload,
+  VerifiedTravelPlace,
+} from "@/types/participantTransport";
 
 type FetchState<T> = {
   data: T | null;
@@ -54,6 +59,12 @@ export function useTripRoute(tripId: string) {
   );
 }
 
+export function useParticipantTransport(tripId: string) {
+  return useTripSection<ParticipantTransportSnapshot>(
+    tripId ? `/trips/${tripId}/participant-transport` : null
+  );
+}
+
 export function useTripBudget(tripId: string) {
   return useTripSection<Record<string, unknown>>(tripId ? `/trips/${tripId}/budget` : null);
 }
@@ -70,10 +81,33 @@ export function useTripBookings(tripId: string) {
 }
 
 export function useTripLocations(tripId: string) {
-  return useTripSection<{ selected: unknown[]; catalog_version?: string }>(
+  return useTripSection<{ selected: TripLocationSelection[]; catalog_version?: string }>(
     tripId ? `/trips/${tripId}/locations` : null
   );
 }
+
+export type TripLocationSelection = {
+  selectionId: string;
+  id: string;
+  name: string;
+  description: string;
+  coordinates: [number, number];
+  estimatedTime?: string;
+  addedBy: string | null;
+  addedByKind: "user" | "system" | "unknown";
+  addedByName?: string;
+  addedAt: string;
+  updatedBy?: string | null;
+  updatedByName?: string;
+  updatedAt: string;
+  source: "manual" | "onboarding" | "alesya" | "import";
+  status: "planned" | "confirmed" | "completed" | "cancelled";
+  day?: number;
+  startTime?: string;
+  assignedMembershipIds: string[];
+  revision: number;
+  position: number;
+};
 
 export type LocationCatalogPage = {
   items: unknown[];
@@ -136,6 +170,23 @@ export async function saveTripRoute(
   return api.put(`/trips/${tripId}/route`, payload);
 }
 
+export async function verifyParticipantTravelPlace(tripId: string, query: string) {
+  return api.get<{ place: VerifiedTravelPlace }>(
+    `/trips/${tripId}/participant-transport/geocode?q=${encodeURIComponent(query)}`
+  );
+}
+
+export async function saveParticipantTravelPlan(
+  tripId: string,
+  membershipId: string,
+  payload: SaveParticipantTravelPlanPayload
+) {
+  return api.put<{ snapshot: ParticipantTransportSnapshot }>(
+    `/trips/${tripId}/participant-transport/${encodeURIComponent(membershipId)}`,
+    payload
+  );
+}
+
 export async function saveTripBudget(tripId: string, payload: Record<string, unknown>) {
   return api.patch(`/trips/${tripId}/budget`, payload);
 }
@@ -144,8 +195,8 @@ export async function createTripBudgetExpense(tripId: string, payload: Record<st
   return api.post(`/trips/${tripId}/budget/expenses`, payload);
 }
 
-export async function deleteTripBudgetExpense(tripId: string, expenseId: string) {
-  return api.delete(`/trips/${tripId}/budget/expenses/${expenseId}`);
+export async function deleteTripBudgetExpense(tripId: string, expenseId: string, revision: number) {
+  return api.delete(`/trips/${tripId}/budget/expenses/${expenseId}?revision=${revision}`);
 }
 
 export async function updateTripBudgetExpense(
@@ -156,8 +207,33 @@ export async function updateTripBudgetExpense(
   return api.patch(`/trips/${tripId}/budget/expenses/${expenseId}`, payload);
 }
 
-export async function saveLocationSelections(tripId: string, locationIds: string[]) {
-  return api.put(`/trips/${tripId}/locations/selections`, { location_ids: locationIds });
+export async function saveLocationSelections(
+  tripId: string,
+  locationIds: string[],
+  source: "manual" | "onboarding" | "alesya" | "import" = "manual"
+) {
+  return api.put(`/trips/${tripId}/locations/selections`, { location_ids: locationIds, source });
+}
+
+export async function addLocationSelection(
+  tripId: string,
+  catalogLocationId: string,
+  source: "manual" | "onboarding" | "alesya" | "import" = "manual"
+) {
+  return api.post(`/trips/${tripId}/locations/selections`, {
+    catalog_location_id: catalogLocationId,
+    source,
+  });
+}
+
+export async function removeLocationSelection(
+  tripId: string,
+  selectionId: string,
+  revision: number
+) {
+  return api.delete(
+    `/trips/${tripId}/locations/selections/${encodeURIComponent(selectionId)}?revision=${revision}`
+  );
 }
 
 export async function createTripBooking(tripId: string, payload: Record<string, unknown>) {

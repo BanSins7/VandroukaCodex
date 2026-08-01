@@ -11,6 +11,9 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  Archive,
+  LogOut,
+  ShieldCheck,
   UserPlus,
   Users,
   X,
@@ -23,8 +26,8 @@ import { Avatar, Badge, Button, Input, Modal, ProgressBar } from "@/components/u
 import modalStyles from "@/components/ui/Modal.module.scss";
 import { formatDisplayDate, toDateInputValue } from "@/lib/dateUtils";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import { showToast } from "@/lib/toast";
+import { groupLifecycleCopy } from "@/lib/groupLifecycleCopy";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthGate } from "@/hooks/useAuthGate";
 import { useAuthStore } from "@/store/authStore";
@@ -52,7 +55,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const sendInvites = useTripsStore((s) => s.sendInvites);
-  const addPendingInvite = useTripsStore((s) => s.addPendingInvite);
+  const createInviteLink = useTripsStore((s) => s.createInviteLink);
+  const resendInvite = useTripsStore((s) => s.resendInvite);
+  const leaveTrip = useTripsStore((s) => s.leaveTrip);
+  const setGroupStatus = useTripsStore((s) => s.setGroupStatus);
   const removePendingInvite = useTripsStore((s) => s.removePendingInvite);
   const removeMember = useTripsStore((s) => s.removeMember);
   const updateTrip = useTripsStore((s) => s.updateTrip);
@@ -76,6 +82,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const [draftStartDate, setDraftStartDate] = useState("");
   const [draftEndDate, setDraftEndDate] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lifecycleAction, setLifecycleAction] = useState<"leave" | "close" | "archive" | null>(null);
 
   const isSolo = trip?.workspaceMode === "solo" || (trip?.members?.length ?? 0) === 0;
 
@@ -91,14 +98,21 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     return [...me, ...others];
   }, [trip?.members, user?.avatar, user?.email, user?.id, user?.name]);
 
-  const pendingInvites = trip?.pendingInvites?.filter((i) => i.status === "pending") ?? [];
+  const allInvites = trip?.pendingInvites ?? [];
+  const pendingInvites = allInvites.filter((i) => i.status === "pending");
 
   const avgReadiness = members.length
     ? Math.round(members.reduce((sum, m) => sum + readinessScore(m.status), 0) / members.length)
     : 0;
 
-  const isOrganizer =
-    trip?.ownerId === user?.id || members.find((m) => m.id === user?.id)?.role === "organizer";
+  const role = trip?.permissions?.role ?? members.find((m) => m.id === user?.id)?.role;
+  const isOrganizer = role === "organizer" || trip?.ownerId === user?.id;
+  const isMember = role === "member";
+  const isCurator = role === "curator";
+  const groupStatus = trip?.groupStatus ?? "active";
+  const groupActive = groupStatus === "active";
+  const usedSlots = members.length + pendingInvites.length;
+  const lifecycleCopy = groupLifecycleCopy(locale);
 
   const dateRange =
     trip?.startDate && trip?.endDate
@@ -137,6 +151,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     if (inviteEmails.includes(email)) return false;
     if (members.some((m) => m.email.toLowerCase() === email)) {
       showToast.error(t("tripWorkspace.group.alreadyMember"));
+      return false;
+    }
+    if (usedSlots + inviteEmails.length >= 8) {
+      showToast.error(t("groupsExtra.limitReached", { max: 8 }));
       return false;
     }
     setInviteEmails((prev) => [...prev, email]);
@@ -178,14 +196,8 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     setSending(true);
     const count = batch.length;
     try {
-      if (isGuest) {
-        const sentAt = new Date().toISOString().split("T")[0];
-        batch.forEach((email) => {
-          addPendingInvite(trip.id, { email, status: "pending", sentAt });
-        });
-      } else {
-        await sendInvites(trip.id, batch);
-      }
+      if (isGuest) return;
+      await sendInvites(trip.id, batch);
       if (isSolo) {
         await updateTrip(trip.id, { workspaceMode: "group" });
       }
@@ -202,16 +214,15 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     }
   };
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     if (!ensureAuth() || !trip) return;
-    const link = buildTripJoinLink(trip.id);
-    void copyTextToClipboard(link)
-      .then(() => {
-        showToast.success(t("tripWorkspace.group.linkCopied"));
-      })
-      .catch(() => {
-        showToast.error(t("tripWorkspace.group.linkCopyError"));
-      });
+    try {
+      const link = await createInviteLink(trip.id);
+      await copyTextToClipboard(link);
+      showToast.success(t("tripWorkspace.group.linkCopied"));
+    } catch {
+      showToast.error(t("tripWorkspace.group.linkCopyError"));
+    }
   };
 
   const handleRemoveMember = async (memberId: string) => {
@@ -222,17 +233,36 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     showToast.success(t("tripWorkspace.group.memberRemoved"));
   };
 
-  const handleCancelInvite = (email: string) => {
+  const handleCancelInvite = async (inviteId: string) => {
     if (!ensureAuth() || !trip) return;
-    removePendingInvite(trip.id, email);
+    await removePendingInvite(trip.id, inviteId);
     showToast.success(t("tripWorkspace.group.inviteCancelled"));
   };
 
-  const handleSendInviteAgain = (email: string) => {
-    if (!ensureAuth()) return;
-    showToast.success(
-      t("tripWorkspace.group.inviteSentAgain", { email })
-    );
+  const handleSendInviteAgain = async (inviteId: string, email: string | null) => {
+    if (!ensureAuth() || !trip) return;
+    try {
+      await resendInvite(trip.id, inviteId);
+      showToast.success(t("tripWorkspace.group.inviteSentAgain", { email: email ?? lifecycleCopy.linkInvite }));
+    } catch {
+      showToast.error(t("tripWorkspace.group.inviteError"));
+    }
+  };
+
+  const handleLifecycleAction = async () => {
+    if (!trip || !lifecycleAction) return;
+    setSaving(true);
+    try {
+      if (lifecycleAction === "leave") {
+        await leaveTrip(trip.id);
+        router.replace(withLocale("/dashboard/trips", locale));
+      } else {
+        await setGroupStatus(trip.id, lifecycleAction === "close" ? "closed" : "archived");
+      }
+      setLifecycleAction(null);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openEditDates = () => {
@@ -286,17 +316,18 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     </>
   );
 
-  const inviteButton = (
+  const inviteButton = isOrganizer && groupActive ? (
     <Button
       size="sm"
       variant="primary"
       leftIcon={<UserPlus size={16} />}
       data-alesya-target="group-invite"
       onClick={() => ensureAuth(() => setInviteOpen(true))}
+      disabled={usedSlots >= 8}
     >
       {t("tripWorkspace.group.invite")}
     </Button>
-  );
+  ) : null;
 
   if (!trip) {
     return null;
@@ -308,6 +339,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         <div className={styles.headerText}>
           <h1 className={styles.title}>{t("tripWorkspace.group.title")}</h1>
           <p className={styles.subtitle}>{subtitleText}</p>
+          {isCurator && (
+            <p className={styles.subtitle}><ShieldCheck size={14} aria-hidden /> {lifecycleCopy.curator}: {lifecycleCopy.curatorReadOnly}</p>
+          )}
+          {!groupActive && <p className={styles.subtitle}>{lifecycleCopy.readOnly}</p>}
           {datesControl}
         </div>
         {inviteButton}
@@ -316,7 +351,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       <div className={styles.stats}>
         <button type="button" className={styles.statCard} onClick={scrollToMembers}>
           <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers")}</span>
-          <strong className={styles.statValue}>{members.length}</strong>
+          <strong className={styles.statValue}>{usedSlots} / 8</strong>
         </button>
         <button type="button" className={styles.statCard} onClick={() => setReadinessOpen(true)}>
           <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness")}</span>
@@ -326,7 +361,14 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         <button
           type="button"
           className={styles.statCard}
-          onClick={() => (pendingInvites.length > 0 ? setPendingOpen(true) : ensureAuth(() => setInviteOpen(true)))}
+          onClick={() => {
+            if (!isOrganizer) return;
+            if (pendingInvites.length > 0) {
+              setPendingOpen(true);
+            } else {
+              ensureAuth(() => setInviteOpen(true));
+            }
+          }}
         >
           <span className={styles.statLabel}>{t("tripWorkspace.group.statsPending")}</span>
           <strong className={styles.statValue}>{pendingInvites.length}</strong>
@@ -346,14 +388,16 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               </div>
               <h3>{t("tripWorkspace.group.soloTitle")}</h3>
               <p>{t("tripWorkspace.group.soloHint")}</p>
-              <div className={styles.soloActions}>
-                <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
-                  {t("tripWorkspace.inviteFriends")}
-                </Button>
-                <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-                  {t("tripWorkspace.group.copyLink")}
-                </Button>
-              </div>
+              {isOrganizer && groupActive && (
+                <div className={styles.soloActions}>
+                  <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
+                    {t("tripWorkspace.inviteFriends")}
+                  </Button>
+                  <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()}>
+                    {t("tripWorkspace.group.copyLink")}
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className={styles.memberGrid}>
@@ -432,15 +476,15 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               </div>
               <ul className={styles.pendingList}>
                 {pendingInvites.slice(0, 3).map((invite) => (
-                  <li key={invite.email} className={styles.pendingRow}>
+                  <li key={invite.id} className={styles.pendingRow}>
                     <Mail size={14} aria-hidden />
-                    <span>{invite.email}</span>
+                    <span>{invite.email ?? lifecycleCopy.linkInvite}</span>
                     {isOrganizer && (
                       <div className={styles.pendingActions}>
-                        <button type="button" onClick={() => handleSendInviteAgain(invite.email)}>
+                        <button type="button" onClick={() => void handleSendInviteAgain(invite.id, invite.email)}>
                           {t("tripWorkspace.group.sendAgain")}
                         </button>
-                        <button type="button" onClick={() => handleCancelInvite(invite.email)}>
+                        <button type="button" onClick={() => void handleCancelInvite(invite.id)}>
                           {t("common.cancel")}
                         </button>
                       </div>
@@ -453,27 +497,52 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         </section>
 
         <aside className={styles.sidebar}>
-          <section className={styles.sideCard}>
-            <h3>
-              <Link2 size={16} aria-hidden />
-              {t("tripWorkspace.group.inviteLink")}
-            </h3>
-            <p>{t("tripWorkspace.group.inviteLinkHint")}</p>
-            <div className={styles.sideActions}>
-              <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
-                {t("tripWorkspace.group.copyLink")}
+          {isOrganizer && groupActive && (
+            <section className={styles.sideCard}>
+              <h3>
+                <Link2 size={16} aria-hidden />
+                {t("tripWorkspace.group.inviteLink")}
+              </h3>
+              <p>{t("tripWorkspace.group.inviteLinkHint")}</p>
+              <div className={styles.sideActions}>
+                <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()} disabled={usedSlots >= 8}>
+                  {t("tripWorkspace.group.copyLink")}
+                </Button>
+                <Button size="sm" variant="outline" block leftIcon={<QrCode size={14} />} onClick={() => ensureAuth(() => setQrOpen(true))} disabled={usedSlots >= 8}>
+                  {t("tripWorkspace.group.showQr")}
+                </Button>
+              </div>
+            </section>
+          )}
+          {isOrganizer && (
+            <section className={styles.sideCard}>
+              <h3><Archive size={16} aria-hidden /> {groupActive ? lifecycleCopy.close : lifecycleCopy.restore}</h3>
+              <p>{groupActive ? lifecycleCopy.closeConfirm : lifecycleCopy.readOnly}</p>
+              <div className={styles.sideActions}>
+                {groupActive ? (
+                  <>
+                    <Button size="sm" variant="outline" block onClick={() => setLifecycleAction("close")}>{lifecycleCopy.close}</Button>
+                    <Button size="sm" variant="outline" block onClick={() => setLifecycleAction("archive")}>{lifecycleCopy.archive}</Button>
+                  </>
+                ) : (
+                  <Button size="sm" variant="outline" block onClick={() => void setGroupStatus(trip.id, "active")}>{lifecycleCopy.restore}</Button>
+                )}
+              </div>
+            </section>
+          )}
+          {isMember && (
+            <section className={styles.sideCard}>
+              <Button size="sm" variant="outline" block leftIcon={<LogOut size={14} />} onClick={() => setLifecycleAction("leave")}>
+                {lifecycleCopy.leave}
               </Button>
-              <Button size="sm" variant="outline" block leftIcon={<QrCode size={14} />} onClick={() => ensureAuth(() => setQrOpen(true))}>
-                {t("tripWorkspace.group.showQr")}
-              </Button>
-            </div>
-          </section>
+            </section>
+          )}
         </aside>
       </div>
 
       {/* Invite modal */}
       <Modal
-        open={inviteOpen}
+        open={isOrganizer && groupActive && inviteOpen}
         onClose={() => setInviteOpen(false)}
         title={t("tripWorkspace.group.inviteTitle")}
         subtitle={t("tripWorkspace.group.inviteHint")}
@@ -484,7 +553,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         footerClassName={modalStyles.footerCompact}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={handleCopyLink}>
+            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()}>
               {t("tripWorkspace.group.copyLink")}
             </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>
@@ -586,24 +655,38 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         }
       >
         <ul className={styles.pendingList}>
-          {pendingInvites.map((invite) => (
-            <li key={invite.email} className={styles.pendingRow}>
+          {allInvites.map((invite) => (
+            <li key={invite.id} className={styles.pendingRow}>
               <Mail size={14} aria-hidden />
-              <span>{invite.email}</span>
-              {isOrganizer && (
+              <span>{invite.email ?? lifecycleCopy.linkInvite} · {invite.status}</span>
+              {isOrganizer && invite.status !== "accepted" && (
                 <div className={styles.pendingActions}>
-                  <button type="button" onClick={() => handleSendInviteAgain(invite.email)}>
+                  <button type="button" onClick={() => void handleSendInviteAgain(invite.id, invite.email)}>
                     <RefreshCw size={12} />
                     {t("tripWorkspace.group.sendAgain")}
                   </button>
-                  <button type="button" onClick={() => handleCancelInvite(invite.email)}>
+                  {invite.status === "pending" && <button type="button" onClick={() => void handleCancelInvite(invite.id)}>
                     {t("common.cancel")}
-                  </button>
+                  </button>}
                 </div>
               )}
             </li>
           ))}
         </ul>
+      </Modal>
+
+      <Modal
+        open={lifecycleAction !== null}
+        onClose={() => !saving && setLifecycleAction(null)}
+        title={lifecycleAction === "leave" ? lifecycleCopy.leave : lifecycleAction === "archive" ? lifecycleCopy.archive : lifecycleCopy.close}
+        footer={
+          <div className={styles.modalFooter}>
+            <Button variant="outline" disabled={saving} onClick={() => setLifecycleAction(null)}>{t("common.cancel")}</Button>
+            <Button variant="danger" disabled={saving} onClick={() => void handleLifecycleAction()}>{lifecycleCopy.confirm}</Button>
+          </div>
+        }
+      >
+        <p>{lifecycleAction === "leave" ? lifecycleCopy.leaveConfirm : lifecycleAction === "archive" ? lifecycleCopy.archiveConfirm : lifecycleCopy.closeConfirm}</p>
       </Modal>
 
       {/* Edit dates */}

@@ -2,11 +2,23 @@ import type { WebSocket, RawData } from "ws";
 import type { WsClient } from "./hub.js";
 import { hub } from "./hub.js";
 import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../constants/aiGuide.js";
+import { isTripMember } from "../trips/access.js";
 
 export function attachHandlers(ws: WebSocket, client: WsClient) {
   hub.join(client);
 
-  ws.on("message", (raw: RawData) => {
+  const accessTimer = setInterval(() => {
+    void isTripMember(client.tripId, client.userId).then((allowed) => {
+      if (!allowed) hub.disconnectUser(client.tripId, client.userId, "Trip access revoked");
+    }).catch(() => undefined);
+  }, 5_000);
+  accessTimer.unref();
+
+  ws.on("message", async (raw: RawData) => {
+    if (!(await isTripMember(client.tripId, client.userId).catch(() => false))) {
+      hub.disconnectUser(client.tripId, client.userId, "Trip access revoked");
+      return;
+    }
     let msg: any;
     try {
       msg = JSON.parse(raw.toString());
@@ -65,6 +77,10 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
     }
   });
 
-  ws.on("close", () => hub.leave(client));
-  ws.on("error", () => hub.leave(client));
+  const cleanup = () => {
+    clearInterval(accessTimer);
+    hub.leave(client);
+  };
+  ws.on("close", cleanup);
+  ws.on("error", cleanup);
 }

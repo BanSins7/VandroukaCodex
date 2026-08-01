@@ -67,6 +67,7 @@ try {
 
   for (const [alias, id, email, password, name, verified, security] of users) {
     const passwordHash = bcrypt.hashSync(password, 10);
+    const profileComplete = verified;
     const notifications = alias === "organizer-a" ? {
       due: [
         { alias: "trip-reminder-24h", dueAt: "2026-08-09T09:00:00.000Z", offsetHours: 24 },
@@ -74,12 +75,12 @@ try {
       ],
     } : {};
     await client.query(
-      `INSERT INTO users (id, email, password_hash, name, is_verified, security_json, notifications_json, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,now(),now())
+      `INSERT INTO users (id, email, password_hash, name, is_verified, profile_complete, security_json, notifications_json, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,now(),now())
        ON CONFLICT (id) DO UPDATE SET email=EXCLUDED.email, password_hash=EXCLUDED.password_hash,
          name=EXCLUDED.name, is_verified=EXCLUDED.is_verified, security_json=EXCLUDED.security_json,
-         notifications_json=EXCLUDED.notifications_json, updated_at=now()`,
-      [id, email, passwordHash, name, verified, JSON.stringify(security), JSON.stringify(notifications)]
+         profile_complete=EXCLUDED.profile_complete, notifications_json=EXCLUDED.notifications_json, updated_at=now()`,
+      [id, email, passwordHash, name, verified, profileComplete, JSON.stringify(security), JSON.stringify(notifications)]
     );
     await client.query(
       `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json)
@@ -121,7 +122,6 @@ try {
     [ids.personalTrip, ids.organizerA, "organizer"],
     [ids.groupTrip, ids.organizerA, "organizer"],
     [ids.groupTrip, ids.member, "member"],
-    [ids.groupTrip, ids.curator, "curator"],
     [ids.multiDayTrip, ids.organizerB, "organizer"],
   ];
   for (const [tripId, userId, role] of memberships) {
@@ -131,6 +131,23 @@ try {
       [tripId, userId, role]
     );
   }
+
+  // Curators are assignment-only. Remove stale membership left by older QA
+  // fixture versions so the persisted chat attribution exercises that role.
+  await client.query(
+    "DELETE FROM trip_members WHERE trip_id=$1 AND user_id=$2",
+    [ids.groupTrip, ids.curator]
+  );
+
+  await client.query(
+    `INSERT INTO trip_curator_assignments
+       (id,trip_id,user_id,assigned_by,status,starts_at,ends_at,created_at,updated_at)
+     VALUES('qa-curator-group-trip',$1,$2,'qa-fixtures','active',now(),NULL,now(),now())
+     ON CONFLICT(id) DO UPDATE SET
+       trip_id=EXCLUDED.trip_id,user_id=EXCLUDED.user_id,assigned_by=EXCLUDED.assigned_by,
+       status='active',starts_at=now(),ends_at=NULL,revoked_at=NULL,updated_at=now()`,
+    [ids.groupTrip, ids.curator]
+  );
 
   for (const [id, name, category, city, lat, lng, entryFee, contentStatus] of pois) {
     await client.query(

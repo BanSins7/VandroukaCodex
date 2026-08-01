@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   X, Plus, Mail, Check, Clock, Edit2,
@@ -18,7 +18,6 @@ import { useAuthGate } from "../hooks/useAuthGate";
 import { formatDisplayDate, toDateInputValue } from "../lib/dateUtils";
 import { QRModal } from "./QRModal";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { buildTripJoinLink } from "@/lib/tripInviteLink";
 import styles from "./GroupManagement.module.scss";
 
 interface GroupManagementProps {
@@ -48,6 +47,7 @@ export function GroupManagement({
     trips, activeTrip: activeTripId,
     updateTrip, removeMember,
     removePendingInvite, sendInvites,
+    createInviteLink,
     updateMemberPreferences,
   } = useTripsStore(
     useShallow((s) => ({
@@ -57,6 +57,7 @@ export function GroupManagement({
       removeMember: s.removeMember,
       removePendingInvite: s.removePendingInvite,
       sendInvites: s.sendInvites,
+      createInviteLink: s.createInviteLink,
       updateMemberPreferences: s.updateMemberPreferences,
     }))
   );
@@ -225,24 +226,23 @@ export function GroupManagement({
     }
   };
 
-  const handleCancelInvite = (email: string) => {
+  const handleCancelInvite = (inviteId: string) => {
     if (!ensureAuth()) return;
     if (!activeTrip) return;
-    removePendingInvite(activeTrip.id, email);
+    void removePendingInvite(activeTrip.id, inviteId);
     showToast.success(t("groupsExtra.inviteCancelled"));
   };
 
-  const handleCopyInviteLink = () => {
+  const handleCopyInviteLink = async () => {
     if (!ensureAuth()) return;
     if (!activeTrip) return;
-    const link = buildTripJoinLink(activeTrip.id);
-    void copyTextToClipboard(link)
-      .then(() => {
-        showToast.success(t("groupsExtra.linkCopied"));
-      })
-      .catch(() => {
-        showToast.error(t("groupsExtra.linkCopyError"));
-      });
+    try {
+      const link = await createInviteLink(activeTrip.id);
+      await copyTextToClipboard(link);
+      showToast.success(t("groupsExtra.linkCopied"));
+    } catch {
+      showToast.error(t("groupsExtra.linkCopyError"));
+    }
   };
 
   const togglePrefs = (memberId: string, member: TripMember) => {
@@ -341,14 +341,16 @@ export function GroupManagement({
               <MessageCircle size={18} /> {t("groupsExtra.openChat")}
             </Button>
           )}
-          <Button
-            type="button"
-            onClick={() => ensureAuth(() => setShowInvitePanel(true))}
-            disabled={currentCount >= maxMembers}
-            size="md"
-          >
-            <Plus size={18} /> {t("groupsExtra.invite")}
-          </Button>
+          {isOrganizer && (
+            <Button
+              type="button"
+              onClick={() => ensureAuth(() => setShowInvitePanel(true))}
+              disabled={currentCount >= maxMembers}
+              size="md"
+            >
+              <Plus size={18} /> {t("groupsExtra.invite")}
+            </Button>
+          )}
         </div>
       </div>
       )}
@@ -493,7 +495,7 @@ export function GroupManagement({
       </div>)}
 
       {/* Invite link */}
-      {(activeTab === undefined || activeTab === 'info') && (
+      {isOrganizer && (activeTab === undefined || activeTab === 'info') && (
         <div className={styles.inviteLinkSection}>
         <div className={styles.inviteLinkContent}>
           <LinkIcon size={16} className={styles.inviteLinkIcon} />
@@ -662,7 +664,7 @@ export function GroupManagement({
       </div>)}
 
       {/* Invitations by status */}
-      {(activeTab === undefined || activeTab === 'members') && (["pending", "accepted", "declined"] as const).map((status) => {
+      {isOrganizer && (activeTab === undefined || activeTab === 'members') && (["pending", "accepted", "declined", "revoked", "expired"] as const).map((status) => {
         const group = pendingInvites.filter((i) => i.status === status);
         if (group.length === 0) return null;
         const label =
@@ -670,7 +672,9 @@ export function GroupManagement({
             ? t("groupsExtra.pendingTitle")
             : status === "accepted"
             ? t("groupsExtra.acceptedTitle")
-            : t("groupsExtra.declinedTitle");
+            : status === "declined"
+            ? t("groupsExtra.declinedTitle")
+            : status;
         return (
           <div key={status} className={styles.pendingSection}>
             <div className={styles.sectionHeader}>
@@ -679,7 +683,7 @@ export function GroupManagement({
             <div className={styles.pendingList}>
               {group.map((invite, idx) => (
                 <motion.div
-                  key={invite.email}
+                  key={invite.id}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: idx * 0.05 }}
@@ -689,8 +693,8 @@ export function GroupManagement({
                     {status === "accepted" ? <Check size={20} /> : status === "declined" ? <X size={20} /> : <Mail size={20} />}
                   </div>
                   <div className={styles.pendingInfo}>
-                    <h4>{invite.email}</h4>
-                    <p>{t("groupsExtra.inviteSent")} {invite.sentAt}</p>
+                    <h4>{invite.email ?? t("tripWorkspace.group.inviteLink")}</h4>
+                    <p>{t("groupsExtra.inviteSent")} {invite.createdAt}</p>
                   </div>
                   <div className={styles.pendingStatus}>
                     {status === "pending" && <><Clock size={16} /><span>{t("groupsExtra.pending")}</span></>}
@@ -700,10 +704,10 @@ export function GroupManagement({
                   {isOrganizer && status === "pending" && (
                     <button
                       type="button"
-                      onClick={() => handleCancelInvite(invite.email)}
+                      onClick={() => handleCancelInvite(invite.id)}
                       className={styles.removeBtn}
                       title={t("groupsExtra.inviteCancelled")}
-                      aria-label={`${t("groupsExtra.inviteCancelled")} ${invite.email}`}
+                      aria-label={`${t("groupsExtra.inviteCancelled")} ${invite.email ?? ""}`}
                     >
                       <X size={14} />
                     </button>
@@ -717,7 +721,7 @@ export function GroupManagement({
 
       {/* Invite Panel */}
       <AnimatePresence>
-        {showInvitePanel && (
+        {isOrganizer && showInvitePanel && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -827,7 +831,7 @@ export function GroupManagement({
       </AnimatePresence>
 
       {/* QR Modal */}
-      {activeTrip && (
+      {isOrganizer && activeTrip && (
         <QRModal
           isOpen={qrOpen}
           onClose={() => setQrOpen(false)}

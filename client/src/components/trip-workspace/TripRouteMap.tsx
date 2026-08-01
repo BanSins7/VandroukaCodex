@@ -18,6 +18,8 @@ import { catalogCleanName } from "@/lib/catalogLocations";
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
 import { MapPointCard } from "./MapPointCard";
+import type { ParticipantTravelPlan } from "@/types/participantTransport";
+import { PARTICIPANT_MAP_COLORS, participantMapLineStyle } from "@/lib/participantTransportMap";
 
 function getBrandColor(): string {
   if (typeof window === "undefined") return "#4D7895";
@@ -165,22 +167,22 @@ function MapResize() {
   return null;
 }
 
-function FitBounds({ stopsKey, stops }: { stopsKey: string; stops: RouteStop[] }) {
+function FitBounds({ stopsKey, coordinates }: { stopsKey: string; coordinates: [number, number][] }) {
   const map = useMap();
   const prevStopsKeyRef = useRef("");
 
   useEffect(() => {
-    const validStops = stops.filter(hasValidCoordinates);
-    if (validStops.length === 0 || prevStopsKeyRef.current === stopsKey) return;
+    const validCoordinates = coordinates.filter(([lat, lng]) => isValidCoord(lat) && isValidCoord(lng));
+    if (validCoordinates.length === 0 || prevStopsKeyRef.current === stopsKey) return;
     const shouldAnimate = prevStopsKeyRef.current !== "";
     prevStopsKeyRef.current = stopsKey;
     try {
-      const bounds = L.latLngBounds(validStops.map((s) => s.coordinates));
+      const bounds = L.latLngBounds(validCoordinates);
       map.fitBounds(bounds, { padding: [56, 56], maxZoom: 10, animate: shouldAnimate });
     } catch {
       // Ignore bounds errors from invalid coordinates — map will show at default zoom
     }
-  }, [map, stops, stopsKey]);
+  }, [coordinates, map, stopsKey]);
 
   return null;
 }
@@ -217,9 +219,38 @@ interface TripRouteMapProps {
   activeStopId: string | null;
   onStopSelect?: (stopId: string) => void;
   onStopDetails?: (stopId: string) => void;
+  participantPlans?: ParticipantTravelPlan[];
 }
 
-export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDetails }: TripRouteMapProps) {
+function participantOriginIcon(plan: ParticipantTravelPlan, index: number) {
+  const color = PARTICIPANT_MAP_COLORS[plan.colorKey];
+  const initials = plan.userName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || String(index + 1);
+  return L.divIcon({
+    className: "",
+    html: `<div class="participant-map-origin" style="--participant-color:${color}"><span>${initials}</span></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 17],
+  });
+}
+
+function participantLineLabel(plan: ParticipantTravelPlan, index: number) {
+  const color = PARTICIPANT_MAP_COLORS[plan.colorKey];
+  return L.divIcon({
+    className: "",
+    html: `<div class="participant-map-line-label" style="--participant-color:${color}" aria-hidden="true">${index + 1}</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+}
+
+export function TripRouteMap({
+  stops,
+  legs,
+  activeStopId,
+  onStopSelect,
+  onStopDetails,
+  participantPlans = [],
+}: TripRouteMapProps) {
   const { t } = useTranslation();
   const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
   const stopsKey = useMemo(
@@ -236,6 +267,34 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
   const [routeError, setRouteError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const [legendVisible, setLegendVisible] = useState(true);
+  const [visibleParticipants, setVisibleParticipants] = useState<Set<string>>(
+    () => new Set(participantPlans.map((plan) => plan.membershipId))
+  );
+
+  useEffect(() => {
+    setVisibleParticipants((current) => {
+      const validIds = new Set(participantPlans.map((plan) => plan.membershipId));
+      const next = new Set(Array.from(current).filter((id) => validIds.has(id)));
+      for (const id of validIds) {
+        if (!current.has(id) && !next.has(id)) next.add(id);
+      }
+      return next;
+    });
+  }, [participantPlans]);
+
+  const visiblePlans = useMemo(
+    () => participantPlans.filter((plan) => visibleParticipants.has(plan.membershipId)),
+    [participantPlans, visibleParticipants]
+  );
+  const participantLines = useMemo(
+    () => visiblePlans.flatMap((plan, planIndex) => plan.legs.flatMap((leg) => {
+      const points = (leg.status === "ready" && leg.geometry?.length ? leg.geometry : [leg.from.coordinates, leg.to.coordinates])
+        .filter(([lat, lng]) => isValidCoord(lat) && isValidCoord(lng)) as [number, number][];
+      if (points.length < 2) return [];
+      return [{ plan, planIndex, leg, points }];
+    })),
+    [visiblePlans]
+  );
 
   const activeStop = useMemo(
     () => stops.find((s) => s.id === activeStopId) ?? null,
@@ -258,13 +317,21 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
     return labels;
   }, [stops]);
 
+  const mapCoordinates = useMemo<[number, number][]>(() => {
+    const routeCoordinates = stops.filter(hasValidCoordinates).map((stop) => stop.coordinates);
+    const participantCoordinates = visiblePlans.flatMap((plan) =>
+      plan.legs.flatMap((leg) => [leg.from.coordinates, leg.to.coordinates])
+    ).filter(([lat, lng]) => isValidCoord(lat) && isValidCoord(lng));
+    return [...routeCoordinates, ...participantCoordinates];
+  }, [stops, visiblePlans]);
+  const fitKey = useMemo(() => mapCoordinates.map((point) => point.join(",")).join(";"), [mapCoordinates]);
+
   const center = useMemo<[number, number]>(() => {
-    const validStops = stops.filter(hasValidCoordinates);
-    if (validStops.length === 0) return [53.7098, 27.9534];
-    const lat = validStops.reduce((sum, s) => sum + s.coordinates[0], 0) / validStops.length;
-    const lng = validStops.reduce((sum, s) => sum + s.coordinates[1], 0) / validStops.length;
+    if (mapCoordinates.length === 0) return [53.7098, 27.9534];
+    const lat = mapCoordinates.reduce((sum, point) => sum + point[0], 0) / mapCoordinates.length;
+    const lng = mapCoordinates.reduce((sum, point) => sum + point[1], 0) / mapCoordinates.length;
     return [lat, lng];
-  }, [stops]);
+  }, [mapCoordinates]);
 
   const isGeometryLoading = segments.some((segment) => segment.status === "loading");
 
@@ -363,7 +430,7 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
           detectRetina
         />
         <MapResize />
-        <FitBounds stopsKey={stopsKey} stops={stops} />
+        <FitBounds stopsKey={`${stopsKey}:${fitKey}`} coordinates={mapCoordinates} />
         <FlyToStop stop={activeStop} />
 
         {segments.flatMap((segment) => {
@@ -408,6 +475,41 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
 
           return layers;
         })}
+
+        {participantLines.flatMap(({ plan, planIndex, leg, points }) => {
+          const geometryUnavailable =
+            leg.status === "unavailable" ||
+            !leg.geometry?.length ||
+            plan.status === "stale" ||
+            plan.status === "unavailable";
+          const style = participantMapLineStyle(plan.colorKey, geometryUnavailable);
+          const midpoint = points[Math.floor(points.length / 2)]!;
+          return [
+            <Polyline
+              key={`participant-${plan.membershipId}-${leg.id}`}
+              positions={points}
+              pathOptions={{ ...style, lineCap: "round", lineJoin: "round" }}
+            />,
+            <Marker
+              key={`participant-label-${plan.membershipId}-${leg.id}`}
+              position={midpoint}
+              icon={participantLineLabel(plan, planIndex)}
+              interactive={false}
+              zIndexOffset={350}
+            />,
+          ];
+        })}
+
+        {visiblePlans.map((plan, index) => (
+          <Marker
+            key={`participant-origin-${plan.membershipId}`}
+            position={plan.origin.coordinates}
+            icon={participantOriginIcon(plan, index)}
+            keyboard={false}
+            title={`${plan.userName}: ${plan.origin.label}`}
+            zIndexOffset={500}
+          />
+        ))}
 
         {/* Thin connector lines from service stops (food/lodging) back to
             their nearest attraction on the same day — visually clear that
@@ -546,6 +648,50 @@ export function TripRouteMap({ stops, legs, activeStopId, onStopSelect, onStopDe
             <X size={13} />
           </button>
         </div>
+      )}
+
+      {legendVisible && participantPlans.length > 0 && (
+        <div className={styles.participantLegend} aria-label={t("participantTransport.mapLegend")}>
+          <strong>{t("participantTransport.mapLayers")}</strong>
+          {participantPlans.map((plan, index) => {
+            const lineStyle = participantMapLineStyle(plan.colorKey, plan.status === "unavailable" || plan.status === "stale");
+            const checked = visibleParticipants.has(plan.membershipId);
+            return (
+              <label key={plan.membershipId}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => setVisibleParticipants((current) => {
+                    const next = new Set(current);
+                    if (next.has(plan.membershipId)) next.delete(plan.membershipId);
+                    else next.add(plan.membershipId);
+                    return next;
+                  })}
+                />
+                <i style={{
+                  borderColor: lineStyle.color,
+                  borderTopStyle: lineStyle.dashArray ? "dashed" : "solid",
+                  borderTopWidth: `${Math.max(2, lineStyle.weight - 2)}px`,
+                }} />
+                <span>{index + 1}. {plan.userName}</span>
+                <small>{t(`participantTransport.modes.${plan.mode}`)} · {t(`participantTransport.status.${plan.status}`)}</small>
+              </label>
+            );
+          })}
+        </div>
+      )}
+
+      {participantPlans.length > 0 && (
+        <details className={styles.participantTextAlternative}>
+          <summary>{t("participantTransport.textAlternative")}</summary>
+          <ol>
+            {participantPlans.map((plan) => (
+              <li key={plan.membershipId}>
+                <strong>{plan.userName}</strong>: {plan.origin.label} → {plan.transit.map((place) => `${place.label} → `)}{plan.destination.label} → {plan.returnPlace.label}. {t(`participantTransport.modes.${plan.mode}`)}, {t(`participantTransport.status.${plan.status}`)}.
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
 
       <div className={styles.vignette} aria-hidden />

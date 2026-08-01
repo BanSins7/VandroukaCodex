@@ -1,17 +1,28 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { query, queryOne } from "../../db.js";
 import type { MessageRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember, getMemberRole } from "../access.js";
+import { authorizeTrip, hasTripCapability, type TripAccess, type TripCapability } from "../access.js";
 import { getUser, touchTrip } from "../onboarding.js";
 import { messageToApi, safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
 import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../../constants/aiGuide.js";
 
 export const chatRouter = Router({ mergeParams: true });
+
+async function requireChatAccess(
+  req: AuthedRequest,
+  res: Response,
+  capability: Extract<TripCapability, "chat:read" | "chat:write">
+): Promise<TripAccess | null> {
+  const result = await authorizeTrip(req.params.tripId!, req.user!.sub, capability);
+  if (result.ok) return result.access;
+  res.status(result.status).json({ error: result.error, code: result.code });
+  return null;
+}
 
 const messageRateLimit = rateLimit({
   windowMs: 60_000,
@@ -32,7 +43,7 @@ const messageSchema = z.object({
 
 chatRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:read");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
@@ -63,7 +74,7 @@ chatRouter.get("/", async (req: AuthedRequest, res) => {
 
 chatRouter.post("/", messageRateLimit, async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = messageSchema.safeParse(req.body);
@@ -82,9 +93,9 @@ chatRouter.post("/", messageRateLimit, async (req: AuthedRequest, res) => {
 
   const id = uuid();
   await query(
-    `INSERT INTO messages (id, trip_id, user_id, user_name, user_avatar, text, type, reply_to, reactions_json, attachments_json, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, '[]', '[]', now())`,
-    [id, tripId, user.id, user.name, user.avatar, parsed.data.text, parsed.data.replyTo ?? null]
+    `INSERT INTO messages (id, trip_id, user_id, user_name, user_avatar, text, type, author_role, reply_to, reactions_json, attachments_json, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, 'user', $7, $8, '[]', '[]', now())`,
+    [id, tripId, user.id, user.name, user.avatar, parsed.data.text, access.role, parsed.data.replyTo ?? null]
   );
 
   const row = await queryOne<MessageRow>("SELECT * FROM messages WHERE id = $1", [id]);
@@ -97,7 +108,7 @@ chatRouter.post("/", messageRateLimit, async (req: AuthedRequest, res) => {
 
 chatRouter.get("/read", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:read");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const row = await queryOne<{ last_read_message_id: string | null; last_read_at: string | null }>(
@@ -113,7 +124,7 @@ chatRouter.get("/read", async (req: AuthedRequest, res) => {
 
 chatRouter.post("/read", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:read");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const lastReadId = z.string().optional().parse(req.body?.last_read_message_id);
@@ -141,7 +152,7 @@ const editMessageSchema = z.object({
 
 chatRouter.patch("/:messageId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = editMessageSchema.safeParse(req.body);
@@ -176,7 +187,7 @@ const aiReplySchema = z.object({
 /** Persist an AI (Alesya) reply — broadcast to trip chat via WebSocket. */
 chatRouter.post("/ai-reply", messageRateLimit, async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = aiReplySchema.safeParse(req.body);
@@ -189,7 +200,7 @@ chatRouter.post("/ai-reply", messageRateLimit, async (req: AuthedRequest, res) =
 
 chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const emoji = z.string().min(1).max(16).safeParse(req.body?.emoji);
@@ -223,7 +234,7 @@ chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {
 
 chatRouter.delete("/:messageId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await requireChatAccess(req, res, "chat:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const row = await queryOne<MessageRow>(
@@ -232,8 +243,7 @@ chatRouter.delete("/:messageId", async (req: AuthedRequest, res) => {
   );
   if (!row) return res.status(404).json({ error: "Message not found" });
 
-  const role = await getMemberRole(tripId, req.user!.sub);
-  if (row.user_id !== req.user!.sub && role !== "organizer") {
+  if (row.user_id !== req.user!.sub && !hasTripCapability(access, "chat:moderate")) {
     return res.status(403).json({ error: "Cannot delete this message" });
   }
 
@@ -263,8 +273,8 @@ export async function insertAiMessage(
   const safeAttachments = validateAttachments(attachments);
 
   await query(
-    `INSERT INTO messages (id, trip_id, user_id, user_name, text, type, reactions_json, attachments_json, created_at)
-     VALUES ($1, $2, $3, $4, $5, 'ai', '[]', $6::jsonb, now())`,
+    `INSERT INTO messages (id, trip_id, user_id, user_name, text, type, author_role, reactions_json, attachments_json, created_at)
+     VALUES ($1, $2, $3, $4, $5, 'ai', 'ai', '[]', $6::jsonb, now())`,
     [id, tripId, aiUserId, aiUserName, text, JSON.stringify(safeAttachments)]
   );
 

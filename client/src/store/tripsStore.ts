@@ -136,6 +136,7 @@ export interface GroupMessage {
   text: string;
   timestamp: string;
   type: "user" | "system" | "poll" | "ai";
+  authorRole?: "organizer" | "member" | "curator" | "ai" | "system";
   replyTo?: string;
   reactions?: Array<{ emoji: string; userIds: string[] }>;
   poll?: Poll;
@@ -179,6 +180,7 @@ export interface MemberPreferences {
 
 export interface TripMember {
   id: string;
+  membershipId?: string;
   name: string;
   email: string;
   avatar?: string;
@@ -190,9 +192,26 @@ export interface TripMember {
 }
 
 export interface PendingInvite {
-  email: string;
-  status: "pending" | "accepted" | "declined";
-  sentAt: string;
+  id: string;
+  email: string | null;
+  status: "pending" | "accepted" | "declined" | "revoked" | "expired";
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripPermissions {
+  role: "organizer" | "member" | "curator";
+  can_edit: boolean;
+  can_invite: boolean;
+  can_delete: boolean;
+  can_leave: boolean;
+  can_chat: boolean;
+  can_edit_route: boolean;
+  can_edit_participant_transport: boolean;
+  can_edit_calendar: boolean;
+  can_edit_budget: boolean;
+  group_status: "active" | "closed" | "archived";
 }
 
 export interface TripBooking {
@@ -243,6 +262,8 @@ export interface Trip {
   itinerary: Record<string, string[]>;              // "day-0" | "day-1" | ... → activityIds[]
   memberTransportCosts?: Record<string, number>;    // userId → transport cost in BYN (from MapView)
   workspaceMode?: "solo" | "group";
+  groupStatus?: "active" | "closed" | "archived";
+  permissions?: TripPermissions;
   /** Cursor for loading older chat messages (created_at of oldest loaded page) */
   chatNextCursor?: string | null;
   chatHasMore?: boolean;
@@ -292,8 +313,12 @@ interface TripsState {
   addMember: (tripId: string, member: TripMember) => void;
   removeMember: (tripId: string, memberId: string) => Promise<void>;
   addPendingInvite: (tripId: string, invite: PendingInvite) => void;
-  removePendingInvite: (tripId: string, email: string) => Promise<void>;
+  removePendingInvite: (tripId: string, inviteIdOrEmail: string) => Promise<void>;
   sendInvites: (tripId: string, emails: string[]) => Promise<void>;
+  createInviteLink: (tripId: string) => Promise<string>;
+  resendInvite: (tripId: string, inviteId: string) => Promise<string | null>;
+  leaveTrip: (tripId: string) => Promise<void>;
+  setGroupStatus: (tripId: string, status: "active" | "closed" | "archived") => Promise<void>;
 
   // Route & Budget (local)
   setRoutePoints: (tripId: string, points: Trip["routePoints"]) => void;
@@ -363,6 +388,7 @@ function getAuthUserId(): string | null {
 function mapApiMember(m: Record<string, unknown>) {
   return {
     id: m.id as string,
+    membershipId: m.membershipId as string | undefined,
     name: m.name as string,
     email: m.email as string,
     avatar: m.avatar as string | undefined,
@@ -390,6 +416,7 @@ function mapApiMessage(m: Record<string, unknown>): GroupMessage {
     text: m.text as string,
     timestamp: m.created_at as string,
     type: (m.type as GroupMessage["type"]) ?? "user",
+    authorRole: m.author_role as GroupMessage["authorRole"],
     replyTo: (m.reply_to as string | null) ?? undefined,
     reactions: (m.reactions as GroupMessage["reactions"]) ?? [],
     poll: (m.poll as Poll | null) ?? undefined,
@@ -452,15 +479,20 @@ function mapApiTrip(apiTrip: any): Trip {
     participantIds: members.map((m) => m.id),
     members,
     pendingInvites: (apiTrip.pending_invites ?? []).map((i: any) => ({
+      id: i.id,
       email: i.email,
       status: i.status,
-      sentAt: i.sentAt ?? i.sent_at,
+      expiresAt: i.expiresAt ?? i.expires_at,
+      createdAt: i.createdAt ?? i.created_at,
+      updatedAt: i.updatedAt ?? i.updated_at,
     })),
     tasks: [],
     liveLocations: [],
     activityVotes: {},
     itinerary: {},
     workspaceMode: apiTrip.workspace_mode ?? undefined,
+    groupStatus: apiTrip.group_status ?? apiTrip.permissions?.group_status ?? "active",
+    permissions: apiTrip.permissions ?? undefined,
     creationState: apiTrip.creationState ?? apiTrip.creation_state ?? undefined,
     locationPreviews: (apiTrip.locationPreviews ?? apiTrip.location_previews ?? []).map(
       (preview: { id?: string; name?: string; image?: string }) => ({
@@ -986,15 +1018,30 @@ export const useTripsStore = create<TripsState>()(
         }));
       },
 
-      removePendingInvite: async (tripId, email) => {
+      removePendingInvite: async (tripId, inviteIdOrEmail) => {
         const isGuest = getIsGuest();
         if (!isGuest) {
-          await api.delete(`/trips/${tripId}/invites/${encodeURIComponent(email)}`);
+          const trip = get().getTripById(tripId);
+          const invite = trip?.pendingInvites.find(
+            (candidate) => candidate.id === inviteIdOrEmail || candidate.email === inviteIdOrEmail
+          );
+          if (invite?.id) {
+            await api.post(`/trips/${tripId}/invites/${encodeURIComponent(invite.id)}/revoke`, {});
+          } else {
+            await api.delete(`/trips/${tripId}/invites/${encodeURIComponent(inviteIdOrEmail)}`);
+          }
         }
         set((state) => ({
           trips: state.trips.map((t) =>
             t.id === tripId
-              ? { ...t, pendingInvites: (t.pendingInvites ?? []).filter((i) => i.email !== email) }
+              ? {
+                  ...t,
+                  pendingInvites: (t.pendingInvites ?? []).map((invite) =>
+                    invite.id === inviteIdOrEmail || invite.email === inviteIdOrEmail
+                      ? { ...invite, status: "revoked" as const, updatedAt: new Date().toISOString() }
+                      : invite
+                  ),
+                }
               : t
           ),
         }));
@@ -1005,25 +1052,56 @@ export const useTripsStore = create<TripsState>()(
         if (isGuest) {
           return;
         }
-        const results = await api.post<{ results: Array<{ email: string; status: string }> }>(
+        const results = await api.post<{ results: Array<{ id: string; email: string | null; status: string; expiresAt?: string }> }>(
           `/trips/${tripId}/invite`,
           { emails }
         );
         const failed = results.results.filter((result) => result.status === "delivery_failed");
+        await get().syncTrip(tripId);
         if (failed.length > 0) {
           throw new Error(`Invite delivery failed for ${failed.map((result) => result.email).join(", ")}`);
         }
-        // Добавляем pending invites локально
-        const now = new Date().toISOString().split("T")[0];
-        results.results
-          .filter((r) => r.status === "pending" || r.status === "sent")
-          .forEach((r) => {
-            get().addPendingInvite(tripId, { email: r.email, status: "pending", sentAt: now });
-          });
-        if (results.results.some((r) => r.status === "member_added" || r.status === "already_member")) {
-          await get().fetchTrips();
-        }
         return;
+      },
+
+      createInviteLink: async (tripId) => {
+        const result = await api.post<{ url: string }>(`/trips/${tripId}/invite-link`, {});
+        await get().syncTrip(tripId);
+        return result.url;
+      },
+
+      resendInvite: async (tripId, inviteId) => {
+        const result = await api.post<{ url?: string }>(
+          `/trips/${tripId}/invites/${encodeURIComponent(inviteId)}/resend`,
+          {}
+        );
+        await get().syncTrip(tripId);
+        return result.url ?? null;
+      },
+
+      leaveTrip: async (tripId) => {
+        await api.post(`/trips/${tripId}/leave`, {});
+        set((state) => ({
+          trips: state.trips.filter((trip) => trip.id !== tripId),
+          activeTrip: state.activeTrip === tripId ? null : state.activeTrip,
+        }));
+      },
+
+      setGroupStatus: async (tripId, status) => {
+        await api.post(`/trips/${tripId}/group/status`, { status });
+        set((state) => ({
+          trips: state.trips.map((trip) =>
+            trip.id === tripId
+              ? {
+                  ...trip,
+                  groupStatus: status,
+                  permissions: trip.permissions
+                    ? { ...trip.permissions, group_status: status }
+                    : trip.permissions,
+                }
+              : trip
+          ),
+        }));
       },
 
       // ── Route & Budget ───────────────────────────────────────────────────────

@@ -62,8 +62,8 @@ async function takeSlot(): Promise<void> {
   return run;
 }
 
-function cacheKey(query: string, opts: { cityBias?: string }): string {
-  return `${normKey(query)}|${normKey(opts.cityBias ?? "")}`;
+function cacheKey(query: string, opts: { cityBias?: string; allowOutsideBelarus?: boolean }): string {
+  return `${normKey(query)}|${normKey(opts.cityBias ?? "")}|${opts.allowOutsideBelarus ? "world" : "by"}`;
 }
 
 function normKey(s: string): string {
@@ -76,9 +76,14 @@ function normKey(s: string): string {
 
 export function isAcceptableHit(
   hit: GeocodeHit,
-  ctx: { expectedCity?: string; expectedStreet?: string; hasHouseNumber?: boolean }
+  ctx: {
+    expectedCity?: string;
+    expectedStreet?: string;
+    hasHouseNumber?: boolean;
+    allowOutsideBelarus?: boolean;
+  }
 ): boolean {
-  if (!isCoordInBelarus(hit.lat, hit.lon)) return false;
+  if (!ctx.allowOutsideBelarus && !isCoordInBelarus(hit.lat, hit.lon)) return false;
 
   if (ctx.hasHouseNumber) {
     const cls = hit.class ?? "";
@@ -132,17 +137,18 @@ interface NominatimRawResult {
   address?: Record<string, string>;
 }
 
-async function fetchOnce(query: string): Promise<NominatimRawResult[]> {
+async function fetchOnce(query: string, allowOutsideBelarus = false): Promise<NominatimRawResult[]> {
+  const params = new URLSearchParams({
+    q: query,
+    format: "json",
+    addressdetails: "1",
+    namedetails: "0",
+    limit: "5",
+  });
+  if (!allowOutsideBelarus) params.set("countrycodes", "by");
   const url =
     `${NOMINATIM_BASE}/search?` +
-    new URLSearchParams({
-      q: query,
-      format: "json",
-      addressdetails: "1",
-      namedetails: "0",
-      limit: "5",
-      countrycodes: "by",
-    }).toString();
+    params.toString();
 
   await takeSlot();
 
@@ -183,6 +189,8 @@ export interface GeocodeOptions {
   expectedCity?: string;
   expectedStreet?: string;
   hasHouseNumber?: boolean;
+  /** Reserved for verified departure/return/transit points, never tourist POIs. */
+  allowOutsideBelarus?: boolean;
 }
 
 export async function geocodeSearch(
@@ -191,7 +199,10 @@ export async function geocodeSearch(
 ): Promise<GeocodeResult> {
   if (!query || !query.trim()) return { ok: false, reason: "empty-query" };
 
-  const key = cacheKey(query, { cityBias: opts.expectedCity });
+  const key = cacheKey(query, {
+    cityBias: opts.expectedCity,
+    allowOutsideBelarus: opts.allowOutsideBelarus,
+  });
   const cached = cacheGet(key);
   if (cached) {
     const ok = isAcceptableHit(cached, opts);
@@ -203,7 +214,7 @@ export async function geocodeSearch(
 
   const promise = (async (): Promise<GeocodeResult> => {
     try {
-      const raws = await fetchOnce(query);
+      const raws = await fetchOnce(query, opts.allowOutsideBelarus);
       if (raws.length === 0) return { ok: false, reason: "no-results" };
 
       const ranked = raws
@@ -213,13 +224,13 @@ export async function geocodeSearch(
       const chosen = accepted ?? ranked[0];
       cacheSet(key, chosen);
 
-      if (accepted && isCoordInBelarus(accepted.lat, accepted.lon)) {
+      if (accepted && (opts.allowOutsideBelarus || isCoordInBelarus(accepted.lat, accepted.lon))) {
         return { ok: true, hit: accepted };
       }
       return {
         ok: false,
         reason: "low-quality-result",
-        hit: isCoordInBelarus(chosen.lat, chosen.lon) ? chosen : undefined,
+        hit: opts.allowOutsideBelarus || isCoordInBelarus(chosen.lat, chosen.lon) ? chosen : undefined,
       };
     } catch (err) {
       console.warn("[geocoder] search failed:", (err as Error).message);

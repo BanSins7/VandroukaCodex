@@ -177,7 +177,7 @@ export async function materializeOnboardingRoute(
   await ensureTripOnServer(tripId);
   if (catalogLocationIds.length > 0) {
     try {
-      await saveLocationSelections(tripId, catalogLocationIds);
+      await saveLocationSelections(tripId, catalogLocationIds, "onboarding");
     } catch (error) {
       console.warn("[onboarding-route] location selections sync failed", error);
     }

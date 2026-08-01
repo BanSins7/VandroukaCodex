@@ -45,6 +45,7 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
+import { useParticipantTransport } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
@@ -65,6 +66,10 @@ import {
   type OriginLegSegment,
 } from "@/lib/routeLegRouting";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
+import { ParticipantTransportPanel } from "./ParticipantTransportPanel";
+import { participantMapPoints } from "@/lib/participantTransportMap";
+import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
+import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
 import styles from "./TripRouteView.module.scss";
 
 const TripRouteMap = dynamic(
@@ -251,6 +256,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     error: locationsError,
     refetch: refetchLocations,
   } = useTripLocations(isGuest ? "" : tripId);
+  const {
+    data: participantTransportApi,
+    refetch: refetchParticipantTransport,
+  } = useParticipantTransport(isGuest ? "" : tripId);
+  const [participantTransport, setParticipantTransport] = useState<ParticipantTransportSnapshot | null>(null);
+
+  useEffect(() => {
+    if (participantTransportApi) setParticipantTransport(participantTransportApi);
+  }, [participantTransportApi]);
 
 
   useEffect(() => {
@@ -268,6 +282,19 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       window.removeEventListener("trip-calendar-updated", onRouteUpdated);
     };
   }, [refetch, refetchLocations, tripId]);
+
+  useEffect(() => {
+    const onParticipantTransportUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ tripId?: string }>).detail;
+      if (detail?.tripId === tripId) void refetchParticipantTransport();
+    };
+    window.addEventListener("trip-participant-transport-updated", onParticipantTransportUpdated);
+    return () => window.removeEventListener("trip-participant-transport-updated", onParticipantTransportUpdated);
+  }, [refetchParticipantTransport, tripId]);
+  useParticipantTransportRealtime(
+    isGuest ? null : tripId,
+    refetchParticipantTransport
+  );
 
   // Targeted typed-bus subscriptions — refetch only what changed.
   useEffect(() => {
@@ -517,6 +544,13 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     () => (originStop ? [originStop, ...stops] : stops),
     [originStop, stops]
   );
+  const allMapExportStops = useMemo(
+    () => [
+      ...participantMapPoints(participantTransport?.plans ?? []),
+      ...routeMapStops,
+    ],
+    [participantTransport?.plans, routeMapStops]
+  );
 
   const openStopInExternalMap = useCallback((stop: RouteStop, provider: ExternalMapProvider) => {
     const url = buildExternalMapPlaceUrl(provider, stop.coordinates);
@@ -532,7 +566,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const openRouteInExternalMap = useCallback(
     (provider: ExternalMapProvider) => {
-      const url = buildExternalMapRouteUrl(provider, routeMapStops);
+      const url = buildExternalMapRouteUrl(provider, allMapExportStops);
       if (!url) {
         showToast.error(
           t("tripWorkspace.route.openRouteError")
@@ -542,7 +576,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       window.open(url, "_blank", "noopener,noreferrer");
       setRouteMapsMenuOpen(false);
     },
-    [routeMapStops, t]
+    [allMapExportStops, t]
   );
 
   const alesyaHint = useMemo(() => {
@@ -1043,6 +1077,20 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         </div>
       )}
 
+      {!isGuest && participantTransport && (
+        <ParticipantTransportPanel
+          tripId={tripId}
+          snapshot={participantTransport}
+          currentUserId={user?.id ?? null}
+          actorRole={trip?.permissions?.role ?? (trip?.ownerId === user?.id ? "organizer" : "member")}
+          groupStatus={trip?.groupStatus ?? trip?.permissions?.group_status ?? "active"}
+          routeStops={stops}
+          tripStartDate={trip?.startDate}
+          tripEndDate={trip?.endDate}
+          onSnapshot={setParticipantTransport}
+        />
+      )}
+
       <div className={styles.body}>
         <section
           className={cn(styles.timeline, isMobile && mobileView === "map" && styles.hiddenMobile)}
@@ -1109,26 +1157,29 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           data-alesya-target="route-map"
           aria-label={t("tripWorkspace.route.map")}
         >
-          <TripRouteMap
-            stops={originStop ? [originStop, ...stops] : stops}
-            legs={
-              originStop && stops[0] && originLegSegments[0]
-                ? [
-                    {
-                      id: `leg-${ORIGIN_STOP_ID}-${stops[0].id}`,
-                      fromStopId: ORIGIN_STOP_ID,
-                      toStopId: stops[0].id,
-                      mode: originLegSegments[0].mode,
-                      duration: originLegSegments[0].duration,
-                      distance: originLegSegments[0].distance,
-                    },
-                    ...displayLegs,
-                  ]
-                : displayLegs
-            }
-            activeStopId={activeStopId}
-            onStopSelect={handleMapStopSelect}
-          />
+          {(!isMobile || mobileView === "map") && (
+            <TripRouteMap
+              stops={originStop ? [originStop, ...stops] : stops}
+              legs={
+                originStop && stops[0] && originLegSegments[0]
+                  ? [
+                      {
+                        id: `leg-${ORIGIN_STOP_ID}-${stops[0].id}`,
+                        fromStopId: ORIGIN_STOP_ID,
+                        toStopId: stops[0].id,
+                        mode: originLegSegments[0].mode,
+                        duration: originLegSegments[0].duration,
+                        distance: originLegSegments[0].distance,
+                      },
+                      ...displayLegs,
+                    ]
+                  : displayLegs
+              }
+              activeStopId={activeStopId}
+              onStopSelect={handleMapStopSelect}
+              participantPlans={participantTransport?.plans ?? []}
+            />
+          )}
 
           {!alesyaDismissed && (
             <div

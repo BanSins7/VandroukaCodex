@@ -108,7 +108,7 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
           type: "group",
           title: t("notifications.generated.inviteTitle"),
           message: t("notifications.generated.inviteMessage", { email: invite.email, trip: trip.name }),
-          timestamp: new Date(invite.sentAt).toISOString(),
+          timestamp: new Date(invite.createdAt).toISOString(),
           read: true,
         });
       }

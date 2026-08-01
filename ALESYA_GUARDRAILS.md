@@ -80,6 +80,7 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 - Return leg is required when departure/return setting requests a round trip.
 - Estimates state uncertainty and source; planning prompts do not count as confirmed spend.
 - After onboarding, route-backed costs plus deterministic lodging, food, transport, and reserve estimates populate the budget as explicitly estimated `configured-fallback` rows when no sourced cost exists.
+- Per-participant travel plans are separate from the canonical tourist route and budget ledger. Their destination references a persisted Belarus route stop; foreign origin, return, and transit points require provider geocoding. Member plans are versioned, source/freshness-labelled, and broadcast after persistence. Unavailable provider geometry is a dotted semantic connector plus text, never a confirmed straight-line road or invented distance. Domestic flights remain hidden by default and car actions are navigation/fuel only.
 
 ## 2026-07-29 Workspace Simplification and Scheduling Repair
 
@@ -236,5 +237,30 @@ Known tradeoff:
 - Changed files: catalog lifecycle/provenance migration and seed, public catalog/guest reads, stored-photo importer, RAG catalog indexing/retrieval, catalog widgets, and catalog admin moderation.
 - Invariant changed: Alesya and RAG can retrieve only active published catalog rows. Ratings require safe source/scale/count metadata; current price/opening-hour claims require provenance; internal source references and supplier fields are never embedded or returned publicly. Catalog images have no generic fallback and are available only after explicit rights approval.
 - Live-data boundary: accommodation results come only from the existing live-service path. Provider timeout/empty result yields an empty localized degraded widget; catalog hotels/agro-estates are never presented as current accommodation offers or partner inventory.
-- Migration/API compatibility: append-only migration `035_catalog_content_rights.sql`; public catalog payloads make rating, price, duration, hours, and image nullable and add provenance/freshness metadata. No Alesya mutation, provider, booking, budget, route, calendar, or persistence endpoint changes.
+- Migration/API compatibility: append-only migrations `035_catalog_content_rights.sql` and `036_catalog_nullable_rating_compat.sql`; migration 036 removes the legacy rating `NOT NULL` constraint so unknown ratings can remain null. Public catalog payloads make rating, price, duration, hours, and image nullable and add provenance/freshness metadata. No Alesya mutation, provider, booking, budget, route, calendar, or persistence endpoint changes.
 - Tests required: server/client catalog contracts, `catalog:validate`, Alesya regression, four-locale parity, server/client type-check/build, isolated API catalog checks, and catalog browser matrix.
+
+### 2026-07-31 group and curator chat boundary
+
+- Group chat authorization now uses the central trip capability matrix. Organizer and member messages retain normal collaboration behavior; an actively assigned curator may read chat and post advice only for that assignment.
+- Curator messages persist `author_role=curator`, are broadcast through the shared server-backed chat, and render with a visible curator attribution. Local-only curator success is forbidden.
+- Curators cannot invoke route, calendar, budget, membership, invitation, or group-lifecycle mutations. Closing or archiving a group blocks all chat writes while keeping authorized history readable.
+- Removing a member or curator disconnects matching trip WebSocket subscriptions; every WebSocket message is also reauthorized. A periodic authorization check is the fallback when the internal immediate-revocation callback is unavailable.
+- Migration/API compatibility: append-only migration `031_group_roles_curator_invites.sql` adds group access tables and migration `032_group_chat_author_role.sql` adds persisted message author roles. Existing messages default to member attribution; AI messages continue to be identified by their message type.
+- Tests required: group contract/integration checks, client/server type-check and build, Alesya regression, isolated API, and invite/member/curator browser checks.
+
+### 2026-08-01 participant transport and shared map
+
+- Changed files: migration `033_participant_transport_routes.sql`, participant transport service/API/types, Trip Route participant editor, shared Leaflet layers, WebSocket refresh, four locale dictionaries, and focused contract test.
+- Invariant changed: every accepted member may have one persisted origin/return/transit plan with verified semantic points, time-bounded provider evidence, stable accessible line styling, revision conflicts, and role-scoped mutation. Foreign endpoints remain transport-only; the arrival POI stays inside Belarus.
+- Migration/API compatibility: append-only migrations `033` (membership ID and plan table) and `034` (automatic ID population for every existing membership insert path); new `/api/trips/:tripId/participant-transport` endpoints. Existing route/calendar/budget payloads are unchanged. Removing membership cascades its plan.
+- Tests run: focused participant transport contract plus server/client type-check are required for this constrained package run.
+- Known tradeoff: Yandex schedules do not provide trustworthy route geometry for every train/bus/flight. Those legs remain textual/dotted when geometry is absent; no straight connector is presented as a confirmed road and no unsourced ticket price is stored.
+
+### 2026-08-01 activity attribution and participant budgets
+
+- Alesya-added catalog activities persist `source=alesya` with the stable internal Alesya user as immutable author. Later reorder or schedule edits update revision/editor metadata without replacing original attribution.
+- Route, calendar, and budget refresh only after the committed activity transaction and one aggregate realtime event. Published Belarus catalog validation remains mandatory before persistence.
+- Budget allocations are deterministic server output in minor units. Linked activity fees and participant-transport projections use stable source keys and cannot duplicate totals on retry; nullable/expired provider costs never become invented expenses.
+- The budget ledger is planning/accounting only. No payment, settlement, checkout, or false successful mutation claim is introduced.
+- Compatibility: append-only migrations `037_activity_selection_attribution.sql` and `038_individual_budget_allocations.sql`; existing location bulk writes and basic expense payloads remain accepted.

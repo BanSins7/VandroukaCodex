@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
@@ -9,6 +9,15 @@ import { resolveTripBudgetCurrency, syncRouteEntryFeesToBudget } from "../budget
 import { loadLocationsSection } from "../sectionLoaders.js";
 import { rebuildRouteFromLocationSelectionsInTx } from "../routeFromSelections.js";
 import { hub } from "../../ws/hub.js";
+import {
+  ActivitySelectionError,
+  addActivitySelectionInTx,
+  applyActivitySelectionDiffInTx,
+  listActivitySelectionsInTx,
+  removeActivitySelectionInTx,
+  updateActivitySelectionInTx,
+  type ActivitySelectionSource,
+} from "../activitySelections.js";
 import { sendCachedJson } from "../../lib/httpCache.js";
 import {
   catalogPhotoPublicPath,
@@ -377,20 +386,36 @@ locationsRouter.use(requireAuth);
 
 locationsRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "route:read");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   res.json(await loadLocationsSection(tripId));
 });
 
+const selectionSourceSchema = z.enum(["manual", "onboarding", "alesya", "import"]);
 const selectionsSchema = z.object({
   location_ids: z.array(z.string()).optional(),
   locationIds: z.array(z.string()).optional(),
+  source: selectionSourceSchema.optional(),
 });
+
+function sendSelectionError(res: Response, error: unknown) {
+  if (error instanceof ActivitySelectionError) {
+    return res.status(error.status).json({ error: error.message, code: error.code, current: error.current });
+  }
+  console.error("[locations] selection mutation failed:", error);
+  return res.status(500).json({ error: "Failed to save location selections", code: "ACTIVITY_SAVE_FAILED" });
+}
+
+async function finalizeSelectionMutation(tripId: string, trip: Parameters<typeof resolveTripBudgetCurrency>[0]) {
+  await touchTrip(tripId);
+  await syncRouteEntryFeesToBudget(tripId, resolveTripBudgetCurrency(trip));
+  hub.broadcast(tripId, { type: "activity_selections_updated", tripId });
+}
 
 locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = selectionsSchema.safeParse(req.body);
@@ -399,64 +424,172 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
   const ids = [...new Set(parsed.data.location_ids ?? parsed.data.locationIds ?? [])];
 
   try {
+    const result = await withTransaction(async (client) => {
+      const changed = await applyActivitySelectionDiffInTx(client, {
+        tripId,
+        actorUserId: req.user!.sub,
+        source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
+        orderedCatalogIds: ids,
+      });
+      if (!changed.changed) return changed;
+      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      return changed;
+    });
+    if (result.changed) await finalizeSelectionMutation(tripId, access.trip);
+    res.json(await loadLocationsSection(tripId));
+  } catch (err) {
+    return sendSelectionError(res, err);
+  }
+});
+
+const addSelectionSchema = z.object({
+  catalog_location_id: z.string().min(1).optional(),
+  catalogLocationId: z.string().min(1).optional(),
+  source: selectionSourceSchema.optional(),
+  assigned_membership_ids: z.array(z.string()).max(8).optional(),
+  assignedMembershipIds: z.array(z.string()).max(8).optional(),
+});
+
+locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const parsed = addSelectionSchema.safeParse(req.body);
+  const catalogLocationId = parsed.success
+    ? parsed.data.catalog_location_id ?? parsed.data.catalogLocationId
+    : null;
+  if (!parsed.success || !catalogLocationId) {
+    return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
+  }
+  try {
+    const selection = await withTransaction(async (client) => {
+      const row = await addActivitySelectionInTx(client, {
+        tripId,
+        catalogLocationId,
+        actorUserId: req.user!.sub,
+        source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
+        assignedMembershipIds:
+          parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
+      });
+      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      return row;
+    });
+    await finalizeSelectionMutation(tripId, access.trip);
+    return res.status(201).json({ selection, snapshot: await loadLocationsSection(tripId) });
+  } catch (error) {
+    return sendSelectionError(res, error);
+  }
+});
+
+const updateSelectionSchema = z.object({
+  revision: z.number().int().positive(),
+  status: z.enum(["planned", "confirmed", "completed", "cancelled"]).optional(),
+  day: z.number().int().min(1).max(60).nullable().optional(),
+  start_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional(),
+  assigned_membership_ids: z.array(z.string()).max(8).optional(),
+  assignedMembershipIds: z.array(z.string()).max(8).optional(),
+});
+
+locationsRouter.patch("/selections/:selectionId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const parsed = updateSelectionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
+  }
+  try {
+    const selection = await withTransaction(async (client) => {
+      const row = await updateActivitySelectionInTx(client, {
+        tripId,
+        selectionId: req.params.selectionId,
+        actorUserId: req.user!.sub,
+        revision: parsed.data.revision,
+        status: parsed.data.status,
+        day: parsed.data.day,
+        startTime: parsed.data.start_time !== undefined
+          ? parsed.data.start_time
+          : parsed.data.startTime,
+        assignedMembershipIds:
+          parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
+      });
+      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      return row;
+    });
+    await finalizeSelectionMutation(tripId, access.trip);
+    return res.json({ selection, snapshot: await loadLocationsSection(tripId) });
+  } catch (error) {
+    return sendSelectionError(res, error);
+  }
+});
+
+const reorderSelectionSchema = z.object({
+  items: z.array(z.object({
+    selection_id: z.string().min(1).optional(),
+    selectionId: z.string().min(1).optional(),
+    revision: z.number().int().positive(),
+  })).min(1).max(80),
+});
+
+locationsRouter.post("/selections/reorder", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const parsed = reorderSelectionSchema.safeParse(req.body);
+  if (!parsed.success || parsed.data.items.some((item) => !(item.selection_id ?? item.selectionId))) {
+    return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
+  }
+  try {
     await withTransaction(async (client) => {
-      const existingRes = await client.query<{
-        catalog_location_id: string;
-        lat: string;
-        lng: string;
-        name: string;
-        description: string;
-      }>(
-        `SELECT catalog_location_id, lat, lng, name, description
-         FROM trip_location_selections WHERE trip_id = $1`,
-        [tripId]
-      );
-      const existingById = new Map(
-        existingRes.rows.map((row) => [row.catalog_location_id, row])
-      );
-
-      await client.query("DELETE FROM trip_location_selections WHERE trip_id = $1", [tripId]);
-
-      for (const locId of ids) {
-        const catalogRes = await client.query<{
-          id: string;
-          lat: string;
-          lng: string;
-          name: string;
-          description: string;
-        }>(
-          `SELECT id, lat, lng, COALESCE(NULLIF(name_ru, ''), NULLIF(name, ''), id) AS name, description
-           FROM location_catalog WHERE id = $1 AND is_active = true`,
-          [locId]
-        );
-
-        const row = catalogRes.rows[0] ?? existingById.get(locId);
-        if (!row) continue;
-
-        await client.query(
-          `INSERT INTO trip_location_selections (trip_id, catalog_location_id, added_by, lat, lng, name, description)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
-           ON CONFLICT (trip_id, catalog_location_id) DO UPDATE SET
-             lat = EXCLUDED.lat,
-             lng = EXCLUDED.lng,
-             name = EXCLUDED.name,
-             description = EXCLUDED.description`,
-          [tripId, locId, req.user!.sub, row.lat, row.lng, row.name, row.description]
-        );
+      const current = await listActivitySelectionsInTx(client, tripId, true);
+      const byId = new Map(current.map((row) => [row.selection_id, row]));
+      const requestedIds = parsed.data.items.map((item) => item.selection_id ?? item.selectionId!);
+      if (requestedIds.length !== current.length || new Set(requestedIds).size !== current.length) {
+        throw new ActivitySelectionError(409, "ACTIVITY_REORDER_STALE", "Activity list changed", current);
       }
-
+      for (const item of parsed.data.items) {
+        const row = byId.get(item.selection_id ?? item.selectionId!);
+        if (!row || row.revision !== item.revision) {
+          throw new ActivitySelectionError(409, "ACTIVITY_REVISION_CONFLICT", "Activity selection changed", row ?? current);
+        }
+      }
+      await applyActivitySelectionDiffInTx(client, {
+        tripId,
+        actorUserId: req.user!.sub,
+        source: "manual",
+        orderedCatalogIds: requestedIds.map((id) => byId.get(id)!.catalog_location_id),
+      });
       await rebuildRouteFromLocationSelectionsInTx(client, tripId);
     });
+    await finalizeSelectionMutation(tripId, access.trip);
+    return res.json(await loadLocationsSection(tripId));
+  } catch (error) {
+    return sendSelectionError(res, error);
+  }
+});
 
-    await touchTrip(tripId);
-    const tripCurrency = resolveTripBudgetCurrency(access.trip);
-    await syncRouteEntryFeesToBudget(tripId, tripCurrency);
-    hub.broadcast(tripId, { type: "route_updated" });
-    hub.broadcast(tripId, { type: "calendar_updated" });
-    hub.broadcast(tripId, { type: "budget_updated" });
-    res.status(204).end();
-  } catch (err) {
-    console.error("[locations] save selections failed:", err);
-    res.status(500).json({ error: "Failed to save location selections" });
+locationsRouter.delete("/selections/:selectionId", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
+  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const revision = Number(req.query.revision ?? req.body?.revision);
+  if (!Number.isInteger(revision) || revision < 1) {
+    return res.status(400).json({ error: "revision is required", code: "ACTIVITY_REVISION_REQUIRED" });
+  }
+  try {
+    await withTransaction(async (client) => {
+      await removeActivitySelectionInTx(client, {
+        tripId,
+        selectionId: req.params.selectionId,
+        actorUserId: req.user!.sub,
+        revision,
+      });
+      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+    });
+    await finalizeSelectionMutation(tripId, access.trip);
+    return res.status(204).end();
+  } catch (error) {
+    return sendSelectionError(res, error);
   }
 });

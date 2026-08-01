@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
+import { assertTripMember, authorizeTrip } from "../access.js";
 import { touchTrip } from "../onboarding.js";
 import { safeJSON } from "../mapper.js";
 import { loadRouteSection } from "../sectionLoaders.js";
@@ -80,15 +80,15 @@ function fallbackStopName(stop: z.infer<typeof stopSchema>, index: number): stri
 
 routeRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const access = await authorizeTrip(tripId, req.user!.sub, "route:read");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
 
   res.json(await loadRouteSection(tripId));
 });
 
 routeRouter.put("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
+  const access = await assertTripMember(tripId, req.user!.sub, "route:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
   const parsed = routePutSchema.safeParse(req.body);

@@ -44,6 +44,7 @@ import { Avatar, AvatarGroup, Modal } from "./ui";
 import { cn } from "../lib/utils";
 import { PollMessage } from "./PollMessage";
 import { normalizeAppLocale } from "../lib/dateUtils";
+import { groupLifecycleCopy } from "../lib/groupLifecycleCopy";
 import { showToast } from "../lib/toast";
 import toast from "react-hot-toast";
 import { ALESYA_ID, ALESYA_MENTION, ALESYA_NAME } from "../lib/alesyaMentions";
@@ -111,7 +112,7 @@ const AI_GUIDE_NAME = ALESYA_NAME;
 
 export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, variant = "panel", hideHeader = false, messengerMode = false, onRegisterSend, mockMode = false, alesyaBranding = false, toolbarPortal = null, composePrefill = null, onCardAction }: GroupChatProps) {
   const { t, i18n } = useTranslation();
-  const activeTripId = useTripsStore((s) => s.activeTrip);
+  const groupCopy = groupLifecycleCopy(normalizeAppLocale(i18n.language));
   const activeTrip = useTripsStore((s) =>
     s.trips.find((t) => t.id === (s.activeTrip ?? groupId)) ?? null
   );
@@ -148,7 +149,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       ];
     }
     return people;
-  }, [activeTrip?.members, user, alesyaBranding, mockMode]);
+  }, [activeTrip?.members, user, alesyaBranding, mockMode, t]);
 
   const groupChatFromContext = useOptionalGroupChatContext();
   const groupChatFromHook = useGroupChat(
@@ -243,7 +244,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     [filteredMessages, showPinnedTripSummary]
   );
   const hasMessages = storedMessages.length > 0 || showPinnedTripSummary;
-  const hasChatMessages = chatMessages.length > 0;
   const isSearching = query.trim().length > 0;
   const useVirtualMessages = chatMessages.length > 40 && !isSearching;
   const messageVirtualizer = useVirtualizer({
@@ -1074,7 +1074,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           <div className={cn(styles.messageContent, isOwn && styles.own)}>
             {!isOwn && (
               <span className={cn(styles.userName, isAI && styles.aiName)}>
-                {participantName}
+                {participantName}{message.authorRole === "curator" ? ` · ${groupCopy.curator}` : ""}
               </span>
             )}
 

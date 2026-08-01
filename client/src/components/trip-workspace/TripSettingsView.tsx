@@ -630,8 +630,8 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                   </h3>
                   <ul className={styles.pendingList}>
                     {pendingInvites.map((invite) => (
-                      <li key={invite.email} className={styles.pendingRow}>
-                        <span>{invite.email}</span>
+                      <li key={invite.id} className={styles.pendingRow}>
+                        <span>{invite.email ?? t("tripWorkspace.group.inviteLink")}</span>
                         <Badge tone="neutral" size="sm">
                           {t("tripWorkspace.group.statsPending")}
                         </Badge>
