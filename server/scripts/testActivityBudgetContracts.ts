@@ -1,0 +1,130 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+process.env.DATABASE_URL ??= "postgresql://contract:contract@127.0.0.1:1/contract";
+
+const { AI_GUIDE_USER_ID } = await import("../src/constants/aiGuide.js");
+const { resolveActivityAttribution } = await import("../src/trips/activitySelections.js");
+const {
+  BudgetAllocationError,
+  calculateBudgetAllocations,
+  moneyToMinorUnits,
+} = await import("../src/trips/budgetAllocations.js");
+
+const actorId = "11111111-1111-4111-8111-111111111111";
+for (const source of ["manual", "onboarding", "import"] as const) {
+  assert.deepEqual(resolveActivityAttribution(actorId, source), {
+    addedBy: actorId,
+    actorKind: "user",
+  });
+}
+assert.deepEqual(resolveActivityAttribution(actorId, "alesya"), {
+  addedBy: AI_GUIDE_USER_ID,
+  actorKind: "system",
+});
+
+const participants = [
+  { membershipId: "membership-a", userId: "user-a", name: "A" },
+  { membershipId: "membership-b", userId: "user-b", name: "B" },
+  { membershipId: "membership-c", userId: "user-c", name: "C" },
+];
+
+const equal = calculateBudgetAllocations({
+  amount: 100,
+  splitPolicy: "equal",
+  participants,
+  membershipIds: participants.map((participant) => participant.membershipId),
+});
+assert.deepEqual(equal.map((allocation) => allocation.amount), [33.34, 33.33, 33.33]);
+assert.equal(moneyToMinorUnits(equal.reduce((sum, allocation) => sum + allocation.amount, 0)), 10_000);
+
+const exact = calculateBudgetAllocations({
+  amount: 25.55,
+  splitPolicy: "exact",
+  participants,
+  allocations: [
+    { membershipId: "membership-a", amount: 10.11 },
+    { membershipId: "membership-b", amount: 15.44 },
+  ],
+});
+assert.deepEqual(exact.map((allocation) => allocation.amount), [10.11, 15.44]);
+
+const percentage = calculateBudgetAllocations({
+  amount: 10,
+  splitPolicy: "percentage",
+  participants,
+  allocations: [
+    { membershipId: "membership-a", percentage: 33.33 },
+    { membershipId: "membership-b", percentage: 33.33 },
+    { membershipId: "membership-c", percentage: 33.34 },
+  ],
+});
+assert.equal(moneyToMinorUnits(percentage.reduce((sum, allocation) => sum + allocation.amount, 0)), 1_000);
+assert.deepEqual(percentage.map((allocation) => allocation.amount), [3.33, 3.33, 3.34]);
+
+const individual = calculateBudgetAllocations({
+  amount: 7.25,
+  splitPolicy: "individual",
+  participants,
+  membershipIds: ["membership-b"],
+});
+assert.deepEqual(individual.map((allocation) => allocation.amount), [7.25]);
+
+assert.throws(
+  () => calculateBudgetAllocations({
+    amount: 10,
+    splitPolicy: "exact",
+    participants,
+    allocations: [
+      { membershipId: "membership-a", amount: 4 },
+      { membershipId: "membership-b", amount: 5 },
+    ],
+  }),
+  (error) => error instanceof BudgetAllocationError && error.code === "BUDGET_ALLOCATION_SUM"
+);
+assert.throws(
+  () => calculateBudgetAllocations({
+    amount: 10,
+    splitPolicy: "percentage",
+    participants,
+    allocations: [
+      { membershipId: "membership-a", percentage: 50 },
+      { membershipId: "membership-b", percentage: 49.99 },
+    ],
+  }),
+  (error) => error instanceof BudgetAllocationError && error.code === "BUDGET_PERCENTAGE_TOTAL"
+);
+assert.throws(
+  () => moneyToMinorUnits(1.001),
+  (error) => error instanceof BudgetAllocationError && error.code === "BUDGET_AMOUNT_PRECISION"
+);
+
+const activityMigration = await readFile(
+  new URL("../migrations/037_activity_selection_attribution.sql", import.meta.url),
+  "utf8"
+);
+for (const marker of [
+  "trip_location_selection_audit",
+  "added_by_kind",
+  "source TEXT",
+  "revision INTEGER",
+  "ensure_trip_location_selection_metadata_037",
+]) {
+  assert.ok(activityMigration.includes(marker), `activity attribution migration missing ${marker}`);
+}
+
+const budgetMigration = await readFile(
+  new URL("../migrations/038_individual_budget_allocations.sql", import.meta.url),
+  "utf8"
+);
+for (const marker of [
+  "budget_expense_allocations",
+  "participant_name_snapshot",
+  "normalized_amount_byn",
+  "budget_expense_audit",
+  "source_kind",
+]) {
+  assert.ok(budgetMigration.includes(marker), `budget allocation migration missing ${marker}`);
+}
+
+console.log("activity/budget contracts: attribution, audit markers, exact splits and rounding passed");

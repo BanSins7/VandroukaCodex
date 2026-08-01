@@ -88,9 +88,7 @@ Primary files: `server/src/catalog/*`, `server/src/seeds/locationCatalog.ts`, `s
 
 Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
 
-Activity selections retain immutable author/time/source attribution and use revisioned add, update, reorder, and remove commands. Legacy bulk selection writes are transactional diffs and never delete/reinsert retained activities. Budget expenses use server-canonical minor-unit allocations keyed by stable membership IDs; organizer, member, curator, and outsider views remain role-scoped. Linked activity and participant-transport estimates are idempotent source-linked ledger rows, not payment actions.
-
-Primary files: `server/src/trips/activitySelections.ts`, `server/src/trips/budgetAllocations.ts`, `server/src/trips/routes/locations.ts`, `server/src/trips/routes/budget.ts`, `server/src/trips/budgetSync.ts`, migrations `037_activity_selection_attribution.sql` and `038_individual_budget_allocations.sql`, `client/src/components/trip-workspace/TripLocationsView.tsx`, and `TripBudgetView.tsx`.
+Activity selections keep immutable attribution and revisioned audit; retained bulk selections are never recreated. Budget allocations use stable memberships and exact server arithmetic. Linked estimates are idempotent planning rows, never payment actions. Primary migrations: `037` and `038`.
 
 ### Participant Transport and Shared Map
 
@@ -253,6 +251,7 @@ npm run build
 cd ../server
 npm run type-check
 npm run test:participant-transport # when per-participant transport/map changes
+npm run test:activity-budget # when activity attribution or participant allocations change
 npm run catalog:validate # when canonical catalog/content changes
 npm run test:catalog     # when catalog/content/image rights change
 npm run test:guest-planner # when public planner/import changes
@@ -299,7 +298,7 @@ Read `docs/production-deployment-runbook.md` only for an explicitly authorized d
 
 Historical and superseded behavior lives in `docs/integration-ledger.md`; read it only for regression or merge-context work.
 
-- 2026-08-01 activity attribution and participant budgets: migrations `037` and `038` preserve existing selections/expenses while adding immutable activity attribution, revisions/audit, stable membership allocations, normalized BYN evidence, and idempotent linked-source expenses. Retained bulk selections keep their original author. Allocation amounts always equal the expense in minor units; members see their own allocation total, organizers see participant breakdowns, curators see summary only, and no settlement/payment action is rendered.
+- 2026-08-01 activity/budget: migrations `037`/`038` add immutable selection attribution/audit and exact membership allocations. Role-scoped totals and linked estimates remain non-payment planning data.
 
 - 2026-08-01 participant transport/shared map: append-only migrations `033` and `034` add stable membership IDs, legacy/current insert compatibility, and one revisioned travel plan per current member. Members edit themselves, organizers may edit accepted members, curators read only, and stale concurrent writes return `409`. Foreign departure/return/transit is provider-geocoded while the arrival POI is a persisted Belarus route stop; domestic flights are hidden and car exposes no booking action. Provider freshness/status/source/timestamp are explicit, unavailable geometry is dotted/textual, participant lines have stable color plus non-color differentiation, and membership deletion removes the plan. The transport-cost interface is nullable/read-only and does not mutate the budget ledger.
 

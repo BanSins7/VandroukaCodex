@@ -264,3 +264,4 @@ Known tradeoff:
 - Budget allocations are deterministic server output in minor units. Linked activity fees and participant-transport projections use stable source keys and cannot duplicate totals on retry; nullable/expired provider costs never become invented expenses.
 - The budget ledger is planning/accounting only. No payment, settlement, checkout, or false successful mutation claim is introduced.
 - Compatibility: append-only migrations `037_activity_selection_attribution.sql` and `038_individual_budget_allocations.sql`; existing location bulk writes and basic expense payloads remain accepted.
+- Focused verification: `cd server && npm run test:activity-budget` covers Alesya/user attribution, migration/audit markers, canonical split policies, minor-unit rounding, and invalid allocation totals.
