@@ -3054,7 +3054,13 @@
       "signup_completed": "Signed up",
       "onboarding_completed": "Completed onboarding",
       "trip_created": "Created a trip"
-    }
+    },
+    "participants": "Participants",
+    "championships": "Championships",
+    "events": "Events",
+    "opportunities": "Opportunities",
+    "jury": "Jury",
+    "faq": "FAQ"
   },
   "aiCards": {
     "accommodationOptions": "Accommodation · real options needed",

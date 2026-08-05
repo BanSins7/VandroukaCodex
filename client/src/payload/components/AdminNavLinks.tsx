@@ -12,8 +12,39 @@ const groups = [
   { title: "Аудит", roles: ["superadmin"], links: [["Журнал действий", "audit"]] },
 ] as const;
 
+const cmsLinks = [
+  ["Участники", "/admin/collections/participants"],
+  ["Чемпионаты", "/admin/collections/championships"],
+  ["События", "/admin/collections/events"],
+  ["Возможности", "/admin/collections/opportunities"],
+  ["Блог", "/admin/collections/blog-posts"],
+  ["Жюри", "/admin/collections/jury-members"],
+  ["FAQ", "/admin/collections/faq-items"],
+] as const;
+
 export default function AdminNavLinks() {
   const { user } = useAuth();
   const role = String((user as { role?: string } | null)?.role ?? "");
-  return <div className="vandrouka-nav-groups"><Link className="vandrouka-security-link" href="/admin">Обзор</Link><Link className="vandrouka-security-link" href="/admin/security">Безопасность и 2FA</Link>{groups.filter((group) => group.roles.includes(role as never)).map((group) => <section key={group.title}><strong>{group.title}</strong>{group.links.map(([label, resource]) => <Link key={resource} href={`/admin/data?resource=${resource}`}>{label}</Link>)}</section>)}</div>;
+  return (
+    <div className="vandrouka-nav-groups">
+      <Link className="vandrouka-security-link" href="/admin">Обзор</Link>
+      <Link className="vandrouka-security-link" href="/admin/security">Безопасность и 2FA</Link>
+      {groups
+        .filter((group) => group.roles.includes(role as never))
+        .map((group) => (
+          <section key={group.title}>
+            <strong>{group.title}</strong>
+            {group.links.map(([label, resource]) => (
+              <Link key={resource} href={`/admin/data?resource=${resource}`}>{label}</Link>
+            ))}
+          </section>
+        ))}
+      {["superadmin", "admin", "content-manager"].includes(role) && (
+        <section>
+          <strong>CMS CRUD</strong>
+          {cmsLinks.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+        </section>
+      )}
+    </div>
+  );
 }

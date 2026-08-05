@@ -8,6 +8,11 @@ import { AdminUsers } from "./collections/AdminUsers";
 import { BlogPosts } from "./collections/BlogPosts";
 import { Pages } from "./collections/Pages";
 import { FaqItems } from "./collections/FaqItems";
+import { Participants } from "./collections/Participants";
+import { Championships } from "./collections/Championships";
+import { LandingEvents } from "./collections/LandingEvents";
+import { Opportunities } from "./collections/Opportunities";
+import { JuryMembers } from "./collections/JuryMembers";
 import { payloadAdminEmailAdapter } from "./emailAdapter";
 import { getOptionalEnv } from "@/lib/env";
 
@@ -51,6 +56,11 @@ export default buildConfig({
     BlogPosts,
     Pages,
     FaqItems,
+    Participants,
+    Championships,
+    LandingEvents,
+    Opportunities,
+    JuryMembers,
   ],
 
   // ── Настройки Admin UI ────────────────────────────────────────────────────

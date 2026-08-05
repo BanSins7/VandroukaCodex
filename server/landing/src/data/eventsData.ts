@@ -1016,13 +1016,13 @@ export const allEvents: AppEvent[] = [
   }
 ];
 
-export const getPseudoRandomEvents = (monthIndex: number, segment: number, categories: string[], limit: number = 8) => {
+export const filterEventsForMonth = (source: AppEvent[], monthIndex: number, categories: string[], limit: number = 8) => {
   // First, try to get events for the exact month if they exist
-  let monthEvents = allEvents.filter(e => e.monthIndex === monthIndex);
+  let monthEvents = source.filter(e => e.monthIndex === monthIndex);
   
   // If no events for this month, fallback to all events (to not leave screen empty)
   if (monthEvents.length === 0) {
-    monthEvents = allEvents;
+    monthEvents = source;
   }
 
   // Filter by selected categories if any
@@ -1033,6 +1033,10 @@ export const getPseudoRandomEvents = (monthIndex: number, segment: number, categ
   if (filtered.length === 0) return [];
 
   return filtered.slice(0, limit);
+};
+
+export const getPseudoRandomEvents = (monthIndex: number, segment: number, categories: string[], limit: number = 8) => {
+  return filterEventsForMonth(allEvents, monthIndex, categories, limit);
 };
 
 export const getEventById = (id: string): AppEvent | undefined => {

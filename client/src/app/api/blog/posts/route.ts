@@ -3,6 +3,7 @@ import { getPayload } from "payload";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
 import config from "@payload-config";
+import { isPayloadDatabaseReachable } from "../../cms/payloadDatabase";
 
 const BACKEND_API_URL = getBackendApiUrl();
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);
@@ -57,29 +58,39 @@ function estimateReadingTime(content: string) {
   return Math.max(2, Math.ceil(words / 180));
 }
 
-function toPost(row: Record<string, any>) {
+type Row = Record<string, unknown>;
+
+function getText(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+function toPost(doc: unknown) {
+  const row = doc && typeof doc === "object" ? (doc as Row) : {};
+
   return {
-    id: String(row.id),
-    slug: row.slug,
-    title: row.title,
-    excerpt: row.excerpt,
-    content: row.content,
-    category: row.category,
-    tags: String(row.tags ?? "").split(",").map((tag) => tag.trim()).filter(Boolean),
+    id: String(row.id || ""),
+    slug: getText(row.slug),
+    title: getText(row.title),
+    excerpt: getText(row.excerpt),
+    content: getText(row.content),
+    category: getText(row.category),
+    tags: getText(row.tags).split(",").map((tag) => tag.trim()).filter(Boolean),
     author: {
-      name: row.submitted_by_name,
+      name: getText(row.submitted_by_name),
       avatar: "",
-      role: row.author_role || "Путешественник Vandrouka",
+      role: getText(row.author_role) || "Путешественник Vandrouka",
     },
-    publishedAt: row.published_at || row.created_at,
-    readingTime: row.reading_time || 3,
-    coverImage: row.cover_image,
+    publishedAt: getText(row.published_at) || getText(row.created_at),
+    readingTime: Number(row.reading_time || 3),
+    coverImage: getText(row.cover_image),
     featured: Boolean(row.featured),
   };
 }
 
 export async function GET() {
   try {
+    if (!(await isPayloadDatabaseReachable())) return NextResponse.json({ posts: [] });
+
     const payload = await getPayload({ config });
     const result = await payload.find({
       collection: "blog-posts",
@@ -88,7 +99,7 @@ export async function GET() {
       sort: "-published_at",
       limit: 100,
     });
-    return NextResponse.json({ posts: result.docs.map((doc) => toPost(doc as Record<string, any>)) });
+    return NextResponse.json({ posts: result.docs.map(toPost) });
   } catch (error) {
     console.error("[blog/posts] GET", error);
     return NextResponse.json({ posts: [] }, { status: 200 });
@@ -117,6 +128,10 @@ export async function POST(req: NextRequest) {
         { error: "Добавьте заголовок, короткое описание и текст статьи минимум на пару абзацев." },
         { status: 400 }
       );
+    }
+
+    if (!(await isPayloadDatabaseReachable())) {
+      return NextResponse.json({ error: "Сервис публикаций временно недоступен." }, { status: 503 });
     }
 
     const payload = await getPayload({ config });

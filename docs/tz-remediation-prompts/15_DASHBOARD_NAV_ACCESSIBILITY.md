@@ -105,4 +105,3 @@
 ```bash
 npm run qa:e2e -- --grep "navigation|accessibility|responsive"
 ```
-

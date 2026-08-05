@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { ChevronUp, ChevronDown, ChevronDown as ChevronDropdown } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { getPseudoRandomEvents } from "../data/eventsData";
+import { allEvents, filterEventsForMonth } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
+import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -36,6 +37,7 @@ export default function EventsSection() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
+  const cmsEvents = useCmsEvents(allEvents);
   const months = Array.from({ length: 12 }, (_, month) =>
     new Intl.DateTimeFormat(localeTag, { month: "long" }).format(new Date(2026, month, 1)),
   );
@@ -49,10 +51,6 @@ export default function EventsSection() {
   // The month currently visible centrally
   const currentMonth = yearDays[Math.min(scrollIndex, yearDays.length - 1)]?.month || 0;
   
-  // Derived segment (0 = 1-10, 1 = 11-20, 2 = 21+)
-  const currentDate = yearDays[scrollIndex]?.date || 1;
-  const currentSegment = currentDate <= 10 ? 0 : currentDate <= 20 ? 1 : 2;
-
   const handleWheel = (e: WheelEvent) => {
     e.preventDefault();
     if (e.deltaY > 0) {
@@ -79,7 +77,7 @@ export default function EventsSection() {
     setIsDropdownOpen(false);
   };
 
-  const events = getPseudoRandomEvents(currentMonth, scrollIndex, [], 3)
+  const events = filterEventsForMonth(cmsEvents, currentMonth, [], 3)
     .map((event) => localizeEvent(event, locale));
 
   return (

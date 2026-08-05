@@ -4,13 +4,15 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import { articles } from "../data/articles";
+import { useCmsArticles } from "../lib/cmsContent";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function Journal() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
-  const localizedArticles = articles.map((article) =>
+  const cmsArticles = useCmsArticles(articles);
+  const localizedArticles = cmsArticles.map((article) =>
     localizeArticle(article, locale),
   );
 

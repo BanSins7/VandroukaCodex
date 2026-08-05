@@ -110,4 +110,3 @@ npm run build
 cd ../..
 npm run qa:e2e -- --grep "landing|public navigation|catalog discovery"
 ```
-

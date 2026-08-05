@@ -97,4 +97,3 @@ cd ..
 npm run qa:api
 npm run qa:e2e -- --grep "admin|TOTP|monitoring"
 ```
-

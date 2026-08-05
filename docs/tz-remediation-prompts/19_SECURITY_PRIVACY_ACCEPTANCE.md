@@ -138,4 +138,3 @@ npm run qa:e2e
 ```
 
 Дополнительно запусти approved dependency/secret scanners и приложи sanitized report.
-

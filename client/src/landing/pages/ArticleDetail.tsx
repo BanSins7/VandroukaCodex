@@ -5,13 +5,15 @@ import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { articles } from "../data/articles";
+import { useCmsArticles } from "../lib/cmsContent";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function ArticleDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
-  const sourceArticle = articles.find(a => a.id === id);
+  const cmsArticles = useCmsArticles(articles);
+  const sourceArticle = cmsArticles.find(a => a.id === id);
   const article = sourceArticle ? localizeArticle(sourceArticle, locale) : null;
 
   useEffect(() => {

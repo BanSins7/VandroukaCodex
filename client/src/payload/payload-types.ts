@@ -71,6 +71,11 @@ export interface Config {
     'blog-posts': BlogPost;
     pages: Page;
     'faq-items': FaqItem;
+    participants: Participant;
+    championships: Championship;
+    events: Event;
+    opportunities: Opportunity;
+    'jury-members': JuryMember;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +87,11 @@ export interface Config {
     'blog-posts': BlogPostsSelect<false> | BlogPostsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     'faq-items': FaqItemsSelect<false> | FaqItemsSelect<true>;
+    participants: ParticipantsSelect<false> | ParticipantsSelect<true>;
+    championships: ChampionshipsSelect<false> | ChampionshipsSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
+    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
+    'jury-members': JuryMembersSelect<false> | JuryMembersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -229,20 +239,127 @@ export interface Page {
   createdAt: string;
 }
 /**
- * Вопросы и ответы для страницы FAQ
+ * Вопросы и ответы для FAQ, тарифов и support-страницы профиля.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "faq-items".
  */
 export interface FaqItem {
   id: number;
-  category: 'Общее' | 'Аккаунт' | 'Маршруты' | 'Группы' | 'Оплата';
+  page: 'faq' | 'pricing' | 'profile-support';
+  category: 'Общее' | 'Аккаунт' | 'Маршруты' | 'Группы' | 'Оплата' | 'Support';
   question: string;
   answer: string;
   /**
-   * Порядок отображения (меньше = выше)
+   * Порядок отображения: меньше = выше.
    */
   position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Участники для публичных блоков и карточек.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "participants".
+ */
+export interface Participant {
+  id: number;
+  status: 'draft' | 'published';
+  name: string;
+  slug?: string | null;
+  role?: string | null;
+  city?: string | null;
+  organization?: string | null;
+  bio?: string | null;
+  image?: string | null;
+  position?: number | null;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Чемпионаты с привязанным жюри.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "championships".
+ */
+export interface Championship {
+  id: number;
+  status: 'draft' | 'published' | 'archived';
+  title: string;
+  slug?: string | null;
+  excerpt?: string | null;
+  description?: string | null;
+  image?: string | null;
+  location?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+  jury?: (number | JuryMember)[] | null;
+  position?: number | null;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Жюри, которое можно привязывать к чемпионатам.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jury-members".
+ */
+export interface JuryMember {
+  id: number;
+  status: 'draft' | 'published';
+  name: string;
+  slug?: string | null;
+  role?: string | null;
+  organization?: string | null;
+  bio?: string | null;
+  image?: string | null;
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Публичные события лендинга и календаря.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  status: 'draft' | 'published';
+  title: string;
+  slug?: string | null;
+  category: string;
+  description: string;
+  image: string;
+  location?: string | null;
+  price?: string | null;
+  month_index?: number | null;
+  event_date?: string | null;
+  position?: number | null;
+  featured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Возможности / преимущества для публичных блоков.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities".
+ */
+export interface Opportunity {
+  id: number;
+  status: 'draft' | 'published';
+  title: string;
+  slug?: string | null;
+  description: string;
+  image?: string | null;
+  cta_label?: string | null;
+  cta_href?: string | null;
+  position?: number | null;
+  featured?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -285,6 +402,26 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'faq-items';
         value: number | FaqItem;
+      } | null)
+    | ({
+        relationTo: 'participants';
+        value: number | Participant;
+      } | null)
+    | ({
+        relationTo: 'championships';
+        value: number | Championship;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'opportunities';
+        value: number | Opportunity;
+      } | null)
+    | ({
+        relationTo: 'jury-members';
+        value: number | JuryMember;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -397,9 +534,101 @@ export interface PagesSelect<T extends boolean = true> {
  * via the `definition` "faq-items_select".
  */
 export interface FaqItemsSelect<T extends boolean = true> {
+  page?: T;
   category?: T;
   question?: T;
   answer?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "participants_select".
+ */
+export interface ParticipantsSelect<T extends boolean = true> {
+  status?: T;
+  name?: T;
+  slug?: T;
+  role?: T;
+  city?: T;
+  organization?: T;
+  bio?: T;
+  image?: T;
+  position?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "championships_select".
+ */
+export interface ChampionshipsSelect<T extends boolean = true> {
+  status?: T;
+  title?: T;
+  slug?: T;
+  excerpt?: T;
+  description?: T;
+  image?: T;
+  location?: T;
+  start_date?: T;
+  end_date?: T;
+  jury?: T;
+  position?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  status?: T;
+  title?: T;
+  slug?: T;
+  category?: T;
+  description?: T;
+  image?: T;
+  location?: T;
+  price?: T;
+  month_index?: T;
+  event_date?: T;
+  position?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities_select".
+ */
+export interface OpportunitiesSelect<T extends boolean = true> {
+  status?: T;
+  title?: T;
+  slug?: T;
+  description?: T;
+  image?: T;
+  cta_label?: T;
+  cta_href?: T;
+  position?: T;
+  featured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "jury-members_select".
+ */
+export interface JuryMembersSelect<T extends boolean = true> {
+  status?: T;
+  name?: T;
+  slug?: T;
+  role?: T;
+  organization?: T;
+  bio?: T;
+  image?: T;
   position?: T;
   updatedAt?: T;
   createdAt?: T;

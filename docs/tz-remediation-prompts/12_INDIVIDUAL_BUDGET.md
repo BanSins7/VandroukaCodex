@@ -103,4 +103,3 @@ npm run qa:api
 npm run qa:alesya
 npm run qa:e2e -- --grep "budget|expense"
 ```
-
