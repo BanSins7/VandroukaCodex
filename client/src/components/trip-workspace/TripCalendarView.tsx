@@ -35,6 +35,7 @@ import {
   Plane,
   Plus,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,7 +49,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useTripCalendar, useTripRoute, saveTripCalendarEvent, saveTripCalendarEvents, saveTripRoute, deleteTripCalendarEvent, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
+import { useTripCalendar, useTripRoute, useTripLocations, saveTripCalendarEvent, saveTripCalendarEvents, saveTripRoute, deleteTripCalendarEvent, removeLocationSelection, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
@@ -146,6 +147,12 @@ function eventTypeClassName(type: CalendarEvent["type"]): string {
 
 function isRouteCalendarEvent(event: CalendarEvent): boolean {
   return event.id.startsWith("cal-stop-");
+}
+
+function routeStopIdFromEvent(event: CalendarEvent, tripId: string): string | null {
+  const scopedPrefix = `cal-stop-${tripId}-`;
+  if (event.id.startsWith(scopedPrefix)) return event.id.slice(scopedPrefix.length);
+  return event.id.startsWith("cal-stop-") ? event.id.slice("cal-stop-".length) : null;
 }
 
 function isMovableCalendarEvent(event: CalendarEvent): boolean {
@@ -581,14 +588,17 @@ function EventCardContent({ event }: { event: CalendarEvent }) {
 function SortableEventCard({
   event,
   onOpen,
+  onDelete,
   isDragOverlay,
   disabled,
 }: {
   event: CalendarEvent;
   onOpen: (event: CalendarEvent) => void;
+  onDelete: (event: CalendarEvent) => void;
   isDragOverlay?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: event.id,
     disabled,
@@ -630,6 +640,20 @@ function SortableEventCard({
         )}
         onClick={handleClick}
       >
+        {!isDragOverlay && (
+          <button
+            type="button"
+            className={styles.eventDelete}
+            aria-label={t("tripWorkspace.calendar.deleteEvent")}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(clickEvent) => {
+              clickEvent.stopPropagation();
+              onDelete(event);
+            }}
+          >
+            <X size={14} aria-hidden />
+          </button>
+        )}
         {!disabled && (
           <span className={styles.eventDragHandle} aria-hidden>
             <GripVertical size={12} />
@@ -649,6 +673,7 @@ function DayDropZone({
   onSelectDay,
   onAdd,
   onOpenEvent,
+  onDeleteEvent,
   onAlesya,
 }: {
   day: CalendarDay;
@@ -658,6 +683,7 @@ function DayDropZone({
   onSelectDay: (date: string) => void;
   onAdd: (date: string) => void;
   onOpenEvent: (event: CalendarEvent) => void;
+  onDeleteEvent: (event: CalendarEvent) => void;
   onAlesya: () => void;
 }) {
   const { t } = useTranslation();
@@ -705,26 +731,21 @@ function DayDropZone({
                     key={event.id}
                     event={event}
                     onOpen={onOpenEvent}
+                    onDelete={onDeleteEvent}
                     disabled={!isMovableCalendarEvent(event)}
                   />
                 ))}
               </div>
             ) : (
-              <div
+              <button
+                type="button"
                 className={cn(
                   styles.dropPlaceholder,
                   isDragging && styles.dropPlaceholderActive,
                   day.emptyState === "noPlans" && styles.dropPlaceholderMuted
                 )}
-                role="button"
-                tabIndex={0}
                 onClick={() => !isDragging && onAdd(day.date)}
-                onKeyDown={(e) => {
-                  if (!isDragging && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    onAdd(day.date);
-                  }
-                }}
+                disabled={isDragging}
               >
                 {isDragging ? (
                   <span className={styles.dropHint}>
@@ -745,7 +766,7 @@ function DayDropZone({
                     </span>
                   </>
                 )}
-              </div>
+              </button>
             )}
             {day.events.length > 0 && !isDragging && (
               <button
@@ -802,8 +823,14 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     weekEnd
   );
   const { data: apiRoute, refetch: refetchRoute } = useTripRoute(isGuest ? "" : tripId);
+  const { data: apiLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
   const routeStops = useMemo(() => ((apiRoute?.stops ?? []) as RouteStop[]), [apiRoute]);
   const routeLegs = useMemo(() => ((apiRoute?.legs ?? []) as RouteLeg[]), [apiRoute]);
+  const selectedLocations = useMemo(() => ((apiLocations?.selected ?? []) as Array<{
+    selectionId: string;
+    id: string;
+    revision: number;
+  }>), [apiLocations]);
   const [days, setDays] = useState<CalendarDay[]>(() => buildEmptyWeek(baseWeekStart, 0));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
@@ -1031,6 +1058,55 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     setSelectedEvent(event);
   };
 
+  const handleDeleteEvent = async (event: CalendarEvent) => {
+    const previousDays = days;
+    setDays((current) => current.map((day) => {
+      const events = day.events.filter((item) => item.id !== event.id);
+      return {
+        ...day,
+        events,
+        emptyState: events.length === 0 ? day.emptyState ?? "add" : undefined,
+      };
+    }));
+    setSelectedEvent((current) => current?.id === event.id ? null : current);
+
+    if (isGuest) {
+      showToast.success(t("tripWorkspace.calendar.eventDeleted"));
+      return;
+    }
+
+    try {
+      await ensureTripOnServer(tripId);
+      const routeStopId = routeStopIdFromEvent(event, tripId);
+      const routeStop = routeStopId
+        ? routeStops.find((stop) => stop.id === routeStopId)
+        : undefined;
+      const catalogId = routeStop?.placeId ?? routeStop?.place_id;
+      const selection = catalogId
+        ? selectedLocations.find((item) => item.id === catalogId)
+        : undefined;
+
+      if (selection) {
+        await removeLocationSelection(tripId, selection.selectionId, selection.revision);
+      } else if (routeStop) {
+        const nextStops = routeStops.filter((stop) => stop.id !== routeStop.id);
+        await saveTripRoute(tripId, {
+          stops: nextStops.map((stop, index) => ({ ...stop, showStart: index === 0 })),
+          legs: rebuildRouteLegs(nextStops, routeLegs),
+        });
+      } else {
+        await deleteTripCalendarEvent(tripId, event.id);
+      }
+
+      await Promise.all([refetch(), refetchRoute(), refetchLocations()]);
+      dispatchItineraryUpdated(tripId);
+      showToast.success(t("tripWorkspace.calendar.eventDeleted"));
+    } catch {
+      setDays(previousDays);
+      showToast.error(t("tripWorkspace.calendar.deleteEventError"));
+    }
+  };
+
   const handleEventAction = () => {
     if (!selectedEvent) return;
     if (selectedEvent.type === "flight") {
@@ -1189,6 +1265,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
               onSelectDay={setSelectedDate}
               onAdd={handleAdd}
               onOpenEvent={handleOpenEvent}
+              onDeleteEvent={(event) => void handleDeleteEvent(event)}
               onAlesya={handleAlesya}
             />
           ))}

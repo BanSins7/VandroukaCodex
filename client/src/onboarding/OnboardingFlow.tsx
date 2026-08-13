@@ -43,6 +43,7 @@ import { getAttractionById } from "@/constants/attractions";
 import { localizeAttraction } from "@/i18n/publicContent";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { track as trackAnalytics } from "@/analytics";
+import { api, ApiError } from "@/lib/apiClient";
 
 const TOTAL_STEPS = 9;
 const ONBOARDING_LOCAL_DRAFT_KEY = "vandrouka.onboarding.draft.v1";
@@ -155,16 +156,8 @@ function buildTripName(state: OnboardingState, locale: string, t: (key: string, 
   return t("onboarding.tripNameFromGoal", { city, goal: goalLabel });
 }
 
-function buildTripDescription(state: OnboardingState) {
-  const dates = `${state.travelDates.departureDate ?? state.travelDates.startDate ?? "date TBD"} - ${state.travelDates.returnDate ?? state.travelDates.endDate ?? "date TBD"}`;
-  const friends = state.selectedFriends.length
-    ? `${state.selectedFriends.length} friends`
-    : state.tripType === "solo"
-      ? "solo"
-      : "group";
-  const customGoal = state.customTripGoal.trim();
-  const goal = customGoal ? `${state.selectedTripGoal} (${customGoal})` : state.selectedTripGoal;
-  return `Created from onboarding: ${goal}, ${friends}, ${dates}.`;
+function buildTripDescription(_state: OnboardingState) {
+  return "";
 }
 
 function shouldPersistOnboarding(snapshot: OnboardingState) {
@@ -244,6 +237,8 @@ export function OnboardingFlow() {
   const [draftTripId, setDraftTripId] = useState<string | null>(null);
   const draftTripIdRef = useRef<string | null>(null);
   const createDraftPromiseRef = useRef<Promise<string> | null>(null);
+  const validatedDraftIdsRef = useRef<Set<string>>(new Set());
+  const invalidDraftIdsRef = useRef<Set<string>>(new Set());
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const lastSavedStateRef = useRef("");
   const invitedEmailsRef = useRef<Set<string>>(new Set());
@@ -340,28 +335,52 @@ export function OnboardingFlow() {
     router.replace("/auth?redirect=/onboarding");
   }, [isHydrated, isAuthenticated, loginAsDevUser, router]);
 
-  const ensureDraftTrip = useCallback(async (snapshot: OnboardingState) => {
-    if (draftTripIdRef.current) return draftTripIdRef.current;
+  const invalidateDraftTrip = useCallback((tripId: string) => {
+    validatedDraftIdsRef.current.delete(tripId);
+    invalidDraftIdsRef.current.add(tripId);
+    if (draftTripIdRef.current === tripId) {
+      draftTripIdRef.current = null;
+      setDraftTripId(null);
+    }
+  }, []);
 
+  const ensureDraftTrip = useCallback(async (snapshot: OnboardingState) => {
     const existingDraft = findIncompleteOnboardingDraft(useTripsStore.getState().trips);
-    if (existingDraft) {
-      draftTripIdRef.current = existingDraft.id;
-      setDraftTripId(existingDraft.id);
+    const candidateIds = [...new Set([draftTripIdRef.current, existingDraft?.id].filter(Boolean))] as string[];
+
+    for (const candidateId of candidateIds) {
+      if (invalidDraftIdsRef.current.has(candidateId)) continue;
+      if (!validatedDraftIdsRef.current.has(candidateId)) {
+        try {
+          await api.get(`/trips/${candidateId}`);
+          validatedDraftIdsRef.current.add(candidateId);
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 404) throw error;
+          invalidateDraftTrip(candidateId);
+          continue;
+        }
+      }
+
+      draftTripIdRef.current = candidateId;
+      setDraftTripId(candidateId);
 
       const staleDrafts = useTripsStore
         .getState()
         .trips.filter(
           (trip) =>
-            trip.id !== existingDraft.id && isOnboardingCreationState(trip.creationState),
+            trip.id !== candidateId &&
+            !invalidDraftIdsRef.current.has(trip.id) &&
+            isOnboardingCreationState(trip.creationState),
         );
       await Promise.all(staleDrafts.map((trip) => deleteTrip(trip.id).catch(() => undefined)));
 
-      return existingDraft.id;
+      return candidateId;
     }
 
     if (!createDraftPromiseRef.current) {
       createDraftPromiseRef.current = createTrip(buildTripName(snapshot, i18n.language, t), buildTripDescription(snapshot))
         .then((tripId) => {
+          validatedDraftIdsRef.current.add(tripId);
           draftTripIdRef.current = tripId;
           setDraftTripId(tripId);
           return tripId;
@@ -371,7 +390,22 @@ export function OnboardingFlow() {
         });
     }
     return createDraftPromiseRef.current;
-  }, [createTrip, deleteTrip]);
+  }, [createTrip, deleteTrip, invalidateDraftTrip]);
+
+  const runWithDraftTrip = useCallback(async <T,>(
+    snapshot: OnboardingState,
+    action: (tripId: string) => Promise<T>,
+  ): Promise<T> => {
+    let tripId = await ensureDraftTrip(snapshot);
+    try {
+      return await action(tripId);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      invalidateDraftTrip(tripId);
+      tripId = await ensureDraftTrip(snapshot);
+      return action(tripId);
+    }
+  }, [ensureDraftTrip, invalidateDraftTrip]);
 
   const syncFriendInvites = useCallback(async (snapshot: OnboardingState, tripId: string) => {
     if (snapshot.tripType !== "friends") return;
@@ -391,20 +425,22 @@ export function OnboardingFlow() {
 
   const saveSnapshot = useCallback(async (snapshot: OnboardingState, options?: { completing?: boolean }) => {
     if (!isAuthenticated || !shouldPersistOnboarding(snapshot)) return null;
-    const tripId = await ensureDraftTrip(snapshot);
     const startDate = snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate ?? undefined;
     const endDate = snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate ?? undefined;
     const creationPatch = options?.completing
       ? { ...toCreationState(snapshot), onboardingCompleted: true as const }
       : toCreationState(snapshot);
-    await patchCreationState(tripId, creationPatch);
-    await updateTrip(tripId, {
-      name: buildTripName(snapshot, i18n.language, t),
-      description: buildTripDescription(snapshot),
-      startDate,
-      endDate,
-      totalBudget: snapshot.budgetAmount,
-      currency: snapshot.budgetCurrency,
+    const tripId = await runWithDraftTrip(snapshot, async (currentTripId) => {
+      await patchCreationState(currentTripId, creationPatch);
+      await updateTrip(currentTripId, {
+        name: buildTripName(snapshot, i18n.language, t),
+        description: buildTripDescription(snapshot),
+        startDate,
+        endDate,
+        totalBudget: snapshot.budgetAmount,
+        currency: snapshot.budgetCurrency,
+      });
+      return currentTripId;
     });
     if (!options?.completing) {
       void syncFriendInvites(snapshot, tripId).catch((error) => {
@@ -412,7 +448,7 @@ export function OnboardingFlow() {
       });
     }
     return tripId;
-  }, [ensureDraftTrip, isAuthenticated, patchCreationState, syncFriendInvites, updateTrip]);
+  }, [isAuthenticated, patchCreationState, runWithDraftTrip, syncFriendInvites, updateTrip]);
 
   useEffect(() => {
     if (!isHydrated || !isAuthenticated || !shouldPersistOnboarding(state) || isCompletingRef.current) return;
@@ -518,13 +554,12 @@ export function OnboardingFlow() {
     };
 
     if (isAuthenticated && !isDemoInviteEmail(invite.email)) {
-      const tripId = await ensureDraftTrip(nextState);
-      await sendInvites(tripId, [invite.email]);
+      await runWithDraftTrip(nextState, (tripId) => sendInvites(tripId, [invite.email]));
       invitedEmailsRef.current.add(invite.email.trim().toLowerCase());
     }
 
     setState(nextState);
-  }, [ensureDraftTrip, isAuthenticated, sendInvites, state]);
+  }, [isAuthenticated, runWithDraftTrip, sendInvites, state]);
 
   const handleClearAll = useCallback(() => {
     setState((s) => ({
@@ -660,9 +695,8 @@ export function OnboardingFlow() {
   }, [router, saveSnapshot, state]);
 
   const handleCreateInviteLink = useCallback(async () => {
-    const tripId = await ensureDraftTrip(state);
-    return useTripsStore.getState().createInviteLink(tripId);
-  }, [ensureDraftTrip, state]);
+    return runWithDraftTrip(state, (tripId) => useTripsStore.getState().createInviteLink(tripId));
+  }, [runWithDraftTrip, state]);
 
   const handleOpenPlanner = useCallback(async () => {
     if (isOpeningPlanner || isCompletingRef.current) return;
@@ -851,8 +885,27 @@ export function OnboardingFlow() {
       setState((s) => ({ ...s, step: "budget" }));
     } else if (state.step === "budget") {
       setState((s) => ({ ...s, step: "departure" }));
+    } else if (state.step === "routePlanning") {
+      const nextState: OnboardingState = {
+        ...state,
+        step: "transport",
+        routePlanning: { ...DEFAULT_ROUTE_PLANNING },
+      };
+      setState(nextState);
+      saveQueueRef.current = saveQueueRef.current
+        .then(async () => {
+          const tripId = await saveSnapshot(nextState);
+          if (!tripId) return;
+          await api.put(`/trips/${tripId}/route`, { stops: [], legs: [] });
+          const { setRoute, setRoutePoints } = useTripsStore.getState();
+          setRoute(tripId, null);
+          setRoutePoints(tripId, []);
+        })
+        .catch((error) => {
+          console.warn("[onboarding] create route later save failed", error);
+        });
     }
-    }, [state.step]);
+    }, [saveSnapshot, state]);
 
   const isStep1 = state.step === "tripType";
   const isPlaceholder = state.step === "placeholder";
@@ -872,9 +925,9 @@ export function OnboardingFlow() {
       onSaveExit={handleSaveExit}
       nextDisabled={datesNextDisabled}
       hideNext={isStep1 || isPlaceholder}
-      showSkip={state.step === "inviteFriends" || state.step === "budget"}
+      showSkip={state.step === "inviteFriends" || state.step === "budget" || isRoutePlanning}
       onSkip={handleSkip}
-      skipLabel={state.step === "budget" ? t("onboarding.skipStep") : undefined}
+      skipLabel={isRoutePlanning ? t("onboarding.createLater") : state.step === "budget" ? t("onboarding.skipStep") : undefined}
       nextLabel={
         state.step === "inviteFriends" || state.step === "departure" || state.step === "tripGoal" || isDates || isRoutePlanning
           ? t("onboarding.continue")

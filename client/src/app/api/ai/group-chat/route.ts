@@ -3,7 +3,6 @@ import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 import {
   buildAlesyaSystemPrompt,
   classifyAlesyaScope,
-  formatSourcesFooter,
   type AlesyaTripContext,
 } from "@/lib/alesyaCore";
 import {
@@ -101,6 +100,7 @@ export async function POST(req: NextRequest) {
   try {
     const { message, aiContext } = await req.json();
     const userMessage = String(message ?? "").trim();
+    const surface = aiContext?.surface === "trip-section" ? "trip-section" : "group-chat";
     if (!userMessage) {
       return Response.json({ error: "Empty message" }, { status: 400 });
     }
@@ -121,8 +121,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const scope = await classifyAlesyaScope(userMessage, "group-chat");
-    if (!isKnownTravelIntent(userMessage) && !scope.allowed && scope.reply) {
+    const scope = await classifyAlesyaScope(userMessage, surface);
+    if (surface === "group-chat" && !isKnownTravelIntent(userMessage) && !scope.allowed && scope.reply) {
       return Response.json({
         reply: scope.reply,
         webUsed: false,
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
     };
 
     let systemPrompt = buildAlesyaSystemPrompt({
-      surface: "group-chat",
+      surface,
       mode,
       trip,
       userMessage,
@@ -210,10 +210,6 @@ export async function POST(req: NextRequest) {
 
     if (isDynamicTravelRequest(userMessage) && !ragResult.webUsed && ragResult.sources.length === 0) {
       reply = dynamicDataFallback(userMessage, trip.outputLanguage ?? "ru");
-    }
-
-    if (ragResult.webUsed && ragResult.sources.length) {
-      reply += formatSourcesFooter(ragResult.sources);
     }
 
     return Response.json({

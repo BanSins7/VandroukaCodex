@@ -18,13 +18,9 @@ export interface AlesyaReply {
 }
 
 export function createAlesyaMessage(tripId: string, response: AlesyaReply): GroupMessage {
-  const attachments: ChatAttachment[] = [...(response.attachments ?? [])];
-  if (response.webUsed && response.sources && response.sources.length > 0) {
-    attachments.push({
-      type: "sources",
-      sources: response.sources,
-    });
-  }
+  const attachments: ChatAttachment[] = (response.attachments ?? []).filter(
+    (attachment) => attachment.type !== "sources" && attachment.type !== "restaurant-pick"
+  );
 
   return {
     id: `ai-${tripId}-${Date.now()}`,

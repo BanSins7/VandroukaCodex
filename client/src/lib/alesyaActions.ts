@@ -161,7 +161,13 @@ export async function executeAlesyaAction(
           description: String(action.payload.description ?? "").trim() || undefined,
         };
 
-        await applyAlesyaRouteToTrip(tripId, [stop]);
+        const rawPosition = action.payload.position;
+        const position = rawPosition === "last"
+          ? "last"
+          : typeof rawPosition === "number" && Number.isInteger(rawPosition) && rawPosition >= 0
+            ? rawPosition
+            : undefined;
+        await applyAlesyaRouteToTrip(tripId, [stop], position);
         return { action, success: true };
       }
 

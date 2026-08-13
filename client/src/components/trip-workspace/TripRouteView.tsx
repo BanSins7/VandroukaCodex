@@ -8,10 +8,10 @@ import {
   Bus,
   Car,
   ChevronDown,
+  Clock3,
   Download,
   ExternalLink,
   Footprints,
-  ImagePlus,
   Map,
   MoreHorizontal,
   Plane,
@@ -45,7 +45,6 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
-import { useParticipantTransport } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
@@ -66,10 +65,6 @@ import {
   type OriginLegSegment,
 } from "@/lib/routeLegRouting";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
-import { ParticipantTransportPanel } from "./ParticipantTransportPanel";
-import { participantMapPoints } from "@/lib/participantTransportMap";
-import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
-import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
 import styles from "./TripRouteView.module.scss";
 
 const TripRouteMap = dynamic(
@@ -140,15 +135,49 @@ const MAP_PROVIDER_OPTIONS: Array<{
   { provider: "yandex", labelKey: "tripWorkspace.route.yandexMaps" },
 ];
 
-function cleanRouteStopName(stop: RouteStop): RouteStop {
+function formatStopCostRange(stop: RouteStop): string {
+  if (!stop.cost) return "—";
+  const { minAmount, maxAmount, amount, currency } = stop.cost;
+  return minAmount != null && maxAmount != null
+    ? `${minAmount}–${maxAmount} ${currency}`
+    : `${amount} ${currency}`;
+}
+
+function isWalkingDistanceLeg(leg: Pick<RouteLeg, "duration" | "distance">): boolean {
+  const duration = leg.duration.trim().toLowerCase();
+  const distance = leg.distance.trim().toLowerCase();
+  return /^(?:≈\s*)?0(?:[.,]0+)?\s*(?:мин|min|хв|分钟)\b/iu.test(duration) ||
+    /^0(?:[.,]0+)?\s*(?:м|m|метр|米)\b/iu.test(distance);
+}
+
+function cleanRouteStopName(stop: RouteStop, t: TFunction): RouteStop {
+  const cleanName = catalogCleanName(stop.name, stop.id);
+  if (!stop.requiresUserChoice || stop.source !== "external-search") {
+    return { ...stop, name: cleanName };
+  }
+
+  const persistedArea = cleanName.match(/\bnear\s+(.+)$/i)?.[1]?.trim();
+  const area = stop.city?.trim() || stop.region?.trim() || persistedArea || t("tripWorkspace.route.servicePlaceholders.routeArea");
+  const isAccommodation = stop.type === "accommodation";
+  const isLunch = stop.tags.some((tag) => tag.id === "lunch");
+  const nameKey = isAccommodation
+    ? "tripWorkspace.route.servicePlaceholders.accommodationName"
+    : isLunch
+      ? "tripWorkspace.route.servicePlaceholders.lunchName"
+      : "tripWorkspace.route.servicePlaceholders.dinnerName";
+  const descriptionKey = isAccommodation
+    ? "tripWorkspace.route.servicePlaceholders.accommodationDescription"
+    : "tripWorkspace.route.servicePlaceholders.mealDescription";
+
   return {
     ...stop,
-    name: catalogCleanName(stop.name, stop.id),
+    name: t(nameKey, { area }),
+    description: t(descriptionKey, { area, range: formatStopCostRange(stop) }),
   };
 }
 
-function cleanRouteStops(stops: RouteStop[]): RouteStop[] {
-  return stops.map(cleanRouteStopName);
+function cleanRouteStops(stops: RouteStop[], t: TFunction): RouteStop[] {
+  return stops.map((stop) => cleanRouteStopName(stop, t));
 }
 
 function parseClockMinutes(value: string): number | null {
@@ -256,17 +285,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     error: locationsError,
     refetch: refetchLocations,
   } = useTripLocations(isGuest ? "" : tripId);
-  const {
-    data: participantTransportApi,
-    refetch: refetchParticipantTransport,
-  } = useParticipantTransport(isGuest ? "" : tripId);
-  const [participantTransport, setParticipantTransport] = useState<ParticipantTransportSnapshot | null>(null);
-
-  useEffect(() => {
-    if (participantTransportApi) setParticipantTransport(participantTransportApi);
-  }, [participantTransportApi]);
-
-
   useEffect(() => {
     const onRouteUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ tripId?: string }>).detail;
@@ -282,19 +300,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       window.removeEventListener("trip-calendar-updated", onRouteUpdated);
     };
   }, [refetch, refetchLocations, tripId]);
-
-  useEffect(() => {
-    const onParticipantTransportUpdated = (event: Event) => {
-      const detail = (event as CustomEvent<{ tripId?: string }>).detail;
-      if (detail?.tripId === tripId) void refetchParticipantTransport();
-    };
-    window.addEventListener("trip-participant-transport-updated", onParticipantTransportUpdated);
-    return () => window.removeEventListener("trip-participant-transport-updated", onParticipantTransportUpdated);
-  }, [refetchParticipantTransport, tripId]);
-  useParticipantTransportRealtime(
-    isGuest ? null : tripId,
-    refetchParticipantTransport
-  );
 
   // Targeted typed-bus subscriptions — refetch only what changed.
   useEffect(() => {
@@ -328,6 +333,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
       budgetCurrency: creation?.budgetCurrency ?? trip?.currency ?? "BYN",
       budgetAllocation: creation?.budgetAllocation,
+      locale: i18n.language,
       preferredTransport: creation?.transport?.preferredTransport,
       startDate:
         trip?.startDate ??
@@ -340,7 +346,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         creation?.travelDates?.endDate ??
         undefined,
     };
-  }, [trip]);
+  }, [i18n.language, trip]);
 
   // Materialize onboarding route ONLY when API has truly finished loading and returned empty stops.
   // This prevents a race where the API call is still in-flight and we unnecessarily rebuild.
@@ -387,7 +393,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     // Trust persisted server data — it's the source of truth.
     // Server recalculates the route when locations change.
     if (apiStops.length > 0) {
-      setStops(cleanRouteStops(apiStops));
+      setStops(cleanRouteStops(apiStops, t));
       setLegs(apiLegs);
       setActiveStopId((current) => current ?? apiStops[0]?.id ?? null);
       setStopTimes(Object.fromEntries(apiStops.map((s) => [s.id, s.time])));
@@ -410,7 +416,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         tripDurationDaysFromTrip(trip),
         routeEnhancementOptions
       );
-      setStops(cleanRouteStops(plan.stops));
+      setStops(cleanRouteStops(plan.stops, t));
       setLegs(plan.legs);
       setActiveStopId((current) => current ?? plan.stops[0]?.id ?? null);
       setStopTimes(Object.fromEntries(plan.stops.map((s) => [s.id, s.time])));
@@ -422,7 +428,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setLegs([]);
     setActiveStopId(null);
     setStopTimes({});
-  }, [apiRoute, hasLoaded, i18n.language, isGuest, routeEnhancementOptions, trip]);
+  }, [apiRoute, hasLoaded, i18n.language, isGuest, routeEnhancementOptions, t, trip]);
 
   useEffect(() => {
     if (stops.length === 0 || legs.length === 0) {
@@ -442,12 +448,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const departure = trip?.creationState?.departureLocation;
   const originStop = useMemo(() => {
-    if (!departure?.label?.trim() || stops.length === 0) return null;
+    if (!departure?.label?.trim()) return null;
     return buildOriginStop(
       departure,
       t("tripWorkspace.route.myLocation")
     );
-  }, [departure, stops.length, t]);
+  }, [departure, t]);
 
   useEffect(() => {
     if (!originStop || stops.length === 0) {
@@ -474,7 +480,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [mapsMenuStopId, setMapsMenuStopId] = useState<string | null>(null);
   const [routeMapsMenuOpen, setRouteMapsMenuOpen] = useState(false);
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
-  const [stopPhotos, setStopPhotos] = useState<Record<string, string>>({});
   const [failedStopImageIds, setFailedStopImageIds] = useState<Set<string>>(() => new Set());
   const [alesyaDismissed, setAlesyaDismissed] = useState(false);
   const [mobileView, setMobileView] = useState<"map" | "list">("list");
@@ -482,12 +487,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [detailStop, setDetailStop] = useState<RouteStop | null>(null);
   const [editTimeStop, setEditTimeStop] = useState<RouteStop | null>(null);
   const [draftTime, setDraftTime] = useState("");
-  const [photoStopId, setPhotoStopId] = useState<string | null>(null);
   const [exportingPdf, setExportingPdf] = useState(false);
   const isMobile = useIsMobile();
 
   const mapPanelRef = useRef<HTMLElement>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const href = useCallback(
     (section: string, query?: string) =>
@@ -545,11 +548,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     [originStop, stops]
   );
   const allMapExportStops = useMemo(
-    () => [
-      ...participantMapPoints(participantTransport?.plans ?? []),
-      ...routeMapStops,
-    ],
-    [participantTransport?.plans, routeMapStops]
+    () => routeMapStops,
+    [routeMapStops]
   );
 
   const openStopInExternalMap = useCallback((stop: RouteStop, provider: ExternalMapProvider) => {
@@ -663,32 +663,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       router.push(href("locations", "category=food"));
     }
     showToast.success(t("tripWorkspace.route.findLunchDone"));
-  };
-
-  const openPhotoPicker = (stopId: string) => {
-    setPhotoStopId(stopId);
-    photoInputRef.current?.click();
-  };
-
-  const handlePhotoSelected = (file: File | undefined) => {
-    if (!file || !photoStopId) return;
-    if (!file.type.startsWith("image/")) {
-      showToast.error(t("tripWorkspace.route.photoInvalid"));
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setStopPhotos((prev) => {
-      if (prev[photoStopId]) URL.revokeObjectURL(prev[photoStopId]);
-      return { ...prev, [photoStopId]: url };
-    });
-    setFailedStopImageIds((prev) => {
-      if (!prev.has(photoStopId)) return prev;
-      const next = new Set(prev);
-      next.delete(photoStopId);
-      return next;
-    });
-    showToast.success(t("tripWorkspace.route.photoAdded"));
-    setPhotoStopId(null);
   };
 
   const openEditTime = (stop: RouteStop) => {
@@ -808,6 +782,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const renderLegBlock = (leg: RouteLeg | OriginLegSegment, index: number, interactive = true) => {
     const LegIcon = legModeIcon(leg.mode);
+    const walkingDistance = isWalkingDistanceLeg(leg);
     const content = (
       <>
         <span className={styles.legIcon} aria-hidden>
@@ -816,8 +791,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         <span className={styles.legMain}>
           <span className={styles.legTitle}>{legModeLabel(leg.mode, t)}</span>
           <span className={styles.legMeta}>
-            {leg.duration}
-            {leg.distance && leg.distance !== "—" ? ` · ${leg.distance}` : ""}
+            {walkingDistance ? t("tripWorkspace.route.walkingDistance") : leg.duration}
+            {!walkingDistance && leg.distance && leg.distance !== "—" ? ` · ${leg.distance}` : ""}
             {leg.via ? ` · ${t("tripWorkspace.route.via")} ${leg.via}` : ""}
           </span>
         </span>
@@ -867,7 +842,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const isActive = stop.id === activeStopId;
     const displayTime = stopTimes[stop.id] ?? stop.time;
     const isServiceStop = stop.type === "accommodation" || stop.type === "restaurant";
-    const rawPhotoSrc = isServiceStop ? "" : stopPhotos[stop.id] ?? stop.image;
+    const rawPhotoSrc = isServiceStop ? "" : stop.image;
     const photoSrc = failedStopImageIds.has(stop.id) ? "" : rawPhotoSrc;
     const stopNumber = String(index).padStart(2, "0");
     const stopMarker =
@@ -987,17 +962,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   return (
     <div className={styles.root}>
-      <input
-        ref={photoInputRef}
-        type="file"
-        accept="image/*"
-        className={styles.hiddenFile}
-        onChange={(e) => {
-          handlePhotoSelected(e.target.files?.[0]);
-          e.target.value = "";
-        }}
-      />
-
       <header className={styles.header}>
         <div className={styles.headerMain}>
           <div className={styles.titleRow}>
@@ -1075,20 +1039,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             <span>{t("tripWorkspace.route.viewMap")}</span>
           </button>
         </div>
-      )}
-
-      {!isGuest && participantTransport && (
-        <ParticipantTransportPanel
-          tripId={tripId}
-          snapshot={participantTransport}
-          currentUserId={user?.id ?? null}
-          actorRole={trip?.permissions?.role ?? (trip?.ownerId === user?.id ? "organizer" : "member")}
-          groupStatus={trip?.groupStatus ?? trip?.permissions?.group_status ?? "active"}
-          routeStops={stops}
-          tripStartDate={trip?.startDate}
-          tripEndDate={trip?.endDate}
-          onSnapshot={setParticipantTransport}
-        />
       )}
 
       <div className={styles.body}>
@@ -1177,7 +1127,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               }
               activeStopId={activeStopId}
               onStopSelect={handleMapStopSelect}
-              participantPlans={participantTransport?.plans ?? []}
             />
           )}
 
@@ -1242,6 +1191,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           <ul className={styles.menuList}>
             <li>
               <button type="button" onClick={() => openEditTime(menuStop)}>
+                <Clock3 size={18} />
                 {t("tripWorkspace.route.editTime")}
               </button>
             </li>
@@ -1255,20 +1205,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                     setMenuStop(null);
                   }}
                 >
-                  <ExternalLink size={14} />
+                  <ExternalLink size={18} />
                   {t(labelKey)}
                 </button>
               </li>
             ))}
             <li>
-              <button type="button" onClick={() => openPhotoPicker(menuStop.id)}>
-                <ImagePlus size={14} />
-                {t("tripWorkspace.route.addPhoto")}
-              </button>
-            </li>
-            <li>
               <button type="button" className={styles.menuDanger} onClick={() => removeStopFromRoute(menuStop)}>
-                <Trash2 size={14} />
+                <Trash2 size={18} />
                 {t("tripWorkspace.route.removeStop")}
               </button>
             </li>
@@ -1305,7 +1249,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       >
         {detailStop && (() => {
           const isServiceStop = detailStop.type === "accommodation" || detailStop.type === "restaurant";
-          const rawDetailPhoto = isServiceStop ? "" : stopPhotos[detailStop.id] ?? detailStop.image;
+          const rawDetailPhoto = isServiceStop ? "" : detailStop.image;
           const detailPhoto = failedStopImageIds.has(detailStop.id) ? "" : rawDetailPhoto;
           const DetailIcon =
             detailStop.id === ORIGIN_STOP_ID

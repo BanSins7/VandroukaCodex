@@ -74,7 +74,8 @@ async function sendTripInviteEmail(opts: {
         </div>
       </div>
     </div>`;
-  await sendMail({ to: opts.to, subject, text, html });
+  const delivered = await sendMail({ to: opts.to, subject, text, html });
+  if (!delivered) throw new Error("Invite email delivery failed");
 }
 
 async function deliverInvites(

@@ -3,6 +3,8 @@
 import { ReactNode, useEffect, useId, useRef } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 import styles from "./AlesyaWidget.module.scss";
 
@@ -35,6 +37,7 @@ export interface AlesyaWidgetProps {
   avoidMobileBottomNav?: boolean;
   layout?: "default" | "mobile" | "onboarding";
   embedded?: boolean;
+  hideHeader?: boolean;
   placeholder?: string;
   panelId?: string;
 }
@@ -63,6 +66,7 @@ export function AlesyaWidget({
   avoidMobileBottomNav = false,
   layout = "default",
   embedded = false,
+  hideHeader = false,
   placeholder,
   panelId: panelIdProp,
 }: AlesyaWidgetProps) {
@@ -113,23 +117,25 @@ export function AlesyaWidget({
           className={cn(styles.panel, isMobile && styles.panelMobile, embedded && styles.panelEmbedded)}
           aria-label={t("tripWorkspace.assistant.title")}
         >
-          <header className={styles.panelHeader}>
-            <AlesyaAvatar size={18} />
-            <div className={styles.panelHeaderText}>
-              <strong>{t("tripWorkspace.assistant.title")}</strong>
-              <span>{contextLabel}</span>
-            </div>
-            {!embedded && (
-              <button
-                type="button"
-                className={styles.panelCloseBtn}
-                onClick={() => onOpenChange(false)}
-                aria-label={t("common.close")}
-              >
-                <X size={18} />
-              </button>
-            )}
-          </header>
+          {!hideHeader && (
+            <header className={styles.panelHeader}>
+              <AlesyaAvatar size={18} />
+              <div className={styles.panelHeaderText}>
+                <strong>{t("tripWorkspace.assistant.title")}</strong>
+                <span>{contextLabel}</span>
+              </div>
+              {!embedded && (
+                <button
+                  type="button"
+                  className={styles.panelCloseBtn}
+                  onClick={() => onOpenChange(false)}
+                  aria-label={t("common.close")}
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </header>
+          )}
 
           {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
 
@@ -140,19 +146,23 @@ export function AlesyaWidget({
                 className={cn(styles.msg, msg.role === "user" && styles.msgUser)}
               >
                 {msg.role === "assistant" && <AlesyaAvatar size={14} />}
-                <p>{msg.content || (loading && msg.role === "assistant" ? "…" : "")}</p>
+                <div className={styles.messageContent}>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg.content || (loading && msg.role === "assistant" ? "…" : "")}
+                  </ReactMarkdown>
+                </div>
               </div>
             ))}
             {typing && (
               <div className={cn(styles.msg, styles.msgTyping)}>
                 <AlesyaAvatar size={14} />
-                <p>
+                <div className={styles.messageContent}>
                   <span className={styles.typingDots} aria-hidden>
                     <i />
                     <i />
                     <i />
                   </span>
-                </p>
+                </div>
               </div>
             )}
             {error && <div className={styles.errorMsg}>{error}</div>}

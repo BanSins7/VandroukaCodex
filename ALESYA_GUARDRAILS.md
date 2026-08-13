@@ -22,16 +22,16 @@ Model output is advice, not truth. The application validates every executable ac
 | --- | --- | --- | --- |
 | Onboarding | Route planning | `/api/ai/onboarding-route`, `/api/ai/route` | Pick verified Belarus tourist POIs and build the initial visit-only route; there is no step-7 chat input |
 | Group chat | `alesyaChatReply.ts` | `/api/ai/group-chat`, server `/trips/:id/messages/ai-reply` | Contextual answers, typed actions, shared persisted replies |
-| Trip AI guide | `TripAlesyaAssistant.tsx` at `/dashboard/trip/:id/assistant` | `/api/ai/group-chat` | Dedicated Alesya conversation scoped to the current trip |
+| Trip AI guide | `TripAlesyaAssistant.tsx` at `/dashboard/trip/:id/assistant` | `/api/ai/group-chat` | Dedicated full-height Alesya conversation; answers ordinary questions and uses trip context when relevant |
 | Live services | Dynamic cards | `/api/ai/live-services` -> server `/api/rag/live-services` | Route-anchor web results for changing services |
 | RAG | Next API helpers | server `/api/rag/context`, `/route-places`, `/transport` | Trip context, stable POIs, transport context, optional web enrichment |
 
 ## Canonical Pipeline
 
 1. **Normalize/localize**: detect locale and last-message language. RU UI uses Russian labels, BYN, Yandex services, and no internal RAG terminology.
-2. **Scope**: allow Belarus travel, product help, and foreign departure/return/pickup/transit. Reject foreign-only tourist itineraries and unrelated tasks.
+2. **Scope**: group surfaces allow Belarus travel, product help, and foreign departure/return/pickup/transit. The dedicated trip AI guide also answers ordinary questions; ambiguous mutation requests receive one clarification before any action.
 3. **Intent**: route mutation, route advice, accommodation, food, transport, budget, activities/services, summary, help, greeting, or clarification.
-4. **Deterministic command pass**: direct add/pickup commands resolve catalog/transit data before LLM. Bulk requests never auto-add more than one place.
+4. **Deterministic command pass**: direct add/place/mark/pickup commands resolve catalog/transit data before LLM. A named Belarus place that is absent from the catalog may use the server-side Belarus-restricted geocoder; only a validated provider hit may become an action. Up to four explicitly named, exactly resolved Belarus places may be added in one request; vague bulk requests remain suggestions only.
 5. **Load trip context**: server DB is source of truth. Budget `0` is preserved, not treated as missing.
 6. **Retrieve data**:
    - Stable POIs: `location_catalog`/RAG.
@@ -39,8 +39,8 @@ Model output is advice, not truth. The application validates every executable ac
    - Reject news, politics, social feeds, missing URLs, and type-irrelevant results.
 7. **Budget guard**: total 0-1,000,000 BYN. Estimate transport, lodging, food, activities, and reserve for all people/days. Zero means free places/walking only unless user explicitly changes budget.
 8. **Route/schedule guard**: logical geographic order, real active days, no filler hotels/restaurants after last active day, one meal slot per active day, lodging only before another active route day, valid chronological dates/times.
-9. **Generate answer**: concise localized text, uncertainty labels, sources for changing facts. Never claim booking/purchase/availability.
-10. **Build widgets**: only current trip, verified catalog, or fresh-source data. No demo restaurants, fake hotel prices, stock-photo implication, or dead buttons.
+9. **Generate answer**: concise localized text and uncertainty labels. Sources for changing facts are retrieved and validated internally but are not rendered as a separate message/footer. Never claim booking/purchase/availability.
+10. **Build widgets**: only current trip, verified catalog, or fresh-source data. The trip AI guide is direct conversation without quick-prompt, source, or restaurant-pick cards. No demo restaurants, fake hotel prices, stock-photo implication, or dead buttons.
 11. **Validate actions**: `alesyaPolicy.ts` validates type, payload, Belarus coordinates, dates, budget, transport, and mutation semantics.
 12. **Execute/sync**: apply mutation, then sync route/calendar/budget and persist AI answer. Server-saved group reply + WebSocket is source of truth.
 13. **Failure**: intent-specific clarification or explicit error. Never generic intro after a real request; never local-only success when group persistence fails.
@@ -54,7 +54,7 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 - Budget: integer 0-1,000,000 BYN.
 - Dates: valid ISO order, maximum 60 days.
 - Transport: `walk|public|train|bus|car|mixed|flight`.
-- Bulk mutation: suggest up to six verified candidates; user chooses exact place.
+- Bulk mutation: add at most four explicitly named and exactly resolved places; otherwise suggest up to six verified candidates and ask the user to choose.
 - Invalid/truncated action: no mutation; visible explanation.
 - Structured API `actions` is preferred. Hidden HTML action blocks remain backward-compatible only.
 
@@ -65,7 +65,14 @@ Supported: `add-stop`, `add-transit-stop`, `remove-stop`, `set-dates`, `set-budg
 - Onboarding step 7 contains tourist visit points only. Food/lodging controls and the Alesya message field are absent; accommodation and meal needs remain deterministic budget estimates and can be researched later from the trip AI guide.
 - Train/bus/flight: resolve city/station endpoints, reject same origin/destination, preserve dates/passengers. Cross-border trips may show flights; Belarus domestic trips do not by default.
 - Car: show full-route Yandex Maps and fuel/services along route.
-- Sources: valid HTTP URL, relevant service type, no politics/news/social noise.
+- Internal sources: valid HTTP URL, relevant service type, no politics/news/social noise; do not expose a standalone source block in the conversation.
+
+## 2026-08-12 Trip AI Guide Simplification
+
+- The trip AI guide sends every user question through the contextual group-chat/RAG pipeline; it no longer falls back to section keyword buttons for non-travel wording.
+- The dedicated guide page contains one compact localized “personal guide” heading and the conversation: no context label, spotlight toolbar, quick prompts, source card/footer, restaurant-pick card, or connection-waiting pill.
+- The dedicated guide occupies all available workspace height, accepts ordinary questions, and asks one short clarification before a mutation whose target is unclear.
+- Source retrieval remains part of answer grounding and dynamic-data safety, but sources are not emitted as user-visible chat content.
 
 ## Route, Calendar, Budget Invariants
 
@@ -205,6 +212,7 @@ Known tradeoff:
 ### 2026-07-31 isolated local QA provider contract
 
 - Local QA uses a deterministic OpenRouter-compatible fake and explicitly blanks every real model/provider credential in child processes. Live-provider smoke remains a separate opt-in action and is never part of the deterministic fixture gate.
+- The fake endpoint override is honored only for `APP_ENV=qa` and only for loopback HTTP. Production and ordinary development ignore `OPENROUTER_BASE_URL` and continue to use the official OpenRouter endpoint; the local fixture token is not a real credential.
 - `APP_ENV=qa` with `QA_DISABLE_EXTERNAL_STARTUP_TASKS=true` suppresses only startup RAG indexing and catalog-photo network synchronization. It does not change retrieval, model routing, action validation, persistence, or any production/development behavior.
 - The QA fake is evidence for request/response wiring and safe degradation only; it is never presented as live availability, price, source, or route evidence.
 
@@ -265,3 +273,10 @@ Known tradeoff:
 - The budget ledger is planning/accounting only. No payment, settlement, checkout, or false successful mutation claim is introduced.
 - Compatibility: append-only migrations `037_activity_selection_attribution.sql` and `038_individual_budget_allocations.sql`; existing location bulk writes and basic expense payloads remain accepted.
 - Focused verification: `cd server && npm run test:activity-budget` covers Alesya/user attribution, migration/audit markers, canonical split policies, minor-unit rounding, and invalid allocation totals.
+
+### 2026-08-13 validated place fallback and conversation continuity
+
+- Direct named-place additions still prefer the published catalog/RAG record. On a catalog miss they may call the existing server geocoder, which is restricted to Belarus and rejects invalid/out-of-scope coordinates before an `add-stop` action is executed.
+- The dedicated trip guide passes recent turns into the same contextual pipeline, so a short confirmation such as “да, хочу” can complete the immediately preceding unambiguous proposal.
+- Repeated self-introductions, raw action/provider errors, and malformed visible Markdown are removed from user-facing replies. Failures remain explicit but use localized product language.
+- No endpoint, provider, environment variable, or payload contract changed. Append-only migration `040_catalog_source_reference_compat.sql` restores two nullable provenance columns on partial legacy/local schemas.

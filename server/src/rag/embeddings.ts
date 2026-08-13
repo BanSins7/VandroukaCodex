@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
+import { openRouterEndpoint } from "../openRouterEndpoint.js";
 
 const EMBEDDING_DIM = 1536;
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/embeddings";
 
 export function contentHash(text: string): string {
   return crypto.createHash("sha256").update(text).digest("hex");
@@ -11,7 +11,7 @@ function getEmbeddingConfig(): { url: string; apiKey: string; model: string } | 
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
   if (!openRouterKey) return null;
   return {
-    url: OPENROUTER_URL,
+    url: openRouterEndpoint("embeddings"),
     apiKey: openRouterKey,
     model: process.env.RAG_EMBEDDING_MODEL?.trim() || "openai/text-embedding-3-small",
   };

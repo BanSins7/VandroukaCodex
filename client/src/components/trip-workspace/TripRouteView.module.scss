@@ -113,10 +113,6 @@
   }
 }
 
-.hiddenFile {
-  display: none;
-}
-
 .modalFooter {
   display: flex;
   gap: $space-4;
@@ -137,24 +133,48 @@
     align-items: center;
     gap: $space-4;
     width: 100%;
-    padding: $space-4 $space-6;
-    border: none;
-    border-radius: $radius-sm;
-    background: transparent;
-    font-size: $fs-14;
+    min-height: 50px;
+    padding: $space-4 $space-5;
+    border: 1px solid var(--c-border);
+    border-radius: $radius-md;
+    background: var(--c-surface);
+    font-size: $fs-15;
+    font-weight: $fw-medium;
     color: var(--c-text);
     text-align: left;
     cursor: pointer;
-    @include transition-colors;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+
+    svg {
+      flex: 0 0 auto;
+      padding: 7px;
+      width: 34px;
+      height: 34px;
+      border-radius: $radius-sm;
+      background: var(--c-bg-subtle);
+      color: var(--c-brand);
+    }
 
     &:hover {
       background: var(--c-bg-subtle);
+      border-color: var(--c-border-strong);
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--c-brand);
+      outline-offset: 2px;
     }
   }
 }
 
 .menuDanger {
   color: var(--c-danger) !important;
+
+  svg {
+    background: var(--c-danger-soft) !important;
+    color: var(--c-danger) !important;
+  }
 }
 
 .stopDetail {

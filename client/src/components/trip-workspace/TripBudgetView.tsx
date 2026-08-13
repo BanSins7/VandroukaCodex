@@ -1,8 +1,9 @@
 "use client";
 
-import { BedDouble, Pencil, Plane, Plus, RefreshCw, Sparkles, UtensilsCrossed } from "lucide-react";
+import { Pencil, Plus, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import {
   createEmptyBudget,
@@ -144,6 +145,31 @@ function buildConicGradient(segments: Array<{ color: string; value: number }>): 
   return `conic-gradient(${stops.join(", ")})`;
 }
 
+function localizedExpenseTitle(title: string, t: TFunction): string {
+  const nearby = title.match(/^(Lunch|Dinner|Accommodation)\s+near\s+(.+)$/i);
+  if (nearby) {
+    const key = nearby[1].toLowerCase() === "lunch"
+      ? "lunchName"
+      : nearby[1].toLowerCase() === "dinner"
+        ? "dinnerName"
+        : "accommodationName";
+    return t(`tripWorkspace.route.servicePlaceholders.${key}`, { area: nearby[2].trim() });
+  }
+  if (/^Accommodation estimate:/i.test(title)) return t("tripWorkspace.budget.generatedAccommodation");
+  if (/^Meals estimate:/i.test(title)) return t("tripWorkspace.budget.generatedMeals");
+  if (/^Estimated route transport$/i.test(title)) return t("tripWorkspace.budget.generatedTransport");
+  if (/^Miscellaneous reserve/i.test(title)) return t("tripWorkspace.budget.generatedReserve");
+  return title;
+}
+
+function localizedExpenseSource(source: string | undefined, t: TFunction): string {
+  if (!source) return "";
+  if (["configured-fallback", "estimated", "provider-estimate", "stale-provider-estimate"].includes(source)) {
+    return t("tripWorkspace.budget.generatedEstimateSource");
+  }
+  return source;
+}
+
 function CategoryRow({
   category,
   currency,
@@ -229,41 +255,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     return () => window.removeEventListener("trip-budget-updated", onBudgetUpdated);
   }, [refetch, tripId]);
 
-  // Pure helper: compute next allocation from a changed value, keeping sum = 100
-  function computeNextAllocation(
-    current: typeof draftAllocation,
-    changedKey: string,
-    newValue: number
-  ): typeof draftAllocation {
-    const clamped = Math.max(5, Math.min(90, newValue));
-    const remaining = 100 - clamped;
-    const others = Object.keys(current).filter((k) => k !== changedKey) as (keyof typeof current)[];
-    const otherTotal = others.reduce((sum, k) => sum + current[k], 0);
-    const next = { ...current, [changedKey]: clamped };
-
-    if (otherTotal <= 0) {
-      const evenShare = Math.floor(remaining / others.length);
-      others.forEach((k, i) => {
-        next[k] = i === others.length - 1 ? remaining - evenShare * (others.length - 1) : evenShare;
-      });
-    } else {
-      let assigned = 0;
-      others.forEach((k, i) => {
-        const proportion = current[k] / otherTotal;
-        const share = i === others.length - 1
-          ? remaining - assigned
-          : Math.round(remaining * proportion);
-        next[k] = Math.max(5, Math.min(90, share));
-        assigned += next[k];
-      });
-      const sum = Object.values(next).reduce((a, b) => a + b, 0);
-      if (sum !== 100 && others.length > 0) {
-        next[others[others.length - 1]] += 100 - sum;
-      }
-    }
-    return next;
-  }
-
   // Extract 4 main category percentages from current limits
   const initAllocationFromLimits = useCallback((total: number, limits: Record<string, string>) => {
     const cats = ["transport", "accommodation", "food", "activities"] as const;
@@ -294,36 +285,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     }
     setDraftAllocation(alloc as typeof draftAllocation);
   }, [trip?.creationState?.budgetAllocation]);
-
-  // Recalculate category limits from allocation percentages
-  const applyAllocationToLimits = useCallback((total: number, alloc: typeof draftAllocation) => {
-    const catMap: Record<string, string> = {
-      transport: "transport",
-      stay: "accommodation",
-      food: "food",
-      fun: "activities",
-    };
-    const entries = Object.entries(alloc) as [string, number][];
-    let assigned = 0;
-    entries.forEach(([key, percent], index) => {
-      const catId = catMap[key];
-      if (!catId) return;
-      const isLast = index === entries.length - 1;
-      const limit = isLast
-        ? total - assigned
-        : Math.floor((total * percent) / 100);
-      assigned += limit;
-      setDraftCategoryLimits((prev) => ({
-        ...prev,
-        [catId]: String(Math.max(0, Math.round(limit * 100) / 100)),
-      }));
-    });
-  }, []);
-
-  // When one slider changes, adjust others to keep sum = 100
-  const handleAllocationChange = useCallback((key: string, newPercent: number) => {
-    setDraftAllocation((prev) => computeNextAllocation(prev, key, newPercent));
-  }, []);
 
   useEffect(() => {
     if (!apiBudget || isGuest) return;
@@ -777,15 +738,15 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             <ul className={styles.ledgerPreviewList}>
               {participantTotals.map((participant) => (
                 <li key={participant.userId} className={styles.ledgerPreviewRow}>
-                  <div className={styles.ledgerPreviewMain}>
-                    <strong>{participant.name}</strong>
-                    <span>
+                  <strong className={styles.ledgerPreviewTitle}>{participant.name}</strong>
+                  <div className={styles.ledgerPreviewFooter}>
+                    <span className={styles.ledgerPreviewCategory}>
                       {participant.categories.map((category) =>
                         `${expenseCategoryLabel(category.categoryId as BudgetCategoryId)}: ${formatBudgetAmount(category.amount, budget.currency)}`
                       ).join(" · ")}
                     </span>
+                    <strong>{formatBudgetAmount(participant.amount, budget.currency)}</strong>
                   </div>
-                  <strong>{formatBudgetAmount(participant.amount, budget.currency)}</strong>
                 </li>
               ))}
             </ul>
@@ -851,29 +812,29 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           <ul className={styles.ledgerPreviewList}>
             {ledgerRows.map((row) => (
               <li key={row.id} className={styles.ledgerPreviewRow}>
-                <div className={styles.ledgerPreviewMain}>
-                  <strong>{row.title}</strong>
-                  <span>
+                <strong className={styles.ledgerPreviewTitle}>{localizedExpenseTitle(row.title, t)}</strong>
+                <div className={styles.ledgerPreviewFooter}>
+                  <span className={styles.ledgerPreviewCategory}>
                     {expenseCategoryLabel(row.categoryId)}
                     {row.day ? ` · ${t("tripWorkspace.budget.day", { day: row.day })}` : ""}
-                    {row.source ? ` · ${row.source}` : ""}
+                    {localizedExpenseSource(row.source, t) ? ` · ${localizedExpenseSource(row.source, t)}` : ""}
                   </span>
-                </div>
-                <div className={styles.ledgerPreviewAmount}>
-                  {row.estimated && (
-                    <Badge tone="warning" size="sm">
-                      {t("tripWorkspace.budget.estimated")}
-                    </Badge>
-                  )}
-                  <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
+                  <div className={styles.ledgerPreviewAmount}>
+                    {row.estimated && (
+                      <Badge tone="warning" size="sm">
+                        {t("tripWorkspace.budget.estimated")}
+                      </Badge>
+                    )}
+                    <span>{formatBudgetAmount(row.amount, row.currency || budget.currency)}</span>
+                  </div>
                 </div>
               </li>
             ))}
             {ledgerRows.length === 0 && (
               <li className={styles.ledgerPreviewRow}>
-                <div className={styles.ledgerPreviewMain}>
-                  <strong>{t("tripWorkspace.budget.ledgerEmpty")}</strong>
-                  <span>{t("tripWorkspace.budget.ledgerEmptyHint")}</span>
+                <strong className={styles.ledgerPreviewTitle}>{t("tripWorkspace.budget.ledgerEmpty")}</strong>
+                <div className={styles.ledgerPreviewFooter}>
+                  <span className={styles.ledgerPreviewCategory}>{t("tripWorkspace.budget.ledgerEmptyHint")}</span>
                 </div>
               </li>
             )}
@@ -1055,71 +1016,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             ))}
           </div>
 
-          {/* ── Interactive allocation sliders ── */}
-          {Number.parseFloat(draftTotalBudget.replace(",", ".")) > 0 && (
-            <div className={styles.allocationSection}>
-              <div className={styles.allocationLabel}>
-                <span>{t("tripWorkspace.budget.estimatedAllocation")}</span>
-              </div>
-              <div className={styles.allocationSliders}>
-                {([
-                  { key: "transport", icon: <Plane size={14} />, color: "#4D7895", labelKey: "tripWorkspace.budget.categories.transport" },
-                  { key: "stay", icon: <BedDouble size={14} />, color: "#6F72B8", labelKey: "tripWorkspace.budget.categories.accommodation" },
-                  { key: "food", icon: <UtensilsCrossed size={14} />, color: "#5F86A3", labelKey: "tripWorkspace.budget.categories.food" },
-                  { key: "fun", icon: <Sparkles size={14} />, color: "#8BA8BD", labelKey: "tripWorkspace.budget.categories.activities" },
-                ] as const).map((item) => {
-                  const percent = draftAllocation[item.key];
-                  const total = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
-                  const amount = Math.round((total * percent) / 100);
-                  return (
-                    <div key={item.key} className={styles.allocationSliderRow}>
-                      <div className={styles.allocSliderIcon} style={{ color: item.color }}>
-                        {item.icon}
-                      </div>
-                      <div className={styles.allocSliderContent}>
-                        <div className={styles.allocSliderHead}>
-                          <span className={styles.allocSliderName}>{t(item.labelKey)}</span>
-                          <span className={styles.allocSliderPercent}>
-                            {percent}% · {formatBudgetAmount(amount, budget.currency)}
-                          </span>
-                        </div>
-                        <div className={styles.allocSliderTrackWrap}>
-                          <div className={styles.allocSliderTrack}>
-                            <div
-                              className={styles.allocSliderFill}
-                              style={{ width: `${percent}%`, background: item.color }}
-                            />
-                          </div>
-                          <input
-                            type="range"
-                            className={styles.allocSliderInput}
-                            min={5}
-                            max={90}
-                            step={1}
-                            value={percent}
-                            onChange={(e) => {
-                              const newVal = Number(e.target.value);
-                              handleAllocationChange(item.key, newVal);
-                              // Immediately update category limits using pure function
-                              const totalNow = Number.parseFloat(draftTotalBudget.replace(",", ".")) || 0;
-                              if (totalNow > 0) {
-                                const nextAlloc = computeNextAllocation(draftAllocation, item.key, newVal);
-                                applyAllocationToLimits(totalNow, nextAlloc);
-                              }
-                            }}
-                            aria-label={t(item.labelKey)}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className={styles.divider} />
-
           <div className={styles.categoryLimitsHead}>
             <span>{t("tripWorkspace.budget.categoryLimits")}</span>
             <button type="button" className={styles.linkBtn} onClick={handleDistributeEvenly}>
@@ -1184,11 +1080,11 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           {ledger.map((row) => (
             <li key={row.id} className={styles.ledgerRow}>
               <div>
-                <strong>{row.title}</strong>
+                <strong>{localizedExpenseTitle(row.title, t)}</strong>
                 <span>
                   {new Date(row.createdAt).toLocaleDateString()}
                   {row.day ? ` · ${t("tripWorkspace.budget.day", { day: row.day })}` : ""}
-                  {row.source ? ` · ${row.source}` : ""}
+                  {localizedExpenseSource(row.source, t) ? ` · ${localizedExpenseSource(row.source, t)}` : ""}
                 </span>
               </div>
               <div className={styles.ledgerAmount}>

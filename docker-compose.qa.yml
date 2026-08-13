@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${QA_DB_PASSWORD:?QA_DB_PASSWORD is required}
       POSTGRES_DB: ${QA_DB_NAME:?QA_DB_NAME is required}
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${QA_DB_PORT:-55432}:5432"
     volumes:
       - vandrouka_qa_pg_data:/var/lib/postgresql/data
       - ./qa/docker/postgres-init.sql:/docker-entrypoint-initdb.d/001-qa-extensions.sql:ro

@@ -287,6 +287,31 @@
   }
 }
 
+.eventDelete {
+  position: absolute;
+  top: $space-2;
+  left: $space-2;
+  z-index: 3;
+  @include flex-center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--c-border) 70%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-surface) 90%, transparent);
+  color: var(--c-text-muted);
+  cursor: pointer;
+  opacity: 0.82;
+  transition: opacity $dur-fast $ease-out, color $dur-fast $ease-out, background-color $dur-fast $ease-out;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: var(--c-danger);
+    background: var(--c-surface);
+  }
+}
+
 .eventFlight {
   background: color-mix(in srgb, var(--c-info-soft) 70%, var(--c-surface));
   border-color: color-mix(in srgb, var(--c-info) 26%, var(--c-border));

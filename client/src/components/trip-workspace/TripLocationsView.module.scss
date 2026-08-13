@@ -25,14 +25,16 @@
   justify-content: space-between;
   gap: $space-10;
   margin-bottom: $space-8;
+  min-width: 0;
 
-  @media (max-width: 900px) {
+  @media (max-width: 1180px) {
     flex-direction: column;
   }
 }
 
 .headerText {
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .title {
@@ -67,24 +69,58 @@
   display: flex;
   align-items: center;
   gap: $space-6;
-  flex-shrink: 0;
+  flex: 1 1 460px;
+  justify-content: flex-end;
+  width: min(100%, 560px);
   min-width: 0;
   max-width: 100%;
 
-  @media (max-width: 900px) {
+  @media (max-width: 1180px) {
     width: 100%;
     flex-wrap: wrap;
+    justify-content: flex-start;
   }
 }
 
 .searchWrap {
-  width: min(100%, 320px);
-  flex-shrink: 0;
+  min-width: 180px;
+  max-width: 320px;
+  flex: 1 1 260px;
+
+  > * {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 .cityFilter {
-  width: min(100%, 220px);
-  flex-shrink: 0;
+  position: relative;
+  min-width: 170px;
+  max-width: 220px;
+  flex: 0 1 220px;
+
+  > * {
+    min-width: 0;
+    width: 100%;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 34px;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--c-text-muted);
+    border-bottom: 1.5px solid var(--c-text-muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
 }
 
 .filters {

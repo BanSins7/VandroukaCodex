@@ -22,6 +22,8 @@ function resetEnv() {
   delete process.env.OPENROUTER_MODEL_CLASSIFY;
   delete process.env.OPENROUTER_MODEL_ROUTE;
   delete process.env.OPENROUTER_MODEL_VALIDATE;
+  delete process.env.OPENROUTER_BASE_URL;
+  delete process.env.APP_ENV;
   delete process.env.AI_PROVIDER_TIMEOUT_MS;
   process.env.GROQ_API_KEY = "ignored-groq-key";
   process.env.GROQ_MODEL = "ignored-groq-model";
@@ -82,6 +84,37 @@ try {
     require_parameters: true,
     data_collection: "deny",
   });
+
+  process.env.APP_ENV = "qa";
+  process.env.OPENROUTER_BASE_URL = "http://127.0.0.1:4200/api/v1";
+  provider = await importProvider();
+  const qaCalls: string[] = [];
+  globalThis.fetch = (async (url) => {
+    qaCalls.push(String(url));
+    return okResponse("qa-openrouter-ok");
+  }) as typeof fetch;
+  await provider.createServerChatCompletion({
+    task: "chat",
+    messages: [{ role: "user", content: "qa" }],
+  });
+  assert.deepEqual(qaCalls, ["http://127.0.0.1:4200/api/v1/chat/completions"]);
+
+  process.env.APP_ENV = "production";
+  provider = await importProvider();
+  const productionCalls: string[] = [];
+  globalThis.fetch = (async (url) => {
+    productionCalls.push(String(url));
+    return okResponse("production-openrouter-ok");
+  }) as typeof fetch;
+  await provider.createServerChatCompletion({
+    task: "chat",
+    messages: [{ role: "user", content: "production" }],
+  });
+  assert.deepEqual(productionCalls, [OPENROUTER_URL]);
+
+  delete process.env.APP_ENV;
+  delete process.env.OPENROUTER_BASE_URL;
+  provider = await importProvider();
 
   process.env.OPENROUTER_MODEL_ROUTE = "route-model";
   provider = await importProvider();

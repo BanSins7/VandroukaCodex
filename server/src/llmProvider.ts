@@ -1,3 +1,5 @@
+import { openRouterEndpoint } from "./openRouterEndpoint.js";
+
 type ChatTask = "chat" | "classify" | "route" | "validate";
 
 export type ChatRole = "system" | "user" | "assistant";
@@ -35,7 +37,6 @@ class ProviderResponseError extends Error {
   }
 }
 
-const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEFAULT_OPENROUTER_MODEL = "google/gemini-3.1-flash-lite";
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -61,7 +62,7 @@ function getProviderConfig(task: ChatTask, override?: string): ProviderConfig | 
   const openRouterKey = env("OPENROUTER_API_KEY");
   if (!openRouterKey) return null;
   return {
-    url: OPENROUTER_CHAT_URL,
+    url: openRouterEndpoint("chat/completions"),
     apiKey: openRouterKey,
     model: getOpenRouterModel(task, override),
   };

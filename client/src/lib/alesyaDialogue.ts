@@ -120,7 +120,7 @@ export function widgetForIntent(intent: AlesyaIntent): AlesyaWidgetKind | null {
     case "hotels":
       return "hotel-vote";
     case "food":
-      return "restaurant-pick";
+      return null;
     case "budget":
       return "budget-split";
     case "route":
@@ -132,7 +132,7 @@ export function widgetForIntent(intent: AlesyaIntent): AlesyaWidgetKind | null {
     case "summary":
       return null;
     case "help":
-      return "quick-picks";
+      return null;
     default:
       return null;
   }

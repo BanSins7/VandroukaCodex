@@ -7,7 +7,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
   background: var(--c-bg);
   padding: $space-10 $space-12;
 
@@ -88,9 +88,9 @@
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   gap: $space-8;
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
   align-items: stretch;
 
@@ -489,11 +489,8 @@
   display: flex;
   flex-direction: column;
   gap: $space-4;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: $space-2;
-  @include scrollbar-thin;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
 .chartPanel {
@@ -842,7 +839,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: $space-3;
 
   @media (max-width: $bp-lg - 1) {
@@ -851,15 +848,43 @@
 }
 
 .ledgerPreviewRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: $space-4;
-  align-items: center;
-  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  min-width: 0;
+  width: 100%;
+  min-height: 72px;
   padding: $space-4 $space-5;
   border: 1px solid var(--c-border);
   border-radius: $radius-sm;
   background: var(--c-bg-subtle);
+}
+
+.ledgerPreviewTitle {
+  width: 100%;
+  color: var(--c-text);
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  text-align: center;
+  @include truncate;
+}
+
+.ledgerPreviewFooter {
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $space-4;
+  margin-top: auto;
+}
+
+.ledgerPreviewCategory {
+  min-width: 0;
+  color: var(--c-text-muted);
+  font-size: $fs-11;
+  line-height: $lh-snug;
+  @include truncate;
 }
 
 .ledgerPreviewMain {

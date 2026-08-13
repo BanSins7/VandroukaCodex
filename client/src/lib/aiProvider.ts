@@ -24,6 +24,20 @@ interface AiConfig {
 }
 
 const DEFAULT_MODEL = "google/gemini-3.1-flash-lite";
+const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
+const LOCAL_QA_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+
+function openRouterChatUrl(): string {
+  const qaBaseUrl = process.env.APP_ENV === "qa"
+    ? process.env.OPENROUTER_BASE_URL?.trim()
+    : "";
+  if (!qaBaseUrl) return OPENROUTER_CHAT_URL;
+  const base = new URL(qaBaseUrl.endsWith("/") ? qaBaseUrl : `${qaBaseUrl}/`);
+  if (base.protocol !== "http:" || !LOCAL_QA_HOSTS.has(base.hostname.toLowerCase())) {
+    throw new Error("QA OpenRouter override must use loopback HTTP");
+  }
+  return new URL("chat/completions", base).toString();
+}
 
 const TASK_MODELS: Record<AiTask, string> = {
   classify:
@@ -45,7 +59,7 @@ export function getAiConfig(task: AiTask = "chat"): AiConfig | null {
   if (!openRouterKey) return null;
   return {
     apiKey: openRouterKey,
-    url: "https://openrouter.ai/api/v1/chat/completions",
+    url: openRouterChatUrl(),
     model: TASK_MODELS[task],
     provider: "openrouter",
   };

@@ -27,7 +27,6 @@ import {
   Sparkles,
   Trash2,
   Users,
-  WifiOff,
   X,
 } from "lucide-react";
 
@@ -689,26 +688,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const toolbarInHeader = hideHeader ? Boolean(toolbarPortal) : true;
 
   const wsEligible = !useMockPipeline && !isGuest;
-  const connectionPillVariant: "connecting" | "reconnecting" | "offline" | null = (() => {
-    if (!wsEligible) return null;
-    if (connectionState === "connecting") return "connecting";
-    if (connectionState === "reconnecting") return "reconnecting";
-    if (connectionState === "offline") return "offline";
-    return null;
-  })();
-  const showConnectionPill = Boolean(connectionPillVariant);
-  const connectionPillText = (() => {
-    switch (connectionPillVariant) {
-      case "connecting":
-        return t("groupChatExtra.wsConnecting");
-      case "reconnecting":
-        return t("groupChatExtra.wsReconnecting");
-      case "offline":
-        return t("groupChatExtra.wsOffline");
-      default:
-        return "";
-    }
-  })();
 
   const headerStatusText = (() => {
     if (!wsEligible) {
@@ -980,6 +959,16 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       )
     );
 
+  const renderableAlesyaText = (text: string) => {
+    const withoutSources = text
+      .replace(/\n*(?:---\s*)?\n*\*\*(?:Источники|Sources):\*\*[\s\S]*$/i, "")
+      .trim();
+    if (/^QA deterministic OpenRouter response$/i.test(withoutSources)) {
+      return t("onboarding.alesyaError");
+    }
+    return withoutSources;
+  };
+
   const renderMessage = (message: GroupMessage, index: number) => {
     const isDeleted = message.deleted || (message.type === "system" && !message.text && !isTripSummarySystemMessage(message));
     if (isDeleted) {
@@ -1179,7 +1168,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                     </div>
                   ) : isAI ? (
                     <div id={`message-${message.id}`} className={styles.aiMarkdown}>
-                      <ChatMarkdown>{message.text}</ChatMarkdown>
+                      <ChatMarkdown>{renderableAlesyaText(message.text)}</ChatMarkdown>
                     </div>
                   ) : (
                     <span id={`message-${message.id}`}>{renderMessageText(message.text)}</span>
@@ -1366,30 +1355,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             {!toolbarInHeader && renderToolbar(false)}
 
             {renderPollModal()}
-
-            <AnimatePresence>
-              {showConnectionPill && connectionPillVariant && (
-                <motion.div
-                  key={connectionPillVariant}
-                  className={styles.connectionPillWrap}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  <div className={cn(styles.connectionPill, styles[connectionPillVariant])}>
-                    {connectionPillVariant === "connecting" ? (
-                      <Loader2 size={12} className={styles.pillSpinner} aria-hidden />
-                    ) : connectionPillVariant === "offline" ? (
-                      <WifiOff size={12} aria-hidden />
-                    ) : (
-                      <span className={styles.connectionDot} aria-hidden />
-                    )}
-                    <span>{connectionPillText}</span>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
 
             <div className={styles.messages} ref={messagesContainerRef}>
               {chatHasMore && !isSearching && (

@@ -2,6 +2,8 @@
 
 The local QA stack is isolated from developer and production data. It uses PostgreSQL `vandrouka_qa` with user `vandrouka_qa` on `127.0.0.1:55432`, Express on `4100`, Next.js on `3100`, the Vite landing on `5174`, and recorded HTTP/SMTP fakes on `4200`/`4125`.
 
+If Windows reserves the default PostgreSQL port, set `QA_DB_PORT` to another unprivileged localhost port before running QA commands. The generated runtime URL, Docker binding, safety checks, and status output use the same override; for example, PowerShell can use `$env:QA_DB_PORT='56432'`.
+
 ## Prerequisites
 
 - Node.js 20 or newer and npm;
@@ -47,7 +49,7 @@ Other stable aliases include four Belarus POI categories, `active-trip-invite`, 
 
 - SMTP records only recipient, a semantic subject marker, and whether a localhost link exists; it never stores the verification token or message body.
 - Push records alias and translation/message key.
-- The OpenRouter fake returns deterministic chat and embedding contracts. Real OpenRouter, Google/Gmail, Resend, Yandex, and PostHog credentials are explicitly blanked in QA child processes.
+- The OpenRouter fake returns deterministic chat and 1536-dimension embedding contracts through an `APP_ENV=qa` loopback-only endpoint override and a non-secret fixture token. Real OpenRouter, Google/Gmail, Resend, Yandex, and PostHog credentials are explicitly blanked or replaced in QA child processes.
 - Nominatim calls use a recorded Minsk result with Belarus-valid coordinates.
 - Smoke QA logs in two fixture users and waits for a WebSocket broadcast by event condition with a bounded timeout, not an arbitrary sleep.
 - `APP_ENV=qa` plus `QA_DISABLE_EXTERNAL_STARTUP_TASKS=true` disables only startup RAG indexing, legacy developer-user seeding, and catalog-photo network synchronization. `NEXT_PUBLIC_QA_MODE=true` makes anonymous dashboard checks use an in-memory guest instead of the hardcoded legacy dev login. Production and ordinary development behavior are unchanged.

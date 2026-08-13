@@ -81,6 +81,21 @@ class Hub {
     }
   }
 
+  sendToUsers(tripId: string, userIds: Iterable<string>, payload: unknown) {
+    const room = this.rooms.get(tripId);
+    if (!room) return;
+    const recipients = new Set(userIds);
+    const data = JSON.stringify(payload);
+    for (const client of room.clients) {
+      if (!recipients.has(client.userId)) continue;
+      try {
+        client.ws.send(data);
+      } catch {
+        /* socket may be closing */
+      }
+    }
+  }
+
   disconnectUser(tripId: string, userId: string, reason = "Trip access revoked") {
     const room = this.rooms.get(tripId);
     if (!room) return;

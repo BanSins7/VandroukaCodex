@@ -176,7 +176,7 @@ export function ParticipantTransportPanel({
     : null;
 
   return (
-    <details className={styles.panel} open>
+    <details className={styles.panel}>
       <summary className={styles.summary}>
         <span className={styles.summaryIcon}><MapPinned size={18} aria-hidden /></span>
         <span>

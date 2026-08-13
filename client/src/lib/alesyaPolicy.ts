@@ -5,7 +5,7 @@ export const BELARUS_BOUNDS = {
   maxLng: 32.9,
 } as const;
 
-export const ALESYA_MAX_AUTOMATIC_STOPS = 1;
+export const ALESYA_MAX_AUTOMATIC_STOPS = 4;
 export const ALESYA_MAX_SUGGESTED_STOPS = 6;
 
 export type AlesyaPolicyActionType =
@@ -64,6 +64,12 @@ export function validateAlesyaAction(action: unknown): AlesyaActionValidation {
       const coordinates = payload.coordinates ?? payload.coords;
       if (!isBelarusCoordinates(coordinates)) {
         return { valid: false, reason: "Tourist stops must have valid coordinates inside Belarus" };
+      }
+      if (payload.position !== undefined) {
+        const position = payload.position;
+        if (position !== "last" && (!Number.isInteger(position) || Number(position) < 0 || Number(position) > 79)) {
+          return { valid: false, reason: "Route position is invalid" };
+        }
       }
       return { valid: true, normalized };
     }

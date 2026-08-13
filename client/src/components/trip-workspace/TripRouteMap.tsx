@@ -270,17 +270,24 @@ export function TripRouteMap({
   const [visibleParticipants, setVisibleParticipants] = useState<Set<string>>(
     () => new Set(participantPlans.map((plan) => plan.membershipId))
   );
+  const participantIdsKey = useMemo(
+    () => participantPlans.map((plan) => plan.membershipId).sort().join("|"),
+    [participantPlans]
+  );
 
   useEffect(() => {
     setVisibleParticipants((current) => {
-      const validIds = new Set(participantPlans.map((plan) => plan.membershipId));
+      const validIds = new Set(participantIdsKey ? participantIdsKey.split("|") : []);
       const next = new Set(Array.from(current).filter((id) => validIds.has(id)));
       for (const id of validIds) {
         if (!current.has(id) && !next.has(id)) next.add(id);
       }
+      if (next.size === current.size && Array.from(next).every((id) => current.has(id))) {
+        return current;
+      }
       return next;
     });
-  }, [participantPlans]);
+  }, [participantIdsKey]);
 
   const visiblePlans = useMemo(
     () => participantPlans.filter((plan) => visibleParticipants.has(plan.membershipId)),
@@ -386,26 +393,26 @@ export function TripRouteMap({
     let cancelled = false;
 
     void (async () => {
-      let hadError = false;
-
-      for (const leg of pendingLegs) {
+      const results = await Promise.all(pendingLegs.map(async (leg) => {
         const from = currentStops.find((s) => s.id === leg.fromStopId);
         const to = currentStops.find((s) => s.id === leg.toStopId);
-        if (!from || !to) continue;
+        if (!from || !to) return { leg, points: null };
 
         const points = await fetchLegGeometry(leg, from, to);
-        if (cancelled) return;
-
-        if (!points) {
-          hadError = true;
-        }
-      }
+        return { leg, points };
+      }));
 
       if (cancelled) return;
 
+      const hadRoadError = results.some(({ leg, points }) =>
+        !points && (leg.mode === "drive" || leg.mode === "walk")
+      );
+      const hadSemanticFallback = results.some(({ leg, points }) =>
+        !points && (leg.mode === "train" || leg.mode === "bus" || leg.mode === "transit")
+      );
       lastResolvedKey.current = geometryRequestKey;
-      setRouteError(hadError);
-      setSegments(buildSegmentsFromCache(currentStops, currentLegs, hadError));
+      setRouteError(hadRoadError);
+      setSegments(buildSegmentsFromCache(currentStops, currentLegs, hadRoadError || hadSemanticFallback));
     })();
 
     return () => {

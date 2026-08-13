@@ -204,10 +204,12 @@ export function RoutePlaceModal({
                       {place.city}
                     </span>
                   )}
-                  <span className={styles.metaItem}>
-                    <Star size={13} />
-                    {place.rating.toFixed(1)}
-                  </span>
+                  {typeof place.rating === "number" && Number.isFinite(place.rating) && (
+                    <span className={styles.metaItem}>
+                      <Star size={13} />
+                      {place.rating.toFixed(1)}
+                    </span>
+                  )}
                   {place.duration && (
                     <span className={styles.metaItem}>
                       <Clock size={13} />

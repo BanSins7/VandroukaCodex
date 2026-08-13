@@ -37,6 +37,7 @@ export type RouteEnhancementOptions = {
   startDate?: string;
   endDate?: string;
   preferredTransport?: string | null;
+  locale?: string;
   /** Disable synthetic food/lodging search markers on selection-only surfaces. */
   includeServicePlaceholders?: boolean;
 };
@@ -73,9 +74,47 @@ function areaLabel(place: RoutePlaceInput | RouteStop): string {
   return place.city?.trim() || place.region?.trim() || (!invalidName ? name : "") || "this route area";
 }
 
-function serviceStopName(label: string, area: string, day: number): string {
+type ServiceCopyLocale = "ru" | "be" | "en" | "zh";
+
+const SERVICE_COPY = {
+  ru: {
+    accommodation: (area: string) => `Проживание рядом: ${area}`,
+    lunch: (area: string) => `Обед рядом: ${area}`,
+    dinner: (area: string) => `Ужин рядом: ${area}`,
+    accommodationDescription: (area: string, range: string) => `Выберите вариант проживания рядом с ${area}. Отель и цена бронирования пока не подтверждены. Ориентировочный диапазон: ${range}.`,
+    mealDescription: (area: string, range: string) => `Выберите место для еды рядом с ${area}. Ресторан и цены меню пока не подтверждены. Ориентировочный диапазон: ${range}.`,
+  },
+  be: {
+    accommodation: (area: string) => `Начлег побач: ${area}`,
+    lunch: (area: string) => `Абед побач: ${area}`,
+    dinner: (area: string) => `Вячэра побач: ${area}`,
+    accommodationDescription: (area: string, range: string) => `Выберыце варыянт начлегу побач з ${area}. Гатэль і кошт браніравання пакуль не пацверджаны. Прыкладны дыяпазон: ${range}.`,
+    mealDescription: (area: string, range: string) => `Выберыце месца для ежы побач з ${area}. Рэстаран і цэны меню пакуль не пацверджаны. Прыкладны дыяпазон: ${range}.`,
+  },
+  en: {
+    accommodation: (area: string) => `Accommodation near ${area}`,
+    lunch: (area: string) => `Lunch near ${area}`,
+    dinner: (area: string) => `Dinner near ${area}`,
+    accommodationDescription: (area: string, range: string) => `Choose accommodation near ${area}. The hotel and booking price are not confirmed yet. Estimated range: ${range}.`,
+    mealDescription: (area: string, range: string) => `Choose a place to eat near ${area}. The venue and menu prices are not confirmed yet. Estimated range: ${range}.`,
+  },
+  zh: {
+    accommodation: (area: string) => `${area}附近住宿`,
+    lunch: (area: string) => `${area}附近午餐`,
+    dinner: (area: string) => `${area}附近晚餐`,
+    accommodationDescription: (area: string, range: string) => `请选择${area}附近的住宿。酒店和预订价格尚未确认。预计范围：${range}。`,
+    mealDescription: (area: string, range: string) => `请选择${area}附近的用餐地点。餐厅和菜单价格尚未确认。预计范围：${range}。`,
+  },
+} as const;
+
+function serviceLocale(locale?: string): ServiceCopyLocale {
+  const short = locale?.toLowerCase().split("-")[0];
+  return short === "be" || short === "en" || short === "zh" ? short : "ru";
+}
+
+function serviceStopName(kind: "accommodation" | "lunch" | "dinner", area: string, day: number, locale?: string): string {
   const safeArea = area.trim() || `day ${day}`;
-  return `${label} near ${safeArea}`;
+  return SERVICE_COPY[serviceLocale(locale)][kind](safeArea);
 }
 
 function slugPart(value: string): string {
@@ -157,20 +196,18 @@ function buildCostRange(cost: RouteStopCost): string {
   return `${cost.amount} ${cost.currency}`;
 }
 
-function accommodationDescription(area: string, cost: RouteStopCost, budgetTooLow: boolean): string {
-  const base =
-    `User-choice accommodation search near ${area}. No hotel name or booking price is confirmed. ` +
-    `Estimated fallback range: ${buildCostRange(cost)}.`;
+function accommodationDescription(area: string, cost: RouteStopCost, budgetTooLow: boolean, locale?: string): string {
+  const lang = serviceLocale(locale);
+  const base = SERVICE_COPY[lang].accommodationDescription(area, buildCostRange(cost));
   if (!budgetTooLow) return base;
-  return `${base} Budget is not enough for accommodation; consider a hostel, shorter trip, or higher budget.`;
+  return `${base} ${lang === "ru" ? "Бюджета на проживание недостаточно — рассмотрите хостел, более короткую поездку или увеличение бюджета." : lang === "be" ? "Бюджэту на начлег недастаткова — разгледзьце хостэл, карацейшую паездку або павелічэнне бюджэту." : lang === "zh" ? "住宿预算不足，请考虑青旅、缩短行程或提高预算。" : "The accommodation budget is too low; consider a hostel, a shorter trip, or a higher budget."}`;
 }
 
-function mealDescription(label: string, area: string, cost: RouteStopCost, budgetTooLow: boolean): string {
-  const base =
-    `Generic ${label.toLowerCase()} slot near ${area}. No restaurant name or menu price is confirmed. ` +
-    `Estimated fallback range: ${buildCostRange(cost)}.`;
+function mealDescription(area: string, cost: RouteStopCost, budgetTooLow: boolean, locale?: string): string {
+  const lang = serviceLocale(locale);
+  const base = SERVICE_COPY[lang].mealDescription(area, buildCostRange(cost));
   if (!budgetTooLow) return base;
-  return `${base} Food budget is tight; choose a cheaper option or adjust the plan.`;
+  return `${base} ${lang === "ru" ? "Бюджет на питание ограничен — выберите более доступный вариант или скорректируйте план." : lang === "be" ? "Бюджэт на харчаванне абмежаваны — выберыце больш даступны варыянт або скарэктуйце план." : lang === "zh" ? "餐饮预算有限，请选择更实惠的选项或调整计划。" : "The food budget is tight; choose a cheaper option or adjust the plan."}`;
 }
 
 function attractionStop(place: RoutePlaceInput, index: number, slot: { day: number; time: string; visitMinutes: number }): RouteStop {
@@ -241,8 +278,8 @@ function buildAccommodationStop(
     type: "accommodation",
     day,
     time: "21:00",
-    name: serviceStopName("Accommodation", area, day),
-    description: accommodationDescription(area, cost, budgetTooLow),
+    name: serviceStopName("accommodation", area, day, options.locale),
+    description: accommodationDescription(area, cost, budgetTooLow, options.locale),
     coordinates: nearbyServiceCoordinates(anchor.coordinates, day, "accommodation"),
     tags: [
       {
@@ -277,7 +314,6 @@ function buildMealStop(
 ): RouteStop {
   const travelers = normalizeCount(options.travelerCount);
   const area = areaLabel(anchor);
-  const label = type === "lunch" ? "Lunch" : "Dinner";
   const cost = estimateMeal(type, travelers, perMealBudgetByn);
   const foodLimit = allocatedLimitByn("food", options);
   const budgetTooLow = foodLimit > 0 && totalFoodByn > foodLimit;
@@ -287,8 +323,8 @@ function buildMealStop(
     type: "restaurant",
     day,
     time: type === "lunch" ? "13:00" : "18:30",
-    name: serviceStopName(label, area, day),
-    description: mealDescription(label, area, cost, budgetTooLow),
+    name: serviceStopName(type, area, day, options.locale),
+    description: mealDescription(area, cost, budgetTooLow, options.locale),
     coordinates: nearbyServiceCoordinates(anchor.coordinates, day, type),
     tags: [
       {

@@ -10,8 +10,7 @@ export function TripAssistantView({ tripId }: { tripId: string }) {
   return (
     <section className={styles.root}>
       <header className={styles.header}>
-        <h1>{t("tripWorkspace.nav.assistant")}</h1>
-        <p>{t("tripWorkspace.assistant.tripPageSubtitle")}</p>
+        <h1>{t("tripWorkspace.assistant.personalGuide")}</h1>
       </header>
       <div className={styles.assistant}>
         <TripAlesyaAssistant tripId={tripId} embedded />

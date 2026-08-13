@@ -2,6 +2,18 @@
 
 Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
 
+## 2026-08-13 — Local login schema compatibility
+
+- Append-only migration `041_group_invite_responded_by_compat.sql` restores the nullable `trip_group_invites.responded_by` foreign key on partial legacy/local schemas. This prevents the first authenticated trip-list request from crashing the API after a successful login.
+- No auth payload, invitation behavior, endpoint, provider, or user data is changed.
+
+## 2026-08-12 — Trip workspace UI repair
+
+- Onboarding route deletion no longer loops participant visibility state, and nullable catalog ratings are omitted instead of formatted as numbers. Empty onboarding descriptions stay empty.
+- Budget categories now extend the page vertically without an internal scrollbar; the estimated-allocation editor was removed. Participant departure planning is no longer rendered in the route workspace.
+- Alesya is the third desktop trip navigation tile. Its dedicated page is full-height conversation-only, answers ordinary questions, uses trip context when relevant, clarifies ambiguous mutations, and can add up to four explicitly named catalog points. It no longer renders quick prompts, source blocks, restaurant-pick cards, or the transient connection pill. Retrieval and source validation remain internal; APIs and persisted trip data stay compatible.
+- Route workspace service placeholders are localized at render time for `ru|be|en|zh`, including previously persisted English placeholders. Empty calendar days use a native add-event button. Bus/transit legs use road-aligned geometry while train-only gaps remain semantic connectors without a global road-error banner.
+
 Current reviewed `origin/deploy`: `64f0b1f`.
 
 ## 2026-08-01 activity attribution and participant budgets
@@ -17,7 +29,7 @@ Current reviewed `origin/deploy`: `64f0b1f`.
 - Catalog nullable-rating compatibility: append-only migration `036` removes the legacy `location_catalog.rating NOT NULL` constraint left by pre-rights schemas, allowing unknown ratings to remain null without inventing a value. Database migrations are now a critical server-startup gate, so a failed compatibility migration prevents the API from serving a partially migrated schema and surfacing late onboarding/workspace 500 errors.
 - TZ prompt system (`68320b0` design): root instructions stay below 32 KiB; production/history moved to opt-in docs; package prompts contain only task-local scope/invariants/focused checks; completed packages 03/04 are regression contracts. `npm run qa:tz-prompts` guards critical markers, stale paths, code fences and size budgets. No product runtime, API, database, migration, provider or deployment behavior changed.
 - Public guest planner (`15fbf4a`): localized `/planner` preview and authenticated `/planner/import`; anonymous preview persists no rows. Canonical Belarus POIs, five-place limit, OSRM-only metrics, honest null-metric degradation, HMAC draft, explicit import confirmation, and advisory-lock idempotency. No migration or onboarding/Alesya/booking/budget-ledger change.
-- Isolated local QA (`bc8ee5e`): loopback PostgreSQL QA volume, deterministic fixtures and fake SMTP/push/OpenRouter/geocoder, safe environment guard, service readiness, two-client WebSocket smoke, sanitized artifacts, preserved volume by default, and `--destroy-data` for bounded deletion. Public active-route comparison strips locale prefixes consistently.
+- Isolated local QA (`bc8ee5e`): loopback PostgreSQL QA volume, deterministic fixtures and fake SMTP/push/OpenRouter/geocoder, safe environment guard, service readiness, two-client WebSocket smoke, sanitized artifacts, preserved volume by default, and `--destroy-data` for bounded deletion. The OpenRouter-compatible fake uses an `APP_ENV=qa` loopback-only URL override and a non-secret fixture token; production/development retain the official endpoint. Public active-route comparison strips locale prefixes consistently.
 - Project Codex safety (`ea3b9d3`): `.codex/rules/vandrouka.rules` blocks production deploy/VPS copy and force push, prompts for risky database/email actions, and permits local checks. `npm run qa:codex-policy` verifies it.
 
 ## 2026-07-29
@@ -49,3 +61,14 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - Foreign origin/return/transit is accepted only after server geocoding. Participant destination is resolved from a persisted Belarus tourist route stop. Domestic Belarus flight input is rejected and car produces navigation-only actions.
 - Provider evidence stores source/fetched/expiry/status and nullable estimates. Provider timeout or empty schedules yield unavailable textual legs and dotted semantic connectors; no false road geometry, ticket price, availability, or booking action is emitted.
 - Shared map keeps existing semantic POI colors and adds participant layers with persisted distinct colors, pattern/width/number differentiation, toggles, text alternative, responsive bottom controls, and Yandex export points. A read-only nullable transport-cost projection is exposed for package 12 without changing the ledger.
+# 2026-08-13 — Alesya validated geocoding fallback and trip workspace polish
+
+- Named route additions prefer the canonical published catalog/RAG result. A catalog miss now calls the existing Belarus-restricted Express geocoder and creates an action only from a validated hit; no model-generated coordinates are trusted.
+- The dedicated trip assistant includes recent turns, enabling unambiguous “yes/add it” follow-ups. User-facing replies remove repeated introductions, malformed Markdown, and internal action errors.
+- The dedicated assistant gained one localized personal-guide heading. Locations header controls no longer overflow, the trip picker is visually raised, and budget participant/expense previews use full-width rows with a centered title and bottom metadata/amount alignment.
+- Compatibility: append-only migration `040_catalog_source_reference_compat.sql` restores two nullable catalog provenance columns on partial legacy/local schemas; no endpoint, provider, environment name, or persisted payload shape changed.
+# 2026-08-13 — Onboarding draft and invitation recovery
+
+- Onboarding now verifies a restored draft ID before reuse and replaces a missing draft once, preventing a shared `Trip not found` failure across autosave, link invitations, email invitations, and completion.
+- Step 7 exposes a localized create-later action that persists an empty route, removes stored route rows, and retains only the creation-state departure point; the workspace renders that origin even with zero route stops.
+- Trip invitation delivery is marked successful only after the configured email transport confirms delivery. No endpoint or database schema changed.

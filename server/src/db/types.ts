@@ -75,6 +75,8 @@ export type MessageRow = {
   edited_at: string | null;
   is_deleted: boolean;
   deleted_by: string | null;
+  client_message_key: string | null;
+  mentions_json: unknown;
 };
 
 export type TaskRow = {

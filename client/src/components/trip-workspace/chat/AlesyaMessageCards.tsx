@@ -9,12 +9,9 @@ import {
   Castle,
   Check,
   Clock,
-  ExternalLink,
-  Globe,
   MapPin,
   Sparkles,
   Train,
-  Utensils,
   Wallet,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -178,116 +175,6 @@ function HotelVoteCard({
         </div>
       </div>
     </motion.article>
-  );
-}
-
-function SourcesCard({
-  attachment,
-}: {
-  attachment: Extract<ChatAttachment, { type: "sources" }>;
-}) {
-  const { t } = useTranslation();
-  if (!attachment.sources?.length) return null;
-
-  return (
-    <motion.article className={cn(styles.widget, styles.sourcesCard)} {...cardMotion}>
-      <WidgetLabel
-        label={t("groupChatExtra.alesyaSources")}
-        icon={<Globe size={12} aria-hidden />}
-      />
-      <ul className={styles.sourcesList}>
-        {attachment.sources.map((source, idx) => {
-          const inner = (
-            <>
-              <span className={styles.sourcesDot} aria-hidden />
-              <span className={styles.sourcesTitle}>{source.title}</span>
-              {source.url ? <ExternalLink size={12} aria-hidden /> : null}
-            </>
-          );
-          return (
-            <li key={`${source.title}-${idx}`} className={styles.sourcesItem}>
-              {source.url ? (
-                <a
-                  className={styles.sourcesLink}
-                  href={source.url}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  {inner}
-                </a>
-              ) : (
-                <span className={styles.sourcesLink}>{inner}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </motion.article>
-  );
-}
-
-function RestaurantPickCard({
-  attachment,
-  onAction,
-}: {
-  attachment: Extract<ChatAttachment, { type: "restaurant-pick" }>;
-  onAction: (label: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const pickLabel = t("tripWorkspace.cards.pick");
-
-  return (
-    <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.restaurants")} icon={<Utensils size={12} />} />
-      <div className={styles.voteList}>
-        {attachment.restaurants.map((r) => {
-          const isPicked = pickedId === r.id;
-          return (
-            <button
-              key={r.id}
-              type="button"
-              className={cn(styles.voteOption, styles.voteWithImage, isPicked && styles.selected)}
-              onClick={() => {
-                if (r.url) {
-                  window.open(r.url, "_blank", "noopener,noreferrer");
-                }
-                setPickedId(r.id);
-                onAction(`${pickLabel}: ${r.name}`);
-              }}
-            >
-              {r.image ? <CardImage src={r.image} className={styles.voteThumb} icon={<Utensils size={18} />} /> : null}
-              <div className={styles.voteMain}>
-                <div className={styles.voteHead}>
-                  <h4>{r.name}</h4>
-                  {r.tag && <Badge tone="info" size="sm">{r.tag}</Badge>}
-                </div>
-                <p className={styles.voteMeta}>
-                  <span>{r.cuisine}</span>
-                  {r.source && (
-                    <>
-                      <span className={styles.voteMetaSep} aria-hidden>·</span>
-                      <span>{r.source}</span>
-                    </>
-                  )}
-                  <span className={styles.voteMetaSep} aria-hidden>·</span>
-                  <span>{r.price}</span>
-                  {r.rating > 0 && (
-                    <>
-                      <span className={styles.voteMetaSep} aria-hidden>·</span>
-                      <span className={styles.voteMetaRating}>★ {r.rating}</span>
-                    </>
-                  )}
-                </p>
-              </div>
-              <span className={cn(styles.voteChip, isPicked && styles.done)}>
-                {isPicked ? <><Check size={13} />{t("tripWorkspace.cards.picked")}</> : pickLabel}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </article>
   );
 }
 
@@ -474,36 +361,7 @@ function PlaceSpotlightCard({
   );
 }
 
-function QuickPicksCard({
-  attachment,
-  onPrompt,
-}: {
-  attachment: Extract<ChatAttachment, { type: "quick-picks" }>;
-  onPrompt?: (prompt: string) => void;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <article className={styles.widget}>
-      <WidgetLabel label={t("tripWorkspace.cards.quickPicks")} />
-      <div className={styles.quickGrid}>
-        {attachment.items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={styles.quickCard}
-            onClick={() => onPrompt?.(item.prompt)}
-          >
-            <CardImage src={item.image} className={styles.quickImg} />
-            <span>{item.label}</span>
-          </button>
-        ))}
-      </div>
-    </article>
-  );
-}
-
-export function AlesyaMessageCards({ attachments, className, onPrompt, onAction }: AlesyaMessageCardsProps) {
+export function AlesyaMessageCards({ attachments, className, onAction }: AlesyaMessageCardsProps) {
   const { t } = useTranslation();
 
   const handleAction = (label: string) => {
@@ -523,9 +381,11 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "hotel-vote":
             return <HotelVoteCard key={index} attachment={attachment} onAction={handleAction} />;
           case "restaurant-pick":
-            return <RestaurantPickCard key={index} attachment={attachment} onAction={handleAction} />;
+            return null;
           case "activity-grid":
-            return <ActivityGridCard key={index} attachment={attachment} onAction={handleAction} />;
+            return attachment.items.length > 0
+              ? <ActivityGridCard key={index} attachment={attachment} onAction={handleAction} />
+              : null;
           case "budget-split":
             return <BudgetSplitCard key={index} attachment={attachment} onAction={handleAction} />;
           case "transport":
@@ -533,7 +393,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
           case "place-spotlight":
             return <PlaceSpotlightCard key={index} attachment={attachment} onAction={handleAction} />;
           case "quick-picks":
-            return <QuickPicksCard key={index} attachment={attachment} onPrompt={onPrompt} />;
+            return null;
           case "booking":
             return (
               <article key={index} className={styles.widget}>
@@ -573,7 +433,7 @@ export function AlesyaMessageCards({ attachments, className, onPrompt, onAction 
               </article>
             );
           case "sources":
-            return <SourcesCard key={index} attachment={attachment} />;
+            return null;
           case "route-update":
             {
               const stops = routeStopsFromAttachment(attachment);

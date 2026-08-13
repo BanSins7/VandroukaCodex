@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertQaDatabaseUrl, assertQaServiceUrl } from "./safety.mjs";
+import { assertQaDatabaseUrl, assertQaPort, assertQaServiceUrl } from "./safety.mjs";
 
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const runtimeDir = path.join(repoRoot, "qa", ".runtime");
@@ -22,11 +22,13 @@ export function createRuntimeEnv() {
   const dbUser = "vandrouka_qa";
   const dbName = "vandrouka_qa";
   const dbPassword = randomSecret(20);
-  const databaseUrl = `postgresql://${dbUser}:${encodeURIComponent(dbPassword)}@127.0.0.1:55432/${dbName}`;
+  const dbPort = assertQaPort(process.env.QA_DB_PORT || "55432");
+  const databaseUrl = `postgresql://${dbUser}:${encodeURIComponent(dbPassword)}@127.0.0.1:${dbPort}/${dbName}`;
   return {
     QA_DB_USER: dbUser,
     QA_DB_NAME: dbName,
     QA_DB_PASSWORD: dbPassword,
+    QA_DB_PORT: dbPort,
     QA_DATABASE_URL: databaseUrl,
     DATABASE_URL: databaseUrl,
     QA_API_URL: "http://127.0.0.1:4100",
@@ -62,7 +64,8 @@ export function createRuntimeEnv() {
     NOMINATIM_BASE: "http://127.0.0.1:4200",
     OSRM_BASE: "http://127.0.0.1:4200",
     GEOCODER_MIN_INTERVAL_MS: "0",
-    OPENROUTER_API_KEY: "",
+    OPENROUTER_API_KEY: "qa-local-openrouter-fixture",
+    OPENROUTER_BASE_URL: "http://127.0.0.1:4200/api/v1",
     RESEND_API_KEY: "",
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
@@ -110,7 +113,19 @@ export function ensureRuntimeEnv() {
     fs.writeFileSync(runtimeFile, `${JSON.stringify(createRuntimeEnv(), null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
   } else {
     const current = JSON.parse(fs.readFileSync(runtimeFile, "utf8"));
-    const merged = { ...createRuntimeEnv(), ...current };
+    const generated = createRuntimeEnv();
+    const merged = { ...generated, ...current };
+    // Deterministic QA must never inherit or retain a real provider credential.
+    merged.OPENROUTER_API_KEY = generated.OPENROUTER_API_KEY;
+    merged.OPENROUTER_BASE_URL = generated.OPENROUTER_BASE_URL;
+    if (process.env.QA_DB_PORT !== undefined) {
+      const dbPort = assertQaPort(process.env.QA_DB_PORT);
+      const databaseUrl = new URL(String(current.QA_DATABASE_URL || merged.QA_DATABASE_URL));
+      databaseUrl.port = dbPort;
+      merged.QA_DB_PORT = dbPort;
+      merged.QA_DATABASE_URL = databaseUrl.toString();
+      merged.DATABASE_URL = merged.QA_DATABASE_URL;
+    }
     if (Object.keys(merged).some((key) => merged[key] !== current[key])) {
       fs.writeFileSync(runtimeFile, `${JSON.stringify(merged, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
     }
@@ -124,7 +139,7 @@ export function loadRuntimeEnv(required = false) {
     return {};
   }
   const values = JSON.parse(fs.readFileSync(runtimeFile, "utf8"));
-  const overridable = new Set(["QA_DATABASE_URL", "QA_API_URL", "QA_BASE_URL", "QA_LANDING_URL", "QA_FAKE_URL", "QA_WS_URL"]);
+  const overridable = new Set(["QA_DB_PORT", "QA_DATABASE_URL", "QA_API_URL", "QA_BASE_URL", "QA_LANDING_URL", "QA_FAKE_URL", "QA_WS_URL"]);
   const runtime = Object.fromEntries(Object.entries(values).map(([key, value]) => [
     key, overridable.has(key) && process.env[key] !== undefined ? process.env[key] : value,
   ]));
@@ -141,12 +156,13 @@ export function loadRuntimeEnv(required = false) {
 }
 
 export function publicRuntimeSummary(values) {
+  const databaseUrl = new URL(values.QA_DATABASE_URL);
   return {
     api: values.QA_API_URL,
     app: values.QA_BASE_URL,
     landing: values.QA_LANDING_URL,
     fakeServices: values.QA_FAKE_URL,
-    database: { host: "127.0.0.1", port: 55432, name: values.QA_DB_NAME, user: values.QA_DB_USER },
+    database: { host: databaseUrl.hostname, port: Number(databaseUrl.port), name: values.QA_DB_NAME, user: values.QA_DB_USER },
     accountAliases: ["organizer-a", "organizer-b", "member", "outsider", "curator", "unverified", "locked", "payload-admin"],
   };
 }

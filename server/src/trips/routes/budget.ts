@@ -345,7 +345,7 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
 });
 
 const expensePatchSchema = z.object({
-  revision: z.number().int().positive(),
+  revision: z.number().int().positive().optional(),
   title: z.string().min(1).optional(),
   amount: z.number().positive().max(1_000_000).optional(),
   currency: budgetCurrencySchema.optional(),
@@ -393,7 +393,7 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
       );
       const existing = existingResult.rows[0];
       if (!existing) throw new BudgetAllocationError(404, "BUDGET_EXPENSE_NOT_FOUND", "Expense not found");
-      if (existing.revision !== parsed.data.revision) {
+      if (parsed.data.revision !== undefined && existing.revision !== parsed.data.revision) {
         throw new BudgetAllocationError(409, "BUDGET_REVISION_CONFLICT", "Expense changed", existing);
       }
       if (
@@ -473,7 +473,7 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
           req.user!.sub,
           existing.id,
           tripId,
-          parsed.data.revision,
+          existing.revision,
         ]
       );
       if (!result.rows[0]) {
@@ -530,9 +530,10 @@ budgetRouter.delete("/expenses/:expenseId", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub, "budget:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const revision = Number(req.query.revision ?? req.body?.revision);
-  if (!Number.isInteger(revision) || revision < 1) {
-    return res.status(400).json({ error: "revision is required", code: "BUDGET_REVISION_REQUIRED" });
+  const rawRevision = req.query.revision ?? req.body?.revision;
+  const revision = rawRevision === undefined ? undefined : Number(rawRevision);
+  if (revision !== undefined && (!Number.isInteger(revision) || revision < 1)) {
+    return res.status(400).json({ error: "revision must be a positive integer", code: "BUDGET_REVISION_INVALID" });
   }
   try {
     await withTransaction(async (client) => {
@@ -549,7 +550,7 @@ budgetRouter.delete("/expenses/:expenseId", async (req: AuthedRequest, res) => {
       );
       const existing = rows.rows[0];
       if (!existing) throw new BudgetAllocationError(404, "BUDGET_EXPENSE_NOT_FOUND", "Expense not found");
-      if (existing.revision !== revision) {
+      if (revision !== undefined && existing.revision !== revision) {
         throw new BudgetAllocationError(409, "BUDGET_REVISION_CONFLICT", "Expense changed", existing);
       }
       if (

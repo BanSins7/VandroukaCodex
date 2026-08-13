@@ -56,15 +56,28 @@ const httpServer = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/v1/chat/completions") {
       const body = await parseJson(req);
       state.openrouter.push({ model: body.model || null, kind: "chat" }); persist();
+      const prompt = Array.isArray(body.messages)
+        ? String([...body.messages].reverse().find((message) => message?.role === "user")?.content || "")
+        : "";
+      const normalizedPrompt = prompt.toLowerCase();
+      const content = /ресторан|кафе|поесть|еда/.test(normalizedPrompt)
+        ? "Для этой поездки лучше выбирать кафе и рестораны рядом с уже добавленными остановками, чтобы не увеличивать время в дороге. Ориентируйтесь на белорусскую кухню, актуальный график работы и средний чек; перед выездом проверьте бронь напрямую у заведения."
+        : /бюджет|расход|стоим/.test(normalizedPrompt)
+          ? "Разделите бюджет на транспорт, проживание, питание и активности, а резерв оставьте отдельной суммой. Для текущего маршрута сначала зафиксируйте обязательные расходы, затем распределите остаток по дням поездки."
+          : /маршрут|точк|останов/.test(normalizedPrompt)
+            ? "Я учту точки текущей поездки и их порядок. Сначала оставьте обязательные места, затем сгруппируйте соседние остановки по дням — так маршрут будет короче и без лишних переездов."
+            : "Я отвечу с учётом данных текущей поездки. Напишите вопрос обычной фразой — учту маршрут, даты, бюджет и состав группы.";
       return sendJson(res, 200, {
         id: "qa-openrouter-chat",
-        choices: [{ message: { role: "assistant", content: "QA deterministic OpenRouter response" } }],
+        choices: [{ message: { role: "assistant", content } }],
       });
     }
     if (req.method === "POST" && url.pathname === "/api/v1/embeddings") {
       const body = await parseJson(req);
       state.openrouter.push({ model: body.model || null, kind: "embeddings" }); persist();
-      return sendJson(res, 200, { data: [{ index: 0, embedding: [0.25, 0.5, 0.75] }] });
+      return sendJson(res, 200, {
+        data: [{ index: 0, embedding: Array.from({ length: 1536 }, (_, index) => (index % 4) / 4) }],
+      });
     }
     if (req.method === "GET" && url.pathname === "/search") {
       const query = url.searchParams.get("q") || "";

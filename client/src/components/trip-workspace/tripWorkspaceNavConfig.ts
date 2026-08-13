@@ -23,10 +23,10 @@ export interface TripNavItem {
 export const TRIP_NAV_ITEMS: TripNavItem[] = [
   { key: "chat", icon: MessageSquare, labelKey: "tripWorkspace.nav.chat" },
   { key: "route", icon: Route, labelKey: "tripWorkspace.nav.route", section: "route" },
+  { key: "assistant", icon: Sparkles, labelKey: "tripWorkspace.nav.assistant", section: "assistant" },
   { key: "locations", icon: MapPin, labelKey: "tripWorkspace.nav.locations", section: "locations" },
   { key: "budget", icon: Receipt, labelKey: "tripWorkspace.nav.budget", section: "budget" },
   { key: "calendar", icon: Calendar, labelKey: "tripWorkspace.nav.calendar", section: "calendar" },
-  { key: "assistant", icon: Sparkles, labelKey: "tripWorkspace.nav.assistant", section: "assistant" },
   { key: "settings", icon: Settings, labelKey: "tripWorkspace.nav.settings", section: "settings" },
 ];
 

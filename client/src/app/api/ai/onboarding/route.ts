@@ -3,7 +3,6 @@ import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 import {
   buildAlesyaSystemPrompt,
   classifyAlesyaScope,
-  formatSourcesFooter,
 } from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 import {
@@ -149,31 +148,7 @@ export async function POST(req: NextRequest) {
       "X-Accel-Buffering": "no",
     };
 
-    if (!ragResult.webUsed || !ragResult.sources.length) {
-      return new Response(aiRes.body, { headers });
-    }
-
-    const sourcesFooter = formatSourcesFooter(ragResult.sources);
-    const encoder = new TextEncoder();
-    const reader = aiRes.body!.getReader();
-
-    const stream = new ReadableStream({
-      async start(controller) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          controller.enqueue(value);
-        }
-        const footerChunk = `data: ${JSON.stringify({
-          choices: [{ delta: { content: sourcesFooter } }],
-        })}\n\n`;
-        controller.enqueue(encoder.encode(footerChunk));
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-      },
-    });
-
-    return new Response(stream, { headers });
+    return new Response(aiRes.body, { headers });
   } catch (error) {
     console.error("Onboarding AI chat error:", error);
     const fallbackMsg = localizedAlesyaUnavailable(language);

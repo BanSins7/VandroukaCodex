@@ -4,6 +4,8 @@ const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
 
 delete process.env.OPENROUTER_API_KEY;
+delete process.env.OPENROUTER_BASE_URL;
+delete process.env.APP_ENV;
 process.env.GROQ_API_KEY = "ignored-groq-key";
 process.env.GROQ_MODEL = "ignored-groq-model";
 
@@ -18,6 +20,17 @@ provider = await import(`../src/lib/aiProvider.ts?configured=${Date.now()}`);
 const config = provider.getAiConfig("chat");
 assert.equal(config?.provider, "openrouter");
 assert.equal(config?.model, "google/gemini-3.1-flash-lite");
+assert.equal(config?.url, "https://openrouter.ai/api/v1/chat/completions");
+
+process.env.APP_ENV = "qa";
+process.env.OPENROUTER_BASE_URL = "http://127.0.0.1:4200/api/v1";
+provider = await import(`../src/lib/aiProvider.ts?qa=${Date.now()}`);
+assert.equal(provider.getAiConfig("chat")?.url, "http://127.0.0.1:4200/api/v1/chat/completions");
+
+process.env.APP_ENV = "production";
+process.env.OPENROUTER_BASE_URL = "http://127.0.0.1:4200/api/v1";
+provider = await import(`../src/lib/aiProvider.ts?production=${Date.now()}`);
+assert.equal(provider.getAiConfig("chat")?.url, "https://openrouter.ai/api/v1/chat/completions");
 
 const calls: Array<{
   url: string;

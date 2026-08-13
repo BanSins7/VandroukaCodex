@@ -4,30 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
-  applyAlesyaSpotlight,
-  buildContextualReply,
   clearAlesyaSpotlights,
-  findSpotlight,
   getTripAlesyaContext,
   getTripSectionFromPath,
 } from "@/lib/tripAlesyaContext";
 import { fetchTripSectionAlesyaReply } from "@/lib/alesyaChatReply";
-import { cn } from "@/lib/utils";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
-import { useTripsStore } from "@/store/tripsStore";
+import { useTripsStore, type GroupMessage } from "@/store/tripsStore";
 import { AlesyaWidget, type AlesyaWidgetMessage } from "@/components/alesya/AlesyaWidget";
-import widgetStyles from "@/components/alesya/AlesyaWidget.module.scss";
 
 interface TripAlesyaAssistantProps {
   tripId: string;
   embedded?: boolean;
-}
-
-const TRAVEL_QUESTION_PATTERN =
-  /(отел|ресторан|маршрут|бюджет|транспорт|замк|природ|сколько|стоит|куда|поехать|посетить|разбит|еда|билет|поезд|добраться)/i;
-
-function isTravelQuestion(text: string): boolean {
-  return TRAVEL_QUESTION_PATTERN.test(text);
 }
 
 export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssistantProps) {
@@ -46,27 +34,15 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [messages, setMessages] = useState<AlesyaWidgetMessage[]>([]);
-  const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
-
-  const contextLabel = context
-    ? t("tripWorkspace.assistant.context", {
-        section: t(context.titleKey, context.titleFallback),
-      })
-    : "";
-
   useEffect(() => {
     if (!context) return;
     setMessages([
       {
         id: "welcome",
         role: "assistant",
-        content: t(context.welcomeKey, {
-          tripName: trip?.name ?? t("tripWorkspace.currentTrip"),
-          defaultValue: context.welcomeFallback,
-        }),
+        content: t("tripWorkspace.assistant.welcomeShort"),
       },
     ]);
-    setActiveSpotId(null);
     clearAlesyaSpotlights();
   }, [context, t, trip?.name]);
 
@@ -75,32 +51,16 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
   useEffect(() => {
     if (!widgetOpen) {
       clearAlesyaSpotlights();
-      setActiveSpotId(null);
     }
   }, [widgetOpen]);
 
   useEffect(() => () => clearAlesyaSpotlights(), []);
 
-  const highlightSpot = useCallback(
-    (spotlightId: string) => {
-      if (!context) return false;
-      const spot = findSpotlight(context, spotlightId);
-      if (!spot) return false;
-      const ok = applyAlesyaSpotlight(spot);
-      if (ok) setActiveSpotId(spotlightId);
-      return ok;
-    },
-    [context]
-  );
-
   const pushAssistantReply = useCallback(
-    (text: string, spotlightId?: string) => {
+    (text: string) => {
       setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: "assistant", content: text }]);
-      if (spotlightId && context) {
-        window.setTimeout(() => highlightSpot(spotlightId), 120);
-      }
     },
-    [context, highlightSpot]
+    []
   );
 
   const handleUserMessage = useCallback(
@@ -115,14 +75,35 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
 
       try {
         const sectionTitle = t(context.titleKey, context.titleFallback);
+        const now = new Date().toISOString();
+        const recentMessages: GroupMessage[] = [
+          ...messages.map((message) => ({
+            id: message.id,
+            userId: message.role === "assistant" ? "alesya" : "local-user",
+            userName: message.role === "assistant" ? "Алеся" : "Пользователь",
+            text: message.content,
+            timestamp: now,
+            type: message.role === "assistant" ? "ai" as const : "user" as const,
+            reactions: [],
+          })),
+          {
+            id: `current-${Date.now()}`,
+            userId: "local-user",
+            userName: "Пользователь",
+            text,
+            timestamp: now,
+            type: "user" as const,
+            reactions: [],
+          },
+        ].slice(-10);
 
-        if (isTravelQuestion(text)) {
-          const reply = await fetchTripSectionAlesyaReply(text, trip, sectionTitle);
-          pushAssistantReply(reply.text);
-        } else {
-          const reply = buildContextualReply(text, context, t);
-          pushAssistantReply(reply.text, reply.spotlightId);
-        }
+        const reply = await fetchTripSectionAlesyaReply(
+          text,
+          trip,
+          sectionTitle,
+          recentMessages
+        );
+        pushAssistantReply(reply.text);
       } catch {
         pushAssistantReply(
           t("onboarding.alesyaError")
@@ -131,16 +112,8 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
         setTyping(false);
       }
     },
-    [context, trip, pushAssistantReply, t]
+    [context, messages, trip, pushAssistantReply, t]
   );
-
-  const handleSpotClick = (spotlightId: string) => {
-    if (!context) return;
-    const spot = findSpotlight(context, spotlightId);
-    if (!spot) return;
-    highlightSpot(spotlightId);
-    pushAssistantReply(t(spot.hintKey));
-  };
 
   if (!context) return null;
 
@@ -149,7 +122,7 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
 
   return (
     <AlesyaWidget
-      contextLabel={contextLabel}
+      contextLabel=""
       open={widgetOpen}
       onOpenChange={embedded ? () => undefined : setOpen}
       messages={messages}
@@ -160,26 +133,8 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
       hideFab={hideFab}
       layout={embedded ? "default" : isMobile ? "mobile" : "default"}
       embedded={embedded}
+      hideHeader={embedded}
       panelId="trip-alesya-panel"
-      quickPrompts={context.quickPrompts.map((prompt) => ({
-        id: prompt.key,
-        label: t(prompt.key),
-        onClick: () => void handleUserMessage(t(prompt.key)),
-      }))}
-      toolbar={
-        <>
-          {context.spotlights.map((spot) => (
-            <button
-              key={spot.id}
-              type="button"
-              className={cn(widgetStyles.chipBtn, activeSpotId === spot.id && widgetStyles.chipBtnActive)}
-              onClick={() => handleSpotClick(spot.id)}
-            >
-              {t(spot.labelKey)}
-            </button>
-          ))}
-        </>
-      }
     />
   );
 }

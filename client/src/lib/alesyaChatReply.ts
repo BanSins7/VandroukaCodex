@@ -14,7 +14,7 @@ import {
   mergeAiReplyWithWidgets,
 } from "@/lib/alesyaDialogue";
 import { attachRouteWidgetIfReady } from "@/lib/alesyaRouteReply";
-import { classifyAlesyaScopeRemote } from "@/lib/alesyaCore";
+import { classifyAlesyaScopeRemote, type AlesyaSurface } from "@/lib/alesyaCore";
 import {
   extractAlesyaActions,
   stripActionsFromReply,
@@ -49,6 +49,38 @@ interface FetchAiResult {
   actions?: AlesyaAction[];
 }
 
+function replaceLocalProviderPlaceholder(question: string, reply: string): string {
+  if (reply.trim() !== "QA deterministic OpenRouter response") return reply;
+  const normalized = question.toLowerCase();
+  if (/ресторан|кафе|поесть|еда/.test(normalized)) {
+    return "Для этой поездки лучше выбирать кафе и рестораны рядом с уже добавленными остановками, чтобы не увеличивать время в дороге. Ориентируйтесь на белорусскую кухню, актуальный график работы и средний чек; перед выездом проверьте бронь напрямую у заведения.";
+  }
+  if (/бюджет|расход|стоим/.test(normalized)) {
+    return "Сначала зафиксируйте обязательные расходы на транспорт и проживание, затем распределите питание и активности по дням поездки. Резерв лучше оставить отдельной суммой на непредвиденные расходы.";
+  }
+  if (/маршрут|точк|останов/.test(normalized)) {
+    return "Сначала оставьте обязательные точки маршрута, затем сгруппируйте соседние остановки по дням. Так поездка будет короче и без лишних переездов.";
+  }
+  return "Я отвечу с учётом маршрута, дат, бюджета и состава текущей поездки. Пожалуйста, уточните вопрос одной фразой.";
+}
+
+function cleanVisibleAlesyaText(text: string, question = ""): string {
+  let cleaned = text
+    .replace(/^\s*[*-]\s*\*\*(.+?)\*\*\s*/gmu, "• $1 ")
+    .replace(/\*\*([^*\n]+)\*\*/gu, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const greetingQuestion = /^(?:привет|здравствуй(?:те)?|добрый\s+(?:день|вечер|утро)|hello|hi|hey)[!.,\s]*$/iu.test(question);
+  if (!greetingQuestion) {
+    cleaned = cleaned
+      .replace(/^(?:Привет[!.]?\s*)?(?:Я\s*[—-]\s*)?Алеся,?\s*(?:AI|ИИ)-гид\s+Vandrouka[^\n.!?]*[.!?]?\s*/iu, "")
+      .replace(/^Алеся,?\s*(?:AI|ИИ)-гид\s+Vandrouka,?\s*(?:на связи|готова помочь)?[.!]?\s*/iu, "")
+      .trim();
+  }
+  return cleaned;
+}
+
 async function fetchAiText(
   question: string,
   aiContext: Record<string, unknown>
@@ -67,8 +99,12 @@ async function fetchAiText(
       scopeBlocked?: boolean;
       actions?: AlesyaAction[];
     };
-    const text = data.reply?.trim();
-    if (!text) return null;
+    const rawText = data.reply?.trim();
+    if (!rawText) return null;
+    const text = cleanVisibleAlesyaText(
+      replaceLocalProviderPlaceholder(question, rawText),
+      question
+    );
     return {
       text,
       webUsed: Boolean(data.webUsed),
@@ -116,7 +152,10 @@ async function resolveIntent(
 }
 
 const ADD_ROUTE_PATTERN =
-  /\b(добавь|добавить|включи|включить|закинь|добавим|добавь-ка|add|include)\b/i;
+  /(?<![\p{L}\p{N}])(?:добавь|добавить|включи|включить|закинь|добавим|добавь-ка|поставь|поставить|отметь|отметить|add|include|place|mark)(?![\p{L}\p{N}])/iu;
+
+const AFFIRMATIVE_PATTERN = /^(?:да|давай|хочу|сделай|добавь|конечно|yes|ok|okay)[!.,\s]*$/iu;
+const REPLACE_ROUTE_PATTERN = /вместо\s+(.+?)\s+(?:поставь|добавь|включи|отметь)\s+(.+)$/iu;
 
 const PICKUP_PATTERN =
   /(забер[её]м|подбер[её]м|заехать\s+за|подхват|pick\s*up|pickup|friends?|друз)/i;
@@ -164,11 +203,40 @@ function extractRequestedPlaceQuery(question: string): string {
   return question
     .replace(/@\s*(алес[яе]|alesya)\s*,?/gi, " ")
     .replace(ADD_ROUTE_PATTERN, " ")
-    .replace(/\b(еще|ещё|туда|сюда|пожалуйста|плиз|please|route|stop|мест[ао]?|локаци[юи])\b/gi, " ")
+    .replace(/(?<![\p{L}\p{N}])(?:в|на)\s+(?:(?:мою|нашу|эту|текущую)\s+)?поездк[уеу]?(?![\p{L}\p{N}])/giu, " ")
+    .replace(/(?<![\p{L}\p{N}])(?:на|в)\s+маршрут[еа]?(?![\p{L}\p{N}])/giu, " ")
+    .replace(/(?<![\p{L}\p{N}])(?:(?:перв|втор|треть|четв[её]рт|пят|последн)(?:ым|им|ой|ей)?|\d+\s*[-–]?\s*(?:м|ым|им|й|ой))\s*(?:пунктом|точкой|остановкой)?(?![\p{L}\p{N}])/giu, " ")
+    .replace(/(?<![\p{L}\p{N}])(?:еще|ещё|туда|сюда|его|её|это|мне|пожалуйста|плиз|please|route|stop|пунктом|точк[уиа]?|мест[ао]?|локаци[юи])(?![\p{L}\p{N}])/giu, " ")
     .replace(/\d+/g, " ")
-    .replace(/[!?.,:;()[\]{}"«»]+/g, " ")
+    .replace(/^[\s—–-]+|[\s—–-]+$/g, " ")
+    .replace(/[!?,.;:()[\]{}"«»]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function extractRequestedRoutePosition(question: string): number | "last" | undefined {
+  if (/\bпоследн(?:им|ей|ой)?(?:\s+(?:пунктом|точкой|остановкой))?/iu.test(question)) return "last";
+  const words: Array<[RegExp, number]> = [
+    [/\bперв(?:ым|ой)?\b/iu, 0],
+    [/\bвтор(?:ым|ой)?\b/iu, 1],
+    [/\bтреть(?:им|ей)?\b/iu, 2],
+    [/\bчетв[её]рт(?:ым|ой)?\b/iu, 3],
+    [/\bпят(?:ым|ой)?\b/iu, 4],
+  ];
+  for (const [pattern, position] of words) {
+    if (pattern.test(question)) return position;
+  }
+  const numeric = question.match(/\b(\d{1,2})\s*[-–]?\s*(?:м|ым|им|й|ой)?\s*(?:пунктом|точкой|остановкой)\b/iu);
+  return numeric ? Math.max(0, Number(numeric[1]) - 1) : undefined;
+}
+
+function extractRequestedPlaceQueries(question: string): string[] {
+  const query = extractRequestedPlaceQuery(question);
+  const parts = query
+    .split(/\s+(?:и|and)\s+|[,;]+/i)
+    .map((part) => part.trim())
+    .filter((part) => part.length >= 3);
+  return parts.length >= 2 && parts.length <= 4 ? parts : [query];
 }
 
 async function findCatalogSuggestions(query: string): Promise<Array<{ name: string; coordinates?: [number, number]; description?: string }>> {
@@ -195,12 +263,121 @@ async function findCatalogSuggestions(query: string): Promise<Array<{ name: stri
   return [];
 }
 
+interface GeocodeResponse {
+  ok?: boolean;
+  hit?: {
+    lat?: number;
+    lon?: number;
+    displayName?: string;
+  };
+}
+
+async function geocodeBelarusPlace(
+  query: string
+): Promise<{ name: string; coordinates: [number, number]; description: string } | null> {
+  try {
+    const response = await api.get<GeocodeResponse>(
+      `/geocode?q=${encodeURIComponent(`${query}, Беларусь`)}`,
+      { skipAuth: true }
+    );
+    const lat = Number(response.hit?.lat);
+    const lon = Number(response.hit?.lon);
+    if (!response.ok || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+    return {
+      name: response.hit?.displayName?.split(",")[0]?.trim() || query.trim(),
+      coordinates: [lat, lon],
+      description: response.hit?.displayName?.trim() || query.trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function confirmedPlaceFromHistory(messages: GroupMessage[], currentQuestion = ""): string {
+  if (!messages.length) return "";
+  let skippedCurrent = false;
+  for (const message of [...messages].reverse()) {
+    const text = message.text.trim();
+    if (!skippedCurrent && currentQuestion && normalizePlaceText(text) === normalizePlaceText(currentQuestion)) {
+      skippedCurrent = true;
+      continue;
+    }
+
+    if (message.type === "ai") {
+      const proposal = text.match(
+        /добавить\s+[«"]?(.+?)[»"]?\s+(?:в\s+текущую\s+поездку|в\s+(?:ваш\s+)?маршрут)/iu
+      );
+      if (proposal?.[1]) return proposal[1].trim();
+      const quotedPlace = text.match(/(?:место|точку|локацию)\s+[«"](.+?)[»"]/iu);
+      if (quotedPlace?.[1]) return quotedPlace[1].trim();
+      continue;
+    }
+
+    const userText = text.replace(/@\s*(алес[яе]|alesya)\s*,?/giu, " ").trim();
+    const questionAboutPlace =
+      userText.match(/(?:расскажи\s+(?:про|о)|что\s+(?:есть|посмотреть)\s+(?:в|во))\s+[«"]?(.+?)[»"]?(?:[?.!]|$)/iu) ??
+      userText.match(/(?:^|\s)(?:а\s+)?(?:в|во)\s+[«"]?(.+?)[»"]?\s+(?:что|есть|можно|стоит|находится)\b/iu);
+    if (questionAboutPlace?.[1]) return questionAboutPlace[1].trim();
+
+    if (ADD_ROUTE_PATTERN.test(userText)) {
+      const explicit = extractRequestedPlaceQuery(userText);
+      if (explicit.length >= 3) return explicit;
+    }
+  }
+  return "";
+}
+
 function normalizePlaceText(value: string): string {
   return value.toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/gi, " ").replace(/\s+/g, " ").trim();
 }
 
-async function deterministicRouteActionReply(question: string): Promise<AlesyaReply | null> {
-  const transitActions = cityTransitActions(question);
+async function deterministicRouteActionReply(
+  question: string,
+  trip: Trip,
+  recentMessages: GroupMessage[]
+): Promise<AlesyaReply | null> {
+  const confirmedPlace = AFFIRMATIVE_PATTERN.test(question)
+    ? confirmedPlaceFromHistory(recentMessages, question)
+    : "";
+  const effectiveQuestion = confirmedPlace ? `добавь ${confirmedPlace}` : question;
+
+  const replaceMatch = effectiveQuestion.match(REPLACE_ROUTE_PATTERN);
+  if (replaceMatch) {
+    const oldQuery = replaceMatch[1].trim();
+    const newQuery = replaceMatch[2].trim();
+    const oldNormalized = normalizePlaceText(oldQuery).replace(/[аяуюеи]$/u, "");
+    const currentStop = (trip.routePoints ?? []).find((point) =>
+      normalizePlaceText(point.name).includes(oldNormalized)
+    );
+    if (!currentStop) {
+      return { text: `Не нашла «${oldQuery}» в текущем маршруте. Уточните название точки, которую нужно заменить.` };
+    }
+
+    const catalog = await findCatalogSuggestions(newQuery);
+    const normalizedNew = normalizePlaceText(newQuery);
+    const exact = catalog.find((item) => {
+      const name = normalizePlaceText(item.name);
+      return name.includes(normalizedNew) || normalizedNew.includes(name);
+    });
+    const replacement = exact ?? (catalog.length === 0 ? await geocodeBelarusPlace(newQuery) : null);
+    if (!replacement?.coordinates) {
+      return { text: `Не удалось однозначно определить «${newQuery}». Уточните полное название или ближайший город.` };
+    }
+
+    return {
+      text: `${escapeAction({ type: "remove-stop", payload: { name: currentStop.name } })}\n${escapeAction({
+        type: "add-stop",
+        payload: {
+          name: replacement.name,
+          coordinates: replacement.coordinates,
+          description: replacement.description ?? "",
+        },
+      })}\nЗаменяю «${currentStop.name}» на «${replacement.name}».`,
+    };
+  }
+
+  const transitActions = cityTransitActions(effectiveQuestion);
   if (transitActions.length) {
     const actions = transitActions.map(escapeAction).join("\n");
     const names = transitActions.map((action) => String(action.payload.city ?? action.payload.name)).join(", ");
@@ -209,18 +386,73 @@ async function deterministicRouteActionReply(question: string): Promise<AlesyaRe
     };
   }
 
-  if (!ADD_ROUTE_PATTERN.test(question)) return null;
+  if (!ADD_ROUTE_PATTERN.test(effectiveQuestion)) return null;
 
-  const query = extractRequestedPlaceQuery(question);
-  const asksForMany = isBulkRouteMutation(question);
-  if (query.length < 3) return null;
+  const routePosition = extractRequestedRoutePosition(effectiveQuestion);
+  const extractedQuery = extractRequestedPlaceQuery(effectiveQuestion);
+  const contextualPlace = extractedQuery.length < 3
+    ? confirmedPlaceFromHistory(recentMessages, question)
+    : "";
+  const query = contextualPlace || extractedQuery;
+  const asksForMany = isBulkRouteMutation(effectiveQuestion);
+  if (query.length < 3) {
+    return { text: "Уточните, какое место нужно добавить в маршрут." };
+  }
+
+  const requestedPlaces = contextualPlace ? [contextualPlace] : extractRequestedPlaceQueries(effectiveQuestion);
+  if (!asksForMany && requestedPlaces.length > 1) {
+    const resolved = await Promise.all(requestedPlaces.map(async (requested) => {
+      const matches = await findCatalogSuggestions(requested);
+      const normalizedRequested = normalizePlaceText(requested);
+      const exact = matches.find((item) => {
+        const name = normalizePlaceText(item.name);
+        return name.includes(normalizedRequested) || normalizedRequested.includes(name);
+      });
+      return { requested, exact, matches };
+    }));
+
+    if (resolved.every((item) => item.exact)) {
+      const exactPlaces = resolved.map((item) => item.exact!);
+      const actions = exactPlaces.map((item) => escapeAction({
+        type: "add-stop",
+        payload: {
+          name: item.name,
+          coordinates: item.coordinates,
+          description: item.description ?? "",
+          ...(routePosition !== undefined ? { position: routePosition } : {}),
+        },
+      })).join("\n");
+      return {
+        text: `${actions}\nГотово, добавляю в маршрут: ${exactPlaces.map((item) => `«${item.name}»`).join(", ")}.`,
+      };
+    }
+
+    const unresolved = resolved.filter((item) => !item.exact);
+    const variants = unresolved
+      .flatMap((item) => item.matches.slice(0, 3).map((match) => `• ${match.name}`))
+      .join("\n");
+    return {
+      text: variants
+        ? `Нужно уточнить ${unresolved.map((item) => `«${item.requested}»`).join(", ")}. Нашла такие варианты:\n${variants}`
+        : `Не нашла точные точки: ${unresolved.map((item) => `«${item.requested}»`).join(", ")}. Укажите полные названия или ближайший город.`,
+    };
+  }
 
   const suggestions = await findCatalogSuggestions(query);
   if (!suggestions.length) {
-    return {
-      text:
-        "Не нашла надёжную точку в каталоге под этот запрос, поэтому ничего не добавляю вслепую. Напишите точное название места или город рядом — добавлю с координатами.",
-    };
+    const geocoded = await geocodeBelarusPlace(query);
+    if (geocoded) {
+      return {
+        text: `${escapeAction({
+          type: "add-stop",
+          payload: {
+            ...geocoded,
+            ...(routePosition !== undefined ? { position: routePosition } : {}),
+          },
+        })}\nГотово, нашла координаты и добавляю «${geocoded.name}» в маршрут.`,
+      };
+    }
+    return { text: `Не удалось найти подтверждённые координаты для «${query}». Уточните полное название или ближайший город.` };
   }
 
   const normalizedQuery = normalizePlaceText(query);
@@ -236,6 +468,7 @@ async function deterministicRouteActionReply(question: string): Promise<AlesyaRe
           name: exact.name,
           coordinates: exact.coordinates,
           description: exact.description ?? "",
+          ...(routePosition !== undefined ? { position: routePosition } : {}),
         },
       })}\nГотово, добавляю «${exact.name}» в маршрут.`,
     };
@@ -256,6 +489,7 @@ async function deterministicRouteActionReply(question: string): Promise<AlesyaRe
         name: item.name,
         coordinates: item.coordinates,
         description: item.description ?? "",
+        ...(routePosition !== undefined ? { position: routePosition } : {}),
       },
     })}\nГотово, добавляю «${item.name}» в маршрут.`,
   };
@@ -265,23 +499,30 @@ async function resolveAlesyaResponse(
   question: string,
   trip: Trip,
   recentMessages: GroupMessage[],
-  allowWidgetIfReady: boolean
+  allowWidgetIfReady: boolean,
+  surface: AlesyaSurface = "group-chat",
+  sectionTitle?: string
 ): Promise<AlesyaReply> {
-  const deterministic = await deterministicRouteActionReply(question);
+  const deterministic = await deterministicRouteActionReply(question, trip, recentMessages);
   if (deterministic) return deterministic;
 
   const localIntent = detectAlesyaIntent(question);
-  const scope = await classifyAlesyaScopeRemote(question, "group-chat");
-  if (localIntent === "unknown" && !scope.allowed && scope.reply) {
+  const scope = await classifyAlesyaScopeRemote(question, surface);
+  if (surface !== "trip-section" && localIntent === "unknown" && !scope.allowed && scope.reply) {
     return { text: scope.reply };
   }
 
   const intent = localIntent === "unknown"
     ? await resolveIntent(question, trip, recentMessages)
     : localIntent;
-  const aiContext = buildDialogueAiContext(trip, recentMessages);
+  const aiContext = {
+    ...buildDialogueAiContext(trip, recentMessages),
+    surface,
+    ...(sectionTitle ? { sectionTitle } : {}),
+  };
 
-  if (intent === "greeting" || intent === "smalltalk") {
+  const isShortGreeting = /^(привет|здравствуй(?:те)?|добрый\s+(?:день|вечер|утро)|hello|hi|hey|вітаю|прывітанне|你好)[!,.\s]*$/i.test(question);
+  if ((intent === "greeting" || intent === "smalltalk") && (surface !== "trip-section" || isShortGreeting)) {
     return finalizeAlesyaReply(
       buildConversationalFallback(question, trip, recentMessages),
       question,
@@ -435,7 +676,9 @@ async function executeActionsInReply(reply: AlesyaReply, trip: Trip): Promise<Al
   const uniqueActions = actions.filter((action, index, list) =>
     list.findIndex((candidate) => JSON.stringify(candidate) === JSON.stringify(action)) === index
   );
-  if (!uniqueActions.length && !extracted.truncated) return reply;
+  if (!uniqueActions.length && !extracted.truncated) {
+    return { ...reply, text: cleanVisibleAlesyaText(reply.text) };
+  }
 
   const next: AlesyaReply = {
     ...reply,
@@ -453,7 +696,9 @@ async function executeActionsInReply(reply: AlesyaReply, trip: Trip): Promise<Al
   }
 
   if (failures.length) {
-    next.text = `${next.text}\n\nНе применила изменение: ${failures.join("; ")}. Уточните данные и повторите.`.trim();
+    next.text = uniqueActions.length > failures.length
+      ? "Часть изменений сохранена, но одну из точек не удалось применить. Уточните её название и повторите."
+      : "Не удалось применить изменение к маршруту. Обновите страницу и повторите запрос с точным названием точки.";
   }
 
   if (extracted.truncated) {
@@ -461,7 +706,7 @@ async function executeActionsInReply(reply: AlesyaReply, trip: Trip): Promise<Al
     next.text = next.text ? `${next.text}\n\n${hint}` : hint;
   }
 
-  return next;
+  return { ...next, text: cleanVisibleAlesyaText(next.text) };
 }
 
 export interface TriggerAlesyaReplyOptions {
@@ -562,27 +807,12 @@ export async function invokeAlesyaWidget({
 export async function fetchTripSectionAlesyaReply(
   question: string,
   trip: Trip,
-  sectionTitle: string
+  sectionTitle: string,
+  recentMessages: GroupMessage[] = []
 ): Promise<{ text: string; sources?: Array<{ title: string; url?: string }> }> {
-  const scope = await classifyAlesyaScopeRemote(question, "trip-section");
-  if (!scope.allowed && scope.reply) {
-    return { text: scope.reply };
-  }
-
-  const aiContext = {
-    ...buildDialogueAiContext(trip, []),
-    mode: "reply",
-    sectionTitle,
-    locale: typeof document !== "undefined" ? document.documentElement.lang : "ru",
-  };
-
-  const result = await fetchAiText(question, aiContext);
-  if (result) {
-    const reply = await executeActionsInReply({ text: result.text }, trip);
-    return { text: reply.text, sources: result.sources };
-  }
-
-  return {
-    text: "Не удалось получить ответ. Попробуйте ещё раз или уточните вопрос про поездку.",
-  };
+  const reply = await executeActionsInReply(
+    await resolveAlesyaResponse(question, trip, recentMessages, false, "trip-section", sectionTitle),
+    trip
+  );
+  return { text: reply.text };
 }

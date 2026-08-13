@@ -3,6 +3,14 @@ import path from "node:path";
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 const PRODUCTION_MARKERS = ["beltripplanner", "87.232.65.200", "/var/www/vandrouka"];
 
+export function assertQaPort(value, label = "QA_DB_PORT") {
+  const raw = String(value ?? "").trim();
+  if (!/^\d+$/.test(raw)) throw new Error(`${label} must be an integer TCP port`);
+  const port = Number(raw);
+  if (port < 1024 || port > 65535) throw new Error(`${label} must be between 1024 and 65535`);
+  return String(port);
+}
+
 export function assertQaDatabaseUrl(value) {
   let url;
   try {

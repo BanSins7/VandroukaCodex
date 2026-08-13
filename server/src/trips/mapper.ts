@@ -223,6 +223,8 @@ export function messageToApi(row: MessageRow) {
     attachments: safeJSON(row.attachments_json, []),
     created_at: row.created_at,
     edited_at: row.edited_at ?? null,
+    client_message_key: row.client_message_key ?? null,
+    mentions: safeJSON<string[]>(row.mentions_json, []),
   };
 }
 

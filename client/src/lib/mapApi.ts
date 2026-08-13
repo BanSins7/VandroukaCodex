@@ -447,6 +447,21 @@ export async function calculateLegSegmentRoute(
   const cached = getCachedLegSegmentRoute(mode, start, end);
   if (cached) return cached;
 
+  const directDistance = haversineDistance(start, end);
+  if (directDistance < 75) {
+    const route: RouteResult = {
+      distance: directDistance,
+      duration: 0,
+      geometry: [
+        [start.lat, start.lon],
+        [(start.lat + end.lat) / 2, (start.lon + end.lon) / 2],
+        [end.lat, end.lon],
+      ],
+    };
+    cacheLegSegmentRoute(mode, start, end, route);
+    return route;
+  }
+
   if (mode === "flight") {
     const route = buildStraightLineRoute(start, end);
     cacheLegSegmentRoute(mode, start, end, route);
@@ -457,8 +472,13 @@ export async function calculateLegSegmentRoute(
 
   if (mode === "walk") {
     route = await calculateWalkingRoute(start, end);
-  } else if (mode === "train" || mode === "bus" || mode === "transit") {
-    route = await calculateRoute(start, end, "transit");
+  } else if (mode === "bus" || mode === "transit") {
+    // Public transit geometry is not exposed by the local router. A road-aligned
+    // line is a safer visual approximation than a broken or straight route.
+    route = (await calculateDrivingRouteAlternatives(start, end))[0] ?? null;
+  } else if (mode === "train") {
+    // Keep train as a semantic connector until a rail-aware geometry source exists.
+    route = null;
   } else {
     route = (await calculateDrivingRouteAlternatives(start, end))[0] ?? null;
   }
