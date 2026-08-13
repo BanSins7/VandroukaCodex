@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import {
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn, formatPrice } from "@/lib/utils";
+import { useCmsFaq } from "@/lib/useCmsFaq";
 import styles from "./TariffsContent.module.scss";
 
 // ── Tier config ───────────────────────────────────────────────────────────────
@@ -140,6 +141,14 @@ export function TariffsContent() {
   const { t } = useTranslation();
   const [billing, setBilling] = useState<Billing>("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const fallbackFaq = useMemo(() => FAQ_KEYS.map((item) => ({
+    id: `pricing-${item}`,
+    page: "pricing",
+    category: "Оплата",
+    question: t(`pricing.faq.${item}.q`),
+    answer: t(`pricing.faq.${item}.a`),
+  })), [t]);
+  const faqItems = useCmsFaq("pricing", fallbackFaq);
 
   return (
     <div>
@@ -316,11 +325,11 @@ export function TariffsContent() {
           {t("pricing.faqTitle")}
         </h2>
         <div className={styles.faqList}>
-          {FAQ_KEYS.map((item, idx) => {
+          {faqItems.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div
-                key={idx}
+                key={item.id}
                 className={cn(styles.faqItem, isOpen && styles.faqItemOpen)}
               >
                 <button
@@ -328,14 +337,14 @@ export function TariffsContent() {
                   className={styles.faqTrigger}
                   onClick={() => setOpenFaq(isOpen ? null : idx)}
                 >
-                  <span>{t(`pricing.faq.${item}.q`)}</span>
+                  <span>{item.question}</span>
                   <ChevronDown
                     size={16}
                     className={cn(styles.faqChevron, isOpen && styles.faqChevronOpen)}
                   />
                 </button>
                 <div className={cn(styles.faqBody, isOpen && styles.faqBodyOpen)}>
-                  <p className={styles.faqAnswer}>{t(`pricing.faq.${item}.a`)}</p>
+                  <p className={styles.faqAnswer}>{item.answer}</p>
                 </div>
               </div>
             );

@@ -144,6 +144,12 @@ export default function Dashboard() {
       <Link href="/admin/data?resource=messages">{t("adminDashboard.moderateChats")}</Link>
       <Link href="/admin/data?resource=catalog">{t("adminDashboard.catalog")}</Link>
       <Link href="/admin/collections/blog-posts">{t("adminDashboard.blogPosts")}</Link>
+      <Link href="/admin/collections/participants">{t("adminDashboard.participants")}</Link>
+      <Link href="/admin/collections/championships">{t("adminDashboard.championships")}</Link>
+      <Link href="/admin/collections/events">{t("adminDashboard.events")}</Link>
+      <Link href="/admin/collections/opportunities">{t("adminDashboard.opportunities")}</Link>
+      <Link href="/admin/collections/jury-members">{t("adminDashboard.jury")}</Link>
+      <Link href="/admin/collections/faq-items">{t("adminDashboard.faq")}</Link>
     </div></section>
   </main>;
 }

@@ -106,4 +106,3 @@ npm run qa:integrity
 ```
 
 И отдельно негативные tests для corrupt archive и source=target guard.
-

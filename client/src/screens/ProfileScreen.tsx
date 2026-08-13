@@ -37,6 +37,7 @@ import { useFriendsStore } from "@/store/friendsStore";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
+import { useCmsFaq } from "@/lib/useCmsFaq";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
@@ -420,7 +421,14 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
   const { supportTickets, submitSupportTicket } = useProfileStore();
   const [type, setType] = useState("Bug report");
   const [message, setMessage] = useState("");
-  const faqs = ["createTrip", "inviteFriends", "invoices"] as const;
+  const fallbackFaq = useMemo(() => (["createTrip", "inviteFriends", "invoices"] as const).map((item) => ({
+    id: `profile-support-${item}`,
+    page: "profile-support",
+    category: "Support",
+    question: t(`profileScreen.support.faqItems.${item}.question`),
+    answer: t(`profileScreen.support.faqItems.${item}.answer`),
+  })), [t]);
+  const faqs = useCmsFaq("profile-support", fallbackFaq);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -440,9 +448,9 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
           </div>
           <div className={styles.faqList}>
             {faqs.map((item) => (
-              <details key={item} className={styles.faqItem}>
-                <summary><span>{t(`profileScreen.support.faqItems.${item}.question`)}</span><ChevronDown size={18} /></summary>
-                <p>{t(`profileScreen.support.faqItems.${item}.answer`)}</p>
+              <details key={item.id} className={styles.faqItem}>
+                <summary><span>{item.question}</span><ChevronDown size={18} /></summary>
+                <p>{item.answer}</p>
               </details>
             ))}
           </div>

@@ -96,4 +96,3 @@ npm run qa:e2e -- --grep "export|share|QR"
 ```
 
 Automated test обязан render/inspect PDF и открыть XLSX parser-ом.
-

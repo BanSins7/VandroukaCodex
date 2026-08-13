@@ -4,19 +4,21 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
-import { getEventById } from "../data/eventsData";
+import { allEvents } from "../data/eventsData";
+import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function EventDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
+  const cmsEvents = useCmsEvents(allEvents);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const sourceEvent = id ? getEventById(id) : null;
+  const sourceEvent = id ? cmsEvents.find((item) => item.id === id) : null;
   const event = sourceEvent ? localizeEvent(sourceEvent, locale) : null;
 
   if (!event) {

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import { getPseudoRandomEvents, CATEGORIES } from "../data/eventsData";
+import { allEvents, CATEGORIES, filterEventsForMonth } from "../data/eventsData";
+import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -38,6 +39,7 @@ export default function Events() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
+  const cmsEvents = useCmsEvents(allEvents);
   const months = Array.from({ length: 12 }, (_, month) =>
     new Intl.DateTimeFormat(localeTag, { month: "long" }).format(new Date(2026, month, 1)),
   );
@@ -52,9 +54,6 @@ export default function Events() {
   }, []);
 
   const currentMonth = yearDays[Math.min(scrollIndex, yearDays.length - 1)]?.month || 0;
-  const currentDate = yearDays[scrollIndex]?.date || 1;
-  const currentSegment = currentDate <= 10 ? 0 : currentDate <= 20 ? 1 : 2;
-
   const handleWheel = (e: WheelEvent) => {
     e.preventDefault();
     if (e.deltaY > 0) {
@@ -87,7 +86,7 @@ export default function Events() {
     );
   };
 
-  const events = getPseudoRandomEvents(currentMonth, scrollIndex, selectedCategories, 8)
+  const events = filterEventsForMonth(cmsEvents, currentMonth, selectedCategories, 8)
     .map((event) => localizeEvent(event, locale));
 
   return (

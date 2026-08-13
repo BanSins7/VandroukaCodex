@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { articles } from "../data/articles";
 import { useTranslation } from "react-i18next";
+import { useCmsArticles } from "../lib/cmsContent";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
 export default function JournalSection() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
-  const displayArticles = articles
+  const cmsArticles = useCmsArticles(articles);
+  const displayArticles = cmsArticles
     .slice(0, 4)
     .map((article) => localizeArticle(article, locale));
 

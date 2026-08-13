@@ -2028,7 +2028,12 @@
       "participantBreakdown": "参与者费用明细",
       "splitPolicy": "分摊方式",
       "splitParticipants": "参与者",
-      "splitPolicies": { "individual": "个人", "equal": "平均", "exact": "精确金额", "percentage": "百分比" },
+      "splitPolicies": {
+        "individual": "个人",
+        "equal": "平均",
+        "exact": "精确金额",
+        "percentage": "百分比"
+      },
       "splitAmountFor": "{{name}} 的金额",
       "splitPercentageFor": "{{name}} 的百分比",
       "splitParticipantsInvalid": "请选择有效的分摊参与者",
@@ -3075,7 +3080,13 @@
       "signup_completed": "完成注册",
       "onboarding_completed": "完成引导",
       "trip_created": "创建行程"
-    }
+    },
+    "participants": "参与者",
+    "championships": "锦标赛",
+    "events": "活动",
+    "opportunities": "机会",
+    "jury": "评审团",
+    "faq": "FAQ"
   },
   "aiCards": {
     "accommodationOptions": "住宿 · 需要真实选项",
@@ -3808,19 +3819,138 @@
     "title": "按你的方式探索白俄罗斯",
     "subtitle": "填写行程条件，选择最多五个已验证景点，无需注册即可生成路线。",
     "noRegistration": "在你确认之前，不会创建账户或数据库记录",
-    "steps": { "label": "规划步骤", "details": "行程条件", "places": "景点", "preview": "路线" },
-    "details": { "title": "行程信息", "subtitle": "可从任何国家出发；旅游景点仅限白俄罗斯境内。" },
-    "fields": { "departure": "出发地点", "departurePlaceholder": "例如：华沙，波兰", "country": "出发国家", "countryPlaceholder": "波兰", "city": "出发城市", "cityPlaceholder": "华沙", "destination": "白俄罗斯目的地", "destinationHint": "选择地区后，只显示该地区的旅游景点。", "startDate": "开始日期", "endDate": "结束日期", "travelers": "旅行人数", "budget": "总预算", "interests": "兴趣" },
-    "destinations": { "belarus": "白俄罗斯全境", "minsk": "明斯克", "minsk-region": "明斯克州", "brest-region": "布列斯特州", "grodno-region": "格罗德诺州", "vitebsk-region": "维捷布斯克州", "gomel-region": "戈梅利州", "mogilev-region": "莫吉廖夫州" },
-    "interests": { "culture": "文化与历史", "nature": "自然", "food": "美食", "entertainment": "休闲娱乐" },
-    "zeroBudget": { "title": "零预算保持不变", "text": "仅显示已确认免费入场的景点，并建议在相近景点之间步行。", "preview": "相近景点之间可考虑步行。未添加交通费用，预算保持不变。" },
-    "places": { "title": "选择路线景点", "counter": "已选：{{count}} / 5", "search": "搜索景点", "searchPlaceholder": "名称、城市或地区", "loading": "正在加载已验证目录…", "empty": "没有符合条件的已验证景点。请调整筛选或目的地。", "free": "免费", "fee": "门票 {{amount}} BYN", "feeUnknown": "价格未验证" },
-    "preview": { "title": "路线预览", "subtitle": "在确认导入前，路线只保存在当前标签页。", "mapLabel": "访客路线预览地图", "poiCount": "{{count}} 个旅游景点", "distance": "距离", "duration": "预计时间", "distanceValue": "约 {{value}} 公里", "durationValue": "约 {{hours}} 小时 {{minutes}} 分钟", "estimate": "数据来源：{{source}}，更新时间：{{updatedAt}}。这不是时刻表。", "degradedTitle": "路线线条不可用", "providerUnavailable": "路线服务未响应。仍显示景点顺序，不绘制虚假路线或指标。", "departureUnavailable": "无法确定出发地坐标。白俄罗斯景点仍以列表显示。", "textAlternative": "文字版路线顺序", "transitOnly": "出发点，不是旅游景点" },
-    "conversion": { "title": "需要保存并协作吗？", "text": "登录或注册后，再单独确认导入。确认前不会创建行程。" },
-    "actions": { "choosePlaces": "选择景点", "back": "返回", "build": "生成路线", "building": "生成中…", "retry": "重试", "save": "保存路线", "edit": "修改景点", "retryRoute": "重新生成路线" },
-    "errors": { "departure": "请输入出发地点。", "startDate": "请输入有效的开始日期。", "endDate": "结束日期不得早于开始日期，最长为60天。", "travelers": "旅行人数必须为1至8人。", "budget": "请输入0至1,000,000 BYN之间的整数。", "poiRequired": "请至少选择一个旅游景点。", "poiLimit": "最多只能选择五个景点。", "catalog": "景点目录暂时不可用。", "preview": "无法验证路线。", "storage": "浏览器无法在此标签页安全保存草稿。" },
-    "apiErrors": { "GUEST_PLANNER_INVALID_INPUT": "请检查日期、人数、预算和所选景点。", "GUEST_PLANNER_POI_NOT_FOUND": "某个所选景点已不在目录中。", "GUEST_PLANNER_FOREIGN_POI": "不允许选择白俄罗斯境外的旅游景点。", "GUEST_PLANNER_DESTINATION_MISMATCH": "某个景点不属于所选地区。", "GUEST_PLANNER_ZERO_BUDGET_PAID_POI": "零预算仅允许已确认免费入场的景点。", "GUEST_PLANNER_RATE_LIMIT": "请求过多，请等待一分钟后重试。", "GUEST_PLANNER_CATALOG_UNAVAILABLE": "景点目录暂时不可用。", "GUEST_PLANNER_DRAFT_INVALID": "草稿已损坏或被修改。", "GUEST_PLANNER_DRAFT_EXPIRED": "草稿已过期。", "GUEST_PLANNER_IMPORT_CONFLICT": "此草稿已属于另一行程。", "GUEST_PLANNER_PAYLOAD_TOO_LARGE": "请求过大，请减少数据量。", "GUEST_PLANNER_FAILED": "服务暂时不可用。" },
-    "import": { "loading": "正在检查本地草稿…", "eyebrow": "明确确认", "title": "导入这条路线？", "text": "只有确认后，账户中才会创建一条行程。", "dates": "日期", "travelers": "人数", "budget": "预算", "places": "路线景点", "authRequired": "请登录后导入路线。", "signIn": "登录", "cancel": "取消导入", "confirm": "确认导入", "importing": "正在导入…", "error": "导入未完成，未创建任何数据。", "invalidTitle": "草稿不可用", "invalidText": "草稿已过期、被修改或在其他标签页中创建。", "back": "创建新路线" }
+    "steps": {
+      "label": "规划步骤",
+      "details": "行程条件",
+      "places": "景点",
+      "preview": "路线"
+    },
+    "details": {
+      "title": "行程信息",
+      "subtitle": "可从任何国家出发；旅游景点仅限白俄罗斯境内。"
+    },
+    "fields": {
+      "departure": "出发地点",
+      "departurePlaceholder": "例如：华沙，波兰",
+      "country": "出发国家",
+      "countryPlaceholder": "波兰",
+      "city": "出发城市",
+      "cityPlaceholder": "华沙",
+      "destination": "白俄罗斯目的地",
+      "destinationHint": "选择地区后，只显示该地区的旅游景点。",
+      "startDate": "开始日期",
+      "endDate": "结束日期",
+      "travelers": "旅行人数",
+      "budget": "总预算",
+      "interests": "兴趣"
+    },
+    "destinations": {
+      "belarus": "白俄罗斯全境",
+      "minsk": "明斯克",
+      "minsk-region": "明斯克州",
+      "brest-region": "布列斯特州",
+      "grodno-region": "格罗德诺州",
+      "vitebsk-region": "维捷布斯克州",
+      "gomel-region": "戈梅利州",
+      "mogilev-region": "莫吉廖夫州"
+    },
+    "interests": {
+      "culture": "文化与历史",
+      "nature": "自然",
+      "food": "美食",
+      "entertainment": "休闲娱乐"
+    },
+    "zeroBudget": {
+      "title": "零预算保持不变",
+      "text": "仅显示已确认免费入场的景点，并建议在相近景点之间步行。",
+      "preview": "相近景点之间可考虑步行。未添加交通费用，预算保持不变。"
+    },
+    "places": {
+      "title": "选择路线景点",
+      "counter": "已选：{{count}} / 5",
+      "search": "搜索景点",
+      "searchPlaceholder": "名称、城市或地区",
+      "loading": "正在加载已验证目录…",
+      "empty": "没有符合条件的已验证景点。请调整筛选或目的地。",
+      "free": "免费",
+      "fee": "门票 {{amount}} BYN",
+      "feeUnknown": "价格未验证"
+    },
+    "preview": {
+      "title": "路线预览",
+      "subtitle": "在确认导入前，路线只保存在当前标签页。",
+      "mapLabel": "访客路线预览地图",
+      "poiCount": "{{count}} 个旅游景点",
+      "distance": "距离",
+      "duration": "预计时间",
+      "distanceValue": "约 {{value}} 公里",
+      "durationValue": "约 {{hours}} 小时 {{minutes}} 分钟",
+      "estimate": "数据来源：{{source}}，更新时间：{{updatedAt}}。这不是时刻表。",
+      "degradedTitle": "路线线条不可用",
+      "providerUnavailable": "路线服务未响应。仍显示景点顺序，不绘制虚假路线或指标。",
+      "departureUnavailable": "无法确定出发地坐标。白俄罗斯景点仍以列表显示。",
+      "textAlternative": "文字版路线顺序",
+      "transitOnly": "出发点，不是旅游景点"
+    },
+    "conversion": {
+      "title": "需要保存并协作吗？",
+      "text": "登录或注册后，再单独确认导入。确认前不会创建行程。"
+    },
+    "actions": {
+      "choosePlaces": "选择景点",
+      "back": "返回",
+      "build": "生成路线",
+      "building": "生成中…",
+      "retry": "重试",
+      "save": "保存路线",
+      "edit": "修改景点",
+      "retryRoute": "重新生成路线"
+    },
+    "errors": {
+      "departure": "请输入出发地点。",
+      "startDate": "请输入有效的开始日期。",
+      "endDate": "结束日期不得早于开始日期，最长为60天。",
+      "travelers": "旅行人数必须为1至8人。",
+      "budget": "请输入0至1,000,000 BYN之间的整数。",
+      "poiRequired": "请至少选择一个旅游景点。",
+      "poiLimit": "最多只能选择五个景点。",
+      "catalog": "景点目录暂时不可用。",
+      "preview": "无法验证路线。",
+      "storage": "浏览器无法在此标签页安全保存草稿。"
+    },
+    "apiErrors": {
+      "GUEST_PLANNER_INVALID_INPUT": "请检查日期、人数、预算和所选景点。",
+      "GUEST_PLANNER_POI_NOT_FOUND": "某个所选景点已不在目录中。",
+      "GUEST_PLANNER_FOREIGN_POI": "不允许选择白俄罗斯境外的旅游景点。",
+      "GUEST_PLANNER_DESTINATION_MISMATCH": "某个景点不属于所选地区。",
+      "GUEST_PLANNER_ZERO_BUDGET_PAID_POI": "零预算仅允许已确认免费入场的景点。",
+      "GUEST_PLANNER_RATE_LIMIT": "请求过多，请等待一分钟后重试。",
+      "GUEST_PLANNER_CATALOG_UNAVAILABLE": "景点目录暂时不可用。",
+      "GUEST_PLANNER_DRAFT_INVALID": "草稿已损坏或被修改。",
+      "GUEST_PLANNER_DRAFT_EXPIRED": "草稿已过期。",
+      "GUEST_PLANNER_IMPORT_CONFLICT": "此草稿已属于另一行程。",
+      "GUEST_PLANNER_PAYLOAD_TOO_LARGE": "请求过大，请减少数据量。",
+      "GUEST_PLANNER_FAILED": "服务暂时不可用。"
+    },
+    "import": {
+      "loading": "正在检查本地草稿…",
+      "eyebrow": "明确确认",
+      "title": "导入这条路线？",
+      "text": "只有确认后，账户中才会创建一条行程。",
+      "dates": "日期",
+      "travelers": "人数",
+      "budget": "预算",
+      "places": "路线景点",
+      "authRequired": "请登录后导入路线。",
+      "signIn": "登录",
+      "cancel": "取消导入",
+      "confirm": "确认导入",
+      "importing": "正在导入…",
+      "error": "导入未完成，未创建任何数据。",
+      "invalidTitle": "草稿不可用",
+      "invalidText": "草稿已过期、被修改或在其他标签页中创建。",
+      "back": "创建新路线"
+    }
   },
   "landingAuth": {
     "welcomeBack": "欢迎回来",
@@ -3871,8 +4001,27 @@
     "mapLegend": "参与者路线图例",
     "mapLayers": "参与者路线",
     "textAlternative": "参与者文字路线",
-    "modes": { "car": "汽车", "bus": "公交车", "train": "火车", "flight": "航班", "transit": "公共交通", "walking": "步行" },
-    "status": { "draft": "草稿", "confirmed": "已确认", "stale": "数据已过期", "unavailable": "路线不可用" },
-    "errors": { "originRequired": "请输入出发地点。", "verify": "无法验证该地点。", "verifyOrigin": "请先验证出发地点。", "destination": "请选择白俄罗斯路线点。", "dates": "返回时间必须晚于出发时间。", "save": "无法保存计划。" }
+    "modes": {
+      "car": "汽车",
+      "bus": "公交车",
+      "train": "火车",
+      "flight": "航班",
+      "transit": "公共交通",
+      "walking": "步行"
+    },
+    "status": {
+      "draft": "草稿",
+      "confirmed": "已确认",
+      "stale": "数据已过期",
+      "unavailable": "路线不可用"
+    },
+    "errors": {
+      "originRequired": "请输入出发地点。",
+      "verify": "无法验证该地点。",
+      "verifyOrigin": "请先验证出发地点。",
+      "destination": "请选择白俄罗斯路线点。",
+      "dates": "返回时间必须晚于出发时间。",
+      "save": "无法保存计划。"
+    }
   }
 }

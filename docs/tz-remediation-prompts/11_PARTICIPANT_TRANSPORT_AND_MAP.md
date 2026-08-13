@@ -99,4 +99,3 @@ npm run qa:alesya
 npm run qa:providers
 npm run qa:e2e -- --grep "participant transport|map"
 ```
-
