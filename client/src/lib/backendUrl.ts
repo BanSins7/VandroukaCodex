@@ -14,16 +14,26 @@ export function getBackendApiUrl(): string {
 }
 
 export function getPublicApiBase(): string {
-  const configured = getOptionalEnv("NEXT_PUBLIC_API_URL")?.replace(/\/$/, "");
+  // NEXT_PUBLIC_* must be referenced statically so Next.js can inline the
+  // value into the browser bundle. On the VPS, /api belongs to Auth.js;
+  // the Express backend is exposed through /remote-api.
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "");
+
   if (typeof window !== "undefined") {
     const { hostname, origin } = window.location;
+
     if (hostname === "localhost" || hostname === "127.0.0.1") {
       return `${origin}${LOCAL_API_PROXY}`;
     }
-    if (configured?.startsWith("/")) {
-      return `${origin}${configured}`;
+
+    const browserApiBase =
+      !configured || configured === "/api" ? LOCAL_API_PROXY : configured;
+
+    if (browserApiBase.startsWith("/")) {
+      return `${origin}${browserApiBase}`;
     }
-    return `${origin}/api`;
+
+    return browserApiBase;
   }
 
   if (configured?.startsWith("http")) {
