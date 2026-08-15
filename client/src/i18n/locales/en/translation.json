@@ -3824,7 +3824,8 @@
       "label": "Planner steps",
       "details": "Trip details",
       "places": "Places",
-      "preview": "Route"
+      "preview": "Route",
+      "transport": "Transport (schedule)"
     },
     "details": {
       "title": "Trip context",
@@ -3905,10 +3906,11 @@
       "retry": "Try again",
       "save": "Save route",
       "edit": "Edit places",
-      "retryRoute": "Retry routing"
+      "retryRoute": "Retry routing",
+      "transport": "Transport (schedule)"
     },
     "errors": {
-      "departure": "Enter a departure point.",
+      "departure": "Enter your departure city.",
       "startDate": "Enter a valid start date.",
       "endDate": "The end must not precede the start; maximum duration is 60 days.",
       "travelers": "Enter between 1 and 8 travelers.",
@@ -3951,6 +3953,13 @@
       "invalidTitle": "Draft unavailable",
       "invalidText": "It expired, was modified, or was created in another tab.",
       "back": "Build a new route"
+    },
+    "transport": {
+      "title": "Transport (schedule)",
+      "subtitle": "The next step of your route preview",
+      "paywallTitle": "Transport schedules are available on a paid plan",
+      "paywallText": "The free version lets you build a route and choose places. International transport schedules to and from Belarus and extended transport tools are available on a paid plan.",
+      "cta": "View plans"
     }
   },
   "landingAuth": {
