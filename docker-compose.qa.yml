@@ -2,7 +2,7 @@ name: vandrouka-qa
 
 services:
   postgres-qa:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:0.8.6-pg16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${QA_DB_USER:?QA_DB_USER is required}

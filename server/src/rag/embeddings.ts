@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import { openRouterEndpoint } from "../openRouterEndpoint.js";
 
-const EMBEDDING_DIM = 1536;
+export const EMBEDDING_DIM = 1536;
+const DEFAULT_BATCH_SIZE = 32;
+const MAX_BATCH_SIZE = 128;
 
 export function contentHash(text: string): string {
   return crypto.createHash("sha256").update(text).digest("hex");
@@ -21,62 +23,96 @@ export function isEmbeddingConfigured(): boolean {
   return getEmbeddingConfig() !== null;
 }
 
-export async function embedText(text: string): Promise<number[] | null> {
-  const config = getEmbeddingConfig();
-  if (!config) return null;
+export function embeddingBatchSize(): number {
+  const configured = Number(process.env.RAG_EMBEDDING_BATCH_SIZE ?? DEFAULT_BATCH_SIZE);
+  if (!Number.isFinite(configured)) return DEFAULT_BATCH_SIZE;
+  return Math.min(Math.max(Math.trunc(configured), 1), MAX_BATCH_SIZE);
+}
 
-  const trimmed = text.trim().slice(0, 8000);
-  if (!trimmed) return null;
+function normalizeInput(text: string): string {
+  return text.trim().slice(0, 8000);
+}
+
+async function requestEmbeddings(inputs: string[]): Promise<Array<number[] | null>> {
+  const config = getEmbeddingConfig();
+  if (!config || inputs.length === 0) return inputs.map(() => null);
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${config.apiKey}`,
+    "HTTP-Referer": process.env.FRONTEND_URL ?? "http://localhost:3000",
+    "X-Title": "Vandrouka RAG",
   };
 
-  headers["HTTP-Referer"] = process.env.FRONTEND_URL ?? "http://localhost:3000";
-  headers["X-Title"] = "Vandrouka RAG";
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const res = await fetch(config.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model: config.model,
+        input: inputs,
+        provider: {
+          allow_fallbacks: true,
+          data_collection: "deny",
+        },
+      }),
+    });
 
-  const res = await fetch(config.url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      model: config.model,
-      input: trimmed,
-      provider: {
-        allow_fallbacks: false,
-        require_parameters: true,
-        data_collection: "deny",
-      },
-    }),
-  });
+    if (res.ok) {
+      const data = (await res.json()) as {
+        data?: Array<{ embedding?: number[]; index?: number }>;
+      };
+      const output: Array<number[] | null> = inputs.map(() => null);
+      for (let position = 0; position < (data.data?.length ?? 0); position += 1) {
+        const item = data.data?.[position];
+        const index = Number.isInteger(item?.index) ? Number(item?.index) : position;
+        const vector = item?.embedding;
+        if (index >= 0 && index < output.length && vector?.length === EMBEDDING_DIM) {
+          output[index] = vector;
+        }
+      }
+      const invalid = output.filter((vector) => !vector).length;
+      if (invalid > 0) {
+        console.warn(`[rag] embedding response missing/invalid vectors: ${invalid}/${inputs.length}`);
+      }
+      return output;
+    }
 
-  if (!res.ok) {
     const err = await res.text();
-    console.warn("[rag] embedding API error:", res.status, err.slice(0, 200));
-    return null;
+    console.warn(`[rag] embedding API error attempt=${attempt}/${maxAttempts}:`, res.status, err.slice(0, 240));
+    if (attempt < maxAttempts && (res.status === 429 || res.status >= 500)) {
+      await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)));
+      continue;
+    }
+    return inputs.map(() => null);
   }
 
-  const data = (await res.json()) as { data?: Array<{ embedding?: number[] }> };
-  const vector = data.data?.[0]?.embedding;
-  if (!vector || vector.length !== EMBEDDING_DIM) {
-    console.warn("[rag] unexpected embedding dimension:", vector?.length);
-    return null;
-  }
-
-  return vector;
+  return inputs.map(() => null);
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i]! * b[i]!;
-    na += a[i]! * a[i]!;
-    nb += b[i]! * b[i]!;
+export async function embedTexts(texts: string[]): Promise<Array<number[] | null>> {
+  if (!texts.length) return [];
+  const normalized = texts.map(normalizeInput);
+  const results: Array<number[] | null> = normalized.map(() => null);
+  const nonEmptyIndexes = normalized
+    .map((text, index) => ({ text, index }))
+    .filter((item) => item.text.length > 0);
+
+  const batchSize = embeddingBatchSize();
+  for (let start = 0; start < nonEmptyIndexes.length; start += batchSize) {
+    const batch = nonEmptyIndexes.slice(start, start + batchSize);
+    const vectors = await requestEmbeddings(batch.map((item) => item.text));
+    batch.forEach((item, index) => {
+      results[item.index] = vectors[index] ?? null;
+    });
   }
-  const denom = Math.sqrt(na) * Math.sqrt(nb);
-  return denom > 0 ? dot / denom : 0;
+
+  return results;
+}
+
+export async function embedText(text: string): Promise<number[] | null> {
+  return (await embedTexts([text]))[0] ?? null;
 }
 
 export function vectorLiteral(values: number[]): string {

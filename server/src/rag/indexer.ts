@@ -3,7 +3,7 @@ import { TOP_BELARUS_ATTRACTIONS } from "../seeds/attractions.js";
 import {
   buildAttractionRagMetadata,
 } from "../seeds/attractionCatalogNormalization.js";
-import { contentHash, embedText, isEmbeddingConfigured } from "./embeddings.js";
+import { contentHash, embedText, embedTexts, isEmbeddingConfigured, vectorLiteral } from "./embeddings.js";
 import { allGuideChunks } from "./knowledgeArticles.js";
 import type { IndexableChunk } from "./types.js";
 
@@ -82,6 +82,7 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
     content,
     metadata: {
       ...(attraction ? buildAttractionRagMetadata(attraction) : {}),
+      catalogId: loc.id,
       category: attraction?.category ?? loc.source_category ?? loc.category,
       appCategory: loc.category,
       sourceCategory: loc.source_category,
@@ -100,29 +101,22 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
   };
 }
 
-async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
+type ChunkState = {
+  id: string;
+  content_hash: string;
+  has_embedding: boolean;
+};
+
+async function writeChunk(chunk: IndexableChunk, vector: number[] | null): Promise<void> {
   const hash = contentHash(`${chunk.title}\n${chunk.content}`);
-  const existing = await query<{ content_hash: string }>(
-    "SELECT content_hash FROM knowledge_chunks WHERE id = $1",
-    [chunk.id]
-  );
-
-  if (existing[0]?.content_hash === hash) {
-    return false;
-  }
-
-  let embeddingJson: string | null = null;
-  if (isEmbeddingConfigured()) {
-    const vector = await embedText(`${chunk.title}\n\n${chunk.content}`);
-    if (vector) {
-      embeddingJson = JSON.stringify(vector);
-    }
-  }
+  const embeddingJson = vector ? JSON.stringify(vector) : null;
+  const embeddingVector = vector ? vectorLiteral(vector) : null;
 
   await query(
     `INSERT INTO knowledge_chunks (
-       id, source, source_id, title, content, content_hash, embedding_json, metadata_json, updated_at
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, now())
+       id, source, source_id, title, content, content_hash,
+       embedding_json, embedding, metadata_json, updated_at
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::vector, $9::jsonb, now())
      ON CONFLICT (id) DO UPDATE SET
        source = EXCLUDED.source,
        source_id = EXCLUDED.source_id,
@@ -130,6 +124,7 @@ async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
        content = EXCLUDED.content,
        content_hash = EXCLUDED.content_hash,
        embedding_json = EXCLUDED.embedding_json,
+       embedding = EXCLUDED.embedding,
        metadata_json = EXCLUDED.metadata_json,
        updated_at = now()`,
     [
@@ -140,10 +135,27 @@ async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
       chunk.content,
       hash,
       embeddingJson,
+      embeddingVector,
       JSON.stringify(chunk.metadata ?? {}),
     ]
   );
+}
 
+async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
+  const hash = contentHash(`${chunk.title}\n${chunk.content}`);
+  const shouldEmbed = isEmbeddingConfigured();
+  const existing = await query<ChunkState>(
+    `SELECT id, content_hash, (embedding IS NOT NULL) AS has_embedding
+     FROM knowledge_chunks WHERE id = $1`,
+    [chunk.id]
+  );
+
+  if (existing[0]?.content_hash === hash && (!shouldEmbed || existing[0]?.has_embedding)) {
+    return false;
+  }
+
+  const vector = shouldEmbed ? await embedText(`${chunk.title}\n\n${chunk.content}`) : null;
+  await writeChunk(chunk, vector);
   return true;
 }
 
@@ -179,19 +191,51 @@ async function purgeStaleLocationChunks(activeSourceIds: string[]): Promise<numb
   return removed.length;
 }
 
+async function indexChunks(chunks: IndexableChunk[]): Promise<{ indexed: number; skipped: number; embedded: number }> {
+  if (!chunks.length) return { indexed: 0, skipped: 0, embedded: 0 };
+
+  const ids = chunks.map((chunk) => chunk.id);
+  const existingRows = await query<ChunkState>(
+    `SELECT id, content_hash, (embedding IS NOT NULL) AS has_embedding
+     FROM knowledge_chunks
+     WHERE id = ANY($1::text[])`,
+    [ids]
+  );
+  const existing = new Map(existingRows.map((row) => [row.id, row]));
+  const embeddingConfigured = isEmbeddingConfigured();
+  const pending = chunks.filter((chunk) => {
+    const state = existing.get(chunk.id);
+    const hash = contentHash(`${chunk.title}\n${chunk.content}`);
+    return !state || state.content_hash !== hash || (embeddingConfigured && !state.has_embedding);
+  });
+
+  const vectors = embeddingConfigured
+    ? await embedTexts(pending.map((chunk) => `${chunk.title}\n\n${chunk.content}`))
+    : pending.map(() => null);
+
+  let embedded = 0;
+  for (let index = 0; index < pending.length; index += 1) {
+    const vector = vectors[index] ?? null;
+    if (vector) embedded += 1;
+    await writeChunk(pending[index]!, vector);
+    if ((index + 1) % 100 === 0 || index + 1 === pending.length) {
+      console.log(`[rag] indexed ${index + 1}/${pending.length} changed chunks`);
+    }
+  }
+
+  return {
+    indexed: pending.length,
+    skipped: chunks.length - pending.length,
+    embedded,
+  };
+}
+
 export async function indexKnowledgeBase(): Promise<{ indexed: number; skipped: number; removed: number }> {
   const locationChunks = await collectLocationChunks();
   const activeSourceIds = locationChunks.map((chunk) => chunk.sourceId).filter(Boolean) as string[];
   const removed = await purgeStaleLocationChunks(activeSourceIds);
   const chunks = [...locationChunks, ...allGuideChunks()];
-  let indexed = 0;
-  let skipped = 0;
-
-  for (const chunk of chunks) {
-    const changed = await upsertChunk(chunk);
-    if (changed) indexed += 1;
-    else skipped += 1;
-  }
+  const result = await indexChunks(chunks);
 
   await query(
     `UPDATE location_catalog
@@ -200,10 +244,11 @@ export async function indexKnowledgeBase(): Promise<{ indexed: number; skipped: 
   );
 
   console.log(
-    `[rag] knowledge index: ${indexed} updated, ${skipped} unchanged, ${removed} removed (${chunks.length} total chunks, embeddings=${isEmbeddingConfigured()})`
+    `[rag] knowledge index: ${result.indexed} updated, ${result.skipped} unchanged, ${removed} removed ` +
+    `(${chunks.length} total chunks, embeddings=${isEmbeddingConfigured()}, embedded=${result.embedded}, locationEmbeddings=true, store=pgvector)`
   );
 
-  return { indexed, skipped, removed };
+  return { indexed: result.indexed, skipped: result.skipped, removed };
 }
 
 export async function cacheWebChunk(

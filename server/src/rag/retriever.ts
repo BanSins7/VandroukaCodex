@@ -39,6 +39,42 @@ function formatHits(hits: RagHit[], label: string): string {
   return blocks.join("\n\n");
 }
 
+function canonicalHitKey(hit: RagHit): string {
+  if (hit.source === "location_catalog") {
+    const catalogId = typeof hit.metadata?.catalogId === "string" ? hit.metadata.catalogId : null;
+    if (catalogId) return `catalog:${catalogId}`;
+    if (hit.id.startsWith("loc:")) return `catalog:${hit.id.slice(4)}`;
+    if (hit.id.startsWith("catalog:")) return hit.id;
+    if (hit.id.startsWith("catalog-ai:")) return `catalog:${hit.id.slice("catalog-ai:".length)}`;
+  }
+  const url = typeof hit.metadata?.url === "string" ? hit.metadata.url : null;
+  return url ? `${hit.source}:${url}` : `${hit.source}:${hit.id}`;
+}
+
+function dedupeHits(hits: RagHit[], limit = 12): RagHit[] {
+  const byKey = new Map<string, RagHit>();
+  for (const hit of hits) {
+    const key = canonicalHitKey(hit);
+    const current = byKey.get(key);
+    if (!current) {
+      byKey.set(key, hit);
+      continue;
+    }
+    const preferred = hit.content.length > current.content.length
+      ? hit
+      : hit.content.length < current.content.length
+        ? current
+        : hit.score > current.score ? hit : current;
+    const secondary = preferred === hit ? current : hit;
+    byKey.set(key, {
+      ...preferred,
+      score: Math.max(preferred.score, secondary.score),
+      metadata: { ...(secondary.metadata ?? {}), ...(preferred.metadata ?? {}) },
+    });
+  }
+  return [...byKey.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
 const POI_TYPE_HINT_PATTERN =
   /(ресторан|restaurant|кафе|cafe|усадьб|агроусадьб|музей|museum|парк|park|замок|castle|дворец|palace)/i;
 
@@ -91,7 +127,7 @@ export async function retrieveRagContext(
   ]);
 
   let webUsed = false;
-  let allHits = [...catalogHits, ...hits];
+  let allHits = dedupeHits([...catalogHits, ...hits], 12);
 
   // Pass ONLY KB hits to shouldWebSearch — catalog hits carry a synthetic 0.5 score
   // that would otherwise mask real web-search needs (e.g. specific hotel names).
@@ -127,7 +163,7 @@ export async function retrieveRagContext(
         score: 0.48 - i * 0.05,
         metadata: { url: s.url, webSource: s.source },
       }));
-      allHits = [...webHits, ...allHits].slice(0, 10);
+      allHits = dedupeHits([...webHits, ...allHits], 10);
 
       // AI catalog enrichment: validate + write new Belarus POIs to location_catalog.
       // Triggers when Tavily is configured (paid path; user explicitly opted in).
@@ -149,7 +185,7 @@ export async function retrieveRagContext(
               aiEnriched: true,
             },
           }));
-          allHits = [...enrichedHits, ...allHits].slice(0, 12);
+          allHits = dedupeHits([...enrichedHits, ...allHits], 12);
         }
       }
     }

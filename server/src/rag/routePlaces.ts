@@ -303,45 +303,54 @@ export async function retrieveRoutePlacesOnly(
     rows.forEach((row) => rowsById.set(row.id, row));
   }
 
-  const allRows = await query<RoutePlaceRow>(
-    `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
-            rating::text, price, duration, image, lat::text, lng::text,
-            city, region, entry_fee::text, working_hours, best_season,
-            rating_source_url, rating_scale::text, rating_count, duration_source,
-            entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
-            0 AS score
-     FROM location_catalog
-     WHERE is_active = true AND content_status = 'published'`
-  );
+  if (trimmed) {
+    const tokens = queryTokens(trimmed).slice(0, 10);
+    const tokenPatterns = tokens.map((token) => `%${token.replace(/[%_\\]/g, "")}%`);
+    const candidateLimit = Math.min(Math.max(limit * 6, 80), 240);
 
-  if (trimmed && allRows.length) {
-    allRows
-      .map((row) => ({ row, score: scoreRow(row, trimmed, includeIdSet, departureCoords) }))
-      .filter(({ score }) => score > 0)
-      .sort((a, b) => b.score - a.score || Number(b.row.rating) - Number(a.row.rating) || a.row.name.localeCompare(b.row.name))
-      .slice(0, limit)
-      .forEach(({ row, score }) => rowsById.set(row.id, { ...row, score }));
-  } else if (trimmed) {
     const rows = await query<RoutePlaceRow>(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
-              CASE
-                WHEN name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 THEN 1.0
-                WHEN city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1 THEN 0.7
-                WHEN description ILIKE $1 THEN 0.35
-                ELSE 0.1
-              END AS score
+              GREATEST(
+                similarity(COALESCE(name, ''), $1),
+                similarity(COALESCE(name_ru, ''), $1),
+                similarity(COALESCE(name_en, ''), $1),
+                similarity(COALESCE(name_be, ''), $1),
+                similarity(COALESCE(name_zh, ''), $1),
+                word_similarity($1, COALESCE(name, '')),
+                word_similarity($1, COALESCE(name_ru, '')),
+                strict_word_similarity($1, COALESCE(name, '')),
+                similarity(COALESCE(city, ''), $1) * 0.75,
+                similarity(COALESCE(region, ''), $1) * 0.55
+              ) AS score
        FROM location_catalog
        WHERE is_active = true AND content_status = 'published'
-         AND (name ILIKE $1 OR name_ru ILIKE $1 OR name_en ILIKE $1 OR name_be ILIKE $1 OR name_zh ILIKE $1 OR description ILIKE $1 OR city ILIKE $1 OR region ILIKE $1 OR source_category ILIKE $1)
+         AND (
+           name % $1 OR name_ru % $1 OR name_en % $1 OR name_be % $1 OR name_zh % $1
+           OR $1 <% COALESCE(name, '') OR $1 <% COALESCE(name_ru, '')
+           OR $1 <<% COALESCE(name, '') OR $1 <<% COALESCE(name_ru, '')
+           OR city % $1 OR region % $1
+           OR (cardinality($2::text[]) > 0 AND (
+             name ILIKE ANY($2::text[]) OR name_ru ILIKE ANY($2::text[]) OR name_en ILIKE ANY($2::text[])
+             OR name_be ILIKE ANY($2::text[]) OR name_zh ILIKE ANY($2::text[])
+             OR description ILIKE ANY($2::text[]) OR city ILIKE ANY($2::text[]) OR region ILIKE ANY($2::text[])
+             OR source_category ILIKE ANY($2::text[]) OR category ILIKE ANY($2::text[])
+           ))
+         )
        ORDER BY score DESC, rating DESC, name ASC
-       LIMIT $2`,
-      [sanitizeLike(trimmed), limit]
+       LIMIT $3`,
+      [trimmed, tokenPatterns, candidateLimit]
     );
-    rows.forEach((row) => rowsById.set(row.id, row));
+
+    rows
+      .map((row) => ({ row, score: scoreRow(row, trimmed, includeIdSet, departureCoords) + Number(row.score ?? 0) * 1.8 }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || Number(b.row.rating) - Number(a.row.rating) || a.row.name.localeCompare(b.row.name))
+      .slice(0, limit)
+      .forEach(({ row, score }) => rowsById.set(row.id, { ...row, score }));
   }
 
   if (rowsById.size === 0) {

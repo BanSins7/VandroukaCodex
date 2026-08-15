@@ -34,7 +34,10 @@
     "catalog:belarus-travel:preview100": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --limit=100 --concurrency=2 --min-coverage=75 --clean --out=.cache/belarus-travel-preview-100 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-preview-100/places.json --min-coverage=75 && npm run rag:index",
     "catalog:belarus-travel:production3000": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --limit=3000 --concurrency=2 --min-coverage=75 --clean --out=.cache/belarus-travel-production-3000 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-production-3000/places.json --min-coverage=75 && npm run rag:index",
     "catalog:hide-no-photo": "tsx scripts/hideCatalogWithoutPhotos.ts",
-    "catalog:belarus-travel:remaining2775": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --offset=100 --limit=2775 --concurrency=2 --min-coverage=0 --geoapify-max-requests=1 --clean --out=.cache/belarus-travel-remaining-2775 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-remaining-2775/places.json --min-coverage=0 --require-photo && npm run catalog:hide-no-photo && npm run rag:index"
+    "catalog:belarus-travel:remaining2775": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --offset=100 --limit=2775 --concurrency=2 --min-coverage=0 --geoapify-max-requests=1 --clean --out=.cache/belarus-travel-remaining-2775 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-remaining-2775/places.json --min-coverage=0 --require-photo && npm run catalog:hide-no-photo && npm run rag:index",
+    "rag:pgvector:check": "tsx scripts/checkPgvectorRag.ts",
+    "rag:rebuild": "npm run migrate && npm run rag:index && npm run rag:pgvector:check",
+    "rag:search:smoke": "tsx scripts/testPgvectorSearch.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

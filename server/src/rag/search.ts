@@ -1,14 +1,14 @@
 import { query } from "../db.js";
-import { cosineSimilarity, embedText } from "./embeddings.js";
+import { embedText, vectorLiteral } from "./embeddings.js";
 import type { RagHit } from "./types.js";
 
 type ChunkRow = {
   id: string;
   source: string;
+  source_id?: string | null;
   title: string;
   content: string;
   metadata_json: Record<string, unknown>;
-  embedding_json: number[] | null;
   rank?: number;
 };
 
@@ -57,20 +57,6 @@ function buildOrTsQuery(queryText: string): string | null {
 
   if (!words.length) return null;
   return words.map((w) => `${w}:*`).join(" | ");
-}
-
-function parseEmbedding(raw: unknown): number[] | null {
-  if (!raw) return null;
-  if (Array.isArray(raw)) return raw as number[];
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      return Array.isArray(parsed) ? (parsed as number[]) : null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
 }
 
 function unique(values: Array<string | undefined | null>): string[] {
@@ -147,6 +133,32 @@ export function inferRagMetadataFilters(queryText: string): MetadataFilters {
   return inferMetadataFilters(queryText);
 }
 
+function metadataForRow(row: ChunkRow): Record<string, unknown> {
+  if (row.source !== "location_catalog" || !row.source_id) return row.metadata_json;
+  return { ...row.metadata_json, catalogId: row.source_id };
+}
+
+function hitKey(hit: RagHit): string {
+  if (hit.source === "location_catalog") {
+    const catalogId = typeof hit.metadata?.catalogId === "string" ? hit.metadata.catalogId : null;
+    if (catalogId) return `catalog:${catalogId}`;
+    if (hit.id.startsWith("loc:")) return `catalog:${hit.id.slice(4)}`;
+  }
+  const url = typeof hit.metadata?.url === "string" ? hit.metadata.url : null;
+  return url ? `${hit.source}:${url}` : `${hit.source}:${hit.id}`;
+}
+
+function rowToHit(row: ChunkRow, score: number): RagHit {
+  return {
+    id: row.id,
+    source: row.source as RagHit["source"],
+    title: row.title,
+    content: row.content,
+    score,
+    metadata: metadataForRow(row),
+  };
+}
+
 async function searchFullText(queryText: string, limit: number, filters: MetadataFilters): Promise<RagHit[]> {
   const orQuery = buildOrTsQuery(queryText);
 
@@ -155,7 +167,7 @@ async function searchFullText(queryText: string, limit: number, filters: Metadat
   if (orQuery) {
     const filter = buildMetadataPredicate(filters, 3);
     rows = await query<ChunkRow>(
-      `SELECT id, source, title, content, metadata_json, embedding_json,
+      `SELECT id, source, source_id, title, content, metadata_json,
               ts_rank(search_vector, to_tsquery('russian', $1)) AS rank
        FROM knowledge_chunks
        WHERE search_vector @@ to_tsquery('russian', $1)${filter.sql}
@@ -168,7 +180,7 @@ async function searchFullText(queryText: string, limit: number, filters: Metadat
   if (!rows.length) {
     const filter = buildMetadataPredicate(filters, 3);
     rows = await query<ChunkRow>(
-      `SELECT id, source, title, content, metadata_json, embedding_json,
+      `SELECT id, source, source_id, title, content, metadata_json,
               ts_rank(search_vector, plainto_tsquery('russian', $1)) AS rank
        FROM knowledge_chunks
        WHERE search_vector @@ plainto_tsquery('russian', $1)${filter.sql}
@@ -179,95 +191,88 @@ async function searchFullText(queryText: string, limit: number, filters: Metadat
   }
 
   const maxRank = rows[0]?.rank ?? 1;
-  return rows.map((row) => ({
-    id: row.id,
-    source: row.source as RagHit["source"],
-    title: row.title,
-    content: row.content,
-    score: maxRank > 0 ? (row.rank ?? 0) / maxRank : 0,
-    metadata: row.metadata_json,
-  }));
+  return rows.map((row) => rowToHit(row, maxRank > 0 ? (row.rank ?? 0) / maxRank : 0));
+}
+
+async function searchFuzzy(queryText: string, limit: number, filters: MetadataFilters): Promise<RagHit[]> {
+  const filter = buildMetadataPredicate(filters, 3);
+  const rows = await query<ChunkRow>(
+    `SELECT id, source, source_id, title, content, metadata_json,
+            GREATEST(
+              similarity(title, $1),
+              word_similarity($1, title),
+              strict_word_similarity($1, title)
+            ) AS rank
+     FROM knowledge_chunks
+     WHERE (title % $1 OR $1 <% title OR $1 <<% title)${filter.sql}
+     ORDER BY rank DESC, title ASC
+     LIMIT $2`,
+    [queryText, limit, ...filter.params]
+  );
+
+  return rows.map((row) => rowToHit(row, Math.max(0, Math.min(1, Number(row.rank ?? 0)))));
 }
 
 async function searchVector(queryText: string, limit: number, filters: MetadataFilters): Promise<RagHit[]> {
   const queryVector = await embedText(queryText);
   if (!queryVector) return [];
 
-  const filter = buildMetadataPredicate(filters, 1);
-  const rows = await query<ChunkRow>(
-    `SELECT id, source, title, content, metadata_json, embedding_json
+  const filter = buildMetadataPredicate(filters, 3);
+  const rows = await query<ChunkRow & { similarity: string | number }>(
+    `SELECT id, source, source_id, title, content, metadata_json,
+            1 - (embedding <=> $1::vector) AS similarity
      FROM knowledge_chunks
-     WHERE embedding_json IS NOT NULL${filter.sql}
-     LIMIT 500`,
-    filter.params
+     WHERE embedding IS NOT NULL${filter.sql}
+     ORDER BY embedding <=> $1::vector
+     LIMIT $2`,
+    [vectorLiteral(queryVector), limit, ...filter.params]
   );
 
-  const scored: RagHit[] = rows
-    .map((row) => {
-      const embedding = parseEmbedding(row.embedding_json);
-      if (!embedding) return null;
-      const hit: RagHit = {
-        id: row.id,
-        source: row.source as RagHit["source"],
-        title: row.title,
-        content: row.content,
-        score: cosineSimilarity(queryVector, embedding),
-        metadata: row.metadata_json,
-      };
-      return hit;
-    })
-    .filter((hit): hit is RagHit => hit !== null)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-
-  return scored;
+  return rows.map((row) => rowToHit(row, Number(row.similarity ?? 0)));
 }
 
-function mergeHits(fts: RagHit[], vector: RagHit[]): RagHit[] {
+function mergeHits(fts: RagHit[], fuzzy: RagHit[], vector: RagHit[]): RagHit[] {
   const map = new Map<string, RagHit>();
 
-  for (const hit of fts) {
-    map.set(hit.id, { ...hit, score: hit.score * 0.35 });
-  }
+  const add = (hit: RagHit, weightedScore: number, exactNameBoost = 0) => {
+    const key = hitKey(hit);
+    const prev = map.get(key);
+    const nextScore = (prev?.score ?? 0) + weightedScore + exactNameBoost;
+    map.set(key, { ...hit, score: nextScore, metadata: { ...(prev?.metadata ?? {}), ...(hit.metadata ?? {}) } });
+  };
 
-  for (const hit of vector) {
-    const prev = map.get(hit.id);
-    map.set(hit.id, {
-      ...hit,
-      score: (prev?.score ?? 0) + hit.score * 0.65,
-    });
+  for (const hit of fts) add(hit, hit.score * 0.30);
+  for (const hit of fuzzy) {
+    const boost = hit.score >= 0.82 ? 0.18 : hit.score >= 0.68 ? 0.08 : 0;
+    add(hit, hit.score * 0.20, boost);
   }
+  for (const hit of vector) add(hit, hit.score * 0.50);
 
   return [...map.values()].sort((a, b) => b.score - a.score).slice(0, TOP_K);
 }
 
 async function searchWithFilters(queryText: string, filters: MetadataFilters): Promise<RagHit[]> {
-  const [fts, vector] = await Promise.all([
-    searchFullText(queryText, TOP_K, filters),
-    searchVector(queryText, TOP_K, filters),
+  const candidateLimit = Math.max(TOP_K * 3, 18);
+  const [fts, fuzzy, vector] = await Promise.all([
+    searchFullText(queryText, candidateLimit, filters),
+    searchFuzzy(queryText, candidateLimit, filters),
+    searchVector(queryText, candidateLimit, filters),
   ]);
 
-  const merged = mergeHits(fts, vector);
+  const merged = mergeHits(fts, fuzzy, vector);
   if (merged.length > 0) return merged;
 
   const like = `%${queryText.replace(/[%_]/g, "")}%`;
   const filter = buildMetadataPredicate(filters, 3);
   const rows = await query<ChunkRow>(
-    `SELECT id, source, title, content, metadata_json, embedding_json
+    `SELECT id, source, source_id, title, content, metadata_json
      FROM knowledge_chunks
      WHERE (title ILIKE $1 OR content ILIKE $1)${filter.sql}
      LIMIT $2`,
     [like, TOP_K, ...filter.params]
   );
 
-  return rows.map((row, i) => ({
-    id: row.id,
-    source: row.source as RagHit["source"],
-    title: row.title,
-    content: row.content,
-    score: 0.2 - i * 0.02,
-    metadata: row.metadata_json,
-  }));
+  return rows.map((row, i) => rowToHit(row, 0.2 - i * 0.02));
 }
 
 export async function searchKnowledge(queryText: string, options: SearchOptions = {}): Promise<RagHit[]> {
