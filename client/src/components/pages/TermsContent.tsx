@@ -1,6 +1,8 @@
 "use client";
 
 import { Trans, useTranslation } from "react-i18next";
+import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { CmsRichText } from "./CmsRichText";
 import styles from "./PublicPage.module.scss";
 
 const ACCOUNT_ITEMS = ["s3Item1", "s3Item2", "s3Item3"] as const;
@@ -8,16 +10,24 @@ const USE_ITEMS = ["s4Item1", "s4Item2", "s4Item3", "s4Item4"] as const;
 
 export function TermsContent() {
   const { t } = useTranslation();
+  const cmsPage = useCmsPage("terms");
+  const cmsBodyEnabled = hasCmsBody(cmsPage);
   const legalEmail = t("legal.emailLegal");
 
   return (
     <div className={styles.page}>
       <div className={styles.hero}>
         <div className={styles.heroLabel}>{t("legal.documents")}</div>
-        <h1 className={styles.heroTitle}>{t("terms.title")}</h1>
+        <h1 className={styles.heroTitle}>{cmsPage?.title || t("terms.title")}</h1>
         <p className={styles.heroMeta}>{t("legal.lastUpdated", { date: t("legal.dateValue") })}</p>
       </div>
 
+      {cmsBodyEnabled ? (
+        <div className={styles.prose}>
+          {cmsPage?.subtitle && <p className={styles.heroSubtitle}>{cmsPage.subtitle}</p>}
+          <CmsRichText value={cmsPage?.body} />
+        </div>
+      ) : (
       <div className={styles.prose}>
         <div className={styles.section}>
           <h2 className={styles.sectionTitle}>{t("terms.s1Title")}</h2>
@@ -75,6 +85,7 @@ export function TermsContent() {
           </p>
         </div>
       </div>
+      )}
     </div>
   );
 }

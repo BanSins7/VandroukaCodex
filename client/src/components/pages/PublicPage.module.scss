@@ -107,6 +107,80 @@
   }
 }
 
+// ── CMS rich text ────────────────────────────────────────────────────────────
+
+.cmsRichText {
+  display: flex;
+  flex-direction: column;
+  gap: $space-14;
+  color: var(--c-text-muted);
+
+  a {
+    color: var(--c-brand);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  code {
+    padding: 1px 5px;
+    border-radius: $radius-sm;
+    background: var(--c-bg-subtle);
+    color: var(--c-text);
+  }
+}
+
+.cmsHeading1,
+.cmsHeading2,
+.cmsHeading3 {
+  color: var(--c-text);
+  letter-spacing: $letter-title;
+  margin: $space-8 0 0;
+}
+
+.cmsHeading1 {
+  font-size: $fs-28;
+  font-weight: $fw-bold;
+}
+
+.cmsHeading2 {
+  font-size: $fs-20;
+  font-weight: $fw-semibold;
+}
+
+.cmsHeading3 {
+  font-size: $fs-16;
+  font-weight: $fw-semibold;
+}
+
+.cmsParagraph {
+  margin: 0;
+  font-size: $fs-15;
+  line-height: $lh-relaxed;
+  color: var(--c-text-muted);
+}
+
+.cmsList {
+  margin: 0;
+  padding-left: $space-24;
+  display: flex;
+  flex-direction: column;
+  gap: $space-6;
+
+  li {
+    font-size: $fs-15;
+    line-height: $lh-relaxed;
+  }
+}
+
+.cmsQuote {
+  margin: $space-4 0;
+  padding: $space-12 $space-16;
+  border-left: 3px solid var(--c-brand);
+  background: var(--c-bg-subtle);
+  color: var(--c-text-muted);
+  border-radius: 0 $radius-control $radius-control 0;
+}
+
 // ── Cards grid ────────────────────────────────────────────────────────────────
 
 .cardsGrid {

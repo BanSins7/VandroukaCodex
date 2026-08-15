@@ -9,7 +9,7 @@ export const Pages: CollectionConfig = {
   },
   admin: {
     useAsTitle: "title",
-    description: "Статические страницы сайта (О платформе, Контакты и др.)",
+    description: "Статические страницы сайта. Используйте slug: about, contacts, privacy, terms. Если запись существует, публичная страница автоматически берёт заголовок, подзаголовок и основной текст из CMS.",
     group: "Контент",
   },
   access: {
@@ -35,7 +35,7 @@ export const Pages: CollectionConfig = {
       required: true,
       unique: true,
       admin: {
-        description: "Например: about, contacts, privacy, terms",
+        description: "Поддерживаемые публичные страницы: about, contacts, privacy, terms",
       },
     },
     {

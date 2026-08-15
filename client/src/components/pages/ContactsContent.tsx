@@ -3,10 +3,13 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Mail, MapPin, Clock, MessageSquare } from "lucide-react";
+import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { CmsRichText } from "./CmsRichText";
 import styles from "./PublicPage.module.scss";
 
 export function ContactsContent() {
   const { t } = useTranslation();
+  const cmsPage = useCmsPage("contacts");
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +63,15 @@ export function ContactsContent() {
         <div className={styles.heroLabel}>
           <Mail size={13} /> {t("contacts.label")}
         </div>
-        <h1 className={styles.heroTitle}>{t("contacts.title")}</h1>
-        <p className={styles.heroSubtitle}>{t("contacts.subtitle")}</p>
+        <h1 className={styles.heroTitle}>{cmsPage?.title || t("contacts.title")}</h1>
+        <p className={styles.heroSubtitle}>{cmsPage?.subtitle || t("contacts.subtitle")}</p>
       </div>
+
+      {hasCmsBody(cmsPage) && (
+        <div className={styles.prose}>
+          <CmsRichText value={cmsPage?.body} />
+        </div>
+      )}
 
       <div className={styles.contactGrid}>
         <div className={styles.contactInfo}>

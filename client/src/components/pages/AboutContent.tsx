@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { MapPin, Sparkles, Users, Shield, Zap, Globe } from "lucide-react";
+import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { CmsRichText } from "./CmsRichText";
 import styles from "./PublicPage.module.scss";
 
 const FEATURE_ICONS = [
@@ -16,6 +18,8 @@ const FEATURE_ICONS = [
 
 export function AboutContent() {
   const { t } = useTranslation();
+  const cmsPage = useCmsPage("about");
+  const cmsBodyEnabled = hasCmsBody(cmsPage);
   const features = FEATURE_ICONS.map((icon, index) => ({
     icon,
     title: t(`aboutPage.features.${index}.title`),
@@ -28,10 +32,16 @@ export function AboutContent() {
         <div className={styles.heroLabel}>
           <Globe size={13} /> {t("aboutPage.label")}
         </div>
-        <h1 className={styles.heroTitle}>{t("aboutPage.title")}</h1>
-        <p className={styles.heroSubtitle}>{t("aboutPage.subtitle")}</p>
+        <h1 className={styles.heroTitle}>{cmsPage?.title || t("aboutPage.title")}</h1>
+        <p className={styles.heroSubtitle}>{cmsPage?.subtitle || t("aboutPage.subtitle")}</p>
       </div>
 
+      {cmsBodyEnabled ? (
+        <div className={styles.prose}>
+          <CmsRichText value={cmsPage?.body} />
+        </div>
+      ) : (
+        <>
       <div className={styles.prose}>
         <div className={styles.section}>
           <h2 className={styles.sectionTitle}>{t("aboutPage.missionTitle")}</h2>
@@ -66,6 +76,9 @@ export function AboutContent() {
           ))}
         </div>
       </div>
+
+        </>
+      )}
 
       <div className={styles.cta}>
         <h2 className={styles.ctaTitle}>{t("aboutPage.ctaTitle")}</h2>
