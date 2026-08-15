@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +14,7 @@ import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCmsFaq } from "@/lib/useCmsFaq";
+import { getLocaleFromPath, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import styles from "./TariffsContent.module.scss";
 
 // ── Tier config ───────────────────────────────────────────────────────────────
@@ -138,7 +140,11 @@ function renderCell(value: boolean | string | React.ReactNode, t: TFunction) {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function TariffsContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const pathname = usePathname();
+  const locale = getLocaleFromPath(pathname) ?? normalizeAppLocale(i18n.language);
+  const plannerHref = withLocale("/planner", locale);
+  const authHref = withLocale("/auth", locale);
   const [billing, setBilling] = useState<Billing>("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const fallbackFaq = useMemo(() => FAQ_KEYS.map((item) => ({
@@ -257,7 +263,7 @@ export function TariffsContent() {
 
               {/* CTA */}
               <Link
-                href="/auth"
+                href={isFree ? plannerHref : authHref}
                 className={cn(styles.cardCta, isPopular && styles.cardCtaPrimary)}
               >
                 {isFree
@@ -360,7 +366,7 @@ export function TariffsContent() {
         <p className={styles.bottomCtaText}>
           {t("pricing.ctaText")}
         </p>
-        <Link href="/auth" className={styles.bottomCtaBtn}>
+        <Link href={plannerHref} className={styles.bottomCtaBtn}>
           {t("pricing.startFree")}
           <ArrowRight size={16} />
         </Link>

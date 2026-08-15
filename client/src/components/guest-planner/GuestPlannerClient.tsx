@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BusFront,
   CalendarDays,
   Check,
   Compass,
@@ -41,7 +42,7 @@ const GuestRouteMap = dynamic(() => import("./GuestRouteMap"), {
   loading: () => <div className={styles.mapLoading} aria-hidden />,
 });
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4;
 type FieldErrors = Partial<Record<"departure" | "startDate" | "endDate" | "travelers" | "budget" | "poiIds", string>>;
 
 const DESTINATIONS: GuestPlannerDestination[] = ["belarus", "minsk", "minsk-region", "brest-region", "grodno-region", "vitebsk-region", "gomel-region", "mogilev-region"];
@@ -97,7 +98,7 @@ export function GuestPlannerClient() {
   useEffect(() => {
     if (mounted) return;
     const restored = loadPlannerSession();
-    const restorableStep: Step = restored?.step === 3 ? 2 : (restored?.step ?? 1);
+    const restorableStep: Step = restored && restored.step >= 3 ? 2 : (restored?.step ?? 1);
     if (restored) {
       setForm({ ...restored.form, locale });
       setStep(restorableStep);
@@ -105,14 +106,14 @@ export function GuestPlannerClient() {
       setForm((current) => ({ ...current, draftId: newDraftId(), locale }));
     }
     const initialStep = restorableStep;
-    history.replaceState({ ...(history.state ?? {}), guestPlannerStep: initialStep }, "", `#${["details", "places", "preview"][initialStep - 1]}`);
+    history.replaceState({ ...(history.state ?? {}), guestPlannerStep: initialStep }, "", `#${["details", "places", "preview", "transport"][initialStep - 1]}`);
     setMounted(true);
   }, [locale, mounted]);
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
       const requested = Number(event.state?.guestPlannerStep);
-      if (requested === 1 || requested === 2 || requested === 3) {
+      if (requested === 1 || requested === 2 || requested === 3 || requested === 4) {
         setStep(requested);
       }
     };
@@ -136,13 +137,13 @@ export function GuestPlannerClient() {
 
   const goToStep = useCallback((next: Step) => {
     setStep(next);
-    const hash = ["details", "places", "preview"][next - 1];
+    const hash = ["details", "places", "preview", "transport"][next - 1];
     history.pushState({ ...(history.state ?? {}), guestPlannerStep: next }, "", `#${hash}`);
   }, []);
 
   const validateDetails = useCallback(() => {
     const next: FieldErrors = {};
-    if (form.departure.label.trim().length < 2) next.departure = t("guestPlanner.errors.departure");
+    if (form.departure.city.trim().length < 2) next.departure = t("guestPlanner.errors.departure");
     const start = Date.parse(`${form.startDate}T00:00:00Z`);
     const end = Date.parse(`${form.endDate}T00:00:00Z`);
     if (!form.startDate || !Number.isFinite(start)) next.startDate = t("guestPlanner.errors.startDate");
@@ -245,7 +246,7 @@ export function GuestPlannerClient() {
     return form.poiIds.flatMap((id) => byId.get(id) ? [byId.get(id)!] : []);
   }, [catalog, form.poiIds]);
 
-  const stepLabels = [t("guestPlanner.steps.details"), t("guestPlanner.steps.places"), t("guestPlanner.steps.preview")];
+  const stepLabels = [t("guestPlanner.steps.details"), t("guestPlanner.steps.places"), t("guestPlanner.steps.preview"), t("guestPlanner.steps.transport")];
   const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const durationLabel = preview?.plan.route.durationSeconds != null
     ? t("guestPlanner.preview.durationValue", { hours: Math.floor(preview.plan.route.durationSeconds / 3600), minutes: Math.round((preview.plan.route.durationSeconds % 3600) / 60) })
@@ -284,18 +285,33 @@ export function GuestPlannerClient() {
             <p>{t("guestPlanner.details.subtitle")}</p>
           </div>
           <div className={styles.formGrid}>
-            <label className={`${styles.field} ${styles.fieldWide}`}>
-              <span><MapPinned size={16} /> {t("guestPlanner.fields.departure")}</span>
-              <input data-testid="guest-departure" value={form.departure.label} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, label: event.target.value } }))} placeholder={t("guestPlanner.fields.departurePlaceholder")} aria-invalid={!!errors.departure} aria-describedby={errors.departure ? "guest-departure-error" : undefined} />
-              {errors.departure && <small id="guest-departure-error" className={styles.errorText}>{errors.departure}</small>}
-            </label>
             <label className={styles.field}>
               <span>{t("guestPlanner.fields.country")}</span>
-              <input value={form.departure.country} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, country: event.target.value } }))} placeholder={t("guestPlanner.fields.countryPlaceholder")} />
+              <input
+                value={form.departure.country}
+                onChange={(event) => setForm((current) => {
+                  const country = event.target.value;
+                  const label = [current.departure.city.trim(), country.trim()].filter(Boolean).join(", ");
+                  return { ...current, departure: { ...current.departure, country, label } };
+                })}
+                placeholder={t("guestPlanner.fields.countryPlaceholder")}
+              />
             </label>
             <label className={styles.field}>
-              <span>{t("guestPlanner.fields.city")}</span>
-              <input value={form.departure.city} onChange={(event) => setForm((current) => ({ ...current, departure: { ...current.departure, city: event.target.value } }))} placeholder={t("guestPlanner.fields.cityPlaceholder")} />
+              <span><MapPinned size={16} /> {t("guestPlanner.fields.city")}</span>
+              <input
+                data-testid="guest-departure"
+                value={form.departure.city}
+                onChange={(event) => setForm((current) => {
+                  const city = event.target.value;
+                  const label = [city.trim(), current.departure.country.trim()].filter(Boolean).join(", ");
+                  return { ...current, departure: { ...current.departure, city, label } };
+                })}
+                placeholder={t("guestPlanner.fields.cityPlaceholder")}
+                aria-invalid={!!errors.departure}
+                aria-describedby={errors.departure ? "guest-departure-error" : undefined}
+              />
+              {errors.departure && <small id="guest-departure-error" className={styles.errorText}>{errors.departure}</small>}
             </label>
             <label className={`${styles.field} ${styles.fieldWide}`}>
               <span>{t("guestPlanner.fields.destination")}</span>
@@ -395,7 +411,32 @@ export function GuestPlannerClient() {
             </aside>
           </div>
           <div className={styles.conversion}><div><strong>{t("guestPlanner.conversion.title")}</strong><p>{t("guestPlanner.conversion.text")}</p></div><button data-testid="guest-save" type="button" className={styles.primaryButton} onClick={saveRoute}>{t("guestPlanner.actions.save")}<ArrowRight size={17} /></button></div>
-          <div className={styles.actionsSplit}><button type="button" className={styles.secondaryButton} onClick={() => goToStep(2)}><ArrowLeft size={17} />{t("guestPlanner.actions.edit")}</button>{preview.plan.route.status === "degraded" && <button type="button" className={styles.secondaryButton} onClick={() => void buildPreview()}><RotateCcw size={16} />{t("guestPlanner.actions.retryRoute")}</button>}</div>
+          <div className={styles.actionsSplit}>
+            <button type="button" className={styles.secondaryButton} onClick={() => goToStep(2)}><ArrowLeft size={17} />{t("guestPlanner.actions.edit")}</button>
+            <button data-testid="guest-transport-next" type="button" className={styles.primaryButton} onClick={() => goToStep(4)}>{t("guestPlanner.actions.transport")}<ArrowRight size={17} /></button>
+          </div>
+          {preview.plan.route.status === "degraded" && <div className={styles.actionsEnd}><button type="button" className={styles.secondaryButton} onClick={() => void buildPreview()}><RotateCcw size={16} />{t("guestPlanner.actions.retryRoute")}</button></div>}
+          {previewError && <p role="alert" className={styles.inlineAlert}>{previewError}</p>}
+        </section>
+      )}
+
+      {step === 4 && preview && (
+        <section data-testid="guest-transport" className={styles.sheet} aria-labelledby="guest-transport-title">
+          <div className={styles.sheetHeading}>
+            <div><span>04</span><h2 id="guest-transport-title">{t("guestPlanner.transport.title")}</h2></div>
+            <p>{t("guestPlanner.transport.subtitle")}</p>
+          </div>
+          <div className={styles.conversion}>
+            <div>
+              <strong><BusFront size={22} aria-hidden /> {t("guestPlanner.transport.paywallTitle")}</strong>
+              <p>{t("guestPlanner.transport.paywallText")}</p>
+            </div>
+            <button data-testid="guest-transport-pricing" type="button" className={styles.primaryButton} onClick={() => router.push(withLocale("/tariffs", locale))}>{t("guestPlanner.transport.cta")}<ArrowRight size={17} /></button>
+          </div>
+          <div className={styles.actionsSplit}>
+            <button type="button" className={styles.secondaryButton} onClick={() => goToStep(3)}><ArrowLeft size={17} />{t("guestPlanner.actions.back")}</button>
+            <button type="button" className={styles.secondaryButton} onClick={saveRoute}>{t("guestPlanner.actions.save")}<ArrowRight size={17} /></button>
+          </div>
           {previewError && <p role="alert" className={styles.inlineAlert}>{previewError}</p>}
         </section>
       )}

@@ -3823,7 +3823,8 @@
       "label": "规划步骤",
       "details": "行程条件",
       "places": "景点",
-      "preview": "路线"
+      "preview": "路线",
+      "transport": "交通（时刻表）"
     },
     "details": {
       "title": "行程信息",
@@ -3892,6 +3893,13 @@
       "textAlternative": "文字版路线顺序",
       "transitOnly": "出发点，不是旅游景点"
     },
+    "transport": {
+      "title": "交通（时刻表）",
+      "subtitle": "预览路线的下一步",
+      "paywallTitle": "交通时刻表仅在付费版本中提供",
+      "paywallText": "免费版本可用于规划路线和选择地点。往返白俄罗斯的交通时刻表及扩展交通功能需使用付费套餐。",
+      "cta": "查看套餐"
+    },
     "conversion": {
       "title": "需要保存并协作吗？",
       "text": "登录或注册后，再单独确认导入。确认前不会创建行程。"
@@ -3904,10 +3912,11 @@
       "retry": "重试",
       "save": "保存路线",
       "edit": "修改景点",
-      "retryRoute": "重新生成路线"
+      "retryRoute": "重新生成路线",
+      "transport": "交通（时刻表）"
     },
     "errors": {
-      "departure": "请输入出发地点。",
+      "departure": "请输入出发城市。",
       "startDate": "请输入有效的开始日期。",
       "endDate": "结束日期不得早于开始日期，最长为60天。",
       "travelers": "旅行人数必须为1至8人。",

@@ -76,7 +76,7 @@ export type GuestPlannerCatalogPage = {
 type StoredPlannerSession = {
   version: typeof GUEST_PLANNER_STORAGE_VERSION;
   expiresAt: number;
-  step: 1 | 2 | 3;
+  step: 1 | 2 | 3 | 4;
   form: GuestPlannerForm;
 };
 
@@ -131,7 +131,7 @@ export function parsePlannerSession(raw: string | null, now = Date.now()): Store
   if (!raw || byteLength(raw) > GUEST_PLANNER_MAX_STORAGE_BYTES) return null;
   try {
     const value = JSON.parse(raw) as Partial<StoredPlannerSession>;
-    if (value.version !== GUEST_PLANNER_STORAGE_VERSION || ![1, 2, 3].includes(Number(value.step))) return null;
+    if (value.version !== GUEST_PLANNER_STORAGE_VERSION || ![1, 2, 3, 4].includes(Number(value.step))) return null;
     if (!Number.isFinite(value.expiresAt) || Number(value.expiresAt) <= now || Number(value.expiresAt) > now + SESSION_TTL_MS) return null;
     if (!isPlannerForm(value.form)) return null;
     return value as StoredPlannerSession;
@@ -140,7 +140,7 @@ export function parsePlannerSession(raw: string | null, now = Date.now()): Store
   }
 }
 
-export function savePlannerSession(step: 1 | 2 | 3, form: GuestPlannerForm): void {
+export function savePlannerSession(step: 1 | 2 | 3 | 4, form: GuestPlannerForm): void {
   if (typeof window === "undefined") return;
   const raw = JSON.stringify({ version: GUEST_PLANNER_STORAGE_VERSION, expiresAt: Date.now() + SESSION_TTL_MS, step, form });
   if (byteLength(raw) > GUEST_PLANNER_MAX_STORAGE_BYTES) throw new Error("GUEST_PLANNER_STORAGE_TOO_LARGE");
