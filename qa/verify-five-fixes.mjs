@@ -16,6 +16,11 @@ const tariffs = read('client/src/components/pages/TariffsContent.tsx');
 check('7: duplicate departure field removed', !has(gp, 'guestPlanner.fields.departure")') && has(gp, 'guestPlanner.fields.country') && has(gp, 'guestPlanner.fields.city'));
 check('7: city is the validated departure field', has(gp, 'form.departure.city.trim().length < 2'));
 check('7: visible city/country rebuild departure label', has(gp, 'const label = [current.departure.city.trim(), country.trim()]') && has(gp, 'const label = [city.trim(), current.departure.country.trim()]'));
+check('7b: date fields force native picker instead of ambiguous manual typing', has(gp, 'onKeyDown={blockManualDateTyping}') && has(gp, 'openDatePicker(event.currentTarget)'));
+check('7b: trip start cannot be before today', has(gp, 'min={minStartDate}'));
+check('7b: trip end is capped at 60 days after start', has(gp, 'max={maxEndDate}') && has(gp, 'addDaysIso(form.startDate, 60)'));
+check('7b: travelers input can be cleared and retyped', has(gp, 'value={travelersInput}') && has(gp, 'setTravelersInput("")') && has(gp, 'Math.min(8, Math.max(1, Number(digits)))'));
+check('7b: budget input can be cleared and strips leading zeroes', has(gp, 'value={budgetInput}') && has(gp, 'setBudgetInput("")') && has(gp, 'digits.replace(/^0+(?=\\d)/, "")'));
 
 check('8: guest planner has step 4', has(gp, 'type Step = 1 | 2 | 3 | 4') && has(gpLib, 'step: 1 | 2 | 3 | 4'));
 check('8: step 4 transport view exists', has(gp, 'data-testid="guest-transport"') && has(gp, 'guestPlanner.transport.paywallText'));

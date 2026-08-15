@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -48,6 +48,33 @@ type FieldErrors = Partial<Record<"departure" | "startDate" | "endDate" | "trave
 const DESTINATIONS: GuestPlannerDestination[] = ["belarus", "minsk", "minsk-region", "brest-region", "grodno-region", "vitebsk-region", "gomel-region", "mogilev-region"];
 const INTERESTS: GuestPlannerInterest[] = ["culture", "nature", "food", "entertainment"];
 
+function todayIsoDate(): string {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+function addDaysIso(value: string, days: number): string | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T00:00:00`);
+  if (!Number.isFinite(date.getTime())) return undefined;
+  date.setDate(date.getDate() + days);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
+function openDatePicker(input: HTMLInputElement): void {
+  try {
+    input.showPicker?.();
+  } catch {
+    // Some browsers only allow showPicker from a direct user gesture.
+  }
+}
+
+function blockManualDateTyping(event: KeyboardEvent<HTMLInputElement>): void {
+  if (event.key.length === 1) event.preventDefault();
+}
+
 function currentLocale(language: string): GuestPlannerLocale {
   const code = language.slice(0, 2);
   return isSupportedLocale(code) ? code : "ru";
@@ -85,6 +112,8 @@ export function GuestPlannerClient() {
   const [mounted, setMounted] = useState(false);
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<GuestPlannerForm>(() => defaultForm(locale));
+  const [travelersInput, setTravelersInput] = useState("1");
+  const [budgetInput, setBudgetInput] = useState("0");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [catalog, setCatalog] = useState<GuestPlannerPlace[]>([]);
   const [catalogQuery, setCatalogQuery] = useState("");
@@ -101,6 +130,8 @@ export function GuestPlannerClient() {
     const restorableStep: Step = restored && restored.step >= 3 ? 2 : (restored?.step ?? 1);
     if (restored) {
       setForm({ ...restored.form, locale });
+      setTravelersInput(String(restored.form.travelers));
+      setBudgetInput(String(restored.form.budget));
       setStep(restorableStep);
     } else {
       setForm((current) => ({ ...current, draftId: newDraftId(), locale }));
@@ -148,11 +179,11 @@ export function GuestPlannerClient() {
     const end = Date.parse(`${form.endDate}T00:00:00Z`);
     if (!form.startDate || !Number.isFinite(start)) next.startDate = t("guestPlanner.errors.startDate");
     if (!form.endDate || !Number.isFinite(end) || end < start || end - start > 60 * 86_400_000) next.endDate = t("guestPlanner.errors.endDate");
-    if (!Number.isInteger(form.travelers) || form.travelers < 1 || form.travelers > 8) next.travelers = t("guestPlanner.errors.travelers");
-    if (!Number.isInteger(form.budget) || form.budget < 0 || form.budget > 1_000_000) next.budget = t("guestPlanner.errors.budget");
+    if (!travelersInput.trim() || !Number.isInteger(form.travelers) || form.travelers < 1 || form.travelers > 8) next.travelers = t("guestPlanner.errors.travelers");
+    if (!budgetInput.trim() || !Number.isInteger(form.budget) || form.budget < 0 || form.budget > 1_000_000) next.budget = t("guestPlanner.errors.budget");
     setErrors(next);
     return Object.keys(next).length === 0;
-  }, [form, t]);
+  }, [budgetInput, form, t, travelersInput]);
 
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true);
@@ -251,6 +282,8 @@ export function GuestPlannerClient() {
   const durationLabel = preview?.plan.route.durationSeconds != null
     ? t("guestPlanner.preview.durationValue", { hours: Math.floor(preview.plan.route.durationSeconds / 3600), minutes: Math.round((preview.plan.route.durationSeconds % 3600) / 60) })
     : null;
+  const minStartDate = todayIsoDate();
+  const maxEndDate = addDaysIso(form.startDate, 60);
 
   if (!mounted) {
     return <div className={styles.page}><div className={styles.loadingState} role="status"><span />{t("guestPlanner.import.loading")}</div></div>;
@@ -322,22 +355,98 @@ export function GuestPlannerClient() {
             </label>
             <label className={styles.field}>
               <span><CalendarDays size={16} /> {t("guestPlanner.fields.startDate")}</span>
-              <input data-testid="guest-start-date" type="date" value={form.startDate} onChange={(event) => setForm((current) => ({ ...current, startDate: event.target.value }))} aria-invalid={!!errors.startDate} aria-describedby={errors.startDate ? "guest-start-error" : undefined} />
+              <input
+                data-testid="guest-start-date"
+                type="date"
+                value={form.startDate}
+                min={minStartDate}
+                onClick={(event) => openDatePicker(event.currentTarget)}
+                onFocus={(event) => openDatePicker(event.currentTarget)}
+                onKeyDown={blockManualDateTyping}
+                onChange={(event) => {
+                  const startDate = event.target.value;
+                  setForm((current) => ({
+                    ...current,
+                    startDate,
+                    endDate: current.endDate && current.endDate < startDate ? "" : current.endDate,
+                  }));
+                }}
+                aria-invalid={!!errors.startDate}
+                aria-describedby={errors.startDate ? "guest-start-error" : undefined}
+              />
               {errors.startDate && <small id="guest-start-error" className={styles.errorText}>{errors.startDate}</small>}
             </label>
             <label className={styles.field}>
               <span><CalendarDays size={16} /> {t("guestPlanner.fields.endDate")}</span>
-              <input data-testid="guest-end-date" type="date" value={form.endDate} min={form.startDate || undefined} onChange={(event) => setForm((current) => ({ ...current, endDate: event.target.value }))} aria-invalid={!!errors.endDate} aria-describedby={errors.endDate ? "guest-end-error" : undefined} />
+              <input
+                data-testid="guest-end-date"
+                type="date"
+                value={form.endDate}
+                min={form.startDate || minStartDate}
+                max={maxEndDate}
+                onClick={(event) => openDatePicker(event.currentTarget)}
+                onFocus={(event) => openDatePicker(event.currentTarget)}
+                onKeyDown={blockManualDateTyping}
+                onChange={(event) => setForm((current) => ({ ...current, endDate: event.target.value }))}
+                aria-invalid={!!errors.endDate}
+                aria-describedby={errors.endDate ? "guest-end-error" : undefined}
+              />
               {errors.endDate && <small id="guest-end-error" className={styles.errorText}>{errors.endDate}</small>}
             </label>
             <label className={styles.field}>
               <span><Users size={16} /> {t("guestPlanner.fields.travelers")}</span>
-              <input data-testid="guest-travelers" type="number" min={1} max={8} step={1} value={form.travelers} onChange={(event) => setForm((current) => ({ ...current, travelers: Number(event.target.value) }))} aria-invalid={!!errors.travelers} aria-describedby={errors.travelers ? "guest-travelers-error" : undefined} />
+              <input
+                data-testid="guest-travelers"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={travelersInput}
+                onChange={(event) => {
+                  const digits = event.target.value.replace(/\D/g, "");
+                  if (!digits) {
+                    setTravelersInput("");
+                    setForm((current) => ({ ...current, travelers: 0 }));
+                    return;
+                  }
+                  const travelers = Math.min(8, Math.max(1, Number(digits)));
+                  setTravelersInput(String(travelers));
+                  setForm((current) => ({ ...current, travelers }));
+                }}
+                aria-invalid={!!errors.travelers}
+                aria-describedby={errors.travelers ? "guest-travelers-error" : undefined}
+              />
               {errors.travelers && <small id="guest-travelers-error" className={styles.errorText}>{errors.travelers}</small>}
             </label>
             <label className={styles.field}>
               <span><Wallet size={16} /> {t("guestPlanner.fields.budget")}</span>
-              <div className={styles.moneyInput}><input data-testid="guest-budget" type="number" min={0} max={1_000_000} step={1} value={form.budget} onChange={(event) => setForm((current) => ({ ...current, budget: Number(event.target.value), poiIds: Number(event.target.value) === 0 && current.budget !== 0 ? [] : current.poiIds }))} aria-invalid={!!errors.budget} aria-describedby={errors.budget ? "guest-budget-error" : undefined} /><b>BYN</b></div>
+              <div className={styles.moneyInput}>
+                <input
+                  data-testid="guest-budget"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={budgetInput}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, "");
+                    if (!digits) {
+                      setBudgetInput("");
+                      setForm((current) => ({ ...current, budget: 0, poiIds: current.budget !== 0 ? [] : current.poiIds }));
+                      return;
+                    }
+                    const normalized = digits.replace(/^0+(?=\d)/, "");
+                    const budget = Math.min(1_000_000, Number(normalized));
+                    setBudgetInput(String(budget));
+                    setForm((current) => ({
+                      ...current,
+                      budget,
+                      poiIds: budget === 0 && current.budget !== 0 ? [] : current.poiIds,
+                    }));
+                  }}
+                  aria-invalid={!!errors.budget}
+                  aria-describedby={errors.budget ? "guest-budget-error" : undefined}
+                />
+                <b>BYN</b>
+              </div>
               {errors.budget && <small id="guest-budget-error" className={styles.errorText}>{errors.budget}</small>}
             </label>
           </div>
