@@ -10,6 +10,7 @@ export const ADMIN_RESOURCES = [
   "invites",
   "friends",
   "escort-requests",
+  "partner-requests",
   "news",
   "catalog",
   "rag-health",
@@ -103,6 +104,18 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     count: "SELECT count(*)::int AS total FROM public.escort_requests",
     search: "(e.id::text ILIKE $1 OR e.subtype ILIKE $1 OR t.name ILIKE $1 OR e.comment ILIKE $1)",
     order: "e.created_at DESC",
+  },
+
+  "partner-requests": {
+    roles: ["superadmin", "admin", "content-manager"],
+    select: `SELECT id, request_type, object_name, object_category, address,
+                    event_name, event_datetime, venue, event_category, participation_cost,
+                    contact_name, phone, email, description, official_url, photo_url,
+                    status, created_at, updated_at
+             FROM public.partner_requests`,
+    count: "SELECT count(*)::int AS total FROM public.partner_requests",
+    search: "(id ILIKE $1 OR object_name ILIKE $1 OR event_name ILIKE $1 OR contact_name ILIKE $1 OR email ILIKE $1 OR address ILIKE $1 OR venue ILIKE $1)",
+    order: "created_at DESC",
   },
   news: {
     roles: content,

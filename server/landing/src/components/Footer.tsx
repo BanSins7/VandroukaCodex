@@ -13,6 +13,7 @@ export default function Footer() {
           <div className="flex gap-6">
             <a href={platformPageUrl("/privacy", locale)} className="hover:text-black transition-colors">{t('footer.privacy')}</a>
             <a href={platformPageUrl("/terms", locale)} className="hover:text-black transition-colors">{t('footer.terms')}</a>
+            <a href={platformPageUrl("/cooperation", locale)} className="hover:text-black transition-colors">{t('footer.cooperation')}</a>
           </div>
         </div>
       </div>

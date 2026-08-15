@@ -98,6 +98,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <nav className={styles.footerLinks}>
               <Link href={href("/about")}>{t("landing.footerAbout")}</Link>
               <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>
+              <Link href={href("/cooperation")}>{t("cooperation.footerLink")}</Link>
               <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
               <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>
             </nav>

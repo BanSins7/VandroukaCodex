@@ -110,6 +110,12 @@ Primary files: `server/src/trips/access.ts`, `server/src/trips/groupService.ts`,
 
 Owns intent, scope, retrieval, route mutation, live services, budget/schedule guards, widgets, and shared chat persistence. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
 
+### Public Partner Applications
+
+The public `/cooperation` page owns the two acceptance forms required by the specification: catalog listing requests and event calendar requests. Submissions go through Next `/api/partner-requests` to Express `/api/partner-requests`, are persisted in `public.partner_requests`, optionally store a normalized JPG under `/uploads/partner-requests`, notify the configured support mailbox, and appear in Payload Admin under `Заявки партнёров`. Content managers may review these requests and update moderation status; they do not receive broader operational-admin permissions. Migration `042_partner_requests.sql` owns the table.
+
+Primary files: `client/src/components/pages/CooperationContent.tsx`, `client/src/app/(app)/cooperation/page.tsx`, `client/src/app/api/partner-requests/route.ts`, `server/src/routes/partnerRequests.ts`, `server/migrations/042_partner_requests.sql`, and admin resource files.
+
 ### Payload Admin and Analytics
 
 Payload at `/admin` is the only supported administrator UI. PostgreSQL `public` tables remain the source of truth for users, trips, routes, budgets, calendars, tasks, bookings, messages, memberships, invites, friends, escort requests, news, catalog, and RAG status. Admin APIs use explicit resource/field allowlists; never restore mirror collections or `admin:sync`. Failed catalog reindexing is retried only through authenticated `POST /api/admin/content/catalog/:id/rag`; it records an audit entry and must keep reporting `pending` until Express confirms success.

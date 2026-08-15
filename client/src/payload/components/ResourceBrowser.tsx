@@ -12,6 +12,7 @@ const resources: Record<string, { title: string; description: string }> = {
   invites: { title: "Приглашения", description: "Приглашения в поездки." },
   friends: { title: "Друзья", description: "Связи пользователей без приватных профилей." },
   "escort-requests": { title: "Заявки сопровождения", description: "Заявки и их рабочие статусы." },
+  "partner-requests": { title: "Заявки партнёров", description: "Заявки на добавление объектов в каталог и мероприятий в календарь." },
   news: { title: "Новости", description: "Публикации из авторитетной таблицы news_articles." },
   catalog: { title: "Каталог мест", description: "Канонические туристические места Беларуси. Изменение запускает обновление RAG." },
   "rag-health": { title: "Состояние RAG", description: "Количество индексных фрагментов; embeddings и исходный текст скрыты." },
@@ -22,7 +23,7 @@ const resourceRoles: Record<string, string[]> = {
   users: ["superadmin", "admin"], trips: ["superadmin", "admin"],
   messages: ["superadmin", "admin", "moderator"], members: ["superadmin", "admin"],
   invites: ["superadmin", "admin"], friends: ["superadmin", "admin"],
-  "escort-requests": ["superadmin", "admin"], news: ["superadmin", "admin", "content-manager"],
+  "escort-requests": ["superadmin", "admin"], "partner-requests": ["superadmin", "admin", "content-manager"], news: ["superadmin", "admin", "content-manager"],
   catalog: ["superadmin", "admin", "content-manager"],
   "rag-health": ["superadmin", "admin", "content-manager", "moderator"], audit: ["superadmin"],
 };
@@ -38,6 +39,10 @@ const columnLabels: Record<string, string> = {
   trip_id: "ID поездки", user_id: "ID пользователя", role: "Роль", location: "Локация", joined_at: "Вступил",
   sent_at: "Отправлено", user_email: "Пользователь", friend_id: "ID друга", friend_email: "Друг",
   note: "Заметка", shared_count: "Общих поездок", subtype: "Подтип", comment: "Комментарий",
+  request_type: "Тип заявки", object_name: "Объект", object_category: "Категория объекта", address: "Адрес",
+  event_name: "Мероприятие", event_datetime: "Дата и время", venue: "Место проведения", event_category: "Категория мероприятия",
+  participation_cost: "Стоимость участия", contact_name: "Контактное лицо", phone: "Телефон", official_url: "Официальная ссылка",
+  photo_url: "Фото",
   tag: "Тег", summary: "Описание", image: "Изображение", published_at: "Опубликовано",
   is_published: "Показывается", position: "Позиция", name_en: "Название EN", city: "Город",
   region: "Область", rating: "Рейтинг", price: "Цена", entry_fee: "Вход, BYN", duration: "Длительность",
@@ -236,6 +241,7 @@ export default function ResourceBrowser() {
     })}>Изменить</button></>;
     if (resource === "messages") return <button type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/moderation/messages/${encodeURIComponent(id)}`, { isDeleted: !row.is_deleted }, row.is_deleted ? "Сообщение восстановлено." : "Сообщение скрыто.")}>{row.is_deleted ? "Восстановить" : "Скрыть"}</button>;
     if (resource === "escort-requests") return <select value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/escort-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="done">Выполнена</option><option value="closed">Закрыта</option></select>;
+    if (resource === "partner-requests") return <select value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/partner-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус партнёрской заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="approved">Одобрена</option><option value="rejected">Отклонена</option><option value="closed">Закрыта</option></select>;
     if (editorFields[resource]) return <button type="button" onClick={() => setEditing({ ...row })}>Изменить</button>;
     return null;
   }

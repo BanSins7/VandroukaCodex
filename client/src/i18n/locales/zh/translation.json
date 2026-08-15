@@ -3775,7 +3775,8 @@
   "footer": {
     "privacy": "隐私政策",
     "terms": "使用条款",
-    "contacts": "联系我们"
+    "contacts": "联系我们",
+    "cooperation": "合作申请"
   },
   "article": {
     "notFound": "未找到文章",
@@ -3823,8 +3824,7 @@
       "label": "规划步骤",
       "details": "行程条件",
       "places": "景点",
-      "preview": "路线",
-      "transport": "交通（时刻表）"
+      "preview": "路线"
     },
     "details": {
       "title": "行程信息",
@@ -3893,13 +3893,6 @@
       "textAlternative": "文字版路线顺序",
       "transitOnly": "出发点，不是旅游景点"
     },
-    "transport": {
-      "title": "交通（时刻表）",
-      "subtitle": "预览路线的下一步",
-      "paywallTitle": "交通时刻表仅在付费版本中提供",
-      "paywallText": "免费版本可用于规划路线和选择地点。往返白俄罗斯的交通时刻表及扩展交通功能需使用付费套餐。",
-      "cta": "查看套餐"
-    },
     "conversion": {
       "title": "需要保存并协作吗？",
       "text": "登录或注册后，再单独确认导入。确认前不会创建行程。"
@@ -3912,11 +3905,10 @@
       "retry": "重试",
       "save": "保存路线",
       "edit": "修改景点",
-      "retryRoute": "重新生成路线",
-      "transport": "交通（时刻表）"
+      "retryRoute": "重新生成路线"
     },
     "errors": {
-      "departure": "请输入出发城市。",
+      "departure": "请输入出发地点。",
       "startDate": "请输入有效的开始日期。",
       "endDate": "结束日期不得早于开始日期，最长为60天。",
       "travelers": "旅行人数必须为1至8人。",
@@ -4032,5 +4024,42 @@
       "dates": "返回时间必须晚于出发时间。",
       "save": "无法保存计划。"
     }
+  },
+  "cooperation": {
+    "label": "合作",
+    "title": "提交您的场所或活动",
+    "subtitle": "提交申请后，BELTRIP 团队会审核信息，并在发布前与您联系。",
+    "footerLink": "合作申请",
+    "catalogTab": "场所入驻目录",
+    "eventTab": "活动加入日历",
+    "catalogTitle": "场所入驻申请",
+    "catalogHint": "适用于酒店、民宿、餐厅、咖啡馆及其他住宿或餐饮场所。",
+    "eventTitle": "活动提交申请",
+    "eventHint": "适用于白俄罗斯境内旅游、文化和娱乐活动的组织者。",
+    "objectName": "场所名称",
+    "objectCategory": "类别",
+    "categoryLodging": "住宿",
+    "categoryFood": "餐饮",
+    "address": "地址",
+    "contactName": "联系人",
+    "phone": "电话号码",
+    "email": "电子邮箱",
+    "description": "简短描述",
+    "photo": "照片资料",
+    "photoChoose": "选择照片",
+    "photoHint": "JPG、PNG 或 WebP，最大 8 MB。也可以先不上传文件，稍后提供照片。",
+    "eventName": "活动名称",
+    "eventDateTime": "日期和时间",
+    "venue": "举办地点",
+    "eventCategory": "活动类别",
+    "participationCost": "参与费用",
+    "costPlaceholder": "例如：免费或 25 BYN",
+    "officialUrl": "官方网站或活动页面",
+    "submit": "提交申请",
+    "sending": "正在提交…",
+    "successTitle": "申请已提交",
+    "successText": "申请已保存到管理后台并发送给团队审核。",
+    "sendAnother": "再提交一份申请",
+    "error": "提交失败。请检查填写内容后重试。"
   }
 }

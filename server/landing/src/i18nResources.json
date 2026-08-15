@@ -59,7 +59,8 @@
       "footer": {
         "privacy": "Политика конфиденциальности",
         "terms": "Правила пользования",
-        "contacts": "КОНТАКТЫ"
+        "contacts": "КОНТАКТЫ",
+        "cooperation": "Сотрудничество"
       },
       "article": {
         "notFound": "Статья не найдена",
@@ -181,7 +182,8 @@
       "footer": {
         "privacy": "Privacy Policy",
         "terms": "Terms of Use",
-        "contacts": "CONTACTS"
+        "contacts": "CONTACTS",
+        "cooperation": "Partnership"
       },
       "article": {
         "notFound": "Article not found",
@@ -303,7 +305,8 @@
       "footer": {
         "privacy": "Палітыка прыватнасці",
         "terms": "Правілы карыстання",
-        "contacts": "КАНТАКТЫ"
+        "contacts": "КАНТАКТЫ",
+        "cooperation": "Супрацоўніцтва"
       },
       "article": {
         "notFound": "Артыкул не знойдзены",
@@ -425,7 +428,8 @@
       "footer": {
         "privacy": "隐私政策",
         "terms": "使用条款",
-        "contacts": "联系我们"
+        "contacts": "联系我们",
+        "cooperation": "合作申请"
       },
       "article": {
         "notFound": "未找到文章",
