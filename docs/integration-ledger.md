@@ -79,3 +79,20 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - Route-derived and manually created calendar events now persist normalized HH:mm values. The reminder scheduler checks timed events once per minute and creates idempotent 24-hour and 1-hour reminders in `Europe/Minsk` by default; closed/archived trips and users with `tripReminders=false` are skipped.
 - Reminder notifications are visible from the existing notification center and personal dashboard, retain read/delete state through `/api/notifications`, and optionally send email when the user has email notifications enabled. Email failure never removes the in-app reminder.
 - `npm run test:trip-reminders` is a DB integration check that verifies 24h/1h delivery, deduplication, persistence, and opt-out behavior without sending external email.
+
+# 2026-08-15 — Belarus.travel canonical catalog import
+
+- Added append-only migration `044_belarus_travel_catalog_import.sql` for source price details, contact fields, source rubric tags, and source-URL indexes without deleting or replacing existing catalog rows.
+- Added a robots-aware, sitemap-first Belarus.travel landmark crawler/importer. It parses title/description/address/locality/region/coordinates, source rubrics, current source-backed price details, hours, explicit duration, contacts, and primary image provenance. Missing coordinates are resolved only through the Belarus-restricted Nominatim fallback; unresolved points are reported and skipped rather than receiving fake coordinates.
+- Import is idempotent by normalized source URL then normalized name/locality/proximity, preserves human-moderated rows, and source-backed rows are protected from the startup canonical seed so imported facts survive restarts. It publishes only stable attraction/food records and keeps accommodation pages report-only because lodging remains live-provider owned. Group-only/package prices are retained as source price details but are not written to per-person `entry_fee`, preventing them from corrupting trip budget estimates. Source material publication is gated by the current portal reuse notice; photos additionally flow through the existing SSRF-bounded WebP rights importer.
+- Public catalog API now exposes address, price details, contacts, and source tags. Public `/catalog`, authenticated “Интересные места”, and guest planner expose active Belarus.travel source links; guest planner also renders approved stored catalog photos. Imported rows are marked `rag_status=pending`; `npm run rag:index` makes the new source-backed facts available to Alesya.
+- Required checks: `npm run test:belarus-travel-parser`, root `npm run qa:belarus-travel`, server build, client `check:i18n`, and client production build. Full run/report procedure is documented in `docs/belarus-travel-import.md`.
+
+
+## 2026-08-15 — Belarus.travel one-shot catalog preflight hardening
+
+- The manual Belarus.travel ETL remains one-shot/offline-only: runtime, PM2, cron, startup, and request paths must never trigger source scraping.
+- `test:belarus-travel-ready` now probes the same 20-card live sample for real source-photo download + SSRF/size validation + Sharp/WebP normalization before the geocode gate. Source-specific broken/missing photos are reported; the separate live probe remains the hard photo-pipeline check.
+- Geo coverage now has a 75% hard minimum for ordinary attraction cards. If the 20-card preflight is below 75%, the full scrape does not start. The full snapshot independently records/enforces the same 75% minimum and must not be imported if it fails.
+- Geoapify POI fallback uses the compact source POI name (including quoted names) rather than long editorial suffixes. Missing rural locality can be recovered from explicit source prose such as “возле деревни …”. Title-locality hints reject same-name geocoder drift into a different locality.
+- Snapshot reports include attraction coverage and photo download quality metrics. PostgreSQL remains untouched until a reviewed snapshot is explicitly imported later.

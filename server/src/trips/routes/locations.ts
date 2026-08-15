@@ -51,6 +51,12 @@ type CatalogRow = {
   city: string | null;
   region: string | null;
   source_category: string | null;
+  address: string | null;
+  price_details: string | null;
+  contact_website: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  source_tags: string[] | null;
   entry_fee: string | null;
   working_hours: string | null;
   best_season: string | null;
@@ -179,6 +185,14 @@ function mapCatalogRow(r: CatalogRow) {
     city: r.city ?? undefined,
     region: r.region ?? undefined,
     sourceCategory: r.source_category ?? undefined,
+    address: r.address ?? undefined,
+    priceDetails: r.price_details ?? undefined,
+    contacts: {
+      website: publicUrlOrNull(r.contact_website),
+      email: r.contact_email ?? null,
+      phone: r.contact_phone ?? null,
+    },
+    sourceTags: r.source_tags ?? [],
     entryFee: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
     entryFeeMeta: hasVerifiedPrice ? {
       sourceUrl: entryFeeSourceUrl,
@@ -206,7 +220,9 @@ function mapCatalogRow(r: CatalogRow) {
 
 const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
   lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
-  lc.city, lc.region, lc.source_category, lc.entry_fee, lc.working_hours, lc.best_season,
+  lc.city, lc.region, lc.source_category, lc.address, lc.price_details,
+  lc.contact_website, lc.contact_email, lc.contact_phone, lc.source_tags,
+  lc.entry_fee, lc.working_hours, lc.best_season,
   lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
   lc.description_ru, lc.description_en, lc.description_be, lc.description_zh, lc.locale_fallbacks,
   lc.source_url, lc.source_reference, lc.last_verified_at, lc.stale_after,

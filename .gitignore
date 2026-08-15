@@ -89,3 +89,9 @@ public/media/
 .local-preserved/
 nul
 env.new
+
+# Catalog importer runtime reports/cache
+server/.cache/
+
+# Local one-shot geocoding secret
+server/geoapify.local.key

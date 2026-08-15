@@ -116,13 +116,13 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
     return res.json({ currency, total_budget, total_spent, traveler_count, warnings, categories, read_only: true });
   }
   if (authorization.access.role === "member") {
-    const { participant_totals: _participantTotals, ...memberPayload } = payload;
+    // Every trip member may see the shared expense ledger and per-participant
+    // totals. Editing the shared budget remains organizer-only. Previously the
+    // response stripped participant_totals and other members' allocations, so
+    // invited participants saw only their own spending even though the trip is
+    // collaborative.
     return res.json({
-      ...memberPayload,
-      expenses: memberPayload.expenses.map((expense) => ({
-        ...expense,
-        allocations: expense.allocations.filter((allocation) => allocation.userId === req.user!.sub),
-      })),
+      ...payload,
       view: "member",
       can_edit_shared: false,
     });

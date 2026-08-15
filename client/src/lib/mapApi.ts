@@ -1,3 +1,5 @@
+import { getPublicApiBase } from "@/lib/backendUrl";
+
 const NOMINATIM_API = "https://nominatim.openstreetmap.org";
 const OSRM_BASE = "https://router.project-osrm.org";
 
@@ -388,7 +390,7 @@ export async function fetchPublicTransportRoute(options: {
   lang?: string;
   transportTypes?: string;
 }): Promise<PublicTransportRouteResponse> {
-  const url = new URL("/api/transport/yandex/route", window.location.origin);
+  const url = new URL(`${getPublicApiBase()}/transport/yandex/route`, window.location.origin);
   url.searchParams.set("from", options.from);
   url.searchParams.set("to", options.to);
   if (options.date) url.searchParams.set("date", options.date);

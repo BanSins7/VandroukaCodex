@@ -730,22 +730,26 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           </div>
         </section>
 
-        {budgetView === "organizer" && participantTotals.length > 0 && (
+        {participantTotals.length > 0 && (
           <section className={cn(styles.card, styles.ledgerCard)}>
             <div className={styles.cardHead}>
               <h2>{t("tripWorkspace.budget.participantBreakdown")}</h2>
             </div>
-            <ul className={styles.ledgerPreviewList}>
+            <ul className={styles.ledgerList}>
               {participantTotals.map((participant) => (
-                <li key={participant.userId} className={styles.ledgerPreviewRow}>
-                  <strong className={styles.ledgerPreviewTitle}>{participant.name}</strong>
-                  <div className={styles.ledgerPreviewFooter}>
-                    <span className={styles.ledgerPreviewCategory}>
-                      {participant.categories.map((category) =>
-                        `${expenseCategoryLabel(category.categoryId as BudgetCategoryId)}: ${formatBudgetAmount(category.amount, budget.currency)}`
-                      ).join(" · ")}
+                <li key={participant.userId} className={styles.ledgerRow}>
+                  <div>
+                    <strong>{participant.name}</strong>
+                    <span>
+                      {participant.categories.length > 0
+                        ? participant.categories.map((category) =>
+                            `${expenseCategoryLabel(category.categoryId as BudgetCategoryId)}: ${formatBudgetAmount(category.amount, budget.currency)}`
+                          ).join(" · ")
+                        : formatBudgetAmount(0, budget.currency)}
                     </span>
-                    <strong>{formatBudgetAmount(participant.amount, budget.currency)}</strong>
+                  </div>
+                  <div className={styles.ledgerAmount}>
+                    <span>{formatBudgetAmount(participant.amount, budget.currency)}</span>
                   </div>
                 </li>
               ))}

@@ -95,8 +95,11 @@ export async function createChatCompletion(options: ChatCompletionOptions): Prom
           ? { type: "json_object" }
           : undefined,
       provider: {
-        allow_fallbacks: false,
-        require_parameters: true,
+        // Let OpenRouter fail over to another healthy provider for the same model.
+        // Chat does not need strict parameter matching; classify/route do because
+        // they request structured JSON output.
+        allow_fallbacks: true,
+        require_parameters: task !== "chat",
         data_collection: "deny",
       },
     }),

@@ -26,6 +26,10 @@ export interface CatalogLocation {
   city?: string;
   region?: string;
   sourceCategory?: string;
+  address?: string;
+  priceDetails?: string;
+  contacts?: { website?: string | null; email?: string | null; phone?: string | null };
+  sourceTags?: string[];
   entryFee?: number | null;
   workingHours?: string | null;
   workingHoursMeta?: { sourceUrl: string; verifiedAt?: string | null; stale: boolean } | null;

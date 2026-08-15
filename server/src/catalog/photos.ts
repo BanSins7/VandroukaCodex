@@ -177,53 +177,117 @@ export async function getStoredCatalogPhoto(catalogId: string): Promise<StoredCa
   return row;
 }
 
+export type CatalogPhotoProbe = {
+  webp: Buffer;
+  width: number;
+  height: number;
+  byteSize: number;
+  contentHash: string;
+};
+
+/**
+ * Downloads and normalizes a remote catalog photo using the exact same network,
+ * SSRF, size, redirect and Sharp/WebP pipeline as the real DB importer, but
+ * performs no database write. Used by one-shot import QA before touching catalog data.
+ */
+export async function probeCatalogPhotoFromUrl(sourceUrl: string): Promise<CatalogPhotoProbe> {
+  const trimmed = sourceUrl.trim();
+  validatePublicRemoteUrl(trimmed);
+  const raw = await downloadSource(trimmed);
+  const { webp, width, height } = await encodeWebp(raw);
+  return {
+    webp,
+    width,
+    height,
+    byteSize: webp.length,
+    contentHash: hashBuffer(webp),
+  };
+}
+
+async function upsertCatalogPhotoWebp(
+  catalogId: string,
+  webp: Buffer,
+  width: number,
+  height: number,
+  sourceUrl: string,
+  rights: CatalogPhotoRights,
+): Promise<void> {
+  const contentHash = hashBuffer(webp);
+  await query(
+    `INSERT INTO location_catalog_photos (
+       catalog_id, webp, width, height, byte_size, content_hash, source_url, updated_at,
+       attribution, license_code, license_url, source_page_url, verified_at, is_approved
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9, $10, $11, $12, true)
+     ON CONFLICT (catalog_id) DO UPDATE SET
+       webp = EXCLUDED.webp,
+       width = EXCLUDED.width,
+       height = EXCLUDED.height,
+       byte_size = EXCLUDED.byte_size,
+       content_hash = EXCLUDED.content_hash,
+       source_url = EXCLUDED.source_url,
+       attribution = EXCLUDED.attribution,
+       license_code = EXCLUDED.license_code,
+       license_url = EXCLUDED.license_url,
+       source_page_url = EXCLUDED.source_page_url,
+       verified_at = EXCLUDED.verified_at,
+       is_approved = true,
+       updated_at = now()
+     WHERE location_catalog_photos.content_hash IS DISTINCT FROM EXCLUDED.content_hash
+        OR location_catalog_photos.attribution IS DISTINCT FROM EXCLUDED.attribution
+        OR location_catalog_photos.license_code IS DISTINCT FROM EXCLUDED.license_code
+        OR location_catalog_photos.source_page_url IS DISTINCT FROM EXCLUDED.source_page_url`,
+    [catalogId, webp, width, height, webp.length, contentHash, sourceUrl,
+      rights.attribution.trim(), rights.licenseCode.trim(), rights.licenseUrl?.trim() || null,
+      rights.sourcePageUrl.trim(), new Date(rights.verifiedAt)],
+  );
+}
+
+function photoRightsArePublishable(rights: CatalogPhotoRights): boolean {
+  return isPhotoPublishable({
+    approved: true,
+    attribution: rights.attribution,
+    licenseCode: rights.licenseCode,
+    sourceUrl: rights.sourcePageUrl,
+    verifiedAt: rights.verifiedAt,
+  });
+}
+
+export async function importCatalogPhotoFromWebp(
+  catalogId: string,
+  webp: Buffer,
+  sourceUrl: string,
+  rights: CatalogPhotoRights,
+): Promise<boolean> {
+  const trimmed = sourceUrl.trim();
+  if (!photoRightsArePublishable(rights)) return false;
+  try {
+    validatePublicRemoteUrl(trimmed);
+    if (!webp.length || webp.length > MAX_SOURCE_BYTES) throw new Error("Stored snapshot photo has an invalid size");
+    const metadata = await sharp(webp).metadata();
+    if (metadata.format !== "webp" || !metadata.width || !metadata.height) {
+      throw new Error("Stored snapshot photo is not a valid WebP image");
+    }
+    await upsertCatalogPhotoWebp(catalogId, webp, metadata.width, metadata.height, trimmed, rights);
+    return true;
+  } catch (err) {
+    console.warn(`[catalog-photos] snapshot import failed for ${catalogId}:`, err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
 export async function importCatalogPhotoFromUrl(
   catalogId: string,
   sourceUrl: string,
   rights: CatalogPhotoRights,
 ): Promise<boolean> {
   const trimmed = sourceUrl.trim();
-  if (!isPhotoPublishable({
-    approved: true,
-    attribution: rights.attribution,
-    licenseCode: rights.licenseCode,
-    sourceUrl: rights.sourcePageUrl,
-    verifiedAt: rights.verifiedAt,
-  })) return false;
+  if (!photoRightsArePublishable(rights)) return false;
 
   try {
     validatePublicRemoteUrl(trimmed);
     const raw = await downloadSource(trimmed);
     const { webp, width, height } = await encodeWebp(raw);
-    const contentHash = hashBuffer(webp);
-
-    await query(
-      `INSERT INTO location_catalog_photos (
-         catalog_id, webp, width, height, byte_size, content_hash, source_url, updated_at
-         , attribution, license_code, license_url, source_page_url, verified_at, is_approved
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9, $10, $11, $12, true)
-       ON CONFLICT (catalog_id) DO UPDATE SET
-         webp = EXCLUDED.webp,
-         width = EXCLUDED.width,
-         height = EXCLUDED.height,
-         byte_size = EXCLUDED.byte_size,
-         content_hash = EXCLUDED.content_hash,
-         source_url = EXCLUDED.source_url,
-         attribution = EXCLUDED.attribution,
-         license_code = EXCLUDED.license_code,
-         license_url = EXCLUDED.license_url,
-         source_page_url = EXCLUDED.source_page_url,
-         verified_at = EXCLUDED.verified_at,
-         is_approved = true,
-         updated_at = now()
-       WHERE location_catalog_photos.content_hash IS DISTINCT FROM EXCLUDED.content_hash
-          OR location_catalog_photos.attribution IS DISTINCT FROM EXCLUDED.attribution
-          OR location_catalog_photos.license_code IS DISTINCT FROM EXCLUDED.license_code
-          OR location_catalog_photos.source_page_url IS DISTINCT FROM EXCLUDED.source_page_url`,
-      [catalogId, webp, width, height, webp.length, contentHash, trimmed,
-        rights.attribution.trim(), rights.licenseCode.trim(), rights.licenseUrl?.trim() || null,
-        rights.sourcePageUrl.trim(), new Date(rights.verifiedAt)],
-    );
+    await upsertCatalogPhotoWebp(catalogId, webp, width, height, trimmed, rights);
     return true;
   } catch (err) {
     console.warn(

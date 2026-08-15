@@ -36,6 +36,7 @@ import { emailDeliveryStatus, verifyEmailTransport } from "./lib/email.js";
 import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 import { guestPlannerRouter } from "./guestPlanner/routes.js";
+import { transportRouter } from "./routes/transport.js";
 import { notificationsRouter } from "./notifications/routes.js";
 import { startTripReminderScheduler } from "./notifications/tripReminders.js";
 
@@ -80,6 +81,7 @@ app.use("/api/contact", contactRouter);
 app.use("/api/partner-requests", partnerRequestsRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/transport", transportRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/news", newsRouter);
 app.use("/api/rag", ragRouter);

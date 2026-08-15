@@ -21,6 +21,12 @@ type LocationRow = {
   city: string | null;
   region: string | null;
   source_category: string | null;
+  address: string | null;
+  price_details: string | null;
+  contact_website: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  source_tags: string[] | null;
   working_hours: string | null;
   best_season: string | null;
   entry_fee: string | null;
@@ -50,13 +56,18 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
     attraction?.aliases?.length ? `Другие названия: ${attraction.aliases.join("; ")}` : "",
     loc.city ? `Город: ${loc.city}` : "",
     loc.region ? `Область: ${loc.region}` : "",
+    loc.address ? `Адрес: ${loc.address}` : "",
     `Категория: ${loc.source_category ?? loc.category}`,
     `Описание: ${loc.description}`,
     hasRating ? `Рейтинг: ${loc.rating}/${loc.rating_scale} (${loc.rating_count} оценок), источник: ${loc.rating_source_url}` : "",
     hasPrice ? `Подтверждённая стоимость входа: ${loc.entry_fee} BYN, источник: ${loc.entry_fee_source_url}` : "",
+    loc.price_details ? `Детали стоимости: ${loc.price_details}` : "",
     loc.duration_source && loc.duration ? `Рекомендуемое время посещения: ${loc.duration} (${loc.duration_source})` : "",
     hasHours ? `Подтверждённый режим работы: ${loc.working_hours}, источник: ${loc.working_hours_source_url}` : "",
     loc.best_season ? `Сезон: ${loc.best_season}` : "",
+    loc.contact_website ? `Сайт: ${loc.contact_website}` : "",
+    loc.contact_phone ? `Телефон: ${loc.contact_phone}` : "",
+    loc.contact_email ? `Email: ${loc.contact_email}` : "",
     `Координаты: ${loc.lat}, ${loc.lng}`,
     `Публичный источник записи: ${loc.source_url ?? "редакционная проверка"}`,
     loc.last_verified_at ? `Последняя проверка: ${new Date(loc.last_verified_at).toISOString()}` : "",
@@ -83,7 +94,7 @@ function locationToChunk(loc: LocationRow): IndexableChunk {
       entryFee: hasPrice ? loc.entry_fee : null,
       workingHours: hasHours ? loc.working_hours : null,
       bestSeason: loc.best_season,
-      tags: attraction?.tags ?? [],
+      tags: attraction?.tags ?? loc.source_tags ?? [],
       aliases: attraction?.aliases ?? [],
     },
   };
@@ -139,7 +150,8 @@ async function upsertChunk(chunk: IndexableChunk): Promise<boolean> {
 async function collectLocationChunks(): Promise<IndexableChunk[]> {
   const rows = await query<LocationRow>(
     `SELECT id, name, description, category, rating::text, price, duration, image, lat, lng,
-            city, region, source_category, working_hours, best_season, entry_fee::text, name_en,
+            city, region, source_category, address, price_details, contact_website, contact_email, contact_phone, source_tags,
+            working_hours, best_season, entry_fee::text, name_en,
             source_url, last_verified_at, rating_source_url, rating_scale::text,
             rating_count, duration_source, entry_fee_source_url, entry_fee_verified_at,
             working_hours_source_url, working_hours_verified_at

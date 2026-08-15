@@ -191,7 +191,7 @@ export async function POST(req: NextRequest) {
 
     if (!aiRes.ok) {
       const errText = await aiRes.text();
-      console.error("[group-chat AI] provider error:", errText);
+      console.error(`[group-chat AI] provider error status=${aiRes.status}:`, errText);
       return Response.json({
         reply: providerFailureFallback(userMessage, trip.outputLanguage ?? "ru", trip),
         webUsed: ragResult.webUsed,

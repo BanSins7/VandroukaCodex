@@ -35,8 +35,10 @@ export type GuestPlannerPlace = {
   city: string | null;
   region: string | null;
   entryFee: number | null;
+  priceDetails: string | null;
   isFree: boolean;
   image: string | null;
+  sourceUrl: string | null;
 };
 
 export type GuestRoutePreview = {

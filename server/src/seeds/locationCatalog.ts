@@ -219,7 +219,8 @@ export async function seedLocationCatalog(): Promise<void> {
            ) THEN NULL
            ELSE location_catalog.rag_indexed_at
          END,
-         entry_fee_source_reference = EXCLUDED.entry_fee_source_reference`,
+         entry_fee_source_reference = EXCLUDED.entry_fee_source_reference
+       WHERE location_catalog.source_url IS NULL OR btrim(location_catalog.source_url) = ''`,
       [
         row.id,
         row.nameKey,

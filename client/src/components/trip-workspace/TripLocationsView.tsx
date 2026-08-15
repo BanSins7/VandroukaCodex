@@ -6,6 +6,10 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  Globe,
+  Mail,
+  MapPin,
+  Phone,
   MessageSquare,
   Plus,
   Search,
@@ -19,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
-import { catalogDisplayName } from "@/lib/catalogLocations";
+import { catalogDisplayName, catalogSourceLabel } from "@/lib/catalogLocations";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -83,6 +87,12 @@ function LocationImage({
       loading={variant === "hero" ? "eager" : "lazy"}
     />
   );
+}
+
+function compactSourcePrice(value: string | null | undefined, max = 70): string | null {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 export function TripLocationsView({ tripId }: TripLocationsViewProps) {
@@ -531,7 +541,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           const description = truncateDescription(t(place.descriptionKey, place.description));
           const priceLabel = place.entryFee != null
             ? `${place.entryFee} BYN${place.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
-            : t("tripWorkspace.locations.unknownPrice");
+            : compactSourcePrice(place.priceDetails) ?? t("tripWorkspace.locations.unknownPrice");
           const durationLabel = place.durationKey && place.duration
             ? t(place.durationKey, place.duration)
             : place.duration ?? t("tripWorkspace.locations.unknownDuration");
@@ -601,6 +611,11 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     <Clock size={14} aria-hidden />
                     {durationLabel}
                   </button>
+                  {place.source?.url && (
+                    <a className={styles.sourceLink} href={place.source.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                      <ExternalLink size={13} aria-hidden />{catalogSourceLabel(place.source.url)}
+                    </a>
+                  )}
                 </div>
 
                 <Button
@@ -756,6 +771,17 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 </p>
               )}
 
+              {(detailPlace.address || detailPlace.priceDetails || detailPlace.workingHours || detailPlace.contacts?.website || detailPlace.contacts?.email || detailPlace.contacts?.phone) && (
+                <div className={styles.placeFacts}>
+                  {detailPlace.address && <p><MapPin size={15} aria-hidden /><span><strong>{t("contacts.address")}:</strong> {detailPlace.address}</span></p>}
+                  {detailPlace.priceDetails && <p><Banknote size={15} aria-hidden /><span><strong>{t("placeModal.cost")}:</strong> {detailPlace.priceDetails}</span></p>}
+                  {detailPlace.workingHours && <p><Clock size={15} aria-hidden /><span><strong>{t("contacts.hours")}:</strong> {detailPlace.workingHours}</span></p>}
+                  {detailPlace.contacts?.website && <p><Globe size={15} aria-hidden /><a href={detailPlace.contacts.website} target="_blank" rel="noopener noreferrer">{detailPlace.contacts.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a></p>}
+                  {detailPlace.contacts?.email && <p><Mail size={15} aria-hidden /><a href={`mailto:${detailPlace.contacts.email}`}>{detailPlace.contacts.email}</a></p>}
+                  {detailPlace.contacts?.phone && <p><Phone size={15} aria-hidden /><a href={`tel:${detailPlace.contacts.phone.replace(/[^+\d]/g, "")}`}>{detailPlace.contacts.phone}</a></p>}
+                </div>
+              )}
+
               <div className={styles.sheetStats}>
                 <div className={styles.statChip}>
                   <Banknote size={15} aria-hidden />
@@ -774,6 +800,13 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   </span>
                 </div>
               </div>
+
+              {detailPlace.source?.url && (
+                <p className={styles.photoCredit}>
+                  {t("tripWorkspace.locations.source")}: {" "}
+                  <a href={detailPlace.source.url} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(detailPlace.source.url)}</a>
+                </p>
+              )}
 
               {detailPlace.photo && (
                 <p className={styles.photoCredit}>

@@ -26,6 +26,7 @@
  *   - `displaySubtitleKey`    — i18n key for the short subtitle line.
  */
 
+import { getPublicApiBase } from "@/lib/backendUrl";
 import { buildKiwitaxiTransferAction } from "@/lib/kiwitaxiTransfer";
 import { generateTransportBookingUrl } from "@/lib/bookingUrls";
 import { buildYandexMapsDirectionsUrl } from "@/lib/yandexMapsRoute";
@@ -927,7 +928,7 @@ export async function fetchTransportSegmentSchedule(
   if (action.toStationCode) params.set("toStationCode", action.toStationCode);
 
   try {
-    const res = await fetch(`/api/transport/yandex/route?${params.toString()}`, {
+    const res = await fetch(`${getPublicApiBase()}/transport/yandex/route?${params.toString()}`, {
       headers: { Accept: "application/json" },
     });
     if (res.status === 503) {

@@ -66,6 +66,7 @@ async function resolveStationCode(city: string): Promise<string | null> {
         regions?: Array<{
           settlements?: Array<{
             title?: string;
+            codes?: { yandex?: string; yandex_code?: string };
             stations?: Array<{
               title?: string;
               transport_type?: string;
@@ -87,6 +88,11 @@ async function resolveStationCode(city: string): Promise<string | null> {
         for (const settlement of region.settlements ?? []) {
           const settlementName = (settlement.title ?? "").toLowerCase();
           if (!settlementName.includes(needle)) continue;
+          const settlementCode = settlement.codes?.yandex ?? settlement.codes?.yandex_code;
+          if (settlementCode) {
+            stationCache.set(cacheKey, { expiresAt: Date.now() + 24 * 60 * 60 * 1000, code: settlementCode });
+            return settlementCode;
+          }
           for (const station of settlement.stations ?? []) {
             const code = station.codes?.yandex;
             if (!code) continue;
@@ -107,13 +113,15 @@ async function resolveStationCode(city: string): Promise<string | null> {
 export async function fetchTransportBetween(
   from: string,
   to: string,
-  date?: string
+  date?: string,
+  transportTypes = "train,bus,suburban"
 ): Promise<TransportLeg | null> {
   const key = apiKey();
   if (!key) return null;
 
   const dateStr = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10);
-  const cacheKey = `${from}|${to}|${dateStr}`;
+  const normalizedTypes = transportTypes.trim() || "train,bus,suburban";
+  const cacheKey = `${from}|${to}|${dateStr}|${normalizedTypes}`;
   const cached = transportCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
 
@@ -147,7 +155,7 @@ export async function fetchTransportBetween(
     from: fromCode,
     to: toCode,
     date: dateStr,
-    transport_types: "train,bus",
+    transport_types: normalizedTypes,
     transfers: "true",
   });
 

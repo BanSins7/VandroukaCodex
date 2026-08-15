@@ -74,7 +74,7 @@ Owns creation state, departure, dates, interests, route selection, transport, bu
 
 ### Public Guest Planner
 
-Owns the anonymous localized `/planner` preview and authenticated `/planner/import` confirmation, the narrow `/api/guest-planner/catalog|preview|import` facade, and session-only guest draft recovery. Anonymous preview never creates a user, trip, membership, route, or budget row. Canonical Belarus POIs are revalidated server-side with a hard five-place limit; foreign departure is transit-only. Route metrics come only from the configured OSRM response and degrade to a textual itinerary with null geometry, distance, and duration when geocoding or routing is unavailable. Import requires authentication, explicit confirmation, and an unexpired HMAC-signed draft; the draft UUID plus a transaction advisory lock makes retry/concurrent import create at most one trip. Public date fields use the native calendar picker to avoid locale-dependent manual date corruption; traveler and budget fields allow clearing/retyping while enforcing 1-8 travelers and 0-1,000,000 BYN. This subsystem must not reuse or change authorized onboarding, Alesya mutation, booking, or budget-ledger behavior. No database migration is required.
+Owns the anonymous localized `/planner` preview and authenticated `/planner/import` confirmation, the narrow `/api/guest-planner/catalog|preview|import` facade, and session-only guest draft recovery. Anonymous preview never creates a user, trip, membership, route, or budget row. Canonical Belarus POIs are revalidated server-side with a hard five-place limit; foreign departure is transit-only. Route metrics come only from the configured OSRM response and degrade to a textual itinerary with null geometry, distance, and duration when geocoding or routing is unavailable. Import requires authentication, explicit confirmation, and an unexpired HMAC-signed draft; the draft UUID plus a transaction advisory lock makes retry/concurrent import create at most one trip. This subsystem must not reuse or change authorized onboarding, Alesya mutation, booking, or budget-ledger behavior. No database migration is required.
 
 Primary files: `client/src/components/guest-planner/*`, `client/src/lib/guestPlanner.ts`, `server/src/guestPlanner/*`, and `qa/e2e/guest-planner.spec.mjs`.
 
@@ -87,8 +87,6 @@ Primary files: `server/src/catalog/*`, `server/src/seeds/locationCatalog.ts`, `s
 ### Trip Workspace
 
 Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
-
-Calendar events persist an optional `start_time`. Route-derived and manually created events must write it whenever a concrete HH:mm exists. Migration `043_trip_event_reminders.sql` backfills time from legacy rendered lines and creates persistent per-user reminder notifications. The server scheduler emits idempotent reminders at 24 hours and 1 hour before timed events in the configured trip reminder timezone (default `Europe/Minsk`), honors `notifications.tripReminders`, optionally emails when `notifications.email` is enabled, and stores unread state through `/api/notifications`. Never synthesize a reminder for an untimed event. Repeated scheduler runs must not duplicate a reminder for the same user/event/time/offset.
 
 Activity selections keep immutable attribution and revisioned audit; retained bulk selections are never recreated. Budget allocations use stable memberships and exact server arithmetic. Linked estimates are idempotent planning rows, never payment actions. Primary migrations: `037` and `038`.
 
@@ -111,12 +109,6 @@ Primary files: `server/src/trips/access.ts`, `server/src/trips/groupService.ts`,
 ### Alesya / RAG
 
 Owns intent, scope, retrieval, route mutation, live services, budget/schedule guards, widgets, and shared chat persistence. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
-
-### Public Partner Applications
-
-The public `/cooperation` page owns the two acceptance forms required by the specification: catalog listing requests and event calendar requests. Submissions go through Next `/api/partner-requests` to Express `/api/partner-requests`, are persisted in `public.partner_requests`, optionally store a normalized JPG under `/uploads/partner-requests`, notify the configured support mailbox, and appear in Payload Admin under `Заявки партнёров`. Content managers may review these requests and update moderation status; they do not receive broader operational-admin permissions. Migration `042_partner_requests.sql` owns the table.
-
-Primary files: `client/src/components/pages/CooperationContent.tsx`, `client/src/app/(app)/cooperation/page.tsx`, `client/src/app/api/partner-requests/route.ts`, `server/src/routes/partnerRequests.ts`, `server/migrations/042_partner_requests.sql`, and admin resource files.
 
 ### Payload Admin and Analytics
 
@@ -359,3 +351,14 @@ Every agent must:
 7. Refuse a shortcut that violates documented invariant; explain conflict and implement compatible path.
 
 If documentation disagrees with tested code, stop, investigate, fix discrepancy, and update both. Never silently preserve stale instructions.
+
+### 2026-08-15 Belarus.travel One-Shot Import QA
+
+Belarus.travel scraping is a manual one-shot ETL only and must never run from app startup, PM2, cron, or user requests. Before a full scrape, the 20-card live preflight must run parser checks, real photo normalization checks, live field/photo checks, and the Geoapify coverage gate. Attraction coordinate coverage below 75% blocks the full scrape. The full snapshot independently records/enforces the same 75% coordinate-coverage minimum; a below-threshold snapshot may be retained for diagnostics but must not be imported. Photo QA must use the real catalog photo pipeline (`probeCatalogPhotoFromUrl` / Sharp WebP), not a synthetic fetch. Missing source photos remain explicit quality issues rather than fabricated placeholders. Geo fallback must prefer exact source address/POI evidence, may recover an explicit rural locality from source prose, and must reject title-locality conflicts rather than invent or silently drift coordinates.
+
+### 2026-08-15 Belarus.travel staged snapshot publication
+
+- Belarus.travel bulk ingestion uses a staged snapshot workflow, never a crawl directly coupled to PostgreSQL writes.
+- `catalog:belarus-travel:preview100` scrapes exactly 100 landmark pages into a clean dedicated snapshot with photos and Geoapify, requires at least 75% coordinate coverage across attraction cards, imports only `ready` non-lodging rows into the currently configured PostgreSQL database, then runs `rag:index` so Alesya can retrieve them immediately.
+- `catalog:belarus-travel:production3000` does the same for exactly 3000 discovered landmark pages. A failed snapshot coverage gate prevents database import; `needs-geocode`, `lodging`, and `failed` rows remain snapshot-only.
+- Snapshot DB import uses the already-downloaded normalized WebP files; it must not redownload source photos. Moderated catalog rows remain protected. These scripts write to whichever `DATABASE_URL` the server process is configured to use: a local run updates the local app; a production-site update requires running the same command in the VPS production environment after deployment.

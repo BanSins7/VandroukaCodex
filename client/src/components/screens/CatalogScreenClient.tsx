@@ -2,8 +2,9 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Filter, MapPin, Search, Star } from "lucide-react";
+import { Clock, ExternalLink, Filter, MapPin, Search, Star } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
+import { catalogSourceLabel } from "@/lib/catalogLocations";
 import styles from "./CatalogScreenClient.module.scss";
 
 type Locale = "ru" | "en" | "be" | "zh";
@@ -18,6 +19,11 @@ interface CatalogApiItem {
   category: string;
   city?: string;
   region?: string;
+  address?: string;
+  priceDetails?: string;
+  workingHours?: string | null;
+  contacts?: { website?: string | null; email?: string | null; phone?: string | null };
+  source?: { url?: string | null; stale: boolean };
   rating: number | null;
   ratingMeta?: { sourceUrl: string; scale: number; count: number } | null;
   duration?: string | null;
@@ -34,8 +40,15 @@ interface CatalogApiPage {
   totalPages: number;
 }
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 48;
 const categories = ["culture", "food", "nature", "entertainment"];
+
+
+function compactSourcePrice(value: string | null | undefined, max = 78): string | null {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
 
 function localeCode(language: string): Locale {
   if (language.startsWith("en")) return "en";
@@ -56,15 +69,6 @@ const CatalogPhoto = memo(function CatalogPhoto({ item, title }: { item: Catalog
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img data-testid={`catalog-photo-${item.id}`} src={src} alt={title} loading="lazy" decoding="async" onError={() => setFailed(true)} />
       <span className={styles.cardBadge}>{t(`catalog.categories.${item.category}`)}</span>
-      <a
-        className={styles.photoCredit}
-        href={item.photo.sourceUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={t("catalog.photoCreditAria", { attribution: item.photo.attribution, license: item.photo.license })}
-      >
-        {item.photo.attribution} · {item.photo.license}
-      </a>
     </div>
   );
 });
@@ -74,9 +78,9 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
   const locale = localeCode(i18n.language);
   const title = item.names?.[locale] || item.name;
   const description = item.descriptions?.[locale] || item.description;
-  const location = [item.city, item.region].filter(Boolean).join(", ");
+  const location = item.address || [item.city, item.region].filter(Boolean).join(", ");
   const price = item.entryFee == null
-    ? t("catalog.unknownPrice")
+    ? compactSourcePrice(item.priceDetails) ?? t("catalog.unknownPrice")
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
 
   return (
@@ -87,7 +91,8 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
         <h2 className={styles.cardTitle}>{title}</h2>
         <div className={styles.cardMeta}>
           {location && <span className={styles.metaItem}><MapPin size={12} aria-hidden />{location}</span>}
-          {item.duration && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.duration}</span>}
+          {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.workingHours}</span>}
+          {!item.workingHours && item.duration && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.duration}</span>}
           {item.rating != null && item.ratingMeta && (
             <a className={styles.metaItem} href={item.ratingMeta.sourceUrl} target="_blank" rel="noopener noreferrer">
               <Star size={12} aria-hidden />{item.rating.toFixed(1)}/{item.ratingMeta.scale} · {item.ratingMeta.count}
@@ -96,7 +101,8 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
         </div>
         <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>
-          <span className={styles.cardPrice}>{price}</span>
+          <span className={styles.cardPrice} title={item.priceDetails || undefined}>{price}</span>
+          {item.source?.url && <a className={styles.sourceLink} href={item.source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} aria-hidden />{catalogSourceLabel(item.source.url)}</a>}
           {item.bestSeason && <span className={styles.cardSeason}>{item.bestSeason}</span>}
         </div>
       </div>
@@ -117,7 +123,10 @@ export function CatalogScreenClient() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [unknownPrice, setUnknownPrice] = useState("include");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const requestVersionRef = useRef(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -125,58 +134,77 @@ export function CatalogScreenClient() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const params = new URLSearchParams({ limit: "48", page: "1", unknownPrice });
+  const buildParams = useCallback((requestedPage: number) => {
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(requestedPage), unknownPrice });
     if (category !== "all") params.set("category", category);
     if (city) params.set("city", city);
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (minPrice) params.set("minPrice", minPrice);
     if (maxPrice) params.set("maxPrice", maxPrice);
+    return params;
+  }, [category, city, debouncedSearch, maxPrice, minPrice, unknownPrice]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const version = ++requestVersionRef.current;
     const baseUrl = `${getPublicApiBase()}/locations/catalog`;
     setLoading(true);
+    setLoadingMore(false);
     setError(null);
-    fetch(`${baseUrl}?${params.toString()}`, { signal: controller.signal })
+    setPage(1);
+    fetch(`${baseUrl}?${buildParams(1).toString()}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const first = (await response.json()) as CatalogApiPage;
-        const remaining = Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, index) => index + 2);
-        const pages = await Promise.all(remaining.map(async (page) => {
-          const nextParams = new URLSearchParams(params);
-          nextParams.set("page", String(page));
-          const next = await fetch(`${baseUrl}?${nextParams.toString()}`, { signal: controller.signal });
-          if (!next.ok) throw new Error(`HTTP ${next.status}`);
-          return (await next.json()) as CatalogApiPage;
-        }));
-        return { items: [...(first.items ?? []), ...pages.flatMap((page) => page.items ?? [])], cities: first.cities ?? [] };
+        return (await response.json()) as CatalogApiPage;
       })
       .then((result) => {
-        setItems(result.items);
-        setCities(result.cities);
-        setVisibleCount(PAGE_SIZE);
+        if (requestVersionRef.current !== version) return;
+        setItems(result.items ?? []);
+        setCities(result.cities ?? []);
+        setTotalPages(Math.max(1, result.totalPages || 1));
         setLoading(false);
       })
       .catch((caught: Error) => {
-        if (caught.name === "AbortError") return;
+        if (caught.name === "AbortError" || requestVersionRef.current !== version) return;
         setError(t("catalog.loadError"));
         setLoading(false);
       });
     return () => controller.abort();
-  }, [category, city, debouncedSearch, maxPrice, minPrice, t, unknownPrice]);
+  }, [buildParams, t]);
 
-  const visibleItems = useMemo(() => items.slice(0, visibleCount), [items, visibleCount]);
-  const loadMore = useCallback(() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, items.length)), [items.length]);
+  const loadMore = useCallback(async () => {
+    if (loading || loadingMore || page >= totalPages) return;
+    const version = requestVersionRef.current;
+    const nextPage = page + 1;
+    setLoadingMore(true);
+    try {
+      const response = await fetch(`${getPublicApiBase()}/locations/catalog?${buildParams(nextPage).toString()}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = (await response.json()) as CatalogApiPage;
+      if (requestVersionRef.current !== version) return;
+      setItems((current) => {
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...(result.items ?? []).filter((item) => !known.has(item.id))];
+      });
+      setPage(nextPage);
+      setTotalPages(Math.max(nextPage, result.totalPages || nextPage));
+    } catch {
+      if (requestVersionRef.current === version) setTotalPages(page);
+    } finally {
+      if (requestVersionRef.current === version) setLoadingMore(false);
+    }
+  }, [buildParams, loading, loadingMore, page, totalPages]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
-    if (!node || visibleCount >= items.length) return;
+    if (!node || loading || loadingMore || page >= totalPages) return;
     const observer = new IntersectionObserver(
-      (entries) => { if (entries.some((entry) => entry.isIntersecting)) loadMore(); },
-      { rootMargin: "240px" },
+      (entries) => { if (entries.some((entry) => entry.isIntersecting)) void loadMore(); },
+      { rootMargin: "480px" },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [items.length, loadMore, visibleCount]);
+  }, [loadMore, loading, loadingMore, page, totalPages]);
 
   return (
     <div className={styles.page}>
@@ -210,7 +238,7 @@ export function CatalogScreenClient() {
       {loading && <div className={styles.state}><div className={styles.spinner} /><p>{t("catalog.loading")}</p></div>}
       {error && <div className={styles.state}><p className={styles.error}>{error}</p></div>}
       {!loading && !error && items.length === 0 && <div className={styles.state}><p>{t("catalog.noResults")}</p></div>}
-      {!loading && !error && visibleItems.length > 0 && <div className={styles.grid}>{visibleItems.map((item) => <CatalogCard key={item.id} item={item} />)}</div>}
+      {!loading && !error && items.length > 0 && <div className={styles.grid}>{items.map((item) => <CatalogCard key={item.id} item={item} />)}</div>}
       <div ref={loadMoreRef} className={styles.loadMoreSentinel} aria-hidden />
     </div>
   );

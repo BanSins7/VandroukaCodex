@@ -342,6 +342,17 @@
   }
 }
 
+.sourceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--c-text-muted);
+  font-size: $fs-12;
+  font-weight: $fw-medium;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .metaBtn {
   border: none;
   background: transparent;
@@ -502,6 +513,11 @@
   color: var(--c-text-muted);
 }
 
+
+.placeFacts { display: grid; gap: 8px; margin: 0 0 18px; color: var(--text-secondary, #5b6670); font-size: 13px; }
+.placeFacts p { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+.placeFacts svg { flex: 0 0 auto; margin-top: 2px; }
+.placeFacts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .sheetStats {
   display: flex;
   flex-wrap: wrap;

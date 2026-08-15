@@ -20,7 +20,8 @@
     "qa:fixtures": "node qa/fixtures.mjs",
     "qa:smoke": "node qa/smoke.mjs",
     "qa:artifacts:check": "node qa/artifacts-check.mjs",
-    "qa:trip-reminders": "node qa/verify-trip-reminders.mjs"
+    "qa:trip-reminders": "node qa/verify-trip-reminders.mjs",
+    "qa:belarus-travel": "node qa/verify-belarus-travel-import.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

@@ -109,8 +109,13 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
       return;
     }
 
-    if (ws.current && ws.current.readyState !== WebSocket.CLOSED) {
-      try { ws.current.close(1000, "Reconnecting"); } catch {}
+    if (ws.current) {
+      // Focus/visibility/auth hydration can all call connect() almost at once.
+      // Closing a CONNECTING socket here produces the browser warning
+      // "WebSocket is closed before the connection is established" and causes
+      // avoidable reconnect churn. Reuse the in-flight/open socket instead.
+      if (ws.current.readyState === WebSocket.CONNECTING || ws.current.readyState === WebSocket.OPEN) return;
+      if (ws.current.readyState === WebSocket.CLOSING) return;
     }
 
     if (typeof navigator !== "undefined" && navigator.onLine === false) {

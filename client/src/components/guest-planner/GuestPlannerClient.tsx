@@ -21,6 +21,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { ApiError } from "@/lib/apiClient";
+import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
+import { catalogSourceLabel } from "@/lib/catalogLocations";
 import {
   createGuestPlannerPreview,
   fetchGuestPlannerCatalog,
@@ -88,6 +90,12 @@ function newDraftId(): string {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0"));
   return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`;
+}
+
+function compactSourcePrice(value: string | null | undefined, max = 72): string | null {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 function defaultForm(locale: GuestPlannerLocale): GuestPlannerForm {
@@ -480,11 +488,19 @@ export function GuestPlannerClient() {
               {catalog.map((place) => {
                 const selected = form.poiIds.includes(place.id);
                 return (
-                  <button data-testid={`guest-place-${place.id}`} key={place.id} type="button" className={selected ? styles.placeSelected : styles.placeCard} aria-pressed={selected} onClick={() => togglePlace(place)}>
-                    <span className={styles.placeIndex}>{selected ? form.poiIds.indexOf(place.id) + 1 : <Compass size={17} />}</span>
-                    <span className={styles.placeBody}><strong>{place.name}</strong><small>{[place.city, place.region].filter(Boolean).join(" · ") || t("guestPlanner.destinations.belarus")}</small><span>{place.description}</span></span>
-                    <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : place.entryFee != null ? t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee) }) : t("guestPlanner.places.feeUnknown")}</span>
-                  </button>
+                  <div key={place.id} className={styles.placeShell}>
+                    <button data-testid={`guest-place-${place.id}`} type="button" className={selected ? styles.placeSelected : styles.placeCard} aria-pressed={selected} onClick={() => togglePlace(place)}>
+                      <span className={styles.placeIndex}>{selected ? form.poiIds.indexOf(place.id) + 1 : <Compass size={17} />}</span>
+                      <span className={styles.placeBody}>
+                        {place.image && <img className={styles.placePhoto} src={catalogPhotoApiUrl(place.id)} alt="" loading="lazy" decoding="async" />}
+                        <strong>{place.name}</strong>
+                        <small>{[place.city, place.region].filter(Boolean).join(" · ") || t("guestPlanner.destinations.belarus")}</small>
+                        <span>{place.description}</span>
+                      </span>
+                      <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : place.entryFee != null ? t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee) }) : compactSourcePrice(place.priceDetails) ?? t("guestPlanner.places.feeUnknown")}</span>
+                    </button>
+                    {place.sourceUrl && <a className={styles.placeSource} href={place.sourceUrl} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(place.sourceUrl)} ↗</a>}
+                  </div>
                 );
               })}
             </div>

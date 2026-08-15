@@ -2,7 +2,7 @@ import { query, withTransaction } from "../db.js";
 import type { DbClient } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { catalogPhotoPublicPath } from "../catalog/photos.js";
-import { LEGACY_CATEGORY_GROUPS, isPhotoPublishable, publicRating } from "../catalog/contracts.js";
+import { LEGACY_CATEGORY_GROUPS, isPhotoPublishable, publicRating, validatePublicRemoteUrl } from "../catalog/contracts.js";
 import { defaultTripCreationState } from "../trips/creationState.js";
 import { seedTripWorkspace } from "../trips/onboarding.js";
 import {
@@ -30,8 +30,10 @@ type CatalogRow = {
   city: string | null;
   region: string | null;
   entry_fee: string | null;
+  price_details: string | null;
   entry_fee_source_url: string | null;
   entry_fee_source_reference: string | null;
+  source_url: string | null;
   photo_stored: boolean | null;
   photo_attribution: string | null;
   photo_license_code: string | null;
@@ -53,8 +55,10 @@ export type GuestPlannerPlace = {
   city: string | null;
   region: string | null;
   entryFee: number | null;
+  priceDetails: string | null;
   isFree: boolean;
   image: string | null;
+  sourceUrl: string | null;
 };
 
 export type GuestRoutePreview = {
@@ -69,6 +73,11 @@ export type GuestRoutePreview = {
 };
 
 const CATEGORY_GROUPS: Record<string, readonly string[]> = LEGACY_CATEGORY_GROUPS;
+
+function safeSourceUrl(value: string | null): string | null {
+  if (!value) return null;
+  try { return validatePublicRemoteUrl(value).toString(); } catch { return null; }
+}
 
 const DESTINATION_ALIASES: Record<string, string[]> = {
   minsk: ["минск", "minsk", "мінск", "明斯克"],
@@ -134,8 +143,10 @@ function mapCatalogRow(row: CatalogRow, locale: GuestPlannerInput["locale"] = "r
     city: plainText(row.city, 120) || null,
     region: plainText(row.region, 120) || null,
     entryFee: Number.isFinite(entryFee) ? entryFee : null,
+    priceDetails: plainText(row.price_details, 500) || null,
     isFree: entryFee === 0,
     image: photoPublishable ? catalogPhotoPublicPath(row.id) : null,
+    sourceUrl: safeSourceUrl(row.source_url),
   };
 }
 
@@ -188,7 +199,7 @@ export async function listGuestPlannerCatalog(options: {
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
             lc.duration, lc.duration_source, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee, lc.entry_fee_source_url, lc.entry_fee_source_reference,
+            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference, lc.source_url,
             (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
             lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
             lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
@@ -215,7 +226,7 @@ export async function loadGuestPlannerPlaces(input: GuestPlannerInput): Promise<
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
             lc.duration, lc.duration_source, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee, lc.entry_fee_source_url, lc.entry_fee_source_reference,
+            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference, lc.source_url,
             (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
             lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
             lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved

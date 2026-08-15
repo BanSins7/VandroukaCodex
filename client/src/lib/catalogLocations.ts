@@ -19,6 +19,10 @@ export type ApiRoutePlace = {
   description: string;
   category: string;
   sourceCategory?: string | null;
+  address?: string | null;
+  priceDetails?: string | null;
+  contacts?: CatalogLocation["contacts"];
+  sourceTags?: string[];
   rating: number | null;
   ratingMeta?: CatalogLocation["ratingMeta"];
   price: number | null;
@@ -86,6 +90,16 @@ export function humanizeCatalogSlug(value: string): string {
     .trim() || value;
 }
 
+export function catalogSourceLabel(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    const host = new URL(value).hostname.replace(/^www\./i, "");
+    return host === "ru.belarus.travel" ? "belarus.travel" : host;
+  } catch {
+    return "";
+  }
+}
+
 export function catalogCleanName(value: string | null | undefined, fallbackId?: string): string {
   const candidate = value?.trim();
   if (candidate && !isSlugLike(candidate)) return candidate;
@@ -150,6 +164,10 @@ export function apiRoutePlaceToCatalog(place: ApiRoutePlace): CatalogLocation {
     city: place.city ?? undefined,
     region: place.region ?? undefined,
     sourceCategory: place.sourceCategory ?? undefined,
+    address: place.address ?? undefined,
+    priceDetails: place.priceDetails ?? undefined,
+    contacts: place.contacts,
+    sourceTags: place.sourceTags,
     entryFee: place.entryFee ?? undefined,
     entryFeeMeta: place.entryFeeMeta,
     workingHours: place.workingHours ?? undefined,

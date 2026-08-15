@@ -186,22 +186,6 @@
   }
 }
 
-.photoCredit {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  max-width: calc(100% - 16px);
-  padding: 3px 7px;
-  overflow: hidden;
-  border-radius: $radius-control;
-  background: color-mix(in srgb, var(--c-surface) 90%, transparent);
-  color: var(--c-text-muted);
-  font-size: 9px;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .inlineBadge {
   display: inline-flex;
   margin-bottom: 8px;
@@ -319,3 +303,5 @@
   height: 1px;
   width: 100%;
 }
+
+.sourceLink { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
