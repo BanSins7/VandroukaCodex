@@ -33,6 +33,8 @@ import { getListedTrips } from "@/lib/tripList";
 import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { Avatar } from "@/components/ui/Avatar";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { api } from "@/lib/apiClient";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -447,6 +449,8 @@ export function PersonalSessionPage({
   const { tier } = useSubscriptionStore();
   const tierInfo = TIER_FEATURES[tier] ?? TIER_FEATURES[SubscriptionTier.FREE];
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [reminderUnreadCount, setReminderUnreadCount] = useState(0);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
   const friends = useFriendsStore((state) => state.friends);
   const addFriend = useFriendsStore((state) => state.addFriend);
@@ -478,6 +482,25 @@ export function PersonalSessionPage({
         .map(({ id, name }) => ({ id, name })),
     }));
   }, [listedTrips, t]);
+
+  useEffect(() => {
+    if (!user) {
+      setReminderUnreadCount(0);
+      return;
+    }
+    let cancelled = false;
+    const refresh = () => {
+      void api.get<{ count: number }>("/notifications/unread-count")
+        .then((response) => { if (!cancelled) setReminderUnreadCount(Math.max(0, response.count || 0)); })
+        .catch(() => undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!profileOpen) return;
@@ -604,7 +627,7 @@ export function PersonalSessionPage({
       <div className={styles.chrome}>
         <header className={styles.mobileHeader}>
           <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>Vandrouka</button>
-          <button type="button" aria-label={t("notifications.title")} className={styles.mobileIcon}><Bell size={22} /></button>
+          <button type="button" aria-label={t("notifications.title")} className={styles.mobileIcon} onClick={() => setNotificationsOpen(true)}><Bell size={22} />{reminderUnreadCount > 0 && <span className={styles.notificationBadge}>{reminderUnreadCount > 99 ? "99+" : reminderUnreadCount}</span>}</button>
         </header>
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
@@ -623,6 +646,11 @@ export function PersonalSessionPage({
               <strong className={styles.planName}>{subscriptionTierName(t, tier)}</strong>
               <span className={styles.upgradeText}>{t("personal.plan.upgrade")} {"->"}</span>
             </ActionButton>
+            <button type="button" className={styles.notificationsButton} onClick={() => setNotificationsOpen(true)} aria-label={t("notifications.title")}>
+              <Bell size={18} />
+              <span>{t("notifications.title")}</span>
+              {reminderUnreadCount > 0 && <span className={styles.notificationBadge}>{reminderUnreadCount > 99 ? "99+" : reminderUnreadCount}</span>}
+            </button>
             <div className={styles.profileWrap} ref={profileWrapRef}>
               {profileOpen && (
                 <div className={styles.profileDropup}>
@@ -664,6 +692,13 @@ export function PersonalSessionPage({
             />
           )}
         </section>
+        {notificationsOpen && (
+          <NotificationCenter
+            isOpen
+            onClose={() => setNotificationsOpen(false)}
+            onUnreadCountChange={setReminderUnreadCount}
+          />
+        )}
         {friendModalOpen && (
           <AddFriendModal
             onClose={() => setFriendModalOpen(false)}

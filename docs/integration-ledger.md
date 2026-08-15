@@ -72,3 +72,10 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - Onboarding now verifies a restored draft ID before reuse and replaces a missing draft once, preventing a shared `Trip not found` failure across autosave, link invitations, email invitations, and completion.
 - Step 7 exposes a localized create-later action that persists an empty route, removes stored route rows, and retains only the creation-state departure point; the workspace renders that origin even with zero route stops.
 - Trip invitation delivery is marked successful only after the configured email transport confirms delivery. No endpoint or database schema changed.
+
+# 2026-08-15 — Trip event reminders
+
+- Added append-only migration `043_trip_event_reminders.sql`: calendar events gain nullable `start_time`, legacy HH:mm lines are backfilled, and `user_notifications` persists unread reminder delivery without UUID/TEXT foreign-key assumptions.
+- Route-derived and manually created calendar events now persist normalized HH:mm values. The reminder scheduler checks timed events once per minute and creates idempotent 24-hour and 1-hour reminders in `Europe/Minsk` by default; closed/archived trips and users with `tripReminders=false` are skipped.
+- Reminder notifications are visible from the existing notification center and personal dashboard, retain read/delete state through `/api/notifications`, and optionally send email when the user has email notifications enabled. Email failure never removes the in-app reminder.
+- `npm run test:trip-reminders` is a DB integration check that verifies 24h/1h delivery, deduplication, persistence, and opt-out behavior without sending external email.

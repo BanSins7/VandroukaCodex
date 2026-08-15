@@ -40,6 +40,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
     lines_json: unknown;
     image: string | null;
     booking_id: string | null;
+    start_time: string | null;
   }>(eventsQuery, params);
 
   const hasInvalidDates = events.some((e) => !/^\d{4}-\d{2}-\d{2}$/.test(toDateKey(e.date)));
@@ -92,6 +93,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
       lines: safeJSON(e.lines_json, []),
       image: e.image ?? undefined,
       booking_id: e.booking_id,
+      time: e.start_time ? String(e.start_time).slice(0, 5) : undefined,
     });
   }
 
@@ -111,6 +113,7 @@ const eventSchema = z.object({
   lines: z.array(z.any()).optional(),
   image: z.string().optional(),
   booking_id: z.string().optional().nullable(),
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   position: z.number().int().min(0).max(500).optional(),
 });
 
@@ -124,8 +127,8 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
 
   const id = parsed.data.id ?? uuid();
   await query(
-    `INSERT INTO calendar_events (id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)
+    `INSERT INTO calendar_events (id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, start_time, position)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12::time, $13)
      ON CONFLICT (id) DO UPDATE SET
        date = EXCLUDED.date,
        type = EXCLUDED.type,
@@ -136,6 +139,7 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
        lines_json = EXCLUDED.lines_json,
        image = EXCLUDED.image,
        booking_id = EXCLUDED.booking_id,
+       start_time = EXCLUDED.start_time,
        position = EXCLUDED.position`,
     [
       id,
@@ -149,6 +153,7 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
       JSON.stringify(parsed.data.lines ?? []),
       parsed.data.image ?? null,
       parsed.data.booking_id ?? null,
+      parsed.data.time ?? null,
       parsed.data.position ?? 0,
     ]
   );
@@ -168,7 +173,7 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
 
   const values: unknown[] = [];
   const tuples = parsed.data.events.map((event, index) => {
-    const offset = index * 12;
+    const offset = index * 13;
     values.push(
       event.id ?? uuid(),
       tripId,
@@ -181,14 +186,15 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
       JSON.stringify(event.lines ?? []),
       event.image ?? null,
       event.booking_id ?? null,
+      event.time ?? null,
       event.position ?? 0,
     );
-    return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}::jsonb, $${offset + 10}, $${offset + 11}, $${offset + 12})`;
+    return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}::jsonb, $${offset + 10}, $${offset + 11}, $${offset + 12}::time, $${offset + 13})`;
   });
 
   await query(
     `INSERT INTO calendar_events (
-       id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position
+       id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, start_time, position
      )
      VALUES ${tuples.join(", ")}
      ON CONFLICT (id) DO UPDATE SET
@@ -201,6 +207,7 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
        lines_json = EXCLUDED.lines_json,
        image = EXCLUDED.image,
        booking_id = EXCLUDED.booking_id,
+       start_time = EXCLUDED.start_time,
        position = EXCLUDED.position`,
     values,
   );

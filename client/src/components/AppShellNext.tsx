@@ -22,7 +22,7 @@ import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigat
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
-import { getAccessToken } from "@/lib/apiClient";
+import { api, getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { TIER_FEATURES } from "@/types/subscription";
@@ -53,7 +53,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
   const userId = useAuthStore((s) => s.user?.id);
-  const unreadCount = useTripsStore((s) => s.selectUnreadCount(userId));
+  const chatUnreadCount = useTripsStore((s) => s.selectUnreadCount(userId));
   const trialEndDate = subscription?.trialEndDate ?? null;
   const trialDaysLeft =
     trialEndDate && tier === "PAID"
@@ -67,6 +67,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   });
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [reminderUnreadCount, setReminderUnreadCount] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -77,6 +78,27 @@ export function AppShellNext({ children }: { children: ReactNode }) {
     setIsNavigating(false);
     setMoreOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    if (!user || isGuest) {
+      setReminderUnreadCount(0);
+      return;
+    }
+    let cancelled = false;
+    const refresh = () => {
+      void api.get<{ count: number }>("/notifications/unread-count")
+        .then((response) => { if (!cancelled) setReminderUnreadCount(Math.max(0, response.count || 0)); })
+        .catch(() => undefined);
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [isGuest, user]);
+
+  const unreadCount = chatUnreadCount + reminderUnreadCount;
+
 
   useEffect(() => {
     const paths = Array.from(new Set(Object.values(ROUTE_TO_PATH)));
@@ -175,7 +197,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
         <CommandPaletteNext isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
         {notificationsOpen && (
-          <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} />
+          <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} onUnreadCountChange={setReminderUnreadCount} />
         )}
         <UserProfile isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
       </div>
@@ -507,7 +529,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       />
 
       {notificationsOpen && (
-        <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} />
+        <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} onUnreadCountChange={setReminderUnreadCount} />
       )}
 
       <UserProfile

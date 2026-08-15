@@ -239,6 +239,41 @@
   font-weight: 700;
 }
 
+
+.notificationsButton {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--c-plum-border);
+  border-radius: 12px;
+  background: var(--c-plum-surface);
+  color: var(--c-plum-text);
+  font-weight: 800;
+  text-align: left;
+
+  .notificationBadge {
+    margin-left: auto;
+  }
+}
+
+.notificationBadge {
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-plum-brand-strong);
+  color: var(--c-text-inverse);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
 .profileChip {
   width: 100%;
   display: flex;
@@ -1315,6 +1350,7 @@
   }
 
   .mobileIcon {
+    position: relative;
     width: 42px;
     height: 42px;
     display: inline-flex;
@@ -1322,6 +1358,12 @@
     justify-content: center;
     border-radius: 50%;
     color: var(--c-plum-brand-strong);
+
+    .notificationBadge {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+    }
   }
 
   .mobileControls {

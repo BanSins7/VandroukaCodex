@@ -88,6 +88,8 @@ Primary files: `server/src/catalog/*`, `server/src/seeds/locationCatalog.ts`, `s
 
 Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
 
+Calendar events persist an optional `start_time`. Route-derived and manually created events must write it whenever a concrete HH:mm exists. Migration `043_trip_event_reminders.sql` backfills time from legacy rendered lines and creates persistent per-user reminder notifications. The server scheduler emits idempotent reminders at 24 hours and 1 hour before timed events in the configured trip reminder timezone (default `Europe/Minsk`), honors `notifications.tripReminders`, optionally emails when `notifications.email` is enabled, and stores unread state through `/api/notifications`. Never synthesize a reminder for an untimed event. Repeated scheduler runs must not duplicate a reminder for the same user/event/time/offset.
+
 Activity selections keep immutable attribution and revisioned audit; retained bulk selections are never recreated. Budget allocations use stable memberships and exact server arithmetic. Linked estimates are idempotent planning rows, never payment actions. Primary migrations: `037` and `038`.
 
 ### Participant Transport and Shared Map

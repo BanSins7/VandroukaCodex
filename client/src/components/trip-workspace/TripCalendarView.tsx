@@ -179,6 +179,7 @@ function buildManualEvent(
     id: createCalendarEventId(),
     type: kind,
     date,
+    time: normalizedTime,
     tagKey: kind === "note"
       ? "tripWorkspace.calendar.tags.note"
       : kind === "walk"
@@ -357,6 +358,7 @@ function buildCalendarDaysFromLocalRoute(
       id: `local-route-${stop.id}`,
       type: stop.type === "accommodation" ? "hotel" : "activity",
       date,
+      time: stop.time,
       tagKey,
       tagFallback,
       titleKey: stop.name,
@@ -377,8 +379,8 @@ function buildCalendarDaysFromLocalRoute(
 
 function sortEventsChronologically(events: CalendarEvent[]): CalendarEvent[] {
   return [...events].sort((a, b) => {
-    const aTime = parseTimeFromLine(a.lines[0]?.fallback) ?? 24 * 60;
-    const bTime = parseTimeFromLine(b.lines[0]?.fallback) ?? 24 * 60;
+    const aTime = parseTimeFromLine(a.time ?? a.lines[0]?.fallback) ?? 24 * 60;
+    const bTime = parseTimeFromLine(b.time ?? b.lines[0]?.fallback) ?? 24 * 60;
     if (aTime !== bTime) return aTime - bTime;
     return a.id.localeCompare(b.id);
   });
@@ -408,6 +410,7 @@ function mapApiDay(raw: unknown): CalendarDay {
       lines?: CalendarEvent["lines"];
       image?: string;
       booking_id?: string | null;
+      time?: string;
     }>;
   };
   return {
@@ -419,6 +422,7 @@ function mapApiDay(raw: unknown): CalendarDay {
       id: event.id,
       type: event.type,
       date: event.date ?? day.date,
+      time: event.time,
       tagKey: event.tagKey ?? event.tag_key ?? `tripWorkspace.calendar.tags.${event.type}`,
       tagFallback: event.tagFallback ?? event.tag ?? event.type,
       titleKey: event.titleKey ?? event.title_key ?? event.title ?? event.id,
@@ -471,6 +475,7 @@ function applyDragEnd(
 function calendarEventPayload(event: CalendarEvent, date: string, position: number) {
   const titleKey = event.titleKey ?? event.titleFallback;
   const tagKey = event.tagKey ?? event.tagFallback;
+  const timeMinutes = parseTimeFromLine(event.time ?? event.lines[0]?.fallback);
   return {
     id: event.id,
     date,
@@ -482,6 +487,7 @@ function calendarEventPayload(event: CalendarEvent, date: string, position: numb
     lines: event.lines.map((line) => ({ key: line.key || "", fallback: line.fallback })),
     image: event.image,
     booking_id: event.bookingId ?? null,
+    time: timeMinutes == null ? undefined : formatTimeMinutes(timeMinutes),
     position,
   };
 }

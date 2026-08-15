@@ -36,6 +36,8 @@ import { emailDeliveryStatus, verifyEmailTransport } from "./lib/email.js";
 import { mountLanding } from "./landing.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 import { guestPlannerRouter } from "./guestPlanner/routes.js";
+import { notificationsRouter } from "./notifications/routes.js";
+import { startTripReminderScheduler } from "./notifications/tripReminders.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
@@ -78,6 +80,7 @@ app.use("/api/contact", contactRouter);
 app.use("/api/partner-requests", partnerRequestsRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/notifications", notificationsRouter);
 app.use("/api/news", newsRouter);
 app.use("/api/rag", ragRouter);
 
@@ -182,6 +185,7 @@ async function main() {
   server.listen(PORT, () => {
     console.log(`[server] listening on :${PORT}`);
     console.log(`[server] REST /api/*  WS /ws  CORS ${CORS_ORIGIN.join(", ")}`);
+    startTripReminderScheduler();
     if (qaExternalStartupDisabled) {
       console.log("[qa] external RAG indexing and catalog photo sync disabled");
       return;

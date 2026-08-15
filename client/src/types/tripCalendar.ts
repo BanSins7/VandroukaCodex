@@ -13,6 +13,7 @@ export interface CalendarEvent {
   id: string;
   type: CalendarEventType;
   date: string;
+  time?: string;
   tagKey: string;
   tagFallback: string;
   titleKey: string;

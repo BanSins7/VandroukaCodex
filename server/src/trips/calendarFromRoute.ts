@@ -51,9 +51,18 @@ type TimelineEntry = {
   tagKey: string | null;
   tag: string;
   lines: Array<{ key: string; fallback: string }>;
+  startTime: string;
   image: string | null;
   booking_id: string | null;
 };
+
+
+function formatTimeMinutes(totalMinutes: number): string {
+  const normalized = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+  const hours = Math.floor(normalized / 60);
+  const minutes = normalized % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
 
 function legModeLabel(mode: string): string {
   switch (mode) {
@@ -215,6 +224,7 @@ export async function rebuildCalendarFromRouteInTx(
       title: stop.name,
       tagKey: tag.key,
       tag: tag.fallback,
+      startTime: formatTimeMinutes(timeMinutes),
       lines: [
         {
           key: "",
@@ -267,6 +277,7 @@ export async function rebuildCalendarFromRouteInTx(
           lines: booking.description
             ? [{ key: "", fallback: booking.description }]
             : lines,
+          startTime: formatTimeMinutes(legTime),
           image: null,
           booking_id: booking.id,
         });
@@ -283,6 +294,7 @@ export async function rebuildCalendarFromRouteInTx(
       tagKey: null,
       tag,
       lines,
+      startTime: formatTimeMinutes(timeMinutes),
       image: null,
       booking_id: bookingId,
     });
@@ -306,6 +318,7 @@ export async function rebuildCalendarFromRouteInTx(
       tagKey: null,
       tag: bookingTag(eventType, booking.transport_mode),
       lines,
+      startTime: formatTimeMinutes(chrono.timeMinutes),
       image: null,
       booking_id: booking.id,
     });
@@ -320,8 +333,8 @@ export async function rebuildCalendarFromRouteInTx(
 
     await client.query(
       `INSERT INTO calendar_events (
-         id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, position
-       ) VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8::jsonb, $9, $10, $11)`,
+         id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, start_time, position
+       ) VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8::jsonb, $9, $10, $11::time, $12)`,
       [
         entry.id,
         tripId,
@@ -333,6 +346,7 @@ export async function rebuildCalendarFromRouteInTx(
         JSON.stringify(entry.lines),
         entry.image,
         entry.booking_id,
+        entry.startTime,
         position,
       ]
     );

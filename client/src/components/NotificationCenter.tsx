@@ -1,9 +1,10 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, X, Clock, MapPin, Users, CreditCard, Check, Trash2, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "next/navigation";
 import { cn } from "../lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { getDateFnsLocale } from "@/lib/dateUtils";
@@ -11,6 +12,7 @@ import { useTripsStore } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
 import { countUnreadMessages } from "@/lib/tripChatCardActions";
 import { useSubscriptionStore } from "../store/subscriptionStore";
+import { api } from "@/lib/apiClient";
 import styles from "./NotificationCenter.module.scss";
 
 export interface Notification {
@@ -26,7 +28,10 @@ export interface Notification {
 interface NotificationCenterProps {
   isOpen: boolean;
   onClose: () => void;
+  onUnreadCountChange?: (count: number) => void;
 }
+
+type RemoteNotificationResponse = { items: Notification[] };
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
@@ -58,8 +63,9 @@ const getNotificationIconStyle = (
   }
 };
 
-export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps) {
+export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: NotificationCenterProps) {
   const { t, i18n } = useTranslation();
+  const router = useRouter();
   const trips = useTripsStore((s) => s.trips);
   const user = useAuthStore((s) => s.user);
   const { tier, subscription } = useSubscriptionStore();
@@ -179,25 +185,61 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
     );
   }, [trips, user, tier, subscription, t]);
 
-  // Локальное состояние для read/delete поверх сгенерированных
+  // Persisted server reminders are merged with the existing derived notifications.
+  const [remoteNotifications, setRemoteNotifications] = useState<Notification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
 
-  const notifications = generatedNotifications
-    .filter((n) => !deletedIds.has(n.id))
-    .map((n) => ({ ...n, read: n.read || readIds.has(n.id) }));
+  useEffect(() => {
+    if (!isOpen || !user) return;
+    let cancelled = false;
+    void api.get<RemoteNotificationResponse>("/notifications?limit=50")
+      .then((response) => {
+        if (!cancelled) setRemoteNotifications(response.items ?? []);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [isOpen, user]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const remoteIds = useMemo(() => new Set(remoteNotifications.map((item) => item.id)), [remoteNotifications]);
+  const notifications = useMemo(() => {
+    const generated = generatedNotifications
+      .filter((item) => !deletedIds.has(item.id) && !remoteIds.has(item.id))
+      .map((item) => ({ ...item, read: item.read || readIds.has(item.id) }));
+    return [...remoteNotifications, ...generated].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+    );
+  }, [deletedIds, generatedNotifications, readIds, remoteIds, remoteNotifications]);
+
+  const unreadCount = notifications.filter((item) => !item.read).length;
+
+  useEffect(() => {
+    onUnreadCountChange?.(remoteNotifications.filter((item) => !item.read).length);
+  }, [onUnreadCountChange, remoteNotifications]);
 
   const markAsRead = (id: string) => {
+    if (remoteIds.has(id)) {
+      setRemoteNotifications((items) => items.map((item) => item.id === id ? { ...item, read: true } : item));
+      void api.patch(`/notifications/${encodeURIComponent(id)}/read`).catch(() => undefined);
+      return;
+    }
     setReadIds((prev) => new Set([...prev, id]));
   };
 
   const markAllAsRead = () => {
-    setReadIds(new Set(notifications.map((n) => n.id)));
+    setReadIds(new Set(generatedNotifications.map((item) => item.id)));
+    setRemoteNotifications((items) => items.map((item) => ({ ...item, read: true })));
+    if (remoteNotifications.some((item) => !item.read)) {
+      void api.post("/notifications/read-all").catch(() => undefined);
+    }
   };
 
   const deleteNotification = (id: string) => {
+    if (remoteIds.has(id)) {
+      setRemoteNotifications((items) => items.filter((item) => item.id !== id));
+      void api.delete(`/notifications/${encodeURIComponent(id)}`).catch(() => undefined);
+      return;
+    }
     setDeletedIds((prev) => new Set([...prev, id]));
   };
 
@@ -258,7 +300,13 @@ export function NotificationCenter({ isOpen, onClose }: NotificationCenterProps)
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className={cn(styles.item, !notification.read && styles.unread)}
-                      onClick={() => markAsRead(notification.id)}
+                      onClick={() => {
+                        markAsRead(notification.id);
+                        if (notification.actionUrl) {
+                          onClose();
+                          router.push(notification.actionUrl);
+                        }
+                      }}
                     >
                       <div
                         className={styles.itemIcon}

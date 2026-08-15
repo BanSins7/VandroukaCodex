@@ -19,7 +19,8 @@
     "qa:env:down": "node qa/env/cli.mjs down",
     "qa:fixtures": "node qa/fixtures.mjs",
     "qa:smoke": "node qa/smoke.mjs",
-    "qa:artifacts:check": "node qa/artifacts-check.mjs"
+    "qa:artifacts:check": "node qa/artifacts-check.mjs",
+    "qa:trip-reminders": "node qa/verify-trip-reminders.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",
