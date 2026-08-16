@@ -25,7 +25,6 @@ import { useProfileStore } from "@/store/profileStore";
 import { api, getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { TIER_FEATURES } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn } from "@/lib/utils";
 import { useHotkey } from "@/hooks/useHotkey";
@@ -49,7 +48,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const { isGuest } = useAuthStore();
   const profileAvatar = useProfileStore((s) => s.profile.avatar);
   const userAvatar = user?.avatar || profileAvatar || undefined;
-  const { tier, subscription } = useSubscriptionStore();
+  const { tier, subscription, loadSubscription, reset: resetSubscription } = useSubscriptionStore();
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
   const userId = useAuthStore((s) => s.user?.id);
@@ -59,7 +58,6 @@ export function AppShellNext({ children }: { children: ReactNode }) {
     trialEndDate && tier === "PAID"
       ? Math.max(0, Math.ceil((new Date(trialEndDate).getTime() - Date.now()) / 86400000))
       : null;
-  const tierInfo = TIER_FEATURES[tier];
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -78,6 +76,14 @@ export function AppShellNext({ children }: { children: ReactNode }) {
     setIsNavigating(false);
     setMoreOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    if (!user || isGuest) {
+      resetSubscription();
+      return;
+    }
+    void loadSubscription().catch(() => undefined);
+  }, [isGuest, loadSubscription, resetSubscription, user?.id]);
+
   useEffect(() => {
     if (!user || isGuest) {
       setReminderUnreadCount(0);
@@ -214,7 +220,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         <div className={styles.sidebarHeader}>
           <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label={t("nav.homeAria")}>
             <span className={styles.brandMark}>V</span>
-            <span className={styles.brandText}>Vandrouka</span>
+            <span className={styles.brandText}>BELTRIP</span>
           </Link>
         </div>
 
@@ -281,7 +287,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 {t("home.yourPlan")} {subscriptionTierName(t, tier)}
               </span>
               <Badge tone={tier === "FREE" ? "neutral" : "brand"} size="sm">
-                {tier === "FREE" ? t("subscription.freePrice") : `${tierInfo.price} €`}
+                {tier === "FREE" ? t("subscription.freePrice") : t("subscription.active")}
               </Badge>
             </div>
             {tier === "FREE" && (
@@ -361,11 +367,12 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           {/* Скрываем футер на страницах карты и чата */}
           {!hideFooter && (
             <footer className={styles.appFooter}>
-              <span>© {new Date().getFullYear()} Vandrouka · TIC Belarus</span>
+              <span>© {new Date().getFullYear()} BELTRIP · TIC Belarus</span>
               <div className={styles.appFooterLinks}>
                 <a href={hrefFor("/about")} target="_blank" rel="noopener noreferrer">{t("appShell.footerAbout")}</a>
                 <a href={hrefFor("/privacy")} target="_blank" rel="noopener noreferrer">{t("appShell.footerPrivacy")}</a>
                 <a href={hrefFor("/terms")} target="_blank" rel="noopener noreferrer">{t("appShell.footerTerms")}</a>
+                <a href={hrefFor("/payment-info")} target="_blank" rel="noopener noreferrer">{t("paymentInfo.footerLink")}</a>
                 <a href={hrefFor("/contacts")} target="_blank" rel="noopener noreferrer">{t("appShell.footerContacts")}</a>
                 <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">{t("appShell.footerDev")}</a>
               </div>

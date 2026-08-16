@@ -1828,3 +1828,37 @@ $chat-bubble-tail-radius: 14px;
     }
   }
 }
+
+// PHONE CHAT POLISH (380x678 reference)
+@media (max-width: 480px) {
+  .toolbar.headerToolbar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .toolbar.headerToolbar .searchBox {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .tripMessenger .messageBlockOther:has(.aiBubble) {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tripMessenger .messageBlockOther:has(.aiBubble) .message {
+    width: 100%;
+  }
+
+  .tripMessenger .messageBlockOther:has(.aiBubble) .messageContent {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .tripMessenger .messageBlockOther:has(.aiBubble) .aiBubble {
+    width: 100%;
+    min-width: 0;
+  }
+}

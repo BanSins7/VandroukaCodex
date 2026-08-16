@@ -215,7 +215,9 @@ console.log("PASS structured urban geocoding and embedded map coordinates");
 
 let geoapifyStructuredSeen = false;
 let geoapifyAddressOnlySeen = false;
+let geoapifyStructuredCalls = 0;
 globalThis.fetch = (async (input) => {
+  geoapifyStructuredCalls += 1;
   const url = String(input);
   if (url.includes("api.geoapify.test") && url.includes("street=") && url.includes("apiKey=test-key")) {
     geoapifyStructuredSeen = true;
@@ -236,6 +238,7 @@ assert(geoapifyStructuredSeen, "Geoapify structured address lookup was not attem
 assert(geoapifyAddressOnlySeen, "Geoapify structured lookup must not require an attraction name");
 assert(geoapifyUrban.latitude === 53.199643 && geoapifyUrban.longitude === 29.222798, "Geoapify exact address was not accepted");
 assert(geoapifyUrban.geocodingSource === "geoapify", `Geoapify source was not persisted: ${geoapifyUrban.geocodingSource}`);
+assert(geoapifyStructuredCalls === 1, `Geoapify must stop after the first accepted bulk-geocoding result; calls=${geoapifyStructuredCalls}`);
 globalThis.fetch = originalFetch;
 
 let namedPoiFallbackSeen = false;
@@ -286,7 +289,7 @@ const placeholderImage = parseBelarusTravelLandmark(
 );
 assert(placeholderImage.imageUrl === null, `CDN directory placeholder must not become an image URL: ${placeholderImage.imageUrl}`);
 
-console.log("PASS Geoapify clean structured address fallback");
+console.log("PASS Geoapify clean structured address fallback + short-circuit");
 console.log("PASS Geoapify named POI fallback");
 console.log("PASS semantic address dedupe and narrative locality recovery");
 console.log("PASS title-locality mismatch guard");

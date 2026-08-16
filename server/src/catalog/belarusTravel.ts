@@ -1023,45 +1023,39 @@ function geoapifyRowMatchesTitleLocality(card: BelarusTravelCard, row: GeoapifyR
   return localityHintMatches(hint, candidateText);
 }
 
-async function geoapifyBatches(card: BelarusTravelCard, options: { apiKey: string; baseUrl?: string }): Promise<GeoapifyRow[][]> {
-  const batches: GeoapifyRow[][] = [];
+function geoapifyQueries(card: BelarusTravelCard): URLSearchParams[] {
+  const queries: URLSearchParams[] = [];
   const street = geoapifyStreet(card);
   const house = sourceHouseNumber(card.address);
 
-  // IMPORTANT: geocode the postal address first, without the attraction title.
-  // Geoapify recommends clean address input; an unknown POI name can make an otherwise
-  // valid street/house query miss. The title is only a fallback for weak rural addresses.
+  // First try the clean structured postal address. For bulk imports this is important:
+  // as soon as an acceptable match is found we stop, so ordinary cards cost one
+  // Geoapify request instead of eagerly spending all three fallbacks.
   const structured = new URLSearchParams();
   if (house) structured.set("housenumber", house);
   if (street) structured.set("street", street);
   if (card.city) structured.set("city", card.city);
   if (card.region && card.region !== "Минск") structured.set("state", card.region);
   structured.set("country", "Belarus");
-  if (house || street || card.city) {
-    const structuredRows = await geoapifyRequest(structured, options);
-    if (structuredRows.length) batches.push(structuredRows);
-  }
+  if (house || street) queries.push(structured);
 
-  // Free-form fallback is also address-only. This is intentionally different from the old
-  // implementation which prefixed the landmark title and reduced address recall.
   const addressText = [card.address ? dedupeAddressSegments(card.address) : null, "Беларусь"].filter(Boolean).join(", ");
-  if (addressText.trim().length >= 4) {
-    const freeformRows = await geoapifyRequest(new URLSearchParams({ text: addressText }), options);
-    if (freeformRows.length) batches.push(freeformRows);
-  }
+  if (addressText.trim().length >= 4) queries.push(new URLSearchParams({ text: addressText }));
 
-  // Named POI fallback is intentionally separate from address geocoding. It recovers places
-  // whose postal address is incomplete or represented differently in the geocoder (common for
-  // restaurants, sports complexes and rural tourism objects). The acceptance filter below still
-  // requires a strong POI-name/locality match and rejects conflicting house numbers.
   if (card.title) {
     const poiName = geoapifyPoiQueryTitle(card.title);
     const namedText = [poiName, card.city, card.region, "Беларусь"].filter(Boolean).join(", ");
-    const namedRows = await geoapifyRequest(new URLSearchParams({ text: namedText }), options);
-    if (namedRows.length) batches.push(namedRows);
+    queries.push(new URLSearchParams({ text: namedText }));
   }
 
-  return batches.slice(0, 3);
+  // Avoid paying twice for equivalent free-form queries.
+  const seen = new Set<string>();
+  return queries.filter((query) => {
+    const key = query.toString();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 3);
 }
 
 type GeocodeEvidence = {
@@ -1209,6 +1203,7 @@ export async function geocodeBelarusTravelCard(card: BelarusTravelCard, options:
   baseUrl?: string;
   geoapifyBaseUrl?: string;
   userAgent?: string;
+  maxGeoapifyRequests?: number;
 } = {}): Promise<BelarusTravelCard> {
   if (options.enabled === false) return card;
   if (card.latitude != null && card.longitude != null && card.city) return card;
@@ -1222,8 +1217,10 @@ export async function geocodeBelarusTravelCard(card: BelarusTravelCard, options:
 
   if (provider === "geoapify") {
     if (!geoapifyKey) return card;
-    const batches = await geoapifyBatches(card, { apiKey: geoapifyKey, baseUrl: options.geoapifyBaseUrl ?? options.baseUrl });
-    for (const rows of batches) {
+    const requestOptions = { apiKey: geoapifyKey, baseUrl: options.geoapifyBaseUrl ?? options.baseUrl };
+    const maxRequests = Math.max(1, Math.min(3, Math.floor(options.maxGeoapifyRequests ?? 3)));
+    for (const params of geoapifyQueries(card).slice(0, maxRequests)) {
+      const rows = await geoapifyRequest(params, requestOptions);
       const candidates = rows
         .filter((row) => row.country_code == null || row.country_code.toLowerCase() === "by")
         .filter((row) => Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon)) && insideBelarus(Number(row.lat), Number(row.lon)))

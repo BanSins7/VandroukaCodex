@@ -55,3 +55,37 @@ body :is(
 .event-date-number--active {
   font-weight: 700 !important;
 }
+
+/* TZ RESPONSIVE HARDENING */
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-width: 320px;
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  a,
+  button,
+  span {
+    overflow-wrap: anywhere;
+  }
+}

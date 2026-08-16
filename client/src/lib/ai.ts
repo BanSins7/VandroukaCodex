@@ -6,6 +6,7 @@
 import i18n from "@/i18n/config";
 
 export interface RoutePoint {
+  id?: string;
   name: string;
   description: string;
   coordinates: [number, number];

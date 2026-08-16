@@ -20,16 +20,18 @@ export default function Header() {
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
+    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between gap-2 px-2.5 py-3 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
       {/* Logo */}
-      <Link to={href("/")} className="flex items-center gap-2 cursor-pointer group">
-        <span className="text-black text-2xl font-black tracking-tighter uppercase shrink-0">
-          {t('header.brand')}
-        </span>
+      <Link to={href("/")} className="flex min-w-0 items-center gap-2 cursor-pointer group">
+        <img
+          src="/beltrip-logo.webp"
+          alt="BELTRIP — AI travel planner for Belarus"
+          className="block h-9 w-auto max-w-[112px] object-contain sm:h-12 sm:max-w-[190px]"
+        />
       </Link>
 
       {/* Buttons */}
-      <div className="flex items-center gap-4 lg:gap-6">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-4 lg:gap-6">
         <a href={plannerUrl} className="text-black text-sm font-bold hover:text-black/70 transition-colors hidden md:block">
           {t('header.planner')}
         </a>
@@ -38,7 +40,7 @@ export default function Header() {
           id="landing-language"
           value={locale}
           onChange={(event) => void changeLanguage(event.target.value as AppLocale)}
-          className="rounded-full border border-black/15 bg-white/70 px-3 py-2 text-xs font-bold uppercase text-black"
+          className="w-[62px] max-w-[62px] rounded-full border border-black/15 bg-white/70 px-2 py-2 text-xs font-bold uppercase text-black sm:w-auto sm:max-w-none sm:px-3"
           aria-label={t("languageSwitcher.title")}
         >
           {SUPPORTED_LOCALES.map((code) => (
@@ -50,7 +52,7 @@ export default function Header() {
         <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
           {t('header.login')}
         </a>
-        <a href={authUrl} className="px-6 py-2 bg-black text-white text-sm font-bold rounded-full hover:bg-neutral-800 transition-all shrink-0">
+        <a href={authUrl} className="shrink-0 rounded-full bg-black px-3 py-2 text-xs font-bold text-white transition-all hover:bg-neutral-800 sm:px-6 sm:text-sm">
           {t('header.register')}
         </a>
       </div>

@@ -276,3 +276,21 @@
     svg { width: 16px; height: 16px; }
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .root,
+  .step,
+  .content,
+  .container {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .wrap input,
+  .wrap textarea,
+  .wrap select {
+    width: 100%;
+    min-width: 0;
+  }
+}

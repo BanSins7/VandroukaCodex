@@ -149,7 +149,7 @@ friendsRouter.get("/invites", async (req: AuthedRequest, res) => {
     [req.user!.sub]
   );
 
-  const origin = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
+  const origin = (process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
   res.json(
     rows.map((row) => ({
       token: row.token,
@@ -182,7 +182,7 @@ friendsRouter.post("/invites", async (req: AuthedRequest, res) => {
     [token, req.user!.sub, inviterEmail, inviterName, inviterAvatar]
   );
 
-  const origin = (parsed.data.origin || process.env.FRONTEND_URL || "http://localhost:3000").replace(
+  const origin = (parsed.data.origin || process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || "http://localhost:3000").replace(
     /\/$/,
     ""
   );

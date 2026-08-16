@@ -157,6 +157,7 @@ export async function executeAlesyaAction(
 
         const stop: RouteStopPayload = {
           name,
+          catalogId: String(action.payload.catalogId ?? "").trim() || undefined,
           coordinates: coords,
           description: String(action.payload.description ?? "").trim() || undefined,
         };

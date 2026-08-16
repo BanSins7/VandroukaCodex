@@ -25,6 +25,7 @@ async function resolveCatalogStop(name: string): Promise<RouteStopPayload> {
   }
   return {
     name: item.name,
+    catalogId: item.id,
     coordinates: item.coordinates,
     description: item.description,
   };
@@ -32,37 +33,10 @@ async function resolveCatalogStop(name: string): Promise<RouteStopPayload> {
 
 async function appendRouteStop(tripId: string, name: string, description = "") {
   const resolved = await resolveCatalogStop(name);
-  const route = await api.get<{
-    stops: Array<{
-      id: string;
-      day: number;
-      time: string;
-      name: string;
-      description?: string;
-      coordinates: [number, number];
-      image?: string;
-      tags?: unknown[];
-      show_start?: boolean;
-      showStart?: boolean;
-      position?: number;
-    }>;
-    legs: unknown[];
-  }>(`/trips/${tripId}/route`);
-
-  const day = route.stops.length > 0 ? Math.max(...route.stops.map((s) => s.day)) : 1;
-  const newStop = {
-    day,
-    time: "12:00",
-    name: resolved.name,
+  await applyAlesyaRouteToTrip(tripId, [{
+    ...resolved,
     description: description || resolved.description || "",
-    coordinates: resolved.coordinates,
-    show_start: false,
-  };
-
-  await api.put(`/trips/${tripId}/route`, {
-    stops: [...route.stops, newStop],
-    legs: route.legs ?? [],
-  });
+  }]);
 }
 
 async function replaceRouteStops(

@@ -9,13 +9,14 @@ import { loadRouteSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
+import { getEffectiveBillingAccess } from "../../billing/service.js";
 
 export const routeRouter = Router({ mergeParams: true });
 
 const stopSchema = z.object({
   id: z.string().optional(),
   type: z
-    .enum(["attraction", "accommodation", "restaurant", "transport", "start", "custom", "free-day"])
+    .enum(["attraction", "accommodation", "restaurant", "transport", "fuel", "walk", "note", "service", "start", "custom", "free-day"])
     .optional(),
   placeId: z.string().nullable().optional(),
   place_id: z.string().nullable().optional(),
@@ -69,6 +70,15 @@ const routePutSchema = z.object({
   legs: z.array(legSchema),
 });
 
+function countedRoutePointCount(stops: z.infer<typeof stopSchema>[]): number {
+  return stops.filter((stop) => {
+    const type = stop.type ?? "attraction";
+    // Automatically generated meal/stay/transit/service slots do not consume the
+    // free tourist-point allowance. Catalog attractions and manual custom POIs do.
+    return type === "attraction" || type === "custom";
+  }).length;
+}
+
 function fallbackStopName(stop: z.infer<typeof stopSchema>, index: number): string {
   const name = stop.name?.trim() ?? "";
   if (name && !/нет названия|без названия|no name|untitled|unknown/i.test(name)) return name;
@@ -93,6 +103,15 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
 
   const parsed = routePutSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+
+  const billing = await getEffectiveBillingAccess(req.user!.sub, tripId);
+  if (billing.tier === "FREE" && countedRoutePointCount(parsed.data.stops) > 5) {
+    return res.status(402).json({
+      error: "The free plan allows up to 5 route points",
+      code: "ROUTE_POINT_LIMIT",
+      maxRoutePoints: 5,
+    });
+  }
 
   const stopIdMap = new Map<string, string>();
 

@@ -199,6 +199,7 @@ export function buildRouteUpdateCard(tripName: string, route: TravelRoute): Chat
       `Маршрут «${tripName}»${route.totalDuration ? ` — ${route.totalDuration}` : ""}`,
     stops: route.points.map((p) => ({
       name: p.name,
+      catalogId: p.id,
       coordinates: p.coordinates,
       description: p.description,
     })),

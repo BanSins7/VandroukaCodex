@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ClipboardList, Crown, Download, MapPin, Settings2, Trash2, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Crown, Download, FileSpreadsheet, Link2, MapPin, QrCode, Settings2, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -11,13 +11,14 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import type { TravelRoute } from "@/lib/ai";
 import { api } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type Trip, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
+import { QRModal } from "@/components/QRModal";
 import { memberStatusLabel } from "./tripGroupMemberUtils";
-import { exportRouteToPDF, exportTripRoutePlanToPDF, type TripRoutePlanExport } from "@/lib/pdfExport";
+import { copyShareLink, exportTripRoutePlanToExcel, exportTripRoutePlanToPDF, type TripRoutePlanExport } from "@/lib/pdfExport";
+import type { TravelRoute } from "@/lib/ai";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import styles from "./TripSettingsView.module.scss";
 
@@ -26,6 +27,17 @@ interface TripSettingsViewProps {
 }
 
 type SettingsSection = "general" | "participants";
+
+interface ExportBudget {
+  currency?: string;
+  total_spent?: number;
+  participant_totals?: Array<{
+    userId: string;
+    name: string;
+    amount: number;
+    categories?: Array<{ categoryId: string; amount: number }>;
+  }>;
+}
 
 interface TripSettingsForm {
   name: string;
@@ -98,7 +110,7 @@ function tripDateRange(trip: Trip): string | undefined {
   return start || end || undefined;
 }
 
-function buildTripRoutePlanExport(trip: Trip, stops: RouteStop[], legs: RouteLeg[]): TripRoutePlanExport {
+function buildTripRoutePlanExport(trip: Trip, stops: RouteStop[], legs: RouteLeg[], budget?: ExportBudget): TripRoutePlanExport {
   return {
     tripName: trip.name,
     dateRange: tripDateRange(trip),
@@ -115,6 +127,9 @@ function buildTripRoutePlanExport(trip: Trip, stops: RouteStop[], legs: RouteLeg
       distance: leg.distance,
       via: leg.via,
     })),
+    currency: budget?.currency ?? trip.currency ?? "BYN",
+    totalSpent: typeof budget?.total_spent === "number" ? budget.total_spent : undefined,
+    participantTotals: budget?.participant_totals,
   };
 }
 
@@ -141,6 +156,8 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
+  const [shareQrOpen, setShareQrOpen] = useState(false);
 
   useEffect(() => {
     if (!trip) return;
@@ -266,34 +283,54 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
   const groupHref = withLocale(`/dashboard/trip/${tripId}/group`, locale);
 
+  const loadExportPlan = async (): Promise<TripRoutePlanExport | null> => {
+    if (!trip) return null;
+    const [route, budget] = await Promise.all([
+      api.get<{ stops?: RouteStop[]; legs?: RouteLeg[] }>(`/trips/${trip.id}/route`, { retry: true, timeoutMs: 25000 }),
+      api.get<ExportBudget>(`/trips/${trip.id}/budget`, { retry: true, timeoutMs: 25000 }),
+    ]);
+    const stops = Array.isArray(route.stops) ? route.stops : [];
+    if (stops.length === 0) return null;
+    return buildTripRoutePlanExport(trip, stops, Array.isArray(route.legs) ? route.legs : [], budget);
+  };
+
   const handleExportPdf = async () => {
     if (!trip || exportingPdf) return;
     setExportingPdf(true);
     try {
-      if (trip.route?.points?.length) {
-        await exportRouteToPDF(trip.route, undefined, locale);
-        return;
-      }
-
-      const route = await api.get<{ stops?: RouteStop[]; legs?: RouteLeg[] }>(`/trips/${trip.id}/route`, {
-        retry: true,
-        timeoutMs: 25000,
-      });
-      const stops = Array.isArray(route.stops) ? route.stops : [];
-      if (stops.length === 0) {
+      const plan = await loadExportPlan();
+      if (!plan) {
         showToast.error(t("tripWorkspace.route.exportPdfEmpty"));
         return;
       }
-      await exportTripRoutePlanToPDF(
-        buildTripRoutePlanExport(trip, stops, Array.isArray(route.legs) ? route.legs : []),
-        undefined,
-        locale
-      );
+      await exportTripRoutePlanToPDF(plan, undefined, locale);
     } catch {
       showToast.error(t("tripWorkspace.route.exportPdfError"));
     } finally {
       setExportingPdf(false);
     }
+  };
+
+  const handleExportExcel = async () => {
+    if (!trip || exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const plan = await loadExportPlan();
+      if (!plan) {
+        showToast.error(t("tripWorkspace.route.exportPdfEmpty"));
+        return;
+      }
+      await exportTripRoutePlanToExcel(plan, locale);
+    } catch {
+      showToast.error(t("pdf.fileCreateError"));
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
+  const handleCopyReadonlyLink = async () => {
+    if (!trip) return;
+    await copyShareLink(trip.id);
   };
 
   const navItems: { key: SettingsSection; icon: typeof ClipboardList; label: string }[] = [
@@ -513,28 +550,68 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
               </SettingsRow>
 
               <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
+                {t("tripWorkspace.settings.billingSection")}
+              </h2>
+              <div className={styles.sectionDivider} />
+              <div className={styles.dangerZone}>
+                <div className={styles.dangerCopy}>
+                  <p className={styles.dangerTitle}>{t("tripWorkspace.settings.billingTitle")}</p>
+                  <p className={styles.dangerDesc}>{t("tripWorkspace.settings.billingDesc")}</p>
+                </div>
+                <Link href={withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(tripId)}`, locale)} className={styles.groupLink}>
+                  <Crown size={15} aria-hidden />
+                  {t("tripWorkspace.settings.billingAction")}
+                </Link>
+              </div>
+
+              <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
                 {t("tripWorkspace.settings.exportSection")}
               </h2>
               <div className={styles.sectionDivider} />
               <div className={styles.dangerZone}>
                 <div className={styles.dangerCopy}>
-                  <p className={styles.dangerTitle}>
-                    {t("tripWorkspace.route.exportPdf")}
-                  </p>
-                  <p className={styles.dangerDesc}>
-                    {t("tripWorkspace.settings.exportPdfDesc")}
-                  </p>
+                  <p className={styles.dangerTitle}>{t("tripWorkspace.route.exportPdf")}</p>
+                  <p className={styles.dangerDesc}>{t("tripWorkspace.settings.exportPdfDesc")}</p>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={exportingPdf}
-                  onClick={() => void handleExportPdf()}
-                >
+                <Button type="button" variant="outline" disabled={exportingPdf} onClick={() => void handleExportPdf()}>
                   <Download size={15} aria-hidden />
                   {exportingPdf ? t("common.loading") : t("tripWorkspace.route.exportPdf")}
                 </Button>
               </div>
+              <div className={styles.dangerZone}>
+                <div className={styles.dangerCopy}>
+                  <p className={styles.dangerTitle}>{t("tripWorkspace.settings.exportExcelTitle")}</p>
+                  <p className={styles.dangerDesc}>{t("tripWorkspace.settings.exportExcelDesc")}</p>
+                </div>
+                <Button type="button" variant="outline" disabled={exportingExcel} onClick={() => void handleExportExcel()}>
+                  <FileSpreadsheet size={15} aria-hidden />
+                  {exportingExcel ? t("common.loading") : t("tripWorkspace.settings.exportExcelAction")}
+                </Button>
+              </div>
+              <div className={styles.dangerZone}>
+                <div className={styles.dangerCopy}>
+                  <p className={styles.dangerTitle}>{t("tripWorkspace.settings.shareRouteTitle")}</p>
+                  <p className={styles.dangerDesc}>{t("tripWorkspace.settings.shareRouteDesc")}</p>
+                </div>
+                <div className={styles.exportActions}>
+                  <Button type="button" variant="outline" onClick={() => void handleCopyReadonlyLink()}>
+                    <Link2 size={15} aria-hidden />
+                    {t("tripWorkspace.settings.copyRouteLink")}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setShareQrOpen(true)}>
+                    <QrCode size={15} aria-hidden />
+                    {t("tripWorkspace.settings.routeQr")}
+                  </Button>
+                </div>
+              </div>
+
+              <QRModal
+                isOpen={shareQrOpen}
+                onClose={() => setShareQrOpen(false)}
+                tripId={trip.id}
+                tripName={trip.name}
+                mode="view"
+              />
 
               {canDeleteTrip && (
                 <>

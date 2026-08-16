@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "Vandrouka - Belarus Travel Planner";
+export const alt = "BELTRIP - Belarus Travel Planner";
 export const size = {
   width: 1200,
   height: 630,
@@ -25,7 +25,7 @@ export default function Image() {
         }}
       >
         <div style={{ fontSize: 34, color: "#2563eb", marginBottom: 24 }}>
-          Vandrouka
+          BELTRIP
         </div>
         <div style={{ fontSize: 74, fontWeight: 800, lineHeight: 1.05, maxWidth: 900 }}>
           Belarus Travel Planner

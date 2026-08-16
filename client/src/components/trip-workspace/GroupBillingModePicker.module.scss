@@ -1,0 +1,78 @@
+.root {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  background: var(--c-surface-soft, rgba(127, 127, 127, 0.05));
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.option,
+.active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.active {
+  border-color: var(--c-brand);
+  color: var(--c-brand);
+  background: color-mix(in srgb, var(--c-brand) 10%, var(--c-surface));
+}
+
+.option:disabled,
+.active:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.hint {
+  color: var(--c-text-muted);
+}
+
+.error {
+  color: var(--c-danger);
+}
+
+@media (max-width: 520px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root { padding: 10px; }
+  .option,
+  .active {
+    min-height: 48px;
+    padding: 10px;
+  }
+}

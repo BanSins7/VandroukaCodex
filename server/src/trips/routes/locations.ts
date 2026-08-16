@@ -19,6 +19,7 @@ import {
   type ActivitySelectionSource,
 } from "../activitySelections.js";
 import { sendCachedJson } from "../../lib/httpCache.js";
+import { getEffectiveBillingAccess } from "../../billing/service.js";
 import {
   catalogPhotoPublicPath,
   getStoredCatalogPhoto,
@@ -218,6 +219,16 @@ function mapCatalogRow(r: CatalogRow) {
   };
 }
 
+const PUBLISHABLE_PHOTO_SQL = `(lcp.catalog_id IS NOT NULL
+  AND lcp.is_approved = true
+  AND lcp.attribution IS NOT NULL AND btrim(lcp.attribution) <> ''
+  AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g')) = ANY(ARRAY[
+    'cc0','cc0-1.0','cc-by-2.0','cc-by-3.0','cc-by-4.0',
+    'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','proprietary-approved'
+  ]::text[])
+  AND lcp.source_page_url IS NOT NULL AND btrim(lcp.source_page_url) <> ''
+  AND lcp.verified_at IS NOT NULL)`;
+
 const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.description, lc.category, lc.rating,
   lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
   lc.city, lc.region, lc.source_category, lc.address, lc.price_details,
@@ -268,6 +279,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const category = typeof req.query.category === "string" ? req.query.category : null;
+  const withPhoto = req.query.withPhoto === "1" || req.query.withPhoto === "true";
   const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
@@ -289,6 +301,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 
   const params: unknown[] = [];
   const conditions = ["lc.is_active = true", "lc.content_status = 'published'"];
+  if (withPhoto) conditions.push(PUBLISHABLE_PHOTO_SQL);
 
   if (category && category !== "all") {
     const group = LEGACY_CATEGORY_GROUPS[category as keyof typeof LEGACY_CATEGORY_GROUPS];
@@ -344,6 +357,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const cityRows = await query<{ city: string }>(
     `SELECT DISTINCT lc.city
      FROM location_catalog lc
+     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
      WHERE ${cityFilterWhere}
        AND lc.city IS NOT NULL
        AND btrim(lc.city) <> ''
@@ -423,6 +437,11 @@ function sendSelectionError(res: Response, error: unknown) {
   return res.status(500).json({ error: "Failed to save location selections", code: "ACTIVITY_SAVE_FAILED" });
 }
 
+async function routeSelectionLimitForUser(userId: string, tripId: string): Promise<number | null> {
+  const billing = await getEffectiveBillingAccess(userId, tripId);
+  return billing.tier === "FREE" ? 5 : null;
+}
+
 async function finalizeSelectionMutation(tripId: string, trip: Parameters<typeof resolveTripBudgetCurrency>[0]) {
   await touchTrip(tripId);
   await syncRouteEntryFeesToBudget(tripId, resolveTripBudgetCurrency(trip));
@@ -440,12 +459,14 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
   const ids = [...new Set(parsed.data.location_ids ?? parsed.data.locationIds ?? [])];
 
   try {
+    const maxSelections = await routeSelectionLimitForUser(req.user!.sub, tripId);
     const result = await withTransaction(async (client) => {
       const changed = await applyActivitySelectionDiffInTx(client, {
         tripId,
         actorUserId: req.user!.sub,
         source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
         orderedCatalogIds: ids,
+        maxSelections,
       });
       if (!changed.changed) return changed;
       await rebuildRouteFromLocationSelectionsInTx(client, tripId);
@@ -478,6 +499,7 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
   }
   try {
+    const maxSelections = await routeSelectionLimitForUser(req.user!.sub, tripId);
     const selection = await withTransaction(async (client) => {
       const row = await addActivitySelectionInTx(client, {
         tripId,
@@ -486,6 +508,7 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
         source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
         assignedMembershipIds:
           parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
+        maxSelections,
       });
       await rebuildRouteFromLocationSelectionsInTx(client, tripId);
       return row;

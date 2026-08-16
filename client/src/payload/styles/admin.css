@@ -176,7 +176,10 @@
 .vandrouka-drawer pre { overflow: auto; max-height: 360px; padding: 14px; border-radius: 10px; background: var(--theme-elevation-50); font-size: 12px; white-space: pre-wrap; }
 .vandrouka-editor form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .vandrouka-editor label { display: grid; gap: 7px; font-weight: 600; }
-.vandrouka-editor label:has(input[type="checkbox"]), .vandrouka-editor button[type="submit"] { align-self: end; }
+.vandrouka-editor label:has(input[type="checkbox"]) { display: flex; align-items: center; align-self: stretch; gap: 10px; min-height: 42px; padding: 8px 0; }
+.vandrouka-editor input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; }
+.vandrouka-editor button[type="submit"] { align-self: end; }
+.vandrouka-editor-warning { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid #d7a21b; border-radius: 8px; background: rgb(215 162 27 / 10%); color: var(--theme-text); line-height: 1.45; }
 .vandrouka-editor input:not([type="checkbox"]), .vandrouka-editor select { min-height: 42px; border: 1px solid var(--theme-elevation-250); border-radius: 8px; background: var(--theme-input-bg); color: var(--theme-text); padding: 8px 10px; }
 @media (max-width: 600px) {
   .vandrouka-admin-page { padding: 20px 14px; }
@@ -188,4 +191,25 @@
   .vandrouka-drawer { width: 100%; padding: 18px; }
   .vandrouka-drawer > header { top: -18px; margin: -18px -18px 18px; padding: 16px 18px; }
   .vandrouka-editor form { grid-template-columns: 1fr; }
+}
+
+/* TZ RESPONSIVE HARDENING */
+@media (max-width: 420px) {
+  .vandrouka-admin-page { padding-inline: 8px; }
+  .vandrouka-stat-grid,
+  .vandrouka-funnel,
+  .vandrouka-retention { grid-template-columns: 1fr; }
+  .vandrouka-chart-grid,
+  .vandrouka-distribution-grid { grid-template-columns: 1fr; }
+  .vandrouka-editor form { grid-template-columns: 1fr; gap: 10px; }
+  .vandrouka-search { max-width: none; flex-direction: column; }
+  .vandrouka-search > * { width: 100%; }
+  .vandrouka-table-wrap {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-inline: contain;
+  }
+  .vandrouka-security-card { padding: 14px 12px; }
 }

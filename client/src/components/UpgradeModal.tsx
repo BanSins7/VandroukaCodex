@@ -5,6 +5,7 @@ import { X, Lock, ArrowRight, Loader2 } from "lucide-react";
 import { SubscriptionTier, TIER_FEATURES } from "../types/subscription";
 import { Button } from "./ui";
 import { useTranslation } from "react-i18next";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
 import styles from "./UpgradeModal.module.scss";
 
 interface UpgradeModalProps {
@@ -28,6 +29,8 @@ export function UpgradeModal({
 }: UpgradeModalProps) {
   const { t } = useTranslation();
   const tierInfo = TIER_FEATURES[requiredTier];
+  const billingPlans = useSubscriptionStore((state) => state.plans);
+  const serverPlan = billingPlans.find((plan) => plan.tier === requiredTier && plan.period === "monthly");
   const tierKey = requiredTier.toLowerCase();
   const tierName = t(`subscription.tiers.${tierKey}`, tierInfo.name);
   const translatedBenefits = t(`subscription.tierBenefits.${tierKey}`, {
@@ -82,9 +85,9 @@ export function UpgradeModal({
 
             <div className={styles.pricing}>
               <div className={styles.price}>
-                <span className={styles.amount}>{tierInfo.price}</span>
-                <span className={styles.currency}>{tierInfo.currency}</span>
-                <span className={styles.period}>/{t('subscription.perPerson')}</span>
+                <span className={styles.amount}>{serverPlan ? serverPlan.amount.toFixed(2) : "—"}</span>
+                <span className={styles.currency}>{serverPlan?.currency ?? "BYN"}</span>
+                <span className={styles.period}>/{t('subscription.perMonth')}</span>
               </div>
             </div>
 

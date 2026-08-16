@@ -13,6 +13,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import styles from "./TripGroupView.module.scss";
 import panelStyles from "./TripChatParticipantsPanel.module.scss";
+import { GroupBillingModePicker } from "./GroupBillingModePicker";
 
 interface TripInviteControlsProps {
   tripId: string;
@@ -146,7 +147,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           size="sm"
           block={variant === "panel"}
           leftIcon={<Copy size={14} />}
-          onClick={() => void handleCopyLink()}
+          onClick={openInviteModal}
           disabled={!hasCapacity}
         >
           {t("tripWorkspace.group.copyLink")}
@@ -174,6 +175,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
           </div>
         }
       >
+        <GroupBillingModePicker tripId={tripId} disabled={sending} />
         <div className={styles.emailRow}>
           <Input
             type="email"

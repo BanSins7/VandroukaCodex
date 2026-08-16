@@ -15,7 +15,9 @@ import { prefetchTripWorkspaceSections } from "@/lib/tripQueryKeys";
 import { ApiError } from "@/lib/apiClient";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
-import { usePathname } from "next/navigation";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
+import { usePathname, useRouter } from "next/navigation";
 
 export function TripWorkspaceLayoutClient({
   tripId,
@@ -25,8 +27,10 @@ export function TripWorkspaceLayoutClient({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { isGuest, isAuthenticated, isHydrated } = useAuthStore();
+  const loadTripAccess = useSubscriptionStore((state) => state.loadTripAccess);
 
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
 
@@ -51,6 +55,28 @@ export function TripWorkspaceLayoutClient({
       ensureTripWorkspaceTripInStore(tripId);
     }
   }, [trip, tripId]);
+
+  useEffect(() => {
+    if (!isHydrated || isGuest || !isAuthenticated) return;
+    let cancelled = false;
+
+    void loadTripAccess(tripId)
+      .then((access) => {
+        if (cancelled || access.isOrganizer || !access.paymentRequired) return;
+        const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+        router.replace(
+          withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(tripId)}&reason=group_access`, locale)
+        );
+      })
+      .catch((error) => {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 404)) return;
+        console.warn("[trip workspace] billing gate failed:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId, pathname, router, isHydrated, isGuest, isAuthenticated, loadTripAccess]);
 
   useEffect(() => {
     if (!isHydrated || isGuest || !isAuthenticated) return;

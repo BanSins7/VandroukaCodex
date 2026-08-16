@@ -8,8 +8,6 @@ export enum SubscriptionTier {
 // Subscription tier details
 export interface TierFeatures {
   name: string;
-  price: number;
-  currency: string;
   maxRoutePoints: number | null; // null = unlimited
   features: string[];
   color: string;
@@ -18,8 +16,6 @@ export interface TierFeatures {
 export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
   [SubscriptionTier.FREE]: {
     name: 'Free',
-    price: 0,
-    currency: 'EUR',
     maxRoutePoints: 5,
     features: [
       'До 5 точек в маршруте',
@@ -31,8 +27,6 @@ export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
   },
   [SubscriptionTier.PAID]: {
     name: 'Paid',
-    price: 13,
-    currency: 'EUR',
     maxRoutePoints: null,
     features: [
       'Безлимит точек в маршруте',
@@ -47,8 +41,6 @@ export const TIER_FEATURES: Record<SubscriptionTier, TierFeatures> = {
   },
   [SubscriptionTier.ESCORT]: {
     name: 'Escort',
-    price: 33,
-    currency: 'EUR',
     maxRoutePoints: null,
     features: [
       'Персональный план поездки',
@@ -78,6 +70,7 @@ export interface UserSubscription {
 export interface FeatureAccess {
   canCreateUnlimitedRoutes: boolean;
   canAccessGroupChat: boolean;
+  canAccessAlesya: boolean;
   canInviteMembers: boolean;
   canExportPDF: boolean;
   canBookTickets: boolean;
@@ -94,6 +87,7 @@ export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
       return {
         canCreateUnlimitedRoutes: false,
         canAccessGroupChat: false,
+        canAccessAlesya: false,
         canInviteMembers: false,
         canExportPDF: true,
         canBookTickets: false,
@@ -106,6 +100,7 @@ export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
       return {
         canCreateUnlimitedRoutes: true,
         canAccessGroupChat: true,
+        canAccessAlesya: true,
         canInviteMembers: true,
         canExportPDF: true,
         canBookTickets: false,
@@ -118,6 +113,7 @@ export function getFeatureAccess(tier: SubscriptionTier): FeatureAccess {
       return {
         canCreateUnlimitedRoutes: true,
         canAccessGroupChat: true,
+        canAccessAlesya: true,
         canInviteMembers: true,
         canExportPDF: true,
         canBookTickets: false,
@@ -136,35 +132,4 @@ export function canPerformAction(
 ): boolean {
   const access = getFeatureAccess(tier);
   return access[action] as boolean;
-}
-
-// Payment options
-export enum PaymentType {
-  FULL = 'FULL', // One person pays for everyone
-  SPLIT = 'SPLIT', // Each person pays for themselves
-}
-
-export interface PaymentOption {
-  type: PaymentType;
-  totalAmount: number;
-  perPersonAmount: number;
-  participants: number;
-}
-
-// Calculate payment
-export function calculatePayment(
-  tier: SubscriptionTier,
-  participants: number,
-  paymentType: PaymentType
-): PaymentOption {
-  const tierInfo = TIER_FEATURES[tier];
-  const perPersonAmount = tierInfo.price;
-  const totalAmount = perPersonAmount * participants;
-
-  return {
-    type: paymentType,
-    totalAmount: paymentType === PaymentType.FULL ? totalAmount : perPersonAmount,
-    perPersonAmount,
-    participants,
-  };
 }

@@ -4,20 +4,18 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { AlertTriangle, Check, CreditCard, Eye, EyeOff, Lock, LogOut, Monitor, Moon, SlidersHorizontal, Sparkles, Sun, User } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { Button, Switch, Badge } from "../components/ui";
+import { Button, Switch } from "../components/ui";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ONBOARDING_DONE_KEY } from "../components/OnboardingTour";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "../i18n/locales";
 import { useAuthStore } from "../store/authStore";
 import { useProfileStore } from "../store/profileStore";
-import { useSubscriptionStore } from "../store/subscriptionStore";
 import { ACCENT_OPTIONS, useTheme, type AccentPreference } from "../contexts/ThemeContext";
-import { SubscriptionTier } from "../types/subscription";
 import { showToast } from "../lib/toast";
-import { subscriptionTierBenefits, subscriptionTierName } from "../lib/subscriptionI18n";
 import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../lib/apiClient";
 import { cn } from "../lib/utils";
+import { BillingDashboard } from "../components/BillingDashboard";
 import styles from "./SettingsScreen.module.scss";
 
 // ── Confirm dialog ────────────────────────────────────────────────────────────
@@ -176,9 +174,6 @@ function ChangePasswordForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-const CURRENCIES = ["BYN", "EUR", "USD", "RUB"] as const;
-type Currency = (typeof CURRENCIES)[number];
-
 type SettingsSection = "account" | "preferences" | "subscription" | "danger";
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -190,7 +185,6 @@ export function SettingsScreen() {
   const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
   const { user, logout, updateProfile, isGuest, isAuthenticated } = useAuthStore();
   const { notifications, updateNotifications, loadRemoteProfile } = useProfileStore();
-  const { tier, setTier } = useSubscriptionStore();
   const { preference, accent, setPreference, setAccent } = useTheme();
 
   useEffect(() => {
@@ -210,10 +204,6 @@ export function SettingsScreen() {
   const [savingName, setSavingName] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
 
-  const [currency, setCurrency] = useState<Currency>(
-    () => (typeof window !== "undefined" ? (localStorage.getItem("payment-currency") as Currency) ?? "EUR" : "EUR")
-  );
-
   useEffect(() => {
     if (!editingName) {
       setNewName(user?.name ?? "");
@@ -225,15 +215,11 @@ export function SettingsScreen() {
     showToast.success(t("settings.notificationsSaved"));
   };
 
-  const handleCurrencyChange = (c: Currency) => {
-    setCurrency(c);
-    try { localStorage.setItem("payment-currency", c); } catch { /* noop */ }
-  };
+
 
   // Confirm dialogs
   const [logoutConfirm, setLogoutConfirm] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
-  const [upgradeConfirm, setUpgradeConfirm] = useState<string | null>(null);
 
   const handleSaveName = async () => {
     const trimmed = newName.trim();
@@ -257,7 +243,6 @@ export function SettingsScreen() {
   };
 
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [upgradingPlan, setUpgradingPlan] = useState(false);
 
   const handleDeleteAccount = async () => {
     setDeletingAccount(true);
@@ -272,55 +257,6 @@ export function SettingsScreen() {
       setDeleteConfirm(false);
     }
   };
-
-  const handleChangePlan = async (planId: string) => {
-    const plan = plans.find((p) => p.id === planId);
-    if (!plan || plan.price === 0) {
-      setTier(planId as SubscriptionTier);
-      showToast.success(t("settingsExtra.planChanged", { plan: plan?.name ?? planId }));
-      setUpgradeConfirm(null);
-      return;
-    }
-    setUpgradingPlan(true);
-    try {
-      const data = await api.post<{ redirectUrl: string }>("/payments/checkout", {
-        kind: "subscription",
-        planTier: planId,
-        amount: plan.price,
-        currency,
-      });
-      window.location.href = data.redirectUrl;
-    } catch (err) {
-      showToast.error(err instanceof ApiError ? err.message : t("settingsExtra.checkoutError"));
-      setUpgradeConfirm(null);
-    } finally {
-      setUpgradingPlan(false);
-    }
-  };
-
-  const plans = [
-    {
-      id: SubscriptionTier.FREE,
-      name: subscriptionTierName(t, SubscriptionTier.FREE),
-      price: 0,
-      features: subscriptionTierBenefits(t, SubscriptionTier.FREE),
-    },
-    {
-      id: SubscriptionTier.PAID,
-      name: subscriptionTierName(t, SubscriptionTier.PAID),
-      price: 5,
-      features: subscriptionTierBenefits(t, SubscriptionTier.PAID),
-      featured: true,
-    },
-    {
-      id: SubscriptionTier.ESCORT,
-      name: subscriptionTierName(t, SubscriptionTier.ESCORT),
-      price: 12,
-      features: subscriptionTierBenefits(t, SubscriptionTier.ESCORT),
-    },
-  ];
-
-  const upgradePlan = plans.find(p => p.id === upgradeConfirm);
 
   const navItems: { key: SettingsSection; icon: typeof User; label: string }[] = [
     { key: "account", icon: User, label: t("settings.account") },
@@ -605,63 +541,7 @@ export function SettingsScreen() {
           {activeSection === "subscription" && (
             <section className={styles.section} aria-labelledby="settings-subscription">
               <h2 id="settings-subscription" className="sr-only">{t("settings.subscription")}</h2>
-
-        <div className={styles.planGrid}>
-          {plans.map((plan) => {
-            const isCurrent = tier === plan.id;
-            return (
-              <div key={plan.id} className={cn(styles.planCard, plan.featured && styles.featured)}>
-                <div className={styles.planTop}>
-                  <div className={styles.planInfo}>
-                    <h3>{plan.name}</h3>
-                    {plan.featured && <Badge tone="brand" size="sm" className={styles.planBadge}>{t("settings.popular")}</Badge>}
-                  </div>
-                  <div className={styles.planPrice}>
-                    {plan.price === 0 ? t("settings.free") : <>{plan.price} €<span>{t("settings.perMonth")}</span></>}
-                  </div>
-                </div>
-                <ul className={styles.planFeatures}>
-                  {plan.features.map((f, i) => (
-                    <li key={i}><Check /><span>{f}</span></li>
-                  ))}
-                </ul>
-                {isCurrent ? (
-                  <Button size="sm" variant="outline" disabled block>{t("settings.currentPlan")}</Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant={plan.featured ? "primary" : "outline"}
-                    block
-                    onClick={() => setUpgradeConfirm(plan.id)}
-                  >
-                    {plan.price === 0 ? t("settings.switchTo") : t("settings.upgrade")}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <h3>{t("settings.paymentCurrency")}</h3>
-              <p>{t("settings.paymentCurrencyDesc")}</p>
-            </div>
-            <div className={cn(styles.settingControl, styles.settingControlWide)}>
-              <div className={styles.currencyGroup}>
-                {CURRENCIES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={cn(styles.currencyPill, currency === c && styles.currencyPillActive)}
-                    onClick={() => handleCurrencyChange(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+              <BillingDashboard />
             </section>
           )}
 
@@ -705,28 +585,7 @@ export function SettingsScreen() {
         onCancel={() => !deletingAccount && setDeleteConfirm(false)}
       />
 
-      <ConfirmDialog
-        isOpen={!!upgradeConfirm}
-        title={t("settingsExtra.upgradeConfirmTitle", { plan: upgradePlan?.name ?? "" })}
-        message={
-          upgradePlan?.price === 0
-            ? t("settingsExtra.upgradeConfirmMessageFree")
-            : t("settingsExtra.upgradeConfirmMessagePaid", {
-                plan: upgradePlan?.name ?? "",
-                price: upgradePlan?.price ?? 0,
-                currency,
-              })
-        }
-        confirmLabel={
-          upgradingPlan
-            ? t("settingsExtra.openingCheckout")
-            : upgradePlan?.price === 0
-              ? t("settingsExtra.upgradeConfirmLabelFree")
-              : t("settingsExtra.upgradeConfirmLabel")
-        }
-        onConfirm={() => upgradeConfirm && handleChangePlan(upgradeConfirm)}
-        onCancel={() => !upgradingPlan && setUpgradeConfirm(null)}
-      />
+
     </div>
   );
 }

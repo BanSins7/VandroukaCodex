@@ -23,9 +23,11 @@ export type CmsRichTextValue = {
 export type CmsPage = {
   id: string | number;
   slug: string;
+  status?: "draft" | "published";
   title: string;
   subtitle?: string | null;
   body?: CmsRichTextValue | null;
+  metaTitle?: string | null;
   metaDescription?: string | null;
 };
 

@@ -41,7 +41,7 @@ export default function ArticleDetail() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/60 to-transparent"></div>
           
-          <div className="relative z-10 w-full max-w-[1000px] mx-auto px-6 pb-16">
+          <div className="relative z-10 w-full max-w-[1000px] mx-auto px-3 sm:px-6 pb-16">
             <Link to={href("/journal")} className="inline-flex items-center gap-3 bg-black text-white hover:bg-black/80 transition-colors uppercase tracking-widest text-sm md:text-base font-bold mb-10 px-6 py-3 rounded-full drop-shadow-md">
               <ArrowLeft size={18} />
               {t("article.back")}
@@ -59,7 +59,7 @@ export default function ArticleDetail() {
 
         {/* Content Section */}
         <div className="w-full bg-white">
-          <div className="max-w-[1000px] mx-auto px-6 py-16 md:py-24">
+          <div className="max-w-[1000px] mx-auto px-3 sm:px-6 py-12 sm:py-16 md:py-24">
             <div className="space-y-8">
               {article.content.map((block, i) => {
                 if (block.type === 'paragraph') {

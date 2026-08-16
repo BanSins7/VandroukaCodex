@@ -1,0 +1,28 @@
+.wrap {
+  width: 100%;
+  height: min(46vh, 420px);
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: 14px;
+  background: var(--c-bg-subtle);
+}
+
+.map {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+
+  :global(.leaflet-container) {
+    width: 100%;
+    height: 100%;
+    font-family: inherit;
+  }
+}
+
+@media (max-width: 720px) {
+  .wrap {
+    height: 340px;
+    min-height: 260px;
+  }
+}

@@ -22,6 +22,7 @@ export type TripRow = {
   settings_json: unknown;
   route_json: unknown;
   creation_state_json: unknown;
+  billing_mode: "unselected" | "organizer" | "individual";
   group_status: "active" | "closed" | "archived";
   group_status_changed_at: string | null;
   group_archived_at: string | null;

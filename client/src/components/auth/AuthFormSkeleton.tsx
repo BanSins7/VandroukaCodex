@@ -15,7 +15,7 @@ export function AuthFormSkeleton() {
         </header>
         <div className={styles.content}>
           <div className={styles.formCard}>
-            <p className={styles.skeletonLabel}>Vandrouka</p>
+            <p className={styles.skeletonLabel}>BELTRIP</p>
             <Skeleton variant="line" width="60%" height={28} />
             <Skeleton variant="line" width="85%" height={16} style={{ marginTop: 12 }} />
             <div style={{ display: "grid", gap: 16, marginTop: 28 }}>

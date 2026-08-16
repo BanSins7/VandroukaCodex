@@ -31,7 +31,7 @@ function buildICS(events: CalendarEvent[]): string {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Vandrouka//Travel Planner//RU",
+    "PRODID:-//BELTRIP//Travel Planner//RU",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
   ];

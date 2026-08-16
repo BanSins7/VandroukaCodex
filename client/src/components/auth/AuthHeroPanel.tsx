@@ -28,7 +28,7 @@ export function AuthHeroPanel() {
       <div className={styles.heroContent}>
         <div className={styles.logo}>
           <Sparkles size={28} />
-          <span>Vandrouka</span>
+          <span>BELTRIP</span>
         </div>
         <div className={styles.copy}>
           <h2 className={styles.title}>{t("auth.heroTitle")}</h2>

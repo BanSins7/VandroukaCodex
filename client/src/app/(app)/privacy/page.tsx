@@ -1,10 +1,10 @@
 import { PublicLayout } from "@/components/PublicLayout";
 import { PrivacyContent } from "@/components/pages/PrivacyContent";
-import { createRequestPageMetadata } from "@/lib/seo";
+import { createCmsRequestPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata() {
   return {
-    ...(await createRequestPageMetadata("/privacy", "privacy.title", "privacy.s1Text")),
+    ...(await createCmsRequestPageMetadata("/privacy", "privacy", "privacy.title", "privacy.s1Text")),
     robots: { index: false, follow: false },
   };
 }

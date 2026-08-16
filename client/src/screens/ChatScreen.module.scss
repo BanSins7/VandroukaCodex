@@ -908,3 +908,95 @@
   font-weight: $fw-bold;
   line-height: 1;
 }
+
+// TZ RESPONSIVE HARDENING — ultra-narrow chat
+@media (max-width: 420px) {
+  .screen,
+  .chat,
+  .messages,
+  .composer,
+  .composerBox,
+  .row,
+  .bubble,
+  .suggestBlock,
+  .routeInfo {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .chatHeader {
+    padding: 8px 10px;
+  }
+
+  .messages {
+    padding: 12px 10px;
+    gap: 10px;
+  }
+
+  .row {
+    gap: 7px;
+  }
+
+  .avatar {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bubble {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .composer {
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .composerInput {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+
+  .sendBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .chips {
+    margin-inline: -2px;
+    scroll-snap-type: x proximity;
+  }
+
+  .chip {
+    min-height: 36px;
+    scroll-snap-align: start;
+  }
+
+  .budgetGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 340px) {
+  .chatHeaderActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .messages {
+    padding-inline: 8px;
+  }
+
+  .row {
+    gap: 5px;
+  }
+
+  .bubble {
+    padding-inline: 9px;
+  }
+
+  .budgetGrid {
+    grid-template-columns: 1fr;
+  }
+}
+

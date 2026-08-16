@@ -11,7 +11,12 @@ export async function GET(
     const payload = await getPayload({ config });
     const result = await payload.find({
       collection: "pages",
-      where: { slug: { equals: slug } },
+      where: {
+        and: [
+          { slug: { equals: slug } },
+          { status: { equals: "published" } },
+        ],
+      },
       limit: 1,
     });
 

@@ -305,3 +305,21 @@
 }
 
 .sourceLink { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root,
+  .screen,
+  .content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filters {
+    gap: 8px;
+  }
+
+  .grid {
+    gap: 10px;
+  }
+}

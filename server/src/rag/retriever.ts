@@ -7,12 +7,14 @@ import { query as dbQuery } from "../db.js";
 import type { RagContextResult, RagHit } from "./types.js";
 import { miniWebSearch, type WebSnippet } from "./webSearch.js";
 import { isTavilyConfigured, tavilySearch } from "./tavilySearch.js";
-import { enrichCatalogFromSnippets } from "./poiEnrichment.js";
 
 const WEB_SCORE_THRESHOLD = Number(process.env.RAG_WEB_THRESHOLD ?? 0.35);
 
 const FACTUAL_QUERY_PATTERN =
   /(сколько|цена|стоит|часы|работает|как доехать|билет|погода|открыт|вход|расписан|адрес|где наход)/i;
+
+const FRESHNESS_QUERY_PATTERN =
+  /(сейчас|сегодня|актуальн|последн(?:ий|яя|ие)|виз(?:а|ы|ов|овый)|въезд|выезд|границ|пункт\w*\s+пропуск|перел[её]т|авиарейс|рейс|расписан|билет|режим\s+работ|цена|стоимост|погода|currently|today|current|latest|visa|entry\s+requirements?|border|crossing|flight|schedule|ticket|opening\s+hours?|price|weather)/i;
 
 const TRANSPORT_QUERY_PATTERN =
   /(поезд|автобус|маршрутк|электричк|доехать|добраться|как до|рейс|расписан|билет|transport|train|bus|расписание)/i;
@@ -32,10 +34,12 @@ function safeWebSnippets(snippets: WebSnippet[]): WebSnippet[] {
 
 function formatHits(hits: RagHit[], label: string): string {
   if (!hits.length) return "";
-  const blocks = hits.map(
-    (h, i) =>
-      `[${label} ${i + 1}] ${h.title}\n${h.content}${h.metadata?.url ? `\nИсточник: ${h.metadata.url}` : ""}`
-  );
+  const blocks = hits.map((h, i) => {
+    const catalogId = h.source === "location_catalog" && typeof h.metadata?.catalogId === "string"
+      ? `\nID карточки: ${h.metadata.catalogId}`
+      : "";
+    return `[${label} ${i + 1}] ${h.title}${catalogId}\n${h.content}${h.metadata?.url ? `\nИсточник: ${h.metadata.url}` : ""}`;
+  });
   return blocks.join("\n\n");
 }
 
@@ -78,9 +82,20 @@ function dedupeHits(hits: RagHit[], limit = 12): RagHit[] {
 const POI_TYPE_HINT_PATTERN =
   /(ресторан|restaurant|кафе|cafe|усадьб|агроусадьб|музей|museum|парк|park|замок|castle|дворец|palace)/i;
 
+const PLACE_RECOMMENDATION_PATTERN =
+  /(куда\s+(?:сход|поех|съезд)|что\s+посмотреть|посовет|порекоменду|рекомендуй|интересн(?:ое|ые)\s+мест|места\s+(?:рядом|для|в)|локаци|добав(?:ь|ить).*маршрут|постав(?:ь|ить).*точк|where\s+to\s+go|recommend.*place|places\s+to\s+visit)/i;
+
 function shouldWebSearch(kbHits: RagHit[], query: string): boolean {
   const q = query.toLowerCase().trim();
   if (/^(привет|здравств|добрый|спасибо|ок|да|нет)\b/.test(q)) return false;
+
+  // Time-sensitive facts must be refreshed even when an internal hit exists: an
+  // old hit can be highly relevant and still be stale. The answer prompt still
+  // forbids turning web-only names into new POI recommendations.
+  if (FRESHNESS_QUERY_PATTERN.test(q)) return true;
+
+  // Generic POI recommendations come from confirmed BELTRIP places only.
+  if (PLACE_RECOMMENDATION_PATTERN.test(q)) return false;
 
   // Generic accommodation web search is too noisy for chat widgets:
   // Wikipedia/DDG often returns unrelated Belarus pages (politics/history) and
@@ -88,13 +103,15 @@ function shouldWebSearch(kbHits: RagHit[], query: string): boolean {
   // come from dedicated booking/provider data, not broad web snippets.
   if (ACCOMMODATION_QUERY_PATTERN.test(q)) return false;
 
-  if (FACTUAL_QUERY_PATTERN.test(q)) return true;
-  // POI type hints (отель/ресторан/музей etc.) — KB rarely has these specifically.
-  if (POI_TYPE_HINT_PATTERN.test(q)) return true;
-
+  // Web is a fallback, not the default source. A sufficiently relevant internal
+  // catalog/knowledge hit wins even for factual wording; web is used only when
+  // internal grounding is weak or absent.
   if (bestScore(kbHits) >= WEB_SCORE_THRESHOLD) return false;
 
-  return q.length >= 8 || /(где|когда|сколько|как|что|какой)/.test(q);
+  if (FACTUAL_QUERY_PATTERN.test(q)) return true;
+  if (POI_TYPE_HINT_PATTERN.test(q)) return true;
+
+  return q.length >= 12 && /(где|когда|сколько|как|что|какой)/.test(q);
 }
 
 async function catalogPlaceHits(query: string): Promise<RagHit[]> {
@@ -104,8 +121,16 @@ async function catalogPlaceHits(query: string): Promise<RagHit[]> {
       id: `catalog:${p.id}`,
       source: "location_catalog" as const,
       title: p.displayName ?? p.name,
-      content: [p.description, p.city, p.category].filter(Boolean).join(" · ").slice(0, 600),
-      score: 0.5 - i * 0.05,
+      content: [
+        p.description,
+        p.city,
+        p.category,
+        p.workingHours ? `Режим работы: ${p.workingHours}` : null,
+        p.price ? `Стоимость: ${p.price}` : null,
+      ].filter(Boolean).join(" · ").slice(0, 700),
+      // Route-place search has its own relevance score. Preserve that signal so
+      // the generic top-rated fallback (score≈0.1) cannot falsely suppress web.
+      score: Math.max(0.03, Math.min(0.9, Number(p.score ?? 0) / 2)) - i * 0.01,
       metadata: {
         url: undefined,
         catalogId: p.id,
@@ -119,7 +144,7 @@ async function catalogPlaceHits(query: string): Promise<RagHit[]> {
 
 export async function retrieveRagContext(
   query: string,
-  options?: { tripId?: string }
+  options?: { tripId?: string; allowLiveTransport?: boolean; forceWebSearch?: boolean }
 ): Promise<RagContextResult> {
   const [hits, catalogHits] = await Promise.all([
     searchKnowledge(query),
@@ -129,9 +154,9 @@ export async function retrieveRagContext(
   let webUsed = false;
   let allHits = dedupeHits([...catalogHits, ...hits], 12);
 
-  // Pass ONLY KB hits to shouldWebSearch — catalog hits carry a synthetic 0.5 score
-  // that would otherwise mask real web-search needs (e.g. specific hotel names).
-  if (shouldWebSearch(hits, query)) {
+  // Web is normally the last fallback. For time-sensitive questions the caller
+  // may force a refresh even when internal retrieval already found a good hit.
+  if (options?.forceWebSearch === true || shouldWebSearch([...catalogHits, ...hits], query)) {
     // Tavily first (better for POI enrichment), then fallback to free sources in parallel.
     let webSnippets: WebSnippet[] = [];
     if (isTavilyConfigured()) {
@@ -165,36 +190,13 @@ export async function retrieveRagContext(
       }));
       allHits = dedupeHits([...webHits, ...allHits], 10);
 
-      // AI catalog enrichment: validate + write new Belarus POIs to location_catalog.
-      // Triggers when Tavily is configured (paid path; user explicitly opted in).
-      // Validator pipeline filters out non-Belarus / low-confidence / single-source candidates,
-      // so over-triggering here is bounded by validation cost (LLM only) rather than DB pollution.
-      if (isTavilyConfigured()) {
-        const inserted = await enrichCatalogFromSnippets(query, webSnippets);
-        if (inserted.length) {
-          const enrichedHits: RagHit[] = inserted.map((p, i) => ({
-            id: `catalog-ai:${p.id}`,
-            source: "location_catalog" as const,
-            title: p.name,
-            content: [p.description, p.city, p.category].filter(Boolean).join(" · ").slice(0, 600),
-            score: 0.55 - i * 0.05,
-            metadata: {
-              url: p.sources[0],
-              catalogId: p.id,
-              coordinates: [p.lat, p.lng] as [number, number],
-              aiEnriched: true,
-            },
-          }));
-          allHits = dedupeHits([...enrichedHits, ...allHits], 12);
-        }
-      }
     }
   }
 
   const tripBlock = options?.tripId ? await fetchTripContext(options.tripId) : null;
 
   let transportBlock = "";
-  if (TRANSPORT_QUERY_PATTERN.test(query) && options?.tripId) {
+  if (options?.allowLiveTransport !== false && TRANSPORT_QUERY_PATTERN.test(query) && options?.tripId) {
     const stops = await dbQuery<{ name: string }>(
       `SELECT rs.name FROM route_stops rs
        WHERE rs.trip_id = $1 ORDER BY rs.day, rs.position LIMIT 8`,
@@ -229,7 +231,7 @@ export async function retrieveRagContext(
     "База знаний"
   );
   if (kbBlock) {
-    sections.push(`=== Справочная база Vandrouka ===\n${kbBlock}`);
+    sections.push(`=== Справочная база BELTRIP ===\n${kbBlock}`);
   }
 
   const catalogBlock = formatHits(
@@ -237,7 +239,7 @@ export async function retrieveRagContext(
     "Каталог мест"
   );
   if (catalogBlock) {
-    sections.push(`=== Места из каталога Vandrouka ===\n${catalogBlock}`);
+    sections.push(`=== Места из каталога BELTRIP ===\n${catalogBlock}`);
   }
 
   const webBlock = formatHits(allHits.filter((h) => h.source === "web_cache"), "Поиск");
@@ -247,14 +249,14 @@ export async function retrieveRagContext(
 
   if (!sections.length && !webUsed) {
     sections.push(
-      "=== Важно ===\nФактов в базе нет. Не придумывай цены, часы работы и расписания — честно скажи, что данных нет."
+      "=== Важно ===\nПодтверждённых фактов недостаточно. Не придумывай цены, часы работы, географию или расписания."
     );
   }
 
   const context =
     sections.length > 0
       ? sections.join("\n\n")
-      : "Релевантных материалов в базе не найдено. Не выдумывай факты — честно скажи, что данных нет, и задай 1 уточняющий вопрос.";
+      : "Подтверждённых материалов недостаточно. Не выдумывай факты; сообщи об этом естественно, не раскрывая внутреннюю механику источников.";
 
   // Cache web snippets for future queries (async, non-blocking)
   if (webUsed) {
@@ -274,9 +276,11 @@ export async function retrieveRagContext(
   };
 }
 
-export const RAG_SYSTEM_INSTRUCTIONS = `Правила использования базы знаний:
-- Ниже может быть блок «Справочная база Vandrouka» и/или «Дополнительная информация из поиска» — это проверенный контекст для ответа.
-- Опирайся на эти материалы в первую очередь; не выдумывай цены, часы работы и факты, если их нет в контексте.
-- Если данных недостаточно — честно скажи и задай 1 уточняющий вопрос.
-- Не упоминай «RAG», «базу данных» или «поиск» — говори естественно, как гид.
+export const RAG_SYSTEM_INSTRUCTIONS = `Правила использования материалов:
+- Новые именованные туристические рекомендации бери только из подтверждённых мест BELTRIP, уже присутствующих в предоставленном контексте.
+- Веб и справочные материалы допустимы для фактов и актуальных деталей, но не как источник новых POI-рекомендаций.
+- Если конкретный объект не подтверждён, не рекомендуй его. Никогда не объясняй это пользователю словами «нет в каталоге», «нет в базе» или аналогичными; скажи нейтрально, что не удалось подтвердить такую информацию.
+- Не выдумывай цены, часы работы, географию и факты.
+- Если данных недостаточно даже после fallback-поиска — сообщи только о нехватке подтверждённой информации. Уточняющий вопрос допустим лишь при реальной неоднозначности запроса.
+- Не упоминай «RAG», «базу данных», «каталог», «pipeline», «retrieval» или внутреннюю механику поиска — говори естественно, как гид.
 - Цены указывай в BYN, если в контексте не указано иное.`;

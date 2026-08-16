@@ -152,3 +152,32 @@
     padding-bottom: calc($space-5 + env(safe-area-inset-bottom));
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .modal {
+    max-height: 96dvh;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .header {
+    padding: 12px 12px 10px;
+    gap: 8px;
+  }
+
+  .body {
+    padding: 12px;
+  }
+
+  .footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+
+    > * {
+      width: 100%;
+      min-height: 44px;
+      justify-content: center;
+    }
+  }
+}

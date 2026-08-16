@@ -93,6 +93,9 @@ const profilePatchSchema = z.object({
 });
 
 profileRouter.patch("/", async (req: AuthedRequest, res) => {
+  if (req.body && typeof req.body === "object" && "billing" in req.body) {
+    return res.status(403).json({ error: "Billing state is read-only and managed by the payment service", code: "BILLING_READ_ONLY" });
+  }
   const parsed = profilePatchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
   const d = parsed.data;

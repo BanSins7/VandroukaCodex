@@ -28,6 +28,7 @@ type SnapshotItem = {
 
 type Args = {
   limit: number | null;
+  offset: number;
   concurrency: number;
   photos: boolean;
   geocode: boolean;
@@ -35,14 +36,17 @@ type Args = {
   outDir: string;
   minCoveragePercent: number;
   cleanOutDir: boolean;
+  geoapifyMaxRequests: number;
 };
 
 function parseArgs(argv: string[]): Args {
   const value = (name: string) => argv.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
   const limitRaw = value("--limit");
+  const offsetRaw = Number(value("--offset") ?? 0);
   const concurrencyRaw = Number(value("--concurrency") ?? 2);
   return {
     limit: limitRaw ? Math.max(1, Number.parseInt(limitRaw, 10)) : null,
+    offset: Number.isFinite(offsetRaw) ? Math.max(0, Math.floor(offsetRaw)) : 0,
     concurrency: Number.isFinite(concurrencyRaw) ? Math.max(1, Math.min(4, Math.floor(concurrencyRaw))) : 2,
     photos: !argv.includes("--no-photos"),
     geocode: !argv.includes("--no-geocode"),
@@ -50,6 +54,7 @@ function parseArgs(argv: string[]): Args {
     outDir: value("--out") ?? path.resolve(process.cwd(), ".cache", "belarus-travel-snapshot"),
     minCoveragePercent: Math.max(0, Math.min(100, Number(value("--min-coverage") ?? 75))),
     cleanOutDir: argv.includes("--clean"),
+    geoapifyMaxRequests: Math.max(1, Math.min(3, Math.floor(Number(value("--geoapify-max-requests") ?? 3)))),
   };
 }
 
@@ -72,22 +77,27 @@ async function main() {
   if (args.geocode && !geoapifyConfigured) {
     throw new Error("Geoapify key is required for full snapshot geocoding. Configure GEOAPIFY_API_KEY or server/geoapify.local.key, or use --no-geocode.");
   }
-  console.log(`[snapshot] source=${args.baseUrl} photos=${args.photos} geocode=${args.geocode ? "geoapify" : "disabled"} concurrency=${args.concurrency} minCoverage=${args.minCoveragePercent}% limit=${args.limit ?? "all"} clean=${args.cleanOutDir}`);
+  console.log(`[snapshot] source=${args.baseUrl} photos=${args.photos} geocode=${args.geocode ? "geoapify" : "disabled"} concurrency=${args.concurrency} minCoverage=${args.minCoveragePercent}% offset=${args.offset} limit=${args.limit ?? "all"} geoapifyMaxRequests=${args.geoapifyMaxRequests} clean=${args.cleanOutDir}`);
   const home = await fetchBelarusTravelText(new URL("/", args.baseUrl).toString(), { minDelayMs: 0 });
   const reuseNoticeFound = hasBelarusTravelReuseNotice(home);
   if (args.photos && !reuseNoticeFound) {
     throw new Error(`Reuse notice not found; expected text similar to: ${BELARUS_TRAVEL_REUSE_NOTICE}. Refusing to save source photos.`);
   }
 
+  const discoveryLimit = args.limit == null ? undefined : args.offset + args.limit;
   const discovered = await discoverBelarusTravelLandmarks({
     baseUrl: args.baseUrl,
-    limit: args.limit ?? undefined,
+    limit: discoveryLimit,
     onProgress: (message) => console.log(`[snapshot] ${message}`),
   });
-  console.log(`[snapshot] discovered=${discovered.urls.length} via=${discovered.discovery} crawlDelay=${discovered.robots.crawlDelayMs}ms`);
-  if (!discovered.urls.length) throw new Error("No landmark URLs discovered");
+  const selectedUrls = discovered.urls.slice(args.offset, args.limit == null ? undefined : args.offset + args.limit);
+  console.log(`[snapshot] discovered=${discovered.urls.length} selected=${selectedUrls.length} offset=${args.offset} via=${discovered.discovery} crawlDelay=${discovered.robots.crawlDelayMs}ms`);
+  if (!selectedUrls.length) throw new Error("No landmark URLs selected after applying offset/limit");
+  if (args.limit != null && selectedUrls.length !== args.limit) {
+    throw new Error(`Requested ${args.limit} URLs at offset ${args.offset}, but only ${selectedUrls.length} are available.`);
+  }
 
-  const results: SnapshotItem[] = new Array(discovered.urls.length);
+  const results: SnapshotItem[] = new Array(selectedUrls.length);
   let cursor = 0;
   let completed = 0;
 
@@ -95,7 +105,7 @@ async function main() {
     try {
       const html = await fetchBelarusTravelText(url, { minDelayMs: discovered.robots.crawlDelayMs });
       let card = parseBelarusTravelLandmark(html, url);
-      if (args.geocode && card.objectKind !== "lodging") card = await geocodeBelarusTravelCard(card, { enabled: true, provider: "geoapify" });
+      if (args.geocode && card.objectKind !== "lodging") card = await geocodeBelarusTravelCard(card, { enabled: true, provider: "geoapify", maxGeoapifyRequests: args.geoapifyMaxRequests });
       const id = stableBelarusTravelId(url);
       let localPhoto: string | null = null;
       let photoError: string | null = null;
@@ -133,18 +143,18 @@ async function main() {
   async function worker() {
     while (true) {
       const index = cursor++;
-      if (index >= discovered.urls.length) return;
-      const result = await scrapeOne(discovered.urls[index]!);
+      if (index >= selectedUrls.length) return;
+      const result = await scrapeOne(selectedUrls[index]!);
       results[index] = result;
       completed += 1;
       const name = result.card?.title ?? result.url;
       const city = result.card?.city ?? "—";
       const photo = result.localPhoto ? "photo=ok" : result.card?.imageUrl ? `photo=${result.photoError ? "failed" : "not-saved"}` : "photo=none";
-      console.log(`[snapshot] ${completed}/${discovered.urls.length} ${result.status.padEnd(13)} ${city} :: ${name} :: ${photo}`);
+      console.log(`[snapshot] ${completed}/${selectedUrls.length} ${result.status.padEnd(13)} ${city} :: ${name} :: ${photo}`);
     }
   }
 
-  await Promise.all(Array.from({ length: Math.min(args.concurrency, discovered.urls.length) }, () => worker()));
+  await Promise.all(Array.from({ length: Math.min(args.concurrency, selectedUrls.length) }, () => worker()));
 
   const parsed = results.filter((item) => item.card);
   const cards = parsed.map((item) => item.card!);
@@ -181,7 +191,8 @@ async function main() {
     reuseNoticeFound,
     robots: discovered.robots,
     discovery: discovered.discovery,
-    discovered: discovered.urls.length,
+    discovered: selectedUrls.length,
+    selection: { offset: args.offset, limit: args.limit, discoveredBeforeSlice: discovered.urls.length },
     counts,
     completeness,
     quality: {

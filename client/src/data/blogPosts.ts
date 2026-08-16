@@ -48,7 +48,7 @@ const SHARED_CONTENT = `Беларусь — страна, которую час
 
 Белорусы очень дружелюбны и охотно помогают туристам. Английский знают в городах, особенно молодёжь. В музеях и замках часто есть аудиогиды на русском и английском. Большинство достопримечательностей работают с 10:00 до 18:00, понедельник — выходной.
 
-Планируйте маршрут заранее — некоторые объекты требуют предварительной записи или работают только в определённые дни. Vandrouka поможет составить оптимальный маршрут с учётом расстояний и времени работы.
+Планируйте маршрут заранее — некоторые объекты требуют предварительной записи или работают только в определённые дни. BELTRIP поможет составить оптимальный маршрут с учётом расстояний и времени работы.
 
 ## Итог
 
@@ -63,7 +63,7 @@ export const BLOG_POSTS: BlogPost[] = [
     content: SHARED_CONTENT,
     category: "routes",
     tags: ["замки", "маршрут", "уикенд", "Мир", "Несвиж"],
-    author: { name: "AI-гид", avatar: "", role: "AI-гид Vandrouka" },
+    author: { name: "AI-гид", avatar: "", role: "AI-гид BELTRIP" },
     publishedAt: "2026-04-28",
     readingTime: 7,
     coverImage: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Mir_Castle_Complex_-_panoramio_%281%29.jpg/1280px-Mir_Castle_Complex_-_panoramio_%281%29.jpg",
@@ -91,7 +91,7 @@ export const BLOG_POSTS: BlogPost[] = [
     content: SHARED_CONTENT,
     category: "routes",
     tags: ["Минск", "маршрут", "один день", "столица"],
-    author: { name: "AI-гид", avatar: "", role: "AI-гид Vandrouka" },
+    author: { name: "AI-гид", avatar: "", role: "AI-гид BELTRIP" },
     publishedAt: "2026-04-10",
     readingTime: 5,
     coverImage: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Minsk_Prospekt_Nezavisimosti.jpg/1280px-Minsk_Prospekt_Nezavisimosti.jpg",
@@ -130,7 +130,7 @@ export const BLOG_POSTS: BlogPost[] = [
     content: SHARED_CONTENT,
     category: "tips",
     tags: ["советы", "самостоятельно", "транспорт", "бюджет"],
-    author: { name: "AI-гид", avatar: "", role: "AI-гид Vandrouka" },
+    author: { name: "AI-гид", avatar: "", role: "AI-гид BELTRIP" },
     publishedAt: "2026-03-12",
     readingTime: 4,
     coverImage: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f8/Grodno_Old_Town.jpg/1280px-Grodno_Old_Town.jpg",

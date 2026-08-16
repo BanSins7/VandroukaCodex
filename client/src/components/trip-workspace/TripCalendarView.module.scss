@@ -64,17 +64,22 @@
     border-color $dur-fast $ease-out,
     box-shadow $dur-fast $ease-out;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--c-bg-subtle);
     color: var(--c-text);
     border-color: var(--c-brand-muted, var(--c-border));
     box-shadow: var(--shadow-sm);
   }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
 }
 
 .weekGrid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--calendar-columns, 7), minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
   width: 100%;
@@ -86,7 +91,7 @@
   background: var(--c-surface);
 
   @media (max-width: $bp-lg - 1) {
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    grid-template-columns: repeat(var(--calendar-columns, 7), minmax(140px, 1fr));
     overflow-x: auto;
     @include scrollbar-thin;
   }
@@ -583,4 +588,92 @@
   justify-content: flex-end;
   gap: $space-4;
   width: 100%;
+}
+
+.mapPickerStep {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
+}
+
+.mapPickerHint,
+.mapPickerCoordinates {
+  margin: 0;
+  color: var(--c-text-muted);
+  font-size: $fs-12;
+  line-height: $lh-snug;
+}
+
+.mapPickerCoordinates {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--c-text-faint);
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root {
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .header {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .monthTitle {
+    min-width: 0;
+    font-size: 18px;
+    line-height: 1.2;
+  }
+
+  .headerActions {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .navBtn {
+    width: 42px;
+    height: 42px;
+  }
+
+  .weekGrid {
+    grid-template-columns: repeat(var(--calendar-columns, 7), calc(100vw - 36px));
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dayColumn {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .dayHeader {
+    padding: 12px 10px;
+  }
+
+  .dayBody {
+    padding: 10px;
+  }
+
+  .eventImageWrap {
+    height: 96px;
+  }
+
+  .eventBody {
+    padding: 12px;
+  }
+
+  .modalActions {
+    flex-direction: column-reverse;
+  }
+
+  .modalActions > * {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
 }

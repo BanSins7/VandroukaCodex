@@ -98,11 +98,13 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
   },
   "escort-requests": {
     roles: operations,
-    select: `SELECT e.id, e.subtype, e.trip_id, t.name AS trip, e.status, e.comment,
-                    e.created_at, e.updated_at
-             FROM public.escort_requests e LEFT JOIN public.trips t ON t.id=e.trip_id`,
+    select: `SELECT e.id, e.subtype, e.trip_id, t.name AS trip, e.requester_user_id,
+                    requester.email AS requester_email, e.status, e.comment, e.created_at, e.updated_at
+             FROM public.escort_requests e
+             LEFT JOIN public.trips t ON t.id=e.trip_id
+             LEFT JOIN public.users requester ON requester.id=e.requester_user_id`,
     count: "SELECT count(*)::int AS total FROM public.escort_requests",
-    search: "(e.id::text ILIKE $1 OR e.subtype ILIKE $1 OR t.name ILIKE $1 OR e.comment ILIKE $1)",
+    search: "(e.id::text ILIKE $1 OR e.subtype ILIKE $1 OR t.name ILIKE $1 OR requester.email ILIKE $1 OR e.comment ILIKE $1)",
     order: "e.created_at DESC",
   },
 

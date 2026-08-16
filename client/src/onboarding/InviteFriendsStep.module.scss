@@ -555,3 +555,24 @@
     font-size: $fs-12;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .root,
+  .step,
+  .content,
+  .container {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .wrap input,
+  .wrap textarea,
+  .wrap select,
+  .modal input,
+  .modal textarea,
+  .modal select {
+    width: 100%;
+    min-width: 0;
+  }
+}

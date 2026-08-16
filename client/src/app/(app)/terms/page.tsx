@@ -1,10 +1,10 @@
 import { PublicLayout } from "@/components/PublicLayout";
 import { TermsContent } from "@/components/pages/TermsContent";
-import { createRequestPageMetadata } from "@/lib/seo";
+import { createCmsRequestPageMetadata } from "@/lib/seo";
 
 export async function generateMetadata() {
   return {
-    ...(await createRequestPageMetadata("/terms", "terms.title", "terms.s1Text")),
+    ...(await createCmsRequestPageMetadata("/terms", "terms", "terms.title", "terms.s1Text")),
     robots: { index: false, follow: false },
   };
 }

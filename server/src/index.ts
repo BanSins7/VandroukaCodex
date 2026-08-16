@@ -22,6 +22,7 @@ import { verifyAccess } from "./auth/jwt.js";
 import { attachHandlers } from "./ws/handlers.js";
 import { runMigrations } from "./db/migrate.js";
 import { isTripMember } from "./trips/access.js";
+import { getEffectiveBillingAccess } from "./billing/service.js";
 import { seedLocationCatalog } from "./seeds/locationCatalog.js";
 import { syncMissingCatalogPhotos } from "./catalog/photos.js";
 import { ensureSerafimDevUser } from "./seeds/devUser.js";
@@ -39,6 +40,7 @@ import { guestPlannerRouter } from "./guestPlanner/routes.js";
 import { transportRouter } from "./routes/transport.js";
 import { notificationsRouter } from "./notifications/routes.js";
 import { startTripReminderScheduler } from "./notifications/tripReminders.js";
+import { billingRouter } from "./billing/routes.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
@@ -81,6 +83,7 @@ app.use("/api/contact", contactRouter);
 app.use("/api/partner-requests", partnerRequestsRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/profile", profileRouter);
+app.use("/api/billing", billingRouter);
 app.use("/api/transport", transportRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/news", newsRouter);
@@ -138,6 +141,19 @@ server.on("upgrade", async (request, socket, head) => {
 
   const member = await isTripMember(tripId, payload.sub);
   if (!member) {
+    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+    socket.destroy();
+    return;
+  }
+
+  try {
+    const billing = await getEffectiveBillingAccess(payload.sub, tripId);
+    if (billing.tier === "FREE") {
+      socket.write("HTTP/1.1 402 Payment Required\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+  } catch {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
     socket.destroy();
     return;

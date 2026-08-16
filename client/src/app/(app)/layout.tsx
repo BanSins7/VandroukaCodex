@@ -36,11 +36,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   ...baseMetadata,
   title: {
-    default: "Vandrouka - Belarus Travel Planner",
-    template: "%s | Vandrouka",
+    default: "BELTRIP — Belarus Travel Planner",
+    template: "%s | BELTRIP",
   },
-  authors: [{ name: "Vandrouka" }],
-  creator: "Vandrouka",
+  authors: [{ name: "BELTRIP" }],
+  creator: "BELTRIP",
   robots: {
     index: true,
     follow: true,
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Vandrouka",
+    title: "BELTRIP",
     statusBarStyle: "default",
   },
 };

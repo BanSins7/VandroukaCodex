@@ -26,6 +26,7 @@ async function searchCatalog(
     if (query.trim()) params.set("q", query.trim());
     if (options?.category) params.set("category", options.category);
     params.set("limit", String(options?.limit ?? 6));
+    params.set("withPhoto", "1");
     const res = await api.get<{ items?: ApiRoutePlace[] }>(
       `/locations/catalog?${params.toString()}`,
       { skipAuth: true }
@@ -61,7 +62,7 @@ function memberCount(trip: Trip): number {
 function catalogPriceLabel(place: ApiRoutePlace): string {
   if (place.price != null) return `${place.price} BYN`;
   if (place.entryFee != null) return `${place.entryFee} BYN`;
-  return t("aiCards.priceOnRequest");
+  return "";
 }
 
 function collectRouteStopNames(trip: Trip): string[] {
@@ -176,7 +177,7 @@ export async function buildFoodAlongRoute(
     return {
       attachment: null,
       catalogBrief:
-        "В каталоге Vandrouka нет подтверждённых ресторанов у этих остановок. Не придумывай названия заведений.",
+        "Для этих остановок не удалось подтвердить конкретные рестораны. Не придумывай названия заведений.",
     };
   }
 
@@ -186,7 +187,7 @@ export async function buildFoodAlongRoute(
       title: t("aiCards.foodAlongRoute"),
       items: items.slice(0, 6),
     },
-    catalogBrief: `Рестораны из каталога Vandrouka (называй ТОЛЬКО их):\n${lines.join("\n")}`,
+    catalogBrief: `Рестораны из каталога BELTRIP (называй ТОЛЬКО их):\n${lines.join("\n")}`,
   };
 }
 

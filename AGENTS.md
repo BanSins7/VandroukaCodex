@@ -30,7 +30,7 @@ Do not begin from stale assumptions. `deploy` changes often and multiple agents 
 
 ## Repository Shape
 
-- `client/`: Next.js 15 App Router, Auth.js bridge, dashboard, onboarding, trip workspace, Alesya UI/actions, Payload routes.
+- `client/`: Next.js 15 App Router, Auth.js bridge, dashboard, onboarding, trip workspace, Alesya UI/RAG, Payload routes.
 - `server/`: Express API, PostgreSQL, migrations, catalog/RAG, transactional email, WebSocket chat, trip synchronization.
 - `server/landing/`: Vite marketing landing served by Express.
 - `qa/`: release, API, provider, Alesya, and browser checks.
@@ -72,21 +72,33 @@ Primary files:
 
 Owns creation state, departure, dates, interests, route selection, transport, budget, summary, recovery, and transition into trip workspace. Foreign cities are allowed as departure/return/pickup/transit, not tourist POIs.
 
+### Public Platform Navigation
+
+The localized public application shell uses BELTRIP branding. Its desktop/mobile primary navigation order is: About the platform, free route planner, tourist catalog, public events calendar, tariffs. FAQ and Contacts live in the footer rather than the primary header. Public navigation exposes exactly one Account entry (auth for signed-out users, dashboard for signed-in users) and a four-language selector for `ru/en/be/zh`. Keep `/events` as the public events calendar; trip-workspace calendar/schedule is a separate authenticated feature.
+
+Primary files: `client/src/components/PublicLayout.tsx`, `client/src/components/PublicLayout.module.scss`, `client/src/i18n/locales/*/translation.json`, and `client/public/beltrip-logo.webp`.
+
+### Public Read-Only Trip Sharing
+
+Trip route sharing is distinct from group invitations. `POST /api/trips/:tripId/share-link` creates a random 30-day public viewing token whose SHA-256 hash is stored in `trip_readonly_share_links` (migration `047_trip_readonly_share_links.sql`). `GET /api/trips/shared/:token` is the only unauthenticated trip-share read and returns a deliberately sanitized route/calendar snapshot: no member list, emails, chat, budget, organizer notes, tasks, invitation capability, or mutation endpoint. Public `/shared-trip/:token` is `noindex` and exposes no edit controls. QR codes and generic route sharing use this read-only link; group invitation QR codes continue to use the separate invite-token lifecycle. Never substitute one token type for the other.
+
+Primary files: `server/src/trips/shareService.ts`, `server/src/trips/routes/index.ts`, migration `047`, `client/src/components/pages/SharedTripView.tsx`, `client/src/components/QRModal.tsx`, and `client/src/lib/pdfExport.ts`.
+
 ### Public Guest Planner
 
-Owns the anonymous localized `/planner` preview and authenticated `/planner/import` confirmation, the narrow `/api/guest-planner/catalog|preview|import` facade, and session-only guest draft recovery. Anonymous preview never creates a user, trip, membership, route, or budget row. Canonical Belarus POIs are revalidated server-side with a hard five-place limit; foreign departure is transit-only. Route metrics come only from the configured OSRM response and degrade to a textual itinerary with null geometry, distance, and duration when geocoding or routing is unavailable. Import requires authentication, explicit confirmation, and an unexpired HMAC-signed draft; the draft UUID plus a transaction advisory lock makes retry/concurrent import create at most one trip. This subsystem must not reuse or change authorized onboarding, Alesya mutation, booking, or budget-ledger behavior. No database migration is required.
+Owns the anonymous localized `/planner` preview and authenticated `/planner/import` confirmation, the narrow `/api/guest-planner/catalog|preview|import` facade, and session-only guest draft recovery. Anonymous preview never creates a user, trip, membership, route, or budget row. Canonical Belarus POIs are revalidated server-side with a hard five-place limit; foreign departure is transit-only. Route metrics come only from the configured OSRM response and degrade to a textual itinerary with null geometry, distance, and duration when geocoding or routing is unavailable. Import requires authentication, explicit confirmation, and an unexpired HMAC-signed draft; the draft UUID plus a transaction advisory lock makes retry/concurrent import create at most one trip. This subsystem must not reuse or change authorized onboarding, Alesya informational-guide, booking, or budget-ledger behavior. No database migration is required.
 
 Primary files: `client/src/components/guest-planner/*`, `client/src/lib/guestPlanner.ts`, `server/src/guestPlanner/*`, and `qa/e2e/guest-planner.spec.mjs`.
 
 ### Canonical Catalog and Image Rights
 
-Owns stable Belarus POI/food lifecycle, provenance, public filters, stored-photo rights, catalog RAG linkage, and content moderation. Public reads require active `published` rows. Unknown price is null; rating needs a safe source, scale, and review count; duration is visit duration, not opening hours. A stored photo is public only with approval, attribution, allowed license, safe source page, and verification timestamp; otherwise the image region collapses. Hotels, availability, tickets, current prices, and opening hours remain live-provider data and never fall back to static catalog claims. Internal source references and supplier data are admin-only and must not enter public responses or RAG. Full contract: `docs/catalog-content-rights.md`.
+Owns stable Belarus POI/food lifecycle, provenance, public filters, stored-photo rights, catalog RAG linkage, and content moderation. Public reads require active `published` rows. User-facing browse/discovery card grids (public catalog, trip Locations, guest planner, onboarding recommendations, and catalog-backed Alesya cards) request only entries with a publishable stored photo; entries without an approved publishable image remain available for exact-ID/data workflows but must not render as browse cards. Unknown/unverified entry cost stays null and must not render a “price on request / cost to be confirmed” label on these cards. Unknown price is null; rating needs a safe source, scale, and review count; duration is visit duration, not opening hours. A stored photo is public only with approval, attribution, allowed license, safe source page, and verification timestamp; otherwise the image region collapses. Hotels, availability, tickets, current prices, and opening hours remain live-provider data and never fall back to static catalog claims. Internal source references and supplier data are admin-only and must not enter public responses or RAG. Full contract: `docs/catalog-content-rights.md`.
 
 Primary files: `server/src/catalog/*`, `server/src/seeds/locationCatalog.ts`, `server/src/trips/routes/locations.ts`, `server/src/rag/*`, catalog admin routes, catalog client cards, migrations `035_catalog_content_rights.sql` and `036_catalog_nullable_rating_compat.sql`, and catalog QA.
 
 ### Trip Workspace
 
-Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
+Owns discussion, route, locations, budget, calendar, tasks, settings, members, and cross-section synchronization. Server DB is source of truth. `free-day` route placeholders are protected and are never removable or exposed to external-map actions. Canonical attraction stops remove their catalog selection; generated service/custom stops such as restaurant/accommodation/user-choice rows may be removed directly from the persisted route without deleting a catalog selection. After direct route edits, adjacent legs and the calendar must be rebuilt/persisted together. Short route legs (up to roughly 2 km) may auto-select or offer walking inside route construction without changing the trip-wide preferred transport. An empty route uses a dedicated compact empty state and must not expose route-level external-map actions until at least one real stop exists. Booking is no longer a user-facing section; legacy booking tables/endpoints remain read-compatible until a separate data-retention decision.
 
 Activity selections keep immutable attribution and revisioned audit; retained bulk selections are never recreated. Budget allocations use stable memberships and exact server arithmetic. Linked estimates are idempotent planning rows, never payment actions. Primary migrations: `037` and `038`.
 
@@ -108,9 +120,12 @@ Primary files: `server/src/trips/access.ts`, `server/src/trips/groupService.ts`,
 
 ### Alesya / RAG
 
-Owns intent, scope, retrieval, route mutation, live services, budget/schedule guards, widgets, and shared chat persistence. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
+Owns the strict-TZ Alesya informational-guide flow: two-pass semantic request analysis, shared group-chat/dedicated-guide scope, fresh trip route + calendar + current-city context, canonical RAG/catalog grounding, last-resort web fallback, and persisted group-chat replies. Alesya does not mutate trip/platform state and does not use hotel/restaurant/cafe/fuel/pharmacy live-service widgets. Full contract lives in `ALESYA_GUARDRAILS.md`; changes there require same-commit documentation update.
 
 ### Payload Admin and Analytics
+
+Static CMS pages use an explicit `draft`/`published` state. Anonymous/public reads may return only `published` rows. The editable static-page contract includes `about`, `tariffs`, `contacts`, `privacy`, and `terms`, a 125-character title limit, a 15,000-character rich-text limit, `metaTitle`, and `metaDescription`. CMS SEO fields are consumed by page metadata with localized built-in content as fallback. Existing pages are marked published by the append-only Payload migration `20260816_080000_pages_publishing_seo`; new pages default to draft.
+
 
 Payload at `/admin` is the only supported administrator UI. PostgreSQL `public` tables remain the source of truth for users, trips, routes, budgets, calendars, tasks, bookings, messages, memberships, invites, friends, escort requests, news, catalog, and RAG status. Admin APIs use explicit resource/field allowlists; never restore mirror collections or `admin:sync`. Failed catalog reindexing is retried only through authenticated `POST /api/admin/content/catalog/:id/rag`; it records an audit entry and must keep reporting `pending` until Express confirms success.
 
@@ -182,32 +197,42 @@ Email regression test must cover overlapping requests:
 3. Replay consumed code/link: failure.
 4. Expired code/link: explicit expiry error.
 
+## Billing and WebPay Contract
+
+Billing is server-authoritative. `billing_payments` / `billing_subscriptions` created by migration `048_billing_webpay_foundation.sql` are the only payment entitlement source; profile JSON, Zustand/localStorage, trip budgets, redirect URLs, and browser-submitted amounts must never grant paid access. Plans are priced in BYN by server env and stored in minor units. Missing final prices are explicit development placeholders and production checkout stays blocked.
+
+Trip billing has two organizer-selected modes: `organizer` means one verified organizer payment creates a trip subscription covering every accepted participant for the active period; `individual` means each participant needs their own active user subscription. Invite acceptance may happen before payment so an invited user can register/sign in, but unpaid non-organizers are routed to billing before normal group-workspace use. The organizer may enter/configure a new group before payment; premium endpoints themselves remain server-gated.
+
+Provider contract: local `mock` exists only outside production and exercises the real BELTRIP payment/subscription state machine. Real WebPay payload/signature/callback behavior must not be guessed before current merchant documentation/credentials arrive. Cards + ERIP are supported product methods. A success/return URL is never proof of payment; only an authenticated, idempotent provider result may activate entitlement.
+
+Billing tester privileges are server-side and audited. `BILLING_TESTER_EMAILS` is the preferred owner/tester allowlist. A tester may grant/revoke only their own user subscription or a trip they own. Hidden tester UI/secret claim is not an authorization boundary; server checks are mandatory. Mock payment resolution remains limited to the payment owner. Never add a client-only premium flag, shared secret in browser code, or unaudited production backdoor.
+
+Production real-money blockers: final BYN prices, current WebPay merchant/sandbox credentials + official contract, company legal requisites, approved refund rules, receipt/fiscal-document ownership/sample, and HTTPS callback/return URLs. See `docs/billing-webpay.md`.
+
+Primary files: `server/src/billing/*`, migration `048`, `client/src/components/BillingDashboard.tsx`, `client/src/store/subscriptionStore.ts`, `client/src/types/billing.ts`, `/payment-info`, and billing QA.
+
 ## Alesya Product Contract
 
-Tourist POIs stay inside Belarus. Trip may start/end abroad and include foreign pickup/transit. Alesya combines:
+Alesya is a Belarus travel information guide, not a universal assistant and not a platform-control agent. Keep both customer-approved surfaces: group chat and the dedicated trip section. They must use the same scope and answer pipeline.
 
-1. Current persisted trip context.
-2. Canonical RAG/catalog for stable Belarus POIs.
-3. Fresh web/Yandex/provider search for volatile hotels, food, fuel, pharmacies, schedules, tickets, prices, availability, and opening hours.
-4. Deterministic scope, budget, schedule, source, and action guards.
+Canonical request flow:
 
-Canonical flow: localize -> scope -> classify intent -> deterministic command pass -> load trip -> retrieve stable/live data -> budget guard -> scheduler -> answer/widgets -> validate action -> execute -> sync route/calendar/budget/chat.
+1. Load the freshest persisted trip route, actual calendar/activity schedule, and the current user's city when a live location is available; unknown current city must remain unknown.
+2. Pass #1 uses the LLM only as a semantic request analyzer over the full user message, recent dialogue, and trip context. It may return multiple intents/entities/references and a semantic RAG query. Keyword/regex hints must never decide the final category.
+3. Retrieve canonical catalog/RAG grounding from the semantic query. Web search is allowed only as a last fallback when internal grounding is weak or missing; web results may enrich facts but cannot create new canonical POI recommendations. Alesya's strict runtime does not call live hotel/restaurant/cafe/fuel/pharmacy services or live transport-provider search.
+4. Pass #2 receives the original message, analyzer JSON, recent dialogue, fresh trip context, and retrieved facts, then produces the natural-language answer.
+5. Ask a clarification only when the full context still leaves two or more materially different interpretations. Never ask the user to choose a category merely because a message contains multiple intents.
 
 Critical invariants:
 
-- Budget range `0-1,000,000 BYN`; zero means free/walking options unless user explicitly changes budget.
-- No hotel-only filler days, repeated generic restaurants, fake costs, impossible timing, or content after last active route day.
-- Hotels/restaurants/services must be route-aware and fresh-source-backed.
-- Full route exports use Yandex and all points.
-- Car mode offers route/fuel services, not transport booking.
-- Cross-border routes may offer flights; domestic Belarus flights hidden by default.
-- Route returns home when round-trip settings request it.
-- Calendar and route mutations synchronize; invalid chronology or transfer reorder is rejected.
-- Group Alesya answers persist server-side and broadcast. Local-only success is forbidden.
-- `INTERNAL_AI_USER_ID` must be a UUID. Invalid values fall back to the stable built-in Alesya UUID so production message foreign keys remain valid.
-- OpenRouter is the only model API. Chat, classification, route generation, validation, enrichment, and optional embeddings must not fall back to Groq, HCNSEC, direct OpenAI, or another model service. Requests name one exact model and disable OpenRouter model/provider fallbacks.
-- Deterministic `APP_ENV=qa` may route the OpenRouter-compatible protocol only to a validated loopback HTTP fake via `OPENROUTER_BASE_URL`; production/development ignore this override and retain the official OpenRouter endpoint.
-- Provider failure yields intent-specific clarification/fallback, never generic intro or invented mutation.
+- Scope is travel in Belarus: current route, sights, local recommendations, transport/logistics, and typical tourist questions. A foreign city is allowed only as departure/return/transit context for a Belarus trip. Off-topic/general-knowledge requests receive a short scope refusal.
+- Alesya is informational only. It must not add/remove/reorder route points, change dates, budget, transport, calendar, participants, tasks, profile, payments, or any other persisted platform state. Do not emit, parse, validate, or execute Alesya `ACTION` blocks on the strict group/dedicated-guide path.
+- Every substantive answer uses the current persisted route and full schedule when available; do not infer `currentCity` from departure, destination, or first route stop.
+- Resolve pronouns and follow-ups (for example `он`, `там`, `после него`, `завтра`, `во второй день`) from recent dialogue + trip route + schedule before asking a clarification.
+- Canonical BELTRIP catalog/RAG is the source of tourist POI recommendations. Web is a fact-enrichment fallback only. Never invent prices, hours, schedules, availability, coordinates, or places.
+- Group-chat Alesya replies persist server-side and broadcast. Dedicated trip-guide replies use the same semantic/scope logic but are not required by the base TZ to persist as group-chat history.
+- OpenRouter remains the only model API. Chat/classification use the configured exact model/provider policy; provider failure must not mutate data.
+- `INTERNAL_AI_USER_ID` must remain a valid UUID for persisted group-chat Alesya messages.
 
 Read `ALESYA_GUARDRAILS.md` before touching any related file.
 
@@ -302,6 +327,7 @@ Read `docs/production-deployment-runbook.md` only for an explicitly authorized d
 
 Historical and superseded behavior lives in `docs/integration-ledger.md`; read it only for regression or merge-context work.
 
+- 2026-08-16 billing: migration `048` establishes server-authoritative BYN billing, organizer-paid vs individual trip entitlement, non-production mock checkout, audited tester overrides, and provider-safe WebPay scaffolding. Real WebPay remains blocked pending official merchant credentials/contract and legal payment content.
 - 2026-08-01 activity/budget: migrations `037`/`038` add immutable selection attribution/audit and exact membership allocations. Role-scoped totals and linked estimates remain non-payment planning data.
 
 - 2026-08-01 participant transport/shared map: append-only migrations `033` and `034` add stable membership IDs, legacy/current insert compatibility, and one revisioned travel plan per current member. Members edit themselves, organizers may edit accepted members, curators read only, and stale concurrent writes return `409`. Foreign departure/return/transit is provider-geocoded while the arrival POI is a persisted Belarus route stop; domestic flights are hidden and car exposes no booking action. Provider freshness/status/source/timestamp are explicit, unavailable geometry is dotted/textual, participant lines have stable color plus non-color differentiation, and membership deletion removes the plan. The transport-cost interface is nullable/read-only and does not mutate the budget ledger.

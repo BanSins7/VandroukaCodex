@@ -3,6 +3,8 @@ import { z } from "zod";
 import { query } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { emailSupportAddress, isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
+import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
+import { getEffectiveBillingAccess } from "../billing/service.js";
 
 export const escortRouter = Router();
 
@@ -81,19 +83,37 @@ async function notifyEscortRequest(id: string, subtype: string, contact: { name:
   }
 }
 
-escortRouter.post("/", async (req, res) => {
+escortRouter.post("/", requireAuth, async (req: AuthedRequest, res) => {
   const parsed = escortSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload", details: parsed.error.flatten() });
 
   const body = parsed.data;
+
+  try {
+    const access = await getEffectiveBillingAccess(req.user!.sub, body.tripId ?? null);
+    if (access.tier !== "ESCORT") {
+      return res.status(402).json({
+        error: "Escort subscription is required",
+        code: "ESCORT_SUBSCRIPTION_REQUIRED",
+      });
+    }
+  } catch (error) {
+    const candidate = error as { status?: number; code?: string; message?: string };
+    return res.status(candidate.status ?? 403).json({
+      error: candidate.message ?? "Escort access unavailable",
+      code: candidate.code ?? "ESCORT_ACCESS_UNAVAILABLE",
+    });
+  }
+
   const formFields = extractFormFields(req.body as Record<string, unknown>);
   const id = uuid();
 
   await query(
-    `INSERT INTO escort_requests (id, subtype, trip_id, contact_json, form_fields_json, comment)
-     VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6)`,
+    `INSERT INTO escort_requests (id, requester_user_id, subtype, trip_id, contact_json, form_fields_json, comment)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`,
     [
       id,
+      req.user!.sub,
       body.subtype,
       body.tripId ?? null,
       JSON.stringify(body.contact),

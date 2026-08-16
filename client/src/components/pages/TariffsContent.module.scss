@@ -296,6 +296,7 @@
 
 .cardCta {
   display: inline-flex;
+  margin-top: auto;
   align-items: center;
   justify-content: center;
   gap: $space-6;
@@ -586,5 +587,60 @@
     background: var(--c-brand-hover);
     box-shadow: 0 4px 16px color-mix(in srgb, var(--c-brand) 35%, transparent);
     transform: translateY(-1px);
+  }
+}
+
+
+.cmsBody {
+  width: min(760px, 100%);
+  margin: 18px auto 0;
+  text-align: left;
+  color: var(--c-text-muted);
+  line-height: 1.7;
+}
+
+.priceWarning {
+  margin: 16px auto 0;
+  max-width: 720px;
+  padding: 10px 14px;
+  border: 1px solid #eadb9e;
+  border-radius: 12px;
+  background: #fff7d6;
+  color: #6d5300;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .hero,
+  .comparisonSection,
+  .faqSection,
+  .bottomCta {
+    padding-inline: 10px;
+  }
+
+  .comparisonTableWrapper {
+    margin-inline: -10px;
+    padding-inline: 10px;
+    scroll-padding-inline: 10px;
+  }
+
+  .comparisonTable {
+    min-width: 480px;
+  }
+
+  .faqTrigger {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .faqAnswer {
+    padding-inline: 12px;
+  }
+
+  .bottomCtaBtn {
+    width: 100%;
+    justify-content: center;
   }
 }

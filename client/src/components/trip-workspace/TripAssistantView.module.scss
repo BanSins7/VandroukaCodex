@@ -29,3 +29,18 @@
   min-height: 0;
   display: flex;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .header {
+    padding: 10px 10px 8px;
+  }
+
+  .header h1 {
+    font-size: 20px;
+  }
+
+  .assistant {
+    min-width: 0;
+  }
+}

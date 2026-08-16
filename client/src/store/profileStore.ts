@@ -66,7 +66,6 @@ interface ProfileStoreState {
   setLanguage: (language: AppLocale) => Promise<boolean>;
   updateProfile: (profile: Partial<ProfileData>) => void;
   updateSecurity: (security: Partial<SecuritySettings>) => void;
-  updateBilling: (billing: Partial<BillingSettings>) => void;
   updateNotifications: (notifications: Partial<NotificationSettings>) => void;
   updatePrivacy: (privacy: Partial<PrivacySettings>) => void;
   revokeSession: (sessionId: string) => void;
@@ -238,11 +237,6 @@ export const useProfileStore = create<ProfileStoreState>()(
       }),
       updateSecurity: (security) => set((state) => {
         const next = { security: { ...state.security, ...security } };
-        syncRemote(next);
-        return next;
-      }),
-      updateBilling: (billing) => set((state) => {
-        const next = { billing: { ...state.billing, ...billing } };
         syncRemote(next);
         return next;
       }),

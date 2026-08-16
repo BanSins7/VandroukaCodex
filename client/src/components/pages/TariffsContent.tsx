@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { TFunction } from "i18next";
@@ -14,7 +14,11 @@ import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn, formatPrice } from "@/lib/utils";
 import { useCmsFaq } from "@/lib/useCmsFaq";
+import { hasCmsBody, useCmsPage } from "@/lib/useCmsPage";
+import { CmsRichText } from "./CmsRichText";
 import { getLocaleFromPath, normalizeAppLocale, withLocale } from "@/i18n/locales";
+import { api } from "@/lib/apiClient";
+import type { BillingPlan } from "@/types/billing";
 import styles from "./TariffsContent.module.scss";
 
 // ── Tier config ───────────────────────────────────────────────────────────────
@@ -143,10 +147,18 @@ export function TariffsContent() {
   const { t, i18n } = useTranslation();
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname) ?? normalizeAppLocale(i18n.language);
+  const cmsPage = useCmsPage("tariffs");
+  const cmsBodyEnabled = hasCmsBody(cmsPage);
   const plannerHref = withLocale("/planner", locale);
-  const authHref = withLocale("/auth", locale);
   const [billing, setBilling] = useState<Billing>("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([]);
+
+  useEffect(() => {
+    void api.get<{ items: BillingPlan[] }>("/billing/plans", { skipAuth: true })
+      .then((data) => setBillingPlans(Array.isArray(data.items) ? data.items : []))
+      .catch(() => undefined);
+  }, []);
   const fallbackFaq = useMemo(() => FAQ_KEYS.map((item) => ({
     id: `pricing-${item}`,
     page: "pricing",
@@ -155,6 +167,14 @@ export function TariffsContent() {
     answer: t(`pricing.faq.${item}.a`),
   })), [t]);
   const faqItems = useCmsFaq("pricing", fallbackFaq);
+  const annualDiscountPercent = useMemo(() => {
+    const monthly = billingPlans.find((plan) => plan.tier === SubscriptionTier.PAID && plan.period === "monthly");
+    const annual = billingPlans.find((plan) => plan.tier === SubscriptionTier.PAID && plan.period === "annual");
+    if (!monthly || !annual || monthly.amount <= 0) return null;
+    const fullYear = monthly.amount * 12;
+    if (annual.amount >= fullYear) return null;
+    return Math.round((1 - annual.amount / fullYear) * 100);
+  }, [billingPlans]);
 
   return (
     <div>
@@ -165,11 +185,21 @@ export function TariffsContent() {
           {t("pricing.label")}
         </div>
         <h1 className={styles.heroTitle}>
-          {t("pricing.title")}
+          {cmsPage?.title || t("pricing.title")}
         </h1>
         <p className={styles.heroSubtitle}>
-          {t("pricing.subtitle")}
+          {cmsPage?.subtitle || t("pricing.subtitle")}
         </p>
+        {cmsBodyEnabled && (
+          <div className={styles.cmsBody}>
+            <CmsRichText value={cmsPage?.body} />
+          </div>
+        )}
+        {billingPlans.some((plan) => plan.placeholderPrice) && (
+          <div className={styles.priceWarning}>
+            {t("pricing.testPriceNotice", { defaultValue: "До утверждения финальных тарифов отображаются тестовые цены в BYN." })}
+          </div>
+        )}
 
         {/* Billing toggle */}
         <div className={styles.billingToggle}>
@@ -186,7 +216,9 @@ export function TariffsContent() {
             onClick={() => setBilling("annual")}
           >
             {t("pricing.annual")}
-            <span className={styles.billingSave}>−17%</span>
+            {annualDiscountPercent !== null && annualDiscountPercent > 0 && (
+              <span className={styles.billingSave}>−{annualDiscountPercent}%</span>
+            )}
           </button>
         </div>
       </section>
@@ -196,13 +228,14 @@ export function TariffsContent() {
         {(Object.values(SubscriptionTier) as SubscriptionTier[]).map((tier) => {
           const info = TIER_FEATURES[tier];
           const isPopular = tier === FEATURED_TIER;
-          const isFree = info.price === 0;
-          const monthlyPrice = info.price;
-          const annualPrice = Math.round(info.price * 10);
-          const displayPrice = billing === "annual" ? annualPrice : monthlyPrice;
+          const isFree = tier === SubscriptionTier.FREE;
+          const serverPlan = billingPlans.find((plan) => plan.tier === tier && plan.period === billing);
+          const monthlyServerPlan = billingPlans.find((plan) => plan.tier === tier && plan.period === "monthly");
+          const monthlyPrice = isFree ? 0 : (monthlyServerPlan?.amount ?? null);
+          const displayPrice = isFree ? 0 : (serverPlan?.amount ?? null);
           const period = billing === "annual" ? t("pricing.perYear") : t("pricing.perMonth");
-          const originalMonthlyTotal = billing === "annual" ? monthlyPrice * 12 : null;
-          const annualSavings = originalMonthlyTotal ? originalMonthlyTotal - annualPrice : null;
+          const originalMonthlyTotal = billing === "annual" && monthlyPrice !== null ? monthlyPrice * 12 : null;
+          const annualSavings = originalMonthlyTotal !== null && displayPrice !== null ? Math.max(0, originalMonthlyTotal - displayPrice) : null;
 
           return (
             <div
@@ -239,12 +272,12 @@ export function TariffsContent() {
                 ) : (
                   <>
                     <span className={styles.priceAmount}>
-                      {formatPrice(displayPrice, info.currency)}
+                      {displayPrice === null ? "—" : formatPrice(displayPrice, serverPlan?.currency ?? "BYN")}
                     </span>
                     <span className={styles.pricePeriod}>{period}</span>
-                    {billing === "annual" && annualSavings && (
+                    {billing === "annual" && annualSavings !== null && annualSavings > 0 && (
                       <span className={styles.priceOriginal}>
-                        {formatPrice(originalMonthlyTotal, info.currency)}
+                        {originalMonthlyTotal === null ? "—" : formatPrice(originalMonthlyTotal, monthlyServerPlan?.currency ?? "BYN")}
                       </span>
                     )}
                   </>
@@ -263,7 +296,9 @@ export function TariffsContent() {
 
               {/* CTA */}
               <Link
-                href={isFree ? plannerHref : authHref}
+                href={isFree
+                  ? plannerHref
+                  : withLocale(`/auth?redirect=${encodeURIComponent(withLocale(`/dashboard/profile/billing?plan=${tier}`, locale))}`, locale)}
                 className={cn(styles.cardCta, isPopular && styles.cardCtaPrimary)}
               >
                 {isFree
@@ -272,15 +307,6 @@ export function TariffsContent() {
                 <ArrowRight size={14} />
               </Link>
 
-              {tier === SubscriptionTier.ESCORT && (
-                <Link
-                  href="/dashboard/assistant"
-                  className={styles.cardCtaSecondary}
-                >
-                  <Headphones size={13} />
-                  {t("pricing.escortRequest")}
-                </Link>
-              )}
             </div>
           );
         })}

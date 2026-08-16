@@ -314,6 +314,46 @@
   padding: $space-8 $space-8 $space-10;
 }
 
+
+.emptyRouteState {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-5;
+  min-height: 220px;
+  padding: $space-10;
+  border: 1px dashed color-mix(in srgb, var(--c-brand) 30%, var(--c-border));
+  border-radius: $radius-md;
+  background: color-mix(in srgb, var(--c-brand-soft) 18%, var(--c-surface));
+}
+
+.emptyRouteIcon {
+  @include flex-center;
+  width: 42px;
+  height: 42px;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+}
+
+.emptyRouteCopy {
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  max-width: 38ch;
+
+  strong {
+    color: var(--c-text);
+    font-size: $fs-16;
+  }
+
+  span {
+    color: var(--c-text-muted);
+    font-size: $fs-13;
+    line-height: $lh-relaxed;
+  }
+}
+
 .timelineItem {
   display: grid;
   grid-template-columns: 20px 1fr;
@@ -1002,4 +1042,67 @@
   font-size: $fs-12;
   font-weight: $fw-semibold;
   color: var(--c-brand-text);
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .header {
+    padding: 10px 10px 8px;
+    gap: 8px;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .headerActions > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .headerActions > :last-child {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .headerMapsMenu,
+  .headerMapsTrigger {
+    width: 100%;
+  }
+
+  .headerMapsTrigger {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .body {
+    min-width: 0;
+  }
+
+  .transportBookingRow {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .transportBookingRow > :last-child {
+    grid-column: 2;
+  }
+
+  .alesyaBubble {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 10px 12px;
+  }
+
+  .modalFooter {
+    flex-direction: column-reverse;
+  }
+
+  .modalFooter > * {
+    width: 100%;
+    justify-content: center;
+  }
 }

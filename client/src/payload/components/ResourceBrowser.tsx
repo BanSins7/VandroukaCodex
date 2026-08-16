@@ -62,6 +62,17 @@ const sectionLabels: Record<string, string> = {
 type Row = Record<string, unknown>;
 type Result = { rows: Row[]; total: number; page: number; limit: number };
 
+function looksLikeCorruptedText(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const text = value.trim();
+  return text.length >= 3 && /^\?+(?:\s+\?+)*$/.test(text);
+}
+
+function prepareEditingRow(resource: string, row: Row): Row {
+  if (resource !== "users" || !looksLikeCorruptedText(row.name)) return { ...row };
+  return { ...row, name: "", _corruptedName: true };
+}
+
 const editorFields: Record<string, Array<{ key: string; label: string; type?: string; options?: Array<{ label: string; value: string }> }>> = {
   users: [
     { key: "name", label: "Имя" },
@@ -107,6 +118,7 @@ function render(value: unknown) {
   if (typeof value === "boolean") return value ? "Да" : "Нет";
   if (typeof value === "object") return JSON.stringify(value);
   const text = String(value);
+  if (looksLikeCorruptedText(text)) return "⚠ Повреждённый текст";
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) {
     const date = new Date(text);
     if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(date);
@@ -242,7 +254,7 @@ export default function ResourceBrowser() {
     if (resource === "messages") return <button type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/moderation/messages/${encodeURIComponent(id)}`, { isDeleted: !row.is_deleted }, row.is_deleted ? "Сообщение восстановлено." : "Сообщение скрыто.")}>{row.is_deleted ? "Восстановить" : "Скрыть"}</button>;
     if (resource === "escort-requests") return <select value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/escort-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="done">Выполнена</option><option value="closed">Закрыта</option></select>;
     if (resource === "partner-requests") return <select value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/partner-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус партнёрской заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="approved">Одобрена</option><option value="rejected">Отклонена</option><option value="closed">Закрыта</option></select>;
-    if (editorFields[resource]) return <button type="button" onClick={() => setEditing({ ...row })}>Изменить</button>;
+    if (editorFields[resource]) return <button type="button" onClick={() => setEditing(prepareEditingRow(resource, row))}>Изменить</button>;
     return null;
   }
 
@@ -254,6 +266,6 @@ export default function ResourceBrowser() {
     {result && <><div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}{result.rows.some((row) => actions(row)) && <th>Действие</th>}</tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={String(row[column] ?? "")}>{render(row[column])}</td>)}{actions(row) && <td className="vandrouka-row-action">{actions(row)}</td>}</tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
       <footer className="vandrouka-pagination"><span>Всего: {result.total}</span><button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Назад</button><span>{page} / {pages}</span><button disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Вперёд</button></footer></>}
     {details != null && <DetailsPanel title="Полная карточка поездки" data={details} onClose={() => setDetails(null)} />}
-    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => setEditing(null)}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}><header><h2>{editing._new ? "Добавить запись" : "Изменить запись"}</h2><button type="button" onClick={() => setEditing(null)}>Закрыть</button></header><form onSubmit={(event) => { event.preventDefault(); const id = String(editing.id); const isNew = Boolean(editing._new); const path = resource === "news" ? (isNew ? "/api/admin/content/news" : `/api/admin/content/news/${encodeURIComponent(id)}`) : resource === "catalog" ? `/api/admin/content/catalog/${encodeURIComponent(id)}` : `/api/admin/operations/${resource}/${encodeURIComponent(id)}`; const success = resource === "catalog" ? "Место сохранено." : resource === "news" ? "Новость сохранена." : resource === "users" ? "Пользователь сохранён." : "Поездка сохранена."; void mutate(path, patchBody(resource, editing), success, isNew ? "POST" : "PATCH"); }}>{editorFields[resource].map((field) => <label key={field.key}>{field.type === "checkbox" ? <><input type="checkbox" checked={Boolean(editing[field.key])} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.checked })} /> {field.label}</> : field.type === "select" ? <>{field.label}<select value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })}><option value="" disabled>Выберите значение</option>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></> : <>{field.label}<input type={field.type ?? "text"} step={field.type === "number" ? "any" : undefined} value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })} /></>}</label>)}<button type="submit" disabled={Boolean(busy)}>Сохранить</button></form></aside></div>}
+    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => setEditing(null)}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}><header><h2>{editing._new ? "Добавить запись" : "Изменить запись"}</h2><button type="button" onClick={() => setEditing(null)}>Закрыть</button></header><form onSubmit={(event) => { event.preventDefault(); const id = String(editing.id); const isNew = Boolean(editing._new); const path = resource === "news" ? (isNew ? "/api/admin/content/news" : `/api/admin/content/news/${encodeURIComponent(id)}`) : resource === "catalog" ? `/api/admin/content/catalog/${encodeURIComponent(id)}` : `/api/admin/operations/${resource}/${encodeURIComponent(id)}`; const success = resource === "catalog" ? "Место сохранено." : resource === "news" ? "Новость сохранена." : resource === "users" ? "Пользователь сохранён." : "Поездка сохранена."; void mutate(path, patchBody(resource, editing), success, isNew ? "POST" : "PATCH"); }}>{Boolean(editing._corruptedName) && <div className="vandrouka-editor-warning">Имя в этой старой записи было повреждено кодировкой. Введите корректное имя и сохраните запись. При следующем входе через Google имя также восстановится автоматически.</div>}{editorFields[resource].map((field) => <label key={field.key}>{field.type === "checkbox" ? <><input type="checkbox" checked={Boolean(editing[field.key])} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.checked })} /> {field.label}</> : field.type === "select" ? <>{field.label}<select value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })}><option value="" disabled>Выберите значение</option>{field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></> : <>{field.label}<input type={field.type ?? "text"} step={field.type === "number" ? "any" : undefined} value={String(editing[field.key] ?? "")} onChange={(event) => setEditing({ ...editing, [field.key]: event.target.value })} /></>}</label>)}<button type="submit" disabled={Boolean(busy)}>Сохранить</button></form></aside></div>}
   </main>;
 }

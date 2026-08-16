@@ -210,3 +210,34 @@
     cursor: not-allowed;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .overlay {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: min(92dvh, 680px);
+    padding: 14px;
+    border-radius: 18px 18px 10px 10px;
+  }
+
+  .qrWrap {
+    width: min(232px, calc(100dvw - 72px));
+    height: min(232px, calc(100dvw - 72px));
+  }
+
+  .urlRow {
+    min-width: 0;
+  }
+
+  .url {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+

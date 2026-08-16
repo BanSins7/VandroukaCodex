@@ -359,3 +359,23 @@
   color: var(--c-text-muted);
   font-weight: $fw-regular;
 }
+
+// PHONE HEADER POLISH (380x678 reference)
+@media (max-width: 480px) {
+  .header {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .headerMain {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .headerActions,
+  .headerToolbarSlot {
+    width: 100%;
+    min-width: 0;
+  }
+}

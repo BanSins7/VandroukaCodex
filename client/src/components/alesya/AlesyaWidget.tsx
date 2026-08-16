@@ -80,8 +80,26 @@ export function AlesyaWidget({
   const isOnboarding = layout === "onboarding";
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, typing, open]);
+    if (!open) return;
+
+    let frame = 0;
+    const scrollToLatest = (behavior: ScrollBehavior = "smooth") => {
+      const node = scrollRef.current;
+      if (!node) return;
+      node.scrollTo({ top: node.scrollHeight, behavior });
+    };
+
+    frame = window.requestAnimationFrame(() => {
+      scrollToLatest();
+      window.requestAnimationFrame(() => scrollToLatest("auto"));
+    });
+    const timer = window.setTimeout(() => scrollToLatest(), 90);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [messages.length, typing, open]);
 
   useEffect(() => {
     if (!open) return;

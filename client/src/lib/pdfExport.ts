@@ -27,6 +27,14 @@ export interface TripRoutePlanExport {
     distance: string;
     via?: string;
   }[];
+  currency?: string;
+  totalSpent?: number;
+  participantTotals?: {
+    userId: string;
+    name: string;
+    amount: number;
+    categories?: { categoryId: string; amount: number }[];
+  }[];
 }
 
 type TDocumentDefinitions = Record<string, unknown>;
@@ -74,6 +82,17 @@ function tr(key: string, locale?: PdfExportLocale, options?: Record<string, unkn
     lng: pdfLocale(locale),
     ...options,
   });
+}
+
+function tripLegModeLabel(mode: TripRoutePlanExport["legs"][number]["mode"], locale?: PdfExportLocale): string {
+  switch (mode) {
+    case "bus": return tr("legBus", locale);
+    case "train": return tr("legTrain", locale);
+    case "flight": return tr("legFlight", locale);
+    case "walk": return tr("legWalk", locale);
+    case "transit": return tr("legTransit", locale);
+    default: return tr("legDrive", locale);
+  }
 }
 
 function localizedDate(locale?: PdfExportLocale): string {
@@ -268,7 +287,7 @@ function generateRoutePDFDefinition(
 
   return {
     content: [
-      { text: "Vandrouka", style: "header", color: "#0ea5e9", margin: [0, 0, 0, 5] },
+      { text: "BELTRIP", style: "header", color: "#0ea5e9", margin: [0, 0, 0, 5] },
       { text: tr("subheader", locale), style: "subheader", color: "#6b7280", margin: [0, 0, 0, 20] },
       { text: route.destination, style: "title", margin: [0, 0, 0, 10] },
       { text: route.description, style: "description", margin: [0, 0, 0, 15] },
@@ -381,14 +400,7 @@ function generateTripRoutePlanPDFDefinition(
 
     const leg = plan.legs[i];
     if (leg) {
-      const modeLabel =
-        leg.mode === "bus"
-          ? tr("legBus", locale)
-          : leg.mode === "train"
-            ? tr("legTrain", locale)
-            : leg.mode === "flight"
-              ? tr("legFlight", locale)
-              : tr("legDrive", locale);
+      const modeLabel = tripLegModeLabel(leg.mode, locale);
       const viaPart = leg.via ? ` ${tr("via", locale)} ${leg.via}` : "";
       stopBlocks.push({
         text: `${modeLabel} · ${leg.duration} · ${leg.distance}${viaPart}`,
@@ -398,9 +410,38 @@ function generateTripRoutePlanPDFDefinition(
     }
   });
 
+  const participantBudgetSection = plan.participantTotals?.length
+    ? [
+        { text: tr("participantBudget", locale), style: "sectionHeader", margin: [0, 18, 0, 10] },
+        {
+          table: {
+            widths: ["*", "auto"],
+            body: [
+              [
+                { text: tr("participant", locale), bold: true, style: "tableCell" },
+                { text: tr("cost", locale), bold: true, style: "tableCell", alignment: "right" },
+              ],
+              ...plan.participantTotals.map((participant) => [
+                { text: participant.name, style: "tableCell" },
+                { text: `${participant.amount.toFixed(2)} ${plan.currency ?? "BYN"}`, style: "tableCell", alignment: "right" },
+              ]),
+              ...(typeof plan.totalSpent === "number"
+                ? [[
+                    { text: tr("total", locale), bold: true, style: "tableCell" },
+                    { text: `${plan.totalSpent.toFixed(2)} ${plan.currency ?? "BYN"}`, bold: true, style: "tableCell", alignment: "right" },
+                  ]]
+                : []),
+            ],
+          },
+          layout: "lightHorizontalLines",
+          margin: [0, 0, 0, 6],
+        },
+      ]
+    : [];
+
   return {
     content: [
-      { text: "Vandrouka", style: "header", color: "#6366f1", margin: [0, 0, 0, 5] },
+      { text: "BELTRIP", style: "header", color: "#6366f1", margin: [0, 0, 0, 5] },
       { text: tr("subheader", locale), style: "subheader", color: "#6b7280", margin: [0, 0, 0, 16] },
       { text: plan.tripName, style: "title", margin: [0, 0, 0, 6] },
       ...(plan.dateRange
@@ -414,6 +455,7 @@ function generateTripRoutePlanPDFDefinition(
       ...mapSection,
       { text: tr("route", locale), style: "sectionHeader", margin: [0, 0, 0, 12] },
       ...stopBlocks,
+      ...participantBudgetSection,
       {
         text: [`${tr("createdWith", locale)}\n`, currentDate],
         fontSize: 9,
@@ -461,7 +503,7 @@ function generateActivitiesPDFDefinition(
 
   return {
     content: [
-      { text: "Vandrouka", style: "header", color: "#0ea5e9", margin: [0, 0, 0, 5] },
+      { text: "BELTRIP", style: "header", color: "#0ea5e9", margin: [0, 0, 0, 5] },
       { text: tr("subheader", locale), style: "subheader", color: "#6b7280", margin: [0, 0, 0, 20] },
       { text: tripName || tr("selectedActivities", locale), style: "title", margin: [0, 0, 0, 20] },
       { text: tr("activitiesList", locale), style: "sectionHeader", margin: [0, 0, 0, 15] },
@@ -661,6 +703,70 @@ export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
   }
 }
 
+export async function exportTripRoutePlanToExcel(
+  plan: TripRoutePlanExport,
+  locale?: PdfExportLocale,
+  mapEl?: HTMLElement | null
+): Promise<void> {
+  const appLocale = pdfLocale(locale);
+  const toastId = showToast.loading(tr("generatingExcel", appLocale));
+  try {
+    const { Workbook } = await getExcelJs();
+    const wb = new Workbook();
+    const routeSheet = wb.addWorksheet(tr("route", appLocale).slice(0, 31) || "Route");
+    routeSheet.addRows([
+      [tr("trip", appLocale), plan.tripName],
+      ...(plan.dateRange ? [[tr("dates", appLocale), plan.dateRange]] : []),
+      [],
+      [tr("day", appLocale), tr("time", appLocale), tr("name", appLocale), tr("description", appLocale), tr("transport", appLocale), tr("duration", appLocale), tr("distance", appLocale)],
+      ...plan.stops.map((stop, index) => {
+        const leg = plan.legs[index];
+        return [
+          stop.day,
+          stop.time,
+          stop.name,
+          stop.description,
+          leg ? tripLegModeLabel(leg.mode, appLocale) : "",
+          leg?.duration ?? "",
+          leg?.distance ?? "",
+        ];
+      }),
+    ]);
+    [8, 12, 30, 48, 16, 16, 16].forEach((width, index) => { routeSheet.getColumn(index + 1).width = width; });
+
+    const mapImageDataUrl = await captureMapImage(mapEl);
+    if (mapImageDataUrl) {
+      const mapSheet = wb.addWorksheet(tr("routeMap", appLocale).slice(0, 31) || "Map");
+      const imageId = wb.addImage({ base64: mapImageDataUrl, extension: "png" });
+      mapSheet.addImage(imageId, {
+        tl: { col: 0, row: 0 },
+        ext: { width: 960, height: 540 },
+      });
+      mapSheet.getColumn(1).width = 130;
+      for (let row = 1; row <= 28; row += 1) mapSheet.getRow(row).height = 15;
+    }
+
+    if (plan.participantTotals?.length) {
+      const budgetSheet = wb.addWorksheet(tr("budget", appLocale).slice(0, 31) || "Budget");
+      budgetSheet.addRows([
+        [tr("participant", appLocale), tr("cost", appLocale), tr("currency", appLocale)],
+        ...plan.participantTotals.map((participant) => [participant.name, participant.amount, plan.currency ?? "BYN"]),
+        [],
+        [tr("total", appLocale), plan.totalSpent ?? plan.participantTotals.reduce((sum, participant) => sum + participant.amount, 0), plan.currency ?? "BYN"],
+      ]);
+      [32, 18, 12].forEach((width, index) => { budgetSheet.getColumn(index + 1).width = width; });
+    }
+
+    await downloadXlsxWorkbook(wb, `${localizedFilenamePart(plan.tripName, tr("route", appLocale))}_${tr("routeFilename", appLocale)}.xlsx`);
+    showToast.dismiss(toastId);
+    showToast.success(tr("excelDownloaded", appLocale));
+  } catch (error) {
+    console.error("Trip Excel export error:", error);
+    showToast.dismiss(toastId);
+    showToast.error(tr("fileCreateError", appLocale));
+  }
+}
+
 export async function exportActivitiesToExcel(
   activities: ActivityExportItem[],
   tripName: string
@@ -700,16 +806,23 @@ export function generateShareLink(token: string): string {
   return buildTripJoinLink(token);
 }
 
+/** Invitation credential: grants access only through the group invite lifecycle. */
 export async function requestInviteShareLink(tripId: string): Promise<string> {
   const result = await api.post<{ url: string }>(`/trips/${tripId}/invite-link`, {});
   return result.url;
 }
 
+/** Public read-only route snapshot. It never grants membership or edit rights. */
+export async function requestReadonlyShareLink(tripId: string): Promise<string> {
+  const result = await api.post<{ url: string }>(`/trips/${tripId}/share-link`, {});
+  return result.url;
+}
+
 export async function copyShareLink(tripId: string): Promise<void> {
   try {
-    const link = await requestInviteShareLink(tripId);
+    const link = await requestReadonlyShareLink(tripId);
     await copyTextToClipboard(link);
-    showToast.success(tr("linkCopied"));
+    showToast.success(tr("routeLinkCopied"));
   } catch {
     showToast.error(tr("linkCopyError"));
   }
@@ -722,22 +835,23 @@ export async function shareRoute(route: TravelRoute, tripId?: string): Promise<v
     duration: route.totalDuration,
     budget: budgetText,
   });
-  const url = tripId ? await requestInviteShareLink(tripId) : (typeof window !== "undefined" ? window.location.href : "");
+  const url = tripId ? await requestReadonlyShareLink(tripId) : (typeof window !== "undefined" ? window.location.href : "");
 
   if (navigator.share) {
     try {
       await navigator.share({ title: tr("shareRouteTitle", undefined, { destination: route.destination }), text, url });
       return;
     } catch {
-      // fallback to clipboard
+      // User cancellation or unsupported payload: fall back to clipboard.
     }
   }
 
   const shareText = url ? `${text}\n${url}` : text;
   try {
-    await navigator.clipboard.writeText(shareText);
-    showToast.success(tr("linkCopied"));
+    await copyTextToClipboard(shareText);
+    showToast.success(tr("routeLinkCopied"));
   } catch {
     showToast.error(tr("copyError"));
   }
 }
+

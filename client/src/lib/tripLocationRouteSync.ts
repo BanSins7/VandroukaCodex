@@ -7,6 +7,7 @@ import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import { convertCurrency } from "@/lib/currencyRates";
 import { scheduleRouteSlots } from "@/lib/tripTravelDates";
 import { preferredTransportToLegMode } from "@/lib/routeLegRouting";
+import { haversineKm } from "@/lib/routeGeo";
 import type { RouteLegMode } from "@/types/tripRoute";
 
 export type RoutePlaceInput = {
@@ -49,6 +50,7 @@ const ACCOMMODATION_ROOM_NIGHT_MAX_BYN = 220;
 const HOSTEL_BED_NIGHT_BYN = 60;
 const LUNCH_PER_PERSON_BYN = 25;
 const DINNER_PER_PERSON_BYN = 35;
+const WALKABLE_LEG_KM = 2;
 
 function clampDays(value: number | undefined): number {
   if (!value || !Number.isFinite(value)) return 3;
@@ -523,19 +525,37 @@ export function buildRoutePlanFromPlaces(
     }));
 
   const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
-  const legModeForIndex = (): RouteLegMode => defaultLegMode;
 
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
     const sameDay = stop.day === next.day;
-    const mode = legModeForIndex();
+    const km = haversineKm(
+      stop.coordinates[0],
+      stop.coordinates[1],
+      next.coordinates[0],
+      next.coordinates[1]
+    );
+    const canWalk =
+      stop.type !== "free-day" &&
+      next.type !== "free-day" &&
+      Number.isFinite(km) &&
+      km > 0 &&
+      km <= WALKABLE_LEG_KM;
+    const mode: RouteLegMode = canWalk ? "walk" : defaultLegMode;
+    const walkMinutes = Math.max(2, Math.round((km / 4.8) * 60));
+    const distance = km < 1 ? `${Math.round(km * 1000)} м` : `${km.toFixed(1)} км`;
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
       mode,
-      duration: mode === "drive" ? (sameDay ? "≈30–90 мин" : "следующий день") : "—",
-      distance: "-",
+      duration:
+        mode === "walk"
+          ? `≈${walkMinutes} мин`
+          : mode === "drive"
+            ? (sameDay ? "≈30–90 мин" : "следующий день")
+            : "—",
+      distance: mode === "walk" ? distance : "-",
     };
   });
 

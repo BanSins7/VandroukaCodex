@@ -32,15 +32,13 @@ import {
   type ProfileSection,
   useProfileStore,
 } from "@/store/profileStore";
-import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useFriendsStore } from "@/store/friendsStore";
-import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
-import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useCmsFaq } from "@/lib/useCmsFaq";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
+import { BillingDashboard } from "@/components/BillingDashboard";
 import styles from "./ProfileScreen.module.scss";
 
 type ProfileNavItem = { id: ProfileSection; labelKey: string; shortLabelKey: string; icon: React.ReactNode; path: string };
@@ -296,57 +294,8 @@ function SecuritySection({ setStatus }: { setStatus: (message: string) => void }
   );
 }
 
-function normalizeBillingTier(tier: unknown): SubscriptionTier {
-  if (typeof tier === "string") {
-    const normalized = tier.toUpperCase();
-    if (normalized in SubscriptionTier) return normalized as SubscriptionTier;
-  }
-  return SubscriptionTier.FREE;
-}
-
-function BillingSection({ setStatus }: { setStatus: (message: string) => void }) {
-  const { t } = useTranslation();
-  const { billing, updateBilling } = useProfileStore();
-  const setTier = useSubscriptionStore((state) => state.setTier);
-  const billingTier = normalizeBillingTier(billing.tier);
-
-  function chooseTier(tier: SubscriptionTier) {
-    updateBilling({ tier });
-    setTier(tier);
-    setStatus(t("profileScreen.status.planSelected", { plan: subscriptionTierName(t, tier) }));
-  }
-
-  return (
-    <div className={styles.plansColumn}>
-      {Object.values(SubscriptionTier).map((tier) => {
-        const info = TIER_FEATURES[tier];
-        const isActive = billingTier === tier;
-        return (
-          <article key={tier} className={cn(styles.planCard, isActive && styles.planCardActive)}>
-            <div className={styles.planCardHead}>
-              <h2 className={styles.planCardName}>{subscriptionTierName(t, tier)}</h2>
-              <span className={styles.planCardPrice}>
-                {info.price === 0 ? t("profileScreen.billing.free") : <>{info.price} € <small>{t("subscription.perMonth")}</small></>}
-              </span>
-            </div>
-            <ul className={styles.planCardFeatures}>
-              {subscriptionTierBenefits(t, tier).map((feature) => (
-                <li key={feature}><CheckCircle2 size={15} />{feature}</li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className={styles.planCardBtn}
-              disabled={isActive}
-              onClick={() => chooseTier(tier)}
-            >
-              {isActive ? t("subscription.currentPlan") : t("subscription.selectPlan")}
-            </button>
-          </article>
-        );
-      })}
-    </div>
-  );
+function BillingSection({ setStatus: _setStatus }: { setStatus: (message: string) => void }) {
+  return <BillingDashboard />;
 }
 
 function NotificationsSection({ setStatus }: { setStatus: (message: string) => void }) {
@@ -580,7 +529,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
   return (
     <main className={styles.page}>
       <header className={styles.mobileTop}>
-        <button type="button" onClick={() => router.push(withLocale("/dashboard/trips", locale))}>Vandrouka</button>
+        <button type="button" onClick={() => router.push(withLocale("/dashboard/trips", locale))}>BELTRIP</button>
         <i
           className={displayProfile.avatar ? undefined : styles.avatarFallback}
           style={displayProfile.avatar ? { backgroundImage: `url("${displayProfile.avatar}")` } : undefined}
@@ -591,7 +540,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
       <section className={styles.canvas}>
         <header className={styles.desktopTop}>
           <button type="button" className={styles.desktopBrand} onClick={() => router.push(withLocale("/dashboard/trips", locale))}>
-            Vandrouka<span>{t("profileScreen.profileCenter")}</span>
+            BELTRIP<span>{t("profileScreen.profileCenter")}</span>
           </button>
           <button type="button" className={styles.backDashboard} onClick={() => router.push(withLocale("/dashboard/trips", locale))}>
             {t("profileScreen.backToDashboard")}

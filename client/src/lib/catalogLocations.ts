@@ -236,6 +236,7 @@ export async function fetchCatalogSuggestionsForGoal(
   params.set("category", category);
   params.set("limit", String(Math.min(limit * 4, 48)));
   params.set("page", "1");
+  params.set("withPhoto", "1");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,
@@ -269,6 +270,7 @@ export async function fetchCatalogFoodNear(
   params.set("category", "food");
   params.set("limit", String(Math.min(limit * 4, 48)));
   params.set("page", "1");
+  params.set("withPhoto", "1");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,

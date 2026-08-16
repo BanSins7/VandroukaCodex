@@ -11,9 +11,12 @@ export default function Header() {
     <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
       {/* Logo */}
       <Link href="/" className="flex items-center gap-2 cursor-pointer group">
-        <span className="text-black text-2xl font-black tracking-tighter uppercase shrink-0">
-          {t('header.brand')}
-        </span>
+        <img
+          src="/beltrip-logo.webp"
+          alt="BELTRIP — AI travel planner for Belarus"
+          className="block w-auto object-contain"
+          style={{ height: "48px", width: "auto", maxWidth: "190px" }}
+        />
       </Link>
 
       {/* Buttons */}

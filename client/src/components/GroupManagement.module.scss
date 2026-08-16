@@ -1118,3 +1118,20 @@
     color: var(--c-brand);
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .container,
+  .content,
+  .main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .container input,
+  .container select,
+  .container textarea {
+    width: 100%;
+    min-width: 0;
+  }
+}

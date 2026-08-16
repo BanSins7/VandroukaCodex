@@ -33,13 +33,11 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
-  apiRoutePlaceToCatalog,
   catalogCleanName,
   catalogCategoryLabel,
   catalogDisplayName,
   fetchCatalogLocationsByIds,
   fetchCatalogSuggestionsForGoal,
-  type ApiRoutePlace,
 } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 import {
@@ -81,21 +79,6 @@ const TripRouteMap = dynamic(
 
 const MINSK_LAT = 53.9006;
 const MINSK_LNG = 27.559;
-
-type RouteCommandMode = "append" | "replace" | "remove" | "reorder" | "none";
-
-interface RouteCommand {
-  mode: RouteCommandMode;
-  placeIds: string[];
-}
-
-interface OnboardingRouteAiResponse {
-  reply?: string;
-  command?: RouteCommand;
-  recommendedPlaceIds?: string[];
-  servicePlaceIds?: string[];
-  places?: ApiRoutePlace[];
-}
 
 function catalogServiceKind(place: CatalogLocation): "accommodation" | "restaurant" | null {
   const value = `${place.category} ${place.sourceCategory ?? ""}`.toLowerCase();
@@ -249,6 +232,8 @@ function DiscoverCard({
     );
   }, [place.description]);
 
+  if (!imageSrc) return null;
+
   const estimatedTime = place.duration || "";
   const fee =
     place.entryFee != null
@@ -283,8 +268,7 @@ function DiscoverCard({
             className={styles.discoverImage}
             loading="lazy"
             onError={(e) => {
-              (e.target as HTMLImageElement).style.display =
-                "none";
+              (e.currentTarget.closest(`.${styles.discoverCard}`) as HTMLElement | null)?.remove();
             }}
           />
         ) : (
@@ -379,10 +363,6 @@ export function RoutePlanningStep({
       return next;
     });
   }, []);
-
-  const mergeApiPlaces = useCallback((places: ApiRoutePlace[] = []) => {
-    mergeCatalogPlaces(places.map(apiRoutePlaceToCatalog));
-  }, [mergeCatalogPlaces]);
 
   useEffect(() => {
     const missing = routePlaceIds.filter((id) => !catalogById.has(id));
@@ -479,11 +459,7 @@ export function RoutePlanningStep({
     () => ({
       tripDays,
       travelerCount: 1,
-      budgetAmount,
-      budgetCurrency,
-      budgetAllocation,
-      budgetMode,
-      startDate: startDate || undefined,
+              startDate: startDate || undefined,
       endDate: endDate || undefined,
     }),
     [budgetAllocation, budgetAmount, budgetCurrency, budgetMode, endDate, startDate, tripDays],
@@ -559,18 +535,10 @@ export function RoutePlanningStep({
       nextRoutePlaceIds: string[],
       recommendedPlaceIds: string[],
       servicePlaceIds: string[],
-      apiPlaces: ApiRoutePlace[] = [],
     ) {
-      const serviceIds = new Set([
-        ...servicePlaceIds,
-        ...apiPlaces
-          .map(apiRoutePlaceToCatalog)
-          .filter((place) => catalogServiceKind(place) != null)
-          .map((place) => place.id),
-      ]);
+      const serviceIds = new Set(servicePlaceIds);
       const visitPlaceIds = nextRoutePlaceIds.filter((id) => !serviceIds.has(id));
       if (cancelled || visitPlaceIds.length === 0) return;
-      mergeApiPlaces(apiPlaces);
       onRoutePlanningChange({
         ...routePlanning,
         selectedRouteStops: visitPlaceIds.map((placeId, order) => ({
@@ -583,48 +551,11 @@ export function RoutePlanningStep({
       });
     }
 
-    async function loadInitialRouteFromRag() {
+    async function loadInitialRouteFromCatalog() {
       setInitialRouteLoading(true);
       setLoadingStep(0);
       try {
-        const res = await fetch("/api/ai/onboarding-route", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "suggest",
-            message: "\u041f\u043e\u0434\u0431\u0435\u0440\u0438 \u0441\u0442\u0430\u0440\u0442\u043e\u0432\u044b\u0435 \u0442\u043e\u0447\u043a\u0438 \u043c\u0430\u0440\u0448\u0440\u0443\u0442\u0430 \u0434\u043b\u044f \u043e\u043d\u0431\u043e\u0440\u0434\u0438\u043d\u0433\u0430.",
-            currentRouteIds: [],
-            context: {
-              tripGoal: selectedTripGoal,
-              customTripGoal: customTripGoal.trim(),
-              departureCity: departureLocation.city || "Minsk",
-              departureLat: departureLocation.lat,
-              departureLng: departureLocation.lng,
-              dateRange: `${travelDates.departureDate ?? ""} - ${travelDates.returnDate ?? ""}`,
-              language: i18n.language,
-              budgetMode,
-              budgetAmount,
-              budgetCurrency,
-              budgetAllocation,
-            },
-          }),
-        });
-        if (cancelled) return;
-
-        if (res.ok) {
-          const data = (await res.json()) as OnboardingRouteAiResponse;
-          const nextRoutePlaceIds = uniquePlaceIds(data.command?.placeIds ?? []);
-          if (data.command?.mode === "replace" && nextRoutePlaceIds.length > 0) {
-            applyGeneratedRoute(
-              nextRoutePlaceIds,
-              uniquePlaceIds(data.recommendedPlaceIds ?? []),
-              uniquePlaceIds(data.servicePlaceIds ?? []),
-              data.places ?? [],
-            );
-            return;
-          }
-        }
-
+        // FREE onboarding is deliberately catalog-only: no LLM/Alesya call.
         const suggestions = await fetchCatalogSuggestionsForGoal(
           selectedTripGoal,
           10,
@@ -641,31 +572,7 @@ export function RoutePlanningStep({
             lat: departureLocation.lat,
             lng: departureLocation.lng,
           },
-          Math.min(6, suggestions.length),
-        );
-        applyGeneratedRoute(
-          route.map((place) => place.id),
-          recommended.slice(0, 4).map((place) => place.id),
-          [],
-        );
-      } catch {
-        const suggestions = await fetchCatalogSuggestionsForGoal(
-          selectedTripGoal,
-          10,
-          {
-            lat: departureLocation.lat,
-            lng: departureLocation.lng,
-          },
-        );
-        if (cancelled || suggestions.length === 0) return;
-        mergeCatalogPlaces(suggestions);
-        const { route, recommended } = orderPlacesFromDeparture(
-          suggestions,
-          {
-            lat: departureLocation.lat,
-            lng: departureLocation.lng,
-          },
-          Math.min(6, suggestions.length),
+          Math.min(5, suggestions.length),
         );
         applyGeneratedRoute(
           route.map((place) => place.id),
@@ -677,31 +584,19 @@ export function RoutePlanningStep({
       }
     }
 
-    void loadInitialRouteFromRag();
+    void loadInitialRouteFromCatalog();
 
     return () => {
       cancelled = true;
     };
   }, [
-    budgetAmount,
-    budgetAllocation,
-    budgetCurrency,
-    budgetMode,
-    customTripGoal,
-    departureLocation.city,
     departureLocation.lat,
     departureLocation.lng,
-    i18n.language,
-    mergeApiPlaces,
     mergeCatalogPlaces,
     onRoutePlanningChange,
     routePlanning,
     routeStops.length,
     selectedTripGoal,
-    travelDates.departureDate,
-    travelDates.startDate,
-    travelDates.returnDate,
-    travelDates.endDate,
   ]);
 
   const handleLocate = useCallback(() => {

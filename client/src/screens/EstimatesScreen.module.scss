@@ -626,3 +626,24 @@
   color: var(--c-text-faint);
   line-height: $lh-relaxed;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .screen {
+    padding: 10px 8px;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: 1fr;
+
+    > * {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .summaryCard {
+    padding: 12px;
+  }
+}

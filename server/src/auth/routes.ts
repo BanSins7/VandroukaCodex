@@ -773,6 +773,13 @@ const oauthSchema = z.object({
   avatar: z.string().optional(),
 });
 
+function hasCorruptedDisplayName(value: unknown): boolean {
+  if (typeof value !== "string") return true;
+  const text = value.trim();
+  if (!text) return true;
+  return /^\?+(?:\s+\?+)*$/.test(text);
+}
+
 function requireOAuthService(req: Request, res: Response, next: NextFunction) {
   const supplied = req.header("x-service-token") ?? "";
   const expected = process.env.SERVICE_TOKEN ?? "";
@@ -834,6 +841,17 @@ authRouter.post("/oauth", requireOAuthService, async (req, res) => {
     }
 
     if (!user) return res.status(500).json({ error: "Failed to resolve user" });
+
+    if (hasCorruptedDisplayName(user.name)) {
+      await query(
+        `UPDATE users
+         SET name = $1, avatar = COALESCE($2, avatar), updated_at = now()
+         WHERE id = $3`,
+        [name.trim(), avatar ?? null, user.id]
+      );
+      user = (await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id])) ?? user;
+    }
+
     const tokens = await issueTokens(user);
     res.json({ user: publicUser(user), ...tokens });
   } catch (err) {

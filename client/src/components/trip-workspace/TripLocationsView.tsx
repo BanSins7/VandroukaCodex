@@ -6,10 +6,6 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
-  Globe,
-  Mail,
-  MapPin,
-  Phone,
   MessageSquare,
   Plus,
   Search,
@@ -23,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
-import { catalogDisplayName, catalogSourceLabel } from "@/lib/catalogLocations";
+import { catalogDisplayName } from "@/lib/catalogLocations";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -74,10 +70,12 @@ function LocationImage({
   place,
   label,
   variant = "card",
+  onFailure,
 }: {
   place: CatalogLocation;
   label: string;
   variant?: "card" | "hero";
+  onFailure?: () => void;
 }) {
   return (
     <CatalogImage
@@ -85,14 +83,9 @@ function LocationImage({
       alt={label}
       className={variant === "hero" ? styles.heroImage : styles.cardImage}
       loading={variant === "hero" ? "eager" : "lazy"}
+      onError={onFailure}
     />
   );
-}
-
-function compactSourcePrice(value: string | null | undefined, max = 70): string | null {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return null;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 export function TripLocationsView({ tripId }: TripLocationsViewProps) {
@@ -112,6 +105,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   const [category, setCategory] = useState<LocationCategory>("all");
   const [city, setCity] = useState("");
   const [detailPlace, setDetailPlace] = useState<CatalogLocation | null>(null);
+  const [failedPhotoIds, setFailedPhotoIds] = useState<Set<string>>(() => new Set());
   const placeCacheRef = useRef(new Map<string, CatalogLocation>());
 
   useEffect(() => {
@@ -148,8 +142,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   }, [isHydrated, catalogLoaded, catalogError, catalogLoading, refetchCatalog]);
 
   const catalogLocations = useMemo(() => {
-    if (catalogPage?.items?.length) return catalogPage.items as CatalogLocation[];
-    return [];
+    if (!catalogPage?.items?.length) return [];
+    return (catalogPage.items as CatalogLocation[]).filter((place) => Boolean(place.image && place.photo));
   }, [catalogPage?.items]);
 
   const totalCount = catalogPage?.total ?? 0;
@@ -314,7 +308,36 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     router.replace(`${pathname}${params.size ? `?${params.toString()}` : ""}`, { scroll: false });
   };
 
-  const filtered = catalogLocations;
+  const dedupedCatalogLocations = useMemo(() => {
+    const byPhysicalPlace = new Map<string, CatalogLocation>();
+    for (const place of catalogLocations) {
+      const name = catalogDisplayName(place, locale)
+        .toLocaleLowerCase(locale)
+        .replace(/[^\p{L}\p{N}]+/gu, " ")
+        .trim();
+      const [lat, lng] = place.coordinates;
+      // Three decimals is roughly a 100 m cell: enough to merge duplicate
+      // imports whose geocoders disagree slightly, while the normalized name
+      // keeps unrelated nearby places separate.
+      const key = `${name}|${lat.toFixed(3)}|${lng.toFixed(3)}`;
+      const current = byPhysicalPlace.get(key);
+      if (!current) {
+        byPhysicalPlace.set(key, place);
+        continue;
+      }
+      const currentSelected = routePointIds.has(current.id);
+      const nextSelected = routePointIds.has(place.id);
+      if ((!currentSelected && nextSelected) || (!current.hasStoredPhoto && place.hasStoredPhoto)) {
+        byPhysicalPlace.set(key, place);
+      }
+    }
+    return Array.from(byPhysicalPlace.values());
+  }, [catalogLocations, locale, routePointIds]);
+
+  const filtered = useMemo(
+    () => dedupedCatalogLocations.filter((place) => !failedPhotoIds.has(place.id)),
+    [dedupedCatalogLocations, failedPhotoIds]
+  );
 
   const rangeStart = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = totalCount === 0 ? 0 : Math.min(page * PAGE_SIZE, totalCount);
@@ -325,7 +348,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     document.querySelector(`.${styles.grid}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const inRouteCount = routePointIds.size;
   const selectionByCatalogId = useMemo(
     () => new Map((tripLocations?.selected ?? []).map((selection) => [selection.id, selection])),
     [tripLocations?.selected]
@@ -482,11 +504,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         <div className={styles.headerText}>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{t("tripWorkspace.locations.title")}</h1>
-            {inRouteCount > 0 && (
-              <Badge tone="brand" size="sm">
-                {t("tripWorkspace.locations.inRouteCount", { count: inRouteCount })}
-              </Badge>
-            )}
           </div>
           <p className={styles.subtitle}>
             {t("tripWorkspace.locations.subtitle")}
@@ -494,6 +511,19 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         </div>
 
         <div className={styles.headerActions}>
+          <div className={styles.categoryFilter}>
+            <Select
+              value={category}
+              onChange={(event) => setCategoryFilter(event.target.value as LocationCategory)}
+              aria-label={t("tripWorkspace.locations.categoryFilter")}
+            >
+              {LOCATION_CATEGORIES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.id === "all" ? t("tripWorkspace.locations.allCategories") : t(item.labelKey)}
+                </option>
+              ))}
+            </Select>
+          </div>
           <div className={styles.cityFilter}>
             <Select
               value={city}
@@ -541,7 +571,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           const description = truncateDescription(t(place.descriptionKey, place.description));
           const priceLabel = place.entryFee != null
             ? `${place.entryFee} BYN${place.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
-            : compactSourcePrice(place.priceDetails) ?? t("tripWorkspace.locations.unknownPrice");
+            : null;
           const durationLabel = place.durationKey && place.duration
             ? t(place.durationKey, place.duration)
             : place.duration ?? t("tripWorkspace.locations.unknownDuration");
@@ -561,7 +591,16 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               role="button"
             >
               <div className={styles.cardImageWrap}>
-                <LocationImage place={place} label={name} />
+                <LocationImage
+                  place={place}
+                  label={name}
+                  onFailure={() => setFailedPhotoIds((current) => {
+                    if (current.has(place.id)) return current;
+                    const next = new Set(current);
+                    next.add(place.id);
+                    return next;
+                  })}
+                />
                 {place.rating != null && (
                   <span className={styles.ratingBadge} title={place.ratingMeta?.sourceUrl ?? undefined}>
                     <Star size={12} fill="currentColor" aria-hidden />
@@ -587,18 +626,20 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 )}
 
                 <div className={styles.cardMeta}>
-                  <button
-                    type="button"
-                    className={styles.metaBtn}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      goToBudget();
-                      showToast.info(t("tripWorkspace.locations.priceHint", { price: priceLabel }));
-                    }}
-                  >
-                    <Banknote size={14} aria-hidden />
-                    {priceLabel}
-                  </button>
+                  {priceLabel && (
+                    <button
+                      type="button"
+                      className={styles.metaBtn}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        goToBudget();
+                        showToast.info(t("tripWorkspace.locations.priceHint", { price: priceLabel }));
+                      }}
+                    >
+                      <Banknote size={14} aria-hidden />
+                      {priceLabel}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.metaBtn}
@@ -611,11 +652,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     <Clock size={14} aria-hidden />
                     {durationLabel}
                   </button>
-                  {place.source?.url && (
-                    <a className={styles.sourceLink} href={place.source.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                      <ExternalLink size={13} aria-hidden />{catalogSourceLabel(place.source.url)}
-                    </a>
-                  )}
                 </div>
 
                 <Button
@@ -771,26 +807,15 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 </p>
               )}
 
-              {(detailPlace.address || detailPlace.priceDetails || detailPlace.workingHours || detailPlace.contacts?.website || detailPlace.contacts?.email || detailPlace.contacts?.phone) && (
-                <div className={styles.placeFacts}>
-                  {detailPlace.address && <p><MapPin size={15} aria-hidden /><span><strong>{t("contacts.address")}:</strong> {detailPlace.address}</span></p>}
-                  {detailPlace.priceDetails && <p><Banknote size={15} aria-hidden /><span><strong>{t("placeModal.cost")}:</strong> {detailPlace.priceDetails}</span></p>}
-                  {detailPlace.workingHours && <p><Clock size={15} aria-hidden /><span><strong>{t("contacts.hours")}:</strong> {detailPlace.workingHours}</span></p>}
-                  {detailPlace.contacts?.website && <p><Globe size={15} aria-hidden /><a href={detailPlace.contacts.website} target="_blank" rel="noopener noreferrer">{detailPlace.contacts.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a></p>}
-                  {detailPlace.contacts?.email && <p><Mail size={15} aria-hidden /><a href={`mailto:${detailPlace.contacts.email}`}>{detailPlace.contacts.email}</a></p>}
-                  {detailPlace.contacts?.phone && <p><Phone size={15} aria-hidden /><a href={`tel:${detailPlace.contacts.phone.replace(/[^+\d]/g, "")}`}>{detailPlace.contacts.phone}</a></p>}
-                </div>
-              )}
-
               <div className={styles.sheetStats}>
-                <div className={styles.statChip}>
-                  <Banknote size={15} aria-hidden />
-                  <span>
-                    {detailPlace.entryFee != null
-                      ? `${detailPlace.entryFee} BYN${detailPlace.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
-                      : t("tripWorkspace.locations.unknownPrice")}
-                  </span>
-                </div>
+                {detailPlace.entryFee != null && (
+                  <div className={styles.statChip}>
+                    <Banknote size={15} aria-hidden />
+                    <span>
+                      {`${detailPlace.entryFee} BYN${detailPlace.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`}
+                    </span>
+                  </div>
+                )}
                 <div className={styles.statChip}>
                   <Clock size={15} aria-hidden />
                   <span>
@@ -800,13 +825,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   </span>
                 </div>
               </div>
-
-              {detailPlace.source?.url && (
-                <p className={styles.photoCredit}>
-                  {t("tripWorkspace.locations.source")}: {" "}
-                  <a href={detailPlace.source.url} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(detailPlace.source.url)}</a>
-                </p>
-              )}
 
               {detailPlace.photo && (
                 <p className={styles.photoCredit}>

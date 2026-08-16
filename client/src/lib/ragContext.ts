@@ -15,11 +15,14 @@ export type RagContextPayload = {
   }>;
 };
 
-export const RAG_SYSTEM_INSTRUCTIONS = `Правила использования базы знаний:
-- Ниже может быть блок «Справочная база Vandrouka» и/или «Дополнительная информация из поиска» — это проверенный контекст для ответа.
-- Опирайся на эти материалы в первую очередь; не выдумывай цены, часы работы и факты, если их нет в контексте.
-- Если данных недостаточно — честно скажи и задай 1 уточняющий вопрос.
-- Не упоминай «RAG», «базу данных» или «поиск» — говори естественно, как гид.
+export const RAG_SYSTEM_INSTRUCTIONS = `Правила использования материалов:
+- Ниже могут быть подтверждённые места BELTRIP, справочные материалы и/или дополнительная актуальная информация.
+- Любое НОВОЕ конкретное место, достопримечательность, ресторан или иной POI, который ты рекомендуешь посетить, должно быть подтверждено среди материалов BELTRIP. Не вводи новые именованные POI только из памяти модели или из веб-фрагмента.
+- Веб-источники можно использовать для фактов и актуальных деталей об уже обсуждаемом/подтверждённом объекте.
+- НИКОГДА не объясняй пользователю внутреннее ограничение словами «нет в каталоге», «нет в базе», «в нашей базе нет» и подобными. Если конкретный объект или факт подтвердить не удалось, скажи естественно: «не удалось подтвердить такую информацию» — без упоминания внутренних источников.
+- Опирайся на предоставленные материалы; не выдумывай цены, часы работы, географию или факты.
+- Если данных недостаточно даже после разрешённого fallback-поиска — сообщи только о нехватке подтверждённой информации. Уточняющий вопрос задавай лишь при реальной неоднозначности самого запроса.
+- Не упоминай «RAG», «базу данных», «каталог», «pipeline», «retrieval» или внутреннюю механику поиска — говори естественно, как гид.
 - Цены указывай в BYN, если в контексте не указано иное.`;
 
 const UNSAFE_SOURCE_RE = /протест|политик|выбор|войн|новост|news|facebook|instagram|tiktok/i;
@@ -28,9 +31,42 @@ function backendOrigin(): string {
   return (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 }
 
+
+export interface AlesyaTripSnapshot {
+  context: string;
+  currentCity: string | null;
+}
+
+export async function fetchAlesyaTripSnapshot(
+  tripId: string | undefined,
+  currentLocation?: { lat: number; lng: number }
+): Promise<AlesyaTripSnapshot | null> {
+  if (!tripId) return null;
+  const token = process.env.SERVICE_TOKEN;
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${backendOrigin()}/api/rag/trip-context`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-service-token": token,
+      },
+      body: JSON.stringify({ tripId, currentLocation }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as AlesyaTripSnapshot;
+  } catch (err) {
+    console.warn("[rag] trip snapshot fetch failed:", err);
+    return null;
+  }
+}
+
 export async function fetchRagContext(
   query: string,
-  tripId?: string
+  tripId?: string,
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean } = {}
 ): Promise<RagContextPayload | null> {
   const token = process.env.SERVICE_TOKEN;
   if (!token) {
@@ -48,7 +84,12 @@ export async function fetchRagContext(
         "Content-Type": "application/json",
         "x-service-token": token,
       },
-      body: JSON.stringify({ query, tripId }),
+      body: JSON.stringify({
+        query,
+        tripId,
+        allowLiveTransport: options.allowLiveTransport,
+        forceWebSearch: options.forceWebSearch,
+      }),
       signal: AbortSignal.timeout(12000),
     });
 
@@ -78,19 +119,21 @@ export interface RagPromptResult {
   webUsed: boolean;
   ragSkipped: boolean;
   sources: Array<{ title: string; url?: string }>;
+  hits: RagContextPayload["hits"];
 }
 
 export async function appendRagToSystemPromptWithMeta(
   basePrompt: string,
   userMessage: string,
-  tripId?: string
+  tripId?: string,
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean } = {}
 ): Promise<RagPromptResult> {
-  const rag = await fetchRagContext(userMessage, tripId);
+  const rag = await fetchRagContext(userMessage, tripId, options);
   if (!rag || rag.ragSkipped) {
-    return { prompt: basePrompt, webUsed: false, ragSkipped: Boolean(rag?.ragSkipped), sources: [] };
+    return { prompt: basePrompt, webUsed: false, ragSkipped: Boolean(rag?.ragSkipped), sources: [], hits: rag?.hits ?? [] };
   }
   if (!rag.context) {
-    return { prompt: basePrompt, webUsed: false, ragSkipped: false, sources: [] };
+    return { prompt: basePrompt, webUsed: false, ragSkipped: false, sources: [], hits: rag.hits ?? [] };
   }
 
   const prompt = `${basePrompt}
@@ -121,5 +164,5 @@ ${rag.context}`;
     if (sources.length >= 3) break;
   }
 
-  return { prompt, webUsed: Boolean(rag.webUsed), ragSkipped: false, sources };
+  return { prompt, webUsed: Boolean(rag.webUsed), ragSkipped: false, sources, hits: rag.hits ?? [] };
 }

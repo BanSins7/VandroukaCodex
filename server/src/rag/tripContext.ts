@@ -1,6 +1,32 @@
 import { query } from "../db.js";
+import { geocodeReverse } from "../lib/geocoder.js";
 
-export async function fetchTripContext(tripId: string): Promise<string | null> {
+export interface AlesyaCurrentLocation {
+  lat: number;
+  lng: number;
+}
+
+export interface AlesyaTripContextSnapshot {
+  context: string;
+  currentCity: string | null;
+}
+
+function cityFromAddress(address?: Record<string, string>): string | null {
+  if (!address) return null;
+  return address.city ?? address.town ?? address.village ?? address.municipality ?? address.hamlet ?? null;
+}
+
+async function resolveCurrentCity(location?: AlesyaCurrentLocation): Promise<string | null> {
+  if (!location || !Number.isFinite(location.lat) || !Number.isFinite(location.lng)) return null;
+  const reversed = await geocodeReverse(location.lat, location.lng);
+  if (!reversed.ok || !reversed.hit) return null;
+  return cityFromAddress(reversed.hit.address);
+}
+
+export async function fetchTripContext(
+  tripId: string,
+  options: { currentLocation?: AlesyaCurrentLocation } = {}
+): Promise<string | null> {
   const trip = await query<{
     name: string;
     description: string;
@@ -22,6 +48,8 @@ export async function fetchTripContext(tripId: string): Promise<string | null> {
   const t = trip[0];
   const cs = t.creation_state_json || {};
   const parts: string[] = [`Поездка «${t.name}»`];
+  const currentCity = await resolveCurrentCity(options.currentLocation);
+  parts.push(`Текущий город пользователя: ${currentCity ?? "не определён"}`);
 
   if (t.description) parts.push(`Описание: ${t.description}`);
   if (t.note) parts.push(`Заметка организатора: ${t.note}`);
@@ -83,15 +111,85 @@ export async function fetchTripContext(tripId: string): Promise<string | null> {
     if (stops) parts.push(`Точки маршрута: ${stops}`);
   }
 
-  // route_stops (day-by-day plan)
-  const stops = await query<{ name: string; description: string; day: number }>(
-    `SELECT name, description, day FROM route_stops WHERE trip_id = $1 ORDER BY day, position LIMIT 15`,
+  // route_stops (day-by-day plan). Keep provenance explicit so the model does
+  // not infer a city or known POI from the title of a user-created stop.
+  const stops = await query<{
+    id: string;
+    name: string;
+    description: string;
+    day: number;
+    time: string | null;
+    stop_type: string;
+    place_id: string | null;
+    lat: string | null;
+    lng: string | null;
+    catalog_city: string | null;
+    catalog_address: string | null;
+  }>(
+    `SELECT rs.id, rs.name, rs.description, rs.day, rs.time, rs.stop_type, rs.place_id,
+            rs.lat::text, rs.lng::text, lc.city AS catalog_city, lc.address AS catalog_address
+     FROM route_stops rs
+     LEFT JOIN location_catalog lc ON lc.id = rs.place_id
+     WHERE rs.trip_id = $1
+     ORDER BY rs.day, rs.position
+     LIMIT 30`,
     [tripId]
   );
   if (stops.length) {
     parts.push(
-      `Остановки (по дням): ${stops.map((s) => `День ${s.day} — ${s.name}${s.description ? ` (${s.description})` : ""}`).join("; ")}`
+      `Остановки (по дням): ${stops.map((stop) => {
+        const time = stop.time ? ` ${String(stop.time).slice(0, 5)}` : "";
+        const details: string[] = [];
+        if (stop.place_id) {
+          details.push("подтверждённая точка поездки");
+          if (stop.catalog_city) details.push(`город: ${stop.catalog_city}`);
+          if (stop.catalog_address) details.push(`адрес: ${stop.catalog_address}`);
+        } else {
+          details.push("пользовательская точка; не выводить город/тип объекта только из названия");
+        }
+        if (stop.lat && stop.lng) details.push(`координаты: ${stop.lat}, ${stop.lng}`);
+        if (stop.stop_type) details.push(`тип маршрута: ${stop.stop_type}`);
+        return `День ${stop.day}${time} — ${stop.name}${stop.description ? ` (${stop.description})` : ""} [${details.join("; ")}]`;
+      }).join("; ")}`
     );
+  }
+
+  const stopByCalendarEventId = new Map<string, (typeof stops)[number]>(
+    stops.map((stop) => [`cal-stop-${tripId}-${stop.id}`, stop])
+  );
+
+  // calendar_events: the actual activity schedule required by the Alesya product contract.
+  const calendarEvents = await query<{
+    id: string;
+    date: string;
+    start_time: string | null;
+    title: string;
+    tag: string | null;
+    type: string;
+  }>(
+    `SELECT id, date::text, start_time::text, title, tag, type
+     FROM calendar_events
+     WHERE trip_id = $1
+     ORDER BY date, start_time NULLS LAST, position
+     LIMIT 80`,
+    [tripId]
+  );
+  if (calendarEvents.length) {
+    parts.push(
+      `Расписание активностей: ${calendarEvents.map((event) => {
+        const time = event.start_time ? String(event.start_time).slice(0, 5) : "время не указано";
+        const tag = event.tag ? `, ${event.tag}` : "";
+        const linkedStop = stopByCalendarEventId.get(event.id);
+        const grounding = linkedStop
+          ? linkedStop.place_id
+            ? `связано с подтверждённой точкой${linkedStop.catalog_city ? `; город: ${linkedStop.catalog_city}` : ""}`
+            : "связано с пользовательской точкой; географию не выводить только из названия"
+          : "пользовательское/служебное событие; география не подтверждена названием";
+        return `${event.date} ${time} — ${event.title}${tag} [${grounding}]`;
+      }).join("; ")}`
+    );
+  } else {
+    parts.push("Расписание активностей: пока пусто");
   }
 
   // route_legs (transport between stops)
@@ -185,4 +283,19 @@ export async function fetchTripContext(tripId: string): Promise<string | null> {
   }
 
   return parts.join("\n");
+}
+
+
+export async function fetchTripContextSnapshot(
+  tripId: string,
+  options: { currentLocation?: AlesyaCurrentLocation } = {}
+): Promise<AlesyaTripContextSnapshot | null> {
+  const context = await fetchTripContext(tripId, options);
+  if (!context) return null;
+  const currentCityLine = context.split("\n").find((line) => line.startsWith("Текущий город пользователя:"));
+  const raw = currentCityLine?.slice("Текущий город пользователя:".length).trim() ?? "";
+  return {
+    context,
+    currentCity: raw && !raw.startsWith("не определён") ? raw : null,
+  };
 }

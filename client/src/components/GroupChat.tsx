@@ -124,9 +124,16 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     }))
   );
   const { user, isGuest } = useAuthStore();
-  const { canUse } = useSubscriptionStore();
+  const { canUseForTrip, loadTripAccess } = useSubscriptionStore();
   const allowGuestChat = mockMode || alesyaBranding;
   const useMockPipeline = mockMode || (alesyaBranding && isGuest);
+  const billingTripId = activeTrip?.id ?? groupId;
+  const canTriggerAlesya = mockMode || canUseForTrip(billingTripId, "canAccessAlesya");
+
+  useEffect(() => {
+    if (!billingTripId || mockMode || isGuest) return;
+    void loadTripAccess(billingTripId).catch(() => undefined);
+  }, [billingTripId, isGuest, loadTripAccess, mockMode]);
 
   const notifyGuestAuthRequired = () => {
     toast.error(t("groupChatExtra.authRequired"), { id: "group-chat-auth-required" });
@@ -141,14 +148,14 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         .filter((member) => member.id !== user?.id)
         .map((member) => ({ id: member.id, name: member.name, avatar: member.avatar })),
     ];
-    if (alesyaBranding || mockMode) {
+    if (canTriggerAlesya) {
       return [
         ...people,
         { id: ALESYA_ID, name: ALESYA_NAME, avatar: undefined as string | undefined },
       ];
     }
     return people;
-  }, [activeTrip?.members, user, alesyaBranding, mockMode, t]);
+  }, [activeTrip?.members, user, canTriggerAlesya, t]);
 
   const groupChatFromContext = useOptionalGroupChatContext();
   const groupChatFromHook = useGroupChat(
@@ -255,12 +262,13 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const quickMessageItems = Array.isArray(quickMessages) ? quickMessages as string[] : [];
   const aiQuickActions = t("groupsMessenger.aiQuickActions", { returnObjects: true });
   const tripQuickActions = t("tripWorkspace.chat.quickActions", { returnObjects: true });
-  const aiQuickActionItems = alesyaBranding && Array.isArray(tripQuickActions)
+  const aiQuickActionItems = !canTriggerAlesya
+    ? []
+    : alesyaBranding && Array.isArray(tripQuickActions)
     ? (tripQuickActions as string[])
     : Array.isArray(aiQuickActions)
       ? (aiQuickActions as string[])
       : [];
-  const canTriggerAlesya = alesyaBranding || mockMode || canUse("canAccessGroupChat");
   const aiMentionPrefix = alesyaBranding ? `@${ALESYA_NAME}` : "@AI Гид";
   const aiGuideHint = alesyaBranding
     ? t("tripWorkspace.chat.alesyaHint")
@@ -492,6 +500,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       trip: activeTrip,
       recentMessages: storedMessages,
       livePersist: !useMockPipeline,
+      currentUserId,
       onTypingChange: handleAlesyaTypingChange,
       addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
     });
@@ -506,6 +515,10 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     }
     if (!activeTrip) {
       showToast.error(t("groupChatExtra.noActiveTrip"));
+      return;
+    }
+    if (AI_GUIDE_MENTION.test(text) && !canTriggerAlesya) {
+      showToast.error(t("subscription.alesyaPaidOnly", { defaultValue: "Алеся доступна на платном тарифе." }));
       return;
     }
 
@@ -539,6 +552,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             trip: activeTrip,
             recentMessages: storedMessages,
             livePersist: false,
+            currentUserId,
             onTypingChange: handleAlesyaTypingChange,
             addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
           });
@@ -555,6 +569,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
             trip: activeTrip,
             recentMessages: storedMessages,
             livePersist: true,
+            currentUserId,
             onTypingChange: handleAlesyaTypingChange,
             addLocalMessage: (msg) => addGroupMessage(activeTrip.id, msg),
           });

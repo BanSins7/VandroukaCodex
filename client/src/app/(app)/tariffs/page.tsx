@@ -1,9 +1,9 @@
 import { PublicLayout } from "@/components/PublicLayout";
 import { TariffsContent } from "@/components/pages/TariffsContent";
-import { createRequestPageMetadata } from "@/lib/seo";
+import { createCmsRequestPageMetadata } from "@/lib/seo";
 
 export const generateMetadata = () =>
-  createRequestPageMetadata("/tariffs", "pricing.title", "pricing.subtitle");
+  createCmsRequestPageMetadata("/tariffs", "tariffs", "pricing.title", "pricing.subtitle");
 
 export default function TariffsPage() {
   return (

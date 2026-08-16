@@ -1,11 +1,10 @@
 "use client";
 
-import { ReactNode, useMemo } from "react";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "./OnboardingProgress";
-import { OnboardingAlesyaWidget } from "@/components/alesya/OnboardingAlesyaWidget";
 import styles from "./OnboardingLayout.module.scss";
 
 interface OnboardingLayoutProps {
@@ -45,16 +44,12 @@ export function OnboardingLayout({
   showSkip,
   onSkip,
   skipLabel,
-  alesyaContext,
   wide,
   extraWide,
   fullscreen,
   scrollFromTop,
-  hideAlesyaFab,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
-
-  const context = useMemo(() => alesyaContext ?? {}, [alesyaContext]);
 
   return (
     <div className={styles.root}>
@@ -120,9 +115,6 @@ export function OnboardingLayout({
         )}
       </main>
 
-      {!hideAlesyaFab && (
-        <OnboardingAlesyaWidget onboardingContext={context} />
-      )}
     </div>
   );
 }

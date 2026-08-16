@@ -300,3 +300,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .root,
+  .step,
+  .content,
+  .container {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .modal input,
+  .modal textarea,
+  .modal select {
+    width: 100%;
+    min-width: 0;
+  }
+}

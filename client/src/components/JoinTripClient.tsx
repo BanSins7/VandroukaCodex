@@ -12,6 +12,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { needsProfileSetup } from "@/lib/postAuthRedirect";
 import { groupLifecycleCopy } from "@/lib/groupLifecycleCopy";
+import type { TripBillingAccess } from "@/types/billing";
 
 type State = "loading" | "ready" | "submitting" | "success" | "declined" | "error";
 
@@ -95,6 +96,12 @@ function JoinTripInner() {
       await fetchTrips();
       setActiveTrip(data.tripId);
       setState("success");
+
+      const access = await api.get<TripBillingAccess>(`/billing/access/${encodeURIComponent(data.tripId)}`);
+      if (access.paymentRequired) {
+        router.replace(withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(data.tripId)}&reason=group_invite`, locale));
+        return;
+      }
       router.replace(withLocale(`/dashboard/trip/${data.tripId}`, locale));
     } catch (error) {
       setErrorMsg(error instanceof ApiError ? error.message : t("join.joinError"));

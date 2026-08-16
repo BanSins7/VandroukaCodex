@@ -119,6 +119,9 @@
 }
 
 .list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-4;
   padding: $space-4;
 }
 
@@ -127,7 +130,10 @@
   align-items: flex-start;
   gap: $space-8;
   padding: $space-8;
+  border: 1px solid var(--c-border);
   border-radius: $radius-xl;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
   position: relative;
   @include transition-colors;
@@ -139,6 +145,7 @@
   }
 
   &.unread {
+    border-color: color-mix(in srgb, var(--c-brand) 24%, var(--c-border));
     background: var(--c-brand-soft);
   }
 }
@@ -237,3 +244,39 @@
   justify-content: center;
   border: 2px solid var(--c-surface);
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .panel {
+    width: 100dvw;
+    max-width: 100dvw;
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .header {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .headerTitle,
+  .headerActions {
+    min-width: 0;
+  }
+
+  .markAllButton {
+    min-height: 36px;
+  }
+
+  .list {
+    padding: 4px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 340px) {
+  .markAllButton {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}
+

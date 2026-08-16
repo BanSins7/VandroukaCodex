@@ -168,7 +168,7 @@ for (const language of ["ru", "be", "zh"]) {
   const suspicious = base
     .filter(([key, value]) => typeof value === "string" && /[A-Za-z]/.test(value))
     .filter(([key, value]) => localized.get(key) === value)
-    .filter(([, value]) => !/^(Vandrouka|Alesya|@Alesya|AI|PDF|FAQ|BYN|USD|EUR|RUB|CNY|Google|Google Maps|Apple Maps|Yandex|OpenStreetMap|OSM|CARTO|ESC|VT|NF|Email)$/.test(value))
+    .filter(([, value]) => !/^(Vandrouka|BELTRIP|Alesya|@Alesya|AI|PDF|FAQ|BYN|USD|EUR|RUB|CNY|ERIP|Google|Google Maps|Apple Maps|Yandex|OpenStreetMap|OSM|CARTO|ESC|VT|NF|Email)$/.test(value))
     .filter(([, value]) => !/^[\w.+-]+@[\w.-]+$/.test(value))
     .filter(([, value]) => /[A-Za-z]/.test(value.replace(/\{\{[^}]+\}\}/g, "")));
   if (suspicious.length > 0) {

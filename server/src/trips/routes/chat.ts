@@ -10,6 +10,7 @@ import { getUser, touchTrip } from "../onboarding.js";
 import { messageToApi, safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
 import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../../constants/aiGuide.js";
+import { getEffectiveBillingAccess } from "../../billing/service.js";
 
 export const chatRouter = Router({ mergeParams: true });
 
@@ -19,9 +20,22 @@ async function requireChatAccess(
   capability: Extract<TripCapability, "chat:read" | "chat:write">
 ): Promise<TripAccess | null> {
   const result = await authorizeTrip(req.params.tripId!, req.user!.sub, capability);
-  if (result.ok) return result.access;
-  res.status(result.status).json({ error: result.error, code: result.code });
-  return null;
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error, code: result.code });
+    return null;
+  }
+
+  const billing = await getEffectiveBillingAccess(req.user!.sub, req.params.tripId!);
+  if (billing.tier === "FREE") {
+    res.status(402).json({
+      error: "Group chat is available on a paid plan",
+      code: "SUBSCRIPTION_REQUIRED",
+      billingMode: billing.billingMode,
+      organizerPaymentPending: billing.billingMode === "organizer" && !billing.groupCovered,
+    });
+    return null;
+  }
+  return result.access;
 }
 
 const messageRateLimit = rateLimit({
@@ -44,7 +58,7 @@ const messageSchema = z.object({
 chatRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:read");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null;
@@ -75,7 +89,7 @@ chatRouter.get("/", async (req: AuthedRequest, res) => {
 chatRouter.post("/", messageRateLimit, async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const parsed = messageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -109,7 +123,7 @@ chatRouter.post("/", messageRateLimit, async (req: AuthedRequest, res) => {
 chatRouter.get("/read", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:read");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const row = await queryOne<{ last_read_message_id: string | null; last_read_at: string | null }>(
     `SELECT last_read_message_id, last_read_at FROM message_reads
@@ -125,7 +139,7 @@ chatRouter.get("/read", async (req: AuthedRequest, res) => {
 chatRouter.post("/read", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:read");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const lastReadId = z.string().optional().parse(req.body?.last_read_message_id);
   let resolvedLastReadId: string | null = lastReadId ?? null;
@@ -153,7 +167,7 @@ const editMessageSchema = z.object({
 chatRouter.patch("/:messageId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const parsed = editMessageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -188,7 +202,7 @@ const aiReplySchema = z.object({
 chatRouter.post("/ai-reply", messageRateLimit, async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const parsed = aiReplySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -201,7 +215,7 @@ chatRouter.post("/ai-reply", messageRateLimit, async (req: AuthedRequest, res) =
 chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const emoji = z.string().min(1).max(16).safeParse(req.body?.emoji);
   if (!emoji.success) return res.status(400).json({ error: "Invalid payload" });
@@ -235,7 +249,7 @@ chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {
 chatRouter.delete("/:messageId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (!access) return;
 
   const row = await queryOne<MessageRow>(
     "SELECT * FROM messages WHERE id = $1 AND trip_id = $2 AND is_deleted = false",

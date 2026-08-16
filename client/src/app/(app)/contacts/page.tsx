@@ -1,9 +1,9 @@
 import { PublicLayout } from "@/components/PublicLayout";
 import { ContactsContent } from "@/components/pages/ContactsContent";
-import { createRequestPageMetadata } from "@/lib/seo";
+import { createCmsRequestPageMetadata } from "@/lib/seo";
 
 export const generateMetadata = () =>
-  createRequestPageMetadata("/contacts", "contacts.title", "contacts.subtitle");
+  createCmsRequestPageMetadata("/contacts", "contacts", "contacts.title", "contacts.subtitle");
 
 export default function ContactsPage() {
   return (

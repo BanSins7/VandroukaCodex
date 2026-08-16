@@ -57,7 +57,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
             onNavigate?.();
           }}
         >
-          <strong>Vandrouka</strong>
+          <strong>BELTRIP</strong>
           <span>{t("tripWorkspace.nav.subtitle")}</span>
         </button>
 

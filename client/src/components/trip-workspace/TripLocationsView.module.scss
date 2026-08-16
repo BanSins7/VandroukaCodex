@@ -77,6 +77,7 @@
 
   @media (max-width: 1180px) {
     width: 100%;
+    flex: 0 0 auto;
     flex-wrap: wrap;
     justify-content: flex-start;
   }
@@ -93,6 +94,7 @@
   }
 }
 
+.categoryFilter,
 .cityFilter {
   position: relative;
   min-width: 170px;
@@ -631,5 +633,51 @@
 
   &:hover {
     color: var(--c-danger);
+  }
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root {
+    padding: 12px 10px max(14px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .header {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .headerActions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+
+  .categoryFilter,
+  .cityFilter,
+  .searchWrap {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex: none;
+  }
+
+  .categoryFilter > *,
+  .cityFilter > *,
+  .searchWrap > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  // На телефоне select уже полностью дублирует chips по категориям.
+  // Убираем второй набор фильтров, чтобы карточки начинались сразу под поиском.
+  .filters {
+    display: none;
+  }
+
+  .grid {
+    gap: 12px;
   }
 }

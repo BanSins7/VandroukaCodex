@@ -8,7 +8,7 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-white text-black pt-16 md:pt-24 pb-8 overflow-hidden z-10 relative mt-auto">
-      <div className="max-w-[1440px] mx-auto px-6 lg:px-20">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-20">
         <div className="flex flex-col md:flex-row justify-center items-center text-[10px] md:text-xs font-mono uppercase tracking-widest text-gray-500 gap-4 mb-16">
           <div className="flex gap-6">
             <a href={platformPageUrl("/privacy", locale)} className="hover:text-black transition-colors">{t('footer.privacy')}</a>

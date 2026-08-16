@@ -494,6 +494,10 @@
   }
 }
 
+.dangerZone + .dangerZone {
+  margin-top: $space-4;
+}
+
 .dangerCopy {
   min-width: 0;
 }
@@ -631,5 +635,57 @@
       width: 100%;
       justify-content: center;
     }
+  }
+}
+
+
+.exportActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .exportActions {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .exportActions > * {
+    flex: 1 1 180px;
+  }
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root {
+    padding: 10px 8px max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobileTabs {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    scroll-padding-inline: 8px;
+  }
+
+  .contentHeader,
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .settingRow,
+  .memberRow,
+  .pendingRow {
+    min-width: 0;
+  }
+
+  .exportActions {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }

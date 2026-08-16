@@ -1,6 +1,6 @@
 {
-  "name": "Vandrouka — Belarus Travel Planner",
-  "short_name": "Vandrouka",
+  "name": "BELTRIP — Belarus Travel Planner",
+  "short_name": "BELTRIP",
   "description": "Планировщик путешествий по Беларуси с AI-гидом",
   "start_url": "/dashboard/chat",
   "scope": "/",

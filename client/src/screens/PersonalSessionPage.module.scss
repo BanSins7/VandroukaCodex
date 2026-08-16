@@ -1466,7 +1466,7 @@
     left: 0;
     z-index: 34;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     min-height: 78px;
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--c-plum-border);
@@ -1653,5 +1653,129 @@
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .content {
+    padding: 96px 12px 108px;
+  }
+
+  .mobileHeader {
+    min-height: 68px;
+    padding: 0 12px;
+  }
+
+  .mobileBrand {
+    font-size: 24px;
+  }
+
+  .mobileIcon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .mobileControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .mobileFilter,
+  .mobileNewTrip {
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .tripGrid { gap: 16px; }
+  .tripCard { --trip-card-padding: 18px; }
+  .tripBody { min-height: 188px; }
+  .tripBody h2 { font-size: 21px; }
+  .tripDate { font-size: 16px; }
+
+  .aiFab {
+    right: 18px;
+    bottom: 88px;
+    width: 56px;
+    height: 56px;
+  }
+
+  .mobileBottomNav {
+    min-height: 68px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-radius: 18px 18px 0 0;
+
+    button {
+      min-width: 0;
+      width: 100%;
+      grid-template-rows: 24px auto;
+      align-content: center;
+      justify-items: center;
+      font-size: 11px;
+      line-height: 1.1;
+
+      svg {
+        transform: none;
+      }
+    }
+
+    .active {
+      width: min(96px, 100%);
+      border-radius: 16px;
+    }
+  }
+
+  .featuredNews {
+    min-height: 380px;
+  }
+
+  .featuredNews div {
+    padding: 0 18px 22px;
+  }
+
+  .featuredNews h2 {
+    font-size: 25px;
+  }
+
+  .newsCard {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .newsImage {
+    height: 88px;
+    margin: 10px;
+  }
+
+  .newsBody h3 {
+    font-size: 15px;
+  }
+
+  .friendCard {
+    min-height: 88px;
+    grid-template-columns: 52px minmax(0, 1fr) 40px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .friendAvatar {
+    width: 50px;
+    height: 50px;
+    flex-basis: 50px;
+  }
+}
+
+@media (max-width: 340px) {
+  .mobileFilter,
+  .mobileNewTrip {
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .mobileBottomNav button span {
+    font-size: 10px;
   }
 }

@@ -1031,3 +1031,21 @@
     flex-direction: column;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .root,
+  .step,
+  .content,
+  .container {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .root input,
+  .root textarea,
+  .root select {
+    width: 100%;
+    min-width: 0;
+  }
+}

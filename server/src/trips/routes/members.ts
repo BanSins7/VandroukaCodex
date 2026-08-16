@@ -39,7 +39,7 @@ function escapeHtml(value: string): string {
 }
 
 function joinUrl(token: string): string {
-  const appUrl = (process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const appUrl = (process.env.PUBLIC_APP_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/$/, "");
   return `${appUrl}/join?token=${encodeURIComponent(token)}`;
 }
 

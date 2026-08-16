@@ -697,3 +697,30 @@
   color: var(--c-text-faint);
   font-style: italic;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .screen {
+    padding: 8px 8px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobileTabs {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    scroll-padding-inline: 8px;
+  }
+
+  .mobileTab {
+    min-height: 42px;
+    padding-inline: 12px;
+  }
+
+  .settingRow {
+    padding-block: 14px;
+  }
+
+  .settingControl,
+  .settingControlWide {
+    width: 100%;
+  }
+}

@@ -119,6 +119,7 @@ const ACCOMMODATION_ROOM_NIGHT_MAX_BYN = 220;
 const HOSTEL_BED_NIGHT_BYN = 60;
 const LUNCH_PER_PERSON_BYN = 25;
 const DINNER_PER_PERSON_BYN = 35;
+const WALKABLE_LEG_KM = 2;
 
 function clampDays(value: number | undefined): number {
   if (!value || !Number.isFinite(value)) return 3;
@@ -403,9 +404,9 @@ function buildFreeDayStop(anchor: PlannedRouteStop, day: number): PlannedRouteSt
     type: "free-day",
     day,
     time: "10:00",
-    name: "День свободен: добавьте места или сократите поездку",
+    name: "День свободен: уменьшите даты поездки",
     description:
-      "В маршруте нет подтверждённых мест на этот день. Добавьте остановки через Алесю или уменьшите даты поездки, чтобы план не заполнялся случайными отелями и ресторанами.",
+      "В маршруте нет подтверждённых мест на этот день. Уменьшите даты поездки.",
     lat: anchor.lat,
     lng: anchor.lng,
     tags: [
@@ -538,18 +539,30 @@ export function buildEnhancedRoutePlanFromPlaces(
     }));
 
   const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
-  const legModeForIndex = (): PlannedRouteLegMode => defaultLegMode;
 
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
-    const mode = legModeForIndex();
+    const km = distanceKm(stop, next);
+    const canWalk =
+      stop.type !== "free-day" &&
+      next.type !== "free-day" &&
+      km > 0 &&
+      km <= WALKABLE_LEG_KM;
+    const mode: PlannedRouteLegMode = canWalk ? "walk" : defaultLegMode;
+    const walkMinutes = Math.max(2, Math.round((km / 4.8) * 60));
+    const distance = km > 0 ? (km < 1 ? `${Math.round(km * 1000)} м` : `${km.toFixed(1)} км`) : "-";
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
       mode,
-      duration: mode === "drive" ? (stop.day === next.day ? "≈30–90 мин" : "следующий день") : "—",
-      distance: "-",
+      duration:
+        mode === "walk"
+          ? `≈${walkMinutes} мин`
+          : mode === "drive"
+            ? (stop.day === next.day ? "≈30–90 мин" : "следующий день")
+            : "—",
+      distance: mode === "walk" ? distance : "-",
       via: null,
     };
   });

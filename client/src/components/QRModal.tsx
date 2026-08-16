@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Download, Copy, Check } from "lucide-react";
-import { requestInviteShareLink } from "../lib/pdfExport";
+import { requestInviteShareLink, requestReadonlyShareLink } from "../lib/pdfExport";
 import { showToast } from "../lib/toast";
 import { useTranslation } from "react-i18next";
 import styles from "./QRModal.module.scss";
@@ -13,9 +13,10 @@ interface QRModalProps {
   onClose: () => void;
   tripId: string;
   tripName?: string;
+  mode?: "invite" | "view";
 }
 
-export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
+export function QRModal({ isOpen, onClose, tripId, tripName, mode = "invite" }: QRModalProps) {
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [copied, setCopied] = useState(false);
@@ -24,15 +25,22 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || shareUrl) return;
+    if (!isOpen) {
+      setShareUrl("");
+      setGenerated(false);
+      setLoadError(false);
+      return;
+    }
+    if (shareUrl) return;
     setLoadError(false);
-    void requestInviteShareLink(tripId)
+    const requestLink = mode === "view" ? requestReadonlyShareLink : requestInviteShareLink;
+    void requestLink(tripId)
       .then(setShareUrl)
       .catch(() => {
         setLoadError(true);
         showToast.error(t("groupsExtra.linkCopyError"));
       });
-  }, [isOpen, shareUrl, t, tripId]);
+  }, [isOpen, mode, shareUrl, t, tripId]);
 
   useEffect(() => {
     if (!isOpen || !canvasRef.current || !shareUrl) return;
@@ -79,7 +87,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
   const handleDownload = () => {
     if (!canvasRef.current || !generated) return;
     const link = document.createElement("a");
-    link.download = `vandrouka-qr-${tripId}.png`;
+    link.download = `beltrip-${mode === "view" ? "route" : "invite"}-qr-${tripId}.png`;
     link.href = canvasRef.current.toDataURL("image/png");
     link.click();
     showToast.success(t("componentExtra.qrCodeSaved"));
@@ -106,7 +114,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
             {/* Header */}
             <div className={styles.header}>
               <div className={styles.headerInfo}>
-                <h2>{t("qr.inviteTitle")}</h2>
+                <h2>{t(mode === "view" ? "qr.viewTitle" : "qr.inviteTitle")}</h2>
                 {tripName && <p>{tripName}</p>}
               </div>
               <button
@@ -149,7 +157,7 @@ export function QRModal({ isOpen, onClose, tripId, tripName }: QRModalProps) {
 
             {/* Hint */}
             <p className={styles.hint}>
-              {t("qr.hint")}
+              {t(mode === "view" ? "qr.viewHint" : "qr.hint")}
             </p>
 
             {/* Actions */}

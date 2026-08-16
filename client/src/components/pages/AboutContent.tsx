@@ -83,7 +83,7 @@ export function AboutContent() {
       <div className={styles.cta}>
         <h2 className={styles.ctaTitle}>{t("aboutPage.ctaTitle")}</h2>
         <p className={styles.ctaText}>{t("aboutPage.ctaText")}</p>
-        <Link href="/auth" className={styles.ctaBtn}>
+        <Link href="/planner" className={styles.ctaBtn}>
           <Sparkles size={16} /> {t("aboutPage.ctaButton")}
         </Link>
       </div>

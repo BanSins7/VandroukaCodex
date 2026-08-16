@@ -39,6 +39,16 @@ interface AlesyaMessageCardsProps {
   onAction?: (label: string) => void;
 }
 
+
+function visiblePrice(value: string | null | undefined): string | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  if (/(?:уточн|провер(?:ить|ьте)?(?:\s+расписание)?\s*(?:и\s*)?цен|price\s*(?:on\s*request|to\s*confirm|to\s*check)|check\s+(?:the\s+)?(?:current\s+)?price)/iu.test(text)) {
+    return null;
+  }
+  return text;
+}
+
 function WidgetLabel({ label, icon }: { label: string; icon?: ReactNode }) {
   return (
     <div className={styles.widgetLabel}>
@@ -82,7 +92,7 @@ function ExcursionCard({
         <h4 className={styles.productTitle}>{attachment.title}</h4>
         <p className={styles.productDesc}>{attachment.description}</p>
         <div className={styles.productFooter}>
-          <span className={styles.productPrice}>{attachment.price}</span>
+          {visiblePrice(attachment.price) && <span className={styles.productPrice}>{visiblePrice(attachment.price)}</span>}
           <Button variant="primary" size="sm" onClick={() => onAction(actionLabel)}>
             {actionLabel}
           </Button>
@@ -156,7 +166,7 @@ function HotelVoteCard({
                 <span className={styles.hotelPriceLabel}>
                   {t("tripWorkspace.cards.totalNights", { count: nights })}
                 </span>
-                <span className={styles.hotelPrice}>{hotel.price}</span>
+                {visiblePrice(hotel.price) && <span className={styles.hotelPrice}>{visiblePrice(hotel.price)}</span>}
               </div>
               <span className={cn(styles.voteLink, isVoted && styles.voted)}>
                 {isVoted ? (
@@ -217,7 +227,7 @@ function ActivityGridCard({
               <div className={styles.activityBody}>
                 {item.tag && <span className={styles.activityTag}>{item.tag}</span>}
                 <h4>{item.title}</h4>
-                <p>{item.duration} · {item.price}</p>
+                <p>{[item.duration, visiblePrice(item.price)].filter(Boolean).join(" · ")}</p>
                 {item.source && <p>{item.source}</p>}
               </div>
             </button>

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { query, queryOne, withTransaction } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
+import { toDateKey } from "../../lib/dates.js";
 import { requireAuth, type AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, authorizeTrip, tripPermissions, type TripCapability } from "../access.js";
 import { ensureMember, seedTripWorkspace, touchTrip } from "../onboarding.js";
@@ -16,6 +17,9 @@ import {
   tripToApi,
 } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
+import { createTripReadonlyShareLink, loadReadonlyTripShare } from "../shareService.js";
+import { rebuildRouteFromLocationSelections } from "../routeFromSelections.js";
+import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
 import { chatRouter } from "./chat.js";
 import { pollsRouter } from "./polls.js";
 import { routeRouter } from "./route.js";
@@ -28,6 +32,7 @@ import { membersRouter } from "./members.js";
 import { creationRouter } from "./creation.js";
 import { workspaceRouter } from "./workspace.js";
 import { participantTransportRouter } from "./participantTransport.js";
+import { getEffectiveBillingAccess } from "../../billing/service.js";
 import {
   defaultTripCreationState,
   ensureTripCreationState,
@@ -65,7 +70,33 @@ tripsRouter.get("/invites/:token", async (req, res: Response) => {
   }
 });
 
+tripsRouter.get("/shared/:token", async (req, res: Response) => {
+  try {
+    const shared = await loadReadonlyTripShare(req.params.token!);
+    if (!shared) return res.status(404).json({ error: "Shared trip not found", code: "SHARED_TRIP_NOT_FOUND" });
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.json(shared);
+  } catch (error) {
+    console.error("[trip-share] public read failed", error);
+    return res.status(500).json({ error: "Shared trip unavailable", code: "SHARED_TRIP_UNAVAILABLE" });
+  }
+});
+
 tripsRouter.use(requireAuth);
+
+tripsRouter.post("/:tripId/share-link", async (req: AuthedRequest, res: Response) => {
+  const access = await authorizeTrip(req.params.tripId!, req.user!.sub, "trip:read");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  if (access.access.role === "curator") {
+    return res.status(403).json({ error: "Curators cannot create public share links", code: "TRIP_SHARE_FORBIDDEN" });
+  }
+  try {
+    return res.status(201).json(await createTripReadonlyShareLink(req.params.tripId!, req.user!.sub));
+  } catch (error) {
+    console.error("[trip-share] create link failed", error);
+    return res.status(500).json({ error: "Could not create share link", code: "TRIP_SHARE_CREATE_FAILED" });
+  }
+});
 
 // ── POST /trips/join ───────────────────────────────────────────────────────────
 tripsRouter.post("/join", async (req: AuthedRequest, res) => {
@@ -129,11 +160,36 @@ function capabilityForRequest(method: string, path: string): TripCapability | nu
 
 // One capability gate covers every trip sub-route, including legacy routers.
 // Group lifecycle endpoints perform their more specific checks transactionally.
+function isParticipantBillingProtectedPath(path: string): boolean {
+  return /^\/(?:workspace|creation|messages|polls|route|participant-transport|budget|calendar|bookings|locations|tasks)(?:\/|$)/.test(path);
+}
+
 tripsRouter.use("/:tripId", async (req: AuthedRequest, res: Response, next) => {
   const capability = capabilityForRequest(req.method, req.path);
   if (!capability) return next();
   const result = await authorizeTrip(req.params.tripId!, req.user!.sub, capability);
   if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+
+  // Invited participants must complete the selected billing flow before they can
+  // read or mutate the private trip workspace. Keep the trip shell/group lifecycle
+  // available so they can see what they joined and reach the payment screen.
+  if (result.access.role === "member" && isParticipantBillingProtectedPath(req.path)) {
+    try {
+      const billing = await getEffectiveBillingAccess(req.user!.sub, req.params.tripId!);
+      if (billing.paymentRequired) {
+        return res.status(402).json({
+          error: "Payment is required to access this group workspace",
+          code: "TRIP_PAYMENT_REQUIRED",
+          billingMode: billing.billingMode,
+          tripId: req.params.tripId,
+        });
+      }
+    } catch (error) {
+      console.error("[billing] trip workspace gate failed", error);
+      return res.status(403).json({ error: "Trip access unavailable", code: "TRIP_ACCESS_UNAVAILABLE" });
+    }
+  }
+
   return next();
 });
 
@@ -273,6 +329,13 @@ tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
   const { name, description, note, startDate, endDate, totalBudget, currency, workspaceMode, route } =
     parsed.data;
   const trip = access.trip;
+  const previousStartDate = toDateKey(trip.start_date);
+  const previousEndDate = toDateKey(trip.end_date);
+  const requestedStartDate = startDate == null ? previousStartDate : toDateKey(startDate);
+  const requestedEndDate = endDate == null ? previousEndDate : toDateKey(endDate);
+  const travelDatesChanged =
+    (startDate !== undefined && requestedStartDate !== previousStartDate) ||
+    (endDate !== undefined && requestedEndDate !== previousEndDate);
 
   await query(
     `UPDATE trips SET
@@ -300,6 +363,13 @@ tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
       trip.id,
     ]
   );
+
+  if (travelDatesChanged) {
+    const rebuilt = await rebuildRouteFromLocationSelections(trip.id);
+    if (!rebuilt) await rebuildCalendarFromRoute(trip.id);
+    hub.broadcast(trip.id, { type: "route_updated" });
+    hub.broadcast(trip.id, { type: "calendar_updated" });
+  }
 
   const updated = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [trip.id]);
   if (!updated) return res.status(404).json({ error: "Trip not found" });
@@ -367,6 +437,15 @@ tripsRouter.patch("/:tripId/route/selections", async (req: AuthedRequest, res) =
       ? current
       : [...current, parsed.data.activityId]
     : current.filter((id) => id !== parsed.data.activityId);
+
+  const billing = await getEffectiveBillingAccess(userId, trip.id);
+  if (billing.tier === "FREE" && next.length > 5) {
+    return res.status(402).json({
+      error: "The free plan allows up to 5 route points",
+      code: "ROUTE_POINT_LIMIT",
+      maxRoutePoints: 5,
+    });
+  }
   route.memberSelections = { ...selections, [userId]: next };
 
   await query("UPDATE trips SET route_json = $1::jsonb, updated_at = now() WHERE id = $2", [

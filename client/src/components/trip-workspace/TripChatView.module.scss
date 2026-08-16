@@ -103,3 +103,60 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.paywall {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: $space-3;
+  padding: $space-8 $space-5;
+  text-align: center;
+  color: var(--c-text);
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  p {
+    max-width: 520px;
+    color: var(--c-text-muted);
+  }
+
+  button {
+    min-height: $touch-cmf;
+    padding: 0 $space-5;
+    border: 0;
+    border-radius: $radius-md;
+    background: var(--c-brand);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+}
+
+.paywallIcon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: $radius-full;
+  background: var(--c-brand-soft);
+  color: var(--c-brand);
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root,
+  .body,
+  .chatColumn {
+    min-width: 0;
+    max-width: 100vw;
+  }
+
+  .chatHeader {
+    padding-inline: 8px;
+  }
+}

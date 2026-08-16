@@ -123,11 +123,11 @@
     "identityTitle": "Tell us about you",
     "identitySub": "Add a photo, name, city, and timezone so Alesya can personalize your trips.",
     "privacyTitle": "Notifications & privacy",
-    "privacySub": "Choose what Vandrouka can send and who can see your profile.",
+    "privacySub": "Choose what BELTRIP can send and who can see your profile.",
     "welcomeTitle": "Welcome, {{name}}!",
     "welcomeSub": "Your profile is ready. Start your first trip or explore the dashboard.",
     "welcomeHint": "You can edit profile details anytime in Settings.",
-    "welcomeDone": "Profile complete — welcome to Vandrouka!",
+    "welcomeDone": "Profile complete — welcome to BELTRIP!",
     "createAccount": "Create account & continue",
     "creating": "Creating account…",
     "finish": "Go to dashboard",
@@ -188,7 +188,7 @@
     "savedHint": "Bookmarked articles",
     "more": "More",
     "mainNavigation": "Main navigation",
-    "homeAria": "Vandrouka home"
+    "homeAria": "BELTRIP home"
   },
   "subscription": {
     "free": "Free",
@@ -207,6 +207,11 @@
     "upgradeMessage": "This feature is available in {{tier}} tier",
     "yourPlan": "Your plan",
     "benefitsTitle": "What you get:",
+    "alesyaPaidOnly": "Alesya is available on a paid plan.",
+    "alesyaPaidTitle": "Alesya is available on a paid plan",
+    "alesyaPaidDesc": "Purchase a subscription to use the Alesya AI guide on this trip.",
+    "groupPaymentPending": "The organizer chose to pay for the whole group. Access will open after the organizer payment is confirmed.",
+    "goToBilling": "Go to billing",
     "tiers": {
       "free": "Free",
       "paid": "Paid",
@@ -238,7 +243,8 @@
         "Everything in Paid"
       ]
     },
-    "freePrice": "0 ₽",
+    "freePrice": "Free",
+    "active": "Active",
     "trialDaysLeft_one": "Trial: {{count}} day left",
     "trialDaysLeft_other": "Trial: {{count}} days left",
     "trialEnded": "Trial ended. Upgrade your plan for access.",
@@ -547,7 +553,7 @@
       "subscriptionTitle": "Subscription active",
       "subscriptionFreeMessage": "{{tier}} is active. Upgrade for group planning.",
       "subscriptionPaidMessage": "{{tier}} is active. All features are available.",
-      "welcomeTitle": "Welcome to Vandrouka!",
+      "welcomeTitle": "Welcome to BELTRIP!",
       "welcomeMessage": "Create your first trip and ask AI Guide Alesya to plan a route around Belarus."
     }
   },
@@ -606,12 +612,12 @@
     "accentColorDesc": "Accent for buttons, links, statuses, and active elements",
     "accentCornflower": "Cornflower blue",
     "paymentCurrency": "Payment currency",
-    "paymentCurrencyDesc": "Currency for subscription checkout via bePaid",
+    "paymentCurrencyDesc": "Subscription checkout is charged in BYN through WebPay.",
     "notificationsSaved": "Notification settings saved"
   },
   "home": {
     "welcome": "Hello, {{name}}! 👋",
-    "welcomeMessage": "Welcome to Vandrouka — plan trips around Belarus with AI Guide.",
+    "welcomeMessage": "Welcome to BELTRIP — plan trips around Belarus with AI Guide.",
     "quickActions": "Quick Actions",
     "askAlesya": "Ask AI Guide",
     "aiGuide": "AI guide to Belarus",
@@ -655,6 +661,7 @@
     "vipSupport": "VIP support 24/7"
   },
   "pricing": {
+    "testPriceNotice": "Test prices in BYN are shown until the final tariffs are approved.",
     "label": "Plans",
     "title": "Choose your plan",
     "subtitle": "Start for free — or choose a plan with advanced features for group travel and personal accompaniment.",
@@ -700,11 +707,11 @@
       },
       "payment": {
         "q": "How do I pay for a subscription?",
-        "a": "Payments run through bePaid, a Belarusian payment gateway. Visa, Mastercard, and Maestro cards are supported. Card data is not stored on our servers."
+        "a": "Subscription payments are processed through WebPay. Bank cards and ERIP are supported. BELTRIP does not store bank card data on its servers."
       },
       "cancel": {
         "q": "Can I cancel my subscription?",
-        "a": "Yes, at any time in Settings ? Subscription. Paid features remain available until the end of the paid period."
+        "a": "Access is currently purchased for the selected paid period without automatic renewal. A new payment is required to continue paid features after that period ends."
       },
       "escort": {
         "q": "What is included in Escort?",
@@ -732,7 +739,7 @@
     "activities": "Activities",
     "total": "Total",
     "route": "Route",
-    "createdWith": "Created with Vandrouka",
+    "createdWith": "Created with BELTRIP",
     "selectedActivities": "Selected activities",
     "activitiesList": "Activity list",
     "name": "Name",
@@ -772,8 +779,23 @@
     "linkCopyError": "Could not copy link",
     "copyError": "Could not copy",
     "shareRouteBudget": ", budget ~{{budget}} BYN",
-    "shareRouteText": "Route \"{{destination}}\" ? {{duration}}{{budget}}. Created in Vandrouka.",
-    "shareRouteTitle": "Route: {{destination}}"
+    "shareRouteText": "Route \"{{destination}}\" ? {{duration}}{{budget}}. Created in BELTRIP.",
+    "shareRouteTitle": "Route: {{destination}}",
+    "participantBudget": "Budget by participant",
+    "participant": "Participant",
+    "trip": "Trip",
+    "dates": "Dates",
+    "day": "Day",
+    "description": "Description",
+    "distance": "Distance",
+    "currency": "Currency",
+    "routeLinkCopied": "Route link copied",
+    "copyRouteLink": "Copy route link",
+    "routeQr": "Route QR code",
+    "legTrain": "Train",
+    "legFlight": "Flight",
+    "legWalk": "Walk",
+    "legTransit": "Transit"
   },
   "estimates": {
     "title": "Trip Budget",
@@ -1020,9 +1042,9 @@
     "faqTitle": "Frequently asked questions",
     "faq1q": "How does the free version work?",
     "faq1a": "You can create a route with 5 points, see it on the map, calculate the budget and download a PDF. Registration is free.",
-    "faq2q": "What's included in the paid version for €13?",
+    "faq2q": "What is included in the paid version?",
     "faq2a": "Unlimited points, organizer dashboard, group chat with AI guide, push notifications and route recommendations.",
-    "faq3q": "What is the escort service for €33?",
+    "faq3q": "What is included in Escort?",
     "faq3a": "An online curator books tickets, accommodation, excursions, transfer and consults during the trip.",
     "faq4q": "Can I plan a group trip?",
     "faq4a": "Yes! The organizer creates a group, invites members, everyone chooses interesting places, and AI optimizes the common route.",
@@ -1035,12 +1057,12 @@
     "mockMsg1": "Hi! I'm AI Guide, your Belarus guide. Where shall we go?",
     "mockMsg2": "I want to see castles for the weekend",
     "mockMsg3": "Great choice! I recommend the route: Mir Castle → Nesvizh Castle → Kossovo Palace. ~200 km, 2 days, budget ~150 BYN.",
-    "footerBrand": "Vandrouka ? Belarus Travel Planner",
+    "footerBrand": "BELTRIP ? Belarus Travel Planner",
     "footerDeveloper": "Development: dioxoid.com"
   },
   "blog": {
     "title": "Travel Blog",
-    "subtitle": "Routes, tips and stories about Belarus from the Vandrouka team",
+    "subtitle": "Routes, tips and stories about Belarus from the BELTRIP team",
     "featured": "Featured",
     "searchPlaceholder": "Search articles…",
     "searchLabel": "Search articles",
@@ -1245,7 +1267,7 @@
     "deleting": "Deleting…",
     "upgradeConfirmTitle": "Switch to {{plan}}?",
     "upgradeConfirmMessageFree": "You will switch to the free plan. Some features will become unavailable.",
-    "upgradeConfirmMessagePaid": "{{plan}} — {{price}} {{currency}}/mo. You will be redirected to bePaid checkout.",
+    "upgradeConfirmMessagePaid": "{{plan}} — {{price}} {{currency}}/month. You will continue to the secure WebPay payment flow.",
     "upgradeConfirmLabel": "Activate",
     "upgradeConfirmLabelFree": "Switch",
     "openingCheckout": "Opening…"
@@ -1482,7 +1504,7 @@
         "budgetValue": "~{{amount}} {{currency}}",
         "budgetTracked": "{{amount}} BYN tracked",
         "alesyaTitle": "What you can ask Alesya",
-        "alesyaHint": "Tap a topic or tag @Alesya in chat — she'll suggest hotels, food, routes, transport, and budget options.",
+        "alesyaHint": "Ask Alesya about your route, schedule, sights, local recommendations, and trip logistics.",
         "transportModes": {
           "car": "Car",
           "train": "Train",
@@ -1607,6 +1629,10 @@
       "basicInfo": "General",
       "tripDetails": "Trip details",
       "scheduleSection": "Schedule",
+      "billingSection": "Group billing",
+      "billingTitle": "Plan and payment method",
+      "billingDesc": "The organizer can pay for the whole group with one payment or let each participant pay for their own subscription.",
+      "billingAction": "Manage billing",
       "dates": "Trip dates",
       "nameDesc": "How this trip appears in your workspace.",
       "destinationDesc": "Primary route or destination.",
@@ -1644,7 +1670,14 @@
       "deleteTripConfirm": "Delete permanently",
       "deleteTripError": "Could not delete trip",
       "exportSection": "Export",
-      "exportPdfDesc": "Download the route plan in the format PDF."
+      "exportPdfDesc": "Download the route plan and participant budget as PDF. Exporting from the Route screen also includes the map.",
+      "exportExcelTitle": "Route and budget in Excel",
+      "exportExcelDesc": "Download the day-by-day route and a separate budget sheet for each participant.",
+      "exportExcelAction": "Download Excel",
+      "shareRouteTitle": "Public route link",
+      "shareRouteDesc": "Create a read-only link or QR code. Recipients cannot join the group or edit the trip.",
+      "copyRouteLink": "Copy route link",
+      "routeQr": "Route QR code"
     },
     "group": {
       "title": "Trip group",
@@ -1737,6 +1770,8 @@
       "subtitle": "Find and add the best locations to your route.",
       "searchPlaceholder": "Search locations...",
       "filtersLabel": "Categories",
+      "categoryFilter": "Filter by category",
+      "allCategories": "All categories",
       "cityFilter": "Filter by city",
       "allCities": "All cities",
       "filters": {
@@ -1871,6 +1906,7 @@
       "savedTickets": "Already booked",
       "booked": "Booked",
       "transportUpdated": "Transport updated",
+      "transportUpdateError": "Could not update transport",
       "openBooking": "Go to booking",
       "alesyaHint": "It takes about 40 mins to get from Mir to Nesvizh. Should I look for lunch spots near Mir Castle?",
       "findLunch": "Find Lunch Spots",
@@ -1918,7 +1954,9 @@
       "viewMap": "Map",
       "addFirstStop": "Add first stop",
       "exportPdfEmpty": "The route is still empty",
-      "exportPdfError": "Failed to export PDF"
+      "exportPdfError": "Failed to export PDF",
+      "freeDayTitle": "Free day: shorten the trip dates",
+      "freeDayDescription": "Shorten the trip dates."
     },
     "budget": {
       "title": "Trip Budget",
@@ -2253,7 +2291,9 @@
       },
       "addSoon": "Add event ? soon",
       "addForDay": "Add event for {{date}} ? soon",
-      "createEventTypeLabel": "Event type"
+      "createEventTypeLabel": "Event type",
+      "mapPointHint": "Choose a point on the map. The map opens near the current trip stops.",
+      "mapPointRequired": "Choose a point on the map first."
     },
     "booking": {
       "title": "Transport Booking",
@@ -2461,13 +2501,20 @@
     "delete": "Delete task"
   },
   "publicLayout": {
-    "planner": "Plan a route",
+    "about": "About the platform",
+    "planner": "Create a route for free",
     "tariffs": "Pricing",
     "faq": "FAQ",
-    "tagline": "Belarus Travel Planner",
+    "tagline": "AI travel planner for Belarus",
+    "travelTech": "TravelTech product",
     "product": "Product",
-    "catalog": "Catalog",
-    "company": "Company"
+    "catalog": "Tourist attractions catalog",
+    "events": "Events calendar",
+    "company": "Company",
+    "account": "Account",
+    "publicNavigation": "Platform navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "catalog": {
     "noResults": "Nothing found. Try changing filters.",
@@ -2622,7 +2669,7 @@
   "privacy": {
     "title": "Privacy Policy",
     "s1Title": "1. General Provisions",
-    "s1Text": "This Privacy Policy describes how the Vandrouka platform (the \"Platform\", \"we\") collects, uses and protects the information you provide when using our services.",
+    "s1Text": "This Privacy Policy describes how the BELTRIP platform (the \"Platform\", \"we\") collects, uses and protects the information you provide when using our services.",
     "s2Title": "2. What data we collect",
     "s2Item1": "Account data: name and email address at registration.",
     "s2Item2": "Usage data: routes, selected activities, settings.",
@@ -2648,12 +2695,31 @@
     "s7TextLine1": "For privacy questions: {{email}}",
     "s7TextLine2": "Tourist Information Centre for Belarus, Minsk, Belarus."
   },
+  "paymentInfo": {
+    "label": "Payments",
+    "title": "Payment and service delivery",
+    "subtitle": "Information about BELTRIP subscription payments and access activation.",
+    "prelaunch": "Production payments are currently disabled. This page is prepared for WebPay onboarding; legal company details, final refund terms and receipt rules must be approved before real payments are enabled.",
+    "methodsTitle": "Payment methods",
+    "methodsText": "Subscriptions will be paid through WebPay by bank card or ERIP. BELTRIP tariff payments are charged in Belarusian rubles (BYN). BELTRIP does not receive or store bank card data on its own servers.",
+    "orderTitle": "How to place an order",
+    "orderText": "The user selects a plan and access period. For a group, the organizer can choose one payment covering the whole group or individual billing where every invited participant pays for their own subscription after signing in or registering. The order amount is calculated by the BELTRIP server and is never trusted from the browser.",
+    "activationTitle": "When access is activated",
+    "activationText": "Paid access is activated only after a confirmed payment result from the payment provider. Returning to a success page does not prove payment. After confirmation, the profile shows the current plan, expiry date and payment history.",
+    "refundTitle": "Refunds",
+    "refundText": "The final refund procedure, deadlines and grounds have not yet been approved by the customer. Production payment acceptance must remain disabled until the approved refund terms are published.",
+    "receiptTitle": "Payment confirmation and receipt",
+    "receiptText": "The process for issuing the cash/fiscal receipt or other payment document must still be confirmed by the customer and payment partner. A sample confirmation document will be published before production payments start.",
+    "requisitesTitle": "Service provider details",
+    "requisitesText": "The customer has not yet provided the legal name, taxpayer number, address and other mandatory details. They must be published before real payments are accepted.",
+    "footerLink": "Payments"
+  },
   "terms": {
     "title": "Terms of Service",
     "s1Title": "1. Acceptance of terms",
-    "s1Text": "By using the Vandrouka platform you agree to these Terms of Service. If you do not agree with any of the terms, please stop using the Platform.",
+    "s1Text": "By using the BELTRIP platform you agree to these Terms of Service. If you do not agree with any of the terms, please stop using the Platform.",
     "s2Title": "2. Description of services",
-    "s2Text": "Vandrouka provides tools for planning tourist routes around Belarus, including an AI guide, interactive map, budget calculation and group planning features.",
+    "s2Text": "BELTRIP provides tools for planning tourist routes around Belarus, including an AI guide, interactive map, budget calculation and group planning features.",
     "s3Title": "3. Registration and account",
     "s3Item1": "You are responsible for the security of your account credentials.",
     "s3Item2": "Creating accounts on behalf of other people without their consent is prohibited.",
@@ -2665,7 +2731,7 @@
     "s4Item3": "Distributing malicious software.",
     "s4Item4": "Violating intellectual property rights.",
     "s5Title": "5. Pricing and payment",
-    "s5Text": "The Platform's basic functionality is provided for free. Paid plans (€13 per person) are activated after payment. Refunds are available within 14 days of payment, provided that the services were not used.",
+    "s5Text": "The Platform basic functionality is free. Paid plans are activated after a verified payment in BYN. Refund terms will be published before production payments go live.",
     "s6Title": "6. Limitation of liability",
     "s6Text": "The Platform is provided \"as is\". We do not guarantee the accuracy of information about sights, prices or schedules. Please verify the data before your trip.",
     "s7Title": "7. Changes to the terms",
@@ -2713,7 +2779,7 @@
     "addEmail": "Add email",
     "invalidEmail": "Please enter a valid email address",
     "emailInviteTitle": "Invite by email",
-    "emailInviteSubtitle": "Enter an email address and Vandrouka will send a trip invitation.",
+    "emailInviteSubtitle": "Enter an email address and BELTRIP will send a trip invitation.",
     "createLater": "Create later",
     "emailInviteLabel": "Friend email",
     "sendInviteMock": "Send invitation",
@@ -2998,8 +3064,8 @@
     "transportExternalConfirm": "Let's open the provider's page. Checking the schedule and issuing tickets takes place there."
   },
   "metadata": {
-    "settingsDescription": "Account, theme, notification and language settings in Vandrouka.",
-    "dashboardDescription": "Your Vandrouka dashboard for planning trips around Belarus."
+    "settingsDescription": "Account, theme, notification and language settings in BELTRIP.",
+    "dashboardDescription": "Your BELTRIP dashboard for planning trips around Belarus."
   },
   "transportOffers": {
     "carrierWithConnection": "Connecting carrier",
@@ -3022,7 +3088,7 @@
   },
   "adminDashboard": {
     "title": "Admin dashboard",
-    "subtitle": "Vandrouka · Belarus Travel Planner overview",
+    "subtitle": "BELTRIP · Belarus Travel Planner overview",
     "loading": "Loading statistics…",
     "loadError": "Could not load statistics",
     "error": "Loading error",
@@ -3033,8 +3099,8 @@
     "bannedUsers": "Banned",
     "subscriptions": "Subscriptions",
     "free": "Free",
-    "paidMonthly": "Paid (€13/month)",
-    "escortMonthly": "Escort (€33/month)",
+    "paidMonthly": "Paid (13 BYN/month, test price)",
+    "escortMonthly": "Escort (33 BYN/month, test price)",
     "monthlyRevenue": "~€{{amount}}/month",
     "content": "Content",
     "trips": "Trips",
@@ -3467,7 +3533,7 @@
       "back": "Back to news",
       "empty": "No news articles yet. Check back soon for travel updates.",
       "featured": "Featured",
-      "fallbackTitle": "Travel updates from Vandrouka",
+      "fallbackTitle": "Travel updates from BELTRIP",
       "fallbackDesc": "Fresh routes, tips, and inspiration for your next trip.",
       "latest": "Latest Updates"
     },
@@ -3476,7 +3542,7 @@
       "upgrade": "Upgrade plan"
     },
     "profile": {
-      "traveler": "Vandrouka traveler",
+      "traveler": "BELTRIP traveler",
       "initialsFallback": "VT",
       "view": "View profile",
       "yourProfile": "Your profile",
@@ -3488,16 +3554,18 @@
     "inviteTitle": "Invitation QR code",
     "copyLink": "Copy link",
     "hint": "Scan the QR code with your phone camera to join the trip",
-    "downloadPng": "Download PNG"
+    "downloadPng": "Download PNG",
+    "viewTitle": "Route QR code",
+    "viewHint": "Scan the QR code to open a read-only route. It does not grant editing or group access."
   },
   "faqPage": {
     "title": "Frequently asked questions",
-    "subtitle": "Answers about Vandrouka, plans, accounts and travel planning.",
+    "subtitle": "Answers about BELTRIP, plans, accounts and travel planning.",
     "items": [
       {
         "category": "General",
-        "q": "What is Vandrouka?",
-        "a": "Vandrouka is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+        "q": "What is BELTRIP?",
+        "a": "BELTRIP is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
       },
       {
         "category": "General",
@@ -3528,51 +3596,51 @@
   },
   "aboutPage": {
     "label": "About the platform",
-    "title": "Vandrouka is a route builder for Belarus",
-    "subtitle": "AI guide, interactive map, budget planning and group travel tools in one place.",
+    "title": "BELTRIP — Belarus travel planner",
+    "subtitle": "Interactive map, budget planning, place catalog and group travel tools in one place.",
     "missionTitle": "Our mission",
-    "missionText1": "Belarus has deep history, distinctive nature and warm local culture. Vandrouka helps travelers discover it with less friction.",
-    "missionText2": "The platform brings planning, route details and collaboration into one focused travel workspace.",
+    "missionText1": "Belarus combines deep history, distinctive nature and warm local culture. BELTRIP helps travelers discover it with less friction.",
+    "missionText2": "The platform brings trip preparation, route, schedule, budget and collaboration into one focused workspace.",
     "techTitle": "Technology",
-    "techText": "Vandrouka uses Next.js, React and TypeScript. Maps are based on OpenStreetMap, and AI features work through language-model APIs.",
+    "techText": "BELTRIP uses Next.js, React and TypeScript. Maps are based on OpenStreetMap; advanced platform features may use language models and external services.",
     "teamTitle": "Team",
     "team": [
       {
         "title": "TIC Belarus",
-        "text": "A tourism-focused partner bringing local context and destination knowledge."
+        "text": "A tourism partner that brings local context and destination knowledge to the platform."
       },
       {
-        "title": "AI guide",
-        "text": "A virtual assistant trained to help with Belarus routes, budgets and travel questions."
+        "title": "Digital assistant",
+        "text": "Platform tools help travelers work with routes, budgets and travel questions around Belarus."
       }
     ],
     "ctaTitle": "Ready to plan a trip?",
-    "ctaText": "Start for free and build a route with AI Guide in a few minutes.",
+    "ctaText": "Start for free and build a Belarus route in a few minutes.",
     "ctaButton": "Start for free",
     "features": [
       {
-        "title": "AI guide",
-        "text": "A personal assistant that builds routes, answers questions and adapts to your interests."
+        "title": "Route planner",
+        "text": "Choose catalog places and build a trip around your dates and conditions."
       },
       {
         "title": "Interactive map",
-        "text": "Routes appear on the map with stops, distances and travel context."
+        "text": "See route stops, distances and travel context on the map."
       },
       {
         "title": "Group planning",
-        "text": "Invite participants, collect preferences and plan together."
+        "text": "Invite participants, coordinate places and plan together."
       },
       {
-        "title": "Escort service",
-        "text": "An online curator can help with tickets, hotels, transfers and excursions."
+        "title": "Trip escort",
+        "text": "On the paid plan, a curator can help with tickets, stays, transfers and excursions."
       },
       {
         "title": "Quick start",
-        "text": "Try a route without card details and export a simple plan."
+        "text": "Try a free route without payment details and save a simple plan."
       },
       {
         "title": "Belarus focus",
-        "text": "The product focuses on one country with local places, prices and travel tips."
+        "text": "The catalog and routes focus on Belarus and local travel context."
       }
     ]
   },
@@ -3718,7 +3786,7 @@
   "alesyaTitle": "What can you ask Alesya",
   "alesyaHint": "Tap a topic or tag @Alesya in chat — she'll suggest hotels, food, routes, transport, and budget options.",
   "header": {
-    "brand": "Vandrouka",
+    "brand": "BELTRIP",
     "planner": "Plan a route",
     "login": "Log in",
     "register": "Sign up"
@@ -3730,8 +3798,8 @@
     "new": "NEW",
     "discoveries": "DISCOVERIES",
     "plan": "Plan your trip",
-    "ariaLabel": "Vandrouka travel video",
-    "videoLabel": "Vandrouka travel video"
+    "ariaLabel": "BELTRIP travel video",
+    "videoLabel": "BELTRIP travel video"
   },
   "section2": {
     "title1": "DISCOVER THE BEAUTY OF BELARUS",
@@ -4070,5 +4138,74 @@
     "successText": "We saved the application in the admin panel and sent it to the team for moderation.",
     "sendAnother": "Submit another application",
     "error": "Could not submit the application. Check the fields and try again."
+  },
+  "sharedTrip": {
+    "loading": "Loading route…",
+    "notFoundTitle": "Route unavailable",
+    "notFoundText": "The link has expired, was disabled, or the trip is no longer available.",
+    "readOnly": "Read only",
+    "stops": "Stops: {{count}}",
+    "notice": "This public link is read-only. It does not expose chat, participants, budget, or trip editing.",
+    "empty": "There are no route stops yet.",
+    "day": "Day {{day}}"
+  },
+  "billing": {
+    "title": "Plan and billing",
+    "current": "Current plan",
+    "until": "until",
+    "monthly": "Monthly",
+    "annual": "Annual",
+    "card": "Bank card",
+    "erip": "ERIP",
+    "method": "Payment method",
+    "choose": "Choose plan",
+    "pay": "Proceed to payment",
+    "groupTitle": "How is this group paid?",
+    "organizer": "Organizer pays for the whole group",
+    "individual": "Each participant pays individually",
+    "history": "Payment history",
+    "noPayments": "No payments yet.",
+    "placeholder": "Test BYN prices are currently used. Final customer prices must be configured before production payments.",
+    "webpayPending": "Real WebPay is not connected yet: merchant/sandbox credentials and the official integration contract are missing. Safe local mock checkout is available.",
+    "tester": "Payment tester mode",
+    "testerCode": "Tester secret",
+    "activateTester": "Activate",
+    "grantPaid": "Grant Paid for 30 days",
+    "grantEscort": "Grant Escort for 30 days",
+    "revoke": "Revoke test subscription",
+    "loading": "Loading billing…",
+    "inviteReason": "You joined a group where each participant pays for their own subscription.",
+    "groupAccessReason": "Access to this group requires an active subscription or organizer payment.",
+    "organizerPending": "The organizer chose whole-group payment. Access will open after the organizer payment succeeds.",
+    "organizerCovered": "This trip is paid by the organizer — your access is already active.",
+    "individualInfo": "Each participant in this group uses their own paid subscription.",
+    "mockBadge": "LOCAL MOCK · WEBPAY FLOW TEST",
+    "mockTitle": "Test payment",
+    "mockDesc": "This page exists only to test billing before WebPay sandbox credentials are available.",
+    "amount": "Amount",
+    "plan": "Plan",
+    "status": "Status",
+    "mockLoading": "Loading test payment…",
+    "paymentNotFound": "Payment not found",
+    "cardShort": "Card",
+    "successPayment": "Successful payment",
+    "failedPayment": "Failed payment",
+    "cancelPayment": "Cancel payment",
+    "backBilling": "Back to billing",
+    "statusPending": "Pending",
+    "statusProcessing": "Processing",
+    "statusPaid": "Paid",
+    "statusFailed": "Failed",
+    "statusCancelled": "Cancelled",
+    "statusRefunded": "Refunded",
+    "testerBadge": "BILLING TESTER",
+    "invitePaymentTitle": "Who pays for participant access?",
+    "invitePaymentOrganizer": "I pay for the whole group",
+    "invitePaymentIndividual": "Each participant pays",
+    "invitePaymentOrganizerHint": "After the organizer pays, access opens for everyone in this group, including members who join later.",
+    "invitePaymentIndividualHint": "After accepting the invite, each participant pays for their own subscription before accessing the group workspace.",
+    "escortAccessTitle": "Escort support is active",
+    "escortAccessDesc": "Your plan includes personal trip support. Send a request to the manager for this trip or your account.",
+    "escortRequest": "Request escort support"
   }
 }

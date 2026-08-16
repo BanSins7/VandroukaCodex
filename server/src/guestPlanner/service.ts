@@ -74,6 +74,17 @@ export type GuestRoutePreview = {
 
 const CATEGORY_GROUPS: Record<string, readonly string[]> = LEGACY_CATEGORY_GROUPS;
 
+const GUEST_PUBLISHABLE_PHOTO_SQL = `(lcp.catalog_id IS NOT NULL
+  AND lcp.is_approved = true
+  AND lcp.attribution IS NOT NULL AND btrim(lcp.attribution) <> ''
+  AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g')) = ANY(ARRAY[
+    'cc0','cc0-1.0','cc-by-2.0','cc-by-3.0','cc-by-4.0',
+    'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','proprietary-approved'
+  ]::text[])
+  AND lcp.source_page_url IS NOT NULL AND btrim(lcp.source_page_url) <> ''
+  AND lcp.verified_at IS NOT NULL)`;
+
+
 function safeSourceUrl(value: string | null): string | null {
   if (!value) return null;
   try { return validatePublicRemoteUrl(value).toString(); } catch { return null; }
@@ -177,6 +188,7 @@ export async function listGuestPlannerCatalog(options: {
     "lc.content_status = 'published'",
     "lc.lat BETWEEN 51.2 AND 56.2",
     "lc.lng BETWEEN 23.1 AND 32.9",
+    GUEST_PUBLISHABLE_PHOTO_SQL,
   ];
   const destination = destinationCondition(options.destination, params);
   if (destination) conditions.push(destination);

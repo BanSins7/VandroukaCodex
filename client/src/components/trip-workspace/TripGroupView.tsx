@@ -42,6 +42,7 @@ import {
   statusTone,
 } from "./tripGroupMemberUtils";
 import styles from "./TripGroupView.module.scss";
+import { GroupBillingModePicker } from "./GroupBillingModePicker";
 
 interface TripGroupContentProps {
   tripId: string;
@@ -393,7 +394,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                   <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
                     {t("tripWorkspace.inviteFriends")}
                   </Button>
-                  <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()}>
+                  <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
                     {t("tripWorkspace.group.copyLink")}
                   </Button>
                 </div>
@@ -505,7 +506,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               </h3>
               <p>{t("tripWorkspace.group.inviteLinkHint")}</p>
               <div className={styles.sideActions}>
-                <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()} disabled={usedSlots >= 8}>
+                <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={() => ensureAuth(() => setInviteOpen(true))} disabled={usedSlots >= 8}>
                   {t("tripWorkspace.group.copyLink")}
                 </Button>
                 <Button size="sm" variant="outline" block leftIcon={<QrCode size={14} />} onClick={() => ensureAuth(() => setQrOpen(true))} disabled={usedSlots >= 8}>
@@ -562,6 +563,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
           </div>
         }
       >
+        <GroupBillingModePicker tripId={tripId} disabled={sending} />
         <div className={styles.emailRow}>
           <Input
             type="email"

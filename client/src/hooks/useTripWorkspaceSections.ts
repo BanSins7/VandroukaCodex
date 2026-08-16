@@ -137,6 +137,7 @@ export function useLocationCatalog(options?: {
   const params = new URLSearchParams();
   params.set("page", String(page));
   params.set("limit", String(limit));
+  params.set("withPhoto", "1");
   if (category && category !== "all") params.set("category", category);
   if (q) params.set("q", q);
   if (city) params.set("city", city);

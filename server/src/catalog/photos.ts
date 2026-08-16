@@ -211,13 +211,19 @@ async function upsertCatalogPhotoWebp(
   height: number,
   sourceUrl: string,
   rights: CatalogPhotoRights,
-): Promise<void> {
+): Promise<boolean> {
   const contentHash = hashBuffer(webp);
-  await query(
+  // Insert through an atomic SELECT from the FK parent table. This guarantees
+  // that we never attempt to create a photo row for a catalog id that is no
+  // longer present between parent resolution and the write.
+  const rows = await query<{ catalog_id: string }>(
     `INSERT INTO location_catalog_photos (
        catalog_id, webp, width, height, byte_size, content_hash, source_url, updated_at,
        attribution, license_code, license_url, source_page_url, verified_at, is_approved
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9, $10, $11, $12, true)
+     )
+     SELECT lc.id, $2, $3, $4, $5, $6, $7, now(), $8, $9, $10, $11, $12, true
+     FROM location_catalog lc
+     WHERE lc.id = $1
      ON CONFLICT (catalog_id) DO UPDATE SET
        webp = EXCLUDED.webp,
        width = EXCLUDED.width,
@@ -235,11 +241,21 @@ async function upsertCatalogPhotoWebp(
      WHERE location_catalog_photos.content_hash IS DISTINCT FROM EXCLUDED.content_hash
         OR location_catalog_photos.attribution IS DISTINCT FROM EXCLUDED.attribution
         OR location_catalog_photos.license_code IS DISTINCT FROM EXCLUDED.license_code
-        OR location_catalog_photos.source_page_url IS DISTINCT FROM EXCLUDED.source_page_url`,
+        OR location_catalog_photos.source_page_url IS DISTINCT FROM EXCLUDED.source_page_url
+     RETURNING catalog_id`,
     [catalogId, webp, width, height, webp.length, contentHash, sourceUrl,
       rights.attribution.trim(), rights.licenseCode.trim(), rights.licenseUrl?.trim() || null,
       rights.sourcePageUrl.trim(), new Date(rights.verifiedAt)],
   );
+  // ON CONFLICT ... DO UPDATE ... WHERE may legitimately return no row when
+  // the existing binary/rights payload is already identical. Confirm that the
+  // photo exists before treating that as a missing parent.
+  if (rows.length > 0) return true;
+  const existing = await queryOne<{ catalog_id: string }>(
+    `SELECT catalog_id FROM location_catalog_photos WHERE catalog_id = $1`,
+    [catalogId],
+  );
+  return Boolean(existing);
 }
 
 function photoRightsArePublishable(rights: CatalogPhotoRights): boolean {
@@ -267,8 +283,7 @@ export async function importCatalogPhotoFromWebp(
     if (metadata.format !== "webp" || !metadata.width || !metadata.height) {
       throw new Error("Stored snapshot photo is not a valid WebP image");
     }
-    await upsertCatalogPhotoWebp(catalogId, webp, metadata.width, metadata.height, trimmed, rights);
-    return true;
+    return await upsertCatalogPhotoWebp(catalogId, webp, metadata.width, metadata.height, trimmed, rights);
   } catch (err) {
     console.warn(`[catalog-photos] snapshot import failed for ${catalogId}:`, err instanceof Error ? err.message : err);
     return false;
@@ -287,8 +302,7 @@ export async function importCatalogPhotoFromUrl(
     validatePublicRemoteUrl(trimmed);
     const raw = await downloadSource(trimmed);
     const { webp, width, height } = await encodeWebp(raw);
-    await upsertCatalogPhotoWebp(catalogId, webp, width, height, trimmed, rights);
-    return true;
+    return await upsertCatalogPhotoWebp(catalogId, webp, width, height, trimmed, rights);
   } catch (err) {
     console.warn(
       `[catalog-photos] import failed for ${catalogId}:`,

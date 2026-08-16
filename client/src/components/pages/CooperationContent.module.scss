@@ -77,3 +77,12 @@
   .tabs, .form { grid-template-columns: 1fr; }
   .wide, .formIntro, .submit, .error { grid-column: 1; }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .page { padding: 20px 10px 30px; }
+  .form { padding: 14px 12px; gap: 12px; }
+  .tabs { gap: 8px; }
+  .tabs button { padding: 12px 10px; }
+  .submit { width: 100%; justify-self: stretch; min-height: 46px; }
+}

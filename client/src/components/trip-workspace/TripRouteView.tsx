@@ -10,9 +10,10 @@ import {
   ChevronDown,
   Clock3,
   Download,
+  FileSpreadsheet,
   ExternalLink,
   Footprints,
-  Map,
+  Map as MapIcon,
   MoreHorizontal,
   Plane,
   Plus,
@@ -29,13 +30,13 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage, Loader } from "@/components/ui";
 import {
-  applyLegModeOption,
   getLegModeOptions,
   type RouteLeg,
   type RouteLegMode,
   type RouteStop,
 } from "@/types/tripRoute";
-import { exportTripRoutePlanToPDF } from "@/lib/pdfExport";
+import { exportTripRoutePlanToExcel, exportTripRoutePlanToPDF, type TripRoutePlanExport } from "@/lib/pdfExport";
+import { api } from "@/lib/apiClient";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useTripRoute, saveLocationSelections, saveTripRoute, useTripLocations } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
-import { dispatchItineraryUpdated, matchCatalogLocationId } from "@/lib/tripItineraryEvents";
+import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { onTripSyncMany } from "@/lib/tripSyncBus";
 import { buildRoutePlanFromPlaces } from "@/lib/tripLocationRouteSync";
 import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
@@ -60,6 +61,7 @@ import { buildYandexMapsRouteSearchUrl } from "@/lib/yandexMapsRoute";
 import {
   buildOriginLegSegments,
   buildOriginStop,
+  computeLegMetrics,
   enrichRouteLegsWithRouting,
   ORIGIN_STOP_ID,
   type OriginLegSegment,
@@ -74,6 +76,24 @@ const TripRouteMap = dynamic(
 
 interface TripRouteViewProps {
   tripId: string;
+}
+
+function rebuildLegsForStops(nextStops: RouteStop[], currentLegs: RouteLeg[]): RouteLeg[] {
+  const legByPair = new Map(currentLegs.map((leg) => [`${leg.fromStopId}:${leg.toStopId}`, leg]));
+  return nextStops.slice(0, -1).map((stop, index) => {
+    const next = nextStops[index + 1]!;
+    const existing = legByPair.get(`${stop.id}:${next.id}`);
+    return {
+      id: existing?.id ?? `route-leg-${stop.id}-${next.id}`,
+      fromStopId: stop.id,
+      toStopId: next.id,
+      mode: existing?.mode ?? currentLegs[Math.min(index, Math.max(0, currentLegs.length - 1))]?.mode ?? "drive",
+      duration: existing?.duration ?? "—",
+      distance: existing?.distance ?? "—",
+      via: existing?.via,
+      bookedBookingId: existing?.bookedBookingId,
+    };
+  });
 }
 
 function legModeIcon(mode: RouteLegMode) {
@@ -222,7 +242,7 @@ function ExternalMapsMenu({
   icon = "external",
 }: ExternalMapsMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const TriggerIcon = icon === "map" ? Map : ExternalLink;
+  const TriggerIcon = icon === "map" ? MapIcon : ExternalLink;
   const resolvedLabel = label ?? t("tripWorkspace.route.openInMaps");
   const resolvedAriaLabel = ariaLabel ?? resolvedLabel;
 
@@ -476,6 +496,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   }, [originStop, stops, trip?.creationState?.transport, i18n.language]);
 
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
+  const [updatingLegMode, setUpdatingLegMode] = useState(false);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
   const [mapsMenuStopId, setMapsMenuStopId] = useState<string | null>(null);
   const [routeMapsMenuOpen, setRouteMapsMenuOpen] = useState(false);
@@ -488,6 +509,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [editTimeStop, setEditTimeStop] = useState<RouteStop | null>(null);
   const [draftTime, setDraftTime] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const isMobile = useIsMobile();
 
   const mapPanelRef = useRef<HTMLElement>(null);
@@ -514,32 +536,57 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     router.push(href("group"));
   };
 
+  const buildCurrentExportPlan = async (): Promise<TripRoutePlanExport> => {
+    const dateRange =
+      trip?.startDate && trip?.endDate
+        ? `${formatDisplayDate(trip.startDate, i18n.language)} – ${formatDisplayDate(trip.endDate, i18n.language)}`
+        : undefined;
+    const budget = await api.get<{
+      currency?: string;
+      total_spent?: number;
+      participant_totals?: Array<{ userId: string; name: string; amount: number; categories?: Array<{ categoryId: string; amount: number }> }>;
+    }>(`/trips/${tripId}/budget`, { retry: true, timeoutMs: 25000 });
+
+    return {
+      tripName: trip?.name ?? t("tripWorkspace.currentTrip"),
+      dateRange,
+      stops: stops.map((stop) => ({
+        day: stop.day,
+        time: stopTimes[stop.id] ?? stop.time,
+        name: stop.name,
+        description: stop.description,
+        tags: stop.tags.map((tag) => t(tag.labelKey)),
+      })),
+      legs: displayLegs,
+      currency: budget.currency ?? trip?.currency ?? "BYN",
+      totalSpent: budget.total_spent,
+      participantTotals: budget.participant_totals,
+    };
+  };
+
   const handleExportPdf = async () => {
+    if (exportingPdf || stops.length === 0) return;
     setExportingPdf(true);
     try {
-      const dateRange =
-        trip?.startDate && trip?.endDate
-          ? `${formatDisplayDate(trip.startDate, i18n.language)} – ${formatDisplayDate(trip.endDate, i18n.language)}`
-          : undefined;
-
-      await exportTripRoutePlanToPDF(
-        {
-          tripName: trip?.name ?? t("tripWorkspace.currentTrip"),
-          dateRange,
-          stops: stops.map((stop) => ({
-            day: stop.day,
-            time: stopTimes[stop.id] ?? stop.time,
-            name: stop.name,
-            description: stop.description,
-            tags: stop.tags.map((tag) => t(tag.labelKey)),
-          })),
-          legs: displayLegs,
-        },
-        mapPanelRef.current,
-        i18n.language
-      );
+      const plan = await buildCurrentExportPlan();
+      await exportTripRoutePlanToPDF(plan, mapPanelRef.current, i18n.language);
+    } catch {
+      showToast.error(t("tripWorkspace.route.exportPdfError"));
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleExportExcel = async () => {
+    if (exportingExcel || stops.length === 0) return;
+    setExportingExcel(true);
+    try {
+      const plan = await buildCurrentExportPlan();
+      await exportTripRoutePlanToExcel(plan, i18n.language, mapPanelRef.current);
+    } catch {
+      showToast.error(t("pdf.fileCreateError"));
+    } finally {
+      setExportingExcel(false);
     }
   };
 
@@ -548,7 +595,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     [originStop, stops]
   );
   const allMapExportStops = useMemo(
-    () => routeMapStops,
+    () => routeMapStops.filter((stop) => stop.type !== "free-day"),
     [routeMapStops]
   );
 
@@ -634,20 +681,53 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setLegPickerIndex(index);
   };
 
-  const applyLegSelection = (mode: RouteLegMode) => {
-    if (legPickerIndex == null || legPickerIndex < 0) return;
-    const leg = displayLegs[legPickerIndex];
-    const sourceLeg = legs[legPickerIndex];
-    if (!leg || !sourceLeg) return;
-    const option = getLegModeOptions(leg).find((o) => o.mode === mode);
-    if (!option) return;
-    setLegs((prev) =>
-      prev.map((item, i) =>
-        i === legPickerIndex ? applyLegModeOption(item, option) : item
-      )
-    );
-    setLegPickerIndex(null);
-    showToast.success(t("tripWorkspace.route.transportUpdated"));
+  const applyLegSelection = async (mode: RouteLegMode) => {
+    if (legPickerIndex == null || legPickerIndex < 0 || updatingLegMode) return;
+    const index = legPickerIndex;
+    const sourceLeg = legs[index];
+    const fromStop = stops[index];
+    const toStop = stops[index + 1];
+    if (!sourceLeg || !fromStop || !toStop) return;
+
+    setUpdatingLegMode(true);
+    try {
+      const metrics = await computeLegMetrics(
+        { lat: fromStop.coordinates[0], lon: fromStop.coordinates[1] },
+        { lat: toStop.coordinates[0], lon: toStop.coordinates[1] },
+        mode,
+        i18n.language
+      );
+      const nextLegs = legs.map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              mode,
+              duration: metrics?.duration ?? item.duration,
+              distance: metrics?.distance ?? item.distance,
+              via: undefined,
+              segments: undefined,
+            }
+          : item
+      );
+
+      setLegs(nextLegs);
+      setDisplayLegs(nextLegs);
+      setLegPickerIndex(null);
+
+      if (!isGuest) {
+        await ensureTripOnServer(tripId);
+        await saveTripRoute(tripId, { stops, legs: nextLegs });
+        dispatchItineraryUpdated(tripId);
+        await refetch();
+      }
+      showToast.success(t("tripWorkspace.route.transportUpdated"));
+    } catch {
+      setLegs(legs);
+      setDisplayLegs(displayLegs);
+      showToast.error(t("tripWorkspace.route.transportUpdateError"));
+    } finally {
+      setUpdatingLegMode(false);
+    }
   };
 
   const handleFindLunch = () => {
@@ -724,11 +804,9 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const removeStopFromRoute = async (stop: RouteStop) => {
     setMenuStop(null);
-    if (isGuest) {
-      setStops((prev) => prev.filter((s) => s.id !== stop.id));
-      showToast.info(
-        t("tripWorkspace.route.stopRemoved", { name: stop.name })
-      );
+
+    if (stop.type === "free-day" || stop.id === ORIGIN_STOP_ID) {
+      showToast.error(t("tripWorkspace.route.removeGeneratedStopError"));
       return;
     }
 
@@ -738,29 +816,61 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       coordinates: [number, number];
     }>);
     const selected = ((tripLocations?.selected ?? []) as Array<{ id: string }>).map((s) => s.id);
+    const explicitPlaceId = stop.placeId?.trim();
     const catalogId =
-      matchCatalogLocationId(stop, catalog) ??
-      selected.find((id) =>
-        catalog.some((c) => c.id === id && catalogCleanName(c.name, c.id) === catalogCleanName(stop.name, stop.id))
-      ) ??
-      null;
+      stop.type === "attraction"
+        ? ((explicitPlaceId && selected.includes(explicitPlaceId) ? explicitPlaceId : null) ??
+          selected.find((id) =>
+            catalog.some((c) => c.id === id && catalogCleanName(c.name, c.id) === catalogCleanName(stop.name, stop.id))
+          ) ??
+          null)
+        : null;
 
-    if (!catalogId) {
+    if (catalogId) {
+      const nextIds = selected.filter((id) => id !== catalogId);
+      try {
+        if (isGuest) {
+          const nextStops = stops.filter((item) => item.id !== stop.id);
+          setStops(nextStops);
+          setLegs(rebuildLegsForStops(nextStops, legs));
+        } else {
+          await ensureTripOnServer(tripId);
+          await saveLocationSelections(tripId, nextIds);
+          dispatchItineraryUpdated(tripId);
+          await refetch();
+          await refetchLocations();
+        }
+        showToast.info(t("tripWorkspace.route.stopRemoved", { name: stop.name }));
+      } catch {
+        showToast.error(t("tripWorkspace.route.removeStopError"));
+      }
+      return;
+    }
+
+    if (stop.type === "attraction") {
       showToast.error(t("tripWorkspace.route.removeStopError"));
       return;
     }
 
-    const nextIds = selected.filter((id) => id !== catalogId);
+    // Service/custom rows are route-level choices. Removing them must not mutate
+    // the canonical catalog selection set; persist the remaining route directly.
+    const nextStops = stops.filter((item) => item.id !== stop.id);
+    const rebuiltLegs = rebuildLegsForStops(nextStops, legs);
+
     try {
-      await ensureTripOnServer(tripId);
-      await saveLocationSelections(tripId, nextIds);
-      dispatchItineraryUpdated(tripId);
-      await refetch();
-      await refetchLocations();
-      showToast.info(
-        t("tripWorkspace.route.stopRemoved", { name: stop.name })
-      );
+      const nextLegs = await enrichRouteLegsWithRouting(nextStops, rebuiltLegs, i18n.language).catch(() => rebuiltLegs);
+      setStops(nextStops);
+      setLegs(nextLegs);
+      setDisplayLegs(nextLegs);
+      if (!isGuest) {
+        await ensureTripOnServer(tripId);
+        await saveTripRoute(tripId, { stops: nextStops, legs: nextLegs });
+        dispatchItineraryUpdated(tripId);
+        await refetch();
+      }
+      showToast.info(t("tripWorkspace.route.stopRemoved", { name: stop.name }));
     } catch {
+      await refetch();
       showToast.error(t("tripWorkspace.route.removeStopError"));
     }
   };
@@ -841,12 +951,17 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     const isActive = stop.id === activeStopId;
     const displayTime = stopTimes[stop.id] ?? stop.time;
+    const displayName = stop.type === "free-day"
+      ? t("tripWorkspace.route.freeDayTitle")
+      : stop.name;
+    const displayDescription = stop.type === "free-day"
+      ? t("tripWorkspace.route.freeDayDescription")
+      : stop.description;
     const isServiceStop = stop.type === "accommodation" || stop.type === "restaurant";
     const rawPhotoSrc = isServiceStop ? "" : stop.image;
     const photoSrc = failedStopImageIds.has(stop.id) ? "" : rawPhotoSrc;
     const stopNumber = String(index).padStart(2, "0");
-    const stopMarker =
-      stop.type === "accommodation" ? "H" : stop.type === "restaurant" ? "F" : stopNumber;
+    const stopMarker = stop.type === "accommodation" ? "H" : stopNumber;
     return (
       <article
         key={stop.id}
@@ -871,7 +986,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           <div className={styles.stopImageWrap}>
             <SafeImage
               src={photoSrc}
-              alt={stop.name}
+              alt={displayName}
               fill
               className={styles.stopImage}
               loading="eager"
@@ -883,15 +998,17 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               }
             />
             <div className={styles.stopImageOverlay}>
-              <ExternalMapsMenu
-                isOpen={mapsMenuStopId === stop.id}
-                onToggle={() =>
-                  setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
-                }
-                onClose={() => setMapsMenuStopId(null)}
-                onSelect={(provider) => openStopInExternalMap(stop, provider)}
-                t={t}
-              />
+              {stop.type !== "free-day" && (
+                <ExternalMapsMenu
+                  isOpen={mapsMenuStopId === stop.id}
+                  onToggle={() =>
+                    setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
+                  }
+                  onClose={() => setMapsMenuStopId(null)}
+                  onSelect={(provider) => openStopInExternalMap(stop, provider)}
+                  t={t}
+                />
+              )}
               <span className={styles.stopIndex}>{stopMarker}</span>
             </div>
           </div>
@@ -903,34 +1020,38 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             <div className={styles.stopTopActions}>
               {!photoSrc && (
                 <>
-                  <ExternalMapsMenu
-                    isOpen={mapsMenuStopId === stop.id}
-                    onToggle={() =>
-                      setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
-                    }
-                    onClose={() => setMapsMenuStopId(null)}
-                    onSelect={(provider) => openStopInExternalMap(stop, provider)}
-                    t={t}
-                  />
+                  {stop.type !== "free-day" && (
+                    <ExternalMapsMenu
+                      isOpen={mapsMenuStopId === stop.id}
+                      onToggle={() =>
+                        setMapsMenuStopId((current) => (current === stop.id ? null : stop.id))
+                      }
+                      onClose={() => setMapsMenuStopId(null)}
+                      onSelect={(provider) => openStopInExternalMap(stop, provider)}
+                      t={t}
+                    />
+                  )}
                   <span className={styles.stopIndex}>{stopMarker}</span>
                 </>
               )}
-              <button
-                type="button"
-                className={styles.menuBtn}
-                aria-label={t("common.more")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuStop(stop);
-                }}
-              >
-                <MoreHorizontal size={16} />
-              </button>
+              {stop.type !== "free-day" && (
+                <button
+                  type="button"
+                  className={styles.menuBtn}
+                  aria-label={t("common.more")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuStop(stop);
+                  }}
+                >
+                  <MoreHorizontal size={16} />
+                </button>
+              )}
             </div>
           </div>
 
-          <h3 className={styles.stopName}>{stop.name}</h3>
-          <p className={styles.stopDescription}>{stop.description}</p>
+          <h3 className={styles.stopName}>{displayName}</h3>
+          <p className={styles.stopDescription}>{displayDescription}</p>
 
           {stop.tags.length > 0 && (
             <div className={styles.tags}>
@@ -985,7 +1106,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               ))}
             </AvatarGroup>
           </button>
-          {routeMapStops.length > 0 && (
+          {stops.length > 0 && allMapExportStops.length >= 2 && (
             <ExternalMapsMenu
               isOpen={routeMapsMenuOpen}
               onToggle={() => {
@@ -1003,6 +1124,28 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 "tripWorkspace.route.openRouteInMapsAria"
               )}
             />
+          )}
+          {stops.length > 0 && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<Download size={15} />}
+                disabled={exportingPdf}
+                onClick={() => void handleExportPdf()}
+              >
+                {exportingPdf ? t("common.loading") : t("tripWorkspace.route.exportPdf")}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                leftIcon={<FileSpreadsheet size={15} />}
+                disabled={exportingExcel}
+                onClick={() => void handleExportExcel()}
+              >
+                {exportingExcel ? t("common.loading") : t("tripWorkspace.settings.exportExcelAction")}
+              </Button>
+            </>
           )}
           <Button
             size="sm"
@@ -1035,7 +1178,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             className={cn(styles.viewSwitchBtn, mobileView === "map" && styles.viewSwitchBtnActive)}
             onClick={() => setMobileView("map")}
           >
-            <Map size={16} />
+            <MapIcon size={16} />
             <span>{t("tripWorkspace.route.viewMap")}</span>
           </button>
         </div>
@@ -1049,7 +1192,12 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         >
           <div className={styles.timelineInner}>
             {stops.length === 0 && (
-              <div className={styles.stopImageFallback}>
+              <div className={styles.emptyRouteState}>
+                <div className={styles.emptyRouteIcon} aria-hidden><MapPin size={22} /></div>
+                <div className={styles.emptyRouteCopy}>
+                  <strong>{t("tripWorkspace.route.emptyTitle", { defaultValue: "Маршрут пока пуст" })}</strong>
+                  <span>{t("tripWorkspace.route.emptyText", { defaultValue: "Добавьте первую остановку — карта и расписание обновятся автоматически." })}</span>
+                </div>
                 <Button
                   size="sm"
                   variant="primary"
@@ -1060,7 +1208,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 </Button>
               </div>
             )}
-            {originStop && (
+            {originStop && stops.length > 0 && (
               <div key={originStop.id} className={styles.timelineItem}>
                 <div className={styles.timelineRail} aria-hidden>
                   <span className={cn(styles.timelineDot, styles.timelineDotOrigin)} />
@@ -1189,13 +1337,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       >
         {menuStop && (
           <ul className={styles.menuList}>
-            <li>
-              <button type="button" onClick={() => openEditTime(menuStop)}>
-                <Clock3 size={18} />
-                {t("tripWorkspace.route.editTime")}
-              </button>
-            </li>
-            {MAP_PROVIDER_OPTIONS.map(({ provider, labelKey }) => (
+            {menuStop.type !== "free-day" && (
+              <li>
+                <button type="button" onClick={() => openEditTime(menuStop)}>
+                  <Clock3 size={18} />
+                  {t("tripWorkspace.route.editTime")}
+                </button>
+              </li>
+            )}
+            {menuStop.type !== "free-day" && MAP_PROVIDER_OPTIONS.map(({ provider, labelKey }) => (
               <li key={provider}>
                 <button
                   type="button"
@@ -1210,12 +1360,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 </button>
               </li>
             ))}
-            <li>
-              <button type="button" className={styles.menuDanger} onClick={() => removeStopFromRoute(menuStop)}>
-                <Trash2 size={18} />
-                {t("tripWorkspace.route.removeStop")}
-              </button>
-            </li>
+            {menuStop.type !== "free-day" && menuStop.id !== ORIGIN_STOP_ID && (
+              <li>
+                <button type="button" className={styles.menuDanger} onClick={() => removeStopFromRoute(menuStop)}>
+                  <Trash2 size={18} />
+                  {t("tripWorkspace.route.removeStop")}
+                </button>
+              </li>
+            )}
           </ul>
         )}
       </Modal>
@@ -1231,7 +1383,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         }
         size="md"
         footer={
-          detailStop ? (
+          detailStop && detailStop.type !== "free-day" ? (
             <div className={styles.modalFooter}>
               {MAP_PROVIDER_OPTIONS.map(({ provider, labelKey }) => (
                 <Button
@@ -1353,13 +1505,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             <div className={styles.transportModes}>
               {getLegModeOptions(displayLegs[legPickerIndex]).map((option) => {
                 const Icon = legModeIcon(option.mode);
-                const isActive = legs[legPickerIndex]?.mode === option.mode;
+                const isActive = displayLegs[legPickerIndex]?.mode === option.mode;
                 return (
                   <button
                     key={option.mode}
                     type="button"
                     className={cn(styles.transportModeBtn, isActive && styles.transportModeBtnActive)}
-                    onClick={() => applyLegSelection(option.mode)}
+                    onClick={() => void applyLegSelection(option.mode)}
+                    disabled={updatingLegMode}
                   >
                     <Icon size={16} aria-hidden />
                     <span className={styles.transportModeLabel}>

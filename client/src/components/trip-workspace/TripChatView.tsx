@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { MapPin, Menu } from "lucide-react";
+import { LockKeyhole, MapPin, Menu } from "lucide-react";
 import { AvatarGroup, Avatar } from "@/components/ui";
 import { GroupChatProvider } from "@/contexts/GroupChatContext";
 import { GroupChat } from "@/components/GroupChat";
@@ -10,9 +10,11 @@ import { TripChatParticipantsPanel } from "@/components/trip-workspace/TripChatP
 import panelStyles from "@/components/trip-workspace/TripChatParticipantsPanel.module.scss";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTranslation } from "react-i18next";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { postAlesyaQuickReply } from "@/lib/alesyaChatReply";
 import { handleTripChatCardAction } from "@/lib/tripChatCardActions";
 import messengerStyles from "@/components/groups/GroupMessenger.module.scss";
@@ -30,6 +32,8 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const fetchGroupMessages = useTripsStore((s) => s.fetchGroupMessages);
   const { user, isGuest, isAuthenticated, isHydrated } = useAuthStore();
+  const { loadTripAccess, canUseForTrip } = useSubscriptionStore();
+  const tripBilling = useSubscriptionStore((state) => state.tripAccess[tripId]);
   const mobile = useTripWorkspaceMobile();
   const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
   const [participantsOpen, setParticipantsOpen] = useState(false);
@@ -38,6 +42,13 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const liveLocations = trip?.liveLocations ?? [];
   const mockMode = isGuest || !isAuthenticated;
   const liveChat = isAuthenticated && !isGuest;
+  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+  const canAccessGroupChat = mockMode || canUseForTrip(tripId, "canAccessGroupChat");
+
+  useEffect(() => {
+    if (!isHydrated || !liveChat || !tripId) return;
+    void loadTripAccess(tripId).catch(() => undefined);
+  }, [isHydrated, liveChat, tripId, loadTripAccess]);
 
   useEffect(() => {
     // Ждём isHydrated — иначе на холодной перезагрузке fetch уходит с пустым
@@ -167,20 +178,40 @@ export function TripChatView({ tripId }: TripChatViewProps) {
             </div>
           )}
           <div className={messengerStyles.chatArea}>
-            <GroupChat
-              groupId={tripId}
-              currentUserId={user?.id ?? "me"}
-              isOpen
-              onClose={() => {}}
-              variant="inline"
-              hideHeader
-              messengerMode
-              mockMode={mockMode}
-              alesyaBranding
-              toolbarPortal={toolbarPortal}
-              composePrefill={composePrefill}
-              onCardAction={handleCardAction}
-            />
+            {!canAccessGroupChat && liveChat ? (
+              <div className={styles.paywall}>
+                <div className={styles.paywallIcon}><LockKeyhole size={24} /></div>
+                <h2>{t("subscription.upgradeRequired")}</h2>
+                <p>
+                  {tripBilling?.billingMode === "organizer"
+                    ? t("subscription.groupPaymentPending")
+                    : t("subscription.alesyaPaidDesc")}
+                </p>
+                {tripBilling?.billingMode !== "organizer" || tripBilling?.isOrganizer ? (
+                  <button
+                    type="button"
+                    onClick={() => router.push(withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(tripId)}`, locale))}
+                  >
+                    {t("subscription.goToBilling")}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <GroupChat
+                groupId={tripId}
+                currentUserId={user?.id ?? "me"}
+                isOpen
+                onClose={() => {}}
+                variant="inline"
+                hideHeader
+                messengerMode
+                mockMode={mockMode}
+                alesyaBranding
+                toolbarPortal={toolbarPortal}
+                composePrefill={composePrefill}
+                onCardAction={handleCardAction}
+              />
+            )}
           </div>
         </div>
 

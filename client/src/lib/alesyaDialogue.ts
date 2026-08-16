@@ -38,12 +38,28 @@ function recentUserTexts(messages: GroupMessage[], limit = 8): string[] {
     .map((m) => m.text);
 }
 
-function recentThread(messages: GroupMessage[], limit = 10): string {
+function recentThread(messages: GroupMessage[], perRoleLimit = 10): string {
+  // Keep the last 10 user turns AND the last 10 Alesya turns, then restore
+  // chronological order. This gives follow-up commands enough dialogue context
+  // without flooding the prompt with the whole group history.
+  const userIndexes = messages
+    .map((message, index) => ({ message, index }))
+    .filter(({ message }) => message.type !== "ai" && message.type !== "system")
+    .slice(-perRoleLimit)
+    .map(({ index }) => index);
+  const alesyaIndexes = messages
+    .map((message, index) => ({ message, index }))
+    .filter(({ message }) => message.type === "ai")
+    .slice(-perRoleLimit)
+    .map(({ index }) => index);
+  const keep = new Set([...userIndexes, ...alesyaIndexes]);
+
   return messages
-    .slice(-limit)
-    .map((m) => {
-      const who = m.type === "ai" ? "Алеся" : "Участник";
-      return `${who}: ${m.text}`;
+    .map((message, index) => ({ message, index }))
+    .filter(({ index }) => keep.has(index))
+    .map(({ message }) => {
+      const who = message.type === "ai" ? "Алеся" : "Участник";
+      return `${who}: ${message.text}`;
     })
     .join("\n");
 }
@@ -333,7 +349,7 @@ export function buildConversationalFallback(
     if (intent === "hotels") {
       return {
         text:
-          "Не буду подсовывать фейковые отели и цены. В текущей базе нет подтверждённых вариантов проживания под эти вводные — лучше открыть бронирование/поиск отелей и сравнить реальные цены на даты.",
+          "Не хочу придумывать варианты проживания и цены: под эти вводные не удалось подтвердить подходящие предложения. Лучше сравнить реальные варианты бронирования на ваши даты.",
       };
     }
 
@@ -362,15 +378,18 @@ export function buildConversationalFallback(
 
   if (intent === "unknown") {
     return {
-      text: `Не хочу притягивать это к поездке без контекста. Уточните, пожалуйста: это про **отели**, **маршрут**, **еду**, **транспорт** или **бюджет**?`,
+      text: `Не хочу угадывать смысл запроса без достаточного контекста. Уточните, пожалуйста, о какой части поездки идёт речь?`,
     };
   }
 
   return { text: readiness.clarifyingQuestion ?? "Расскажите подробнее — уточню и предложу варианты." };
 }
 
-export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
+export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], currentUserId?: string) {
   const tripBrief = buildTripBriefForAlesya(trip);
+  const currentLocation = currentUserId
+    ? (trip.liveLocations ?? []).find((location) => location.userId === currentUserId)
+    : undefined;
   return {
     tripId: trip.id,
     tripName: trip.name,
@@ -393,6 +412,8 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[]) {
     tripBrief,
     budgetGuard: buildAlesyaBudgetPromptBlock(trip),
     recentThread: recentThread(messages),
+    currentLat: currentLocation?.lat,
+    currentLng: currentLocation?.lng,
     locale: typeof document !== "undefined" ? document.documentElement.lang : "ru",
   };
 }

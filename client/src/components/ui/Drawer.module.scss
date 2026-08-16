@@ -138,3 +138,24 @@
   .right { border-left: none; }
   .left  { border-right: none; }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 360px) {
+  .drawer {
+    max-height: 100dvh;
+  }
+
+  .header,
+  .footer {
+    padding-inline: 12px;
+  }
+
+  .body {
+    padding: 12px;
+  }
+
+  .bottom {
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+  }
+}

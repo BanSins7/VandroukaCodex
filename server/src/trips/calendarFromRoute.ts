@@ -8,6 +8,7 @@ import {
   toDateKey,
 } from "../lib/dates.js";
 import { loadTripTravelDates } from "../lib/tripTravelDates.js";
+import { catalogPhotoPublicPath } from "../catalog/photos.js";
 
 type RouteStopRow = {
   id: string;
@@ -18,6 +19,8 @@ type RouteStopRow = {
   image: string | null;
   position: number;
   stop_type: string;
+  place_id: string | null;
+  has_stored_photo: boolean;
 };
 
 type RouteLegRow = {
@@ -172,6 +175,8 @@ export async function rebuildCalendarFromRouteInTx(
   if (!travelDates) return;
 
   const tripStartDate = travelDates.startDate;
+  const tripEndDate = travelDates.endDate;
+  const withinTripDates = (date: string) => date >= tripStartDate && date <= tripEndDate;
 
   // Preserve manual events (cal-manual-*) — only delete route-derived events
   // so that user-added notes/activities don't get wiped when the route is saved.
@@ -186,9 +191,12 @@ export async function rebuildCalendarFromRouteInTx(
   await client.query("DELETE FROM calendar_day_meta WHERE trip_id = $1", [tripId]);
 
   const stopsRes = await client.query<RouteStopRow>(
-    `SELECT id, day, time, name, description, image, position, stop_type
-     FROM route_stops WHERE trip_id = $1
-     ORDER BY position ASC, day ASC, time ASC`,
+    `SELECT rs.id, rs.day, rs.time, rs.name, rs.description, rs.image, rs.position, rs.stop_type,
+            rs.place_id, (lcp.catalog_id IS NOT NULL) AS has_stored_photo
+     FROM route_stops rs
+     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = rs.place_id
+     WHERE rs.trip_id = $1
+     ORDER BY rs.position ASC, rs.day ASC, rs.time ASC`,
     [tripId]
   );
 
@@ -213,7 +221,10 @@ export async function rebuildCalendarFromRouteInTx(
   const timeline: TimelineEntry[] = [];
 
   for (const stop of stopsRes.rows) {
+    // A free day is an absence of calendar activity, not an activity itself.
+    if (stop.stop_type === "free-day") continue;
     const date = calendarDateFromTripDay(tripStartDate, stop.day);
+    if (!withinTripDates(date)) continue;
     const timeMinutes = parseTimeMinutes(stop.time);
     const tag = stopTag(stop);
     timeline.push({
@@ -233,7 +244,10 @@ export async function rebuildCalendarFromRouteInTx(
             (stop.description ? ` • ${stop.description.slice(0, 120)}` : ""),
         },
       ],
-      image: stop.image,
+      image:
+        (stop.place_id && stop.has_stored_photo ? catalogPhotoPublicPath(stop.place_id) : null) ||
+        stop.image?.trim() ||
+        null,
       booking_id: null,
     });
   }
@@ -242,8 +256,11 @@ export async function rebuildCalendarFromRouteInTx(
     const fromStop = stopById.get(leg.from_stop_id);
     const toStop = stopById.get(leg.to_stop_id);
     if (!fromStop || !toStop) continue;
+    // Do not manufacture transport/activity entries around an intentionally empty day.
+    if (fromStop.stop_type === "free-day" || toStop.stop_type === "free-day") continue;
 
     const date = calendarDateFromTripDay(tripStartDate, fromStop.day);
+    if (!withinTripDates(date)) continue;
     let timeMinutes = parseTimeMinutes(fromStop.time) + 30;
     let title = `${legModeLabel(leg.mode)}: ${fromStop.name} → ${toStop.name}`;
     let lines: Array<{ key: string; fallback: string }> = [
@@ -262,6 +279,7 @@ export async function rebuildCalendarFromRouteInTx(
         linkedBookingIds.add(booking.id);
         const chrono = bookingChronology(booking, tripStartDate);
         const legDate = chrono.date || date;
+        if (!withinTripDates(legDate)) continue;
         const legTime = chrono.timeMinutes;
         timeline.push({
           sortKey: chronologySortKey(legDate, legTime),
@@ -305,6 +323,7 @@ export async function rebuildCalendarFromRouteInTx(
 
     const eventType = bookingEventType(booking.type, booking.transport_mode);
     const chrono = bookingChronology(booking, tripStartDate);
+    if (!withinTripDates(chrono.date)) continue;
     const lines = booking.description
       ? [{ key: "", fallback: booking.description }]
       : [];

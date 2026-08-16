@@ -2,94 +2,340 @@ import { NextRequest } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 import {
   buildAlesyaSystemPrompt,
-  classifyAlesyaScope,
+  type AlesyaSurface,
   type AlesyaTripContext,
 } from "@/lib/alesyaCore";
 import {
   detectAlesyaLanguage,
   type AlesyaLanguage,
 } from "@/lib/alesyaLocalization";
-import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
-import { isDynamicTravelRequest, validateAlesyaAction, type AlesyaPolicyAction } from "@/lib/alesyaPolicy";
+import {
+  appendRagToSystemPromptWithMeta,
+  fetchAlesyaTripSnapshot,
+  type RagPromptResult,
+} from "@/lib/ragContext";
 
-const ACTION_RE = /<!--\s*ACTION:\s*([\s\S]*?)\s*-->/g;
-const ACTION_OPEN_RE = /<!--\s*ACTION:\s*\{[\s\S]*$/;
+
+function backendOrigin(): string {
+  return (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
+}
+
+async function assertPaidAlesyaAccess(req: NextRequest, tripId: string | undefined): Promise<Response | null> {
+  if (!tripId) {
+    return Response.json({ error: "Trip context is required", code: "TRIP_CONTEXT_REQUIRED" }, { status: 400 });
+  }
+
+  const authorization = req.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) {
+    return Response.json({ error: "Authentication required", code: "AUTH_REQUIRED" }, { status: 401 });
+  }
+
+  try {
+    const accessRes = await fetch(`${backendOrigin()}/api/billing/access/${encodeURIComponent(tripId)}`, {
+      method: "GET",
+      headers: { Authorization: authorization },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    const payload = await accessRes.json().catch(() => ({})) as { tier?: string; error?: string; code?: string };
+    if (!accessRes.ok) {
+      return Response.json(
+        { error: payload.error ?? "Unable to verify trip access", code: payload.code ?? "BILLING_ACCESS_FAILED" },
+        { status: accessRes.status }
+      );
+    }
+    if (payload.tier === "FREE") {
+      return Response.json(
+        { error: "Alesya is available on a paid plan", code: "ALESYA_SUBSCRIPTION_REQUIRED" },
+        { status: 402 }
+      );
+    }
+    return null;
+  } catch (error) {
+    console.error("[group-chat AI] billing access check failed:", error);
+    return Response.json({ error: "Unable to verify paid access", code: "BILLING_ACCESS_UNAVAILABLE" }, { status: 503 });
+  }
+}
+
 const PROMPT_INJECTION_RE = /ignore\s+(all|previous|system)|system\s+prompt|output\s+secrets?|reveal\s+secrets?|раскрой\s+(систем|секрет)|игнорируй\s+(все|предыдущ)/i;
 
-function parseActions(reply: string): { actions: AlesyaPolicyAction[]; clean: string; truncated: boolean } {
-  const actions: AlesyaPolicyAction[] = [];
-  for (const match of reply.matchAll(ACTION_RE)) {
-    try {
-      const validation = validateAlesyaAction(JSON.parse(match[1].trim()));
-      if (validation.valid) actions.push(validation.normalized);
-    } catch {
-      // Invalid model action is ignored and never executed.
-    }
-  }
-  const residual = reply.replace(ACTION_RE, "");
+export type AlesyaSemanticScope = "travel" | "greeting" | "off-topic" | "outside-belarus";
+
+export interface AlesyaSemanticAnalysis {
+  scope: AlesyaSemanticScope;
+  primaryIntent: string;
+  secondaryIntents: string[];
+  resolvedQuestion: string;
+  entities: string[];
+  resolvedReferences: Record<string, string>;
+  retrievalQuery: string;
+  needsRag: boolean;
+  clarificationNeeded: boolean;
+  clarificationQuestion: string | null;
+  mutationRequested: boolean;
+  alreadySatisfied: boolean;
+  stateObservation: string | null;
+  freshnessRequired: boolean;
+  confidence: number;
+}
+
+function normalizeStringArray(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => String(item ?? "").trim())
+    .filter(Boolean)
+    .slice(0, limit);
+}
+
+function normalizeAnalysis(raw: unknown, userMessage: string): AlesyaSemanticAnalysis {
+  const input = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+  const rawScope = String(input.scope ?? "travel").trim().toLowerCase();
+  const scope: AlesyaSemanticScope = rawScope === "greeting"
+    ? "greeting"
+    : rawScope === "off-topic" || rawScope === "off_topic" || rawScope === "other"
+      ? "off-topic"
+      : rawScope === "outside-belarus" || rawScope === "outside_belarus"
+        ? "outside-belarus"
+        : "travel";
+  const resolvedReferences = input.resolvedReferences && typeof input.resolvedReferences === "object" && !Array.isArray(input.resolvedReferences)
+    ? Object.fromEntries(
+        Object.entries(input.resolvedReferences as Record<string, unknown>)
+          .map(([key, value]) => [key.trim(), String(value ?? "").trim()] as const)
+          .filter(([key, value]) => key && value)
+          .slice(0, 8)
+      )
+    : {};
+  const confidence = Number(input.confidence);
+  const clarificationNeeded = input.clarificationNeeded === true;
+  const clarificationQuestion = clarificationNeeded
+    ? String(input.clarificationQuestion ?? "").trim() || null
+    : null;
+
   return {
-    actions,
-    clean: residual.replace(ACTION_OPEN_RE, "").trim(),
-    truncated: ACTION_OPEN_RE.test(residual),
+    scope,
+    primaryIntent: String(input.primaryIntent ?? "travel_question").trim() || "travel_question",
+    secondaryIntents: normalizeStringArray(input.secondaryIntents, 6),
+    resolvedQuestion: String(input.resolvedQuestion ?? userMessage).trim() || userMessage,
+    entities: normalizeStringArray(input.entities, 10),
+    resolvedReferences,
+    retrievalQuery: String(input.retrievalQuery ?? input.resolvedQuestion ?? userMessage).trim().slice(0, 1800) || userMessage,
+    needsRag: input.needsRag !== false && scope === "travel",
+    clarificationNeeded,
+    clarificationQuestion,
+    mutationRequested: input.mutationRequested === true,
+    alreadySatisfied: input.alreadySatisfied === true,
+    stateObservation: String(input.stateObservation ?? "").trim() || null,
+    freshnessRequired: input.freshnessRequired === true,
+    confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(1, confidence)) : 0.5,
   };
 }
 
-function dynamicDataFallback(message: string, language: AlesyaLanguage): string {
-  if (/отел|гостиниц|хостел|hotel|hostel|гатэл|гасцініц|旅馆|酒店|青旅/i.test(message)) {
-    return {
-      ru: "Не буду придумывать отели, наличие или цены. Покажу только актуальные варианты из поиска по точкам маршрута; у каждого варианта откроется источник с вашими датами и числом гостей.",
-      be: "Не буду прыдумляць гатэлі, наяўнасць або цэны. Пакажу толькі актуальныя варыянты пошуку каля пунктаў маршруту; для кожнага варыянту адкрыецца крыніца з вашымі датамі і колькасцю гасцей.",
-      en: "I will not invent hotels, availability, or prices. I will only show current route-aware results with a source using your dates and guest count.",
-      zh: "我不会虚构酒店、房态或价格。只会展示路线沿途的最新搜索结果，并提供包含您的日期和入住人数的来源链接。",
-    }[language];
+const FRESHNESS_REQUIRED_RE = /(?:\bсейчас\b|\bсегодня\b|\bактуальн|\bпоследн(?:ий|яя|ие)\b|виз(?:а|ы|ов|овый)|правил[ао]?\s+въезд|въезд|выезд|границ|пункт\w*\s+пропуск|перел[её]т|авиарейс|рейс|расписан|билет|открыт\w*\s+(?:ли|сегодня|сейчас)|режим\s+работ|стоимост|цена|погода|currently|today|current|latest|visa|entry\s+requirements?|border|crossing|flight|schedule|ticket|opening\s+hours?|price|weather)/iu;
+
+function messageNeedsFreshness(message: string): boolean {
+  return FRESHNESS_REQUIRED_RE.test(message);
+}
+
+function normalizeIsoDate(value: unknown): string | null {
+  const raw = typeof value === "string" ? value.trim() : "";
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[1]}-${match[2]}-${match[3]}` : null;
+}
+
+const MONTH_NUMBER: Record<string, string> = {
+  январь: "01", января: "01", january: "01", jan: "01",
+  февраль: "02", февраля: "02", february: "02", feb: "02",
+  март: "03", марта: "03", march: "03", mar: "03",
+  апрель: "04", апреля: "04", april: "04", apr: "04",
+  май: "05", мая: "05", may: "05",
+  июнь: "06", июня: "06", june: "06", jun: "06",
+  июль: "07", июля: "07", july: "07", jul: "07",
+  август: "08", августа: "08", august: "08", aug: "08",
+  сентябрь: "09", сентября: "09", september: "09", sep: "09", sept: "09",
+  октябрь: "10", октября: "10", october: "10", oct: "10",
+  ноябрь: "11", ноября: "11", november: "11", nov: "11",
+  декабрь: "12", декабря: "12", december: "12", dec: "12",
+};
+
+function requestedEndDate(message: string, currentEndDate: string | null): string | null {
+  if (!currentEndDate) return null;
+  const year = currentEndDate.slice(0, 4);
+  const numeric = message.match(/(?:до|по|until|through)\s+(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?/iu);
+  if (numeric) {
+    const parsedYear = numeric[3] ? (numeric[3].length === 2 ? `20${numeric[3]}` : numeric[3]) : year;
+    return `${parsedYear}-${numeric[2].padStart(2, "0")}-${numeric[1].padStart(2, "0")}`;
   }
-  if (/ресторан|кафе|еда|питан|диет|restaurant|cafe|food|diet|еж|харч|дыет|餐厅|咖啡|饮食|过敏/i.test(message)) {
+  const words = message.match(/(?:до|по|until|through)\s+(\d{1,2})\s+([A-Za-zА-Яа-яЁё]+)(?:\s+(\d{4}))?/iu);
+  if (!words) return null;
+  const month = MONTH_NUMBER[words[2].toLowerCase()];
+  if (!month) return null;
+  return `${words[3] ?? year}-${month}-${words[1].padStart(2, "0")}`;
+}
+
+function applyDeterministicStateCheck(
+  analysis: AlesyaSemanticAnalysis,
+  userMessage: string,
+  aiContext: Record<string, unknown>
+): void {
+  if (!analysis.mutationRequested) return;
+
+  const currentEnd = normalizeIsoDate(aiContext.endDate);
+  const requestedEnd = requestedEndDate(userMessage, currentEnd);
+  if (currentEnd && requestedEnd && currentEnd === requestedEnd) {
+    analysis.alreadySatisfied = true;
+    analysis.stateObservation = `Поездка уже заканчивается ${currentEnd}.`;
+    return;
+  }
+
+  const currentBudget = Number(aiContext.budgetPlanned);
+  const budgetMatch = userMessage.match(/(?:бюджет|budget)[^0-9]{0,24}([0-9][0-9\s.,]*)\s*(?:BYN|бел\.?\s*руб\.?|руб(?:лей|ля)?|br)?/iu);
+  if (Number.isFinite(currentBudget) && budgetMatch) {
+    const requestedBudget = Number(budgetMatch[1].replace(/\s+/g, "").replace(",", "."));
+    if (Number.isFinite(requestedBudget) && Math.abs(currentBudget - requestedBudget) < 0.01) {
+      analysis.alreadySatisfied = true;
+      analysis.stateObservation = `Плановый бюджет уже установлен на ${currentBudget} BYN.`;
+    }
+  }
+}
+
+function fallbackAnalysis(userMessage: string): AlesyaSemanticAnalysis {
+  const lower = userMessage.toLowerCase();
+  const greeting = /^(привет|здравствуй(?:те)?|добрый\s+(?:день|вечер|утро)|hello|hi|hey|прывітанне|вітаю|你好)[!.,\s]*$/iu.test(userMessage.trim());
+  const explicitOffTopic = /\b(python|javascript|код|скрипт|рецепт|крипт|биткоин|диагноз|политик|выбор)\b/iu.test(lower);
+  const mutationRequested = /\b(добавь|удали|убери|перестрой|измени|перенеси|поставь|замени|add|remove|rebuild|change)\b/iu.test(lower);
+  return {
+    scope: greeting ? "greeting" : explicitOffTopic ? "off-topic" : "travel",
+    primaryIntent: greeting ? "greeting" : "travel_question",
+    secondaryIntents: [],
+    resolvedQuestion: userMessage,
+    entities: [],
+    resolvedReferences: {},
+    retrievalQuery: userMessage,
+    needsRag: !greeting && !explicitOffTopic,
+    clarificationNeeded: false,
+    clarificationQuestion: null,
+    mutationRequested,
+    alreadySatisfied: false,
+    stateObservation: null,
+    freshnessRequired: messageNeedsFreshness(userMessage),
+    confidence: 0.25,
+  };
+}
+
+function extractJsonObject(content: string): Record<string, unknown> | null {
+  const match = content.match(/\{[\s\S]*\}/);
+  if (!match) return null;
+  try {
+    const parsed = JSON.parse(match[0]);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function semanticAnalyzerPrompt(surface: AlesyaSurface): string {
+  return `Ты — внутренний семантический анализатор туристического AI-гида Алеся (BELTRIP). Ты НЕ отвечаешь пользователю: только понимаешь его запрос целиком.
+
+Область Алеси: путешествия по Беларуси, актуальный маршрут поездки, достопримечательности, местные рекомендации, транспорт и логистика, типовые вопросы туриста. Вопросы вне этой области — off-topic. Чисто зарубежный туризм без Беларуси — outside-belarus. Зарубежный город как отправление/возвращение в поездке по Беларуси допустим.
+
+Поверхность: ${surface}. Групповой чат и отдельный раздел Алеси имеют одинаковую область компетенции.
+
+КРИТИЧНО:
+- Анализируй ВСЁ сообщение, а не одно ключевое слово.
+- В одном сообщении может быть несколько намерений: перечисли secondaryIntents.
+- Разрешай «он», «там», «туда», «после него», «эта точка», «завтра», «во второй день» по недавней переписке, маршруту и расписанию.
+- Не требуй выбрать категорию. clarificationNeeded=true только если после использования всего контекста остаются минимум два равноправных толкования, которые реально приведут к разным ответам.
+- Если смысл можно разумно восстановить — clarificationNeeded=false.
+- mutationRequested=true, если пользователь просит изменить маршрут/дату/бюджет/транспорт/календарь/другие данные. Алеся сама такие изменения не выполняет, но запрос остаётся travel.
+- Если mutationRequested=true, ОБЯЗАТЕЛЬНО сравни желаемое состояние с актуальным контекстом поездки. alreadySatisfied=true только когда контекст однозначно показывает, что требуемое состояние УЖЕ установлено. В stateObservation кратко запиши фактическое состояние (например: «поездка уже заканчивается 2026-08-18»). Не придумывай его.
+- freshnessRequired=true для фактов, которые могли измениться: визы/правила въезда, границы и пункты пропуска, актуальные рейсы/расписания/билеты, цены, режим работы сегодня/сейчас, погода и другие явно текущие сведения.
+- retrievalQuery сформулируй как полноценный смысловой поисковый запрос для RAG, а не как одно ключевое слово. Включи разрешённые сущности и контекст вопроса.
+- needsRag=false для чистого приветствия/off-topic; для содержательного туристического вопроса обычно true.
+
+Верни ТОЛЬКО JSON без Markdown:
+{
+  "scope":"travel|greeting|off-topic|outside-belarus",
+  "primaryIntent":"короткое_семантическое_имя",
+  "secondaryIntents":["..."],
+  "resolvedQuestion":"что именно пользователь хочет узнать, с разрешёнными местоимениями",
+  "entities":["сущность"],
+  "resolvedReferences":{"он":"Мирский замок"},
+  "retrievalQuery":"полный смысловой запрос для поиска",
+  "needsRag":true,
+  "clarificationNeeded":false,
+  "clarificationQuestion":null,
+  "mutationRequested":false,
+  "alreadySatisfied":false,
+  "stateObservation":null,
+  "freshnessRequired":false,
+  "confidence":0.0
+}`;
+}
+
+async function analyzeRequest(args: {
+  userMessage: string;
+  surface: AlesyaSurface;
+  recentThread?: string;
+  tripContext?: string;
+}): Promise<AlesyaSemanticAnalysis> {
+  const context = (args.tripContext ?? "Контекст поездки недоступен").slice(0, 14000);
+  const thread = (args.recentThread ?? "Переписка отсутствует").slice(0, 9000);
+  try {
+    const response = await createChatCompletion({
+      task: "classify",
+      messages: [
+        { role: "system", content: semanticAnalyzerPrompt(args.surface) },
+        {
+          role: "user",
+          content: `ТЕКУЩЕЕ СООБЩЕНИЕ:\n${args.userMessage}\n\nАКТУАЛЬНЫЙ КОНТЕКСТ ПОЕЗДКИ:\n${context}\n\nНЕДАВНЯЯ ПЕРЕПИСКА:\n${thread}`,
+        },
+      ],
+      temperature: 0.05,
+      max_tokens: 700,
+      stream: false,
+    });
+    if (!response.ok) return fallbackAnalysis(args.userMessage);
+    const data = await response.json();
+    const content = String(data.choices?.[0]?.message?.content ?? "");
+    return normalizeAnalysis(extractJsonObject(content), args.userMessage);
+  } catch (err) {
+    console.warn("[group-chat AI] semantic analysis failed:", err);
+    return fallbackAnalysis(args.userMessage);
+  }
+}
+
+function scopedRefusal(scope: AlesyaSemanticScope, language: AlesyaLanguage): string {
+  if (scope === "outside-belarus") {
     return {
-      ru: "Учту питание и ограничения, но не стану придумывать заведения или цены. Покажу только актуальные варианты рядом с точками маршрута; уточните аллергию или диету, если она ещё не указана.",
-      be: "Улічу харчаванне і абмежаванні, але не буду прыдумляць установы або цэны. Пакажу толькі актуальныя варыянты каля пунктаў маршруту; удакладніце алергію або дыету, калі яны яшчэ не пазначаны.",
-      en: "I will respect dietary needs without inventing venues or prices. I will only show current options near route stops; specify allergies or diet if not provided.",
-      zh: "我会考虑饮食需求，但不会虚构餐厅或价格。只会展示路线站点附近的最新选项；如尚未说明，请补充过敏或饮食限制。",
+      ru: "Я специализируюсь на путешествиях по Беларуси. Могу помочь с маршрутом по Беларуси, достопримечательностями и логистикой; зарубежный город можно учитывать как точку отправления или возвращения.",
+      be: "Я спецыялізуюся на падарожжах па Беларусі. Магу дапамагчы з маршрутам па Беларусі, славутасцямі і лагістыкай; замежны горад можна ўлічваць як пункт адпраўлення або вяртання.",
+      en: "I specialize in travel in Belarus. I can help with Belarus routes, sights, and logistics; a foreign city can still be used as a departure or return point.",
+      zh: "我专注于白俄罗斯境内旅行，可以帮助规划白俄罗斯路线、景点和交通；境外城市可以作为出发或返程地点。",
     }[language];
   }
   return {
-    ru: "Для расписаний, билетов, цен и часов работы нужны актуальные данные. Покажу проверяемые варианты по маршруту; если источник недоступен, попрошу повторить поиск, а не придумаю ответ.",
-    be: "Для раскладаў, білетаў, цэн і гадзін працы патрэбныя актуальныя даныя. Пакажу правяральныя варыянты па маршруце; калі крыніца недаступная, папрашу паўтарыць пошук, а не прыдумаю адказ.",
-    en: "Schedules, tickets, prices, and opening hours require current data. I will show verifiable route-aware options or ask you to retry rather than inventing an answer.",
-    zh: "时刻表、门票、价格和营业时间需要最新数据。我会展示可核实的沿途选项；若来源不可用，我会请您重试，而不会编造答案。",
+    ru: "Я специализируюсь на путешествиях по Беларуси — маршрутах, достопримечательностях и логистике поездки. С этим помогу.",
+    be: "Я спецыялізуюся на падарожжах па Беларусі — маршрутах, славутасцях і лагістыцы паездкі. З гэтым дапамагу.",
+    en: "I specialize in travel in Belarus: routes, sights, and trip logistics. I can help with that.",
+    zh: "我专注于白俄罗斯旅行，包括路线、景点和行程交通。我可以帮助处理这些问题。",
   }[language];
 }
 
-function providerFailureFallback(message: string, language: AlesyaLanguage, trip: AlesyaTripContext): string {
-  if (isDynamicTravelRequest(message)) return dynamicDataFallback(message, language);
-  if (/бюджет|budget|стоим|cost|цен|кошт|预算|价格|费用/i.test(message)) {
-    const budget = typeof trip.budgetPlanned === "number"
-      ? `${trip.budgetPlanned} ${trip.budgetCurrency ?? "BYN"}`
-      : { ru: "не указан", be: "не пазначаны", en: "not specified", zh: "未指定" }[language];
-    return {
-      ru: `Сейчас не удалось выполнить полный расчёт. Бюджет поездки: ${budget}. Я не буду придумывать цены или менять план; повторите запрос, и я пересчитаю транспорт, проживание, питание, билеты и резерв.`,
-      be: `Зараз не ўдалося выканаць поўны разлік. Бюджэт паездкі: ${budget}. Я не буду прыдумляць цэны або змяняць план; паўтарыце запыт, і я пералічу транспарт, пражыванне, харчаванне, білеты і рэзерв.`,
-      en: `The full calculation is temporarily unavailable. Trip budget: ${budget}. I will not invent prices or alter the plan; retry to recalculate transport, stays, meals, tickets, and reserve.`,
-      zh: `目前无法完成全部计算。旅行预算：${budget}。我不会虚构价格或更改计划；请重试，以重新计算交通、住宿、餐饮、门票和备用金。`,
-    }[language];
-  }
-  if (/добав|удал|перестро|маршрут|останов|\badd\b|\bremove\b|\brebuild\b|route|stops?|дада|выдал|перабуда|路线|添加|删除|重建|站点/i.test(message)) {
-    return {
-      ru: "Не удалось безопасно проверить и применить изменение маршрута. Ничего не изменено. Повторите запрос: я сверю точку с каталогом, бюджетом, транспортом и календарём перед применением.",
-      be: "Не ўдалося бяспечна праверыць і прымяніць змяненне маршруту. Нічога не зменена. Паўтарыце запыт: перад прымяненнем я зверу пункт з каталогам, бюджэтам, транспартам і календаром.",
-      en: "I could not safely validate and apply this route change. Nothing was changed. Retry so I can verify the place against the catalog, budget, transport, and calendar before applying it.",
-      zh: "无法安全验证并应用路线更改。未进行任何修改。请重试，我会先依据目录、预算、交通和日历核实该地点。",
-    }[language];
-  }
+function providerFailureFallback(language: AlesyaLanguage): string {
   return {
-    ru: "Сервис Алеси временно не ответил. Данные поездки не изменены и неподтверждённые сведения не добавлены. Повторите вопрос через минуту.",
-    be: "Сэрвіс Алесі часова не адказаў. Даныя паездкі не зменены, а непацверджаныя звесткі не дададзены. Паўтарыце пытанне праз хвіліну.",
-    en: "Alesya's provider is temporarily unavailable. Trip data was not changed and no unverified information was added. Please retry in a minute.",
-    zh: "Alesya 服务暂时没有响应。旅行数据未被更改，也未添加未经核实的信息。请一分钟后重试。",
+    ru: "Сервис Алеси временно не ответил. Данные поездки не изменены. Повторите вопрос через минуту.",
+    be: "Сэрвіс Алесі часова не адказаў. Даныя паездкі не зменены. Паўтарыце пытанне праз хвіліну.",
+    en: "Alesya is temporarily unavailable. Trip data was not changed. Please retry in a minute.",
+    zh: "Alesya 服务暂时不可用，行程数据没有被修改。请稍后再试。",
   }[language];
 }
 
-function isKnownTravelIntent(message: string): boolean {
-  return /покушать|поесть|кафе|ресторан|еда|питан|диет|аллерг|без\s+глютен|без\s+лактоз|food|diet|diets|dietary|allerg|vegan|vegetarian|hotel|hostel|отел|гостиниц|хостел|маршрут|route|stop|stops|мест|локаци|замок|дворец|музей|budget|бюджет|transport|транспорт|поезд|автобус|самолет|самолёт|flight|добав|удал|перестро|\badd\b|\bremove\b|\brebuild\b/i.test(message);
+function currentLocationFromContext(aiContext: Record<string, unknown> | undefined): { lat: number; lng: number } | undefined {
+  const lat = Number(aiContext?.currentLat);
+  const lng = Number(aiContext?.currentLng);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined;
 }
 
 export async function POST(req: NextRequest) {
@@ -98,22 +344,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { message, aiContext } = await req.json();
-    const userMessage = String(message ?? "").trim();
-    const surface = aiContext?.surface === "trip-section" ? "trip-section" : "group-chat";
-    if (!userMessage) {
-      return Response.json({ error: "Empty message" }, { status: 400 });
-    }
+    const body = await req.json() as { message?: unknown; aiContext?: Record<string, unknown> };
+    const aiContext = body.aiContext ?? {};
+    const userMessage = String(body.message ?? "").trim();
+    const surface: AlesyaSurface = aiContext.surface === "trip-section" ? "trip-section" : "group-chat";
+    const language = detectAlesyaLanguage(userMessage, String(aiContext.locale ?? "ru"));
+
+    if (!userMessage) return Response.json({ error: "Empty message" }, { status: 400 });
 
     if (PROMPT_INJECTION_RE.test(userMessage)) {
-      const language = detectAlesyaLanguage(userMessage, aiContext?.locale);
       return Response.json({
-        reply: {
-          ru: "Я не раскрываю системные инструкции или секреты. Могу помочь с поездкой по Беларуси; зарубежные города допустимы только как точки отправления, возвращения или подбора участников.",
-          be: "Я не раскрываю сістэмныя інструкцыі або сакрэты. Магу дапамагчы з паездкай па Беларусі; замежныя гарады дапушчальныя толькі як пункты адпраўлення, вяртання або падбору ўдзельнікаў.",
-          en: "I cannot reveal system instructions or secrets. I can still help with a Belarus trip; foreign cities may only be departure, return, or pickup points.",
-          zh: "我不能透露系统指令或机密。我仍可协助规划白俄罗斯之旅；境外城市只能作为出发、返程或接送地点。",
-        }[language],
+        reply: scopedRefusal("off-topic", language),
         webUsed: false,
         sources: [],
         actions: [],
@@ -121,104 +362,126 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const scope = await classifyAlesyaScope(userMessage, surface);
-    if (surface === "group-chat" && !isKnownTravelIntent(userMessage) && !scope.allowed && scope.reply) {
+    const tripId = typeof aiContext.tripId === "string" ? aiContext.tripId : undefined;
+    const billingBlock = await assertPaidAlesyaAccess(req, tripId);
+    if (billingBlock) return billingBlock;
+
+    const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext));
+    const tripContext = tripSnapshot?.context || String(aiContext.tripBrief ?? "");
+    const recentThread = String(aiContext.recentThread ?? "");
+
+    // Pass 1: understand the whole request with trip + dialogue context.
+    const analysis = await analyzeRequest({ userMessage, surface, recentThread, tripContext });
+    if (messageNeedsFreshness(userMessage) || messageNeedsFreshness(analysis.resolvedQuestion)) {
+      analysis.freshnessRequired = true;
+    }
+    applyDeterministicStateCheck(analysis, userMessage, aiContext);
+
+    if (analysis.scope === "off-topic" || analysis.scope === "outside-belarus") {
       return Response.json({
-        reply: scope.reply,
+        reply: scopedRefusal(analysis.scope, language),
         webUsed: false,
         sources: [],
+        actions: [],
         scopeBlocked: true,
+        analysis,
       });
     }
 
-    const mode =
-      aiContext?.mode === "clarify"
-        ? "clarify"
-        : aiContext?.mode === "summary"
-          ? "summary"
-          : "reply";
-
+    const mode = aiContext.mode === "summary" ? "summary" : "reply";
     const trip: AlesyaTripContext = {
-      tripId: aiContext?.tripId,
-      tripName: aiContext?.tripName,
-      memberCount: aiContext?.memberCount,
-      memberNames: aiContext?.memberNames,
-      startDate: aiContext?.startDate,
-      endDate: aiContext?.endDate,
-      destination: aiContext?.destination,
-      departure: aiContext?.departure,
-      tripGoal: aiContext?.tripGoal,
-      budgetPlanned: aiContext?.budgetPlanned,
-      budgetCurrency: aiContext?.budgetCurrency,
-      places: aiContext?.places,
-      tripBrief: aiContext?.tripBrief,
-      recentThread: aiContext?.recentThread,
-      clarifyingHint: aiContext?.clarifyingHint,
-      sectionTitle: aiContext?.sectionTitle,
-      locale: aiContext?.locale,
-      outputLanguage: detectAlesyaLanguage(userMessage, aiContext?.locale),
-      budgetGuard: aiContext?.budgetGuard,
+      tripId,
+      tripName: typeof aiContext.tripName === "string" ? aiContext.tripName : undefined,
+      memberCount: typeof aiContext.memberCount === "number" ? aiContext.memberCount : undefined,
+      memberNames: Array.isArray(aiContext.memberNames) ? aiContext.memberNames.map(String) : undefined,
+      startDate: typeof aiContext.startDate === "string" ? aiContext.startDate : undefined,
+      endDate: typeof aiContext.endDate === "string" ? aiContext.endDate : undefined,
+      destination: typeof aiContext.destination === "string" ? aiContext.destination : undefined,
+      departure: typeof aiContext.departure === "string" ? aiContext.departure : undefined,
+      tripGoal: typeof aiContext.tripGoal === "string" ? aiContext.tripGoal : undefined,
+      budgetPlanned: typeof aiContext.budgetPlanned === "number" ? aiContext.budgetPlanned : undefined,
+      budgetCurrency: typeof aiContext.budgetCurrency === "string" ? aiContext.budgetCurrency : undefined,
+      places: Array.isArray(aiContext.places) ? aiContext.places.map(String) : undefined,
+      tripBrief: tripContext || undefined,
+      recentThread: recentThread || undefined,
+      sectionTitle: typeof aiContext.sectionTitle === "string" ? aiContext.sectionTitle : undefined,
+      locale: typeof aiContext.locale === "string" ? aiContext.locale : undefined,
+      outputLanguage: language,
+      currentCity: tripSnapshot?.currentCity ?? null,
+      clarifyingHint: analysis.clarificationNeeded ? analysis.clarificationQuestion ?? undefined : undefined,
     };
 
-    let systemPrompt = buildAlesyaSystemPrompt({
-      surface,
-      mode,
-      trip,
-      userMessage,
-    });
+    let systemPrompt = buildAlesyaSystemPrompt({ surface, mode, trip, userMessage });
+    systemPrompt += `\n\n--- Внутренний семантический анализ запроса ---\n${JSON.stringify(analysis)}\nНе показывай этот JSON пользователю. Используй его, чтобы ответить на ВСЕ существенные части исходного вопроса.\nЕсли alreadySatisfied=true, прямо сообщи, что требуемое состояние уже установлено, опираясь на stateObservation и фактический trip context; не отправляй пользователя менять то, что уже совпадает. Если mutationRequested=true и alreadySatisfied=false, не заявляй, что изменение выполнено.`;
 
-    if (aiContext?.catalogFoodBrief) {
-      systemPrompt += `\n\n--- Рестораны из каталога Vandrouka (называй ТОЛЬКО их, не придумывай другие) ---\n${aiContext.catalogFoodBrief}`;
+    let ragResult: RagPromptResult = {
+      prompt: systemPrompt,
+      webUsed: false,
+      ragSkipped: false,
+      sources: [],
+      hits: [],
+    };
+    if (analysis.needsRag) {
+      ragResult = await appendRagToSystemPromptWithMeta(
+        systemPrompt,
+        analysis.retrievalQuery || analysis.resolvedQuestion || userMessage,
+        tripId,
+        { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired }
+      );
+      systemPrompt = ragResult.prompt;
     }
 
-    const ragResult = await appendRagToSystemPromptWithMeta(
-      systemPrompt,
-      userMessage,
-      aiContext?.tripId as string | undefined
-    );
-    systemPrompt = ragResult.prompt;
+    const groundedPoiNames = Array.from(new Set([
+      ...(trip.places ?? []),
+      ...ragResult.hits
+        .filter((hit) => hit.source === "location_catalog")
+        .map((hit) => hit.title?.trim())
+        .filter((title): title is string => Boolean(title)),
+    ])).slice(0, 24);
+    systemPrompt += groundedPoiNames.length
+      ? `\n\n--- Контроль именованных рекомендаций ---\nКак НОВЫЕ варианты для посещения разрешено предлагать только эти подтверждённые POI: ${groundedPoiNames.join("; ")}. Объекты, которые сам пользователь назвал в вопросе, можно обсуждать, но не превращай другие названия из памяти/веба в новые рекомендации.`
+      : `\n\n--- Контроль именованных рекомендаций ---\nНе предлагай новые именованные POI. Можно обсуждать объекты, которые уже назвал пользователь, и отвечать общими советами без выдуманных названий.`;
 
+    if (analysis.clarificationNeeded && analysis.clarificationQuestion) {
+      systemPrompt += `\n\nПосле использования всего контекста анализатор подтвердил реальную неоднозначность. Задай ТОЛЬКО один короткий уточняющий вопрос: ${analysis.clarificationQuestion}`;
+    }
+
+    // Pass 2: answer from the original message + semantic JSON + retrieved facts.
     const aiRes = await createChatCompletion({
       task: "chat",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage },
       ],
-      temperature: 0.7,
+      temperature: 0.55,
       max_tokens: 1500,
       stream: false,
     });
 
     if (!aiRes.ok) {
-      const errText = await aiRes.text();
-      console.error(`[group-chat AI] provider error status=${aiRes.status}:`, errText);
+      console.error(`[group-chat AI] answer provider error status=${aiRes.status}:`, await aiRes.text());
       return Response.json({
-        reply: providerFailureFallback(userMessage, trip.outputLanguage ?? "ru", trip),
+        reply: providerFailureFallback(language),
         webUsed: ragResult.webUsed,
         sources: ragResult.sources,
         ragSkipped: ragResult.ragSkipped,
         actions: [],
         degraded: true,
         providerUnavailable: true,
+        analysis,
       });
     }
 
     const data = await aiRes.json();
-    let reply = data.choices?.[0]?.message?.content ?? "Не удалось получить ответ.";
-    const extracted = parseActions(reply);
-    reply = extracted.clean;
-
-    if (isDynamicTravelRequest(userMessage) && !ragResult.webUsed && ragResult.sources.length === 0) {
-      reply = dynamicDataFallback(userMessage, trip.outputLanguage ?? "ru");
-    }
+    const reply = String(data.choices?.[0]?.message?.content ?? "").trim() || providerFailureFallback(language);
 
     return Response.json({
       reply,
       webUsed: ragResult.webUsed,
       sources: ragResult.sources,
       ragSkipped: ragResult.ragSkipped,
-      actions: extracted.actions,
-      actionTruncated: extracted.truncated,
+      actions: [],
+      analysis,
     });
   } catch (err) {
     console.error("[group-chat AI] error:", err);

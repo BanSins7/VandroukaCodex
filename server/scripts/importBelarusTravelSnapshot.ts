@@ -50,6 +50,7 @@ type Args = {
   input: string;
   minCoveragePercent: number;
   dryRun: boolean;
+  requirePhoto: boolean;
 };
 
 function argValue(argv: string[], name: string): string | undefined {
@@ -61,6 +62,7 @@ function parseArgs(argv: string[]): Args {
     input: path.resolve(process.cwd(), argValue(argv, "--input") ?? ".cache/belarus-travel-snapshot/places.json"),
     minCoveragePercent: Math.max(0, Math.min(100, Number(argValue(argv, "--min-coverage") ?? 75))),
     dryRun: argv.includes("--dry-run"),
+    requirePhoto: argv.includes("--require-photo"),
   };
 }
 
@@ -231,18 +233,21 @@ async function main() {
 
   const attractionItems = snapshot.results.filter((item) => item.card?.objectKind === "attraction");
   const readyItems = attractionItems.filter((item) => item.status === "ready" && item.card?.latitude != null && item.card?.longitude != null);
+  const publishableItems = args.requirePhoto
+    ? readyItems.filter((item) => Boolean(item.localPhoto && item.card?.imageUrl && !item.photoError))
+    : readyItems;
   const coveragePercent = attractionItems.length ? Math.round((readyItems.length / attractionItems.length) * 1000) / 10 : 0;
   if (coveragePercent < args.minCoveragePercent) {
     throw new Error(`Snapshot coverage ${coveragePercent}% is below required ${args.minCoveragePercent}%; refusing DB import.`);
   }
 
   console.log(`[snapshot-import] input=${args.input}`);
-  console.log(`[snapshot-import] discovered=${snapshot.discovered} attractions=${attractionItems.length} ready=${readyItems.length} coverage=${coveragePercent}% minCoverage=${args.minCoveragePercent}% dryRun=${args.dryRun}`);
-  console.log(`[snapshot-import] only status=ready attraction rows are publishable; lodging/needs-geocode/failed remain snapshot-only.`);
+  console.log(`[snapshot-import] discovered=${snapshot.discovered} attractions=${attractionItems.length} ready=${readyItems.length} publishable=${publishableItems.length} coverage=${coveragePercent}% minCoverage=${args.minCoveragePercent}% requirePhoto=${args.requirePhoto} dryRun=${args.dryRun}`);
+  console.log(`[snapshot-import] only ready attractions${args.requirePhoto ? " with a downloaded photo" : ""} are publishable; lodging/needs-geocode/failed${args.requirePhoto ? "/photo-missing" : ""} remain snapshot-only.`);
 
   const counts: Record<string, number> = {};
   let completed = 0;
-  for (const item of readyItems) {
+  for (const item of publishableItems) {
     const card = item.card!;
     const existing = await findExisting(card);
     const id = existing?.id ?? item.id ?? stableBelarusTravelId(item.url);
@@ -266,14 +271,28 @@ async function main() {
 
     if (hasSnapshotPhoto && status !== "preserved-moderated") {
       try {
-        const webp = await fs.readFile(localPhotoPath!);
-        const ok = await importCatalogPhotoFromWebp(id, webp, card.imageUrl!, {
+        // Re-resolve the persisted parent before touching the FK-backed photo table.
+        // This protects imports that dedupe a Belarus.travel card into an existing
+        // catalog row with a different stable id.
+        const persisted = await findExisting(card);
+        const photoCatalogId = persisted?.id ?? id;
+        const parent = await queryOne<{ id: string }>(
+          `SELECT id FROM location_catalog WHERE id = $1`,
+          [photoCatalogId],
+        );
+        if (!parent) {
+          counts["photo:parent-missing"] = (counts["photo:parent-missing"] ?? 0) + 1;
+          console.warn(`[snapshot-import] photo parent missing ${photoCatalogId} :: ${card.sourceUrl}`);
+        } else {
+          const webp = await fs.readFile(localPhotoPath!);
+          const ok = await importCatalogPhotoFromWebp(photoCatalogId, webp, card.imageUrl!, {
           attribution: "Belarus.travel",
           licenseCode: "proprietary-approved",
           sourcePageUrl: card.sourceUrl,
           verifiedAt: card.fetchedAt,
-        });
-        counts[ok ? "photo:imported" : "photo:failed"] = (counts[ok ? "photo:imported" : "photo:failed"] ?? 0) + 1;
+          });
+          counts[ok ? "photo:imported" : "photo:failed"] = (counts[ok ? "photo:imported" : "photo:failed"] ?? 0) + 1;
+        }
       } catch (error) {
         counts["photo:failed"] = (counts["photo:failed"] ?? 0) + 1;
         console.warn(`[snapshot-import] photo failed ${id}: ${error instanceof Error ? error.message : error}`);
@@ -283,8 +302,8 @@ async function main() {
     }
 
     completed += 1;
-    if (completed % 25 === 0 || completed === readyItems.length) {
-      console.log(`[snapshot-import] ${completed}/${readyItems.length} imported/updated`);
+    if (completed % 25 === 0 || completed === publishableItems.length) {
+      console.log(`[snapshot-import] ${completed}/${publishableItems.length} imported/updated`);
     }
   }
 

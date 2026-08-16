@@ -899,3 +899,42 @@
   min-width: 80px;
   text-align: center;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .blog,
+  .submitCard,
+  .submitIntro,
+  .sidebar,
+  .sidebarRelated,
+  .pagination {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .blog {
+    padding-inline: 10px;
+  }
+
+  .submitCard {
+    padding: 12px;
+  }
+
+  .sidebarRelated {
+    min-width: 0;
+  }
+
+  .pagination {
+    gap: 6px;
+  }
+
+  .paginationBtn {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+
+  .paginationInfo {
+    min-width: 58px;
+  }
+}
+

@@ -99,11 +99,11 @@ export function ExportMenu({
     }] : []),
     ...(tripId ? [{
       icon: <Link size={14} />,
-      label: t("pdf.copyInviteLink"),
+      label: t("pdf.copyRouteLink"),
       onClick: () => { setOpen(false); ensureAuth(() => copyShareLink(tripId)); },
     }, {
       icon: <QrCode size={14} />,
-      label: t("pdf.inviteQr"),
+      label: t("pdf.routeQr"),
       onClick: () => { setOpen(false); ensureAuth(() => setQrOpen(true)); },
     }] : []),
   ];
@@ -154,6 +154,7 @@ export function ExportMenu({
           onClose={() => setQrOpen(false)}
           tripId={tripId}
           tripName={tripName}
+          mode="view"
         />
       )}
 

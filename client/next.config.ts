@@ -26,6 +26,10 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Keep development chunks separate from production build artifacts.
+  // This prevents a running dev/QA server from corrupting `.next` while
+  // `next build`/`next start` is used in another terminal.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   // Monorepo: keep chunk tracing scoped to the Next app (avoids stale vendor-chunks after .next wipe).
   outputFileTracingRoot: path.join(process.cwd()),
   env: {

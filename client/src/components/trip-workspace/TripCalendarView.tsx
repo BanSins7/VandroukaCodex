@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   DndContext,
   DragOverlay,
@@ -37,12 +38,13 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Modal, SafeImage } from "@/components/ui";
 import type { CalendarDay, CalendarEvent } from "@/types/tripCalendar";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { normalizeAppLocale, toDateInputValue } from "@/lib/dateUtils";
+import { getPublicApiBase } from "@/lib/backendUrl";
 import { resolveTripStartDate } from "@/lib/tripTravelDates";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -65,6 +67,11 @@ interface TripCalendarViewProps {
 
 const DATE_LOCALES = { ru, en: enUS, be, zh: zhCN } as const;
 
+const CalendarPointPickerMap = dynamic(
+  () => import("./CalendarPointPickerMap").then((module) => ({ default: module.CalendarPointPickerMap })),
+  { ssr: false }
+);
+
 /** Prefer the column under the cursor — closestCorners misses empty days beside tall cards. */
 const calendarCollisionDetection: CollisionDetection = (args) => {
   const pointerCollisions = pointerWithin(args);
@@ -85,6 +92,12 @@ function buildEmptyWeek(startDate: string, weekOffset: number): CalendarDay[] {
     emptyState: "add" as const,
     events: [],
   }));
+}
+
+function clampCalendarDays(days: CalendarDay[], startDate?: string | null, endDate?: string | null): CalendarDay[] {
+  const start = toDateInputValue(startDate);
+  const end = toDateInputValue(endDate);
+  return days.filter((day) => (!start || day.date >= start) && (!end || day.date <= end));
 }
 
 function resolveTripWeekStart(trip: { startDate?: string; creationState?: { travelDates?: { departureDate?: string | null } } } | undefined): string {
@@ -123,6 +136,19 @@ function suggestDefaultTime(day: CalendarDay | undefined): string {
     .filter((value): value is number => value !== null);
   if (times.length === 0) return "10:00";
   return formatTimeMinutes(Math.max(...times) + 60);
+}
+
+function resolveCalendarImageSrc(image?: string): string | undefined {
+  const value = image?.trim();
+  if (!value) return undefined;
+  if (/^(https?:\/\/|blob:|data:image\/)/i.test(value)) return value;
+  // Stored catalog photos are served by the Express API. `/api/*` on the
+  // Next app is not the same backend in local/prod, so normalize through the
+  // same public API base used by catalog cards.
+  if (value.startsWith("/api/")) {
+    return `${getPublicApiBase()}${value.slice(4)}`;
+  }
+  return value;
 }
 
 type NewCalendarEventKind = "activity" | "walk" | "route-stop" | "restaurant" | "fuel" | "note";
@@ -214,19 +240,6 @@ function routeStopTypeForEventKind(kind: NewCalendarEventKind): RouteStopType | 
   return "custom";
 }
 
-function offsetCoordinates(
-  coordinates: [number, number],
-  index: number,
-  kind: NewCalendarEventKind
-): [number, number] {
-  const angle = (index * 73 + (kind === "fuel" ? 30 : kind === "restaurant" ? 140 : 250)) * Math.PI / 180;
-  const radius = kind === "fuel" ? 0.006 : 0.004;
-  return [
-    coordinates[0] + Math.sin(angle) * radius,
-    coordinates[1] + Math.cos(angle) * radius,
-  ];
-}
-
 function dayNumberFromBaseDate(baseWeekStart: string, date: string): number {
   const start = new Date(`${toDateInputValue(baseWeekStart)}T12:00:00`);
   const current = new Date(`${toDateInputValue(date)}T12:00:00`);
@@ -238,16 +251,13 @@ function routeStopFromManualEvent(
   event: CalendarEvent,
   kind: NewCalendarEventKind,
   baseWeekStart: string,
-  currentStops: RouteStop[]
+  currentStops: RouteStop[],
+  pickedCoordinates: [number, number] | null
 ): RouteStop | null {
   const type = routeStopTypeForEventKind(kind);
   if (!type) return null;
   const day = dayNumberFromBaseDate(baseWeekStart, event.date);
-  const sameDayAnchor =
-    [...currentStops].reverse().find((stop) => stop.day <= day) ??
-    currentStops[0] ??
-    null;
-  const baseCoordinates = sameDayAnchor?.coordinates ?? [53.9023, 27.5619];
+  if (!pickedCoordinates) return null;
   const namePrefix =
     kind === "walk" ? "Прогулка" : kind === "restaurant" ? "Еда" : kind === "fuel" ? "АЗС" : "Точка";
   return {
@@ -259,7 +269,7 @@ function routeStopFromManualEvent(
       : "10:00",
     name: `${namePrefix}: ${event.titleFallback}`,
     description: event.lines[0]?.fallback ?? event.titleFallback,
-    coordinates: offsetCoordinates(baseCoordinates, currentStops.length + 1, kind),
+    coordinates: pickedCoordinates,
     tags: [
       {
         id: kind,
@@ -324,6 +334,7 @@ function buildCalendarDaysFromLocalRoute(
   const plan = buildRoutePlanFromPlaces(places, tripDurationDaysFromTrip(trip), routeOptions);
   const eventsByDate = new Map<string, CalendarEvent[]>();
   for (const stop of plan.stops) {
+    if (stop.type === "free-day") continue;
     const date = format(
       new Date(
         new Date(baseWeekStart).getFullYear(),
@@ -428,7 +439,7 @@ function mapApiDay(raw: unknown): CalendarDay {
       titleKey: event.titleKey ?? event.title_key ?? event.title ?? event.id,
       titleFallback: event.titleFallback ?? event.title ?? event.id,
       lines: event.lines ?? [],
-      image: event.image,
+      image: resolveCalendarImageSrc(event.image),
       bookingId: event.booking_id ?? null,
     })),
   };
@@ -567,7 +578,7 @@ function EventCardContent({ event }: { event: CalendarEvent }) {
       {event.image && (
         <div className={styles.eventImageWrap}>
           <SafeImage
-            src={event.image}
+            src={resolveCalendarImageSrc(event.image)}
             alt={t(event.titleKey, event.titleFallback)}
             fill
             className={styles.eventImage}
@@ -813,6 +824,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
 
   const [weekOffset, setWeekOffset] = useState(0);
   const baseWeekStart = resolveTripWeekStart(trip);
+  const tripEndDate = toDateInputValue(
+    trip?.endDate ??
+      trip?.creationState?.travelDates?.returnDate ??
+      trip?.creationState?.travelDates?.endDate ??
+      undefined
+  );
   const weekStart = useMemo(() => {
     const dateKey = toDateInputValue(baseWeekStart);
     if (!dateKey) return new Date();
@@ -823,21 +840,31 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     () => format(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6), "yyyy-MM-dd"),
     [weekStart]
   );
+  const queryWeekEnd = tripEndDate && tripEndDate < weekEnd ? tripEndDate : weekEnd;
   const { data: apiCalendar, isLoading, hasLoaded, refetch } = useTripCalendar(
     tripId,
     format(weekStart, "yyyy-MM-dd"),
-    weekEnd
+    queryWeekEnd
   );
   const { data: apiRoute, refetch: refetchRoute } = useTripRoute(isGuest ? "" : tripId);
   const { data: apiLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
   const routeStops = useMemo(() => ((apiRoute?.stops ?? []) as RouteStop[]), [apiRoute]);
   const routeLegs = useMemo(() => ((apiRoute?.legs ?? []) as RouteLeg[]), [apiRoute]);
+  const routePickerCoordinates = useMemo(
+    () => routeStops
+      .filter((stop) => stop.type !== "free-day")
+      .map((stop) => stop.coordinates)
+      .filter((point): point is [number, number] => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]) && point[0] !== 0 && point[1] !== 0),
+    [routeStops]
+  );
   const selectedLocations = useMemo(() => ((apiLocations?.selected ?? []) as Array<{
     selectionId: string;
     id: string;
     revision: number;
   }>), [apiLocations]);
-  const [days, setDays] = useState<CalendarDay[]>(() => buildEmptyWeek(baseWeekStart, 0));
+  const [days, setDays] = useState<CalendarDay[]>(() =>
+    clampCalendarDays(buildEmptyWeek(baseWeekStart, 0), baseWeekStart, tripEndDate)
+  );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -848,6 +875,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const [addEventKind, setAddEventKind] = useState<NewCalendarEventKind>("activity");
   const [addEventTime, setAddEventTime] = useState("10:00");
   const [addEventNotes, setAddEventNotes] = useState("");
+  const [addEventMapStep, setAddEventMapStep] = useState(false);
+  const [addEventCoordinates, setAddEventCoordinates] = useState<[number, number] | null>(null);
   const [savingEvent, setSavingEvent] = useState(false);
   const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
   const materializedOnboardingRouteRef = useRef(false);
@@ -922,23 +951,33 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
 
   useEffect(() => {
     if (!apiCalendar) {
-      setDays(buildEmptyWeek(baseWeekStart, weekOffset));
+      setDays(clampCalendarDays(buildEmptyWeek(baseWeekStart, weekOffset), baseWeekStart, tripEndDate));
       setSelectedDate(null);
       return;
     }
     const apiDays = (apiCalendar.days ?? []).map(mapApiDay);
     const hasApiEvents = apiDays.some((day) => day.events.length > 0);
     if (!hasApiEvents) {
-      setDays(buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset, routeEnhancementOptions));
+      setDays(
+        clampCalendarDays(
+          buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset, routeEnhancementOptions),
+          baseWeekStart,
+          tripEndDate
+        )
+      );
       setSelectedDate(null);
       return;
     }
     const byDate = new Map(apiDays.map((day) => [day.date, day]));
     setDays(
-      buildEmptyWeek(baseWeekStart, weekOffset).map((day) => byDate.get(day.date) ?? day)
+      clampCalendarDays(
+        buildEmptyWeek(baseWeekStart, weekOffset).map((day) => byDate.get(day.date) ?? day),
+        baseWeekStart,
+        tripEndDate
+      )
     );
     setSelectedDate(null);
-  }, [apiCalendar, baseWeekStart, routeEnhancementOptions, trip, weekOffset]);
+  }, [apiCalendar, baseWeekStart, routeEnhancementOptions, trip, tripEndDate, weekOffset]);
 
   const monthLabel = format(weekStart, "LLLL yyyy", { locale: dateLocale });
 
@@ -957,12 +996,17 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     setWeekOffset(0);
   };
 
+  const canGoPrev = weekOffset > 0;
+  const canGoNext = !tripEndDate || weekEnd < tripEndDate;
+
   const handlePrev = () => {
+    if (!canGoPrev) return;
     setDirection(-1);
     setWeekOffset((v) => v - 1);
   };
 
   const handleNext = () => {
+    if (!canGoNext) return;
     setDirection(1);
     setWeekOffset((v) => v + 1);
   };
@@ -976,6 +1020,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       setAddEventKind("activity");
       setAddEventTime(suggestDefaultTime(day));
       setAddEventNotes("");
+      setAddEventMapStep(false);
+      setAddEventCoordinates(null);
       setAddEventOpen(true);
     });
   };
@@ -984,6 +1030,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     if (savingEvent) return;
     setAddEventOpen(false);
     setAddEventDate(null);
+    setAddEventMapStep(false);
+    setAddEventCoordinates(null);
   };
 
   const handleSaveNewEvent = async () => {
@@ -991,6 +1039,17 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     const title = addEventTitle.trim();
     if (!title) {
       showToast.error(t("tripWorkspace.calendar.titleRequired"));
+      return;
+    }
+
+    const addsRoutePoint = routeStopTypeForEventKind(addEventKind) !== null;
+    if (addsRoutePoint && !addEventMapStep) {
+      setAddEventMapStep(true);
+      setAddEventCoordinates(null);
+      return;
+    }
+    if (addsRoutePoint && !addEventCoordinates) {
+      showToast.info(t("tripWorkspace.calendar.mapPointRequired"));
       return;
     }
 
@@ -1010,6 +1069,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     );
     setAddEventOpen(false);
     setAddEventDate(null);
+    setAddEventMapStep(false);
 
     if (isGuest) {
       showToast.success(t("tripWorkspace.calendar.eventCreated"));
@@ -1024,7 +1084,13 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         event,
       ]);
       const position = sortedDay.findIndex((item) => item.id === event.id);
-      const routeStop = routeStopFromManualEvent(event, addEventKind, baseWeekStart, routeStops);
+      const routeStop = routeStopFromManualEvent(
+        event,
+        addEventKind,
+        baseWeekStart,
+        routeStops,
+        addEventCoordinates
+      );
       if (routeStop) {
         const nextStops = [...routeStops, routeStop]
           .sort((a, b) => routeStopSortValue(a) - routeStopSortValue(b));
@@ -1231,6 +1297,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             type="button"
             className={styles.navBtn}
             onClick={handlePrev}
+            disabled={!canGoPrev}
             aria-label={t("common.previous")}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
@@ -1244,6 +1311,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             type="button"
             className={styles.navBtn}
             onClick={handleNext}
+            disabled={!canGoNext}
             aria-label={t("common.next")}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
@@ -1260,7 +1328,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
-        <div key={weekOffset} className={styles.weekGrid} data-alesya-target="calendar-grid">
+        <div
+          key={weekOffset}
+          className={styles.weekGrid}
+          data-alesya-target="calendar-grid"
+          style={{ "--calendar-columns": Math.max(1, days.length) } as CSSProperties}
+        >
           {days.map((day) => (
             <DayDropZone
               key={day.date}
@@ -1349,15 +1422,44 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         }
         footer={
           <div className={styles.modalActions}>
-            <Button variant="outline" onClick={handleCloseAddEvent} disabled={savingEvent}>
-              {t("common.cancel")}
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (addEventMapStep) {
+                  setAddEventMapStep(false);
+                  setAddEventCoordinates(null);
+                  return;
+                }
+                handleCloseAddEvent();
+              }}
+              disabled={savingEvent}
+            >
+              {addEventMapStep ? t("common.back") : t("common.cancel")}
             </Button>
-            <Button onClick={() => void handleSaveNewEvent()} disabled={savingEvent}>
-              {t("tripWorkspace.calendar.createEventSave")}
+            <Button
+              onClick={() => void handleSaveNewEvent()}
+              disabled={savingEvent || (addEventMapStep && routeStopTypeForEventKind(addEventKind) !== null && !addEventCoordinates)}
+            >
+              {addEventMapStep ? t("common.confirm") : t("tripWorkspace.calendar.createEventSave")}
             </Button>
           </div>
         }
       >
+        {addEventMapStep ? (
+          <div className={styles.mapPickerStep}>
+            <p className={styles.mapPickerHint}>{t("tripWorkspace.calendar.mapPointHint")}</p>
+            <CalendarPointPickerMap
+              routeCoordinates={routePickerCoordinates}
+              selected={addEventCoordinates}
+              onSelect={setAddEventCoordinates}
+            />
+            {addEventCoordinates ? (
+              <p className={styles.mapPickerCoordinates}>
+                {addEventCoordinates[0].toFixed(5)}, {addEventCoordinates[1].toFixed(5)}
+              </p>
+            ) : null}
+          </div>
+        ) : (
         <div className={styles.createEventForm}>
           <label className={styles.eventTypeField}>
             <span>{t("tripWorkspace.calendar.createEventTypeLabel")}</span>
@@ -1392,6 +1494,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             placeholder={t("tripWorkspace.calendar.createEventNotesPlaceholder")}
           />
         </div>
+        )}
       </Modal>
 
       {gate}

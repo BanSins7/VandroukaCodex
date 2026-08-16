@@ -202,7 +202,7 @@ export interface BlogPost {
   createdAt: string;
 }
 /**
- * Статические страницы сайта (О платформе, Контакты и др.)
+ * Статические страницы сайта. Используйте slug: about, tariffs, contacts, privacy, terms. Черновики не публикуются. Если опубликованная запись существует, публичная страница автоматически берёт заголовок, подзаголовок и основной текст из CMS.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -210,11 +210,15 @@ export interface BlogPost {
 export interface Page {
   id: number;
   /**
-   * Например: about, contacts, privacy, terms
+   * Поддерживаемые публичные страницы: about, tariffs, contacts, privacy, terms
    */
   slug: string;
+  status: 'draft' | 'published';
   title: string;
   subtitle?: string | null;
+  /**
+   * До 15 000 символов текста; форматирование и иллюстрации сохраняются редактором.
+   */
   body?: {
     root: {
       type: string;
@@ -230,6 +234,10 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Заголовок страницы для поисковых систем (до 125 символов)
+   */
+  metaTitle?: string | null;
   /**
    * SEO-описание страницы
    */
@@ -521,9 +529,11 @@ export interface BlogPostsSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   slug?: T;
+  status?: T;
   title?: T;
   subtitle?: T;
   body?: T;
+  metaTitle?: T;
   metaDescription?: T;
   updatedBy?: T;
   updatedAt?: T;

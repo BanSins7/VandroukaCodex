@@ -7,7 +7,7 @@ import enMessages from "@/i18n/locales/en/translation.json";
 import zhMessages from "@/i18n/locales/zh/translation.json";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
-export const SITE_NAME = "Vandrouka";
+export const SITE_NAME = "BELTRIP";
 const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = {
   ru: "ru_BY",
   be: "be_BY",
@@ -43,28 +43,28 @@ function message(locale: AppLocale, key?: string): string | undefined {
 
 export const SEO_TEXT: Record<AppLocale, SeoText> = {
   ru: {
-    title: "Vandrouka - планировщик путешествий по Беларуси",
+    title: "BELTRIP — планировщик путешествий по Беларуси",
     description:
-      "Vandrouka помогает планировать путешествия по Беларуси с AI-гидом: маршруты, карта, бюджет, группы, бронирование и PDF-экспорт.",
-    keywords: ["Беларусь", "туризм", "маршруты", "путешествия", "AI-гид", "Vandrouka"],
+      "BELTRIP помогает планировать путешествия по Беларуси: каталог мест, маршруты, интерактивная карта, бюджет, группы и экспорт поездки.",
+    keywords: ["Беларусь", "туризм", "маршруты", "путешествия", "BELTRIP"],
   },
   en: {
-    title: "Vandrouka - Belarus Travel Planner",
+    title: "BELTRIP — Belarus Travel Planner",
     description:
-      "Plan trips around Belarus with AI Guide: routes, interactive map, budget estimates, group planning, booking tools and PDF export.",
-    keywords: ["Belarus", "travel planner", "tourism", "route builder", "AI Guide", "Vandrouka"],
+      "Plan trips around Belarus with a place catalog, routes, interactive map, budget tools, group planning and trip export.",
+    keywords: ["Belarus", "travel planner", "tourism", "route builder", "BELTRIP"],
   },
   be: {
-    title: "Vandrouka - планавальнік падарожжаў па Беларусі",
+    title: "BELTRIP — планавальнік падарожжаў па Беларусі",
     description:
-      "Vandrouka дапамагае планаваць падарожжы па Беларусі з AI-гідам: маршруты, карта, бюджэт, групы, браніраванне і PDF-экспарт.",
-    keywords: ["Беларусь", "турызм", "маршруты", "падарожжы", "AI-гід", "Vandrouka"],
+      "BELTRIP дапамагае планаваць падарожжы па Беларусі: каталог месцаў, маршруты, карта, бюджэт, групы і экспарт паездкі.",
+    keywords: ["Беларусь", "турызм", "маршруты", "падарожжы", "BELTRIP"],
   },
   zh: {
-    title: "Vandrouka - 白俄罗斯旅行规划器",
+    title: "BELTRIP — 白俄罗斯旅行规划器",
     description:
-      "使用 AI 向导 规划白俄罗斯旅行：路线、互动地图、预算估算、团队规划、预订工具和 PDF 导出。",
-    keywords: ["白俄罗斯", "旅行规划", "旅游", "路线生成器", "AI 向导", "Vandrouka"],
+      "使用地点目录、路线、互动地图、预算工具、团队规划和行程导出来规划白俄罗斯旅行。",
+    keywords: ["白俄罗斯", "旅行规划", "旅游", "路线生成器", "BELTRIP"],
   },
 };
 
@@ -129,6 +129,44 @@ export async function createRequestPageMetadata(
   );
 }
 
+export async function createCmsRequestPageMetadata(
+  pathname: string,
+  slug: string,
+  titleKey?: string,
+  descriptionKey?: string,
+): Promise<Metadata> {
+  const locale = await requestAppLocale();
+  let title = message(locale, titleKey);
+  let description = message(locale, descriptionKey);
+
+  try {
+    const [{ getPayload }, configModule] = await Promise.all([
+      import("payload"),
+      import("@payload-config"),
+    ]);
+    const payload = await getPayload({ config: configModule.default });
+    const result = await payload.find({
+      collection: "pages",
+      where: {
+        and: [
+          { slug: { equals: slug } },
+          { status: { equals: "published" } },
+        ],
+      },
+      limit: 1,
+    });
+    const page = result.docs[0];
+    if (page) {
+      title = page.metaTitle?.trim() || page.title?.trim() || title;
+      description = page.metaDescription?.trim() || page.subtitle?.trim() || description;
+    }
+  } catch (error) {
+    console.warn(`[seo] CMS metadata fallback for ${slug}`, error);
+  }
+
+  return createPageMetadata(pathname, title, description, locale);
+}
+
 export async function requestAppLocale(): Promise<AppLocale> {
   const headerLocale = (await headers()).get("x-vandrouka-locale");
   return isSupportedLocale(headerLocale) ? headerLocale : DEFAULT_LOCALE;
@@ -147,7 +185,7 @@ export function siteJsonLd(locale: AppLocale = DEFAULT_LOCALE) {
     offers: {
       "@type": "Offer",
       price: "0",
-      priceCurrency: "EUR",
+      priceCurrency: "BYN",
     },
     publisher: {
       "@type": "Organization",

@@ -83,3 +83,17 @@
     cursor: pointer;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .tripSidebar {
+    width: min(286px, 92vw);
+  }
+
+  .content,
+  .centerBody,
+  .centerBody > :first-child {
+    max-width: 100vw;
+    min-width: 0;
+  }
+}

@@ -96,3 +96,12 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - Geo coverage now has a 75% hard minimum for ordinary attraction cards. If the 20-card preflight is below 75%, the full scrape does not start. The full snapshot independently records/enforces the same 75% minimum and must not be imported if it fails.
 - Geoapify POI fallback uses the compact source POI name (including quoted names) rather than long editorial suffixes. Missing rural locality can be recovered from explicit source prose such as “возле деревни …”. Title-locality hints reject same-name geocoder drift into a different locality.
 - Snapshot reports include attraction coverage and photo download quality metrics. PostgreSQL remains untouched until a reviewed snapshot is explicitly imported later.
+
+# 2026-08-16 — Alesya strict-TZ semantic guide contract
+
+- Alesya's group-chat and customer-requested dedicated trip-guide surfaces now share one Belarus-travel scope. The dedicated section no longer has a special general-question exception.
+- The active path is informational only: legacy route/date/budget/transport action parsing/execution and live hotel/restaurant/cafe/fuel/pharmacy widget routing are detached from the strict Alesya entrypoints. Mutation requests may be discussed but never applied.
+- Requests use a two-pass model flow. Pass 1 semantically analyzes the entire message plus recent dialogue and fresh trip context, supports multiple intents/reference resolution, and emits a semantic retrieval query; Pass 2 receives the original message, analyzer JSON, fresh route/calendar/current-city context, and retrieved facts to compose the answer.
+- Express exposes a service-authenticated trip-context snapshot containing the actual persisted calendar schedule and a current city resolved only from the requesting user's shared live location. Unknown city is never inferred from departure/destination.
+- Canonical RAG/catalog remains first. Web search remains enabled only as a weak/absent-grounding fallback and cannot create new canonical POI recommendations. Strict Alesya retrieval disables live transport-provider enrichment; platform live-service endpoints remain compatible for non-Alesya consumers.
+- No database migration or persisted payload migration is required. Group-chat replies retain normal persistence/broadcast behavior.

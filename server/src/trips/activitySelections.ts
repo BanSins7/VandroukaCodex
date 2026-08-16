@@ -8,7 +8,7 @@ export type ActivitySelectionStatus = "planned" | "confirmed" | "completed" | "c
 
 export class ActivitySelectionError extends Error {
   constructor(
-    public readonly status: 400 | 404 | 409,
+    public readonly status: 400 | 402 | 404 | 409,
     public readonly code: string,
     message: string,
     public readonly current?: unknown
@@ -162,11 +162,19 @@ export async function applyActivitySelectionDiffInTx(
     actorUserId: string;
     source: ActivitySelectionSource;
     orderedCatalogIds: string[];
+    maxSelections?: number | null;
   }
 ): Promise<{ changed: boolean; rows: ActivitySelectionRow[] }> {
   const ids = [...new Set(input.orderedCatalogIds)];
   if (ids.length > 80) {
     throw new ActivitySelectionError(400, "ACTIVITY_SELECTION_LIMIT", "At most 80 activities are allowed");
+  }
+  if (typeof input.maxSelections === "number" && ids.length > input.maxSelections) {
+    throw new ActivitySelectionError(
+      402,
+      "ROUTE_POINT_LIMIT",
+      `The free plan allows up to ${input.maxSelections} route points`
+    );
   }
   await lockTrip(client, input.tripId);
   const catalog = await loadCatalogRows(client, ids);
@@ -247,10 +255,19 @@ export async function addActivitySelectionInTx(
     actorUserId: string;
     source: ActivitySelectionSource;
     assignedMembershipIds?: string[];
+    maxSelections?: number | null;
   }
 ): Promise<ActivitySelectionRow> {
   await lockTrip(client, input.tripId);
   const existing = await listActivitySelectionsInTx(client, input.tripId, true);
+  if (typeof input.maxSelections === "number" && existing.length >= input.maxSelections) {
+    throw new ActivitySelectionError(
+      402,
+      "ROUTE_POINT_LIMIT",
+      `The free plan allows up to ${input.maxSelections} route points`,
+      existing
+    );
+  }
   if (existing.some((row) => row.catalog_location_id === input.catalogLocationId)) {
     throw new ActivitySelectionError(409, "ACTIVITY_DUPLICATE", "Activity is already selected");
   }

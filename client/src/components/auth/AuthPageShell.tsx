@@ -1,12 +1,10 @@
 "use client";
 
-import { ReactNode, useMemo } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, Sparkles } from "lucide-react";
 import { Button, IconButton, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "@/onboarding/OnboardingProgress";
-import { OnboardingAlesyaWidget } from "@/components/alesya/OnboardingAlesyaWidget";
 import { AuthHeroPanel } from "./AuthHeroPanel";
 import styles from "./AuthPageShell.module.scss";
 
@@ -43,13 +41,10 @@ export function AuthExperienceShell({
   onSkip,
   skipLabel,
   backDisabled,
-  hideAlesyaFab,
-  alesyaContext,
   wide,
 }: AuthExperienceShellProps) {
   const { t } = useTranslation();
   const isWizard = currentStep != null && totalSteps != null && stepLabel != null;
-  const context = useMemo(() => alesyaContext ?? {}, [alesyaContext]);
 
   return (
     <main className={styles.page}>
@@ -72,7 +67,7 @@ export function AuthExperienceShell({
             )}
             <Link href="/" className={styles.mobileLogo}>
               <Sparkles size={18} />
-              <span>Vandrouka</span>
+              <span>BELTRIP</span>
             </Link>
           </div>
 
@@ -113,9 +108,6 @@ export function AuthExperienceShell({
         </div>
       </div>
 
-      {!hideAlesyaFab && (
-        <OnboardingAlesyaWidget onboardingContext={context} />
-      )}
     </main>
   );
 }

@@ -30,7 +30,7 @@ import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
-import { SubscriptionTier, TIER_FEATURES } from "@/types/subscription";
+import { SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -447,7 +447,6 @@ export function PersonalSessionPage({
   const profile = useProfileStore((state) => state.profile);
   const loadRemoteProfile = useProfileStore((state) => state.loadRemoteProfile);
   const { tier } = useSubscriptionStore();
-  const tierInfo = TIER_FEATURES[tier] ?? TIER_FEATURES[SubscriptionTier.FREE];
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [reminderUnreadCount, setReminderUnreadCount] = useState(0);
@@ -626,13 +625,13 @@ export function PersonalSessionPage({
     <main className={styles.page}>
       <div className={styles.chrome}>
         <header className={styles.mobileHeader}>
-          <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>Vandrouka</button>
+          <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>BELTRIP</button>
           <button type="button" aria-label={t("notifications.title")} className={styles.mobileIcon} onClick={() => setNotificationsOpen(true)}><Bell size={22} />{reminderUnreadCount > 0 && <span className={styles.notificationBadge}>{reminderUnreadCount > 99 ? "99+" : reminderUnreadCount}</span>}</button>
         </header>
         <aside className={styles.sidebar}>
           <div className={styles.sidebarTop}>
             <button type="button" className={styles.brand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>
-              <strong>Vandrouka</strong><span>{t("publicLayout.tagline")}</span>
+              <strong>BELTRIP</strong><span>{t("publicLayout.tagline")}</span>
             </button>
             <nav className={styles.nav}>
               <button type="button" data-view="news" data-endpoint={ENDPOINTS.news} className={cn(styles.navItem, view === "news" && styles.active)} onClick={() => switchView("news")}><Newspaper size={18} /><span>{t("personal.news.title")}</span></button>
@@ -642,7 +641,7 @@ export function PersonalSessionPage({
           </div>
           <div className={styles.sidebarBottom}>
             <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label={t("personal.plan.openSettings")} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}>
-              <span className={styles.planTop}><span>{t("subscription.yourPlan")}</span><strong>{tierInfo.price} €</strong></span>
+              <span className={styles.planTop}><span>{t("subscription.yourPlan")}</span><strong>{tier === SubscriptionTier.FREE ? t("subscription.freePrice") : t("subscription.active")}</strong></span>
               <strong className={styles.planName}>{subscriptionTierName(t, tier)}</strong>
               <span className={styles.upgradeText}>{t("personal.plan.upgrade")} {"->"}</span>
             </ActionButton>

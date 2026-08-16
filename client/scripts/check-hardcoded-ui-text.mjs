@@ -38,14 +38,15 @@ const userMessageCalls = new Set([
   "toast.loading", "toast", "setError",
 ]);
 const allowedExact = new Set([
-  "Vandrouka", "A", "V", "AI", "PDF", "BYN", "USD", "EUR", "CNY",
+  "Vandrouka", "BELTRIP", "A", "V", "AI", "PDF", "BYN", "USD", "EUR", "CNY",
   "ESC", "Enter", "Shift", "OpenStreetMap", "OSM", "CARTO",
   // External map / transport providers stay in their native brand name.
   "Yandex Maps", "Google Maps", "Apple Maps",
   // Geo placeholder defaults — place names without a localized dataset.
   "Minsk, Belarus", "Minsk", "Belarus",
   // Branded header stamp (Vandrouka + official partner org) — kept verbatim.
-  "Vandrouka · TIC Belarus",
+  "Vandrouka · TIC Belarus", "BELTRIP · TIC Belarus",
+  "BELTRIP — AI travel planner for Belarus", "Shared trip | BELTRIP",
   "Русский", "Беларуская", "English", "简体中文",
 ]);
 const allowedPatterns = [

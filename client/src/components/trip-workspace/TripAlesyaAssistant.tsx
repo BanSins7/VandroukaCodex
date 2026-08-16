@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,7 +12,11 @@ import {
 import { fetchTripSectionAlesyaReply } from "@/lib/alesyaChatReply";
 import { useTripWorkspaceMobile } from "@/contexts/TripWorkspaceMobileContext";
 import { useTripsStore, type GroupMessage } from "@/store/tripsStore";
+import { useAuthStore } from "@/store/authStore";
 import { AlesyaWidget, type AlesyaWidgetMessage } from "@/components/alesya/AlesyaWidget";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
+import styles from "./TripAlesyaAssistant.module.scss";
 
 interface TripAlesyaAssistantProps {
   tripId: string;
@@ -23,6 +28,15 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
   const pathname = usePathname();
   const mobile = useTripWorkspaceMobile();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
+  const currentUserId = useAuthStore((s) => s.user?.id);
+  const tripAccess = useSubscriptionStore((state) => state.tripAccess[tripId]);
+  const loadTripAccess = useSubscriptionStore((state) => state.loadTripAccess);
+  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    void loadTripAccess(tripId).catch(() => undefined);
+  }, [currentUserId, loadTripAccess, tripId]);
 
   const section = getTripSectionFromPath(pathname, tripId);
   const context = useMemo(
@@ -95,13 +109,14 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
             type: "user" as const,
             reactions: [],
           },
-        ].slice(-10);
+        ];
 
         const reply = await fetchTripSectionAlesyaReply(
           text,
           trip,
           sectionTitle,
-          recentMessages
+          recentMessages,
+          currentUserId
         );
         pushAssistantReply(reply.text);
       } catch {
@@ -112,10 +127,33 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
         setTyping(false);
       }
     },
-    [context, messages, trip, pushAssistantReply, t]
+    [context, currentUserId, messages, trip, pushAssistantReply, t]
   );
 
   if (!context) return null;
+  if (!tripAccess) {
+    return <div className={styles.loading}>{t("common.loading")}</div>;
+  }
+  if (tripAccess.tier === "FREE") {
+    const organizerPending = tripAccess.billingMode === "organizer" && !tripAccess.isOrganizer;
+    return (
+      <div className={styles.paywall}>
+        <div className={styles.paywallCard}>
+          <h2>{t("subscription.alesyaPaidTitle", { defaultValue: "Алеся доступна на платном тарифе" })}</h2>
+          <p>
+            {organizerPending
+              ? t("subscription.groupPaymentPending", { defaultValue: "Организатор выбрал оплату всей группы. Доступ появится после подтверждения оплаты организатором." })
+              : t("subscription.alesyaPaidDesc", { defaultValue: "Оплатите подписку, чтобы пользоваться ИИ-гидом Алесей в этой поездке." })}
+          </p>
+          {!organizerPending && (
+            <Link className={styles.paywallLink} href={withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(tripId)}`, locale)}>
+              {t("subscription.goToBilling", { defaultValue: "Перейти к оплате" })}
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const isMobile = mobile?.isMobile ?? false;
   const hideFab = isMobile && (mobile?.keyboardOpen || open);

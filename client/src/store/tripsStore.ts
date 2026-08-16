@@ -125,7 +125,7 @@ export type ChatAttachment =
       type: "route-update";
       points: string[];
       summary: string;
-      stops?: Array<{ name: string; coordinates: [number, number]; description?: string }>;
+      stops?: Array<{ name: string; catalogId?: string; coordinates: [number, number]; description?: string }>;
     }
   | { type: "sources"; sources: Array<{ title: string; url?: string }> }
   | { type: "trip-summary" };

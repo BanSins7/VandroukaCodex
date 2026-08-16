@@ -27,6 +27,7 @@ import { useAuthStore } from "../store/authStore";
 import { useRouteStore } from "../store/routeStore";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { useTripsStore, TripMember } from "../store/tripsStore";
+import { getFeatureAccess } from "../types/subscription";
 import type { Activity } from "../types";
 import { showToast } from "../lib/toast";
 import { cn } from "../lib/utils";
@@ -47,11 +48,15 @@ const SORT_KEYS: SortKey[] = ["default", "price-asc", "price-desc", "rating-desc
 export function PlannerScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { features } = useSubscriptionStore();
+  const { tier, loadTripAccess } = useSubscriptionStore();
   const { selectedActivities, addActivity, removeActivity } = useRouteStore();
   const activeTrip = useTripsStore((s) =>
     s.activeTrip ? s.trips.find((trip) => trip.id === s.activeTrip) ?? null : null
   );
+  const activeTripBilling = useSubscriptionStore((state) =>
+    activeTrip ? state.tripAccess[activeTrip.id] : undefined
+  );
+  const features = getFeatureAccess(activeTripBilling?.tier ?? tier);
   const { voteActivity, unvoteActivity, setMemberActivitySelection } = useTripsStore(
     useShallow((s) => ({
       voteActivity: s.voteActivity,
@@ -74,6 +79,11 @@ export function PlannerScreen() {
   useEffect(() => {
     fetchActivities();
   }, [fetchActivities]);
+
+  useEffect(() => {
+    if (!activeTrip?.id) return;
+    void loadTripAccess(activeTrip.id).catch(() => undefined);
+  }, [activeTrip?.id, loadTripAccess]);
 
   const availableCities = useMemo(
     () => [...new Set(allActivities.map((activity) => activity.city).filter(Boolean))] as string[],

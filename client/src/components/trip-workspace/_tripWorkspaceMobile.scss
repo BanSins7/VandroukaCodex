@@ -44,3 +44,10 @@
   min-width: $touch-cmf;
   min-height: $touch-cmf;
 }
+
+// TZ RESPONSIVE HARDENING
+@mixin trip-ultra-narrow {
+  @media (max-width: 420px) {
+    padding-inline: $space-4;
+  }
+}

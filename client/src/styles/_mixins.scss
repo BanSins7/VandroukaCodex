@@ -111,6 +111,14 @@
   margin-inline: auto;
   padding-inline: $page-padding;
 
+  @media (max-width: $bp-sm) {
+    padding-inline: $space-8;
+  }
+
+  @media (max-width: 360px) {
+    padding-inline: $space-5;
+  }
+
   @media (min-width: $bp-lg) {
     padding-inline: $page-padding-lg;
   }

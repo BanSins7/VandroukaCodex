@@ -1403,3 +1403,29 @@
     gap: $space-2;
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root {
+    padding-inline: 8px;
+  }
+
+  .header {
+    gap: 10px;
+  }
+
+  .headerActions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .headerActions > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .grid {
+    gap: 10px;
+  }
+}

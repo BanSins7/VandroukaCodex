@@ -664,3 +664,24 @@
   line-height: $lh-relaxed;
   margin: 0;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .page,
+  .pageFull {
+    padding: 18px 10px 28px;
+  }
+
+  .hero {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+  }
+
+  .heroTitle {
+    font-size: 22px;
+  }
+
+  .heroSubtitle {
+    font-size: 15px;
+  }
+}

@@ -123,11 +123,11 @@
     "identityTitle": "告诉我们关于你的事",
     "identitySub": "添加照片、姓名、城市和时区，以便 Alesya 可以个性化您的旅行。",
     "privacyTitle": "通知和隐私",
-    "privacySub": "选择 Vandrouka 可以发送的内容以及谁可以查看您的个人资料。",
+    "privacySub": "选择 BELTRIP 可以发送的内容以及谁可以查看您的个人资料。",
     "welcomeTitle": "欢迎，{{name}}！",
     "welcomeSub": "您的个人资料已准备好。开始您的第一次旅行或探索仪表板。",
     "welcomeHint": "您可以随时在“设置”中编辑个人资料详细信息。",
-    "welcomeDone": "个人资料完整 — 欢迎来到 Vandrouka！",
+    "welcomeDone": "个人资料完整 — 欢迎来到 BELTRIP！",
     "createAccount": "创建帐户并继续",
     "creating": "正在创建帐户...",
     "finish": "转到仪表板",
@@ -188,7 +188,7 @@
     "savedHint": "收藏的文章",
     "more": "更多",
     "mainNavigation": "主导航",
-    "homeAria": "Vandrouka 家"
+    "homeAria": "BELTRIP 家"
   },
   "subscription": {
     "free": "免费",
@@ -207,6 +207,11 @@
     "upgradeMessage": "此功能在 {{tier}} 套餐中可用",
     "yourPlan": "你的套餐",
     "benefitsTitle": "你将获得：",
+    "alesyaPaidOnly": "Alesya 仅在付费套餐中可用。",
+    "alesyaPaidTitle": "Alesya 仅在付费套餐中可用",
+    "alesyaPaidDesc": "购买订阅后即可在此行程中使用 Alesya AI 导游。",
+    "groupPaymentPending": "组织者选择为整个团队付款。组织者付款确认后将开放访问。",
+    "goToBilling": "前往支付",
     "tiers": {
       "free": "免费",
       "paid": "付费",
@@ -238,7 +243,8 @@
         "包含付费版全部功能"
       ]
     },
-    "freePrice": "0 ₽",
+    "freePrice": "免费",
+    "active": "已启用",
     "trialDaysLeft_one": "试用期：剩余 {{count}} 天",
     "trialDaysLeft_other": "试用期：剩余 {{count}} 天",
     "trialEnded": "试用已结束。升级您的套餐以继续使用。",
@@ -547,7 +553,7 @@
       "subscriptionTitle": "订阅已生效",
       "subscriptionFreeMessage": "{{tier}} 套餐已生效。升级后可使用团队规划。",
       "subscriptionPaidMessage": "{{tier}} 套餐已生效。所有功能均可使用。",
-      "welcomeTitle": "欢迎使用 Vandrouka！",
+      "welcomeTitle": "欢迎使用 BELTRIP！",
       "welcomeMessage": "创建首次旅行，并请 AI 导游 Alesya 规划白俄罗斯路线。"
     }
   },
@@ -606,12 +612,12 @@
     "accentColorDesc": "按钮、链接、状态和活动元素的强调",
     "accentCornflower": "矢车菊蓝",
     "paymentCurrency": "支付货币",
-    "paymentCurrencyDesc": "通过 bePaid 订阅结帐的货币",
+    "paymentCurrencyDesc": "订阅通过 WebPay 以 BYN 结算。",
     "notificationsSaved": "通知设置已保存"
   },
   "home": {
     "welcome": "你好，{{name}}！👋",
-    "welcomeMessage": "欢迎使用 Vandrouka，和 AI 向导 一起规划白俄罗斯旅行。",
+    "welcomeMessage": "欢迎使用 BELTRIP，和 AI 向导 一起规划白俄罗斯旅行。",
     "quickActions": "快捷操作",
     "askAlesya": "询问 AI 向导",
     "aiGuide": "白俄罗斯 AI 导游",
@@ -655,6 +661,7 @@
     "vipSupport": "24/7 VIP 支持"
   },
   "pricing": {
+    "testPriceNotice": "在最终套餐价格获批前，页面显示 BYN 测试价格。",
     "label": "套餐",
     "title": "选择您的套餐",
     "subtitle": "免费开始，或选择具有高级功能的套餐，用于团队旅行和个人陪同服务。",
@@ -700,11 +707,11 @@
       },
       "payment": {
         "q": "我如何支付订阅费用？",
-        "a": "付款通过白俄罗斯支付网关 bePaid 进行。支持 Visa、Mastercard 和 Maestro 卡。卡数据不存储在我们的服务器上。"
+        "a": "订阅付款通过 WebPay 处理，支持银行卡和 ERIP。BELTRIP 服务器不存储银行卡数据。"
       },
       "cancel": {
         "q": "我可以取消订阅吗？",
-        "a": "是的，您可以随时在“设置”中取消订阅。付费功能将持续到当前计费周期结束。"
+        "a": "目前按所选付费期限一次性开通，不自动续费。期限结束后，如需继续使用付费功能，需要重新付款。"
       },
       "escort": {
         "q": "护航包含哪些内容？",
@@ -732,7 +739,7 @@
     "activities": "活动",
     "total": "合计",
     "route": "路线",
-    "createdWith": "由 Vandrouka 创建",
+    "createdWith": "由 BELTRIP 创建",
     "selectedActivities": "已选活动",
     "activitiesList": "活动列表",
     "name": "名称",
@@ -772,8 +779,23 @@
     "linkCopyError": "无法复制链接",
     "copyError": "无法复制",
     "shareRouteBudget": "，预算 ~{{budget}} BYN",
-    "shareRouteText": "路线“{{destination}}”？ {{duration}}{{budget}}。创建于Vandrouka。",
-    "shareRouteTitle": "路线：{{destination}}"
+    "shareRouteText": "路线“{{destination}}”？ {{duration}}{{budget}}。创建于BELTRIP。",
+    "shareRouteTitle": "路线：{{destination}}",
+    "participantBudget": "参与者预算",
+    "participant": "参与者",
+    "trip": "行程",
+    "dates": "日期",
+    "day": "天",
+    "description": "描述",
+    "distance": "距离",
+    "currency": "货币",
+    "routeLinkCopied": "路线链接已复制",
+    "copyRouteLink": "复制路线链接",
+    "routeQr": "路线二维码",
+    "legTrain": "火车",
+    "legFlight": "飞机",
+    "legWalk": "步行",
+    "legTransit": "公共交通"
   },
   "estimates": {
     "title": "旅行预算",
@@ -1020,9 +1042,9 @@
     "faqTitle": "常见问题",
     "faq1q": "免费版本如何使用？",
     "faq1a": "你可以创建包含 5 个景点的路线，在地图上查看，计算预算并下载 PDF。注册免费。",
-    "faq2q": "13 欧元的付费版本包含什么？",
+    "faq2q": "付费版包含什么？",
     "faq2a": "无限景点、组织者控制台、带 AI 导游的团队聊天、推送通知和路线推荐。",
-    "faq3q": "33 欧元的陪同服务是什么？",
+    "faq3q": "陪同服务包含什么？",
     "faq3a": "在线顾问会预订票务、住宿、短途游、接送，并在旅途中提供咨询。",
     "faq4q": "可以规划团队旅行吗？",
     "faq4a": "可以！组织者创建团队并邀请成员，每个人选择感兴趣的地点，AI 会优化共同路线。",
@@ -1035,12 +1057,12 @@
     "mockMsg1": "你好！我是 AI 向导，你的白俄罗斯导游。想去哪里？",
     "mockMsg2": "我想周末看城堡",
     "mockMsg3": "好选择！我推荐路线：米尔城堡 → 涅斯维日城堡 → 科索沃宫。约 200 公里，2 天，预算约 150 BYN。",
-    "footerBrand": "Vandrouka ？白俄罗斯旅行计划",
+    "footerBrand": "BELTRIP ？白俄罗斯旅行计划",
     "footerDeveloper": "开发：dioxoid.com"
   },
   "blog": {
     "title": "旅行博客",
-    "subtitle": "Vandrouka 团队分享的白俄罗斯路线、建议和故事",
+    "subtitle": "BELTRIP 团队分享的白俄罗斯路线、建议和故事",
     "featured": "精选",
     "searchPlaceholder": "搜索文章…",
     "searchLabel": "搜索文章",
@@ -1245,7 +1267,7 @@
     "deleting": "正在删除...",
     "upgradeConfirmTitle": "切换到{{plan}}？",
     "upgradeConfirmMessageFree": "您将切换到免费计划。某些功能将变得不可用。",
-    "upgradeConfirmMessagePaid": "{{plan}} — {{price}} {{currency}}/月。您将被重定向到 bePaid 结帐。",
+    "upgradeConfirmMessagePaid": "{{plan}} — {{price}} {{currency}}/月。接下来进入安全的 WebPay 支付流程。",
     "upgradeConfirmLabel": "激活",
     "upgradeConfirmLabelFree": "开关",
     "openingCheckout": "开幕…"
@@ -1482,7 +1504,7 @@
         "budgetValue": "~{{amount}} {{currency}}",
         "budgetTracked": "已记录 {{amount}} BYN",
         "alesyaTitle": "可以向 Alesya 询问",
-        "alesyaHint": "点击主题或在聊天中 @Alesya — 她会推荐酒店、餐厅、路线、交通和预算方案。",
+        "alesyaHint": "可以询问 Alesya 关于路线、日程、景点、本地建议和行程交通的问题。",
         "transportModes": {
           "car": "汽车",
           "train": "火车",
@@ -1628,6 +1650,10 @@
       "navTrip": "旅行",
       "tripDetails": "行程详情",
       "scheduleSection": "时间表",
+      "billingSection": "团队付款",
+      "billingTitle": "套餐与付款方式",
+      "billingDesc": "组织者可以一次为整个团队付款，或让每位参与者自行购买订阅。",
+      "billingAction": "管理付款",
       "dates": "旅行日期",
       "nameDesc": "这次旅行如何出现在您的工作空间中。",
       "destinationDesc": "主要路线或目的地。",
@@ -1644,7 +1670,14 @@
       "deleteTripConfirm": "永久删除",
       "deleteTripError": "无法删除行程",
       "exportSection": "出口",
-      "exportPdfDesc": "下载格式为 PDF 的路线图。"
+      "exportPdfDesc": "下载包含路线计划和参与者预算的 PDF。从“路线”页面导出时还会包含地图。",
+      "exportExcelTitle": "Excel 路线与预算",
+      "exportExcelDesc": "下载按天路线，并为每位参与者提供单独的预算明细。",
+      "exportExcelAction": "下载 Excel",
+      "shareRouteTitle": "公开路线链接",
+      "shareRouteDesc": "创建只读链接或二维码。接收者无法加入团队或修改行程。",
+      "copyRouteLink": "复制路线链接",
+      "routeQr": "路线二维码"
     },
     "group": {
       "title": "行程群组",
@@ -1737,6 +1770,8 @@
       "subtitle": "发现最佳地点并加入你的路线。",
       "searchPlaceholder": "搜索地点…",
       "filtersLabel": "类别",
+      "categoryFilter": "按类别筛选",
+      "allCategories": "所有类别",
       "cityFilter": "按城市筛选",
       "allCities": "所有城市",
       "filters": {
@@ -1871,6 +1906,7 @@
       "savedTickets": "已预订",
       "booked": "已预订",
       "transportUpdated": "交通方式已更新",
+      "transportUpdateError": "无法更新交通方式",
       "openBooking": "前往预订",
       "alesyaHint": "从 Mir 到 Nesvizh 大约需要 40 分钟。要我在 Mir Castle 附近找午餐地点吗？",
       "findLunch": "查找午餐地点",
@@ -1918,7 +1954,9 @@
       "viewMap": "地图",
       "addFirstStop": "添加第一站",
       "exportPdfEmpty": "路线依然空荡荡",
-      "exportPdfError": "无法导出 PDF"
+      "exportPdfError": "无法导出 PDF",
+      "freeDayTitle": "空闲日：缩短行程日期",
+      "freeDayDescription": "请缩短行程日期。"
     },
     "budget": {
       "title": "行程预算",
@@ -2253,7 +2291,9 @@
       },
       "addSoon": "添加事件——即将推出",
       "addForDay": "{{date}} 添加事件——即将推出",
-      "createEventTypeLabel": "事件类型"
+      "createEventTypeLabel": "事件类型",
+      "mapPointHint": "请在地图上选择一个点。地图会自动定位到当前行程地点附近。",
+      "mapPointRequired": "请先在地图上选择一个点。"
     },
     "booking": {
       "title": "交通预订",
@@ -2461,13 +2501,20 @@
     "delete": "删除任务"
   },
   "publicLayout": {
-    "planner": "规划路线",
+    "about": "关于平台",
+    "planner": "免费创建路线",
     "tariffs": "价格",
-    "faq": "常见问题解答",
-    "tagline": "白俄罗斯旅行计划",
-    "product": "产品展示",
-    "catalog": "目录",
-    "company": "公司简介"
+    "faq": "常见问题",
+    "tagline": "白俄罗斯 AI 旅行规划平台",
+    "travelTech": "TravelTech 产品",
+    "product": "产品",
+    "catalog": "旅游景点目录",
+    "events": "活动日历",
+    "company": "公司",
+    "account": "个人中心",
+    "publicNavigation": "平台导航",
+    "openMenu": "打开菜单",
+    "closeMenu": "关闭菜单"
   },
   "catalog": {
     "noResults": "未找到结果。请尝试更改筛选。",
@@ -2622,7 +2669,7 @@
   "privacy": {
     "title": "隐私政策",
     "s1Title": "1. 一般条款",
-    "s1Text": "本隐私政策介绍 Vandrouka 平台（以下简称\"平台\"、\"我们\"）如何收集、使用和保护您在使用我们服务时提供的信息。",
+    "s1Text": "本隐私政策介绍 BELTRIP 平台（以下简称\"平台\"、\"我们\"）如何收集、使用和保护您在使用我们服务时提供的信息。",
     "s2Title": "2. 我们收集哪些数据",
     "s2Item1": "账户数据：注册时的姓名和电子邮件地址。",
     "s2Item2": "使用数据：路线、已选活动、设置。",
@@ -2648,12 +2695,31 @@
     "s7TextLine1": "如有隐私相关问题，请联系：{{email}}",
     "s7TextLine2": "Tourist Information Centre for Belarus，明斯克，白俄罗斯。"
   },
+  "paymentInfo": {
+    "label": "付款",
+    "title": "付款与服务交付",
+    "subtitle": "BELTRIP 订阅付款和访问权限激活说明。",
+    "prelaunch": "正式生产付款目前处于关闭状态。本页面已为 WebPay 接入准备；在启用真实付款前，必须补充并确认公司法定信息、最终退款规则和收据开具规则。",
+    "methodsTitle": "付款方式",
+    "methodsText": "订阅将通过 WebPay 使用银行卡或 ERIP 支付。BELTRIP 套餐以白俄罗斯卢布（BYN）结算。BELTRIP 自己的服务器不接收或存储银行卡数据。",
+    "orderTitle": "如何下单",
+    "orderText": "用户选择套餐和访问期限。团队可由组织者一次付款覆盖整个团队，也可选择每位受邀参与者在注册或登录后自行购买订阅。订单金额由 BELTRIP 服务器根据套餐计算，不信任浏览器提交的金额。",
+    "activationTitle": "何时开通访问",
+    "activationText": "只有在支付服务商确认付款成功后才会激活付费权限。仅返回“支付成功”页面不能证明付款已完成。确认后，个人资料中会显示当前套餐、到期日期和付款历史。",
+    "refundTitle": "退款",
+    "refundText": "最终退款流程、时限和条件尚待客户批准。在正式退款条款发布之前，生产环境的真实付款必须保持关闭。",
+    "receiptTitle": "付款凭证和收据",
+    "receiptText": "现金/财政收据或其他付款凭证的出具方式仍需客户和支付合作方确认。正式付款上线前将发布凭证样例。",
+    "requisitesTitle": "服务提供方信息",
+    "requisitesText": "客户尚未提供法定名称、纳税人编号、地址及其他必填信息。接受真实付款前必须在网站公开这些信息。",
+    "footerLink": "付款"
+  },
   "terms": {
     "title": "使用条款",
     "s1Title": "1. 接受条款",
-    "s1Text": "使用 Vandrouka 平台即表示您同意这些使用条款。如不同意任何条款，请停止使用平台。",
+    "s1Text": "使用 BELTRIP 平台即表示您同意这些使用条款。如不同意任何条款，请停止使用平台。",
     "s2Title": "2. 服务说明",
-    "s2Text": "Vandrouka 提供白俄罗斯旅游路线规划工具，包括 AI 向导、交互式地图、预算计算和团队规划功能。",
+    "s2Text": "BELTRIP 提供白俄罗斯旅游路线规划工具，包括 AI 向导、交互式地图、预算计算和团队规划功能。",
     "s3Title": "3. 注册与账户",
     "s3Item1": "您对账户凭据的安全负责。",
     "s3Item2": "未经他人同意，禁止以他人名义创建账户。",
@@ -2665,7 +2731,7 @@
     "s4Item3": "传播恶意软件。",
     "s4Item4": "侵犯知识产权。",
     "s5Title": "5. 价格和付款",
-    "s5Text": "平台的基础功能免费提供。付费套餐（人均 13 €）在付款后启用。退款可在付款后 14 天内进行，前提是服务未被使用。",
+    "s5Text": "平台基础功能免费。付费套餐在 BYN 付款确认后启用。退款条款将在生产支付上线前公布。",
     "s6Title": "6. 责任限制",
     "s6Text": "平台按\"现状\"提供。我们不保证景点、价格或时刻表信息的准确性。请在出行前核实相关信息。",
     "s7Title": "7. 条款变更",
@@ -2713,7 +2779,7 @@
     "addEmail": "添加邮箱",
     "invalidEmail": "请输入有效的邮箱地址",
     "emailInviteTitle": "通过邮箱邀请",
-    "emailInviteSubtitle": "输入朋友的邮箱，Vandrouka 会发送旅行邀请。",
+    "emailInviteSubtitle": "输入朋友的邮箱，BELTRIP 会发送旅行邀请。",
     "createLater": "稍后创建",
     "emailInviteLabel": "朋友邮箱",
     "sendInviteMock": "发送邀请",
@@ -2998,8 +3064,8 @@
     "transportExternalConfirm": "让我们打开提供商的页面。在那里检查时刻表并签发门票。"
   },
   "metadata": {
-    "settingsDescription": "Vandrouka 的账户、主题、通知和语言设置。",
-    "dashboardDescription": "用于规划白俄罗斯旅行的 Vandrouka 控制面板。"
+    "settingsDescription": "BELTRIP 的账户、主题、通知和语言设置。",
+    "dashboardDescription": "用于规划白俄罗斯旅行的 BELTRIP 控制面板。"
   },
   "transportOffers": {
     "carrierWithConnection": "中转承运商",
@@ -3022,7 +3088,7 @@
   },
   "adminDashboard": {
     "title": "管理仪表板",
-    "subtitle": "Vandrouka · Belarus Travel Planner 平台概览",
+    "subtitle": "BELTRIP · Belarus Travel Planner 平台概览",
     "loading": "正在加载统计数据…",
     "loadError": "无法加载统计数据",
     "error": "加载错误",
@@ -3033,8 +3099,8 @@
     "bannedUsers": "已封禁",
     "subscriptions": "订阅",
     "free": "免费版",
-    "paidMonthly": "Paid（每月 €13）",
-    "escortMonthly": "Escort（每月 €33）",
+    "paidMonthly": "Paid（13 BYN/月，测试价格）",
+    "escortMonthly": "Escort（33 BYN/月，测试价格）",
     "monthlyRevenue": "每月约 €{{amount}}",
     "content": "内容",
     "trips": "行程",
@@ -3178,7 +3244,9 @@
     "inviteTitle": "邀请二维码",
     "copyLink": "复制链接",
     "hint": "使用手机摄像头扫描二维码即可加入行程",
-    "downloadPng": "下载PNG"
+    "downloadPng": "下载PNG",
+    "viewTitle": "路线二维码",
+    "viewHint": "扫描二维码即可打开只读路线；该链接不授予编辑或加入团队的权限。"
   },
   "profileScreen": {
     "profile": "公司简介",
@@ -3473,7 +3541,7 @@
       "back": "返回新闻",
       "empty": "还没有新闻文章。请尽快回来查看旅行更新。",
       "featured": "精选",
-      "fallbackTitle": "来自 Vandrouka 的旅行更新",
+      "fallbackTitle": "来自 BELTRIP 的旅行更新",
       "fallbackDesc": "为您的下一次旅行提供新鲜路线、提示和灵感。",
       "latest": "最新更新"
     },
@@ -3482,7 +3550,7 @@
       "upgrade": "升级计划"
     },
     "profile": {
-      "traveler": "Vandrouka 旅行者",
+      "traveler": "BELTRIP 旅行者",
       "initialsFallback": "室速",
       "view": "查看个人资料",
       "yourProfile": "您的个人资料",
@@ -3492,12 +3560,12 @@
   },
   "faqPage": {
     "title": "常见问题",
-    "subtitle": "关于 Vandrouka、计划、账户和旅行计划的答案。",
+    "subtitle": "关于 BELTRIP、计划、账户和旅行计划的答案。",
     "items": [
       {
         "category": "General",
-        "q": "What is Vandrouka?",
-        "a": "Vandrouka is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+        "q": "What is BELTRIP?",
+        "a": "BELTRIP is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
       },
       {
         "category": "General",
@@ -3528,51 +3596,51 @@
   },
   "aboutPage": {
     "label": "关于平台",
-    "title": "Vandrouka 是白俄罗斯的路线建设者",
-    "subtitle": "AI 将指南、交互式地图、预算规划和团体旅行工具集于一处。",
+    "title": "BELTRIP — 白俄罗斯旅行规划器",
+    "subtitle": "将互动地图、预算规划、地点目录和团体旅行工具集中在一个平台中。",
     "missionTitle": "我们的使命",
-    "missionText1": "白俄罗斯有着深厚的历史、独特的自然风光和温馨的当地文化。 Vandrouka 帮助旅行者以更少的摩擦发现它。",
-    "missionText2": "该平台将规划、路线详细信息和协作整合到一个专注的旅行工作空间中。",
+    "missionText1": "白俄罗斯拥有深厚的历史、独特的自然风光和温暖的当地文化。BELTRIP 帮助旅行者更轻松地探索这个国家。",
+    "missionText2": "平台将行前准备、路线、日程、预算与协作整合到一个旅行工作空间中。",
     "techTitle": "技术",
-    "techText": "Vandrouka 使用 Next.js、React 和 TypeScript。地图基于 OpenStreetMap，而 AI 功能通过语言模型 API 工作。",
+    "techText": "BELTRIP 使用 Next.js、React 和 TypeScript。地图基于 OpenStreetMap；平台的高级功能可使用语言模型和外部服务。",
     "teamTitle": "团队",
     "team": [
       {
         "title": "TIC Belarus",
-        "text": "A tourism-focused partner bringing local context and destination knowledge."
+        "text": "旅游合作伙伴，为平台提供本地背景和目的地知识。"
       },
       {
-        "title": "AI guide",
-        "text": "A virtual assistant trained to help with Belarus routes, budgets and travel questions."
+        "title": "数字助手",
+        "text": "平台工具帮助旅行者处理白俄罗斯路线、预算和旅行问题。"
       }
     ],
     "ctaTitle": "准备好计划旅行了吗？",
-    "ctaText": "免费开始，并在几分钟内使用 AI 指南构建一条路线。",
+    "ctaText": "免费开始，只需几分钟即可规划一条白俄罗斯路线。",
     "ctaButton": "免费开始",
     "features": [
       {
-        "title": "AI guide",
-        "text": "A personal assistant that builds routes, answers questions and adapts to your interests."
+        "title": "路线规划器",
+        "text": "从目录中选择地点，并根据日期和旅行条件规划行程。"
       },
       {
-        "title": "Interactive map",
-        "text": "Routes appear on the map with stops, distances and travel context."
+        "title": "互动地图",
+        "text": "在地图上查看路线站点、距离和旅行信息。"
       },
       {
-        "title": "Group planning",
-        "text": "Invite participants, collect preferences and plan together."
+        "title": "团体规划",
+        "text": "邀请同行者、协调地点并共同制定计划。"
       },
       {
-        "title": "Escort service",
-        "text": "An online curator can help with tickets, hotels, transfers and excursions."
+        "title": "旅行陪同",
+        "text": "付费套餐可由行程协调员协助处理票务、住宿、接送和游览。"
       },
       {
-        "title": "Quick start",
-        "text": "Try a route without card details and export a simple plan."
+        "title": "快速开始",
+        "text": "无需付款信息即可尝试免费路线并保存基础计划。"
       },
       {
-        "title": "Belarus focus",
-        "text": "The product focuses on one country with local places, prices and travel tips."
+        "title": "专注白俄罗斯",
+        "text": "地点目录与路线专注于白俄罗斯及本地旅行信息。"
       }
     ]
   },
@@ -3718,7 +3786,7 @@
   "alesyaTitle": "你能问什么Alesya",
   "alesyaHint": "在聊天中点击主题或标签@Alesya - 她会建议酒店、食物、路线、交通和预算选项。",
   "header": {
-    "brand": "Vandrouka",
+    "brand": "BELTRIP",
     "planner": "规划路线",
     "login": "登录",
     "register": "注册"
@@ -3730,8 +3798,8 @@
     "new": "新的",
     "discoveries": "发现",
     "plan": "规划您的旅程",
-    "ariaLabel": "Vandrouka 旅行视频",
-    "videoLabel": "Vandrouka 旅行视频"
+    "ariaLabel": "BELTRIP 旅行视频",
+    "videoLabel": "BELTRIP 旅行视频"
   },
   "section2": {
     "title1": "探索白俄罗斯之美",
@@ -4070,5 +4138,74 @@
     "successText": "申请已保存到管理后台并发送给团队审核。",
     "sendAnother": "再提交一份申请",
     "error": "提交失败。请检查填写内容后重试。"
+  },
+  "sharedTrip": {
+    "loading": "正在加载路线…",
+    "notFoundTitle": "路线不可用",
+    "notFoundText": "链接已过期、已停用，或该行程已不可用。",
+    "readOnly": "只读",
+    "stops": "站点：{{count}}",
+    "notice": "这是只读公开链接，不会开放聊天、参与者、预算或行程编辑权限。",
+    "empty": "路线中暂时没有站点。",
+    "day": "第 {{day}} 天"
+  },
+  "billing": {
+    "title": "套餐与支付",
+    "current": "当前套餐",
+    "until": "有效至",
+    "monthly": "按月",
+    "annual": "按年",
+    "card": "银行卡",
+    "erip": "ERIP",
+    "method": "支付方式",
+    "choose": "选择套餐",
+    "pay": "前往支付",
+    "groupTitle": "该团队如何付款？",
+    "organizer": "组织者为整个团队付款",
+    "individual": "每位参与者自行付款",
+    "history": "付款记录",
+    "noPayments": "暂无付款记录。",
+    "placeholder": "当前使用 BYN 测试价格。正式收款前必须配置最终价格。",
+    "webpayPending": "真实 WebPay 尚未接入：缺少 merchant/sandbox 凭据和正式集成合同。本地可使用安全的模拟支付。",
+    "tester": "支付测试模式",
+    "testerCode": "测试员密钥",
+    "activateTester": "启用",
+    "grantPaid": "授予 Paid 30 天",
+    "grantEscort": "授予 Escort 30 天",
+    "revoke": "取消测试订阅",
+    "loading": "正在加载账单…",
+    "inviteReason": "您加入了一个由每位参与者自行购买订阅的团队。",
+    "groupAccessReason": "访问该团队需要有效订阅或由组织者完成付款。",
+    "organizerPending": "组织者选择为整个团队付款；付款成功后将自动开放访问。",
+    "organizerCovered": "该行程已由组织者付款，您的访问权限已开放。",
+    "individualInfo": "该团队中的每位参与者使用自己的付费订阅。",
+    "mockBadge": "本地 MOCK · WEBPAY 流程测试",
+    "mockTitle": "测试支付",
+    "mockDesc": "此页面仅用于在获得 WebPay sandbox 凭据前测试账单流程。",
+    "amount": "金额",
+    "plan": "套餐",
+    "status": "状态",
+    "mockLoading": "正在加载测试支付…",
+    "paymentNotFound": "未找到支付",
+    "cardShort": "银行卡",
+    "successPayment": "支付成功",
+    "failedPayment": "支付失败",
+    "cancelPayment": "取消支付",
+    "backBilling": "返回账单",
+    "statusPending": "待支付",
+    "statusProcessing": "处理中",
+    "statusPaid": "已支付",
+    "statusFailed": "失败",
+    "statusCancelled": "已取消",
+    "statusRefunded": "已退款",
+    "testerBadge": "账单测试员",
+    "invitePaymentTitle": "谁为参与者的访问权限付费？",
+    "invitePaymentOrganizer": "我为整个团队付费",
+    "invitePaymentIndividual": "每位参与者自行付费",
+    "invitePaymentOrganizerHint": "组织者付款后，本团队所有成员都会获得访问权限，包括之后加入的成员。",
+    "invitePaymentIndividualHint": "接受邀请后，每位参与者需要先购买自己的订阅，才能访问团队工作区。",
+    "escortAccessTitle": "陪同支持已激活",
+    "escortAccessDesc": "此套餐包含个人行程支持。可针对当前行程或账户向经理提交申请。",
+    "escortRequest": "申请陪同支持"
   }
 }

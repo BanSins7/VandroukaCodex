@@ -44,11 +44,6 @@ const PAGE_SIZE = 48;
 const categories = ["culture", "food", "nature", "entertainment"];
 
 
-function compactSourcePrice(value: string | null | undefined, max = 78): string | null {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return null;
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
 
 function localeCode(language: string): Locale {
   if (language.startsWith("en")) return "en";
@@ -57,7 +52,7 @@ function localeCode(language: string): Locale {
   return "ru";
 }
 
-const CatalogPhoto = memo(function CatalogPhoto({ item, title }: { item: CatalogApiItem; title: string }) {
+const CatalogPhoto = memo(function CatalogPhoto({ item, title, onFailure }: { item: CatalogApiItem; title: string; onFailure: () => void }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   if (!item.image || !item.photo || failed) return null;
@@ -67,7 +62,7 @@ const CatalogPhoto = memo(function CatalogPhoto({ item, title }: { item: Catalog
   return (
     <div className={styles.cardImage}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img data-testid={`catalog-photo-${item.id}`} src={src} alt={title} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      <img data-testid={`catalog-photo-${item.id}`} src={src} alt={title} loading="lazy" decoding="async" onError={() => { setFailed(true); onFailure(); }} />
       <span className={styles.cardBadge}>{t(`catalog.categories.${item.category}`)}</span>
     </div>
   );
@@ -75,17 +70,20 @@ const CatalogPhoto = memo(function CatalogPhoto({ item, title }: { item: Catalog
 
 const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }) {
   const { t, i18n } = useTranslation();
+  const [photoFailed, setPhotoFailed] = useState(false);
   const locale = localeCode(i18n.language);
   const title = item.names?.[locale] || item.name;
   const description = item.descriptions?.[locale] || item.description;
   const location = item.address || [item.city, item.region].filter(Boolean).join(", ");
   const price = item.entryFee == null
-    ? compactSourcePrice(item.priceDetails) ?? t("catalog.unknownPrice")
+    ? null
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
+
+  if (!item.image || !item.photo || photoFailed) return null;
 
   return (
     <article className={styles.card} data-testid={`catalog-card-${item.id}`}>
-      <CatalogPhoto item={item} title={title} />
+      <CatalogPhoto item={item} title={title} onFailure={() => setPhotoFailed(true)} />
       <div className={styles.cardBody}>
         <span className={styles.inlineBadge}>{t(`catalog.categories.${item.category}`)}</span>
         <h2 className={styles.cardTitle}>{title}</h2>
@@ -101,7 +99,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
         </div>
         <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>
-          <span className={styles.cardPrice} title={item.priceDetails || undefined}>{price}</span>
+          {price && <span className={styles.cardPrice} title={item.priceDetails || undefined}>{price}</span>}
           {item.source?.url && <a className={styles.sourceLink} href={item.source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} aria-hidden />{catalogSourceLabel(item.source.url)}</a>}
           {item.bestSeason && <span className={styles.cardSeason}>{item.bestSeason}</span>}
         </div>
@@ -135,7 +133,7 @@ export function CatalogScreenClient() {
   }, [search]);
 
   const buildParams = useCallback((requestedPage: number) => {
-    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(requestedPage), unknownPrice });
+    const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(requestedPage), unknownPrice, withPhoto: "1" });
     if (category !== "all") params.set("category", category);
     if (city) params.set("city", city);
     if (debouncedSearch) params.set("q", debouncedSearch);

@@ -1,0 +1,56 @@
+.root { display:grid; gap:16px; }
+.loading { display:flex; align-items:center; gap:8px; padding:22px; }
+.summary { display:flex; flex-wrap:wrap; gap:12px; padding:18px; border:1px solid var(--c-plum-border); border-radius:18px; background:var(--c-plum-surface); }
+.summary > div { min-width:150px; display:grid; gap:4px; }
+.summary span, .muted, .paymentRow span { color:var(--c-plum-text-muted); font-size:13px; }
+.testerBadge { display:flex !important; grid-auto-flow:column; align-items:center; justify-content:start; color:var(--c-plum-brand-strong); }
+.warning,.note,.error { padding:13px 15px; border-radius:14px; font-size:14px; line-height:1.5; }
+.warning { background:#fff7d6; color:#6d5300; border:1px solid #eadb9e; }
+.note { background:var(--c-plum-brand-soft); color:var(--c-plum-brand-strong); }
+.error { background:#fff0f0; color:#9f1f1f; border:1px solid #f1c0c0; }
+.card { display:grid; gap:14px; padding:18px; border:1px solid var(--c-plum-border); border-radius:18px; background:var(--c-plum-surface); box-shadow:var(--shadow-xs); }
+.card h2,.card h3 { margin:0; }
+.card h2 { font-size:18px; }
+.card h3 { font-size:14px; }
+.choiceGrid,.planGrid,.toggleRow { display:flex; flex-wrap:wrap; gap:10px; }
+.choice,.choiceActive,.plan,.planActive,.pill,.activePill { border:1px solid var(--c-plum-border-input); background:var(--c-plum-surface); color:var(--c-plum-text); border-radius:14px; cursor:pointer; }
+.choice,.choiceActive { min-height:54px; flex:1 1 220px; display:flex; align-items:center; gap:10px; padding:12px 14px; text-align:left; }
+.choiceActive,.planActive,.activePill { border-color:var(--c-plum-brand-strong); background:var(--c-plum-brand-soft); color:var(--c-plum-brand-strong); }
+.plan,.planActive { flex:1 1 180px; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px; padding:16px; text-align:left; }
+.pill,.activePill { padding:8px 13px; }
+.payButton { min-height:48px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:14px; background:var(--c-plum-brand-strong); color:white; font-weight:900; cursor:pointer; }
+.payButton:disabled { opacity:.55; cursor:not-allowed; }
+.history { display:grid; gap:8px; }
+.paymentRow { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-top:1px solid var(--c-plum-border); }
+.paymentRow > div { display:grid; gap:3px; }
+.paymentRow > div:last-child { text-align:right; }
+.secretRow { display:flex; gap:10px; }
+.secretRow input { flex:1; min-width:0; padding:11px 12px; border:1px solid var(--c-plum-border-input); border-radius:12px; background:var(--c-plum-surface); color:inherit; }
+.secretRow button,.testerActions button { padding:10px 13px; border:1px solid var(--c-plum-border-input); border-radius:12px; background:var(--c-plum-surface); color:inherit; font-weight:800; cursor:pointer; }
+.testerActions { display:flex; flex-wrap:wrap; gap:8px; }
+@media (max-width:640px){ .summary,.card{padding:14px;border-radius:15px}.paymentRow{align-items:flex-start}.secretRow{display:grid}.plan,.planActive{flex-basis:100%} }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root { gap: 12px; }
+  .summary,
+  .card { padding: 12px; }
+  .summary > div { min-width: 0; flex: 1 1 100%; }
+  .choice,
+  .choiceActive { flex-basis: 100%; min-height: 48px; }
+  .plan,
+  .planActive {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 12px;
+  }
+  .plan > :last-child,
+  .planActive > :last-child { grid-column: 1 / -1; }
+  .paymentRow {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .paymentRow > div:last-child { text-align: left; }
+  .testerActions { display: grid; grid-template-columns: 1fr; }
+  .testerActions button { min-height: 44px; }
+}

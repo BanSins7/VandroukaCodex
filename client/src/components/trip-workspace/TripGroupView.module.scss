@@ -801,3 +801,51 @@
   flex-direction: column;
   gap: $space-4;
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .root {
+    padding: 10px 8px max(14px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .header {
+    padding-bottom: 8px;
+  }
+
+  .stats {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .statCard,
+  .sideCard {
+    padding: 12px;
+  }
+
+  .soloCard {
+    padding: 24px 14px;
+  }
+
+  .readinessRow {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .readinessPct {
+    grid-column: 2;
+  }
+
+  .inviteSheet {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+  }
+
+  .sheetHeader,
+  .sheetBody {
+    padding-inline: 12px;
+  }
+
+  .emailRow {
+    grid-template-columns: 1fr;
+  }
+}

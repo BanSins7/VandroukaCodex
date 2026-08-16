@@ -956,3 +956,20 @@
     color: var(--c-text-inverse);
   }
 }
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .screen {
+    padding: 10px 8px;
+    gap: 12px;
+  }
+
+  .sidebar {
+    gap: 12px;
+  }
+
+  .searchBox input {
+    height: 44px;
+    font-size: 16px;
+  }
+}

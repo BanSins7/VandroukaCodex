@@ -3,14 +3,27 @@ export type AlesyaLanguage = "ru" | "be" | "en" | "zh";
 const CYRILLIC_RE = /[а-яё]/i;
 const BELARUSIAN_RE = /[ўі]|прывітан|дзякуй|калі ласка|маршрут па|беларусі/i;
 const CHINESE_RE = /[\u3400-\u9fff]/;
+const LATIN_WORD_RE = /[A-Za-z][A-Za-z'’-]*/g;
+const ENGLISH_SIGNAL_RE = /\b(i|im|i\'m|we|you|what|where|when|how|why|should|want|need|can|could|fly|flight|travel|trip|from|to|in|belarus|poland|minsk|brest|route|visit|hotel|museum|castle)\b/i;
 
 export function detectAlesyaLanguage(message: string, locale?: string): AlesyaLanguage {
   const normalizedLocale = (locale ?? "").toLowerCase();
   const text = message.trim();
 
-  if (CHINESE_RE.test(text) || normalizedLocale.startsWith("zh")) return "zh";
-  if (BELARUSIAN_RE.test(text) || normalizedLocale.startsWith("be")) return "be";
-  if (CYRILLIC_RE.test(text) || normalizedLocale.startsWith("ru")) return "ru";
+  // The language of the current message wins over the interface locale.
+  // This is important for foreign travelers using an RU interface.
+  if (CHINESE_RE.test(text)) return "zh";
+  if (BELARUSIAN_RE.test(text)) return "be";
+  if (CYRILLIC_RE.test(text)) return "ru";
+
+  const latinWords = text.match(LATIN_WORD_RE) ?? [];
+  if (latinWords.length >= 3 || ENGLISH_SIGNAL_RE.test(text)) return "en";
+
+  // Very short/neutral messages ("OK", "Mir") inherit the UI locale.
+  if (normalizedLocale.startsWith("zh")) return "zh";
+  if (normalizedLocale.startsWith("be")) return "be";
+  if (normalizedLocale.startsWith("ru")) return "ru";
+  if (normalizedLocale.startsWith("en")) return "en";
   return "en";
 }
 

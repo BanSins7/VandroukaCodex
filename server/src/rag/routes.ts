@@ -5,6 +5,7 @@ import { indexKnowledgeBase } from "./indexer.js";
 import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
 import { searchLiveServices } from "./liveServices.js";
+import { fetchTripContextSnapshot } from "./tripContext.js";
 
 export const ragRouter = Router();
 
@@ -20,6 +21,16 @@ function requireServiceAuth(req: Request, res: Response, next: NextFunction) {
 const contextSchema = z.object({
   query: z.string().min(1).max(4000),
   tripId: z.string().optional(),
+  allowLiveTransport: z.boolean().optional(),
+  forceWebSearch: z.boolean().optional(),
+});
+
+const tripContextSchema = z.object({
+  tripId: z.string().min(1).max(120),
+  currentLocation: z.object({
+    lat: z.number().finite(),
+    lng: z.number().finite(),
+  }).optional(),
 });
 
 const routePlacesSchema = z.object({
@@ -37,6 +48,25 @@ const liveServicesSchema = z.object({
   limit: z.number().int().min(1).max(12).optional(),
 });
 
+
+ragRouter.post("/trip-context", requireServiceAuth, async (req, res) => {
+  const parsed = tripContextSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid payload" });
+  }
+
+  try {
+    const snapshot = await fetchTripContextSnapshot(parsed.data.tripId, {
+      currentLocation: parsed.data.currentLocation,
+    });
+    if (!snapshot) return res.status(404).json({ error: "Trip not found" });
+    return res.json(snapshot);
+  } catch (err) {
+    console.error("[rag] trip-context error:", err);
+    return res.status(500).json({ error: "Trip context failed" });
+  }
+});
+
 ragRouter.post("/context", requireServiceAuth, async (req, res) => {
   const parsed = contextSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -46,6 +76,8 @@ ragRouter.post("/context", requireServiceAuth, async (req, res) => {
   try {
     const result = await retrieveRagContext(parsed.data.query, {
       tripId: parsed.data.tripId,
+      allowLiveTransport: parsed.data.allowLiveTransport,
+      forceWebSearch: parsed.data.forceWebSearch,
     });
     res.json(result);
   } catch (err) {

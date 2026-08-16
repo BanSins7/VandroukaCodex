@@ -14,8 +14,8 @@
         "new": "НОВЫХ",
         "discoveries": "ОТКРЫТИЙ",
         "plan": "Спланировать свое путешествие",
-        "ariaLabel": "Видео о путешествиях Vandrouka",
-        "videoLabel": "Видео о путешествиях с Vandrouka"
+        "ariaLabel": "Видео о путешествиях BELTRIP",
+        "videoLabel": "Видео о путешествиях с BELTRIP"
       },
       "section2": {
         "title1": "ОТКРОЙТЕ ДЛЯ СЕБЯ КРАСОТУ БЕЛАРУСИ",
@@ -125,7 +125,7 @@
   "en": {
     "translation": {
       "header": {
-        "brand": "Vandrouka",
+        "brand": "BELTRIP",
         "planner": "Plan a route",
         "login": "Log in",
         "register": "Sign up"
@@ -137,8 +137,8 @@
         "new": "NEW",
         "discoveries": "DISCOVERIES",
         "plan": "Plan your trip",
-        "ariaLabel": "Vandrouka travel video",
-        "videoLabel": "Vandrouka travel video"
+        "ariaLabel": "BELTRIP travel video",
+        "videoLabel": "BELTRIP travel video"
       },
       "section2": {
         "title1": "DISCOVER THE BEAUTY OF BELARUS",
@@ -261,7 +261,7 @@
         "discoveries": "АДКРЫЦЦЯЎ",
         "plan": "Спланаваць сваё падарожжа",
         "ariaLabel": "Вандроўка — ваш гід па Беларусі",
-        "videoLabel": "Відэа пра падарожжы з Vandrouka"
+        "videoLabel": "Відэа пра падарожжы з BELTRIP"
       },
       "section2": {
         "title1": "АДКРОЙЦЕ ДЛЯ СЯБЕ ПРЫГАЖОСЦЬ БЕЛАРУСІ",
@@ -371,7 +371,7 @@
   "zh": {
     "translation": {
       "header": {
-        "brand": "Vandrouka",
+        "brand": "BELTRIP",
         "planner": "规划路线",
         "login": "登录",
         "register": "注册"
@@ -383,8 +383,8 @@
         "new": "新的",
         "discoveries": "发现",
         "plan": "规划您的旅程",
-        "ariaLabel": "Vandrouka 旅行视频",
-        "videoLabel": "Vandrouka 旅行视频"
+        "ariaLabel": "BELTRIP 旅行视频",
+        "videoLabel": "BELTRIP 旅行视频"
       },
       "section2": {
         "title1": "探索白俄罗斯之美",

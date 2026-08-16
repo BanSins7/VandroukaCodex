@@ -1,6 +1,5 @@
 import type { ChatAttachment, GroupMessage } from "@/store/tripsStore";
 import { ALESYA_ID, ALESYA_NAME } from "./alesyaMentions";
-import type { AlesyaAction } from "./alesyaActions";
 
 export interface AlesyaSource {
   title: string;
@@ -9,7 +8,6 @@ export interface AlesyaSource {
 
 export interface AlesyaReply {
   text: string;
-  actions?: AlesyaAction[];
   attachments?: ChatAttachment[];
   /** Sources surfaced from RAG / web search (Wikipedia, DuckDuckGo, etc.) */
   sources?: AlesyaSource[];
