@@ -3,7 +3,6 @@ import { z } from "zod";
 import { query, queryOne, withTransaction } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
-import { toDateKey } from "../../lib/dates.js";
 import { requireAuth, type AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, authorizeTrip, tripPermissions, type TripCapability } from "../access.js";
 import { ensureMember, seedTripWorkspace, touchTrip } from "../onboarding.js";
@@ -18,8 +17,6 @@ import {
 } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
 import { createTripReadonlyShareLink, loadReadonlyTripShare } from "../shareService.js";
-import { rebuildRouteFromLocationSelections } from "../routeFromSelections.js";
-import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
 import { chatRouter } from "./chat.js";
 import { pollsRouter } from "./polls.js";
 import { routeRouter } from "./route.js";
@@ -329,13 +326,37 @@ tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
   const { name, description, note, startDate, endDate, totalBudget, currency, workspaceMode, route } =
     parsed.data;
   const trip = access.trip;
-  const previousStartDate = toDateKey(trip.start_date);
-  const previousEndDate = toDateKey(trip.end_date);
-  const requestedStartDate = startDate == null ? previousStartDate : toDateKey(startDate);
-  const requestedEndDate = endDate == null ? previousEndDate : toDateKey(endDate);
-  const travelDatesChanged =
-    (startDate !== undefined && requestedStartDate !== previousStartDate) ||
-    (endDate !== undefined && requestedEndDate !== previousEndDate);
+  if (workspaceMode === "solo") {
+    const switched = await withTransaction(async (client) => {
+      await client.query("SELECT id FROM trips WHERE id = $1 FOR UPDATE", [trip.id]);
+      const occupancy = await client.query<{ member_count: number }>(
+        "SELECT count(*)::int AS member_count FROM trip_members WHERE trip_id = $1",
+        [trip.id]
+      );
+      if ((occupancy.rows[0]?.member_count ?? 1) > 1) return false;
+
+      // A solo trip must have no live invitation credentials. Revoke both
+      // email and link invites so previously copied URLs cannot resurrect the group.
+      await client.query(
+        `UPDATE trip_group_invites
+         SET status = 'revoked', revoked_at = now(), responded_at = COALESCE(responded_at, now()), updated_at = now()
+         WHERE trip_id = $1 AND status = 'pending'`,
+        [trip.id]
+      );
+      await client.query(
+        "UPDATE trips SET workspace_mode = 'solo', updated_at = now() WHERE id = $1",
+        [trip.id]
+      );
+      return true;
+    });
+
+    if (!switched) {
+      return res.status(409).json({
+        error: "Сначала удалите остальных участников группы, затем переключите поездку в индивидуальную",
+        code: "WORKSPACE_MODE_GROUP_REQUIRED",
+      });
+    }
+  }
 
   await query(
     `UPDATE trips SET
@@ -363,13 +384,6 @@ tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
       trip.id,
     ]
   );
-
-  if (travelDatesChanged) {
-    const rebuilt = await rebuildRouteFromLocationSelections(trip.id);
-    if (!rebuilt) await rebuildCalendarFromRoute(trip.id);
-    hub.broadcast(trip.id, { type: "route_updated" });
-    hub.broadcast(trip.id, { type: "calendar_updated" });
-  }
 
   const updated = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [trip.id]);
   if (!updated) return res.status(404).json({ error: "Trip not found" });

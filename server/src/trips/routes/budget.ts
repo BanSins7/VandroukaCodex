@@ -169,12 +169,13 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
       }
 
       if (nextCurrency !== currentCurrency) {
-        const expenses = await client.query<{ id: string; amount: string }>(
-          "SELECT id, amount FROM budget_expenses WHERE trip_id = $1 FOR UPDATE",
+        const expenses = await client.query<{ id: string; amount: string; currency: string | null }>(
+          "SELECT id, amount, currency FROM budget_expenses WHERE trip_id = $1 FOR UPDATE",
           [tripId]
         );
         for (const expense of expenses.rows) {
-          const nextAmount = convertCurrency(Number(expense.amount), currentCurrency, nextCurrency);
+          const expenseCurrency = expense.currency || currentCurrency;
+          const nextAmount = convertCurrency(Number(expense.amount), expenseCurrency, nextCurrency);
           await client.query(
             `UPDATE budget_expenses
              SET amount = $1, currency = $2, conversion_source = 'static-config-v1',
@@ -189,7 +190,7 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
           );
           const convertedAllocations = allocations.rows.map((allocation) => ({
             ...allocation,
-            amount: convertCurrency(Number(allocation.amount), currentCurrency, nextCurrency),
+            amount: convertCurrency(Number(allocation.amount), expenseCurrency, nextCurrency),
           }));
           const allocationDifference = Math.round(
             (nextAmount - convertedAllocations.reduce((sum, allocation) => sum + allocation.amount, 0)) * 100

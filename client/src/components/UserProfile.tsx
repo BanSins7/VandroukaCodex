@@ -55,8 +55,6 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState(user?.name ?? "");
-  const [editEmail, setEditEmail] = useState(user?.email ?? "");
-  const [editBio, setEditBio] = useState("");
   const totalBudget = useMemo(
     () => trips.reduce((s, tr) => s + (tr.totalBudget ?? 0), 0),
     [trips]
@@ -116,7 +114,6 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
 
   const handleStartEdit = () => {
     setEditName(user?.name ?? "");
-    setEditEmail(user?.email ?? "");
     setIsEditing(true);
   };
 
@@ -256,26 +253,17 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                         />
                         <input
                           type="email"
-                          value={editEmail}
-                          onChange={(e) => setEditEmail(e.target.value)}
+                          value={user?.email ?? ""}
                           className={styles.emailInput}
                           aria-label={t("auth.email")}
-                          placeholder={t("auth.email")}
-                        />
-                        <textarea
-                          value={editBio}
-                          onChange={(e) => setEditBio(e.target.value)}
-                          className={styles.bioTextarea}
-                          rows={2}
-                          aria-label={t("profile.bio")}
-                          placeholder={t("profile.bioPlaceholder")}
+                          readOnly
+                          disabled
                         />
                       </div>
                     ) : (
                       <div className={styles.infoDisplay}>
                         <h1>{user?.name ?? t("common.traveler")}</h1>
                         <p className={styles.email}>{user?.email ?? "—"}</p>
-                        {editBio && <p className={styles.bio}>{editBio}</p>}
                       </div>
                     )}
                   </div>
@@ -326,7 +314,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                   <Card className={styles.routeEmpty}>
                     <Award size={28} />
                     <p>{t("home.startPlanning")}</p>
-                    <Button size="sm" onClick={() => navigate("/dashboard/chat")}>
+                    <Button size="sm" onClick={() => navigate("/onboarding")}>
                       {t("home.createRoute")}
                     </Button>
                   </Card>
@@ -351,7 +339,7 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
                       </ul>
                     )}
                     <div className={styles.routeActions}>
-                      <Button size="sm" variant="outline" onClick={() => navigate("/dashboard/map")}>
+                      <Button size="sm" variant="outline" onClick={() => activeTripId && navigate(`/dashboard/trip/${activeTripId}/route`)} disabled={!activeTripId}>
                         <MapIcon size={14} /> {t("map.openMap")}
                       </Button>
                     </div>

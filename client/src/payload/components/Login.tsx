@@ -40,7 +40,7 @@ export default function Login() {
     }
   }
 
-  return <main className="vandrouka-login"><div className="vandrouka-login-card"><div className="vandrouka-login-brand">V</div><h1>Vandrouka Admin</h1><p>Единая панель данных, контента и аналитики</p>
+  return <main className="vandrouka-login"><div className="vandrouka-login-card"><div className="vandrouka-login-brand">V</div><h1>BELTRIP Admin</h1><p>Единая панель данных, контента и аналитики</p>
     <form onSubmit={submit}><label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
       <label>Пароль<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
       <label>Код 2FA <small>если включён</small><input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={totpToken} onChange={(event) => setTotpToken(event.target.value.replace(/\D/g, ""))} /></label>

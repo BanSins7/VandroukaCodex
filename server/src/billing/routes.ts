@@ -9,7 +9,9 @@ import {
   getBillingMe,
   getEffectiveBillingAccess,
   getPaymentForUser,
+  grantLocalPaidSubscription,
   grantTesterSubscription,
+  localPaidShortcutAvailable,
   resolveMockPayment,
   revokeTesterSubscription,
   setTripBillingMode,
@@ -50,6 +52,7 @@ billingRouter.get("/plans", (_req, res) => {
       mode: billingProviderMode(),
       mockAvailable: mockPaymentsAllowed(),
       webpayReady: realBillingReady(),
+      localPaidShortcutAvailable: localPaidShortcutAvailable(),
     },
     items: listBillingPlans().map((plan) => ({
       ...plan,
@@ -61,6 +64,14 @@ billingRouter.get("/plans", (_req, res) => {
 billingRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
   try {
     return res.json(await getBillingMe(req.user!.sub));
+  } catch (error) {
+    return billingError(res, error);
+  }
+});
+
+billingRouter.post("/local/paid", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    return res.json(await grantLocalPaidSubscription(req.user!.sub, 30));
   } catch (error) {
     return billingError(res, error);
   }

@@ -237,7 +237,14 @@ export function SavedPosts() {
                         >
                           <BookmarkCheck size={16} aria-hidden="true" />
                         </button>
-                        <button type="button" className={styles.readMore}>
+                        <button
+                          type="button"
+                          className={styles.readMore}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpenPost(post);
+                          }}
+                        >
                           {t("blog.readMore")} <ArrowRight size={14} aria-hidden="true" />
                         </button>
                       </div>

@@ -22,10 +22,10 @@ export type ParticipantTravelLeg = {
   mode: ParticipantTransportMode;
   status: "ready" | "unavailable";
   geometry: [number, number][] | null;
-  geometrySource: "osrm" | "semantic-flight" | null;
-  providerSource: "osrm" | "yandex-rasp" | "unavailable" | null;
+  geometrySource: "osrm" | "semantic-flight" | "estimated-line" | null;
+  providerSource: string | null;
   fetchedAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   durationMinutes: number | null;
   distanceKm: number | null;
   offers: Array<{
@@ -80,7 +80,7 @@ export type ParticipantTransportSnapshot = {
     userId: string;
     amount: number | null;
     currency: "BYN" | "EUR" | "USD" | "RUB";
-    estimateLabel: "provider-estimate";
+    estimateLabel: "manual-estimate" | "local-estimate";
     source: string | null;
     fetchedAt: string | null;
     expiresAt: string | null;
@@ -93,10 +93,12 @@ export type SaveParticipantTravelPlanPayload = {
   originQuery: string;
   returnQuery?: string;
   transitQueries: string[];
-  destinationStopId: string;
+  destinationQuery: string;
+  destinationStopId?: string;
   outboundAt: string;
   returnAt: string;
   mode: ParticipantTransportMode;
   currency?: string;
+  estimatedCost?: number | null;
   confirm: boolean;
 };

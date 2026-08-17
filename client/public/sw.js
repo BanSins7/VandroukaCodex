@@ -1,11 +1,11 @@
 // Vandrouka Service Worker
 // Bump CACHE_VERSION after deploy to drop stale HTML/image caches.
-const CACHE_VERSION = 'v15';
+const CACHE_VERSION = 'v16';
 const CACHE_STATIC = `vandrouka-static-${CACHE_VERSION}`;
 const CACHE_PAGES  = `vandrouka-pages-${CACHE_VERSION}`;
 const CACHE_TILES  = `vandrouka-tiles-${CACHE_VERSION}`;
 
-const PRECACHE = ['/offline.html', '/favicon.svg'];
+const PRECACHE = ['/offline.html', '/favicon.svg', '/favicon.ico'];
 
 // ── Dev kill-switch ────────────────────────────────────────────────────────────
 // На localhost SW кешировал страницы, и после rm -rf .next они отдавали ссылки

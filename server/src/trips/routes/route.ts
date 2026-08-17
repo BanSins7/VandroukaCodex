@@ -10,6 +10,7 @@ import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
 import { getEffectiveBillingAccess } from "../../billing/service.js";
+import { estimateLocalTransportBetweenCoordinates } from "../transportEstimator.js";
 
 export const routeRouter = Router({ mergeParams: true });
 
@@ -88,10 +89,29 @@ function fallbackStopName(stop: z.infer<typeof stopSchema>, index: number): stri
   return `Route stop ${index + 1}`;
 }
 
+function formatEstimatedDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours > 0 && rest > 0) return `≈${hours} ч ${rest} мин`;
+  if (hours > 0) return `≈${hours} ч`;
+  return `≈${rest} мин`;
+}
+
+function formatEstimatedDistance(km: number): string {
+  if (!Number.isFinite(km) || km <= 0) return "—";
+  if (km < 1) return `≈${Math.max(1, Math.round(km * 1000))} м`;
+  return `≈${km < 10 ? km.toFixed(1) : Math.round(km)} км`;
+}
+
 routeRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await authorizeTrip(tripId, req.user!.sub, "route:read");
   if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+
+  // Route reads are intentionally side-effect free. Legacy synthetic stops
+  // are filtered by loadRouteSection; opening the route must never rebuild or
+  // redistribute user-selected points.
 
   res.json(await loadRouteSection(tripId));
 });
@@ -114,6 +134,7 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
   }
 
   const stopIdMap = new Map<string, string>();
+  const stopMetaById = new Map<string, { coordinates: [number, number]; type: string }>();
 
   await withTransaction(async (client) => {
     await client.query("DELETE FROM route_legs WHERE trip_id = $1", [tripId]);
@@ -123,6 +144,7 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
       const clientId = stop.id ?? `stop-${idx}`;
       const newId = uuid();
       stopIdMap.set(clientId, newId);
+      stopMetaById.set(newId, { coordinates: stop.coordinates, type: stop.type ?? "attraction" });
       const [lat, lng] = stop.coordinates;
       const cost = stop.cost ?? stop.cost_json ?? null;
       await client.query(
@@ -167,6 +189,19 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
       const fromId = stopIdMap.get(fromRaw) ?? fromRaw;
       const toId = stopIdMap.get(toRaw) ?? toRaw;
       const legId = uuid();
+      const fromMeta = stopMetaById.get(fromId);
+      const toMeta = stopMetaById.get(toId);
+      const estimate =
+        fromMeta && toMeta && fromMeta.type !== "free-day" && toMeta.type !== "free-day"
+          ? estimateLocalTransportBetweenCoordinates(
+              { lat: fromMeta.coordinates[0], lon: fromMeta.coordinates[1] },
+              { lat: toMeta.coordinates[0], lon: toMeta.coordinates[1] },
+              leg.mode
+            )
+          : null;
+      const duration = estimate ? formatEstimatedDuration(estimate.durationMinutes) : leg.duration;
+      const distance = estimate ? formatEstimatedDistance(estimate.distanceKm) : leg.distance;
+      const via = estimate?.via.length ? estimate.via.join(" → ") : (leg.via ?? null);
       await client.query(
         `INSERT INTO route_legs (id, trip_id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)`,
@@ -176,9 +211,9 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
           fromId,
           toId,
           leg.mode,
-          leg.duration,
-          leg.distance,
-          leg.via ?? null,
+          duration,
+          distance,
+          via,
           (leg.segments_json ?? leg.segments) ? JSON.stringify(leg.segments_json ?? leg.segments) : null,
           leg.booked_booking_id ?? leg.bookedBookingId ?? null,
           leg.position ?? idx,

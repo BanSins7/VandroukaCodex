@@ -78,7 +78,7 @@ function toPost(doc: unknown) {
     author: {
       name: getText(row.submitted_by_name),
       avatar: "",
-      role: getText(row.author_role) || "Путешественник Vandrouka",
+      role: getText(row.author_role) || "Путешественник BELTRIP",
     },
     publishedAt: getText(row.published_at) || getText(row.created_at),
     readingTime: Number(row.reading_time || 3),
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
         submitted_by_id: user.id,
         submitted_by_name: user.name || user.email,
         submitted_by_email: user.email,
-        author_role: "Путешественник Vandrouka",
+        author_role: "Путешественник BELTRIP",
         reading_time: estimateReadingTime(content),
       },
     });

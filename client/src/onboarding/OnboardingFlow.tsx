@@ -439,6 +439,7 @@ export function OnboardingFlow() {
         endDate,
         totalBudget: snapshot.budgetAmount,
         currency: snapshot.budgetCurrency,
+        ...(snapshot.tripType === "friends" ? { workspaceMode: "group" as const } : {}),
       });
       return currentTripId;
     });

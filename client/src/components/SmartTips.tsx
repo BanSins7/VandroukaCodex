@@ -76,8 +76,21 @@ export function SmartTips({ tips, className, compact = false }: SmartTipsProps) 
   );
 }
 
+interface SmartTipActions {
+  onPreferences?: () => void;
+  onDates?: () => void;
+  onOptimize?: () => void;
+  onBudget?: () => void;
+  onCalendar?: () => void;
+}
+
 // Хук для генерации умных подсказок на основе состояния поездки
-export function useSmartTips(trip: any, progress: any, estimate: any) {
+export function useSmartTips(
+  trip: any,
+  progress: any,
+  estimate: any,
+  actions: SmartTipActions = {}
+) {
   const { t, i18n } = useTranslation();
 
   const tips = useMemo((): SmartTip[] => {
@@ -99,12 +112,9 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
         description: t(
           "smartTips.prefsDesc", { count: membersWithoutPrefs }
         ),
-        action: {
-          label: t("smartTips.fillPrefs"),
-          onClick: () => {
-            // TODO: открыть панель предпочтений
-          },
-        },
+        action: actions.onPreferences
+          ? { label: t("smartTips.fillPrefs"), onClick: actions.onPreferences }
+          : undefined,
       });
     }
 
@@ -117,12 +127,9 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
         description: t(
           "smartTips.datesDesc"
         ),
-        action: {
-          label: t("smartTips.setDates"),
-          onClick: () => {
-            // TODO: открыть редактирование дат
-          },
-        },
+        action: actions.onDates
+          ? { label: t("smartTips.setDates"), onClick: actions.onDates }
+          : undefined,
       });
     }
 
@@ -136,12 +143,9 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
         description: t(
           "smartTips.optimizeDesc"
         ),
-        action: {
-          label: t("smartTips.askAlisa"),
-          onClick: () => {
-            // TODO: отправить запрос Алисе
-          },
-        },
+        action: actions.onOptimize
+          ? { label: t("smartTips.askAlisa"), onClick: actions.onOptimize }
+          : undefined,
       });
     }
 
@@ -154,12 +158,9 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
         description: t(
           "smartTips.budgetDesc"
         ),
-        action: {
-          label: t("smartTips.addPrices"),
-          onClick: () => {
-            // TODO: открыть смету
-          },
-        },
+        action: actions.onBudget
+          ? { label: t("smartTips.addPrices"), onClick: actions.onBudget }
+          : undefined,
       });
     }
 
@@ -172,17 +173,14 @@ export function useSmartTips(trip: any, progress: any, estimate: any) {
         description: t(
           "smartTips.readyDesc"
         ),
-        action: {
-          label: t("tripWorkspace.nav.calendar"),
-          onClick: () => {
-            // The containing workspace owns navigation to the trip calendar.
-          },
-        },
+        action: actions.onCalendar
+          ? { label: t("tripWorkspace.nav.calendar"), onClick: actions.onCalendar }
+          : undefined,
       });
     }
 
     return result.slice(0, 3); // Показываем не более 3 подсказок
-  }, [trip, progress, estimate, t, i18n.language]);
+  }, [trip, progress, estimate, actions, t, i18n.language]);
 
   return tips;
 }

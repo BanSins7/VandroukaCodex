@@ -392,6 +392,7 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], cur
     : undefined;
   return {
     tripId: trip.id,
+    currentUserId,
     tripName: trip.name,
     memberCount: Math.max(trip.members?.length ?? 0, trip.participantIds?.length ?? 0, 1),
     memberNames: trip.members?.map((m) => m.name).filter(Boolean).slice(0, 12),

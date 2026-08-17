@@ -141,7 +141,7 @@ async function travelerCountForTrip(client: DbClient, tripId: string): Promise<n
     "SELECT COUNT(*)::text AS count FROM trip_members WHERE trip_id = $1",
     [tripId]
   );
-  return Math.max(1, Number(members.rows[0]?.count ?? 0) + 1);
+  return Math.max(1, Number(members.rows[0]?.count ?? 0));
 }
 
 async function buildAndInsertEnhancedRoute(
@@ -242,7 +242,13 @@ export async function rebuildRouteFromLocationSelections(tripId: string): Promis
     await client.query("DELETE FROM route_legs WHERE trip_id = $1", [tripId]);
     await client.query("DELETE FROM route_stops WHERE trip_id = $1", [tripId]);
 
-    if (selected.length === 0) return;
+    if (selected.length === 0) {
+      // Clearing the final user-selected location must also clear route-derived
+      // calendar rows. Otherwise deleted activities can reappear from stale
+      // cal-stop/local-route records on the next calendar load.
+      await rebuildCalendarFromRouteInTx(client, tripId);
+      return;
+    }
 
     const travelDates = await ensureTripTravelDatesInTx(client, tripId);
     const tripDays = travelDates
@@ -321,7 +327,11 @@ export async function rebuildRouteFromLocationSelectionsInTx(
   await client.query("DELETE FROM route_stops WHERE trip_id = $1", [tripId]);
 
   const rows = selected.rows;
-  if (rows.length === 0) return;
+  if (rows.length === 0) {
+    // Keep the calendar synchronized when the last selected point is removed.
+    await rebuildCalendarFromRouteInTx(client, tripId);
+    return;
+  }
 
   const travelDates = await ensureTripTravelDatesInTx(client, tripId);
   const tripDays = travelDates

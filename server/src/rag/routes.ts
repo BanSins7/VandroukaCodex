@@ -23,6 +23,7 @@ const contextSchema = z.object({
   tripId: z.string().optional(),
   allowLiveTransport: z.boolean().optional(),
   forceWebSearch: z.boolean().optional(),
+  currentUserId: z.string().min(1).max(120).optional(),
 });
 
 const tripContextSchema = z.object({
@@ -31,6 +32,7 @@ const tripContextSchema = z.object({
     lat: z.number().finite(),
     lng: z.number().finite(),
   }).optional(),
+  currentUserId: z.string().min(1).max(120).optional(),
 });
 
 const routePlacesSchema = z.object({
@@ -58,6 +60,7 @@ ragRouter.post("/trip-context", requireServiceAuth, async (req, res) => {
   try {
     const snapshot = await fetchTripContextSnapshot(parsed.data.tripId, {
       currentLocation: parsed.data.currentLocation,
+      currentUserId: parsed.data.currentUserId,
     });
     if (!snapshot) return res.status(404).json({ error: "Trip not found" });
     return res.json(snapshot);
@@ -78,6 +81,7 @@ ragRouter.post("/context", requireServiceAuth, async (req, res) => {
       tripId: parsed.data.tripId,
       allowLiveTransport: parsed.data.allowLiveTransport,
       forceWebSearch: parsed.data.forceWebSearch,
+      currentUserId: parsed.data.currentUserId,
     });
     res.json(result);
   } catch (err) {

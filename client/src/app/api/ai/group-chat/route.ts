@@ -366,7 +366,8 @@ export async function POST(req: NextRequest) {
     const billingBlock = await assertPaidAlesyaAccess(req, tripId);
     if (billingBlock) return billingBlock;
 
-    const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext));
+    const currentUserId = typeof aiContext.currentUserId === "string" ? aiContext.currentUserId : undefined;
+    const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext), currentUserId);
     const tripContext = tripSnapshot?.context || String(aiContext.tripBrief ?? "");
     const recentThread = String(aiContext.recentThread ?? "");
 
@@ -426,7 +427,7 @@ export async function POST(req: NextRequest) {
         systemPrompt,
         analysis.retrievalQuery || analysis.resolvedQuestion || userMessage,
         tripId,
-        { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired }
+        { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired, currentUserId }
       );
       systemPrompt = ragResult.prompt;
     }

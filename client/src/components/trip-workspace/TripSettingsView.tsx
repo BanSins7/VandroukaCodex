@@ -45,7 +45,6 @@ interface TripSettingsForm {
   destination: string;
   startDate: string;
   endDate: string;
-  note: string;
   workspaceMode: "solo" | "group";
 }
 
@@ -86,7 +85,6 @@ function buildFormFromTrip(trip: NonNullable<ReturnType<typeof useTripsStore.get
     destination: trip.route?.destination ?? "",
     startDate: toDateInputValue(trip.startDate),
     endDate: toDateInputValue(trip.endDate),
-    note: trip.note ?? "",
     workspaceMode: trip.workspaceMode === "group" ? "group" : "solo",
   };
 }
@@ -98,7 +96,6 @@ function formsEqual(a: TripSettingsForm, b: TripSettingsForm): boolean {
     a.destination === b.destination &&
     a.startDate === b.startDate &&
     a.endDate === b.endDate &&
-    a.note === b.note &&
     a.workspaceMode === b.workspaceMode
   );
 }
@@ -170,7 +167,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       return prev;
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when trip data changes and form is clean
-  }, [trip?.id, trip?.updatedAt, trip?.name, trip?.description, trip?.note, trip?.startDate, trip?.endDate, trip?.workspaceMode, trip?.route?.destination]);
+  }, [trip?.id, trip?.updatedAt, trip?.name, trip?.description, trip?.startDate, trip?.endDate, trip?.workspaceMode, trip?.route?.destination]);
 
   const members = useMemo(() => {
     const list = trip?.members ?? [];
@@ -215,6 +212,17 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       return;
     }
 
+    if (form.workspaceMode === "solo" && trip.workspaceMode === "group") {
+      const otherMembers = members.filter((member) => member.id !== trip.ownerId);
+      if (otherMembers.length > 0) {
+        showToast.error(t("tripWorkspace.settings.soloModeMembersBlocked"));
+        return;
+      }
+      if (pendingInvites.length > 0 && !window.confirm(t("tripWorkspace.settings.soloModeRevokeWarning"))) {
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const destination = form.destination.trim();
@@ -235,14 +243,13 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       await updateTrip(trip.id, {
         name: trimmedName,
         description: form.description.trim(),
-        note: form.note.trim(),
         startDate: form.startDate || undefined,
         endDate: form.endDate || undefined,
         workspaceMode: form.workspaceMode,
         route,
       });
 
-      const saved = { ...form, name: trimmedName, destination, description: form.description.trim(), note: form.note.trim() };
+      const saved = { ...form, name: trimmedName, destination, description: form.description.trim() };
       setBaseline(saved);
       setForm(saved);
       showToast.success(t("tripWorkspace.settings.saved"));
@@ -532,22 +539,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                 </div>
               </SettingsRow>
 
-              <SettingsRow
-                label={t("tripWorkspace.settings.organizerNote")}
-                description={t("tripWorkspace.settings.noteDesc")}
-                stacked
-                wide
-              >
-                <Textarea
-                  className={styles.unlabeledField}
-                  value={form.note}
-                  onChange={(e) => patchField("note", e.target.value)}
-                  disabled={fieldsDisabled}
-                  rows={3}
-                  placeholder={t("tripWorkspace.group.notePlaceholder")}
-                  aria-label={t("tripWorkspace.settings.organizerNote")}
-                />
-              </SettingsRow>
+
 
               <h2 className={cn(styles.sectionTitle, styles.sectionTitleSpaced)}>
                 {t("tripWorkspace.settings.billingSection")}

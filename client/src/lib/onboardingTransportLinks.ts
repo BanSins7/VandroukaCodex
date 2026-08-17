@@ -239,19 +239,6 @@ function resolveBusSegmentAction(input: BusSegmentInput): TransportSegmentAction
   const fromHubTitle = fromBusNode.city ?? fromBusNode.displayName ?? fromFinalTitle;
   const toHubTitle = toBusNode.city ?? toBusNode.displayName ?? toFinalTitle;
 
-  // DEV-only debug log (no production exposure). The runtime check + the
-  // explicit `if` guard are sufficient; no eslint-disable needed since this
-  // is a deliberate dev-only instrumentation block.
-  if (typeof process !== "undefined" && process.env?.NODE_ENV === "development") {
-    console.debug("[bus-mode]", {
-      from: { original: fromFinalTitle, hub: fromBusNode.city, confidence: fromBusNode.confidence, yandexCode: fromBusNode.yandexCode ?? null },
-      to: { original: toFinalTitle, hub: toBusNode.city, confidence: toBusNode.confidence, yandexCode: toBusNode.yandexCode ?? null },
-      sameCity: busSameCity,
-      hasFutureDate,
-      hubMapping: busHubMapping,
-    });
-  }
-
   // 1. Same-city bus route → local map route (no Yandex intercity bus).
   if (busSameCity) {
     const mapUrl = buildNavigationRouteUrl(navFromEndpoint, navToEndpoint, "transit")

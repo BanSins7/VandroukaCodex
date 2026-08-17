@@ -35,6 +35,7 @@ import {
 import { useFriendsStore } from "@/store/friendsStore";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useCmsFaq } from "@/lib/useCmsFaq";
+import { api, ApiError } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
@@ -61,15 +62,6 @@ const SECTION_LABELS: Record<ProfileSection, string> = {
   support: "profileScreen.nav.support",
   danger: "profileScreen.nav.danger",
 };
-
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
 
 function initials(name?: string, fallback = "VT") {
   return (name || fallback)
@@ -210,19 +202,32 @@ function EditProfileSection({
   onDone?: () => void;
 }) {
   const { t } = useTranslation();
-  const { profile, updateProfile } = useProfileStore();
+  const { profile } = useProfileStore();
   const [draft, setDraft] = useState(profile);
+  const [saving, setSaving] = useState(false);
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.name.trim()) return setStatus(t("profileScreen.status.nameRequired"));
     if (!/^\S+@\S+\.\S+$/.test(draft.email)) return setStatus(t("profileScreen.status.validEmailRequired"));
-    updateProfile(draft);
-    useAuthStore.setState((state) => ({
-      user: state.user ? { ...state.user, name: draft.name, email: draft.email, avatar: draft.avatar } : state.user,
-    }));
-    setStatus(t("profileScreen.status.profileSaved"));
-    onDone?.();
+    setSaving(true);
+    setStatus("");
+    try {
+      const response = await api.patch<{ profile?: ProfileData }>("/profile", { profile: draft });
+      const saved = response.profile ? { ...draft, ...response.profile } : draft;
+      useProfileStore.setState((state) => ({ profile: { ...state.profile, ...saved }, deletedAt: null }));
+      useAuthStore.setState((state) => ({
+        user: state.user ? { ...state.user, name: saved.name, email: saved.email, avatar: saved.avatar } : state.user,
+      }));
+      setDraft(saved);
+      setStatus(t("profileScreen.status.profileSaved"));
+      onDone?.();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setStatus(t("profileScreen.status.emailInUse"));
+      else setStatus(t("common.saveFailed"));
+    } finally {
+      setSaving(false);
+    }
   }
 
   function cancel() {
@@ -238,7 +243,7 @@ function EditProfileSection({
       <Field label={t("profileScreen.fields.homeCity")}><input value={draft.homeCity} onChange={(event) => setDraft({ ...draft, homeCity: event.target.value })} /></Field>
       <Field label={t("profileScreen.fields.bio")}><textarea value={draft.bio} onChange={(event) => setDraft({ ...draft, bio: event.target.value })} /></Field>
       <div className={styles.formActions}>
-        <button type="submit" className={styles.primaryBtn}><Save size={18} />{t("profileScreen.saveProfile")}</button>
+        <button type="submit" className={styles.primaryBtn} disabled={saving}><Save size={18} />{saving ? t("common.loading") : t("profileScreen.saveProfile")}</button>
         <button type="button" className={styles.secondaryBtn} onClick={cancel}><RotateCcw size={18} />{t("profileScreen.cancelChanges")}</button>
       </div>
     </form>
@@ -300,32 +305,59 @@ function BillingSection({ setStatus: _setStatus }: { setStatus: (message: string
 
 function NotificationsSection({ setStatus }: { setStatus: (message: string) => void }) {
   const { t } = useTranslation();
-  const { notifications, updateNotifications } = useProfileStore();
-  const set = (key: keyof typeof notifications, value: boolean) => {
-    updateNotifications({ [key]: value });
-    setStatus(t("profileScreen.status.notificationsSaved"));
-  };
+  const notifications = useProfileStore((state) => state.notifications);
+  const [savingKey, setSavingKey] = useState<keyof typeof notifications | null>(null);
+
+  async function setPreference(key: keyof typeof notifications, value: boolean) {
+    if (savingKey) return;
+    setSavingKey(key);
+    setStatus("");
+    try {
+      const response = await api.patch<{ notifications?: typeof notifications }>("/profile", {
+        notifications: { [key]: value },
+      });
+      useProfileStore.setState((state) => ({
+        notifications: {
+          ...state.notifications,
+          ...(response.notifications ?? { [key]: value }),
+        },
+      }));
+      setStatus(t("profileScreen.status.notificationsSaved"));
+    } catch {
+      setStatus(t("common.saveFailed"));
+    } finally {
+      setSavingKey(null);
+    }
+  }
 
   return (
-    <section className={styles.card}>
-      <Toggle label={t("profileScreen.notifications.email")} desc={t("profileScreen.notifications.emailDesc")} checked={notifications.email} onChange={(value) => set("email", value)} />
-      <Toggle label={t("profileScreen.notifications.push")} desc={t("profileScreen.notifications.pushDesc")} checked={notifications.push} onChange={(value) => set("push", value)} />
-      <Toggle label={t("profileScreen.notifications.tripReminders")} desc={t("profileScreen.notifications.tripRemindersDesc")} checked={notifications.tripReminders} onChange={(value) => set("tripReminders", value)} />
-      <Toggle label={t("profileScreen.notifications.friendInvites")} desc={t("profileScreen.notifications.friendInvitesDesc")} checked={notifications.friendInvites} onChange={(value) => set("friendInvites", value)} />
-      <Toggle label={t("profileScreen.notifications.alesyaSuggestions")} desc={t("profileScreen.notifications.alesyaSuggestionsDesc")} checked={notifications.alesyaSuggestions} onChange={(value) => set("alesyaSuggestions", value)} />
+    <section className={styles.card} aria-busy={Boolean(savingKey)}>
+      <Toggle label={t("profileScreen.notifications.email")} desc={t("profileScreen.notifications.emailDesc")} checked={notifications.email} onChange={(value) => void setPreference("email", value)} />
+      <Toggle label={t("profileScreen.notifications.push")} desc={t("profileScreen.notifications.pushDesc")} checked={notifications.push} onChange={(value) => void setPreference("push", value)} />
+      <Toggle label={t("profileScreen.notifications.tripReminders")} desc={t("profileScreen.notifications.tripRemindersDesc")} checked={notifications.tripReminders} onChange={(value) => void setPreference("tripReminders", value)} />
+      <Toggle label={t("profileScreen.notifications.friendInvites")} desc={t("profileScreen.notifications.friendInvitesDesc")} checked={notifications.friendInvites} onChange={(value) => void setPreference("friendInvites", value)} />
+      <Toggle label={t("profileScreen.notifications.alesyaSuggestions")} desc={t("profileScreen.notifications.alesyaSuggestionsDesc")} checked={notifications.alesyaSuggestions} onChange={(value) => void setPreference("alesyaSuggestions", value)} />
     </section>
   );
 }
 
 function PrivacySection({ setStatus }: { setStatus: (message: string) => void }) {
   const { t } = useTranslation();
-  const { privacy, updatePrivacy, exportRemoteProfile } = useProfileStore();
+  const { privacy, exportRemoteProfile } = useProfileStore();
   const [draft, setDraft] = useState(privacy);
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    updatePrivacy(draft);
-    setStatus(t("profileScreen.status.privacySaved"));
+    setStatus("");
+    try {
+      const response = await api.patch<{ privacy?: PrivacySettings }>("/profile", { privacy: draft });
+      const saved = response.privacy ? { ...draft, ...response.privacy } : draft;
+      useProfileStore.setState((state) => ({ privacy: { ...state.privacy, ...saved } }));
+      setDraft(saved);
+      setStatus(t("profileScreen.status.privacySaved"));
+    } catch {
+      setStatus(t("common.saveFailed"));
+    }
   }
 
   async function downloadExport() {
@@ -437,9 +469,13 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
 
 function DangerSection({ setStatus }: { setStatus: (message: string) => void }) {
   const { t } = useTranslation();
+  const pathname = usePathname();
+  const router = useRouter();
+  const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
   const { exportRemoteProfile, markDeleted } = useProfileStore();
   const logout = useAuthStore((state) => state.logout);
   const [confirm, setConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const deleteToken = t("profileScreen.danger.deleteToken");
 
   async function exportBeforeDelete() {
@@ -447,17 +483,25 @@ function DangerSection({ setStatus }: { setStatus: (message: string) => void }) 
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "vandrouka-before-delete.json";
+    link.download = "beltrip-before-delete.json";
     link.click();
     URL.revokeObjectURL(url);
     setStatus(t("profileScreen.status.dataExported"));
   }
 
-  async function deleteLocalAccount() {
+  async function deleteAccount() {
     if (confirm !== deleteToken) return setStatus(t("profileScreen.status.typeDeleteFirst", { token: deleteToken }));
-    markDeleted();
-    await logout();
-    setStatus(t("profileScreen.status.localDeleted"));
+    setDeleting(true);
+    try {
+      await api.delete("/auth/me");
+      markDeleted();
+      await logout();
+      router.replace(withLocale("/", locale));
+    } catch (error) {
+      setStatus(error instanceof ApiError ? error.message : t("profileScreen.status.deleteFailed"));
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -473,7 +517,7 @@ function DangerSection({ setStatus }: { setStatus: (message: string) => void }) 
       <section className={styles.dangerCard}>
         <div><h2>{t("profileScreen.danger.deleteAccount")}</h2><p>{t("profileScreen.danger.deleteAccountDesc", { token: deleteToken })}</p></div>
         <input value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder={deleteToken} />
-        <button type="button" className={styles.dangerBtn} onClick={deleteLocalAccount}><Trash2 size={18} />{t("profileScreen.danger.deleteLocal")}</button>
+        <button type="button" className={styles.dangerBtn} onClick={() => void deleteAccount()} disabled={deleting}><Trash2 size={18} />{deleting ? t("common.loading") : t("profileScreen.danger.deleteLocal")}</button>
       </section>
     </div>
   );
@@ -489,7 +533,8 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
   const { t } = useTranslation();
   const locale = getLocaleFromPath(pathname ?? "") ?? DEFAULT_LOCALE;
   const user = useAuthStore((state) => state.user);
-  const { profile, updateProfile, loadRemoteProfile } = useProfileStore();
+  const uploadAvatarFile = useAuthStore((state) => state.uploadAvatar);
+  const { profile, loadRemoteProfile } = useProfileStore();
   const [status, setStatus] = useState("");
   const displayProfile = {
     ...profile,
@@ -518,12 +563,19 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
   async function uploadAvatar(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const avatar = await readFileAsDataUrl(file);
-    updateProfile({ avatar });
-    useAuthStore.setState((state) => ({
-      user: state.user ? { ...state.user, avatar } : state.user,
-    }));
-    setStatus(t("profileScreen.status.avatarUpdated"));
+    setStatus("");
+    try {
+      const avatar = await uploadAvatarFile(file);
+      useProfileStore.setState((state) => ({
+        profile: { ...state.profile, avatar },
+        deletedAt: null,
+      }));
+      setStatus(t("profileScreen.status.avatarUpdated"));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : t("profile.avatarUploadError"));
+    } finally {
+      event.target.value = "";
+    }
   }
 
   return (

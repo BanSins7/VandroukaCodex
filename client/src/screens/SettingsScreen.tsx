@@ -16,6 +16,8 @@ import { useTranslation } from "react-i18next";
 import { api, ApiError } from "../lib/apiClient";
 import { cn } from "../lib/utils";
 import { BillingDashboard } from "../components/BillingDashboard";
+import { useSubscriptionStore } from "../store/subscriptionStore";
+import { SubscriptionTier } from "../types/subscription";
 import styles from "./SettingsScreen.module.scss";
 
 // ── Confirm dialog ────────────────────────────────────────────────────────────
@@ -184,7 +186,8 @@ export function SettingsScreen() {
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
   const { user, logout, updateProfile, isGuest, isAuthenticated } = useAuthStore();
-  const { notifications, updateNotifications, loadRemoteProfile } = useProfileStore();
+  const { notifications, loadRemoteProfile } = useProfileStore();
+  const { tier, provider, loadSubscription } = useSubscriptionStore();
   const { preference, accent, setPreference, setAccent } = useTheme();
 
   useEffect(() => {
@@ -195,7 +198,7 @@ export function SettingsScreen() {
 
   const handleStartTour = () => {
     try { localStorage.removeItem(ONBOARDING_DONE_KEY); } catch { /* noop */ }
-    router.push(withLocale("/dashboard/chat", locale));
+    router.push(withLocale("/onboarding", locale));
   };
 
   const [activeSection, setActiveSection] = useState<SettingsSection>("account");
@@ -203,6 +206,7 @@ export function SettingsScreen() {
   const [newName, setNewName] = useState(user?.name ?? "");
   const [savingName, setSavingName] = useState(false);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [enablingPaid, setEnablingPaid] = useState(false);
 
   useEffect(() => {
     if (!editingName) {
@@ -210,9 +214,35 @@ export function SettingsScreen() {
     }
   }, [user?.name, editingName]);
 
-  const handleNotificationChange = (key: "email" | "push", value: boolean) => {
-    updateNotifications({ [key]: value });
-    showToast.success(t("settings.notificationsSaved"));
+  const handleEnablePaid = async () => {
+    if (enablingPaid || isGuest) return;
+    setEnablingPaid(true);
+    try {
+      await api.post("/billing/local/paid", {});
+      await loadSubscription();
+      showToast.success(t("billing.quickPaidSuccess"));
+    } catch (err) {
+      showToast.error(err instanceof ApiError ? err.message : t("billing.quickPaidError"));
+    } finally {
+      setEnablingPaid(false);
+    }
+  };
+
+  const handleNotificationChange = async (key: "email" | "push", value: boolean) => {
+    try {
+      const response = await api.patch<{ notifications?: typeof notifications }>("/profile", {
+        notifications: { [key]: value },
+      });
+      useProfileStore.setState((state) => ({
+        notifications: {
+          ...state.notifications,
+          ...(response.notifications ?? { [key]: value }),
+        },
+      }));
+      showToast.success(t("settings.notificationsSaved"));
+    } catch (err) {
+      showToast.error(err instanceof ApiError ? err.message : t("common.saveFailed"));
+    }
   };
 
 
@@ -330,6 +360,29 @@ export function SettingsScreen() {
           {activeSection === "account" && (
             <section className={styles.section} aria-labelledby="settings-account">
               <h2 id="settings-account" className="sr-only">{t("settings.account")}</h2>
+
+              {!isGuest && provider?.localPaidShortcutAvailable && (
+                <div className={styles.settingRow}>
+                  <div className={styles.settingInfo}>
+                    <h3>{t("billing.quickPaid")}</h3>
+                    <p>{t("billing.quickPaidDesc")}</p>
+                  </div>
+                  <div className={styles.settingControl}>
+                    <Button
+                      size="sm"
+                      leftIcon={tier !== SubscriptionTier.FREE ? <Check size={14} /> : <Sparkles size={14} />}
+                      disabled={enablingPaid || tier !== SubscriptionTier.FREE}
+                      onClick={() => void handleEnablePaid()}
+                    >
+                      {tier !== SubscriptionTier.FREE
+                        ? t("billing.quickPaidActive")
+                        : enablingPaid
+                          ? t("billing.quickPaidEnabling")
+                          : t("billing.quickPaid")}
+                    </Button>
+                  </div>
+                </div>
+              )}
 
           <div className={styles.settingRow}>
             <div className={styles.settingInfo}>
@@ -505,7 +558,7 @@ export function SettingsScreen() {
               <p>{t("settings.emailNotifications_desc")}</p>
             </div>
             <div className={styles.settingControl}>
-              <Switch checked={notifications.email} onChange={(v) => handleNotificationChange("email", v)} />
+              <Switch checked={notifications.email} onChange={(v) => void handleNotificationChange("email", v)} />
             </div>
           </div>
 
@@ -515,7 +568,7 @@ export function SettingsScreen() {
               <p>{t("settings.pushNotifications_desc")}</p>
             </div>
             <div className={styles.settingControl}>
-              <Switch checked={notifications.push} onChange={(v) => handleNotificationChange("push", v)} />
+              <Switch checked={notifications.push} onChange={(v) => void handleNotificationChange("push", v)} />
             </div>
           </div>
 

@@ -2,7 +2,7 @@
   "name": "BELTRIP — Belarus Travel Planner",
   "short_name": "BELTRIP",
   "description": "Планировщик путешествий по Беларуси с AI-гидом",
-  "start_url": "/dashboard/chat",
+  "start_url": "/dashboard/trips",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F5F5F3",

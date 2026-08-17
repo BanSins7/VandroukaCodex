@@ -32,13 +32,14 @@ check('server starts reminder scheduler', index.includes('startTripReminderSched
 check('notifications API requires auth', routes.includes('notificationsRouter.use(requireAuth)'));
 check('notifications API supports unread count', routes.includes('"/unread-count"'));
 check('notifications API supports mark read/all/delete', routes.includes('/:id/read') && routes.includes('/read-all') && routes.includes('notificationsRouter.delete'));
+check('notifications API persists derived notification UI state', routes.includes('/state') && routes.includes('_centerState'));
 check('calendar API persists event time', calendarRoute.includes('start_time') && calendarRoute.includes('time: z.string().regex'));
 check('route-derived calendar persists exact time', calendarBuild.includes('startTime: formatTimeMinutes'));
 check('manual calendar sends normalized time', calendarClient.includes('time: timeMinutes == null ? undefined : formatTimeMinutes(timeMinutes)'));
 check('notification center reads persisted notifications', notificationCenter.includes('/notifications?limit=50'));
-check('notification center persists read/delete actions', notificationCenter.includes('/notifications/read-all') && notificationCenter.includes('/notifications/${encodeURIComponent(id)}'));
+check('notification center persists read/delete actions', notificationCenter.includes('/notifications/read-all') && notificationCenter.includes('/notifications/${encodeURIComponent(id)}') && notificationCenter.includes('/notifications/state'));
 check('personal dashboard exposes notification center', personal.includes('<NotificationCenter') && personal.includes('setNotificationsOpen(true)'));
-check('app shell polls reminder unread count', shell.includes('/notifications/unread-count') && shell.includes('reminderUnreadCount'));
+check('app shell keeps notification center mounted for live total unread count', shell.includes('isOpen={notificationsOpen}') && shell.includes('onUnreadCountChange={setReminderUnreadCount}'));
 check('DB integration test exists', fs.existsSync(path.join(root, 'server/scripts/testTripReminders.ts')));
 
 for (const item of checks) console.log(`${item.ok ? 'PASS' : 'FAIL'} ${item.name}`);

@@ -1,6 +1,8 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
 import type { AuthedRequest } from "../../auth/middleware.js";
+import { queryOne } from "../../db.js";
+import type { TripRow } from "../../db/types.js";
 import { hub } from "../../ws/hub.js";
 import { authorizeTrip } from "../access.js";
 import {
@@ -9,6 +11,7 @@ import {
   resolveParticipantTravelPlace,
   saveParticipantTransport,
 } from "../participantTransport.js";
+import { resolveTripBudgetCurrency, syncParticipantTransportCostsToBudget } from "../budgetSync.js";
 
 export const participantTransportRouter = Router({ mergeParams: true });
 
@@ -17,12 +20,19 @@ const saveSchema = z.object({
   originQuery: z.string().trim().min(2).max(180),
   returnQuery: z.string().trim().min(2).max(180).optional(),
   transitQueries: z.array(z.string().trim().min(2).max(180)).max(3).default([]),
-  destinationStopId: z.string().trim().min(1).max(200),
+  // destinationQuery is the canonical arrival city/place. destinationStopId stays
+  // accepted for old clients and old saved flows during the rollout.
+  destinationQuery: z.string().trim().min(2).max(180).optional(),
+  destinationStopId: z.string().trim().min(1).max(200).optional(),
   outboundAt: z.string().datetime({ offset: true }),
   returnAt: z.string().datetime({ offset: true }),
   mode: z.enum(["car", "bus", "train", "flight", "transit", "walking"]),
   currency: z.string().trim().max(3).optional(),
+  estimatedCost: z.number().finite().min(0).max(1_000_000).nullable().optional(),
   confirm: z.boolean().default(false),
+}).refine((value) => Boolean(value.destinationQuery || value.destinationStopId), {
+  message: "Arrival city is required",
+  path: ["destinationQuery"],
 });
 
 function sendError(res: Response, error: unknown) {
@@ -86,6 +96,20 @@ participantTransportRouter.put("/:membershipId", async (req: AuthedRequest, res)
       membershipId: plan.membershipId,
       revision: plan.revision,
     });
+
+    // Manual participant transport cost belongs to that participant's individual
+    // estimate. Keep the budget projection in sync immediately instead of waiting
+    // until somebody opens the budget section (which still self-heals as fallback).
+    try {
+      const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]);
+      if (trip) {
+        await syncParticipantTransportCostsToBudget(tripId, resolveTripBudgetCurrency(trip));
+        hub.broadcast(tripId, { type: "budget_updated", tripId });
+      }
+    } catch (syncError) {
+      console.warn("[participant-transport] budget sync deferred", syncError);
+    }
+
     return res.json({ plan, snapshot: await loadParticipantTransport(tripId) });
   } catch (error) {
     return sendError(res, error);

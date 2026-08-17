@@ -1,5 +1,6 @@
 import { convertCurrency } from "../lib/currency.js";
 import type { TripCreationState } from "./creationState.js";
+import { estimateLocalTransportBetweenCoordinates } from "./transportEstimator.js";
 
 export type RouteStopType =
   | "attraction"
@@ -164,6 +165,21 @@ function formatTime(minutes: number): string {
   return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
 }
 
+function formatEstimatedLegDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours > 0 && rest > 0) return `≈${hours} ч ${rest} мин`;
+  if (hours > 0) return `≈${hours} ч`;
+  return `≈${rest} мин`;
+}
+
+function formatEstimatedLegDistance(km: number): string {
+  if (!Number.isFinite(km) || km <= 0) return "—";
+  if (km < 1) return `≈${Math.max(1, Math.round(km * 1000))} м`;
+  return `≈${km < 10 ? km.toFixed(1) : Math.round(km)} км`;
+}
+
 function distanceKm(a: Pick<RoutePlaceInput, "lat" | "lng">, b: Pick<RoutePlaceInput, "lat" | "lng">): number {
   if (![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return 0;
   const radius = 6371;
@@ -175,14 +191,28 @@ function distanceKm(a: Pick<RoutePlaceInput, "lat" | "lng">, b: Pick<RoutePlaceI
   return 2 * radius * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function travelMinutes(previous: RoutePlaceInput | undefined, next: RoutePlaceInput): number {
+function travelMinutes(
+  previous: RoutePlaceInput | undefined,
+  next: RoutePlaceInput,
+  defaultMode: PlannedRouteLegMode
+): number {
   if (!previous) return 0;
   const km = distanceKm(previous, next);
   if (km <= 0) return 15;
-  return Math.max(15, Math.round((km / 55) * 60 + 10));
+  const mode: PlannedRouteLegMode = km <= WALKABLE_LEG_KM ? "walk" : defaultMode;
+  const estimate = estimateLocalTransportBetweenCoordinates(
+    { lat: previous.lat, lon: previous.lng },
+    { lat: next.lat, lon: next.lng },
+    mode
+  );
+  return estimate?.durationMinutes ?? 15;
 }
 
-function scheduleAttractions(places: RoutePlaceInput[], tripDays: number): Array<{ day: number; time: string; visitMinutes: number }> {
+function scheduleAttractions(
+  places: RoutePlaceInput[],
+  tripDays: number,
+  defaultMode: PlannedRouteLegMode
+): Array<{ day: number; time: string; visitMinutes: number }> {
   const days = Math.max(1, Math.min(14, Math.round(tripDays || 3)));
   const startMinutes = 9 * 60 + 30;
   const latestStart = 17 * 60 + 30;
@@ -191,7 +221,7 @@ function scheduleAttractions(places: RoutePlaceInput[], tripDays: number): Array
   let cursor = startMinutes;
 
   return places.map((place, index) => {
-    const move = travelMinutes(places[index - 1], place);
+    const move = travelMinutes(places[index - 1], place, defaultMode);
     const visit = 120;
     const proposed = cursor + (index === 0 ? 0 : move);
     if (proposed + visit > dayEnd && day < days) {
@@ -479,58 +509,13 @@ export function buildEnhancedRoutePlanFromPlaces(
   places: RoutePlaceInput[],
   options: RouteEnhancementOptions = {}
 ): PlannedRoute {
+  // Route stops are strictly user-selected catalog places. Do not manufacture
+  // meals, accommodation, free-day placeholders or other synthetic points.
   const tripDays = clampDays(options.tripDays);
-  const travelers = normalizeCount(options.travelerCount);
-  const slots = scheduleAttractions(places, tripDays);
-  const attractions = places.map((place, index) => attractionStop(place, index, slots[index]!));
-  if (attractions.length === 0) return { stops: [], legs: [] };
-
-  const nights = Math.max(0, tripDays - 1);
-  const accommodationNightCost = estimateAccommodationNight(travelers).amount;
-  const totalAccommodationByn = nights * accommodationNightCost;
-  const mealSlots = countMealSlots(attractions, tripDays);
-  const totalFoodByn =
-    mealSlots.lunchCount * estimateMeal("lunch", travelers).amount +
-    mealSlots.dinnerCount * estimateMeal("dinner", travelers).amount;
-
-  const stops: PlannedRouteStop[] = [];
-  const activeRouteDays = new Set(attractions.map((stop) => stop.day));
-  const maxActiveDay = Math.max(...activeRouteDays);
-  const accommodationByArea = new Map<string, number>();
-
-  for (let day = 1; day <= tripDays; day += 1) {
-    const dayAttractions = attractions.filter((stop) => stop.day === day);
-    stops.push(...dayAttractions);
-
-    if (dayAttractions.length > 0) {
-      const lunchAnchor = dayAttractions[Math.min(1, dayAttractions.length - 1)] ?? dayAttractions[0]!;
-      const shouldAddLunch = tripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
-      if (shouldAddLunch) {
-        stops.push(buildMealStop(lunchAnchor, day, "lunch", options, totalFoodByn));
-      }
-
-      const finalAnchor = dayAttractions[dayAttractions.length - 1]!;
-      if (day < tripDays) {
-        stops.push(buildMealStop(finalAnchor, day, "dinner", options, totalFoodByn));
-      }
-    }
-
-    if (dayAttractions.length === 0) {
-      stops.push(buildFreeDayStop(anchorForDay(attractions, day), day));
-    }
-
-    if (day < maxActiveDay) {
-      const accommodationAnchor = anchorForDay(attractions, day);
-      const area = areaLabel(accommodationAnchor);
-      const count = accommodationByArea.get(area) ?? 0;
-      if (count < 2) {
-        stops.push(buildAccommodationStop(accommodationAnchor, day, options, totalAccommodationByn));
-        accommodationByArea.set(area, count + 1);
-      }
-    }
-  }
-
-  const orderedStops = stops
+  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
+  const slots = scheduleAttractions(places, tripDays, defaultLegMode);
+  const orderedStops = places
+    .map((place, index) => attractionStop(place, index, slots[index]!))
     .sort((a, b) => a.day - b.day || timeMinutes(a.time) - timeMinutes(b.time) || a.id.localeCompare(b.id))
     .map((stop, position) => ({
       ...stop,
@@ -538,32 +523,26 @@ export function buildEnhancedRoutePlanFromPlaces(
       showStart: position === 0,
     }));
 
-  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
+  if (orderedStops.length === 0) return { stops: [], legs: [] };
 
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
     const km = distanceKm(stop, next);
-    const canWalk =
-      stop.type !== "free-day" &&
-      next.type !== "free-day" &&
-      km > 0 &&
-      km <= WALKABLE_LEG_KM;
+    const canWalk = km > 0 && km <= WALKABLE_LEG_KM;
     const mode: PlannedRouteLegMode = canWalk ? "walk" : defaultLegMode;
-    const walkMinutes = Math.max(2, Math.round((km / 4.8) * 60));
-    const distance = km > 0 ? (km < 1 ? `${Math.round(km * 1000)} м` : `${km.toFixed(1)} км`) : "-";
+    const estimate = estimateLocalTransportBetweenCoordinates(
+      { lat: stop.lat, lon: stop.lng },
+      { lat: next.lat, lon: next.lng },
+      mode
+    );
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
       mode,
-      duration:
-        mode === "walk"
-          ? `≈${walkMinutes} мин`
-          : mode === "drive"
-            ? (stop.day === next.day ? "≈30–90 мин" : "следующий день")
-            : "—",
-      distance: mode === "walk" ? distance : "-",
-      via: null,
+      duration: formatEstimatedLegDuration(estimate?.durationMinutes ?? 15),
+      distance: formatEstimatedLegDistance(estimate?.distanceKm ?? km),
+      via: estimate?.via.length ? estimate.via.join(" → ") : null,
     };
   });
 

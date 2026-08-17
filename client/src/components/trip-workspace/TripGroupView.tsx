@@ -2,13 +2,11 @@
 
 import {
   Calendar,
-  Copy,
   Crown,
   Edit2,
   Link2,
   Mail,
   MapPin,
-  Plus,
   QrCode,
   RefreshCw,
   Archive,
@@ -25,7 +23,6 @@ import { QRModal } from "@/components/QRModal";
 import { Avatar, Badge, Button, Input, Modal, ProgressBar } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
 import { formatDisplayDate, toDateInputValue } from "@/lib/dateUtils";
-import { copyTextToClipboard } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 import { groupLifecycleCopy } from "@/lib/groupLifecycleCopy";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
@@ -56,7 +53,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const sendInvites = useTripsStore((s) => s.sendInvites);
-  const createInviteLink = useTripsStore((s) => s.createInviteLink);
   const resendInvite = useTripsStore((s) => s.resendInvite);
   const leaveTrip = useTripsStore((s) => s.leaveTrip);
   const setGroupStatus = useTripsStore((s) => s.setGroupStatus);
@@ -85,7 +81,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const [saving, setSaving] = useState(false);
   const [lifecycleAction, setLifecycleAction] = useState<"leave" | "close" | "archive" | null>(null);
 
-  const isSolo = trip?.workspaceMode === "solo" || (trip?.members?.length ?? 0) === 0;
+  const isSolo = trip?.workspaceMode !== "group";
 
   const members = useMemo(() => {
     const list = trip?.members ?? [];
@@ -198,10 +194,10 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     const count = batch.length;
     try {
       if (isGuest) return;
-      await sendInvites(trip.id, batch);
       if (isSolo) {
         await updateTrip(trip.id, { workspaceMode: "group" });
       }
+      await sendInvites(trip.id, batch);
       setInviteEmails([]);
       setEmailInput("");
       setInviteOpen(false);
@@ -212,17 +208,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
       showToast.error(t("tripWorkspace.group.inviteError"));
     } finally {
       setSending(false);
-    }
-  };
-
-  const handleCopyLink = async () => {
-    if (!ensureAuth() || !trip) return;
-    try {
-      const link = await createInviteLink(trip.id);
-      await copyTextToClipboard(link);
-      showToast.success(t("tripWorkspace.group.linkCopied"));
-    } catch {
-      showToast.error(t("tripWorkspace.group.linkCopyError"));
     }
   };
 
@@ -317,7 +302,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
     </>
   );
 
-  const inviteButton = isOrganizer && groupActive ? (
+  const inviteButton = !isSolo && isOrganizer && groupActive ? (
     <Button
       size="sm"
       variant="primary"
@@ -349,32 +334,34 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         {inviteButton}
       </header>
 
-      <div className={styles.stats}>
-        <button type="button" className={styles.statCard} onClick={scrollToMembers}>
-          <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers")}</span>
-          <strong className={styles.statValue}>{usedSlots} / 8</strong>
-        </button>
-        <button type="button" className={styles.statCard} onClick={() => setReadinessOpen(true)}>
-          <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness")}</span>
-          <strong className={styles.statValue}>{avgReadiness}%</strong>
-          <ProgressBar value={avgReadiness} size="sm" className={styles.statBar} />
-        </button>
-        <button
-          type="button"
-          className={styles.statCard}
-          onClick={() => {
-            if (!isOrganizer) return;
-            if (pendingInvites.length > 0) {
-              setPendingOpen(true);
-            } else {
-              ensureAuth(() => setInviteOpen(true));
-            }
-          }}
-        >
-          <span className={styles.statLabel}>{t("tripWorkspace.group.statsPending")}</span>
-          <strong className={styles.statValue}>{pendingInvites.length}</strong>
-        </button>
-      </div>
+      {!isSolo && (
+        <div className={styles.stats}>
+          <button type="button" className={styles.statCard} onClick={scrollToMembers}>
+            <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers")}</span>
+            <strong className={styles.statValue}>{usedSlots} / 8</strong>
+          </button>
+          <button type="button" className={styles.statCard} onClick={() => setReadinessOpen(true)}>
+            <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness")}</span>
+            <strong className={styles.statValue}>{avgReadiness}%</strong>
+            <ProgressBar value={avgReadiness} size="sm" className={styles.statBar} />
+          </button>
+          <button
+            type="button"
+            className={styles.statCard}
+            onClick={() => {
+              if (!isOrganizer) return;
+              if (pendingInvites.length > 0) {
+                setPendingOpen(true);
+              } else {
+                ensureAuth(() => setInviteOpen(true));
+              }
+            }}
+          >
+            <span className={styles.statLabel}>{t("tripWorkspace.group.statsPending")}</span>
+            <strong className={styles.statValue}>{pendingInvites.length}</strong>
+          </button>
+        </div>
+      )}
 
       <div className={styles.sectionHead}>
         <h2>{t("tripWorkspace.group.membersTitle")}</h2>
@@ -389,16 +376,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               </div>
               <h3>{t("tripWorkspace.group.soloTitle")}</h3>
               <p>{t("tripWorkspace.group.soloHint")}</p>
-              {isOrganizer && groupActive && (
-                <div className={styles.soloActions}>
-                  <Button variant="primary" leftIcon={<Plus size={16} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
-                    {t("tripWorkspace.inviteFriends")}
-                  </Button>
-                  <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => ensureAuth(() => setInviteOpen(true))}>
-                    {t("tripWorkspace.group.copyLink")}
-                  </Button>
-                </div>
-              )}
             </div>
           ) : (
             <div className={styles.memberGrid}>
@@ -467,7 +444,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
             </div>
           )}
 
-          {pendingInvites.length > 0 && (
+          {!isSolo && pendingInvites.length > 0 && (
             <div className={styles.pendingSection}>
               <div className={styles.pendingHead}>
                 <h3>{t("tripWorkspace.group.pendingTitle")}</h3>
@@ -498,7 +475,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         </section>
 
         <aside className={styles.sidebar}>
-          {isOrganizer && groupActive && (
+          {!isSolo && isOrganizer && groupActive && (
             <section className={styles.sideCard}>
               <h3>
                 <Link2 size={16} aria-hidden />
@@ -506,9 +483,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
               </h3>
               <p>{t("tripWorkspace.group.inviteLinkHint")}</p>
               <div className={styles.sideActions}>
-                <Button size="sm" variant="outline" block leftIcon={<Copy size={14} />} onClick={() => ensureAuth(() => setInviteOpen(true))} disabled={usedSlots >= 8}>
-                  {t("tripWorkspace.group.copyLink")}
-                </Button>
                 <Button size="sm" variant="outline" block leftIcon={<QrCode size={14} />} onClick={() => ensureAuth(() => setQrOpen(true))} disabled={usedSlots >= 8}>
                   {t("tripWorkspace.group.showQr")}
                 </Button>
@@ -543,7 +517,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
 
       {/* Invite modal */}
       <Modal
-        open={isOrganizer && groupActive && inviteOpen}
+        open={!isSolo && isOrganizer && groupActive && inviteOpen}
         onClose={() => setInviteOpen(false)}
         title={t("tripWorkspace.group.inviteTitle")}
         subtitle={t("tripWorkspace.group.inviteHint")}
@@ -554,9 +528,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         footerClassName={modalStyles.footerCompact}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()}>
-              {t("tripWorkspace.group.copyLink")}
-            </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>
               {sending ? t("common.loading") : t("tripWorkspace.group.sendInvites")}
             </Button>

@@ -303,6 +303,13 @@
   margin: $space-8 0 0;
   padding-top: $space-12;
   border-top: 1px solid var(--c-divider);
+
+  a {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
 }
 
 // TZ RESPONSIVE HARDENING

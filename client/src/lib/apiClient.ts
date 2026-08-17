@@ -193,7 +193,7 @@ function makeNetworkError(error: unknown, url: string): ApiError {
     0,
     reason === "timeout"
       ? "Сервер отвечает слишком долго. Попробуйте еще раз через несколько секунд."
-      : "Не удалось подключиться к серверу. Проверьте, что backend запущен, и попробуйте снова.",
+      : "Сервис BELTRIP временно недоступен. Проверьте подключение к интернету и попробуйте снова.",
     { reason, url },
   );
 }
@@ -208,9 +208,9 @@ async function responseApiError(res: Response, url?: string): Promise<ApiError> 
   }
   const fallback =
     res.status === 502
-      ? "Сервер Vandrouka недоступен. Запустите backend: cd server && npm run dev"
+      ? "Сервис BELTRIP временно недоступен. Попробуйте ещё раз через несколько секунд."
       : res.status >= 500
-        ? "Ошибка сервера. Попробуйте позже или перезапустите backend."
+        ? "Не удалось выполнить запрос. Попробуйте ещё раз через несколько секунд."
         : res.statusText || "Request failed";
   return new ApiError(res.status, body.error ?? body.message ?? fallback, {
     ...body,

@@ -610,7 +610,7 @@ export function TripRouteMap({
             key={activeStop.id}
             stop={activeStop}
             onClose={() => onStopSelect?.("")}
-            onMoreInfo={activeStop.placeId && onStopDetails
+            onMoreInfo={onStopDetails
               ? () => onStopDetails(activeStop.placeId ?? activeStop.id)
               : undefined}
           />

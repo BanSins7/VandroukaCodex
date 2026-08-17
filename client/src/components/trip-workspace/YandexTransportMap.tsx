@@ -321,8 +321,7 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
         controls: ["zoomControl", "fullscreenControl"],
       });
       mapRef.current = map;
-    } catch (err) {
-      console.error("[YandexTransportMap] map init failed:", err);
+    } catch {
       setUseIframe(true);
     }
   }, [containerId, mapReady]);
@@ -457,54 +456,18 @@ export function YandexTransportMap({ stops, routingMode, className }: YandexTran
 
     buildRoute(preferredMode)
       .then((multiRoute) => {
-        console.log("[YandexTransportMap] route resolved (mode=" + preferredMode + ")");
         attachRoute(multiRoute);
       })
-      .catch((err) => {
-        // Diagnostic: stringify the rejection to learn what Yandex actually says.
-        const detail =
-          err && typeof err === "object"
-            ? "message=" + (err && (err as { message?: string }).message)
-              + " code=" + (err && (err as { code?: unknown }).code)
-              + " keys=" + Object.keys(err || {}).join(",")
-            : String(err);
-        console.warn(`[YandexTransportMap] route("${preferredMode}") rejected (will retry auto): ${detail}`);
-
-        // Extra diagnostic — try ymaps.geocode as a smoke test.
-        // If geocode works but route doesn't, referer is fine and the issue
-        // is route-specific (quota, area coverage, etc).
-        if (window.ymaps && typeof window.ymaps.geocode === "function" && validStops.length > 0) {
-          const probe = validStops[0];
-          window.ymaps.geocode(probe.coordinates, { results: 1 })
-            .then((res: unknown) => {
-              console.log("[YandexTransportMap] geocode smoke test OK (referer is valid):", res);
-            })
-            .catch(() => {
-              // Geocode smoke test failed — referer/API key restricted (expected in dev).
-              // Not actionable; route fallback will handle it.
-            });
-        }
-
+      .catch(() => {
         if (preferredMode === "auto") {
-          // Already auto — give up and show fallback card.
           setUseIframe(true);
           return;
         }
         buildRoute("auto")
           .then((multiRoute) => {
-            if (!attachRoute(multiRoute)) return;
-            console.log("[YandexTransportMap] route(\"auto\") retry resolved");
+            attachRoute(multiRoute);
           })
-          .catch((err2) => {
-            // Auto mode also rejected — show fallback card with external link.
-            // Yandex often returns empty {} for rural POI pairs or quota/referer
-            // restrictions on the API key, so this is expected for many routes.
-            const detail2 =
-              err2 && typeof err2 === "object"
-                ? "message=" + (err2 as { message?: string }).message
-                  + " code=" + (err2 as { code?: unknown }).code
-                : String(err2);
-            console.warn(`[YandexTransportMap] route("auto") retry also rejected (showing fallback): ${detail2}`);
+          .catch(() => {
             setUseIframe(true);
           });
       });

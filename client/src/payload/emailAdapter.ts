@@ -24,7 +24,7 @@ function stripHtml(html: string): string {
 export const payloadAdminEmailAdapter: EmailAdapter = () => ({
   name: "vandrouka-admin-email-bridge",
   defaultFromAddress: process.env.GMAIL_SENDER_EMAIL?.trim() || "spotifayfree999@gmail.com",
-  defaultFromName: "Vandrouka Admin",
+  defaultFromName: "BELTRIP Admin",
   sendEmail: async (message) => {
     const to = address(message.to);
     const subject = asText(message.subject);

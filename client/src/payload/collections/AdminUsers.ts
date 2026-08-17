@@ -7,11 +7,11 @@ export const AdminUsers: CollectionConfig = {
   auth: {
     forgotPassword: {
       expiration: 60 * 60 * 1000,
-      generateEmailSubject: () => "Сброс пароля Vandrouka Admin",
+      generateEmailSubject: () => "Сброс пароля BELTRIP Admin",
       generateEmailHTML: ({ token }) => {
         const origin = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
         const url = `${origin}/admin/reset/${token}`;
-        return `<p>Получен запрос на сброс пароля Vandrouka Admin.</p><p><a href="${url}">Установить новый пароль</a></p><p>Ссылка действует один час. Если это были не вы, проигнорируйте письмо.</p><p>${url}</p>`;
+        return `<p>Получен запрос на сброс пароля BELTRIP Admin.</p><p><a href="${url}">Установить новый пароль</a></p><p>Ссылка действует один час. Если это были не вы, проигнорируйте письмо.</p><p>${url}</p>`;
       },
     },
   },

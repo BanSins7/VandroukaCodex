@@ -7,7 +7,9 @@ import { Camera, CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-r
 import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { api } from "@/lib/apiClient";
+import { authErrorMessage } from "@/lib/authErrorMessage";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
+import { getTimezoneOptions } from "@/lib/timezones";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -68,15 +70,13 @@ export function ProfileRegistrationFlow() {
     loginWithOAuth,
     isLoading,
     refreshUser,
+    uploadAvatar,
   } = useAuthStore();
   const {
     profile,
     notifications,
     privacy,
     loadRemoteProfile,
-    updateProfile,
-    updateNotifications,
-    updatePrivacy,
   } = useProfileStore();
 
   const initialStep = !isAuthenticated || isGuest
@@ -102,6 +102,8 @@ export function ProfileRegistrationFlow() {
   }));
   const [notify, setNotify] = useState<NotificationSettings>(notifications);
   const [privacyDraft, setPrivacyDraft] = useState<PrivacySettings>(privacy);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const timezoneOptions = useMemo(() => getTimezoneOptions(identity.timezone), [identity.timezone]);
 
   useEffect(() => {
     if (!isAuthenticated || isGuest) return;
@@ -158,26 +160,51 @@ export function ProfileRegistrationFlow() {
     if (!identity.homeCity.trim()) throw new Error(t("registration.homeCityRequired"));
     if (!identity.language.trim()) throw new Error(t("registration.languageRequired"));
     if (!identity.timezone.trim()) throw new Error(t("registration.timezoneRequired"));
-    updateProfile(identity);
-    await api.patch("/profile", { profile: identity }).catch(() => undefined);
-    if (identity.avatar) {
-      useAuthStore.setState((state) => ({
-        user: state.user ? { ...state.user, avatar: identity.avatar, name: identity.name } : state.user,
-      }));
-    }
+
+    const remote = await api.patch<{ profile?: ProfileData }>("/profile", { profile: identity });
+    const saved = remote.profile ? { ...identity, ...remote.profile } : identity;
+    useProfileStore.setState((state) => ({
+      profile: { ...state.profile, ...saved },
+      deletedAt: null,
+    }));
+    setIdentity(saved);
+    useAuthStore.setState((state) => ({
+      user: state.user
+        ? { ...state.user, avatar: saved.avatar || state.user.avatar, name: saved.name, email: saved.email }
+        : state.user,
+    }));
   }
 
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const avatar = await readFileAsDataUrl(file);
-    setIdentity((current) => ({ ...current, avatar }));
+
+    setError("");
+    const previous = identity.avatar;
+    try {
+      const preview = await readFileAsDataUrl(file);
+      setIdentity((current) => ({ ...current, avatar: preview }));
+      setAvatarUploading(true);
+      const avatar = await uploadAvatar(file);
+      setIdentity((current) => ({ ...current, avatar }));
+    } catch (err) {
+      setIdentity((current) => ({ ...current, avatar: previous }));
+      setError(err instanceof Error ? err.message : t("profile.avatarUploadError"));
+    } finally {
+      setAvatarUploading(false);
+      event.target.value = "";
+    }
   }
 
   async function savePrivacy() {
-    updateNotifications(notify);
-    updatePrivacy(privacyDraft);
-    await api.patch("/profile", { notifications: notify, privacy: privacyDraft }).catch(() => undefined);
+    const remote = await api.patch<{ notifications?: NotificationSettings; privacy?: PrivacySettings }>(
+      "/profile",
+      { notifications: notify, privacy: privacyDraft },
+    );
+    useProfileStore.setState((state) => ({
+      notifications: { ...state.notifications, ...(remote.notifications ?? notify) },
+      privacy: { ...state.privacy, ...(remote.privacy ?? privacyDraft) },
+    }));
   }
 
   async function completeRegistration() {
@@ -232,7 +259,7 @@ export function ProfileRegistrationFlow() {
       setStep(next);
       await persistOnboardingStep(next);
     } catch (err) {
-      setError((err as Error).message || t("auth.errorGeneric"));
+      setError(authErrorMessage(err, t));
     }
   }
 
@@ -335,6 +362,7 @@ export function ProfileRegistrationFlow() {
 
   const nextDisabled =
     step === 1 ||
+    avatarUploading ||
     (step === 2 && (!identity.name.trim() || !identity.homeCity.trim() || !identity.language.trim() || !identity.timezone.trim()));
 
   return (
@@ -480,7 +508,7 @@ export function ProfileRegistrationFlow() {
                 aria-label={t("registration.avatarLabel")}
               />
               <span><Camera size={18} /></span>
-              <input type="file" accept="image/*" onChange={(event) => void handleAvatarChange(event)} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void handleAvatarChange(event)} />
               <small>{t("registration.avatarHint")}</small>
             </label>
           </div>
@@ -521,11 +549,15 @@ export function ProfileRegistrationFlow() {
               ))}
             </Select>
             <div className={styles.fullWidth}>
-              <Input
+              <Select
                 label={t("registration.timezone")}
                 value={identity.timezone}
                 onChange={(event) => setIdentity({ ...identity, timezone: event.target.value })}
-              />
+              >
+                {timezoneOptions.map((timezone) => (
+                  <option key={timezone} value={timezone}>{timezone}</option>
+                ))}
+              </Select>
             </div>
             <div className={styles.fullWidth}>
               <Textarea

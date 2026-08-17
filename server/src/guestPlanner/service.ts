@@ -1,10 +1,12 @@
 import { query, withTransaction } from "../db.js";
 import type { DbClient } from "../db.js";
-import { uuid } from "../lib/ids.js";
 import { catalogPhotoPublicPath } from "../catalog/photos.js";
 import { LEGACY_CATEGORY_GROUPS, isPhotoPublishable, publicRating, validatePublicRemoteUrl } from "../catalog/contracts.js";
+import { PUBLIC_TOURIST_CANONICAL_SQL } from "../catalog/publicPolicy.js";
 import { defaultTripCreationState } from "../trips/creationState.js";
 import { seedTripWorkspace } from "../trips/onboarding.js";
+import { addActivitySelectionInTx } from "../trips/activitySelections.js";
+import { rebuildRouteFromLocationSelectionsInTx } from "../trips/routeFromSelections.js";
 import {
   isGuestPoiInsideBelarus,
   type GuestPlannerInput,
@@ -177,17 +179,19 @@ export async function listGuestPlannerCatalog(options: {
   destination: string;
   categories: string[];
   q: string;
+  city: string;
   freeOnly: boolean;
   page: number;
   limit: number;
   locale: GuestPlannerInput["locale"];
-}): Promise<{ items: GuestPlannerPlace[]; total: number; page: number; limit: number; totalPages: number }> {
+}): Promise<{ items: GuestPlannerPlace[]; cities: string[]; total: number; page: number; limit: number; totalPages: number }> {
   const params: unknown[] = [];
   const conditions = [
     "lc.is_active = true",
     "lc.content_status = 'published'",
     "lc.lat BETWEEN 51.2 AND 56.2",
     "lc.lng BETWEEN 23.1 AND 32.9",
+    PUBLIC_TOURIST_CANONICAL_SQL,
     GUEST_PUBLISHABLE_PHOTO_SQL,
   ];
   const destination = destinationCondition(options.destination, params);
@@ -199,6 +203,14 @@ export async function listGuestPlannerCatalog(options: {
     conditions.push(`lc.category = ANY($${params.length}::text[])`);
   }
   if (options.freeOnly) conditions.push("lc.entry_fee = 0 AND (lc.entry_fee_source_url IS NOT NULL OR lc.entry_fee_source_reference IS NOT NULL)");
+
+  const cityFilterParams = [...params];
+  const cityFilterWhere = conditions.join(" AND ");
+
+  if (options.city) {
+    params.push(options.city);
+    conditions.push(`lc.city = $${params.length}`);
+  }
   if (options.q) {
     params.push(`%${options.q.replace(/[%_\\]/g, "")}%`);
     const index = params.length;
@@ -207,6 +219,16 @@ export async function listGuestPlannerCatalog(options: {
 
   const offset = (options.page - 1) * options.limit;
   params.push(options.limit, offset);
+  const cityRows = await query<{ city: string }>(
+    `SELECT DISTINCT lc.city
+     FROM location_catalog lc
+     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+     WHERE ${cityFilterWhere}
+       AND lc.city IS NOT NULL
+       AND btrim(lc.city) <> ''
+     ORDER BY lc.city ASC`,
+    cityFilterParams,
+  );
   const rows = await query<CatalogRow>(
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
@@ -226,6 +248,7 @@ export async function listGuestPlannerCatalog(options: {
   const total = Number(rows[0]?.total_count ?? 0);
   return {
     items: rows.map((row) => mapCatalogRow(row, options.locale)),
+    cities: cityRows.map((row) => row.city),
     total,
     page: options.page,
     limit: options.limit,
@@ -244,7 +267,7 @@ export async function loadGuestPlannerPlaces(input: GuestPlannerInput): Promise<
             lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved
      FROM location_catalog lc
      LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-     WHERE lc.is_active = true AND lc.content_status = 'published' AND lc.id = ANY($1::text[])
+     WHERE lc.is_active = true AND lc.content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND lc.id = ANY($1::text[])
      ORDER BY array_position($1::text[], lc.id)`,
     [input.poiIds],
   );
@@ -369,10 +392,11 @@ async function insertImportedTrip(
   input: GuestPlannerInput,
   places: GuestPlannerPlace[],
 ): Promise<void> {
+  const workspaceMode = input.travelers > 1 ? "group" : "solo";
   const creationState = defaultTripCreationState({
     onboardingCompleted: true,
     step: "complete",
-    tripType: "solo",
+    tripType: workspaceMode,
     budgetMode: "use-budget",
     budgetAmount: input.budget,
     budgetCurrency: "BYN",
@@ -419,28 +443,51 @@ async function insertImportedTrip(
   const name = importedTripName(input, places);
   await client.query(
     `INSERT INTO trips (id, owner_id, name, description, note, start_date, end_date, total_budget, currency, workspace_mode, route_json, creation_state_json, created_at, updated_at)
-     VALUES ($1, $2, $3, '', '', $4, $5, $6, 'BYN', 'solo', $7::jsonb, $8::jsonb, now(), now())`,
-    [input.draftId, userId, name, input.startDate, input.endDate, input.budget, JSON.stringify(routeJson), JSON.stringify(creationState)],
+     VALUES ($1, $2, $3, '', '', $4, $5, $6, 'BYN', $7, $8::jsonb, $9::jsonb, now(), now())`,
+    [input.draftId, userId, name, input.startDate, input.endDate, input.budget, workspaceMode, JSON.stringify(routeJson), JSON.stringify(creationState)],
   );
-  await client.query(
+  const organizerMembership = await client.query<{ membership_id: string }>(
     `INSERT INTO trip_members (trip_id, user_id, role, joined_at, status)
-     VALUES ($1, $2, 'organizer', now(), 'ready')`,
+     VALUES ($1, $2, 'organizer', now(), 'ready')
+     RETURNING membership_id`,
     [input.draftId, userId],
   );
-  await seedTripWorkspace(client, input.draftId, userId, name);
-
-  for (const [index, place] of places.entries()) {
-    await client.query(
-      `INSERT INTO trip_location_selections (trip_id, catalog_location_id, added_by, lat, lng, name, description, estimated_time, position)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [input.draftId, place.id, userId, place.coordinates[0], place.coordinates[1], place.name, place.description, place.duration, index],
-    );
-    await client.query(
-      `INSERT INTO route_stops (id, trip_id, day, time, name, description, lat, lng, tags_json, show_start, position, stop_type, place_id, city, region, source, requires_user_choice)
-       VALUES ($1, $2, $3, '', $4, $5, $6, $7, '[]'::jsonb, $8, $9, 'attraction', $10, $11, $12, 'site-places', false)`,
-      [uuid(), input.draftId, routeDay(index, input), place.name, place.description, place.coordinates[0], place.coordinates[1], index === 0, index, place.id, place.city, place.region],
-    );
+  const organizerMembershipId = organizerMembership.rows[0]?.membership_id;
+  if (!organizerMembershipId) throw new Error("GUEST_PLANNER_IMPORT_MEMBERSHIP_FAILED");
+  await client.query("SAVEPOINT guest_import_workspace_seed");
+  try {
+    await seedTripWorkspace(client, input.draftId, userId, name);
+    await client.query("RELEASE SAVEPOINT guest_import_workspace_seed");
+  } catch (error) {
+    // A failed SQL statement aborts a PostgreSQL transaction until it is rolled
+    // back. Keep optional workspace seeding from poisoning the whole import.
+    await client.query("ROLLBACK TO SAVEPOINT guest_import_workspace_seed");
+    await client.query("RELEASE SAVEPOINT guest_import_workspace_seed");
+    console.warn("[guest-planner] workspace seed skipped during import", error);
   }
+
+  for (const place of places) {
+    await addActivitySelectionInTx(client, {
+      tripId: input.draftId,
+      catalogLocationId: place.id,
+      actorUserId: userId,
+      actorRole: "organizer",
+      source: "import",
+      assignedMembershipIds: [organizerMembershipId],
+    });
+  }
+
+  const assignmentCheck = await client.query<{ count: string }>(
+    `SELECT COUNT(*)::text AS count
+     FROM trip_location_selections
+     WHERE trip_id = $1 AND $2 = ANY(assigned_membership_ids)`,
+    [input.draftId, organizerMembershipId],
+  );
+  if (Number(assignmentCheck.rows[0]?.count ?? 0) !== places.length) {
+    throw new Error("GUEST_PLANNER_IMPORT_ASSIGNMENT_FAILED");
+  }
+
+  await rebuildRouteFromLocationSelectionsInTx(client, input.draftId);
 }
 
 export async function importGuestPlannerTrip(

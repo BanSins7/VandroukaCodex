@@ -236,7 +236,6 @@ export async function fetchCatalogSuggestionsForGoal(
   params.set("category", category);
   params.set("limit", String(Math.min(limit * 4, 48)));
   params.set("page", "1");
-  params.set("withPhoto", "1");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,
@@ -253,6 +252,40 @@ export async function fetchCatalogSuggestionsForGoal(
       (a, b) =>
         haversineKmFromDeparture(departure, a.coordinates) -
         haversineKmFromDeparture(departure, b.coordinates),
+    )
+    .slice(0, limit);
+}
+
+/**
+ * Fetch lodging candidates from the canonical project catalog near a coordinate.
+ * No external Overpass dependency is used.
+ */
+export async function fetchCatalogLodgingNear(
+  coordinates: [number, number],
+  limit = 12,
+): Promise<CatalogLocation[]> {
+  const params = new URLSearchParams();
+  params.set("kind", "lodging");
+  params.set("limit", String(Math.min(limit * 4, 48)));
+  params.set("page", "1");
+
+  const res = await api.get<{ items?: CatalogLocation[] }>(
+    `/locations/catalog?${params.toString()}`,
+    { skipAuth: true },
+  );
+
+  const items = res.items ?? [];
+  return [...items]
+    .sort(
+      (a, b) =>
+        haversineKmFromDeparture(
+          { lat: coordinates[0], lng: coordinates[1] },
+          a.coordinates,
+        ) -
+        haversineKmFromDeparture(
+          { lat: coordinates[0], lng: coordinates[1] },
+          b.coordinates,
+        ),
     )
     .slice(0, limit);
 }

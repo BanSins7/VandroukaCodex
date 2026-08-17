@@ -1,5 +1,6 @@
 import { query } from "../db.js";
 import { geocodeReverse } from "../lib/geocoder.js";
+import { estimateLocalTransportBetweenCoordinates, type RouteTransportMode } from "../trips/transportEstimator.js";
 
 export interface AlesyaCurrentLocation {
   lat: number;
@@ -23,9 +24,24 @@ async function resolveCurrentCity(location?: AlesyaCurrentLocation): Promise<str
   return cityFromAddress(reversed.hit.address);
 }
 
+function routeModeForEstimate(value: string): RouteTransportMode {
+  return value === "bus" || value === "train" || value === "flight" || value === "walk" || value === "transit"
+    ? value
+    : "drive";
+}
+
+function conciseDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours > 0 && rest > 0) return `${hours} ч ${rest} мин`;
+  if (hours > 0) return `${hours} ч`;
+  return `${rest} мин`;
+}
+
 export async function fetchTripContext(
   tripId: string,
-  options: { currentLocation?: AlesyaCurrentLocation } = {}
+  options: { currentLocation?: AlesyaCurrentLocation; currentUserId?: string } = {}
 ): Promise<string | null> {
   const trip = await query<{
     name: string;
@@ -50,6 +66,19 @@ export async function fetchTripContext(
   const parts: string[] = [`Поездка «${t.name}»`];
   const currentCity = await resolveCurrentCity(options.currentLocation);
   parts.push(`Текущий город пользователя: ${currentCity ?? "не определён"}`);
+  if (options.currentUserId) {
+    const currentMember = await query<{ user_id: string; name: string; role: string; membership_id: string }>(
+      `SELECT tm.user_id::text, COALESCE(u.name, '') AS name, tm.role, tm.membership_id
+       FROM trip_members tm
+       JOIN users u ON u.id = tm.user_id
+       WHERE tm.trip_id = $1 AND tm.user_id::text = $2
+       LIMIT 1`,
+      [tripId, options.currentUserId]
+    );
+    if (currentMember[0]) {
+      parts.push(`Текущий пользователь: ${currentMember[0].name || "без имени"} (userId: ${currentMember[0].user_id}; membershipId: ${currentMember[0].membership_id}; роль: ${currentMember[0].role})`);
+    }
+  }
 
   if (t.description) parts.push(`Описание: ${t.description}`);
   if (t.note) parts.push(`Заметка организатора: ${t.note}`);
@@ -63,9 +92,9 @@ export async function fetchTripContext(
     const lat = departure.lat;
     const lng = departure.lng;
     const coords = lat != null && lng != null ? ` (${lat}, ${lng})` : "";
-    parts.push(`Отправление: ${departure.label}${coords}`);
+    parts.push(`Исходная точка из визарда (не использовать вместо индивидуального транспортного плана): ${departure.label}${coords}`);
   } else if (departure?.city) {
-    parts.push(`Отправление: ${departure.city}`);
+    parts.push(`Исходная точка из визарда (не использовать вместо индивидуального транспортного плана): ${departure.city}`);
   }
 
   // travel dates from creation_state_json
@@ -193,8 +222,12 @@ export async function fetchTripContext(
   }
 
   // route_legs (transport between stops)
-  const legs = await query<{ from_stop: string; to_stop: string; mode: string; duration: string; distance: string }>(
-    `SELECT rs1.name AS from_stop, rs2.name AS to_stop, rl.mode, rl.duration, rl.distance
+  const legs = await query<{
+    from_stop: string; to_stop: string; mode: string; duration: string; distance: string;
+    from_lat: string; from_lng: string; to_lat: string; to_lng: string;
+  }>(
+    `SELECT rs1.name AS from_stop, rs2.name AS to_stop, rl.mode, rl.duration, rl.distance,
+            rs1.lat::text AS from_lat, rs1.lng::text AS from_lng, rs2.lat::text AS to_lat, rs2.lng::text AS to_lng
      FROM route_legs rl
      JOIN route_stops rs1 ON rs1.id = rl.from_stop_id
      JOIN route_stops rs2 ON rs2.id = rl.to_stop_id
@@ -205,8 +238,78 @@ export async function fetchTripContext(
   );
   if (legs.length) {
     parts.push(
-      `Переезды: ${legs.map((l) => `${l.from_stop} → ${l.to_stop}: ${l.mode}, ${l.duration}, ${l.distance}`).join("; ")}`
+      `Переезды внутри поездки (ETA локальные и ориентировочные, это не расписание рейсов): ${legs.map((l) => {
+        const estimate = estimateLocalTransportBetweenCoordinates(
+          { lat: Number(l.from_lat), lon: Number(l.from_lng) },
+          { lat: Number(l.to_lat), lon: Number(l.to_lng) },
+          routeModeForEstimate(l.mode)
+        );
+        if (!estimate) return `${l.from_stop} → ${l.to_stop}: ${l.mode}, ${l.duration}, ${l.distance}`;
+        const via = estimate.via.length ? `, через ${estimate.via.join(" → ")}` : "";
+        return `${l.from_stop} → ${l.to_stop}: ${l.mode}, ≈ ${conciseDuration(estimate.durationMinutes)}, ≈ ${Math.round(estimate.distanceKm)} км${via}, источник ${estimate.source}`;
+      }).join("; ")}`
     );
+  }
+
+  // Participant-specific arrival/departure is separate from the shared Belarus itinerary.
+  const participantTransport = await query<{
+    membership_id: string;
+    user_id: string;
+    user_name: string;
+    origin_json: Record<string, unknown>;
+    destination_json: Record<string, unknown>;
+    return_json: Record<string, unknown>;
+    outbound_at: string;
+    return_at: string;
+    mode: string;
+    estimated_duration_minutes: number | null;
+    estimated_distance_km: string | null;
+    estimated_cost: string | null;
+    currency: string;
+    provider_source: string | null;
+    status: string;
+    legs_json: unknown;
+  }>(
+    `SELECT p.membership_id, p.user_id::text, COALESCE(u.name, '') AS user_name,
+            p.origin_json, p.destination_json, p.return_json,
+            p.outbound_at::text, p.return_at::text, p.mode, p.estimated_duration_minutes,
+            p.estimated_distance_km::text, p.estimated_cost::text, p.currency,
+            p.provider_source, p.status, p.legs_json
+     FROM participant_travel_plans p
+     JOIN users u ON u.id = p.user_id
+     WHERE p.trip_id = $1
+     ORDER BY p.created_at ASC`,
+    [tripId]
+  );
+  if (participantTransport.length) {
+    const lines = participantTransport.map((plan) => {
+      const origin = typeof plan.origin_json?.label === "string" ? plan.origin_json.label : "не указано";
+      const destination = typeof plan.destination_json?.label === "string" ? plan.destination_json.label : "не указано";
+      const returnPlace = typeof plan.return_json?.label === "string" ? plan.return_json.label : origin;
+      const isCurrent = Boolean(options.currentUserId && plan.user_id === options.currentUserId);
+      const duration = plan.estimated_duration_minutes == null ? "время до места прибытия не рассчитано" : `до места прибытия ≈ ${plan.estimated_duration_minutes} мин`;
+      const distance = plan.estimated_distance_km == null ? "расстояние до места прибытия не рассчитано" : `до места прибытия ≈ ${plan.estimated_distance_km} км`;
+      const cost = plan.estimated_cost == null ? "стоимость не указана" : `${plan.estimated_cost} ${plan.currency}`;
+      const rawLegs = Array.isArray(plan.legs_json) ? plan.legs_json : [];
+      const legDetails = rawLegs.map((raw) => {
+        if (!raw || typeof raw !== "object") return null;
+        const leg = raw as Record<string, unknown>;
+        const fromLeg = leg.from && typeof leg.from === "object" ? (leg.from as Record<string, unknown>) : {};
+        const toLeg = leg.to && typeof leg.to === "object" ? (leg.to as Record<string, unknown>) : {};
+        const fromLabel = typeof fromLeg.label === "string" ? fromLeg.label : "?";
+        const toLabel = typeof toLeg.label === "string" ? toLeg.label : "?";
+        const direction = leg.direction === "return" ? "обратно" : "туда";
+        const legDuration = typeof leg.durationMinutes === "number" ? `≈ ${leg.durationMinutes} мин` : "время не рассчитано";
+        const legDistance = typeof leg.distanceKm === "number" ? `≈ ${Math.round(leg.distanceKm)} км` : "расстояние не рассчитано";
+        const source = typeof leg.providerSource === "string" ? leg.providerSource : "local-transport-model";
+        return `${direction}: ${fromLabel} → ${toLabel}, ${legDuration}, ${legDistance}, ${source}`;
+      }).filter((value): value is string => Boolean(value));
+      const legsText = legDetails.length ? `; сегменты: ${legDetails.join(" / ")}` : "";
+      return `${isCurrent ? "[ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ] " : ""}${plan.user_name}: ${origin} → ${destination}; ${plan.mode}; отправление ${plan.outbound_at}; возвращение ${plan.return_at} → ${returnPlace}; ${duration}; ${distance}; ${cost}; статус ${plan.status}; источник ETA ${plan.provider_source ?? "local-transport-model"}${legsText}. ETA является ориентировочной оценкой, а не расписанием рейса.`;
+    });
+    parts.push(`Транспорт участников (индивидуальные планы, не смешивать с переездами внутри поездки): ${lines.join(" | ")}`);
+  } else {
+    parts.push("Транспорт участников: индивидуальные планы пока не заполнены.");
   }
 
   // budget categories
@@ -288,7 +391,7 @@ export async function fetchTripContext(
 
 export async function fetchTripContextSnapshot(
   tripId: string,
-  options: { currentLocation?: AlesyaCurrentLocation } = {}
+  options: { currentLocation?: AlesyaCurrentLocation; currentUserId?: string } = {}
 ): Promise<AlesyaTripContextSnapshot | null> {
   const context = await fetchTripContext(tripId, options);
   if (!context) return null;

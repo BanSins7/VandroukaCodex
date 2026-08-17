@@ -315,7 +315,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         title: expense.title,
         categoryId: (expense.categoryId ?? expense.category_id ?? "other") as BudgetCategoryId,
         amount: Number(expense.amount ?? 0),
-        currency: expense.currency ?? data.currency ?? "USD",
+        currency: expense.currency ?? resolvedCurrency,
         createdAt: expense.createdAt ?? expense.created_at ?? new Date().toISOString(),
         estimated: expense.estimated ?? false,
         source: expense.source ?? undefined,

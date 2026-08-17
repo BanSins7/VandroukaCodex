@@ -51,13 +51,12 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthGate } from "@/hooks/useAuthGate";
-import { useTripCalendar, useTripRoute, useTripLocations, saveTripCalendarEvent, saveTripCalendarEvents, saveTripRoute, deleteTripCalendarEvent, removeLocationSelection, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
+import { useTripCalendar, useTripRoute, useTripLocations, saveTripCalendarEvent, saveTripCalendarEvents, saveTripRoute, deleteTripCalendarEvent, deleteTripBooking, removeLocationSelection, syncTripRouteFromCalendar } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import { TripCalendarSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import { buildRoutePlanFromPlaces, type RouteEnhancementOptions } from "@/lib/tripLocationRouteSync";
 import { tripDurationDaysFromTrip } from "@/lib/tripTravelDates";
-import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import type { RouteLeg, RouteStop, RouteStopType } from "@/types/tripRoute";
 import styles from "./TripCalendarView.module.scss";
 
@@ -151,7 +150,7 @@ function resolveCalendarImageSrc(image?: string): string | undefined {
   return value;
 }
 
-type NewCalendarEventKind = "activity" | "walk" | "route-stop" | "restaurant" | "fuel" | "note";
+type NewCalendarEventKind = "activity" | "walk" | "route-stop" | "restaurant" | "fuel";
 
 const NEW_EVENT_KIND_OPTIONS: Array<{
   value: NewCalendarEventKind;
@@ -162,7 +161,6 @@ const NEW_EVENT_KIND_OPTIONS: Array<{
   { value: "route-stop", labelKey: "tripWorkspace.calendar.types.routeStop" },
   { value: "restaurant", labelKey: "tripWorkspace.calendar.types.restaurant" },
   { value: "fuel", labelKey: "tripWorkspace.calendar.types.fuel" },
-  { value: "note", labelKey: "tripWorkspace.calendar.types.note" },
 ];
 
 function eventTypeClassName(type: CalendarEvent["type"]): string {
@@ -178,7 +176,26 @@ function isRouteCalendarEvent(event: CalendarEvent): boolean {
 function routeStopIdFromEvent(event: CalendarEvent, tripId: string): string | null {
   const scopedPrefix = `cal-stop-${tripId}-`;
   if (event.id.startsWith(scopedPrefix)) return event.id.slice(scopedPrefix.length);
+  if (event.id.startsWith("local-route-")) return event.id.slice("local-route-".length);
   return event.id.startsWith("cal-stop-") ? event.id.slice("cal-stop-".length) : null;
+}
+
+function withCalendarEventTime(event: CalendarEvent, nextTime: string): CalendarEvent {
+  const normalizedTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(nextTime) ? nextTime : "10:00";
+  const lines = event.lines.length > 0
+    ? event.lines.map((line, index) => {
+        if (index !== 0) return line;
+        const fallback = line.fallback?.trim() ?? "";
+        const nextFallback = /(\d{1,2}):(\d{2})/.test(fallback)
+          ? fallback.replace(/\d{1,2}:\d{2}/, normalizedTime)
+          : fallback
+            ? `${normalizedTime} • ${fallback}`
+            : normalizedTime;
+        return { ...line, fallback: nextFallback };
+      })
+    : [{ key: "", fallback: normalizedTime }];
+
+  return { ...event, time: normalizedTime, lines };
 }
 
 function isMovableCalendarEvent(event: CalendarEvent): boolean {
@@ -206,36 +223,31 @@ function buildManualEvent(
     type: kind,
     date,
     time: normalizedTime,
-    tagKey: kind === "note"
-      ? "tripWorkspace.calendar.tags.note"
-      : kind === "walk"
-        ? "tripWorkspace.calendar.tags.walk"
-        : kind === "route-stop"
-          ? "tripWorkspace.calendar.tags.routeStop"
-          : kind === "restaurant"
-            ? "tripWorkspace.calendar.tags.restaurant"
-            : kind === "fuel"
-              ? "tripWorkspace.calendar.tags.fuel"
-              : "tripWorkspace.calendar.tags.activity",
-    tagFallback: kind === "note"
-      ? "Note"
-      : kind === "walk"
-        ? "Walk"
-        : kind === "route-stop"
-          ? "Route stop"
-          : kind === "restaurant"
-            ? "Restaurant"
-            : kind === "fuel"
-              ? "Fuel"
-              : "Activity",
+    tagKey: kind === "walk"
+      ? "tripWorkspace.calendar.tags.walk"
+      : kind === "route-stop"
+        ? "tripWorkspace.calendar.tags.routeStop"
+        : kind === "restaurant"
+          ? "tripWorkspace.calendar.tags.restaurant"
+          : kind === "fuel"
+            ? "tripWorkspace.calendar.tags.fuel"
+            : "tripWorkspace.calendar.tags.activity",
+    tagFallback: kind === "walk"
+      ? "Walk"
+      : kind === "route-stop"
+        ? "Route stop"
+        : kind === "restaurant"
+          ? "Restaurant"
+          : kind === "fuel"
+            ? "Fuel"
+            : "Activity",
     titleKey: title,
     titleFallback: title,
     lines: [{ key: "", fallback: lineFallback }],
   };
 }
 
-function routeStopTypeForEventKind(kind: NewCalendarEventKind): RouteStopType | null {
-  if (kind === "note") return null;
+function routeStopTypeForEventKind(kind: NewCalendarEventKind): RouteStopType {
   if (kind === "restaurant") return "restaurant";
   return "custom";
 }
@@ -255,7 +267,6 @@ function routeStopFromManualEvent(
   pickedCoordinates: [number, number] | null
 ): RouteStop | null {
   const type = routeStopTypeForEventKind(kind);
-  if (!type) return null;
   const day = dayNumberFromBaseDate(baseWeekStart, event.date);
   if (!pickedCoordinates) return null;
   const namePrefix =
@@ -867,6 +878,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+  const [selectedEventTime, setSelectedEventTime] = useState("10:00");
+  const [savingSelectedEvent, setSavingSelectedEvent] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [direction, setDirection] = useState(0);
   const [addEventOpen, setAddEventOpen] = useState(false);
@@ -879,13 +892,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const [addEventCoordinates, setAddEventCoordinates] = useState<[number, number] | null>(null);
   const [savingEvent, setSavingEvent] = useState(false);
   const dragSnapshotRef = useRef<{ eventId: string; date: string; position: number } | null>(null);
-  const materializedOnboardingRouteRef = useRef(false);
 
   const routeEnhancementOptions = useMemo(() => {
     const creation = trip?.creationState;
     const creationTravelers =
       1 + (creation?.selectedFriends?.length ?? 0) + (creation?.emailInvites?.length ?? 0);
-    const memberTravelers = 1 + (trip?.members?.length ?? 0);
+    const memberTravelers = trip?.members?.length ?? 0;
     return {
       travelerCount: Math.max(1, creationTravelers, memberTravelers),
       budgetAmount: creation?.budgetAmount ?? trip?.totalBudget ?? 0,
@@ -919,37 +931,6 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   }, [refetch, tripId]);
 
   useEffect(() => {
-    if (isGuest || materializedOnboardingRouteRef.current || !tripId || !trip) return;
-    const rawStops = trip.creationState?.routePlanning?.selectedRouteStops ?? [];
-    if (rawStops.length === 0) return;
-    const apiDays = (apiCalendar?.days ?? []).map(mapApiDay);
-    const hasApiEvents = apiDays.some((day) => day.events.length > 0);
-    if (hasApiEvents) return;
-
-    materializedOnboardingRouteRef.current = true;
-    void materializeOnboardingRoute(tripId, rawStops, {
-      tripDays: tripDurationDaysFromTrip(trip),
-      locale: i18n.language,
-      ...(trip.creationState?.routePlanning?.selectedServiceStops
-        ? { selectedServiceStops: trip.creationState.routePlanning.selectedServiceStops }
-        : {}),
-      ...routeEnhancementOptions,
-    })
-      .then((result) => {
-        if (!result?.routePoints.length) {
-          materializedOnboardingRouteRef.current = false;
-          return;
-        }
-        useTripsStore.getState().setRoutePoints(tripId, result.routePoints);
-        void refetch();
-      })
-      .catch((error) => {
-        materializedOnboardingRouteRef.current = false;
-        console.warn("[trip-calendar] onboarding route materialize failed", error);
-      });
-  }, [apiCalendar?.days, i18n.language, isGuest, refetch, routeEnhancementOptions, trip, tripId]);
-
-  useEffect(() => {
     if (!apiCalendar) {
       setDays(clampCalendarDays(buildEmptyWeek(baseWeekStart, weekOffset), baseWeekStart, tripEndDate));
       setSelectedDate(null);
@@ -960,7 +941,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     if (!hasApiEvents) {
       setDays(
         clampCalendarDays(
-          buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset, routeEnhancementOptions),
+          isGuest
+            ? buildCalendarDaysFromLocalRoute(trip, baseWeekStart, weekOffset, routeEnhancementOptions)
+            : buildEmptyWeek(baseWeekStart, weekOffset),
           baseWeekStart,
           tripEndDate
         )
@@ -977,7 +960,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       )
     );
     setSelectedDate(null);
-  }, [apiCalendar, baseWeekStart, routeEnhancementOptions, trip, tripEndDate, weekOffset]);
+  }, [apiCalendar, baseWeekStart, isGuest, routeEnhancementOptions, trip, tripEndDate, weekOffset]);
 
   const monthLabel = format(weekStart, "LLLL yyyy", { locale: dateLocale });
 
@@ -987,7 +970,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   );
 
   const href = useCallback(
-    (section: string) => withLocale(`/dashboard/trip/${tripId}/${section}`, locale),
+    (section: string, query?: string) =>
+      withLocale(`/dashboard/trip/${tripId}/${section}${query ? `?${query}` : ""}`, locale),
     [locale, tripId]
   );
 
@@ -1042,7 +1026,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       return;
     }
 
-    const addsRoutePoint = routeStopTypeForEventKind(addEventKind) !== null;
+    const addsRoutePoint = true;
     if (addsRoutePoint && !addEventMapStep) {
       setAddEventMapStep(true);
       setAddEventCoordinates(null);
@@ -1123,11 +1107,59 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   };
 
   const handleAlesya = () => {
-    showToast.info(t("tripWorkspace.calendar.dinnerSearching"));
+    router.push(href("assistant"));
   };
 
   const handleOpenEvent = (event: CalendarEvent) => {
     setSelectedEvent(event);
+    const parsedTime = parseTimeFromLine(event.time ?? event.lines[0]?.fallback);
+    setSelectedEventTime(parsedTime == null ? "10:00" : formatTimeMinutes(parsedTime));
+  };
+
+  const handleSaveSelectedEventTime = async () => {
+    if (!selectedEvent || savingSelectedEvent) return;
+    const previousSelectedEvent = selectedEvent;
+    const updatedEvent = withCalendarEventTime(selectedEvent, selectedEventTime);
+    const previousDays = days;
+    const nextDays = days.map((day) =>
+      day.date === updatedEvent.date
+        ? {
+            ...day,
+            events: sortEventsChronologically(
+              day.events.map((event) => (event.id === updatedEvent.id ? updatedEvent : event))
+            ),
+          }
+        : day
+    );
+    const updatedDay = nextDays.find((day) => day.date === updatedEvent.date);
+    const position = updatedDay?.events.findIndex((event) => event.id === updatedEvent.id) ?? 0;
+
+    setDays(nextDays);
+    setSelectedEvent(updatedEvent);
+
+    if (isGuest) {
+      showToast.success(t("tripWorkspace.calendar.timeUpdated"));
+      return;
+    }
+
+    setSavingSelectedEvent(true);
+    try {
+      await ensureTripOnServer(tripId);
+      await saveTripCalendarEvent(
+        tripId,
+        calendarEventPayload(updatedEvent, updatedEvent.date, Math.max(0, position))
+      );
+      await syncTripRouteFromCalendar(tripId);
+      await Promise.all([refetch(), refetchRoute()]);
+      dispatchItineraryUpdated(tripId);
+      showToast.success(t("tripWorkspace.calendar.timeUpdated"));
+    } catch {
+      setDays(previousDays);
+      setSelectedEvent(previousSelectedEvent);
+      showToast.error(t("tripWorkspace.calendar.saveError"));
+    } finally {
+      setSavingSelectedEvent(false);
+    }
   };
 
   const handleDeleteEvent = async (event: CalendarEvent) => {
@@ -1158,7 +1190,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         ? selectedLocations.find((item) => item.id === catalogId)
         : undefined;
 
-      if (selection) {
+      if (event.bookingId) {
+        await deleteTripBooking(tripId, event.bookingId);
+      } else if (selection) {
         await removeLocationSelection(tripId, selection.selectionId, selection.revision);
       } else if (routeStop) {
         const nextStops = routeStops.filter((stop) => stop.id !== routeStop.id);
@@ -1194,11 +1228,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       selectedEvent.type === "fuel" ||
       isRouteCalendarEvent(selectedEvent)
     ) {
-      router.push(href("route"));
-      setSelectedEvent(null);
-      return;
-    }
-    if (selectedEvent.type === "note") {
+      const stopId = routeStopIdFromEvent(selectedEvent, tripId);
+      router.push(href("route", stopId ? `focusStop=${encodeURIComponent(stopId)}` : undefined));
       setSelectedEvent(null);
       return;
     }
@@ -1381,14 +1412,27 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         footer={
           selectedEvent ? (
             <div className={styles.modalActions}>
-              <Button variant="outline" onClick={() => setSelectedEvent(null)}>
+              <Button variant="outline" onClick={() => setSelectedEvent(null)} disabled={savingSelectedEvent}>
                 {t("common.close")}
               </Button>
-              <Button onClick={handleEventAction}>
-                {selectedEvent.type === "flight" || selectedEvent.type === "activity"
-                    ? t("tripWorkspace.calendar.openRoute")
-                    : t("tripWorkspace.calendar.viewDetails")}
+              <Button
+                variant="outline"
+                onClick={() => void handleSaveSelectedEventTime()}
+                disabled={savingSelectedEvent}
+              >
+                {savingSelectedEvent ? t("common.saving") : t("tripWorkspace.calendar.saveTime")}
               </Button>
+              {(selectedEvent.type === "flight" ||
+                selectedEvent.type === "activity" ||
+                selectedEvent.type === "walk" ||
+                selectedEvent.type === "route-stop" ||
+                selectedEvent.type === "restaurant" ||
+                selectedEvent.type === "fuel" ||
+                isRouteCalendarEvent(selectedEvent)) && (
+                <Button onClick={handleEventAction} disabled={savingSelectedEvent}>
+                  {t("tripWorkspace.calendar.openRoute")}
+                </Button>
+              )}
             </div>
           ) : undefined
         }
@@ -1404,9 +1448,16 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             >
               <EventCardContent event={selectedEvent} />
             </article>
-            <p className={styles.modalHint}>
-              {t("tripWorkspace.calendar.dragHint")}
-            </p>
+            <div className={styles.eventTimeEditor}>
+              <Input
+                label={t("tripWorkspace.calendar.createEventTimeLabel")}
+                type="time"
+                value={selectedEventTime}
+                onChange={(event) => setSelectedEventTime(event.target.value || "10:00")}
+                disabled={savingSelectedEvent}
+              />
+              <p>{t("tripWorkspace.calendar.timeEditHint")}</p>
+            </div>
           </div>
         )}
       </Modal>
@@ -1438,7 +1489,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             </Button>
             <Button
               onClick={() => void handleSaveNewEvent()}
-              disabled={savingEvent || (addEventMapStep && routeStopTypeForEventKind(addEventKind) !== null && !addEventCoordinates)}
+              disabled={savingEvent || (addEventMapStep && !addEventCoordinates)}
             >
               {addEventMapStep ? t("common.confirm") : t("tripWorkspace.calendar.createEventSave")}
             </Button>

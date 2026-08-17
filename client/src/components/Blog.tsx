@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
 import {
   BookOpen, Clock, Calendar, Search, ArrowRight,
-  ArrowLeft, Tag, User, TrendingUp,
+  ArrowLeft, Tag, TrendingUp,
   PenLine, Send, ShieldCheck, Plus, Bookmark, BookmarkCheck,
 } from "lucide-react";
 import { Badge } from "./ui/Badge";
@@ -155,7 +155,15 @@ function PostCard({ post, featured, onOpen }: PostCardProps) {
                 ? <BookmarkCheck size={16} aria-hidden="true" />
                 : <Bookmark size={16} aria-hidden="true" />}
             </button>
-            <button type="button" className={styles.readMore} aria-label={`${t("blog.readMore")}: ${post.title}`}>
+            <button
+              type="button"
+              className={styles.readMore}
+              aria-label={`${t("blog.readMore")}: ${post.title}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpen(post);
+              }}
+            >
               {t("blog.readMore")} <ArrowRight size={14} aria-hidden="true" />
             </button>
           </div>
@@ -653,23 +661,6 @@ export function Blog() {
         <span className={styles.writePromptHint}>{t("blogExtra.writePromptHint")}</span>
       </div>
 
-      <section className={styles.newsletter} aria-label={t("blog.newsletterTitle")}>
-        <div className={styles.newsletterIcon} aria-hidden="true">
-          <User size={20} />
-        </div>
-        <div className={styles.newsletterContent}>
-          <h2 className={styles.newsletterTitle}>{t("blog.newsletterTitle")}</h2>
-          <p className={styles.newsletterText}>{t("blog.newsletterText")}</p>
-        </div>
-        <div className={styles.newsletterForm}>
-          <Input
-            type="email"
-            placeholder={t("blog.newsletterPlaceholder")}
-            aria-label={t("blog.newsletterEmailLabel")}
-          />
-          <button type="button" className={styles.newsletterBtn}>{t("blog.newsletterBtn")}</button>
-        </div>
-      </section>
     </div>
   );
 }

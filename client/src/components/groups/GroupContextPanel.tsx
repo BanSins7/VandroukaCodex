@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   Bot,
@@ -23,6 +24,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import { useTripEstimateSummary } from "@/hooks/useTripEstimateSummary";
 import { getTripProgress, type TripProgressStep } from "@/lib/groupTripProgress";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import styles from "./GroupContextPanel.module.scss";
 
 export type ContextTab = "plan" | "group";
@@ -62,10 +64,28 @@ export function GroupContextPanel({
   variant = "sidebar",
 }: GroupContextPanelProps) {
   const { t } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const locale = getLocaleFromPath(pathname ?? "/") ?? DEFAULT_LOCALE;
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId) ?? null);
   const estimate = useTripEstimateSummary(trip);
   const progress = useMemo(() => getTripProgress(trip), [trip]);
-  const smartTips = useSmartTips(trip, progress, estimate);
+  const tripHref = useCallback(
+    (section: "route" | "budget" | "calendar" | "settings") =>
+      withLocale(`/dashboard/trip/${tripId ?? ""}/${section}`, locale),
+    [locale, tripId]
+  );
+  const smartTipActions = useMemo(
+    () => ({
+      onPreferences: () => onTabChange("group"),
+      onDates: () => router.push(tripHref("settings")),
+      onOptimize: onAskAlisa ? () => onAskAlisa(t("smartTips.optimizePrompt")) : undefined,
+      onBudget: () => router.push(tripHref("budget")),
+      onCalendar: () => router.push(tripHref("calendar")),
+    }),
+    [onAskAlisa, onTabChange, router, t, tripHref]
+  );
+  const smartTips = useSmartTips(trip, progress, estimate, smartTipActions);
 
   const routePoints = useMemo(() => {
     if (!trip) return [];
@@ -200,7 +220,7 @@ export function GroupContextPanel({
                   <p className={styles.planCardMeta}>{trip.route.totalDuration}</p>
                 )}
                 {routePoints.length > 0 && (
-                  <Link href="/dashboard/map" className={styles.planCardLink}>
+                  <Link href={tripHref("route")} className={styles.planCardLink}>
                     <MapPin size={12} />
                     {t("groupsMessenger.viewOnMap")}
                   </Link>
@@ -221,7 +241,7 @@ export function GroupContextPanel({
                   </p>
                 )}
                 {estimate.total > 0 && (
-                  <Link href="/dashboard/estimates" className={styles.planCardLink}>
+                  <Link href={tripHref("budget")} className={styles.planCardLink}>
                     <ArrowRight size={12} />
                     {t("groupsMessenger.details")}
                   </Link>
@@ -264,14 +284,14 @@ export function GroupContextPanel({
             )}
 
             <div className={styles.ctaRow}>
-              <Link href="/dashboard/planner" className={styles.cta}>
+              <Link href={withLocale("/dashboard/planner", locale)} className={styles.cta}>
                 {t("groupsMessenger.openPlanner")}
               </Link>
-              <Link href="/dashboard/map" className={styles.ctaOutline}>
+              <Link href={tripHref("route")} className={styles.ctaOutline}>
                 <MapPin size={14} />
                 {t("groupsMessenger.onMap")}
               </Link>
-              <Link href="/dashboard/estimates" className={styles.ctaOutline}>
+              <Link href={tripHref("budget")} className={styles.ctaOutline}>
                 <Receipt size={14} />
                 {t("groupsMessenger.fullEstimate")}
               </Link>

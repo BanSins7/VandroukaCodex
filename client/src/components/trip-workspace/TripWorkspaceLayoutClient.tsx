@@ -5,8 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { emitTripSync } from "@/lib/tripSyncBus";
 import { PageTransition } from "@/components/PageTransition";
 import { TripWorkspaceShell } from "@/components/trip-workspace/TripWorkspaceShell";
-import { TripAlesyaAssistant } from "@/components/trip-workspace/TripAlesyaAssistant";
-import { getTripSectionFromPath } from "@/lib/tripAlesyaContext";
 import { ensureTripWorkspaceTripInStore } from "@/lib/ensureTripWorkspaceTrip";
 import { useTripCreationState } from "@/hooks/useTripCreationState";
 import { useTripItinerarySync } from "@/hooks/useTripItinerarySync";
@@ -110,14 +108,10 @@ export function TripWorkspaceLayoutClient({
     });
   }, [tripId, isHydrated, isGuest, isAuthenticated, queryClient]);
 
-  const section = getTripSectionFromPath(pathname, tripId);
-  const showAlesyaAssistant = section !== "chat" && section !== "assistant";
-
   return (
     <PageTransition fullscreen>
       <TripWorkspaceShell tripId={tripId}>
         {children}
-        {showAlesyaAssistant && <TripAlesyaAssistant tripId={tripId} />}
       </TripWorkspaceShell>
     </PageTransition>
   );

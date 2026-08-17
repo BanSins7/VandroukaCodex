@@ -109,6 +109,12 @@
 }
 
 .originField { grid-column: span 2; }
+.costControl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 86px;
+  gap: $space-2;
+}
+
 .inlineControl { display: flex; gap: $space-2; min-width: 0; }
 .inlineControl button, .actions button {
   display: inline-flex;

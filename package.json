@@ -26,7 +26,10 @@
     "qa:alesya-catalog-context": "node qa/verify-alesya-catalog-context-fix.mjs",
     "qa:billing": "node qa/verify-billing-foundation.mjs",
     "qa:responsive:static": "node qa/verify-responsive-tz.mjs",
-    "qa:responsive": "playwright test qa/e2e/responsive-tz.spec.mjs --project=chromium-1440"
+    "qa:responsive": "playwright test qa/e2e/responsive-tz.spec.mjs --project=chromium-1440",
+    "qa:tz-show": "node qa/verify-tz-show-readiness.mjs",
+    "qa:group-individual-auth": "node qa/verify-group-individual-auth.mjs",
+    "qa:transport-rework": "node qa/verify-transport-rework.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

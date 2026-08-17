@@ -45,6 +45,18 @@ export type RecentAccount = Pick<User, "id" | "email" | "name" | "avatar">;
 
 const RECENT_ACCOUNTS_KEY = "vandrouka-recent-accounts";
 
+function persistableAvatar(avatar?: string): string | undefined {
+  if (!avatar) return undefined;
+  const value = avatar.trim();
+  // Never persist previews/base64 images in localStorage. A single uploaded photo
+  // can exceed the browser quota and prevent login entirely. The live user object
+  // still keeps the avatar; after reload /auth/me restores it from the server.
+  if (!value || value.startsWith("data:") || value.startsWith("blob:") || value.length > 2048) {
+    return undefined;
+  }
+  return value;
+}
+
 export function readRecentAccounts(): RecentAccount[] {
   if (typeof window === "undefined") return [];
   try {
@@ -59,22 +71,37 @@ export function readRecentAccounts(): RecentAccount[] {
 
 function rememberAccount(user: User) {
   if (typeof window === "undefined" || user.isGuest || !user.email) return;
+  const avatar = persistableAvatar(user.avatar);
   const account: RecentAccount = {
     id: user.id,
     email: user.email,
     name: user.name,
-    ...(user.avatar ? { avatar: user.avatar } : {}),
+    ...(avatar ? { avatar } : {}),
   };
-  const accounts = [account, ...readRecentAccounts().filter((item) => item.id !== user.id)].slice(0, 5);
-  localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(accounts));
+  const accounts = [account, ...readRecentAccounts().filter((item) => item.id !== user.id)]
+    .slice(0, 5)
+    .map((item) => {
+      const safeAvatar = persistableAvatar(item.avatar);
+      return safeAvatar ? { ...item, avatar: safeAvatar } : { id: item.id, email: item.email, name: item.name };
+    });
+  try {
+    localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // Recent-account history must never block authentication.
+    try { localStorage.removeItem(RECENT_ACCOUNTS_KEY); } catch { /* noop */ }
+  }
 }
 
 export function forgetRecentAccount(id: string) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(
-    RECENT_ACCOUNTS_KEY,
-    JSON.stringify(readRecentAccounts().filter((account) => account.id !== id)),
-  );
+  try {
+    localStorage.setItem(
+      RECENT_ACCOUNTS_KEY,
+      JSON.stringify(readRecentAccounts().filter((account) => account.id !== id)),
+    );
+  } catch {
+    try { localStorage.removeItem(RECENT_ACCOUNTS_KEY); } catch { /* noop */ }
+  }
 }
 
 export interface RegisterResult {
@@ -506,7 +533,12 @@ export const useAuthStore = create<AuthState>()(
     {
       name: "auth-storage",
       partialize: (state) => ({
-        user: state.user,
+        user: state.user
+          ? (() => {
+              const avatar = persistableAvatar(state.user.avatar);
+              return avatar ? { ...state.user, avatar } : { ...state.user, avatar: undefined };
+            })()
+          : null,
         isAuthenticated: state.isAuthenticated,
         isGuest: state.isGuest,
         sessionExpiresAt: state.sessionExpiresAt,

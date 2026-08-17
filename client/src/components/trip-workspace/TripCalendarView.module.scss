@@ -576,11 +576,26 @@
   gap: $space-6;
 }
 
-.modalHint {
-  margin: 0;
-  font-size: $fs-12;
-  line-height: $lh-snug;
-  color: var(--c-text-muted);
+.eventTimeEditor {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  align-items: end;
+  gap: $space-4;
+  padding: $space-4 0 0;
+  border-top: 1px solid var(--c-border);
+  background: transparent;
+
+  p {
+    margin: 0 0 $space-2;
+    color: var(--c-text-subtle);
+    font-size: $fs-12;
+    line-height: $lh-snug;
+  }
+
+  @media (max-width: $bp-md - 1) {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
 }
 
 .modalActions {

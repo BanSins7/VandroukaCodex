@@ -149,7 +149,7 @@ function encodeMimeWord(value: string): string {
 }
 
 function senderHeader(senderEmail: string): string {
-  return `${encodeMimeWord("Vandrouka")} <${assertEmailAddress(senderEmail)}>`;
+  return `${encodeMimeWord("BELTRIP")} <${assertEmailAddress(senderEmail)}>`;
 }
 
 function optionalEmailHeader(email: string | undefined): string | undefined {
@@ -302,9 +302,9 @@ export function emailFromAddress(): string {
   if (process.env.EMAIL_FROM?.trim()) return process.env.EMAIL_FROM.trim();
   if (process.env.SMTP_FROM?.trim()) return process.env.SMTP_FROM.trim();
   const smtpUser = process.env.SMTP_USER?.trim();
-  if (smtpUser?.includes("@")) return `Vandrouka <${smtpUser}>`;
+  if (smtpUser?.includes("@")) return `BELTRIP <${smtpUser}>`;
   if (gmailConfigured()) return senderHeader(gmailSettings().senderEmail);
-  return "Vandrouka <noreply@beltripplanner.com>";
+  return "BELTRIP <noreply@beltripplanner.com>";
 }
 
 export function emailReplyTo(): string | undefined {

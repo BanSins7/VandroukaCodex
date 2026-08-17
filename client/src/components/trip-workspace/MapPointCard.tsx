@@ -76,11 +76,22 @@ export function MapPointCard({ stop, onClose, onMoreInfo }: MapPointCardProps) {
   return createPortal(
     <div
       ref={cardRef}
-      className={`${styles.card} ${visible ? styles.cardVisible : styles.cardHidden}`}
+      className={`${styles.card} ${visible ? styles.cardVisible : styles.cardHidden} ${onMoreInfo ? styles.cardInteractive : ""}`}
       style={{ left: position.x, top: position.y }}
-      role="dialog"
+      role={onMoreInfo ? "button" : "dialog"}
+      tabIndex={onMoreInfo ? 0 : undefined}
       aria-label={stop.name}
       aria-live="polite"
+      onClick={(event) => {
+        if (!onMoreInfo) return;
+        if ((event.target as HTMLElement).closest("button")) return;
+        onMoreInfo();
+      }}
+      onKeyDown={(event) => {
+        if (!onMoreInfo || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        onMoreInfo();
+      }}
     >
       <button
         type="button"

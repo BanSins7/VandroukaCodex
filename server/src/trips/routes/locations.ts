@@ -31,6 +31,7 @@ import {
   publicRating,
   validatePublicRemoteUrl,
 } from "../../catalog/contracts.js";
+import { PUBLIC_TOURIST_CANONICAL_SQL } from "../../catalog/publicPolicy.js";
 
 export const catalogRouter = Router();
 
@@ -259,7 +260,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
       `SELECT ${PUBLIC_COLUMNS}
        FROM location_catalog lc
        LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-       WHERE lc.is_active = true AND lc.content_status = 'published' AND lc.id = ANY($1::text[])
+       WHERE lc.is_active = true AND lc.content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND lc.id = ANY($1::text[])
        ORDER BY array_position($1::text[], lc.id)`,
       [ids]
     );
@@ -279,6 +280,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const category = typeof req.query.category === "string" ? req.query.category : null;
+  const kind = typeof req.query.kind === "string" ? req.query.kind.trim().toLowerCase() : "";
   const withPhoto = req.query.withPhoto === "1" || req.query.withPhoto === "true";
   const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
@@ -300,8 +302,20 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const params: unknown[] = [];
-  const conditions = ["lc.is_active = true", "lc.content_status = 'published'"];
+  const conditions = ["lc.is_active = true", "lc.content_status = 'published'", PUBLIC_TOURIST_CANONICAL_SQL];
   if (withPhoto) conditions.push(PUBLISHABLE_PHOTO_SQL);
+
+  if (kind === "lodging") {
+    conditions.push(`(
+      lower(COALESCE(lc.category, '')) = ANY(ARRAY['lodging','hotel','accommodation']::text[])
+      OR lower(COALESCE(lc.source_category, '')) ~ '(lodg|hotel|hostel|guest|stay|resort|санатор|гостиниц|отел|хостел|усадьб)'
+      OR EXISTS (
+        SELECT 1 FROM unnest(COALESCE(lc.source_tags, ARRAY[]::text[])) AS tag
+        WHERE lower(tag) ~ '(lodg|hotel|hostel|guest|stay|resort|санатор|гостиниц|отел|хостел|усадьб)'
+      )
+      OR lower(COALESCE(lc.name_ru, lc.name, '')) ~ '(гостиниц|отел|хостел|гостев(ой|ая)[[:space:]-]+дом|агроусадьб|санатор|hotel|hostel|guest[[:space:]-]*house|resort|inn)'
+    )`);
+  }
 
   if (category && category !== "all") {
     const group = LEGACY_CATEGORY_GROUPS[category as keyof typeof LEGACY_CATEGORY_GROUPS];
@@ -455,6 +469,12 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
 
   const parsed = selectionsSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  if (access.role !== "organizer") {
+    return res.status(403).json({
+      error: "Only the organizer can replace the shared activity list",
+      code: "ACTIVITY_BULK_ORGANIZER_ONLY",
+    });
+  }
 
   const ids = [...new Set(parsed.data.location_ids ?? parsed.data.locationIds ?? [])];
 
@@ -505,6 +525,7 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
         tripId,
         catalogLocationId,
         actorUserId: req.user!.sub,
+        actorRole: access.role === "organizer" ? "organizer" : "member",
         source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
         assignedMembershipIds:
           parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
@@ -544,6 +565,7 @@ locationsRouter.patch("/selections/:selectionId", async (req: AuthedRequest, res
         tripId,
         selectionId: req.params.selectionId,
         actorUserId: req.user!.sub,
+        actorRole: access.role === "organizer" ? "organizer" : "member",
         revision: parsed.data.revision,
         status: parsed.data.status,
         day: parsed.data.day,
@@ -575,6 +597,12 @@ locationsRouter.post("/selections/reorder", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub, "route:write");
   if (!access) return res.status(404).json({ error: "Trip not found" });
+  if (access.role !== "organizer") {
+    return res.status(403).json({
+      error: "Only the organizer can reorder the shared activity list",
+      code: "ACTIVITY_REORDER_ORGANIZER_ONLY",
+    });
+  }
   const parsed = reorderSelectionSchema.safeParse(req.body);
   if (!parsed.success || parsed.data.items.some((item) => !(item.selection_id ?? item.selectionId))) {
     return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
@@ -622,6 +650,7 @@ locationsRouter.delete("/selections/:selectionId", async (req: AuthedRequest, re
         tripId,
         selectionId: req.params.selectionId,
         actorUserId: req.user!.sub,
+        actorRole: access.role === "organizer" ? "organizer" : "member",
         revision,
       });
       await rebuildRouteFromLocationSelectionsInTx(client, tripId);

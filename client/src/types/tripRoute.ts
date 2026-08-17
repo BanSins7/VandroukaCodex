@@ -114,7 +114,6 @@ const BASE_LEG_MODE_OPTIONS: Omit<RouteLegModeOption, "duration" | "distance" | 
   { mode: "drive", labelKey: "tripWorkspace.route.drive" },
   { mode: "bus", labelKey: "tripWorkspace.route.bus" },
   { mode: "train", labelKey: "tripWorkspace.route.train" },
-  { mode: "transit", labelKey: "tripWorkspace.route.transit" },
 ];
 
 const WALKABLE_LEG_KM = 2;

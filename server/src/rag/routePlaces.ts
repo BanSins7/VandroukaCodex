@@ -1,6 +1,7 @@
 import { query } from "../db.js";
 import { haversineKm, proximityScore } from "../lib/geo.js";
 import { publicRating } from "../catalog/contracts.js";
+import { PUBLIC_TOURIST_CANONICAL_SQL } from "../catalog/publicPolicy.js";
 
 export type RoutePlace = {
   id: string;
@@ -296,8 +297,8 @@ export async function retrieveRoutePlacesOnly(
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               2.0 AS score
-       FROM location_catalog
-       WHERE is_active = true AND content_status = 'published' AND id = ANY($1::text[])`,
+       FROM location_catalog lc
+       WHERE is_active = true AND content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND id = ANY($1::text[])`,
       [includeIds]
     );
     rows.forEach((row) => rowsById.set(row.id, row));
@@ -326,8 +327,9 @@ export async function retrieveRoutePlacesOnly(
                 similarity(COALESCE(city, ''), $1) * 0.75,
                 similarity(COALESCE(region, ''), $1) * 0.55
               ) AS score
-       FROM location_catalog
+       FROM location_catalog lc
        WHERE is_active = true AND content_status = 'published'
+         AND ${PUBLIC_TOURIST_CANONICAL_SQL}
          AND (
            name % $1 OR name_ru % $1 OR name_en % $1 OR name_be % $1 OR name_zh % $1
            OR $1 <% COALESCE(name, '') OR $1 <% COALESCE(name_ru, '')
@@ -361,8 +363,8 @@ export async function retrieveRoutePlacesOnly(
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               0.1 AS score
-       FROM location_catalog
-       WHERE is_active = true AND content_status = 'published'
+       FROM location_catalog lc
+       WHERE is_active = true AND content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL}
        ORDER BY rating DESC, name ASC
        LIMIT $1`,
       [limit]

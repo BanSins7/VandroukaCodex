@@ -20,11 +20,8 @@ import { api } from "@/lib/apiClient";
 import { getAttractionById } from "@/constants/attractions";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
-import {
-  resolveServiceStopsForRoute,
-  type ServiceStopPlaceInput,
-} from "@/lib/routeServicePlaces";
-import { localizeAttraction, localizedCatalogFields } from "@/i18n/publicContent";
+import type { ServiceStopPlaceInput } from "@/lib/routeServicePlaces";
+import { localizeAttraction } from "@/i18n/publicContent";
 
 function parseOnboardingStops(stops: unknown[]): OnboardingRouteStop[] {
   return stops
@@ -112,49 +109,25 @@ export async function materializeOnboardingRoute(
   if (routePlaces.length === 0) return null;
 
   const tripDays = options?.tripDays ?? 3;
-  const locale = options?.locale ?? "ru";
-
-  const hasExplicitServiceSelection = Object.prototype.hasOwnProperty.call(
-    options ?? {},
-    "selectedServiceStops",
-  );
-  let serviceInputs: ServiceStopPlaceInput[];
-
-  if (hasExplicitServiceSelection) {
-    const allowedAnchors = new Set(orderedIds);
-    serviceInputs = (options?.selectedServiceStops ?? [])
-      .filter((selection) => {
-        const [lat, lng] = selection.coordinates;
-        return (
-          allowedAnchors.has(selection.anchorId) &&
-          Number.isFinite(lat) &&
-          Number.isFinite(lng) &&
-          lat !== 0 &&
-          lng !== 0
-        );
-      })
-      .map((selection) => ({
-        ...selection,
-        type: selection.kind === "lodging" ? "accommodation" : "restaurant",
-      }));
-  } else {
-    // Compatibility for trips saved before explicit service selection existed.
-    const legacyServices = await resolveServiceStopsForRoute(
-      orderedIds.map((id, index) => {
-        const place = catalogById.get(id);
-        const stop = orderedStops[index];
-        return {
-          id: stop?.placeId ?? id,
-          name: place
-            ? String(localizedCatalogFields(place.id, locale).name ?? place.name)
-            : stop?.title ?? id,
-          coordinates: place?.coordinates ?? stop?.coordinates ?? [0, 0],
-        };
-      }),
-      locale,
-    );
-    serviceInputs = legacyServices.inputs;
-  }
+  // Only explicitly selected service points may enter the route. Older trips
+  // used to auto-resolve nearby lodging/food; that behavior is intentionally
+  // removed so the platform never manufactures route points for the user.
+  const allowedAnchors = new Set(orderedIds);
+  const serviceInputs: ServiceStopPlaceInput[] = (options?.selectedServiceStops ?? [])
+    .filter((selection) => {
+      const [lat, lng] = selection.coordinates;
+      return (
+        allowedAnchors.has(selection.anchorId) &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat !== 0 &&
+        lng !== 0
+      );
+    })
+    .map((selection) => ({
+      ...selection,
+      type: selection.kind === "lodging" ? "accommodation" : "restaurant",
+    }));
 
   // Merge service inputs into routePlaces (attractions first, then services)
   const allPlaces: RoutePlaceInput[] = [...routePlaces, ...serviceInputs];

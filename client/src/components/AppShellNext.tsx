@@ -22,7 +22,7 @@ import { NAV_ITEMS, MOBILE_NAV, PRIMARY_NAV, ROUTE_TO_PATH } from "@/lib/navigat
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
-import { api, getAccessToken } from "@/lib/apiClient";
+import { getAccessToken } from "@/lib/apiClient";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore } from "@/store/tripsStore";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
@@ -51,8 +51,17 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const { tier, subscription, loadSubscription, reset: resetSubscription } = useSubscriptionStore();
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const activeTrip = useTripsStore((s) => s.trips.find((tr) => tr.id === s.activeTrip) ?? null);
-  const userId = useAuthStore((s) => s.user?.id);
-  const chatUnreadCount = useTripsStore((s) => s.selectUnreadCount(userId));
+  const navPathFor = useCallback(
+    (routeId: keyof typeof ROUTE_TO_PATH) => {
+      if (activeTripId) {
+        if (routeId === "chat") return `/dashboard/trip/${activeTripId}`;
+        if (routeId === "map") return `/dashboard/trip/${activeTripId}/route`;
+        if (routeId === "estimates") return `/dashboard/trip/${activeTripId}/budget`;
+      }
+      return ROUTE_TO_PATH[routeId];
+    },
+    [activeTripId]
+  );
   const trialEndDate = subscription?.trialEndDate ?? null;
   const trialDaysLeft =
     trialEndDate && tier === "PAID"
@@ -85,34 +94,19 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   }, [isGuest, loadSubscription, resetSubscription, user?.id]);
 
   useEffect(() => {
-    if (!user || isGuest) {
-      setReminderUnreadCount(0);
-      return;
-    }
-    let cancelled = false;
-    const refresh = () => {
-      void api.get<{ count: number }>("/notifications/unread-count")
-        .then((response) => { if (!cancelled) setReminderUnreadCount(Math.max(0, response.count || 0)); })
-        .catch(() => undefined);
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
+    if (!user || isGuest) setReminderUnreadCount(0);
   }, [isGuest, user]);
 
-  const unreadCount = chatUnreadCount + reminderUnreadCount;
+  const unreadCount = reminderUnreadCount;
 
 
   useEffect(() => {
-    const paths = Array.from(new Set(Object.values(ROUTE_TO_PATH)));
+    const paths = Array.from(new Set(NAV_ITEMS.map((item) => navPathFor(item.id))));
     const timer = window.setTimeout(() => {
       paths.forEach((path) => router.prefetch(hrefFor(path)));
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [hrefFor, router]);
+  }, [hrefFor, navPathFor, router]);
 
   const handleShellClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     const anchor = (event.target as HTMLElement).closest("a[href]");
@@ -202,9 +196,11 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         </main>
 
         <CommandPaletteNext isOpen={commandOpen} onClose={() => setCommandOpen(false)} />
-        {notificationsOpen && (
-          <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} onUnreadCountChange={setReminderUnreadCount} />
-        )}
+        <NotificationCenter
+          isOpen={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+          onUnreadCountChange={setReminderUnreadCount}
+        />
         <UserProfile isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
       </div>
     );
@@ -228,7 +224,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           <div className={styles.navSection}>{t("nav.navigation")}</div>
           {PRIMARY_NAV.map((item) => {
             const Icon = item.icon;
-            const href = ROUTE_TO_PATH[item.id];
+            const href = navPathFor(item.id);
             const active = isActivePath(href);
             return (
               <Link
@@ -257,7 +253,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           </div>
           {NAV_ITEMS.filter((n) => !n.primary).map((item) => {
             const Icon = item.icon;
-            const href = ROUTE_TO_PATH[item.id];
+            const href = navPathFor(item.id);
             const active = isActivePath(href);
             return (
               <Link
@@ -385,7 +381,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           <nav className={styles.mobileTabbar} aria-label={t("appShell.mobileNav")}>
             {MOBILE_NAV.slice(0, 2).map((item) => {
               const Icon = item.icon;
-              const href = ROUTE_TO_PATH[item.id];
+              const href = navPathFor(item.id);
               const active = isActivePath(href);
               return (
                 <Link
@@ -419,7 +415,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
             {MOBILE_NAV.slice(2, 4).map((item) => {
               const Icon = item.icon;
-              const href = ROUTE_TO_PATH[item.id];
+              const href = navPathFor(item.id);
               const active = isActivePath(href);
               return (
                 <Link
@@ -505,7 +501,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                     (n) => !MOBILE_NAV.slice(0, 4).find((m) => m.id === n.id)
                   ).map((item) => {
                     const Icon = item.icon;
-                    const href = ROUTE_TO_PATH[item.id];
+                    const href = navPathFor(item.id);
                     const active = isActivePath(href);
                     return (
                       <Link
@@ -535,9 +531,11 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         onClose={() => setCommandOpen(false)}
       />
 
-      {notificationsOpen && (
-        <NotificationCenter isOpen onClose={() => setNotificationsOpen(false)} onUnreadCountChange={setReminderUnreadCount} />
-      )}
+      <NotificationCenter
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        onUnreadCountChange={setReminderUnreadCount}
+      />
 
       <UserProfile
         isOpen={profileOpen}

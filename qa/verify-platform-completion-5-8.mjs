@@ -46,7 +46,7 @@ check("tariffs are editable through Pages CMS", pages.includes("about, tariffs, 
 check("CMS SEO fields drive metadata", seo.includes("createCmsRequestPageMetadata") && seo.includes("page.metaTitle") && seo.includes("page.metaDescription"));
 
 check("landing header uses BELTRIP image", landingHeader.includes('src="/beltrip-logo.webp"'));
-check("landing keeps existing planner/login/register controls", landingHeader.includes("header.planner") && landingHeader.includes("header.login") && landingHeader.includes("header.register"));
+check("landing has planner, language selector and a single account CTA", landingHeader.includes("header.planner") && landingHeader.includes("header.login") && landingHeader.includes("landing-language") && !landingHeader.includes("header.register"));
 check("BELTRIP logo asset exists", exists("client/public/beltrip-logo.webp"));
 
 const publicAppFiles = [

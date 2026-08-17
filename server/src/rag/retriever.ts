@@ -19,6 +19,13 @@ const FRESHNESS_QUERY_PATTERN =
 const TRANSPORT_QUERY_PATTERN =
   /(поезд|автобус|маршрутк|электричк|доехать|добраться|как до|рейс|расписан|билет|transport|train|bus|расписание)/i;
 
+// A generic transport/ETA question must stay on the local deterministic model.
+// Provider timetable lookups are reserved for an explicit request for a real
+// departure, ticket or schedule so Alesya never presents a timetable API result
+// as the participant's own approximate travel plan.
+const LIVE_SCHEDULE_INTENT_PATTERN =
+  /(расписан|конкретн\w*\s+(?:поезд|автобус|рейс)|номер\s+поезд|номер\s+рейс|во\s+сколько\s+(?:отправ|ид[её]т)|билет|departure|schedule|timetable|ticket|specific\s+(?:train|bus|flight))/i;
+
 const ACCOMMODATION_QUERY_PATTERN =
   /(отел|hotel|гостиниц|hostel|хостел|ночев|жиль|номер|проживан|апартамент|квартир|санатор|spa|спа\b)/i;
 
@@ -144,7 +151,7 @@ async function catalogPlaceHits(query: string): Promise<RagHit[]> {
 
 export async function retrieveRagContext(
   query: string,
-  options?: { tripId?: string; allowLiveTransport?: boolean; forceWebSearch?: boolean }
+  options?: { tripId?: string; allowLiveTransport?: boolean; forceWebSearch?: boolean; currentUserId?: string }
 ): Promise<RagContextResult> {
   const [hits, catalogHits] = await Promise.all([
     searchKnowledge(query),
@@ -193,10 +200,15 @@ export async function retrieveRagContext(
     }
   }
 
-  const tripBlock = options?.tripId ? await fetchTripContext(options.tripId) : null;
+  const tripBlock = options?.tripId ? await fetchTripContext(options.tripId, { currentUserId: options.currentUserId }) : null;
 
   let transportBlock = "";
-  if (options?.allowLiveTransport !== false && TRANSPORT_QUERY_PATTERN.test(query) && options?.tripId) {
+  if (
+    options?.allowLiveTransport !== false &&
+    TRANSPORT_QUERY_PATTERN.test(query) &&
+    LIVE_SCHEDULE_INTENT_PATTERN.test(query) &&
+    options?.tripId
+  ) {
     const stops = await dbQuery<{ name: string }>(
       `SELECT rs.name FROM route_stops rs
        WHERE rs.trip_id = $1 ORDER BY rs.day, rs.position LIMIT 8`,

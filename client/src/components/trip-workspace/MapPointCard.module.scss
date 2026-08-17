@@ -112,3 +112,12 @@
     transition-duration: 1ms;
   }
 }
+
+.cardInteractive {
+  cursor: pointer;
+}
+
+.cardInteractive:focus-visible {
+  outline: 2px solid var(--c-primary, #2f6fa6);
+  outline-offset: 3px;
+}

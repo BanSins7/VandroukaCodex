@@ -10,7 +10,7 @@ export default function AdminLogo() {
         padding: "4px 0",
       }}
     >
-      {/* SVG логотип Vandrouka */}
+      {/* SVG логотип BELTRIP */}
       <svg
         width="32"
         height="32"
@@ -37,7 +37,7 @@ export default function AdminLogo() {
           letterSpacing: "-0.02em",
         }}
       >
-        Vandrouka
+        BELTRIP
         <span
           style={{
             fontSize: "11px",

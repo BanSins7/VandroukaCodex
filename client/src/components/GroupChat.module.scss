@@ -1423,14 +1423,21 @@ $chat-bubble-tail-radius: 14px;
   bottom: calc(100% + 8px);
   right: 0;
   z-index: 200;
+  width: min(352px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   border-radius: $radius-lg;
   box-shadow: var(--shadow-md);
   overflow: hidden;
+
+  :global(em-emoji-picker) {
+    width: 100%;
+    max-width: 100%;
+  }
 }
 
 .emojiPickerLoading {
-  width: 352px;
-  height: 435px;
+  width: 100%;
+  height: min(435px, 62dvh);
   display: grid;
   place-items: center;
   background: var(--c-surface);

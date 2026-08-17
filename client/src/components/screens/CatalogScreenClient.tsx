@@ -45,6 +45,27 @@ const categories = ["culture", "food", "nature", "entertainment"];
 
 
 
+function normalizeCatalogText(value: string | undefined): string {
+  return String(value ?? "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function catalogIdentity(item: CatalogApiItem): string {
+  const name = normalizeCatalogText(item.names?.ru || item.name);
+  const [lat, lng] = item.coordinates ?? [];
+  if (Number.isFinite(lat) && Number.isFinite(lng)) return `${name}|${lat.toFixed(4)}|${lng.toFixed(4)}`;
+  return `${name}|${normalizeCatalogText(item.address || item.city || item.region)}`;
+}
+
+function dedupeCatalogItems(items: CatalogApiItem[]): CatalogApiItem[] {
+  const byKey = new Map<string, CatalogApiItem>();
+  for (const item of items) {
+    const key = catalogIdentity(item);
+    const current = byKey.get(key);
+    if (!current || (!current.image && item.image) || (!current.description && item.description)) byKey.set(key, item);
+  }
+  return [...byKey.values()];
+}
+
 function localeCode(language: string): Locale {
   if (language.startsWith("en")) return "en";
   if (language.startsWith("be")) return "be";
@@ -157,7 +178,7 @@ export function CatalogScreenClient() {
       })
       .then((result) => {
         if (requestVersionRef.current !== version) return;
-        setItems(result.items ?? []);
+        setItems(dedupeCatalogItems(result.items ?? []));
         setCities(result.cities ?? []);
         setTotalPages(Math.max(1, result.totalPages || 1));
         setLoading(false);
@@ -180,10 +201,7 @@ export function CatalogScreenClient() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const result = (await response.json()) as CatalogApiPage;
       if (requestVersionRef.current !== version) return;
-      setItems((current) => {
-        const known = new Set(current.map((item) => item.id));
-        return [...current, ...(result.items ?? []).filter((item) => !known.has(item.id))];
-      });
+      setItems((current) => dedupeCatalogItems([...current, ...(result.items ?? [])]));
       setPage(nextPage);
       setTotalPages(Math.max(nextPage, result.totalPages || nextPage));
     } catch {

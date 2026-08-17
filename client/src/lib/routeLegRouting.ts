@@ -1,10 +1,7 @@
-import {
-  calculateLegSegmentRoute,
-  type Coordinates,
-  type LegSegmentMode,
-} from "@/lib/mapApi";
+import type { Coordinates } from "@/lib/mapApi";
 import type { RouteLeg, RouteLegMode, RouteStop } from "@/types/tripRoute";
 import { haversineKm } from "@/lib/routeGeo";
+import { estimateTransportMetrics } from "@/lib/transportEstimator";
 
 export const ORIGIN_STOP_ID = "__trip_origin__";
 
@@ -28,9 +25,11 @@ export function formatRouteDistance(meters: number, locale: string): string {
 }
 
 export function formatRouteDuration(seconds: number, locale: string): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.max(1, Math.round((seconds % 3600) / 60));
+  const totalMinutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   if (hours > 0) {
+    if (minutes === 0) return locale.startsWith("ru") ? `${hours} ч` : `${hours} h`;
     return locale.startsWith("ru")
       ? `${hours} ч ${minutes} мин`
       : `${hours} h ${minutes} min`;
@@ -38,45 +37,22 @@ export function formatRouteDuration(seconds: number, locale: string): string {
   return locale.startsWith("ru") ? `${minutes} мин` : `${minutes} min`;
 }
 
-function estimatedModeMinutes(distanceKm: number, mode: RouteLegMode): number {
-  const safeKm = Math.max(0.05, distanceKm);
-  switch (mode) {
-    case "walk":
-      return Math.max(2, Math.round((safeKm / 4.8) * 60));
-    case "train":
-      return Math.max(10, Math.round((safeKm / 70) * 60 + 12));
-    case "bus":
-    case "transit":
-      return Math.max(5, Math.round((safeKm / 32) * 60 + 6));
-    case "flight":
-      return Math.max(45, Math.round((safeKm / 500) * 60 + 45));
-    default:
-      return Math.max(3, Math.round((safeKm / 45) * 60 + 3));
-  }
-}
-
 export async function computeLegMetrics(
   from: Coordinates,
   to: Coordinates,
   mode: RouteLegMode,
   locale: string
-): Promise<{ duration: string; distance: string } | null> {
-  const result = await calculateLegSegmentRoute(from, to, mode as LegSegmentMode);
-  if (result) {
-    return {
-      duration: formatRouteDuration(result.duration, locale),
-      distance: formatRouteDistance(result.distance, locale),
-    };
-  }
-
-  // Rail-aware geometry is not always available from the local router. Keep the
-  // user's selected transport mode usable with a deterministic distance/time
-  // estimate instead of leaving stale metrics from the previous mode.
-  const km = haversineKm(from.lat, from.lon, to.lat, to.lon);
-  if (!Number.isFinite(km) || km <= 0) return null;
+): Promise<{ duration: string; distance: string; via?: string; source: string; estimated: true } | null> {
+  // ETA is intentionally timetable/API independent. External routing may still be
+  // used by the map for geometry, but it never determines the number shown to the user.
+  const estimate = estimateTransportMetrics(from, to, mode);
+  if (!estimate) return null;
   return {
-    duration: `≈${formatRouteDuration(estimatedModeMinutes(km, mode) * 60, locale)}`,
-    distance: formatRouteDistance(km * 1000, locale),
+    duration: `≈${formatRouteDuration(estimate.durationMinutes * 60, locale)}`,
+    distance: `≈${formatRouteDistance(estimate.distanceKm * 1000, locale)}`,
+    via: estimate.via,
+    source: estimate.source,
+    estimated: true,
   };
 }
 
@@ -114,7 +90,7 @@ export async function enrichRouteLegsWithRouting(
       );
       if (!metrics) return { ...leg, mode: effectiveMode };
 
-      return { ...leg, mode: effectiveMode, duration: metrics.duration, distance: metrics.distance };
+      return { ...leg, mode: effectiveMode, duration: metrics.duration, distance: metrics.distance, via: metrics.via };
     })
   );
   return enriched;

@@ -93,6 +93,22 @@ function newDraftId(): string {
 }
 
 
+function placeIdentity(place: GuestPlannerPlace): string {
+  const name = place.name.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const [lat, lng] = place.coordinates;
+  return `${name}|${Number.isFinite(lat) ? lat.toFixed(4) : ""}|${Number.isFinite(lng) ? lng.toFixed(4) : ""}`;
+}
+
+function dedupePlaces(items: GuestPlannerPlace[]): GuestPlannerPlace[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = placeIdentity(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function defaultForm(locale: GuestPlannerLocale): GuestPlannerForm {
   return {
     draftId: "",
@@ -120,6 +136,8 @@ export function GuestPlannerClient() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [catalog, setCatalog] = useState<GuestPlannerPlace[]>([]);
   const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogCity, setCatalogCity] = useState("");
+  const [catalogCities, setCatalogCities] = useState<string[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState("");
   const [selectionError, setSelectionError] = useState("");
@@ -196,17 +214,23 @@ export function GuestPlannerClient() {
         destination: form.destination,
         interests: form.interests,
         query: catalogQuery,
+        city: catalogCity,
         freeOnly: form.budget === 0,
         locale,
       });
-      setCatalog(result.items);
+      setCatalog(dedupePlaces(result.items));
+      setCatalogCities(result.cities ?? []);
     } catch (error) {
       const code = error instanceof ApiError ? error.message : "GUEST_PLANNER_CATALOG_UNAVAILABLE";
       setCatalogError(t(`guestPlanner.apiErrors.${code}`, { defaultValue: t("guestPlanner.errors.catalog") }));
     } finally {
       setCatalogLoading(false);
     }
-  }, [catalogQuery, form.budget, form.destination, form.interests, locale, t]);
+  }, [catalogCity, catalogQuery, form.budget, form.destination, form.interests, locale, t]);
+
+  useEffect(() => {
+    setCatalogCity("");
+  }, [form.destination]);
 
   useEffect(() => {
     if (!mounted || step !== 2) return;
@@ -468,11 +492,24 @@ export function GuestPlannerClient() {
             <div><span>02</span><h2 id="guest-places-title">{t("guestPlanner.places.title")}</h2></div>
             <p>{t("guestPlanner.places.counter", { count: form.poiIds.length })}</p>
           </div>
-          <label className={styles.catalogSearch}>
-            <Search size={18} />
-            <span className={styles.srOnly}>{t("guestPlanner.places.search")}</span>
-            <input type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder={t("guestPlanner.places.searchPlaceholder")} maxLength={80} />
-          </label>
+          <div className={styles.catalogToolbar}>
+            <label className={styles.catalogSearch}>
+              <Search size={18} />
+              <span className={styles.srOnly}>{t("guestPlanner.places.search")}</span>
+              <input type="search" value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} placeholder={t("guestPlanner.places.searchPlaceholder")} maxLength={80} />
+            </label>
+            <label className={styles.catalogCity}>
+              <span>{t("catalog.city")}</span>
+              <select value={catalogCity} onChange={(event) => setCatalogCity(event.target.value)}>
+                <option value="">{t("catalog.allCities")}</option>
+                {catalogCities.map((city) => <option key={city} value={city}>{city}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className={styles.catalogCategories} aria-label={t("catalog.categoryFilter")}>
+            <button type="button" aria-pressed={form.interests.length === 0} onClick={() => setForm((current) => ({ ...current, interests: [] }))}>{t("catalog.all")}</button>
+            {INTERESTS.map((interest) => <button key={interest} type="button" aria-pressed={form.interests.includes(interest)} onClick={() => toggleInterest(interest)}>{t(`catalog.categories.${interest}`)}</button>)}
+          </div>
           {selectionError && <p role="alert" className={styles.inlineAlert}>{selectionError}</p>}
           {errors.poiIds && <p role="alert" className={styles.inlineAlert}>{errors.poiIds}</p>}
           {catalogLoading && <div className={styles.loadingState} role="status"><span />{t("guestPlanner.places.loading")}</div>}
@@ -483,18 +520,23 @@ export function GuestPlannerClient() {
               {catalog.map((place) => {
                 const selected = form.poiIds.includes(place.id);
                 return (
-                  <div key={place.id} className={styles.placeShell}>
-                    <button data-testid={`guest-place-${place.id}`} type="button" className={selected ? styles.placeSelected : styles.placeCard} aria-pressed={selected} onClick={() => togglePlace(place)}>
+                  <div key={place.id} className={`${styles.placeShell} ${selected ? styles.placeShellSelected : ""}`}>
+                    <button data-testid={`guest-place-${place.id}`} type="button" className={styles.placeCard} aria-pressed={selected} onClick={() => togglePlace(place)}>
                       <span className={styles.placeIndex}>{selected ? form.poiIds.indexOf(place.id) + 1 : <Compass size={17} />}</span>
-                      <span className={styles.placeBody}>
+                      <span className={styles.placeMedia}>
                         {place.image && <img className={styles.placePhoto} src={catalogPhotoApiUrl(place.id)} alt="" loading="lazy" decoding="async" onError={(event) => { (event.currentTarget.closest(`.${styles.placeShell}`) as HTMLElement | null)?.remove(); }} />}
+                        <span className={styles.placeCategory}>{t(`catalog.categories.${place.category}`)}</span>
+                      </span>
+                      <span className={styles.placeBody}>
                         <strong>{place.name}</strong>
                         <small>{[place.city, place.region].filter(Boolean).join(" · ") || t("guestPlanner.destinations.belarus")}</small>
                         <span>{place.description}</span>
                       </span>
-                      {(place.isFree || place.entryFee != null) && <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee!) })}</span>}
                     </button>
-                    {place.sourceUrl && <a className={styles.placeSource} href={place.sourceUrl} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(place.sourceUrl)} ↗</a>}
+                    <div className={styles.placeFooter}>
+                      {place.sourceUrl && <a className={styles.placeSource} href={place.sourceUrl} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(place.sourceUrl)} ↗</a>}
+                      {(place.isFree || place.entryFee != null) && <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee!) })}</span>}
+                    </div>
                   </div>
                 );
               })}
@@ -510,7 +552,6 @@ export function GuestPlannerClient() {
         <section data-testid="guest-preview" className={`${styles.sheet} ${styles.previewSheet}`} aria-labelledby="guest-preview-title">
           <div className={styles.sheetHeading}>
             <div><span>03</span><h2 id="guest-preview-title">{t("guestPlanner.preview.title")}</h2></div>
-            <p>{t("guestPlanner.preview.subtitle")}</p>
           </div>
           <div className={styles.previewGrid}>
             <div className={styles.mapFrame}>
@@ -522,7 +563,7 @@ export function GuestPlannerClient() {
                 <span><small>{t("guestPlanner.preview.distance")}</small><strong>{preview.plan.route.distanceMeters != null ? t("guestPlanner.preview.distanceValue", { value: numberFormat.format(Math.round(preview.plan.route.distanceMeters / 1000)) }) : "—"}</strong></span>
                 <span><small>{t("guestPlanner.preview.duration")}</small><strong>{durationLabel ?? "—"}</strong></span>
               </div>
-              {preview.plan.route.status === "ready" ? <p data-testid="guest-route-estimate" className={styles.estimateNote}>{t("guestPlanner.preview.estimate", { source: "OSRM", updatedAt: new Date(preview.plan.route.updatedAt).toLocaleString(locale) })}</p> : <div data-testid="guest-route-degraded" className={styles.degraded} role="status"><AlertTriangle size={20} /><span><strong>{t("guestPlanner.preview.degradedTitle")}</strong>{t(`guestPlanner.preview.${preview.plan.route.error === "DEPARTURE_NOT_RESOLVED" ? "departureUnavailable" : "providerUnavailable"}`)}</span></div>}
+              {preview.plan.route.status === "degraded" && <div data-testid="guest-route-degraded" className={styles.degraded} role="status"><AlertTriangle size={20} /><span><strong>{t("guestPlanner.preview.degradedTitle")}</strong>{t(`guestPlanner.preview.${preview.plan.route.error === "DEPARTURE_NOT_RESOLVED" ? "departureUnavailable" : "providerUnavailable"}`)}</span></div>}
               {preview.plan.budget === 0 && <div className={styles.walkSuggestion}><Footprints size={18} />{t("guestPlanner.zeroBudget.preview")}</div>}
               <ol className={styles.routeList} aria-label={t("guestPlanner.preview.textAlternative")}>
                 <li className={styles.departureStop}><span>0</span><div><strong>{preview.plan.departure.label}</strong><small>{t("guestPlanner.preview.transitOnly")}</small></div></li>

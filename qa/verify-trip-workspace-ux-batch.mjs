@@ -20,7 +20,7 @@ check('locations category select drives category filter', locations.includes('se
 
 const route = read('client/src/components/trip-workspace/TripRouteView.tsx');
 check('restaurant F marker removed', !route.includes('stop.type === "restaurant" ? "F"'));
-check('free day hides map actions', route.includes('stop.type !== "free-day"') && route.includes('detailStop.type !== "free-day"') && route.includes('routeMapStops.filter((stop) => stop.type !== "free-day")'));
+check('free day hides map actions', route.includes('stop.type !== "free-day"') && route.includes('detailStop.type !== "free-day"') && route.includes('.filter((stop) => stop.type !== "free-day")') && route.includes('stops={routeMapStops}'));
 check('free day cannot be deleted', route.includes('stop.type === "free-day" || stop.id === ORIGIN_STOP_ID'));
 check('service stops persist direct route removal', route.includes('Service/custom rows are route-level choices') && route.includes('saveTripRoute(tripId, { stops: nextStops, legs: nextLegs })'));
 check('transport mode recomputes metrics', route.includes('await computeLegMetrics(') && route.includes('await saveTripRoute(tripId, { stops, legs: nextLegs })'));

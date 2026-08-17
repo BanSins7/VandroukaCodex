@@ -4,7 +4,15 @@ import { readFile } from "node:fs/promises";
 process.env.DATABASE_URL ??= "postgresql://contract:contract@127.0.0.1:1/contract";
 
 const { AI_GUIDE_USER_ID } = await import("../src/constants/aiGuide.js");
-const { resolveActivityAttribution } = await import("../src/trips/activitySelections.js");
+const {
+  ActivitySelectionError,
+  assertActivityAssignmentMutationScope,
+  assertActivityCreateScope,
+  assertActivityDeleteScope,
+  assertActivitySharedMetadataMutationScope,
+  resolveActivityAttribution,
+} = await import("../src/trips/activitySelections.js");
+const { perParticipantEntryFeeTotal } = await import("../src/trips/budgetSync.js");
 const {
   BudgetAllocationError,
   calculateBudgetAllocations,
@@ -22,6 +30,73 @@ assert.deepEqual(resolveActivityAttribution(actorId, "alesya"), {
   addedBy: AI_GUIDE_USER_ID,
   actorKind: "system",
 });
+
+// A normal participant may mutate only their own membership assignment.
+assert.doesNotThrow(() => assertActivityCreateScope({
+  actorRole: "member",
+  actorMembershipId: "membership-a",
+  assignedMembershipIds: ["membership-a"],
+}));
+assert.throws(
+  () => assertActivityCreateScope({
+    actorRole: "member",
+    actorMembershipId: "membership-a",
+    assignedMembershipIds: ["membership-b"],
+  }),
+  (error) => error instanceof ActivitySelectionError && error.code === "ACTIVITY_ASSIGNMENT_FORBIDDEN"
+);
+assert.doesNotThrow(() => assertActivityAssignmentMutationScope({
+  actorRole: "member",
+  actorMembershipId: "membership-a",
+  currentMembershipIds: ["membership-b"],
+  nextMembershipIds: ["membership-a", "membership-b"],
+}));
+assert.throws(
+  () => assertActivityAssignmentMutationScope({
+    actorRole: "member",
+    actorMembershipId: "membership-a",
+    currentMembershipIds: ["membership-a", "membership-b"],
+    nextMembershipIds: ["membership-a"],
+  }),
+  (error) => error instanceof ActivitySelectionError && error.code === "ACTIVITY_ASSIGNMENT_FORBIDDEN"
+);
+assert.doesNotThrow(() => assertActivityDeleteScope({
+  actorRole: "member",
+  actorMembershipId: "membership-a",
+  assignedMembershipIds: ["membership-a"],
+  addedBy: actorId,
+  actorUserId: actorId,
+}));
+assert.throws(
+  () => assertActivityDeleteScope({
+    actorRole: "member",
+    actorMembershipId: "membership-a",
+    assignedMembershipIds: ["membership-a", "membership-b"],
+    addedBy: actorId,
+    actorUserId: actorId,
+  }),
+  (error) => error instanceof ActivitySelectionError && error.code === "ACTIVITY_DELETE_FORBIDDEN"
+);
+assert.throws(
+  () => assertActivitySharedMetadataMutationScope({
+    actorRole: "member",
+    statusProvided: false,
+    dayProvided: true,
+    startTimeProvided: false,
+  }),
+  (error) => error instanceof ActivitySelectionError && error.code === "ACTIVITY_SCHEDULE_FORBIDDEN"
+);
+assert.doesNotThrow(() => assertActivitySharedMetadataMutationScope({
+  actorRole: "member",
+  statusProvided: false,
+  dayProvided: false,
+  startTimeProvided: false,
+}));
+
+// Catalog entry_fee is a per-person price: two participants choosing a 20 BYN
+// ticket produce a 40 BYN ledger row so each allocation stays 20 BYN.
+assert.equal(perParticipantEntryFeeTotal(20, 2), 40);
+assert.equal(perParticipantEntryFeeTotal(12.345, 3), 37.04);
 
 const participants = [
   { membershipId: "membership-a", userId: "user-a", name: "A" },
@@ -127,4 +202,4 @@ for (const marker of [
   assert.ok(budgetMigration.includes(marker), `budget allocation migration missing ${marker}`);
 }
 
-console.log("activity/budget contracts: attribution, audit markers, exact splits and rounding passed");
+console.log("activity/budget contracts: participant isolation, per-person fees, audit markers, exact splits and rounding passed");

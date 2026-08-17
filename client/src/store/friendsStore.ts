@@ -104,7 +104,7 @@ export const useFriendsStore = create<FriendsStoreState>()(
         }
         const payload: InvitePayload = {
           token: makeId("friend-invite"),
-          inviterName: inviter.name.trim() || "Vandrouka traveler",
+          inviterName: inviter.name.trim() || "BELTRIP traveler",
           inviterEmail: inviter.email.trim() || "traveler@vandrouka.local",
           inviterAvatar: inviter.avatar || initials(inviter.name) || "VT",
           createdAt: new Date().toISOString(),

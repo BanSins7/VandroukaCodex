@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
@@ -67,8 +67,10 @@ export function EstimatesScreen() {
   const { t } = useTranslation();
   const { selectedActivities } = useRouteStore();
   const { activities: allActivities, fetch: fetchActivities } = useActivitiesStore();
-  // Ensure activities are loaded (no-op if already loaded)
-  useMemo(() => { if (typeof window !== "undefined") fetchActivities(); }, [fetchActivities]);
+  // Ensure activities are loaded once the screen mounts (no-op if already loaded).
+  useEffect(() => {
+    if (typeof window !== "undefined") fetchActivities();
+  }, [fetchActivities]);
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const trips = useTripsStore((s) => s.trips);
   const activeTrip = useTripsStore((s) =>
@@ -208,7 +210,7 @@ export function EstimatesScreen() {
           <p className={styles.emptyScreenText}>
             {t("estimatesExtra.noTripText")}
           </p>
-          <Button onClick={() => router.push("/dashboard/chat")} leftIcon={<Sparkles size={16} />}>
+          <Button onClick={() => router.push("/onboarding")} leftIcon={<Sparkles size={16} />}>
             {t("estimatesExtra.startTrip")}
           </Button>
         </div>
@@ -271,8 +273,13 @@ export function EstimatesScreen() {
         <div className={styles.noRouteBanner}>
           <AlertCircle size={16} />
           <span>{t("estimatesExtra.noRouteHint")}</span>
-          <Button size="sm" variant="ghost" leftIcon={<MapPin size={14} />} onClick={() => router.push("/dashboard/chat")}>
-            {t("estimatesExtra.openChat")}
+          <Button
+            size="sm"
+            variant="ghost"
+            leftIcon={<MapPin size={14} />}
+            onClick={() => router.push(activeTripId ? `/dashboard/trip/${activeTripId}/route` : "/dashboard/trips")}
+          >
+            {t("tripWorkspace.nav.route")}
           </Button>
         </div>
       )}

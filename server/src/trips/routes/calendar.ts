@@ -8,10 +8,7 @@ import { safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { toDateKey } from "../../lib/dates.js";
-import { tripDurationDays } from "../../lib/tripTravelDates.js";
-import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
 import { syncRouteFromCalendar } from "../routeFromCalendar.js";
-import { rebuildRouteFromLocationSelections } from "../routeFromSelections.js";
 import { catalogPhotoPublicPath } from "../../catalog/photos.js";
 
 export const calendarRouter = Router({ mergeParams: true });
@@ -24,33 +21,9 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
   const from = typeof req.query.from === "string" ? req.query.from : null;
   const to = typeof req.query.to === "string" ? req.query.to : null;
 
-  // Repair trips whose dates were shortened before date/route synchronization
-  // existed. This is intentionally one-way: only impossible route days beyond
-  // the persisted end date trigger a rebuild.
-  const tripDates = await query<{ start_date: string | null; end_date: string | null }>(
-    "SELECT start_date::text, end_date::text FROM trips WHERE id = $1",
-    [tripId]
-  );
-  const startDate = toDateKey(tripDates[0]?.start_date);
-  const endDate = toDateKey(tripDates[0]?.end_date);
-  if (startDate && endDate) {
-    const expectedDays = tripDurationDays(startDate, endDate);
-    const routeDay = await query<{ max_day: number | null }>(
-      "SELECT MAX(day)::int AS max_day FROM route_stops WHERE trip_id = $1",
-      [tripId]
-    );
-    if ((routeDay[0]?.max_day ?? 0) > expectedDays) {
-      const selectionCount = await query<{ count: number }>(
-        "SELECT COUNT(*)::int AS count FROM trip_location_selections WHERE trip_id = $1",
-        [tripId]
-      );
-      if ((selectionCount[0]?.count ?? 0) > 0) {
-        await rebuildRouteFromLocationSelections(tripId);
-      } else {
-        await rebuildCalendarFromRoute(tripId);
-      }
-    }
-  }
+  // Calendar reads must be side-effect free. Navigating between weeks/dates
+  // must never rebuild the route, move activities, or create new events. Legacy
+  // synthetic/orphan rows are filtered below instead of mutating persisted data.
 
   let eventsQuery = `SELECT * FROM calendar_events WHERE trip_id = $1`;
   const params: unknown[] = [tripId];
@@ -74,11 +47,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
     start_time: string | null;
   }>(eventsQuery, params);
 
-  const hasInvalidDates = events.some((e) => !/^\d{4}-\d{2}-\d{2}$/.test(toDateKey(e.date)));
-  if (hasInvalidDates) {
-    await rebuildCalendarFromRoute(tripId);
-    events = await query<typeof events[0]>(eventsQuery, params);
-  }
+  events = events.filter((event) => /^\d{4}-\d{2}-\d{2}$/.test(toDateKey(event.date)));
 
   // Existing calendars may predate stored-photo propagation. Enrich route-stop
   // events at read time so canonical catalog photos appear immediately without
@@ -88,9 +57,10 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
     place_id: string | null;
     image: string | null;
     stop_type: string;
+    requires_user_choice: boolean;
     has_stored_photo: boolean;
   }>(
-    `SELECT rs.id AS stop_id, rs.place_id, rs.image, rs.stop_type,
+    `SELECT rs.id AS stop_id, rs.place_id, rs.image, rs.stop_type, rs.requires_user_choice,
             (lcp.catalog_id IS NOT NULL) AS has_stored_photo
      FROM route_stops rs
      LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = rs.place_id
@@ -106,25 +76,17 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
     ])
   );
 
-  // Older calendars can still contain derived records for free-day placeholders.
-  // Hide them at read time as well as preventing new ones during rebuilds.
-  const freeDayStopIds = new Set(routeStopPhotos.filter((stop) => stop.stop_type === "free-day").map((stop) => stop.stop_id));
-  const hiddenEventIds = new Set(
+  // Keep legacy/synthetic rows invisible without rewriting the calendar on GET.
+  const validRouteEventIds = new Set(
     routeStopPhotos
-      .filter((stop) => stop.stop_type === "free-day")
+      .filter((stop) => stop.stop_type !== "free-day" && !stop.requires_user_choice)
       .map((stop) => `cal-stop-${tripId}-${stop.stop_id}`)
   );
-  if (freeDayStopIds.size > 0) {
-    const freeDayLegs = await query<{ id: string; from_stop_id: string; to_stop_id: string }>(
-      `SELECT id, from_stop_id, to_stop_id FROM route_legs WHERE trip_id = $1`,
-      [tripId]
-    );
-    for (const leg of freeDayLegs) {
-      if (freeDayStopIds.has(leg.from_stop_id) || freeDayStopIds.has(leg.to_stop_id)) {
-        hiddenEventIds.add(`cal-leg-${tripId}-${leg.id}`);
-      }
-    }
-  }
+  const hiddenEventIds = new Set(
+    routeStopPhotos
+      .filter((stop) => stop.stop_type === "free-day" || stop.requires_user_choice)
+      .map((stop) => `cal-stop-${tripId}-${stop.stop_id}`)
+  );
 
   const meta = await query<{
     date: string;
@@ -155,7 +117,13 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
   }
 
   for (const e of events) {
-    if (hiddenEventIds.has(e.id)) continue;
+    if (
+      hiddenEventIds.has(e.id) ||
+      e.id.startsWith("cal-leg-") ||
+      e.id.startsWith("local-route-") ||
+      (e.id.startsWith("cal-stop-") && !validRouteEventIds.has(e.id)) ||
+      e.type === "note"
+    ) continue;
     const dateKey = toDateKey(e.date);
     if (!dayMap.has(dateKey)) {
       dayMap.set(dateKey, { date: dateKey, events: [] });
@@ -183,7 +151,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
 const eventSchema = z.object({
   id: z.string().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  type: z.enum(["flight", "hotel", "activity", "walk", "route-stop", "restaurant", "fuel", "note", "transport"]),
+  type: z.enum(["flight", "hotel", "activity", "walk", "route-stop", "restaurant", "fuel", "transport"]),
   title: z.string().trim().min(1).max(200),
   title_key: z.string().optional(),
   tag: z.string().optional(),

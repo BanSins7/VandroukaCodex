@@ -867,9 +867,9 @@ export function MapView() {
                                         {t("map.openSchedule")}
                                       </a>
                                     ) : (
-                                      <button type="button" className={styles.publicTransportAction} disabled>
+                                      <span className={styles.publicTransportAction} aria-disabled="true">
                                         {t("map.availableWithOurHelp")}
-                                      </button>
+                                      </span>
                                     )}
                                   </div>
                                 </div>

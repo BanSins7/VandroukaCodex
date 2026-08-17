@@ -54,10 +54,17 @@ export function BillingDashboard() {
   const [error, setError] = useState("");
   const [testerSecret, setTesterSecret] = useState("");
   const [escortOpen, setEscortOpen] = useState(false);
+  const [localPaidSubmitting, setLocalPaidSubmitting] = useState(false);
+  const [isLocalHost, setIsLocalHost] = useState(false);
 
   useEffect(() => {
     void loadSubscription().catch(() => undefined);
   }, [loadSubscription]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsLocalHost(window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  }, []);
 
   useEffect(() => {
     if (!tripId) return;
@@ -83,6 +90,21 @@ export function BillingDashboard() {
   const statusLabel = (status: BillingPayment["status"]) => t(`billing.status${status.charAt(0).toUpperCase()}${status.slice(1)}`);
   const periodLabel = (value: BillingPeriod) => t(`billing.${value === "monthly" ? "monthly" : "annual"}`);
   const methodLabel = (value: BillingPaymentMethod) => t(`billing.${value === "card" ? "card" : "erip"}`);
+
+  async function enableLocalPaid() {
+    if (localPaidSubmitting || effectiveTier !== SubscriptionTier.FREE) return;
+    setLocalPaidSubmitting(true);
+    setError("");
+    try {
+      await api.post("/billing/local/paid", {});
+      await loadSubscription();
+      if (tripId) await loadTripAccess(tripId);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : String(err));
+    } finally {
+      setLocalPaidSubmitting(false);
+    }
+  }
 
   async function changeGroupMode(mode: Exclude<BillingMode, "unselected">) {
     if (!tripId || !tripAccess?.isOrganizer || submitting) return;
@@ -199,8 +221,24 @@ export function BillingDashboard() {
       <section className={styles.summary}>
         <div><span>{t("billing.current")}</span><strong>{subscriptionTierName(t, effectiveTier)}</strong></div>
         {effectiveSubscription?.endDate && <div><span>{t("billing.until")}</span><strong>{formatDate(effectiveSubscription.endDate, locale)}</strong></div>}
-        {tester && <div className={styles.testerBadge}><ShieldCheck size={15} /> {t("billing.testerBadge")}</div>}
+        {tester && revealTester && <div className={styles.testerBadge}><ShieldCheck size={15} /> {t("billing.testerBadge")}</div>}
       </section>
+
+      {(isLocalHost || provider?.localPaidShortcutAvailable) && (
+        <section className={styles.card}>
+          <h2>{t("billing.quickPaid")}</h2>
+          <p>{t("billing.quickPaidDesc")}</p>
+          <button
+            type="button"
+            className={styles.payButton}
+            onClick={() => void enableLocalPaid()}
+            disabled={localPaidSubmitting || effectiveTier !== SubscriptionTier.FREE}
+          >
+            {localPaidSubmitting ? <Loader2 size={17} /> : <CheckCircle2 size={17} />}
+            {effectiveTier !== SubscriptionTier.FREE ? t("billing.quickPaidActive") : t("billing.quickPaid")}
+          </button>
+        </section>
+      )}
 
       {hasPlaceholder && <div className={styles.warning}>{t("billing.placeholder")}</div>}
       {provider && !provider.webpayReady && <div className={styles.note}>{t("billing.webpayPending")}</div>}
@@ -283,7 +321,7 @@ export function BillingDashboard() {
 
       {escortOpen && <EscortRequestForm tripId={tripId} onClose={() => setEscortOpen(false)} />}
 
-      {(tester || revealTester) && <section className={styles.card}>
+      {revealTester && <section className={styles.card}>
         <h2>{t("billing.tester")}</h2>
         {!tester ? (
           <div className={styles.secretRow}>

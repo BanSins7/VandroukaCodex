@@ -54,6 +54,7 @@ export type BillingProviderState = {
   mode: "mock" | "webpay";
   mockAvailable: boolean;
   webpayReady: boolean;
+  localPaidShortcutAvailable?: boolean;
 };
 
 export type BillingMe = {

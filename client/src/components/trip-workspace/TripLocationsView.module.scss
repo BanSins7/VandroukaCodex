@@ -69,9 +69,9 @@
   display: flex;
   align-items: center;
   gap: $space-6;
-  flex: 1 1 460px;
+  flex: 1 1 760px;
   justify-content: flex-end;
-  width: min(100%, 560px);
+  width: min(100%, 920px);
   min-width: 0;
   max-width: 100%;
 
@@ -92,6 +92,30 @@
     min-width: 0;
     width: 100%;
   }
+}
+
+.priceRange {
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) auto minmax(88px, 1fr);
+  align-items: center;
+  gap: $space-2;
+  min-width: 210px;
+  flex: 1 1 240px;
+
+  > * {
+    min-width: 0;
+  }
+
+  > span {
+    color: var(--c-text-muted);
+    text-align: center;
+  }
+}
+
+.filterError {
+  margin: -$space-4 0 $space-6;
+  color: var(--c-danger, #b42318);
+  font-size: $fs-12;
 }
 
 .categoryFilter,
@@ -679,5 +703,26 @@
 
   .grid {
     gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .headerActions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: $space-4;
+  }
+
+  .categoryFilter,
+  .cityFilter,
+  .priceRange,
+  .searchWrap {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .priceRange {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }

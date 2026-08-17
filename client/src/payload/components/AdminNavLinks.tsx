@@ -7,12 +7,14 @@ const groups = [
   { title: "Работа", roles: ["superadmin", "admin"], links: [["Пользователи", "users"], ["Поездки", "trips"], ["Участники", "members"], ["Приглашения", "invites"], ["Друзья", "friends"]] },
   { title: "Модерация", roles: ["superadmin", "admin", "moderator"], links: [["Сообщения", "messages"]] },
   { title: "Операции", roles: ["superadmin", "admin"], links: [["Заявки сопровождения", "escort-requests"]] },
+  { title: "Биллинг", roles: ["superadmin", "admin"], links: [["Платежи", "billing-payments"], ["Подписки", "billing-subscriptions"]] },
   { title: "Контент", roles: ["superadmin", "admin", "content-manager"], links: [["Каталог мест", "catalog"], ["Новости", "news"], ["Заявки партнёров", "partner-requests"]] },
-  { title: "Система", roles: ["superadmin", "admin", "content-manager", "moderator"], links: [["Состояние RAG", "rag-health"]] },
+  { title: "Система", roles: ["superadmin", "admin"], links: [["Технический мониторинг / RAG", "rag-health"]] },
   { title: "Аудит", roles: ["superadmin"], links: [["Журнал действий", "audit"]] },
 ] as const;
 
 const cmsLinks = [
+  ["Статические страницы", "/admin/collections/pages"],
   ["Участники", "/admin/collections/participants"],
   ["Чемпионаты", "/admin/collections/championships"],
   ["События", "/admin/collections/events"],

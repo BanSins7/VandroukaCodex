@@ -104,7 +104,6 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
     if (!currentTripId || cancelledRef.current) return;
     const token = getAccessToken();
     if (!token) {
-      console.info("[WS] No token — running in local-only mode");
       setConnectionState("idle");
       return;
     }

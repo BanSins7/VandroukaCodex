@@ -126,8 +126,16 @@ export async function loadRouteSection(tripId: string) {
     [tripId]
   );
 
+  const visibleStops = stops.filter(
+    (stop) => stop.stop_type !== "free-day" && !stop.requires_user_choice
+  );
+  const visibleStopIds = new Set(visibleStops.map((stop) => stop.id));
+  const visibleLegs = legs.filter(
+    (leg) => visibleStopIds.has(leg.from_stop_id) && visibleStopIds.has(leg.to_stop_id)
+  );
+
   return {
-    stops: stops.map((s) => ({
+    stops: visibleStops.map((s) => ({
       id: s.id,
       day: s.day,
       time: s.time,
@@ -152,7 +160,7 @@ export async function loadRouteSection(tripId: string) {
       estimated_duration_minutes: s.estimated_duration_minutes,
       estimatedDurationMinutes: s.estimated_duration_minutes ?? undefined,
     })),
-    legs: legs.map((l) => ({
+    legs: visibleLegs.map((l) => ({
       id: l.id,
       from_stop_id: l.from_stop_id,
       fromStopId: l.from_stop_id,

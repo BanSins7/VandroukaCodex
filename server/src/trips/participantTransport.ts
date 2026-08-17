@@ -2,9 +2,9 @@ import { query, queryOne, withTransaction, type DbClient } from "../db.js";
 import { isCoordInBelarus } from "../lib/geo.js";
 import { geocodeSearch, type GeocodeHit } from "../lib/geocoder.js";
 import { uuid } from "../lib/ids.js";
-import { fetchTransportBetween } from "../rag/transportContext.js";
 import type { TripRole } from "./access.js";
 import { safeJSON } from "./mapper.js";
+import { estimateParticipantLeg } from "./transportEstimator.js";
 
 export const PARTICIPANT_COLOR_KEYS = [
   "indigo",
@@ -41,10 +41,10 @@ export type ParticipantTravelLeg = {
   mode: ParticipantTransportMode;
   status: "ready" | "unavailable";
   geometry: [number, number][] | null;
-  geometrySource: "osrm" | "semantic-flight" | null;
-  providerSource: "osrm" | "yandex-rasp" | "unavailable" | null;
+  geometrySource: "osrm" | "semantic-flight" | "estimated-line" | null;
+  providerSource: string | null;
   fetchedAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   durationMinutes: number | null;
   distanceKm: number | null;
   offers: Array<{
@@ -99,7 +99,7 @@ export type ParticipantTransportSnapshot = {
     userId: string;
     amount: number | null;
     currency: "BYN" | "EUR" | "USD" | "RUB";
-    estimateLabel: "provider-estimate";
+    estimateLabel: "manual-estimate" | "local-estimate";
     source: string | null;
     fetchedAt: string | null;
     expiresAt: string | null;
@@ -112,11 +112,13 @@ export type SaveParticipantTravelPlanInput = {
   originQuery: string;
   returnQuery?: string;
   transitQueries: string[];
-  destinationStopId: string;
+  destinationQuery?: string;
+  destinationStopId?: string;
   outboundAt: string;
   returnAt: string;
   mode: ParticipantTransportMode;
   currency?: string;
+  estimatedCost?: number | null;
   confirm: boolean;
 };
 
@@ -415,61 +417,54 @@ async function calculateOsrmLeg(
   }
 }
 
-async function calculateScheduledLeg(
-  from: VerifiedTravelPlace,
-  to: VerifiedTravelPlace,
-  date: string,
-  mode: "bus" | "train" | "transit"
-): Promise<Pick<ParticipantTravelLeg, "status" | "geometry" | "geometrySource" | "providerSource" | "durationMinutes" | "distanceKm" | "offers" | "actions">> {
-  const schedule = await fetchTransportBetween(from.city || from.label, to.city || to.label, date);
-  const modeMatches = mode === "transit" || schedule?.mode === mode || schedule?.mode === "mixed";
-  const options = modeMatches
-    ? (schedule?.options ?? []).map((option) => ({
-        title: option.title,
-        number: option.number,
-        departure: option.departure,
-        arrival: option.arrival,
-      }))
-    : [];
-  return {
-    status: options.length > 0 ? "ready" : "unavailable",
-    geometry: null,
-    geometrySource: null,
-    providerSource: "yandex-rasp",
-    durationMinutes: options.length > 0 && (schedule?.durationMinutes ?? 0) > 0 ? schedule!.durationMinutes : null,
-    distanceKm: null,
-    offers: options,
-    actions: [],
-  };
-}
-
-async function calculateLeg(
+async function calculateLocalLeg(
   from: VerifiedTravelPlace,
   to: VerifiedTravelPlace,
   direction: "outbound" | "return",
   sequence: number,
   mode: ParticipantTransportMode,
-  date: string,
-  fetchedAt: string,
-  expiresAt: string
+  fetchedAt: string
 ): Promise<ParticipantTravelLeg> {
-  let result: Pick<ParticipantTravelLeg, "status" | "geometry" | "geometrySource" | "providerSource" | "durationMinutes" | "distanceKm" | "offers" | "actions">;
-  if (mode === "car" || mode === "walking") {
-    result = await calculateOsrmLeg(from, to, mode);
-  } else if (mode === "bus" || mode === "train" || mode === "transit") {
-    result = await calculateScheduledLeg(from, to, date, mode);
-  } else {
-    result = {
+  const estimate = estimateParticipantLeg(from, to, mode);
+  if (!estimate) {
+    return {
+      id: `${direction}-${sequence}-${from.sourceId}-${to.sourceId}`,
+      direction,
+      sequence,
+      from,
+      to,
+      mode,
       status: "unavailable",
-      geometry: [from.coordinates, to.coordinates],
-      geometrySource: "semantic-flight",
-      providerSource: "unavailable",
+      geometry: null,
+      geometrySource: null,
+      providerSource: "local-transport-model",
+      fetchedAt,
+      expiresAt: null,
       durationMinutes: null,
       distanceKm: null,
       offers: [],
       actions: [],
     };
   }
+
+  // OSRM is best-effort geometry only for car/walking. The ETA and distance shown
+  // to the user always come from the deterministic local model above.
+  let geometry: [number, number][] | null = null;
+  let geometrySource: ParticipantTravelLeg["geometrySource"] = "estimated-line";
+  let actions: ParticipantTravelLeg["actions"] = [];
+  if (mode === "car" || mode === "walking") {
+    const visual = await calculateOsrmLeg(from, to, mode);
+    if (visual.geometry?.length) {
+      geometry = visual.geometry;
+      geometrySource = "osrm";
+    }
+    actions = visual.actions;
+  }
+  if (!geometry) {
+    geometry = [from.coordinates, to.coordinates];
+    if (mode === "flight") geometrySource = "semantic-flight";
+  }
+
   return {
     id: `${direction}-${sequence}-${from.sourceId}-${to.sourceId}`,
     direction,
@@ -477,9 +472,16 @@ async function calculateLeg(
     from,
     to,
     mode,
+    status: "ready",
+    geometry,
+    geometrySource,
+    providerSource: estimate.source,
     fetchedAt,
-    expiresAt,
-    ...result,
+    expiresAt: null,
+    durationMinutes: estimate.durationMinutes,
+    distanceKm: estimate.distanceKm,
+    offers: [],
+    actions,
   };
 }
 
@@ -493,47 +495,47 @@ async function calculatePlanEvidence(input: {
   mode: ParticipantTransportMode;
 }) {
   const fetchedAt = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const expiresAt: string | null = null;
   const outboundPoints = [input.origin, ...input.transit, input.destination];
   const returnPoints = [input.destination, input.returnPlace];
   const legs: ParticipantTravelLeg[] = [];
   for (let index = 0; index < outboundPoints.length - 1; index += 1) {
-    legs.push(await calculateLeg(
+    legs.push(await calculateLocalLeg(
       outboundPoints[index]!,
       outboundPoints[index + 1]!,
       "outbound",
       index,
       input.mode,
-      input.outboundAt.slice(0, 10),
-      fetchedAt,
-      expiresAt
+      fetchedAt
     ));
   }
   for (let index = 0; index < returnPoints.length - 1; index += 1) {
-    legs.push(await calculateLeg(
+    legs.push(await calculateLocalLeg(
       returnPoints[index]!,
       returnPoints[index + 1]!,
       "return",
       index,
       input.mode,
-      input.returnAt.slice(0, 10),
-      fetchedAt,
-      expiresAt
+      fetchedAt
     ));
   }
   const allReady = legs.length > 0 && legs.every((leg) => leg.status === "ready");
-  const durations = legs.map((leg) => leg.durationMinutes).filter((value): value is number => value != null);
-  const distances = legs.map((leg) => leg.distanceKm).filter((value): value is number => value != null);
+  // The plan-level estimate represents ARRIVAL to the trip (outbound only).
+  // Return travel remains available as separate legs so UI/Alesya never confuse
+  // round-trip totals with the time needed to arrive in Belarus.
+  const outboundLegs = legs.filter((leg) => leg.direction === "outbound");
+  const durations = outboundLegs.map((leg) => leg.durationMinutes).filter((value): value is number => value != null);
+  const distances = outboundLegs.map((leg) => leg.distanceKm).filter((value): value is number => value != null);
   return {
     legs,
     allReady,
     fetchedAt,
     expiresAt,
     providerSource: Array.from(new Set(legs.map((leg) => leg.providerSource).filter(Boolean))).join(",") || null,
-    estimatedDurationMinutes: durations.length === legs.length ? durations.reduce((sum, value) => sum + value, 0) : null,
-    estimatedDistanceKm: distances.length === legs.length ? Math.round(distances.reduce((sum, value) => sum + value, 0) * 1000) / 1000 : null,
+    estimatedDurationMinutes: outboundLegs.length > 0 && durations.length === outboundLegs.length ? durations.reduce((sum, value) => sum + value, 0) : null,
+    estimatedDistanceKm: outboundLegs.length > 0 && distances.length === outboundLegs.length ? Math.round(distances.reduce((sum, value) => sum + value, 0) * 1000) / 1000 : null,
     providerOffer: {
-      estimateLabel: "provider-estimate",
+      estimateLabel: "local-estimate",
       fetchedAt,
       expiresAt,
       legs: legs.map((leg) => ({
@@ -605,7 +607,7 @@ export async function loadParticipantTransport(tripId: string): Promise<Particip
       userId: plan.userId,
       amount: plan.estimatedCost,
       currency: plan.currency,
-      estimateLabel: "provider-estimate" as const,
+      estimateLabel: plan.estimatedCost != null ? "manual-estimate" as const : "local-estimate" as const,
       source: plan.providerSource,
       fetchedAt: plan.providerFetchedAt,
       expiresAt: plan.providerExpiresAt,
@@ -655,7 +657,14 @@ export async function saveParticipantTransport(input: {
     throw new ParticipantTransportError(400, "INVALID_TRAVEL_DATES", "Return must be after departure");
   }
 
-  const destination = await resolveRouteDestination(input.tripId, input.plan.destinationStopId);
+  const destination = input.plan.destinationQuery?.trim()
+    ? await resolveParticipantTravelPlace(input.plan.destinationQuery)
+    : input.plan.destinationStopId
+      ? await resolveRouteDestination(input.tripId, input.plan.destinationStopId)
+      : (() => { throw new ParticipantTransportError(400, "DESTINATION_REQUIRED", "Enter the Belarus arrival city"); })();
+  if (!isCoordInBelarus(destination.coordinates[0], destination.coordinates[1])) {
+    throw new ParticipantTransportError(422, "DESTINATION_NOT_IN_BELARUS", "Arrival city must be in Belarus");
+  }
   const origin = await resolveParticipantTravelPlace(input.plan.originQuery);
   const returnPlace = await resolveParticipantTravelPlace(input.plan.returnQuery?.trim() || input.plan.originQuery);
   const transit: VerifiedTravelPlace[] = [];
@@ -689,13 +698,6 @@ export async function saveParticipantTransport(input: {
     if (!memberLock.rowCount) {
       throw new ParticipantTransportError(404, "PARTICIPANT_NOT_FOUND", "Participant not found");
     }
-    await assertDestinationStillExists(
-      client,
-      input.tripId,
-      input.plan.destinationStopId,
-      destination.coordinates
-    );
-
     const existingResult = await client.query<{ id: string; revision: number; color_key: ParticipantColorKey }>(
       `SELECT id, revision, color_key FROM participant_travel_plans
        WHERE trip_id = $1 AND membership_id = $2 FOR UPDATE`,
@@ -732,6 +734,7 @@ export async function saveParticipantTransport(input: {
       evidence.expiresAt,
       evidence.estimatedDurationMinutes,
       evidence.estimatedDistanceKm,
+      input.plan.estimatedCost ?? null,
       currency,
       colorKey,
       status,
@@ -746,7 +749,7 @@ export async function saveParticipantTransport(input: {
            estimated_distance_km, estimated_cost, currency, color_key, status, revision, legs_json
          ) VALUES (
            $1, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb, $8::jsonb, $9, $10, $11,
-           $12::jsonb, $13, $14, $15, $16, $17, NULL, $18, $19, $20, 1, $21::jsonb
+           $12::jsonb, $13, $14, $15, $16, $17, $18, $19, $20, $21, 1, $22::jsonb
          )`,
         [uuid(), ...values]
       );
@@ -758,8 +761,8 @@ export async function saveParticipantTransport(input: {
            return_at = $9, mode = $10, provider_offer_json = $11::jsonb,
            provider_source = $12, provider_fetched_at = $13, provider_expires_at = $14,
            estimated_duration_minutes = $15, estimated_distance_km = $16,
-           estimated_cost = NULL, currency = $17, color_key = $18, status = $19,
-           revision = revision + 1, legs_json = $20::jsonb, updated_at = now()
+           estimated_cost = $17, currency = $18, color_key = $19, status = $20,
+           revision = revision + 1, legs_json = $21::jsonb, updated_at = now()
          WHERE trip_id = $1 AND membership_id = $2`,
         values
       );

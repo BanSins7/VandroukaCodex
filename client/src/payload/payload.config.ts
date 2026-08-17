@@ -67,7 +67,7 @@ export default buildConfig({
   admin: {
     user: AdminUsers.slug,
     meta: {
-      titleSuffix: "— Vandrouka Admin",
+      titleSuffix: "— BELTRIP Admin",
     },
     components: {
       beforeNavLinks: ["@/payload/components/AdminNavLinks"],

@@ -11,6 +11,8 @@ export const ADMIN_RESOURCES = [
   "friends",
   "escort-requests",
   "partner-requests",
+  "billing-payments",
+  "billing-subscriptions",
   "news",
   "catalog",
   "rag-health",
@@ -119,6 +121,31 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     search: "(id ILIKE $1 OR object_name ILIKE $1 OR event_name ILIKE $1 OR contact_name ILIKE $1 OR email ILIKE $1 OR address ILIKE $1 OR venue ILIKE $1)",
     order: "created_at DESC",
   },
+  "billing-payments": {
+    roles: operations,
+    select: `SELECT p.id, u.email AS user_email, t.name AS trip, p.target_kind,
+                    p.plan_tier, p.billing_period, p.payment_method, p.provider,
+                    (p.amount_minor::numeric / 100) AS amount, p.currency, p.status,
+                    p.created_at, p.paid_at, p.refunded_at
+             FROM public.billing_payments p
+             LEFT JOIN public.users u ON u.id=p.user_id
+             LEFT JOIN public.trips t ON t.id=p.trip_id`,
+    count: "SELECT count(*)::int AS total FROM public.billing_payments",
+    search: "(p.id ILIKE $1 OR u.email ILIKE $1 OR t.name ILIKE $1 OR p.status ILIKE $1 OR p.plan_tier ILIKE $1)",
+    order: "p.created_at DESC",
+  },
+  "billing-subscriptions": {
+    roles: operations,
+    select: `SELECT s.id, s.subject_kind, u.email AS user_email, t.name AS trip,
+                    s.tier, s.status, s.current_period_start, s.current_period_end,
+                    s.auto_renew, s.source_payment_id, s.created_at, s.cancelled_at
+             FROM public.billing_subscriptions s
+             LEFT JOIN public.users u ON u.id=s.user_id
+             LEFT JOIN public.trips t ON t.id=s.trip_id`,
+    count: "SELECT count(*)::int AS total FROM public.billing_subscriptions",
+    search: "(s.id ILIKE $1 OR u.email ILIKE $1 OR t.name ILIKE $1 OR s.status ILIKE $1 OR s.tier ILIKE $1)",
+    order: "s.created_at DESC",
+  },
   news: {
     roles: content,
     select: `SELECT id, tag, title, summary, image, published_at, is_published, position
@@ -151,7 +178,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "l.is_active DESC, l.name ASC",
   },
   "rag-health": {
-    roles: all,
+    roles: operations,
     select: `SELECT source, count(*)::int AS chunks, max(updated_at) AS last_updated
              FROM public.knowledge_chunks`,
     count: "SELECT count(DISTINCT source)::int AS total FROM public.knowledge_chunks",

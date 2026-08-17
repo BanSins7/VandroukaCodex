@@ -1127,9 +1127,10 @@
   font-weight: $fw-semibold;
   text-decoration: none;
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled="true"] {
     color: var(--c-text-subtle);
-    cursor: not-allowed;
+    cursor: default;
   }
 }
 

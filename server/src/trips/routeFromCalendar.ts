@@ -6,12 +6,14 @@ import { applyActivitySelectionDiffInTx } from "./activitySelections.js";
 import { toDateKey } from "../lib/dates.js";
 import { loadTripTravelDates } from "../lib/tripTravelDates.js";
 import { safeJSON } from "./mapper.js";
+import { estimateLocalTransportBetweenCoordinates, type RouteTransportMode } from "./transportEstimator.js";
 
 type CalendarEventRow = {
   id: string;
   date: string;
   position: number;
   lines_json: unknown;
+  start_time: string | null;
 };
 
 type RouteLegRow = {
@@ -34,7 +36,9 @@ function dayNumberFromTripStart(startDate: string, eventDate: string): number {
   return Math.max(1, diffDays + 1);
 }
 
-function parseEventTime(linesJson: unknown): string {
+function parseEventTime(linesJson: unknown, startTime?: string | null): string {
+  const normalizedStartTime = startTime?.match(/^(\d{1,2}:\d{2})/)?.[1];
+  if (normalizedStartTime) return normalizedStartTime;
   const lines = safeJSON<Array<{ fallback?: string }>>(linesJson, []);
   const match = lines[0]?.fallback?.match(/(\d{1,2}:\d{2})/);
   return match?.[1] ?? "10:00";
@@ -45,6 +49,26 @@ function stopIdFromCalendarEventId(eventId: string, tripId: string): string | nu
   if (eventId.startsWith(scopedPrefix)) return eventId.slice(scopedPrefix.length);
   if (eventId.startsWith("cal-stop-")) return eventId.slice("cal-stop-".length);
   return null;
+}
+
+function routeMode(value: string | null | undefined): RouteTransportMode {
+  return value === "bus" || value === "train" || value === "flight" || value === "walk" || value === "transit"
+    ? value
+    : "drive";
+}
+
+function formatEstimatedDuration(minutes: number): string {
+  const total = Math.max(1, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours > 0 && rest > 0) return `≈${hours} ч ${rest} мин`;
+  if (hours > 0) return `≈${hours} ч`;
+  return `≈${rest} мин`;
+}
+
+function formatEstimatedDistance(km: number): string {
+  if (km < 1) return `≈${Math.max(1, Math.round(km * 1000))} м`;
+  return `≈${km < 10 ? km.toFixed(1) : Math.round(km)} км`;
 }
 
 /** Apply calendar chronology back to route_stops, route_legs, and location selections. */
@@ -58,7 +82,7 @@ export async function syncRouteFromCalendarInTx(
   const tripStartDate = travelDates.startDate;
 
   const eventsRes = await client.query<CalendarEventRow>(
-    `SELECT id, date::text AS date, position, lines_json
+    `SELECT id, date::text AS date, position, lines_json, start_time::text AS start_time
      FROM calendar_events
      WHERE trip_id = $1
      ORDER BY date ASC, position ASC`,
@@ -72,17 +96,18 @@ export async function syncRouteFromCalendarInTx(
     stopOrder.push({
       stopId,
       day: dayNumberFromTripStart(tripStartDate, toDateKey(event.date)),
-      time: parseEventTime(event.lines_json),
+      time: parseEventTime(event.lines_json, event.start_time),
     });
   }
 
   if (stopOrder.length === 0) return false;
 
-  const existingStops = await client.query<{ id: string }>(
-    "SELECT id FROM route_stops WHERE trip_id = $1",
+  const existingStops = await client.query<{ id: string; lat: string; lng: string; stop_type: string }>(
+    "SELECT id, lat, lng, stop_type FROM route_stops WHERE trip_id = $1",
     [tripId]
   );
   const existingIds = new Set(existingStops.rows.map((s) => s.id));
+  const stopMeta = new Map(existingStops.rows.map((s) => [s.id, s]));
   const validStops = stopOrder.filter((s) => existingIds.has(s.stopId));
   if (validStops.length === 0) return false;
 
@@ -112,6 +137,17 @@ export async function syncRouteFromCalendarInTx(
     const fromId = orderedIds[i]!;
     const toId = orderedIds[i + 1]!;
     const prev = legByPair.get(`${fromId}:${toId}`) ?? oldLegs.rows[i] ?? null;
+    const mode = routeMode(prev?.mode);
+    const fromMeta = stopMeta.get(fromId);
+    const toMeta = stopMeta.get(toId);
+    const estimate =
+      fromMeta && toMeta && fromMeta.stop_type !== "free-day" && toMeta.stop_type !== "free-day"
+        ? estimateLocalTransportBetweenCoordinates(
+            { lat: Number(fromMeta.lat), lon: Number(fromMeta.lng) },
+            { lat: Number(toMeta.lat), lon: Number(toMeta.lng) },
+            mode
+          )
+        : null;
 
     await client.query(
       `INSERT INTO route_legs (
@@ -122,10 +158,10 @@ export async function syncRouteFromCalendarInTx(
         tripId,
         fromId,
         toId,
-        prev?.mode ?? "drive",
-        prev?.duration ?? "—",
-        prev?.distance ?? "—",
-        prev?.via ?? null,
+        mode,
+        estimate ? formatEstimatedDuration(estimate.durationMinutes) : (prev?.duration ?? "—"),
+        estimate ? formatEstimatedDistance(estimate.distanceKm) : (prev?.distance ?? "—"),
+        estimate?.via.length ? estimate.via.join(" → ") : (prev?.via ?? null),
         prev?.segments_json ? JSON.stringify(prev.segments_json) : null,
         prev?.booked_booking_id ?? null,
         i,

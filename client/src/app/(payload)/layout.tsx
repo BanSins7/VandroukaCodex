@@ -11,8 +11,8 @@ type Args = {
 };
 
 export const metadata = {
-  description: "Vandrouka Admin",
-  title: "Vandrouka Admin",
+  description: "BELTRIP Admin",
+  title: "BELTRIP Admin",
 };
 
 const serverFunction: ServerFunctionClient = async (args) => {

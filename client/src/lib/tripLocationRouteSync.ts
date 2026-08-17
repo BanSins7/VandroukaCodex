@@ -8,6 +8,7 @@ import { convertCurrency } from "@/lib/currencyRates";
 import { scheduleRouteSlots } from "@/lib/tripTravelDates";
 import { preferredTransportToLegMode } from "@/lib/routeLegRouting";
 import { haversineKm } from "@/lib/routeGeo";
+import { estimateTransportMetrics } from "@/lib/transportEstimator";
 import type { RouteLegMode } from "@/types/tripRoute";
 
 export type RoutePlaceInput = {
@@ -389,9 +390,11 @@ export function buildRoutePlanFromPlaces(
   const strictBudget = options.budgetMode === "use-budget";
   const allowStay = !strictBudget || allocatedLimitByn("stay", options) > 0;
   const allowFood = !strictBudget || allocatedLimitByn("food", options) > 0;
+  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
   const slots = scheduleRouteSlots(
     attractionPlaces.map((place) => ({ coordinates: place.coordinates, durationMinutes: 120 })),
-    resolvedTripDays
+    resolvedTripDays,
+    defaultLegMode
   );
   const attractions = attractionPlaces.map((place, index) => attractionStop(place, index, slots[index]!));
   if (attractions.length === 0) return { stops: [], legs: [] };
@@ -476,7 +479,7 @@ export function buildRoutePlanFromPlaces(
       const shouldAddLunch =
         resolvedTripDays > 1 || dayAttractions.length >= 2 || attractions.length >= 3;
       if (
-        options.includeServicePlaceholders !== false &&
+        options.includeServicePlaceholders === true &&
         allowFood &&
         shouldAddLunch &&
         verifiedMealsOnDay.length === 0
@@ -492,7 +495,7 @@ export function buildRoutePlanFromPlaces(
     }
 
     if (
-      options.includeServicePlaceholders !== false &&
+      options.includeServicePlaceholders === true &&
       allowStay &&
       activeDaySet.has(day) &&
       activeDays.some((activeDay) => activeDay > day) &&
@@ -524,11 +527,8 @@ export function buildRoutePlanFromPlaces(
       showStart: position === 0,
     }));
 
-  const defaultLegMode = preferredTransportToLegMode(options.preferredTransport);
-
   const legs = orderedStops.slice(0, -1).map((stop, index) => {
     const next = orderedStops[index + 1]!;
-    const sameDay = stop.day === next.day;
     const km = haversineKm(
       stop.coordinates[0],
       stop.coordinates[1],
@@ -542,20 +542,32 @@ export function buildRoutePlanFromPlaces(
       km > 0 &&
       km <= WALKABLE_LEG_KM;
     const mode: RouteLegMode = canWalk ? "walk" : defaultLegMode;
-    const walkMinutes = Math.max(2, Math.round((km / 4.8) * 60));
-    const distance = km < 1 ? `${Math.round(km * 1000)} м` : `${km.toFixed(1)} км`;
+    const estimate =
+      stop.type === "free-day" || next.type === "free-day"
+        ? null
+        : estimateTransportMetrics(
+            { lat: stop.coordinates[0], lon: stop.coordinates[1] },
+            { lat: next.coordinates[0], lon: next.coordinates[1] },
+            mode
+          );
+    const formatDuration = (minutes: number) => {
+      const total = Math.max(1, Math.round(minutes));
+      const hours = Math.floor(total / 60);
+      const rest = total % 60;
+      if (hours > 0 && rest > 0) return `≈${hours} ч ${rest} мин`;
+      if (hours > 0) return `≈${hours} ч`;
+      return `≈${rest} мин`;
+    };
+    const formatDistance = (distanceKm: number) =>
+      distanceKm < 1 ? `≈${Math.max(1, Math.round(distanceKm * 1000))} м` : `≈${distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} км`;
     return {
       id: `leg-${stop.id}-${next.id}`,
       fromStopId: stop.id,
       toStopId: next.id,
       mode,
-      duration:
-        mode === "walk"
-          ? `≈${walkMinutes} мин`
-          : mode === "drive"
-            ? (sameDay ? "≈30–90 мин" : "следующий день")
-            : "—",
-      distance: mode === "walk" ? distance : "-",
+      duration: estimate ? formatDuration(estimate.durationMinutes) : "—",
+      distance: estimate ? formatDistance(estimate.distanceKm) : "—",
+      via: estimate?.via,
     };
   });
 

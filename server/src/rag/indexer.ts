@@ -1,5 +1,6 @@
 import { query } from "../db.js";
 import { TOP_BELARUS_ATTRACTIONS } from "../seeds/attractions.js";
+import { PUBLIC_TOURIST_CANONICAL_SQL } from "../catalog/publicPolicy.js";
 import {
   buildAttractionRagMetadata,
 } from "../seeds/attractionCatalogNormalization.js";
@@ -167,8 +168,8 @@ async function collectLocationChunks(): Promise<IndexableChunk[]> {
             source_url, last_verified_at, rating_source_url, rating_scale::text,
             rating_count, duration_source, entry_fee_source_url, entry_fee_verified_at,
             working_hours_source_url, working_hours_verified_at
-     FROM location_catalog
-     WHERE is_active = true AND content_status = 'published'`
+     FROM location_catalog lc
+     WHERE is_active = true AND content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL}`
   );
   return rows.map(locationToChunk);
 }

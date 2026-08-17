@@ -6,7 +6,6 @@ export type CalendarEventType =
   | "route-stop"
   | "restaurant"
   | "fuel"
-  | "note"
   | "transport";
 
 export interface CalendarEvent {

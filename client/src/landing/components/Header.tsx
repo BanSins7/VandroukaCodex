@@ -1,34 +1,53 @@
+"use client";
+
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { platformAuthUrl, platformPlannerUrl } from "../lib/platformUrl";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isSupportedLocale, type AppLocale } from "@/i18n/locales";
+import { useLocaleController } from "@/i18n/useLocaleController";
+import { platformAuthUrl, platformPageUrl, platformPlannerUrl } from "../lib/platformUrl";
 
 export default function Header() {
   const { t, i18n } = useTranslation();
-  const authUrl = platformAuthUrl(i18n.language);
-  const plannerUrl = platformPlannerUrl(i18n.language);
+  const { changeLocale, pendingLocale } = useLocaleController();
+  const currentLocale = isSupportedLocale(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : isSupportedLocale(i18n.language)
+      ? i18n.language
+      : DEFAULT_LOCALE;
+  const authUrl = platformAuthUrl(currentLocale);
+  const plannerUrl = platformPlannerUrl(currentLocale);
+  const homeUrl = platformPageUrl("/", currentLocale);
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between px-4 py-4 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
-      {/* Logo */}
-      <Link href="/" className="flex items-center gap-2 cursor-pointer group">
+    <header className="fixed top-0 left-0 w-full z-50 flex items-center justify-between gap-2 px-2.5 py-3 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
+      <Link href={homeUrl} className="flex min-w-0 items-center gap-2 cursor-pointer group" aria-label="BELTRIP">
         <img
           src="/beltrip-logo.webp"
           alt="BELTRIP — AI travel planner for Belarus"
-          className="block w-auto object-contain"
-          style={{ height: "48px", width: "auto", maxWidth: "190px" }}
+          className="beltrip-header-logo block object-contain"
         />
       </Link>
 
-      {/* Buttons */}
-      <div className="flex items-center gap-4 lg:gap-6">
-        <a href={plannerUrl} className="text-black text-sm font-bold hover:text-black/70 transition-colors hidden md:block">
-          {t('header.planner')}
+      <div className="beltrip-header-actions flex min-w-0 items-center">
+        <a href={plannerUrl} className="beltrip-header-planner text-black text-sm font-bold hover:text-black/70 transition-colors hidden md:block">
+          {t("header.planner")}
         </a>
-        <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
-          {t('header.login')}
-        </a>
-        <a href={authUrl} className="px-6 py-2 bg-black text-white text-sm font-bold rounded-full hover:bg-neutral-800 transition-all shrink-0">
-          {t('header.register')}
+        <select
+          id="landing-language"
+          value={currentLocale}
+          disabled={pendingLocale !== null}
+          onChange={(event) => void changeLocale(event.target.value as AppLocale)}
+          className="beltrip-language-select rounded-full border border-black/15 bg-white/75 px-2 py-2 text-xs font-bold text-black sm:px-3"
+          aria-label={t("languageSwitcher.title")}
+        >
+          {SUPPORTED_LOCALES.map((code) => (
+            <option key={code} value={code}>
+              {code === "ru" ? "Русский" : code === "be" ? "Беларуская" : code === "en" ? "English" : "简体中文"}
+            </option>
+          ))}
+        </select>
+        <a href={authUrl} className="beltrip-header-login shrink-0 rounded-full bg-black px-3 py-2 text-xs font-bold text-white transition-all hover:bg-neutral-800 sm:px-5 sm:text-sm">
+          {t("header.login")}
         </a>
       </div>
     </header>

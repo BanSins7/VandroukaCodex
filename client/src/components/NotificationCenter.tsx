@@ -32,6 +32,7 @@ interface NotificationCenterProps {
 }
 
 type RemoteNotificationResponse = { items: Notification[] };
+type NotificationCenterState = { readIds: string[]; deletedIds: string[] };
 
 const getNotificationIcon = (type: Notification["type"]) => {
   switch (type) {
@@ -185,21 +186,59 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
     );
   }, [trips, user, tier, subscription, t]);
 
-  // Persisted server reminders are merged with the existing derived notifications.
+  // Persisted server reminders are merged with derived notifications. Read/deleted
+  // state for derived notifications is persisted per user on the backend as well,
+  // so reopening the panel or reloading the app does not resurrect them.
   const [remoteNotifications, setRemoteNotifications] = useState<Notification[]>([]);
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+  const [centerStateLoaded, setCenterStateLoaded] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !user) return;
+    if (!user?.id) {
+      setRemoteNotifications([]);
+      setReadIds(new Set());
+      setDeletedIds(new Set());
+      setCenterStateLoaded(false);
+      onUnreadCountChange?.(0);
+      return;
+    }
+
     let cancelled = false;
-    void api.get<RemoteNotificationResponse>("/notifications?limit=50")
-      .then((response) => {
+    const refreshRemote = async () => {
+      try {
+        const response = await api.get<RemoteNotificationResponse>("/notifications?limit=50");
         if (!cancelled) setRemoteNotifications(response.items ?? []);
-      })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [isOpen, user]);
+      } catch {
+        // Keep the last known list during a transient network failure.
+      }
+    };
+
+    void Promise.all([
+      refreshRemote(),
+      api.get<NotificationCenterState>("/notifications/state")
+        .then((state) => {
+          if (cancelled) return;
+          setReadIds(new Set(state.readIds ?? []));
+          setDeletedIds(new Set(state.deletedIds ?? []));
+        })
+        .catch(() => undefined)
+        .finally(() => { if (!cancelled) setCenterStateLoaded(true); }),
+    ]);
+
+    const timer = window.setInterval(() => void refreshRemote(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [onUnreadCountChange, user?.id]);
+
+  function persistCenterState(nextReadIds: Set<string>, nextDeletedIds: Set<string>) {
+    void api.put<NotificationCenterState>("/notifications/state", {
+      readIds: [...nextReadIds].slice(-500),
+      deletedIds: [...nextDeletedIds].slice(-500),
+    }).catch(() => undefined);
+  }
 
   const remoteIds = useMemo(() => new Set(remoteNotifications.map((item) => item.id)), [remoteNotifications]);
   const notifications = useMemo(() => {
@@ -214,8 +253,9 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
   const unreadCount = notifications.filter((item) => !item.read).length;
 
   useEffect(() => {
-    onUnreadCountChange?.(remoteNotifications.filter((item) => !item.read).length);
-  }, [onUnreadCountChange, remoteNotifications]);
+    if (!centerStateLoaded) return;
+    onUnreadCountChange?.(unreadCount);
+  }, [centerStateLoaded, onUnreadCountChange, unreadCount]);
 
   const markAsRead = (id: string) => {
     if (remoteIds.has(id)) {
@@ -223,11 +263,19 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
       void api.patch(`/notifications/${encodeURIComponent(id)}/read`).catch(() => undefined);
       return;
     }
-    setReadIds((prev) => new Set([...prev, id]));
+    setReadIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      persistCenterState(next, deletedIds);
+      return next;
+    });
   };
 
   const markAllAsRead = () => {
-    setReadIds(new Set(generatedNotifications.map((item) => item.id)));
+    const nextReadIds = new Set(readIds);
+    generatedNotifications.forEach((item) => nextReadIds.add(item.id));
+    setReadIds(nextReadIds);
+    persistCenterState(nextReadIds, deletedIds);
     setRemoteNotifications((items) => items.map((item) => ({ ...item, read: true })));
     if (remoteNotifications.some((item) => !item.read)) {
       void api.post("/notifications/read-all").catch(() => undefined);
@@ -240,7 +288,12 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
       void api.delete(`/notifications/${encodeURIComponent(id)}`).catch(() => undefined);
       return;
     }
-    setDeletedIds((prev) => new Set([...prev, id]));
+    setDeletedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      persistCenterState(readIds, next);
+      return next;
+    });
   };
 
   return (

@@ -4,7 +4,6 @@ import {
   CalendarDays,
   MapPin,
   Route,
-  Sparkles,
   Target,
   Train,
   Wallet,
@@ -29,7 +28,7 @@ const ROW_ICONS: Record<string, ReactNode> = {
   budget: <Wallet size={15} aria-hidden />,
 };
 
-export function TripSummarySystemCard({ trip, onPrompt }: TripSummarySystemCardProps) {
+export function TripSummarySystemCard({ trip }: TripSummarySystemCardProps) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "tripWorkspace.chat.tripSummary" });
   const { t: tRoot } = useTranslation();
   const model = buildTripSummaryCardModel(trip, t, tRoot, i18n.language);
@@ -60,22 +59,6 @@ export function TripSummarySystemCard({ trip, onPrompt }: TripSummarySystemCardP
       <section className={styles.alesyaSection}>
         <p className={styles.sectionLabel}>{model.alesyaTitle}</p>
         <p className={styles.alesyaHint}>{model.alesyaHint}</p>
-        {model.alesyaItems.length > 0 ? (
-          <div className={styles.chips}>
-            {model.alesyaItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={styles.chip}
-                onClick={() => onPrompt?.(item.prompt)}
-                disabled={!onPrompt}
-              >
-                <Sparkles size={12} aria-hidden />
-                {item.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </section>
     </div>
   );

@@ -39,6 +39,7 @@ const catalogQuerySchema = z.object({
   destination: z.enum(guestPlannerDestinations).default("belarus"),
   categories: z.string().trim().max(80).optional().default(""),
   q: z.string().trim().max(80).optional().default(""),
+  city: z.string().trim().max(120).optional().default(""),
   freeOnly: z.enum(["0", "1"]).optional().default("0"),
   page: z.coerce.number().int().min(1).max(20).default(1),
   limit: z.coerce.number().int().min(1).max(24).default(12),
@@ -69,6 +70,7 @@ guestPlannerRouter.get("/catalog", catalogLimit, async (req, res) => {
       destination: parsed.data.destination,
       categories,
       q: parsed.data.q,
+      city: parsed.data.city,
       freeOnly: parsed.data.freeOnly === "1",
       page: parsed.data.page,
       limit: parsed.data.limit,
@@ -135,6 +137,7 @@ guestPlannerRouter.post("/import", importLimit, requireAuth, async (req: AuthedR
       return res.status(400).json({ error: "GUEST_PLANNER_DRAFT_INVALID" });
     }
     const mapped = plannerError(error);
+    if (mapped.status >= 500) console.error("[guest-planner] import failed", error);
     return res.status(mapped.status).json({ error: mapped.code });
   }
 });

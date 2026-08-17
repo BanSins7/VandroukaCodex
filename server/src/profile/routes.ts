@@ -16,21 +16,41 @@ import type { ProfileRow } from "./types.js";
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
 
+function mapNotificationPreferences(stored: Record<string, unknown> | null | undefined) {
+  const merged: Record<string, unknown> = {
+    ...DEFAULT_NOTIFICATIONS,
+    ...(stored ?? {}),
+  };
+
+  const enabled = (key: keyof typeof DEFAULT_NOTIFICATIONS) =>
+    typeof merged[key] === "boolean" ? merged[key] : DEFAULT_NOTIFICATIONS[key];
+
+  return {
+    email: enabled("email"),
+    push: enabled("push"),
+    tripReminders: enabled("tripReminders"),
+    friendInvites: enabled("friendInvites"),
+    alesyaSuggestions: enabled("alesyaSuggestions"),
+  };
+}
+
 function mapProfile(row: ProfileRow) {
   const storedProfile = row.profile_json ?? {};
   const security = mergeProfileSection(DEFAULT_SECURITY, row.security_json);
 
+  const mergedProfile = mergeProfileSection(DEFAULT_PROFILE_FIELDS, storedProfile);
+
   return {
-    profile: mergeProfileSection(
-      {
-        ...DEFAULT_PROFILE_FIELDS,
-        name: row.name,
-        email: row.email,
-        avatar: row.avatar ?? "",
-      },
-      storedProfile
-    ),
-    notifications: mergeProfileSection(DEFAULT_NOTIFICATIONS, row.notifications_json),
+    profile: {
+      ...mergedProfile,
+      // Canonical identity fields live in users.*. Keep stale values that may
+      // remain in legacy profile_json from overriding a newly uploaded avatar
+      // or updated account identity.
+      name: row.name,
+      email: row.email,
+      avatar: row.avatar ?? "",
+    },
+    notifications: mapNotificationPreferences(row.notifications_json),
     privacy: mergeProfileSection(DEFAULT_PRIVACY, row.privacy_json),
     billing: mergeProfileSection(DEFAULT_BILLING, row.billing_json),
     security: {

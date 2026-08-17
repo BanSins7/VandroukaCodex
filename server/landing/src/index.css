@@ -89,3 +89,7 @@ canvas {
     overflow-wrap: anywhere;
   }
 }
+
+/* Stable header logo sizing: do not rely on Tailwind utilities that may be absent from the prebuilt CSS. */
+.beltrip-header-logo { display:block !important; width:112px !important; height:36px !important; max-width:112px !important; object-fit:contain !important; flex:none !important; }
+@media (min-width:640px) { .beltrip-header-logo { width:190px !important; height:48px !important; max-width:190px !important; } }

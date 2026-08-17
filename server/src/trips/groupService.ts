@@ -50,6 +50,7 @@ type LockedTrip = {
   start_date: string | null;
   end_date: string | null;
   group_status: GroupStatus;
+  workspace_mode: "solo" | "group";
 };
 
 type InviteRow = {
@@ -64,7 +65,7 @@ type InviteRow = {
 
 async function lockTrip(client: DbClient, tripId: string): Promise<LockedTrip> {
   const result = await client.query<LockedTrip>(
-    `SELECT id, owner_id, name, start_date, end_date, group_status
+    `SELECT id, owner_id, name, start_date, end_date, group_status, workspace_mode
      FROM trips WHERE id = $1 FOR UPDATE`,
     [tripId]
   );
@@ -82,6 +83,12 @@ function assertOrganizer(trip: LockedTrip, actorId: string): void {
 function assertActiveGroup(trip: LockedTrip): void {
   if (trip.group_status !== "active") {
     throw new GroupServiceError(409, "GROUP_READ_ONLY", "Group is closed and read-only");
+  }
+}
+
+function assertGroupWorkspace(trip: LockedTrip): void {
+  if (trip.workspace_mode !== "group") {
+    throw new GroupServiceError(409, "INVITE_REVOKED", "This invite is no longer active");
   }
 }
 
@@ -299,7 +306,7 @@ export async function inspectGroupInvite(token: string): Promise<{
     await expirePendingInvites(client, lookup.trip_id);
     const result = await client.query<InviteRow & LockedTrip & { participants: string }>(
       `SELECT gi.id, gi.trip_id, gi.email, gi.status, gi.expires_at, gi.accepted_by, gi.responded_by,
-              t.owner_id, t.name, t.start_date, t.end_date, t.group_status,
+              t.owner_id, t.name, t.start_date, t.end_date, t.group_status, t.workspace_mode,
               (SELECT COUNT(*)::text FROM trip_members tm WHERE tm.trip_id = t.id) AS participants
        FROM trip_group_invites gi
        JOIN trips t ON t.id = gi.trip_id
@@ -308,6 +315,7 @@ export async function inspectGroupInvite(token: string): Promise<{
     );
     const row = result.rows[0];
     if (!row) throw new GroupServiceError(404, "INVITE_NOT_FOUND", "Invite not found");
+    assertGroupWorkspace(row);
     return {
       status: effectiveInviteStatus(row.status, row.expires_at),
       addressed: Boolean(row.email),
@@ -355,6 +363,7 @@ export async function acceptGroupInvite(
   return withTransaction(async (client) => {
     const invite = await lockInviteByToken(client, token);
     const trip = await lockTrip(client, invite.trip_id);
+    assertGroupWorkspace(trip);
     await assertInviteRecipient(client, invite, userId);
 
     if (invite.status === "accepted") {

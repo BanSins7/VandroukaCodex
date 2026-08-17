@@ -1,5 +1,7 @@
 import { toDateInputValue } from "@/lib/dateUtils";
 import type { Trip } from "@/store/tripsStore";
+import type { RouteLegMode } from "@/types/tripRoute";
+import { estimateTransportMetrics } from "@/lib/transportEstimator";
 
 /** Parse ISO date or onboarding "auto +N days" into yyyy-MM-dd. */
 export function resolveTravelDateString(value: string | null | undefined): string {
@@ -100,16 +102,26 @@ function distanceKm(a?: [number, number] | null, b?: [number, number] | null): n
   return 2 * r * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function travelMinutes(a?: [number, number] | null, b?: [number, number] | null): number {
+function travelMinutes(
+  a: [number, number] | null | undefined,
+  b: [number, number] | null | undefined,
+  transportMode: RouteLegMode
+): number {
   const km = distanceKm(a, b);
-  if (km <= 0) return 15;
-  // Belarus mixed-road fallback: route geometry provider may refine later.
-  return Math.max(15, Math.round((km / 55) * 60 + 10));
+  if (km <= 0 || !a || !b) return 15;
+  const mode: RouteLegMode = km <= 2 ? "walk" : transportMode;
+  const estimate = estimateTransportMetrics(
+    { lat: a[0], lon: a[1] },
+    { lat: b[0], lon: b[1] },
+    mode
+  );
+  return estimate?.durationMinutes ?? 15;
 }
 
 export function scheduleRouteSlots(
   points: SchedulableRoutePoint[],
-  tripDays: number
+  tripDays: number,
+  transportMode: RouteLegMode = "drive"
 ): ScheduledRouteSlot[] {
   const days = Math.max(1, Math.min(14, Math.round(tripDays || 3)));
   const startMinutes = 9 * 60 + 30;
@@ -120,7 +132,7 @@ export function scheduleRouteSlots(
 
   return points.map((point, index) => {
     const previous = points[index - 1];
-    const move = index === 0 ? 0 : travelMinutes(previous?.coordinates, point.coordinates);
+    const move = index === 0 ? 0 : travelMinutes(previous?.coordinates, point.coordinates, transportMode);
     const visit = Math.max(45, Math.min(240, point.durationMinutes ?? 120));
     const desiredDay = points.length === 1
       ? 1

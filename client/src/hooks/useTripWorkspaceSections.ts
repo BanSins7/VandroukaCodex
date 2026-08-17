@@ -126,12 +126,16 @@ export function useLocationCatalog(options?: {
   page?: number;
   q?: string;
   city?: string;
+  minPrice?: number;
+  maxPrice?: number;
   limit?: number;
 }) {
   const category = options?.category ?? "all";
   const page = options?.page ?? 1;
   const q = options?.q?.trim() ?? "";
   const city = options?.city?.trim() ?? "";
+  const minPrice = options?.minPrice;
+  const maxPrice = options?.maxPrice;
   const limit = options?.limit ?? CATALOG_PAGE_SIZE;
 
   const params = new URLSearchParams();
@@ -141,6 +145,8 @@ export function useLocationCatalog(options?: {
   if (category && category !== "all") params.set("category", category);
   if (q) params.set("q", q);
   if (city) params.set("city", city);
+  if (typeof minPrice === "number" && Number.isFinite(minPrice) && minPrice >= 0) params.set("minPrice", String(minPrice));
+  if (typeof maxPrice === "number" && Number.isFinite(maxPrice) && maxPrice >= 0) params.set("maxPrice", String(maxPrice));
 
   const path = `/locations/catalog?${params.toString()}`;
 
@@ -219,11 +225,35 @@ export async function saveLocationSelections(
 export async function addLocationSelection(
   tripId: string,
   catalogLocationId: string,
-  source: "manual" | "onboarding" | "alesya" | "import" = "manual"
+  source: "manual" | "onboarding" | "alesya" | "import" = "manual",
+  assignedMembershipIds?: string[]
 ) {
   return api.post(`/trips/${tripId}/locations/selections`, {
     catalog_location_id: catalogLocationId,
     source,
+    ...(assignedMembershipIds ? { assigned_membership_ids: assignedMembershipIds } : {}),
+  });
+}
+
+export async function updateLocationSelection(
+  tripId: string,
+  selectionId: string,
+  payload: {
+    revision: number;
+    status?: TripLocationSelection["status"];
+    day?: number | null;
+    startTime?: string | null;
+    assignedMembershipIds?: string[];
+  }
+) {
+  return api.patch(`/trips/${tripId}/locations/selections/${encodeURIComponent(selectionId)}`, {
+    revision: payload.revision,
+    ...(payload.status !== undefined ? { status: payload.status } : {}),
+    ...(payload.day !== undefined ? { day: payload.day } : {}),
+    ...(payload.startTime !== undefined ? { start_time: payload.startTime } : {}),
+    ...(payload.assignedMembershipIds !== undefined
+      ? { assigned_membership_ids: payload.assignedMembershipIds }
+      : {}),
   });
 }
 
@@ -243,6 +273,10 @@ export async function createTripBooking(tripId: string, payload: Record<string, 
 
 export async function updateTripBooking(tripId: string, bookingId: string, payload: Record<string, unknown>) {
   return api.patch(`/trips/${tripId}/bookings/${bookingId}`, payload);
+}
+
+export async function deleteTripBooking(tripId: string, bookingId: string) {
+  return api.delete(`/trips/${tripId}/bookings/${bookingId}`);
 }
 
 export async function saveTripCalendarEvent(tripId: string, payload: Record<string, unknown>) {

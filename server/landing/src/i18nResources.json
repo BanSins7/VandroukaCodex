@@ -2,10 +2,10 @@
   "ru": {
     "translation": {
       "header": {
-        "brand": "Вандроука",
-        "planner": "Спланировать",
-        "login": "Войти",
-        "register": "Зарегистрироваться"
+        "brand": "BELTRIP",
+        "planner": "Создай маршрут бесплатно",
+        "login": "Личный кабинет",
+        "register": "Личный кабинет"
       },
       "hero": {
         "discover": "ПОЗНАВАЯ МИР",
@@ -22,7 +22,7 @@
         "title2": "МЕСТА, ГДЕ ОЖИВАЕТ ИСТОРИЯ"
       },
       "section3": {
-        "title1": "ВАНДРОЎКА — ВАШ ЦИФРОВОЙ ГИД",
+        "title1": "BELTRIP — ВАШ ЦИФРОВОЙ ГИД",
         "title2": "И ПОМОЩНИК В ПУТЕШЕСТВИЯХ",
         "features": [
           {
@@ -126,9 +126,9 @@
     "translation": {
       "header": {
         "brand": "BELTRIP",
-        "planner": "Plan a route",
+        "planner": "Create a free route",
         "login": "Log in",
-        "register": "Sign up"
+        "register": "Log in"
       },
       "hero": {
         "discover": "DISCOVERING THE WORLD",
@@ -145,7 +145,7 @@
         "title2": "PLACES WHERE HISTORY COMES ALIVE"
       },
       "section3": {
-        "title1": "VANDROUKA — YOUR DIGITAL GUIDE",
+        "title1": "BELTRIP — YOUR DIGITAL GUIDE",
         "title2": "AND ASSISTANT IN TRAVELS",
         "features": [
           {
@@ -248,10 +248,10 @@
   "be": {
     "translation": {
       "header": {
-        "brand": "Вандроўка",
-        "planner": "Спланаваць",
-        "login": "Увайсці",
-        "register": "Зарэгістравацца"
+        "brand": "BELTRIP",
+        "planner": "Стварыць маршрут бясплатна",
+        "login": "Асабісты кабінет",
+        "register": "Асабісты кабінет"
       },
       "hero": {
         "discover": "ПАЗНАЮЧЫ СВЕТ",
@@ -260,7 +260,7 @@
         "new": "НОВЫХ",
         "discoveries": "АДКРЫЦЦЯЎ",
         "plan": "Спланаваць сваё падарожжа",
-        "ariaLabel": "Вандроўка — ваш гід па Беларусі",
+        "ariaLabel": "Відэа пра падарожжы BELTRIP",
         "videoLabel": "Відэа пра падарожжы з BELTRIP"
       },
       "section2": {
@@ -268,7 +268,7 @@
         "title2": "МЕСЦЫ, ДЗЕ АЖЫВАЕ ГІСТОРЫЯ"
       },
       "section3": {
-        "title1": "ВАНДРОЎКА — ВАШ ЛІЧБАВЫ ГІД",
+        "title1": "BELTRIP — ВАШ ЛІЧБАВЫ ГІД",
         "title2": "І ПАМОЧНІК У ПАДАРОЖЖАХ",
         "features": [
           {
@@ -372,9 +372,9 @@
     "translation": {
       "header": {
         "brand": "BELTRIP",
-        "planner": "规划路线",
-        "login": "登录",
-        "register": "注册"
+        "planner": "免费创建路线",
+        "login": "个人中心",
+        "register": "个人中心"
       },
       "hero": {
         "discover": "探索世界",
@@ -391,7 +391,7 @@
         "title2": "历史重现之地"
       },
       "section3": {
-        "title1": "VANDROUKA — 您的数字导游",
+        "title1": "BELTRIP — 您的数字导游",
         "title2": "和旅行助手",
         "features": [
           {

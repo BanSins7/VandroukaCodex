@@ -222,6 +222,14 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const scrollMessagesToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+    requestAnimationFrame(() => {
+      container.scrollTo({ top: container.scrollHeight, behavior });
+    });
+  }, []);
+
   const filteredMessages = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return storedMessages;
@@ -260,16 +268,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
   });
   const quickMessages = t("groupChatExtra.quickMessages", { returnObjects: true });
   const quickMessageItems = Array.isArray(quickMessages) ? quickMessages as string[] : [];
-  const aiQuickActions = t("groupsMessenger.aiQuickActions", { returnObjects: true });
-  const tripQuickActions = t("tripWorkspace.chat.quickActions", { returnObjects: true });
-  const aiQuickActionItems = !canTriggerAlesya
-    ? []
-    : alesyaBranding && Array.isArray(tripQuickActions)
-    ? (tripQuickActions as string[])
-    : Array.isArray(aiQuickActions)
-      ? (aiQuickActions as string[])
-      : [];
-  const aiMentionPrefix = alesyaBranding ? `@${ALESYA_NAME}` : "@AI Гид";
   const aiGuideHint = alesyaBranding
     ? t("tripWorkspace.chat.alesyaHint")
     : t("groupsMessenger.aiGuideHint");
@@ -306,7 +304,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     }
 
     if (nearBottomRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      scrollMessagesToBottom();
     } else {
       const isOwn = lastMessage?.userId === currentUserId;
       if (isOwn) {
@@ -314,12 +312,12 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         nearBottomRef.current = true;
         setShowScrollToBottom(false);
         setUnreadSinceScroll(0);
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        scrollMessagesToBottom();
       } else {
         setUnreadSinceScroll((prev) => prev + 1);
       }
     }
-  }, [isSearching, storedMessages, currentUserId]);
+  }, [isSearching, storedMessages, currentUserId, scrollMessagesToBottom]);
 
   useEffect(() => {
     const container = messagesContainerRef.current;
@@ -345,8 +343,13 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     nearBottomRef.current = true;
     setShowScrollToBottom(false);
     setUnreadSinceScroll(0);
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    scrollMessagesToBottom();
   };
+
+  useEffect(() => {
+    if (!alesyaTypingVisible || isSearching || !nearBottomRef.current) return;
+    scrollMessagesToBottom();
+  }, [alesyaTypingVisible, isSearching, scrollMessagesToBottom]);
 
   useEffect(() => {
     if (!composePrefill || !isOpen) return;
@@ -521,6 +524,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       showToast.error(t("subscription.alesyaPaidOnly", { defaultValue: "Алеся доступна на платном тарифе." }));
       return;
     }
+    const asksAlesya = canTriggerAlesya && AI_GUIDE_MENTION.test(text);
 
     const replyTarget = replyingTo;
     setInput("");
@@ -529,6 +533,13 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
     setSendError(null);
     setIsSending(true);
     sendStopTyping();
+    if (asksAlesya) {
+      handleAlesyaTypingChange(true);
+      nearBottomRef.current = true;
+      setShowScrollToBottom(false);
+      setUnreadSinceScroll(0);
+      scrollMessagesToBottom();
+    }
 
     try {
       if (useMockPipeline) {
@@ -546,7 +557,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         });
         setDeliveredMessages((prev) => new Set(prev).add(messageId));
 
-        if (canTriggerAlesya && AI_GUIDE_MENTION.test(text)) {
+        if (asksAlesya) {
           void triggerAlesyaReply({
             text,
             trip: activeTrip,
@@ -563,7 +574,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
           setDeliveredMessages((prev) => new Set(prev).add(message.id));
         }
 
-        if (canTriggerAlesya && AI_GUIDE_MENTION.test(text)) {
+        if (asksAlesya) {
           void triggerAlesyaReply({
             text,
             trip: activeTrip,
@@ -576,6 +587,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
         }
       }
     } catch {
+      if (asksAlesya) handleAlesyaTypingChange(false);
       setInput(text);
       setReplyingTo(replyTarget);
       setSendError(t("groupChatExtra.sendError"));
@@ -1398,19 +1410,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                   </div>
                   <h3>{t("groupChatExtra.startDiscussion")}</h3>
                   <p>{messengerMode ? aiGuideHint : t("groupChatExtra.startDiscussionSub")}</p>
-                  {messengerMode && aiQuickActionItems.length > 0 && (
-                    <div className={styles.aiQuickActions}>
-                      {aiQuickActionItems.map((action) => (
-                        <button
-                          key={action}
-                          type="button"
-                          onClick={() => handleSend(`${aiMentionPrefix}, ${action}`)}
-                        >
-                          {action}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                   <div className={styles.quickMessages}>
                     {quickMessageItems.map((message) => (
                       <button key={message} type="button" onClick={() => handleSend(message)}>
@@ -1540,10 +1539,8 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         key={participant.id}
                         type="button"
                         className={styles.mentionItem}
-                        onMouseDown={(event) => {
-                          event.preventDefault();
-                          handleSelectMention(participant.name);
-                        }}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => handleSelectMention(participant.name)}
                       >
                         {participant.id === AI_GUIDE_ID ? (
                           <div className={styles.aiAvatar}>
@@ -1565,22 +1562,6 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
               </AnimatePresence>
 
               {sendError && <div className={styles.sendError}>{sendError}</div>}
-
-              {messengerMode && aiQuickActionItems.length > 0 && (
-                <div className={styles.alisaBar}>
-                  <div className={styles.alisaBarLabel}>
-                    {alesyaBranding ? <Sparkles size={14} /> : <Bot size={14} />}
-                    <span>{alesyaBranding ? ALESYA_NAME : t("groupsMessenger.alisaBar")}</span>
-                  </div>
-                  <div className={styles.alisaBarActions}>
-                    {aiQuickActionItems.map((action) => (
-                      <button key={action} type="button" onClick={() => handleSend(`${aiMentionPrefix}, ${action}`)}>
-                        {action}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
 
               <div className={styles.inputWrapper}>
                 <button

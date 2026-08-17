@@ -197,7 +197,7 @@ export function TariffsContent() {
         )}
         {billingPlans.some((plan) => plan.placeholderPrice) && (
           <div className={styles.priceWarning}>
-            {t("pricing.testPriceNotice", { defaultValue: "До утверждения финальных тарифов отображаются тестовые цены в BYN." })}
+            {t("pricing.testPriceNotice", { defaultValue: "До утверждения финальных тарифов отображаются предварительные цены в BYN." })}
           </div>
         )}
 

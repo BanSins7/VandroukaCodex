@@ -57,13 +57,13 @@ async function sendTripInviteEmail(opts: {
   const tripName = escapeHtml(opts.tripName);
   const sender = escapeHtml(opts.inviterName);
   const url = escapeHtml(opts.url);
-  const subject = `Приглашение в поездку «${opts.tripName}» на Vandrouka`;
-  const text = `Здравствуйте!\n\n${opts.inviterName} приглашает вас в поездку «${opts.tripName}» на Vandrouka.\n\nПринять или отклонить приглашение: ${opts.url}`;
+  const subject = `Приглашение в поездку «${opts.tripName}» на BELTRIP`;
+  const text = `Здравствуйте!\n\n${opts.inviterName} приглашает вас в поездку «${opts.tripName}» на BELTRIP.\n\nПринять или отклонить приглашение: ${opts.url}`;
   const html = `
     <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
       <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#fff;overflow:hidden">
         <div style="padding:24px 28px;background:#274c3f;color:#fff">
-          <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
+          <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">BELTRIP</div>
           <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">Приглашение в поездку</h1>
         </div>
         <div style="padding:28px">

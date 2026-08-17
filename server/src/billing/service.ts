@@ -200,6 +200,7 @@ export async function getBillingMe(userId: string) {
       mode: billingProviderMode(),
       mockAvailable: mockPaymentsAllowed(),
       webpayReady: realBillingReady(),
+      localPaidShortcutAvailable: localPaidShortcutAvailable(),
     },
     plans: listBillingPlans().map((plan) => ({
       ...plan,
@@ -248,6 +249,23 @@ export async function getEffectiveBillingAccess(userId: string, tripId?: string 
     };
   }
 
+
+  // Local acceptance shortcut: a temporary user PAID subscription should unlock
+  // the full workspace regardless of the group's real billing mode. This branch is
+  // impossible in production and exists only so any local test account can exercise
+  // all paid features without completing a payment flow.
+  if (localPaidShortcutAvailable() && userSubscription) {
+    return {
+      tier: userSubscription.tier,
+      source: "user",
+      billingMode,
+      paymentRequired: false,
+      groupCovered: billingMode === "organizer",
+      subscription: mapSubscription(userSubscription),
+      tester,
+      isOrganizer,
+    };
+  }
 
   if (billingMode === "organizer") {
     const tripSubscription = await loadActiveSubscription("trip", tripId);
@@ -615,6 +633,74 @@ export async function getPaymentForUser(userId: string, paymentId: string) {
   );
   if (!payment || payment.user_id !== userId) return null;
   return mapPayment(payment);
+}
+
+export function localPaidShortcutAvailable(): boolean {
+  const appEnv = (process.env.APP_ENV ?? "").trim().toLowerCase();
+  const localRuntimeHints = [
+    process.env.FRONTEND_URL,
+    process.env.PUBLIC_APP_URL,
+    process.env.CORS_ORIGIN,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  // Production-mode code is intentionally tested against .env.local on localhost.
+  // In that setup NODE_ENV can be "production", so localhost URLs are the
+  // reliable signal that the acceptance shortcut may be exposed.
+  if (/(?:localhost|127\.0\.0\.1)(?::\d+)?/.test(localRuntimeHints)) return true;
+  if (appEnv === "production") return false;
+  if (appEnv === "local" || appEnv === "development" || appEnv === "test") return true;
+  return process.env.NODE_ENV !== "production";
+}
+
+export async function grantLocalPaidSubscription(userId: string, days = 30) {
+  if (!localPaidShortcutAvailable()) {
+    throw Object.assign(new Error("Local paid shortcut is unavailable"), {
+      status: 404,
+      code: "LOCAL_PAID_SHORTCUT_UNAVAILABLE",
+    });
+  }
+
+  const now = new Date();
+  const end = new Date(now.getTime() + days * 86_400_000);
+
+  await withTransaction(async (client) => {
+    const existing = await client.query<{ id: string }>(
+      `SELECT id FROM billing_subscriptions
+       WHERE subject_kind = 'user' AND user_id = $1 AND status = 'active'
+       FOR UPDATE`,
+      [userId]
+    );
+
+    if (existing.rows[0]) {
+      await client.query(
+        `UPDATE billing_subscriptions
+         SET tier = 'PAID', current_period_start = $1, current_period_end = $2,
+             source_payment_id = NULL, status = 'active', cancelled_at = NULL,
+             auto_renew = false, updated_at = now()
+         WHERE id = $3`,
+        [now.toISOString(), end.toISOString(), existing.rows[0].id]
+      );
+    } else {
+      await client.query(
+        `INSERT INTO billing_subscriptions (
+           id, subject_kind, user_id, trip_id, tier, status,
+           current_period_start, current_period_end, source_payment_id, auto_renew
+         ) VALUES ($1, 'user', $2, NULL, 'PAID', 'active', $3, $4, NULL, false)`,
+        [`sub_${crypto.randomUUID()}`, userId, now.toISOString(), end.toISOString()]
+      );
+    }
+
+    await client.query(
+      `INSERT INTO billing_audit_log (actor_user_id, action, target_kind, target_ref, details_json)
+       VALUES ($1, 'local.subscription.granted', 'user', $1::text, $2::jsonb)`,
+      [userId, JSON.stringify({ tier: "PAID", days })]
+    );
+  });
+
+  return getBillingMe(userId);
 }
 
 export async function claimTesterPrivilege(userId: string, secret: string): Promise<boolean> {

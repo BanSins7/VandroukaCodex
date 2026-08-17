@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const payload = await getPayload({ config });
 
     const secret = generateSecret();
-    const issuer = process.env.ADMIN_TOTP_ISSUER ?? "Vandrouka";
+    const issuer = process.env.ADMIN_TOTP_ISSUER ?? "BELTRIP";
     const otpauthUrl = generateURI({ secret, label: admin.email, issuer });
     const qrDataUrl = await qrcode.toDataURL(otpauthUrl);
 

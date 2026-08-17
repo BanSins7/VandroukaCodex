@@ -369,7 +369,7 @@ interface TripsState {
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "assistant",
-  content: `Привет! 👋 Я **AI-гид Vandrouka** по Беларуси.\n\nМогу помочь спланировать маршрут, подобрать места, рассчитать бюджет и многое другое.\n\nХотите узнать подробнее о возможностях платформы — или сразу начнём планировать поездку? 🗺️`,
+  content: `Привет! 👋 Я **Алеся, AI-гид BELTRIP** по Беларуси.\n\nОтвечу на вопросы о вашем текущем маршруте, местах и логистике поездки.\n\nУпомяните @Алесю в чате, когда понадобится туристическая справка или совет по текущему плану. 🗺️`,
   at: Date.now(),
 };
 
@@ -751,26 +751,54 @@ export const useTripsStore = create<TripsState>()(
         const isGuest = getIsGuest();
         const { members: _members, participantIds: _participantIds, ...remoteUpdates } = updates;
         const safeUpdates = isGuest ? updates : remoteUpdates;
-        // Optimistic update всегда
+        const previousTrip = get().trips.find((trip) => trip.id === tripId);
+
         set((state) => ({
           trips: state.trips.map((t) =>
             t.id === tripId ? { ...t, ...safeUpdates, updatedAt: new Date().toISOString() } : t
           ),
         }));
-        if (isGuest) return; // гостям не нужен API
+        if (isGuest) return;
+
         try {
-          await api.patch(`/trips/${tripId}`, {
+          const apiTrip = await api.patch<any>(`/trips/${tripId}`, {
             name: remoteUpdates.name,
             description: remoteUpdates.description,
             startDate: remoteUpdates.startDate,
             endDate: remoteUpdates.endDate,
             route: remoteUpdates.route,
             totalBudget: remoteUpdates.totalBudget,
+            currency: remoteUpdates.currency,
             note: remoteUpdates.note,
             workspaceMode: remoteUpdates.workspaceMode,
           });
+          const updated = mapApiTrip(apiTrip);
+          set((state) => ({
+            trips: state.trips.map((current) =>
+              current.id !== tripId
+                ? current
+                : {
+                    ...current,
+                    ...updated,
+                    aiMessages: current.aiMessages,
+                    groupMessages: current.groupMessages,
+                    routePoints: current.routePoints,
+                    bookings: current.bookings,
+                    tasks: current.tasks,
+                    liveLocations: current.liveLocations,
+                    activityVotes: current.activityVotes,
+                    itinerary: current.itinerary,
+                  }
+            ),
+          }));
         } catch (err) {
+          if (previousTrip) {
+            set((state) => ({
+              trips: state.trips.map((trip) => (trip.id === tripId ? previousTrip : trip)),
+            }));
+          }
           console.error("[trips] updateTrip error:", err);
+          throw err;
         }
       },
 

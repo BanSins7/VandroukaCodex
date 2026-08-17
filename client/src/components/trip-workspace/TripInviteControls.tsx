@@ -1,11 +1,10 @@
 "use client";
 
-import { Copy, Mail, UserPlus, X } from "lucide-react";
+import { Mail, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Input, Modal } from "@/components/ui";
 import modalStyles from "@/components/ui/Modal.module.scss";
-import { copyTextToClipboard } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthGate } from "@/hooks/useAuthGate";
@@ -26,7 +25,6 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const { isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const sendInvites = useTripsStore((s) => s.sendInvites);
-  const createInviteLink = useTripsStore((s) => s.createInviteLink);
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const { ensureAuth, gate } = useAuthGate(
     t("authGate.descGroup")
@@ -38,7 +36,7 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
   const [sending, setSending] = useState(false);
 
   const members = trip?.members ?? [];
-  const isSolo = trip?.workspaceMode === "solo" || members.length === 0;
+  const isSolo = trip?.workspaceMode !== "group";
   const activeReservations = trip?.pendingInvites?.filter((invite) => invite.status === "pending").length ?? 0;
   const hasCapacity = members.length + activeReservations < 8;
   const canInvite = trip?.permissions?.can_invite ?? true;
@@ -94,10 +92,10 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
     const count = batch.length;
     try {
       if (isGuest) return;
-      await sendInvites(trip.id, batch);
       if (isSolo) {
         await updateTrip(trip.id, { workspaceMode: "group" });
       }
+      await sendInvites(trip.id, batch);
       setInviteEmails([]);
       setEmailInput("");
       setInviteOpen(false);
@@ -108,17 +106,6 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
       showToast.error(t("tripWorkspace.group.inviteError"));
     } finally {
       setSending(false);
-    }
-  };
-
-  const handleCopyLink = async () => {
-    if (!ensureAuth() || !trip) return;
-    try {
-      const link = await createInviteLink(trip.id);
-      await copyTextToClipboard(link);
-      showToast.success(t("tripWorkspace.group.linkCopied"));
-    } catch {
-      showToast.error(t("tripWorkspace.group.linkCopyError"));
     }
   };
 
@@ -141,17 +128,6 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
         >
           {t("tripWorkspace.group.invite")}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          block={variant === "panel"}
-          leftIcon={<Copy size={14} />}
-          onClick={openInviteModal}
-          disabled={!hasCapacity}
-        >
-          {t("tripWorkspace.group.copyLink")}
-        </Button>
       </div>
 
       <Modal
@@ -166,9 +142,6 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
         footerClassName={modalStyles.footerCompact}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="outline" leftIcon={<Copy size={14} />} onClick={() => void handleCopyLink()} disabled={!hasCapacity}>
-              {t("tripWorkspace.group.copyLink")}
-            </Button>
             <Button variant="primary" disabled={!canSendInvites || sending} onClick={() => void handleSendInvites()}>
               {sending ? t("common.loading") : t("tripWorkspace.group.sendInvites")}
             </Button>

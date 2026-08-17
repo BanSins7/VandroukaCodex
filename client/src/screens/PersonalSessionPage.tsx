@@ -34,7 +34,6 @@ import { SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationCenter } from "@/components/NotificationCenter";
-import { api } from "@/lib/apiClient";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -483,25 +482,6 @@ export function PersonalSessionPage({
   }, [listedTrips, t]);
 
   useEffect(() => {
-    if (!user) {
-      setReminderUnreadCount(0);
-      return;
-    }
-    let cancelled = false;
-    const refresh = () => {
-      void api.get<{ count: number }>("/notifications/unread-count")
-        .then((response) => { if (!cancelled) setReminderUnreadCount(Math.max(0, response.count || 0)); })
-        .catch(() => undefined);
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [user]);
-
-  useEffect(() => {
     if (!profileOpen) return;
 
     function closeOnOutsideClick(event: MouseEvent) {
@@ -666,7 +646,13 @@ export function PersonalSessionPage({
                 aria-haspopup="menu"
                 onClick={() => setProfileOpen((value) => !value)}
               >
-                <span className={styles.profileAvatar}>{initials(profile.name || user?.name || t("personal.profile.traveler")) || t("personal.profile.initialsFallback")}</span>
+                <span
+                  className={styles.profileAvatar}
+                  style={(user?.avatar || profile.avatar) ? { backgroundImage: `url("${user?.avatar || profile.avatar}")` } : undefined}
+                  aria-label={profile.name || user?.name || t("personal.profile.traveler")}
+                >
+                  {!(user?.avatar || profile.avatar) && (initials(profile.name || user?.name || t("personal.profile.traveler")) || t("personal.profile.initialsFallback"))}
+                </span>
                 <span><strong>{profile.name || user?.name || t("personal.profile.yourProfile")}</strong><small>{t("personal.profile.view")}</small></span>
               </button>
             </div>
@@ -691,13 +677,11 @@ export function PersonalSessionPage({
             />
           )}
         </section>
-        {notificationsOpen && (
-          <NotificationCenter
-            isOpen
-            onClose={() => setNotificationsOpen(false)}
-            onUnreadCountChange={setReminderUnreadCount}
-          />
-        )}
+        <NotificationCenter
+          isOpen={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+          onUnreadCountChange={setReminderUnreadCount}
+        />
         {friendModalOpen && (
           <AddFriendModal
             onClose={() => setFriendModalOpen(false)}

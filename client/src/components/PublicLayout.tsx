@@ -158,6 +158,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 <Link href={href("/faq")}>{t("publicLayout.faq")}</Link>
                 <Link href={href("/catalog")}>{t("publicLayout.catalog")}</Link>
                 <Link href={href("/events")}>{t("publicLayout.events")}</Link>
+                <Link href={href("/blog")}>{t("publicLayout.blog")}</Link>
               </nav>
             </div>
 
@@ -175,6 +176,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
             <p className={styles.footerCopy}>
               {t("landing.footerCopy", { year: new Date().getFullYear() })}
+              {" · "}
+              <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">
+                {t("landing.footerDeveloper")}
+              </a>
             </p>
           </div>
         </footer>

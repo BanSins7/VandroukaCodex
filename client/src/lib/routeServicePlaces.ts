@@ -2,8 +2,8 @@
  * Onboarding / route planning service-stop resolver.
  *
  * Resolves the requested lodging and/or food place per route attraction —
- * both with REAL human-readable names (lodging from OpenStreetMap Overpass,
- * food from the project's own catalog `food` category). The caller feeds these into
+ * both with REAL human-readable names from the project's canonical location catalog.
+ * Lodging no longer depends on the public Overpass service. The caller feeds these into
  * `buildRoutePlanFromPlaces` so the route map and the onboarding stop list
  * show actual place names instead of the legacy "Lunch near <area>" /
  * "Accommodation near <area>" placeholders.
@@ -16,18 +16,15 @@
 
 import {
   fetchCatalogFoodNear,
+  fetchCatalogLodgingNear,
   catalogDisplayName,
 } from "@/lib/catalogLocations";
-import {
-  fetchLodgingPerStop,
-  type LodgingPlace,
-} from "@/lib/osmOverpass";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 
 export interface ServiceStopPlaces {
-  /** Lodging from OSM Overpass (with real name), or null when unavailable. */
-  lodging: LodgingPlace | null;
+  /** Lodging from the canonical project catalog, or null when unavailable. */
+  lodging: CatalogLocation | null;
   /** Food from project catalog (with real name), or null when none nearby. */
   food: CatalogLocation | null;
 }
@@ -66,19 +63,30 @@ export async function resolveServiceStopsForRoute(
     return { perAnchor: [], inputs: [] };
   }
 
-  // ── Lodging (OSM Overpass) ──────────────────────────────────────────────
+  // ── Lodging (canonical project catalog) ─────────────────────────────────
   const requestedKinds = new Set(options.kinds ?? ["lodging", "food"]);
-  const lodgingPerAnchor = requestedKinds.has("lodging")
-      ? await fetchLodgingPerStop(
-        anchors.map((a) => a),
-        {
-          locale,
-          radiusMeters: 20000,
-          limit: 12,
-          excludeNames: options.excludeNames,
-        },
-      )
-    : anchors.map(() => null);
+  const usedLodgingNames = new Set(
+    (options.excludeNames ?? []).map((name) => name.toLowerCase().trim()),
+  );
+  const lodgingPerAnchor: (CatalogLocation | null)[] = [];
+
+  for (const anchor of anchors) {
+    if (!requestedKinds.has("lodging")) {
+      lodgingPerAnchor.push(null);
+      continue;
+    }
+    let lodgingPool: CatalogLocation[] = [];
+    try {
+      lodgingPool = await fetchCatalogLodgingNear(anchor.coordinates, 36);
+    } catch (err) {
+      console.warn("[serviceStops] fetchCatalogLodgingNear failed:", err);
+    }
+    const picked = lodgingPool.find(
+      (place) => !usedLodgingNames.has(catalogDisplayName(place, locale).toLowerCase()),
+    ) ?? null;
+    if (picked) usedLodgingNames.add(catalogDisplayName(picked, locale).toLowerCase());
+    lodgingPerAnchor.push(picked);
+  }
 
   // ── Food (project catalog) ──────────────────────────────────────────────
   // Fetch catalog food near EACH anchor independently so every attraction gets
@@ -128,9 +136,8 @@ export async function resolveServiceStopsForRoute(
   const inputs: ServiceStopPlaceInput[] = [];
   anchors.forEach((anchor, idx) => {
     const { lodging, food } = perAnchor[idx] ?? { lodging: null, food: null };
-    // Show a price only when it exists in the source record. OSM lodging has
-    // no price data, and missing catalog food prices must not become invented
-    // "average checks".
+    // Show a price only when it exists in the source record. Missing catalog
+    // prices must not become invented "average checks".
     if (food) {
       const foodPrice = food.entryFee != null
         ? `${food.entryFee} BYN`
@@ -155,9 +162,11 @@ export async function resolveServiceStopsForRoute(
         id: lodging.id,
         anchorId: anchor.id,
         kind: "lodging",
-        name: lodging.name,
-        description: "",
+        name: catalogDisplayName(lodging, locale) || anchor.name,
+        description: lodging.description || "",
         coordinates: lodging.coordinates,
+        city: lodging.city,
+        region: lodging.region,
         type: "accommodation",
       });
     }

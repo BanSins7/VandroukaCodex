@@ -166,7 +166,7 @@ function bookingChronology(
   };
 }
 
-/** Replace trip calendar with chronological events from route stops, legs, and bookings. */
+/** Replace trip calendar with chronological events from user route stops and confirmed bookings. */
 export async function rebuildCalendarFromRouteInTx(
   client: DbClient,
   tripId: string
@@ -200,13 +200,6 @@ export async function rebuildCalendarFromRouteInTx(
     [tripId]
   );
 
-  const legsRes = await client.query<RouteLegRow>(
-    `SELECT id, from_stop_id, to_stop_id, mode, duration, distance, via, segments_json, booked_booking_id, position
-     FROM route_legs WHERE trip_id = $1
-     ORDER BY position ASC`,
-    [tripId]
-  );
-
   const bookingsRes = await client.query<BookingRow>(
     `SELECT id, type, title, description, transport_mode, details_json
      FROM trip_bookings
@@ -215,9 +208,6 @@ export async function rebuildCalendarFromRouteInTx(
     [tripId]
   );
 
-  const bookingsById = new Map(bookingsRes.rows.map((b) => [b.id, b]));
-  const stopById = new Map(stopsRes.rows.map((s) => [s.id, s]));
-  const linkedBookingIds = new Set<string>();
   const timeline: TimelineEntry[] = [];
 
   for (const stop of stopsRes.rows) {
@@ -252,75 +242,7 @@ export async function rebuildCalendarFromRouteInTx(
     });
   }
 
-  for (const leg of legsRes.rows) {
-    const fromStop = stopById.get(leg.from_stop_id);
-    const toStop = stopById.get(leg.to_stop_id);
-    if (!fromStop || !toStop) continue;
-    // Do not manufacture transport/activity entries around an intentionally empty day.
-    if (fromStop.stop_type === "free-day" || toStop.stop_type === "free-day") continue;
-
-    const date = calendarDateFromTripDay(tripStartDate, fromStop.day);
-    if (!withinTripDates(date)) continue;
-    let timeMinutes = parseTimeMinutes(fromStop.time) + 30;
-    let title = `${legModeLabel(leg.mode)}: ${fromStop.name} → ${toStop.name}`;
-    let lines: Array<{ key: string; fallback: string }> = [
-      {
-        key: "",
-        fallback: `${leg.duration}${leg.distance ? ` • ${leg.distance}` : ""}${leg.via ? ` • через ${leg.via}` : ""}`,
-      },
-    ];
-    let eventType = legEventType(leg.mode);
-    let tag = legModeLabel(leg.mode);
-    let bookingId: string | null = null;
-
-    if (leg.booked_booking_id) {
-      const booking = bookingsById.get(leg.booked_booking_id);
-      if (booking) {
-        linkedBookingIds.add(booking.id);
-        const chrono = bookingChronology(booking, tripStartDate);
-        const legDate = chrono.date || date;
-        if (!withinTripDates(legDate)) continue;
-        const legTime = chrono.timeMinutes;
-        timeline.push({
-          sortKey: chronologySortKey(legDate, legTime),
-          date: legDate,
-          id: `cal-leg-${tripId}-${leg.id}`,
-          type: bookingEventType(booking.type, booking.transport_mode),
-          title: booking.title,
-          tagKey: null,
-          tag: bookingTag(
-            bookingEventType(booking.type, booking.transport_mode),
-            booking.transport_mode
-          ),
-          lines: booking.description
-            ? [{ key: "", fallback: booking.description }]
-            : lines,
-          startTime: formatTimeMinutes(legTime),
-          image: null,
-          booking_id: booking.id,
-        });
-        continue;
-      }
-    }
-
-    timeline.push({
-      sortKey: chronologySortKey(date, timeMinutes),
-      date,
-      id: `cal-leg-${tripId}-${leg.id}`,
-      type: eventType,
-      title,
-      tagKey: null,
-      tag,
-      lines,
-      startTime: formatTimeMinutes(timeMinutes),
-      image: null,
-      booking_id: bookingId,
-    });
-  }
-
   for (const booking of bookingsRes.rows) {
-    if (linkedBookingIds.has(booking.id)) continue;
-
     const eventType = bookingEventType(booking.type, booking.transport_mode);
     const chrono = bookingChronology(booking, tripStartDate);
     if (!withinTripDates(chrono.date)) continue;

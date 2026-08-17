@@ -191,15 +191,41 @@ function emailDeliveryError(res: Response) {
 }
 
 const registerSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(4),
+  email: z.string().trim().email(),
+  password: z.string().min(8),
   name: z.string().min(1).optional(),
 });
+
+function sendAuthValidationError(
+  res: Response,
+  error: z.ZodError,
+  mode: "register" | "login"
+) {
+  const issue = error.issues[0];
+  const field = issue?.path[0];
+  if (field === "email") {
+    return res.status(400).json({ error: "Введите корректный email", code: "INVALID_EMAIL" });
+  }
+  if (field === "password") {
+    if (mode === "register") {
+      return res.status(400).json({
+        error: "Пароль должен содержать минимум 8 символов",
+        code: "PASSWORD_TOO_SHORT",
+        minLength: 8,
+      });
+    }
+    return res.status(400).json({ error: "Введите пароль", code: "PASSWORD_REQUIRED" });
+  }
+  if (field === "name") {
+    return res.status(400).json({ error: "Введите имя", code: "NAME_REQUIRED" });
+  }
+  return res.status(400).json({ error: "Проверьте введённые данные", code: "AUTH_PAYLOAD_INVALID" });
+}
 
 authRouter.post("/register", authAttemptLimit, async (req, res) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+    if (!parsed.success) return sendAuthValidationError(res, parsed.error, "register");
     const { email, password, name } = parsed.data;
     const normalizedEmail = email.trim().toLowerCase();
     const displayName = name?.trim() || normalizedEmail.split("@")[0] || "Traveler";
@@ -208,7 +234,10 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
       [normalizedEmail]
     );
     if (existing?.is_verified) {
-      return res.status(409).json({ error: "Этот email уже зарегистрирован" });
+      return res.status(409).json({
+        error: "Этот email уже зарегистрирован",
+        code: "EMAIL_ALREADY_REGISTERED",
+      });
     }
     if (shouldVerifyEmail() && !isEmailDeliveryConfigured() && !temporaryVerificationCode()) {
       return emailDeliveryError(res);
@@ -310,19 +339,24 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
 });
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(1),
 });
 
 authRouter.post("/login", authAttemptLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  if (!parsed.success) return sendAuthValidationError(res, parsed.error, "login");
   const { email, password } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
-  if (!user) return res.status(401).json({ error: "Invalid credentials" });
+  if (!user) {
+    return res.status(401).json({
+      error: "Аккаунт с таким email не найден",
+      code: "ACCOUNT_NOT_FOUND",
+    });
+  }
   if (!bcrypt.compareSync(password, user.password_hash)) {
-    return res.status(401).json({ error: "Invalid credentials" });
+    return res.status(401).json({ error: "Неверный пароль", code: "INVALID_PASSWORD" });
   }
   if (!user.is_verified && !shouldVerifyEmail()) {
     await query(
@@ -465,7 +499,7 @@ authRouter.post("/forgot-password", async (req, res) => {
     const appUrl = publicFrontendUrl();
     await sendMail({
       to: email.data,
-      subject: "Сброс пароля Vandrouka",
+      subject: "Сброс пароля BELTRIP",
       text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
     }).catch((err) => console.warn("[auth] forgot-password email failed:", err));
     if (process.env.NODE_ENV !== "production") {
@@ -511,8 +545,8 @@ async function sendVerificationEmail(
     : `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
   const ttlMinutes = Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000);
   const isLogin = purpose === "login";
-  const subject = isLogin ? "Код для входа в Vandrouka" : "Код подтверждения Vandrouka";
-  const title = isLogin ? "Вход в Vandrouka" : "Подтвердите email";
+  const subject = isLogin ? "Код для входа в BELTRIP" : "Код подтверждения BELTRIP";
+  const title = isLogin ? "Вход в BELTRIP" : "Подтвердите email";
   const intro = isLogin
     ? "Введите этот код на странице входа, чтобы открыть свой аккаунт."
     : "Введите этот код, чтобы завершить регистрацию и активировать аккаунт.";
@@ -524,14 +558,14 @@ async function sendVerificationEmail(
       <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
         <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
           <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
-            <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">Vandrouka</div>
+            <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">BELTRIP</div>
             <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">${title}</h1>
           </div>
           <div style="padding:28px">
             <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">${intro}</p>
             <div style="margin:0 0 18px;padding:18px;border:1px solid #d8e2dc;border-radius:14px;background:#f8fbf9;text-align:center;font-size:34px;line-height:1;font-weight:800;letter-spacing:8px;color:#274c3f">${code}</div>
             <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">Код действует ${ttlMinutes} минут. Если это были не вы, письмо можно просто проигнорировать.</p>
-            <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть Vandrouka</a>
+            <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть BELTRIP</a>
           </div>
         </div>
       </div>
@@ -716,49 +750,73 @@ authRouter.delete("/me", requireAuth, async (req: AuthedRequest, res) => {
     }
   }
 
-  const ownedTrips = await query<{ id: string }>(
-    "SELECT id FROM trips WHERE owner_id = $1",
-    [user.id]
-  );
-
   await withTransaction(async (client) => {
-    for (const trip of ownedTrips) {
-      const otherMembers = await client.query<{ user_id: string }>(
-        "SELECT user_id FROM trip_members WHERE trip_id = $1 AND user_id != $2 ORDER BY joined_at ASC LIMIT 1",
-        [trip.id, user.id]
-      );
-      if (otherMembers.rows[0]) {
-        await client.query(
-          "UPDATE trips SET owner_id = $1, updated_at = now() WHERE id = $2",
-          [otherMembers.rows[0].user_id, trip.id]
-        );
-        await client.query(
-          "UPDATE trip_members SET role = 'organizer' WHERE trip_id = $1 AND user_id = $2",
-          [trip.id, otherMembers.rows[0].user_id]
-        );
-      }
-      await client.query(
-        "DELETE FROM trip_members WHERE trip_id = $1 AND user_id = $2",
-        [trip.id, user.id]
-      );
-    }
-
-    const soloTrips = await client.query<{ id: string }>(
-      `SELECT t.id FROM trips t
-       LEFT JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id != $1
-       WHERE t.owner_id = $1 AND tm.user_id IS NULL`,
-      [user.id]
+    const ownedTrips = await client.query<{ id: string }>(
+      "SELECT id::text AS id FROM trips WHERE owner_id = $1 FOR UPDATE",
+      [user.id],
     );
-    if (soloTrips.rows.length > 0) {
-      const soloIds = soloTrips.rows.map((r) => r.id);
+
+    for (const trip of ownedTrips.rows) {
+      const otherMembers = await client.query<{ user_id: string }>(
+        "SELECT user_id::text AS user_id FROM trip_members WHERE trip_id = $1 AND user_id != $2 ORDER BY joined_at ASC LIMIT 1",
+        [trip.id, user.id],
+      );
+      const successor = otherMembers.rows[0]?.user_id;
+
+      if (!successor) {
+        // A personal trip has nobody to inherit it. Deleting the trip first lets
+        // all trip-scoped rows disappear via their normal ON DELETE CASCADE rules.
+        await client.query("DELETE FROM trips WHERE id = $1", [trip.id]);
+        continue;
+      }
+
       await client.query(
-        `DELETE FROM trips WHERE id = ANY($1::text[])`,
-        [soloIds]
+        "UPDATE trips SET owner_id = $1, updated_at = now() WHERE id = $2",
+        [successor, trip.id],
+      );
+      await client.query(
+        "UPDATE trip_members SET role = 'organizer' WHERE trip_id = $1 AND user_id = $2",
+        [trip.id, successor],
       );
     }
 
+    // Shared trips survive account deletion. Legacy schemas contain several
+    // non-cascading user references, so move financial/activity ownership to
+    // the surviving trip owner before deleting the user row.
+    await client.query(
+      `UPDATE budget_expenses AS expense
+       SET paid_by = trip.owner_id
+       FROM trips AS trip
+       WHERE expense.trip_id = trip.id
+         AND expense.paid_by = $1
+         AND trip.owner_id <> $1`,
+      [user.id],
+    );
+    await client.query(
+      `UPDATE trip_bookings AS booking
+       SET paid_by = trip.owner_id
+       FROM trips AS trip
+       WHERE booking.trip_id = trip.id
+         AND booking.paid_by = $1
+         AND trip.owner_id <> $1`,
+      [user.id],
+    );
+    await client.query(
+      `UPDATE trip_location_selections AS selection
+       SET added_by = trip.owner_id
+       FROM trips AS trip
+       WHERE selection.trip_id = trip.id
+         AND selection.added_by = $1
+         AND trip.owner_id <> $1`,
+      [user.id],
+    );
+    await client.query("UPDATE messages SET deleted_by = NULL WHERE deleted_by = $1", [user.id]);
+
+    // Remove membership in every surviving trip, not only trips the user owned.
+    await client.query("DELETE FROM trip_members WHERE user_id = $1", [user.id]);
     await client.query("DELETE FROM friendships WHERE user_id = $1 OR friend_id = $1", [user.id]);
     await client.query("DELETE FROM refresh_tokens WHERE user_id = $1", [user.id]);
+    await client.query("DELETE FROM user_notifications WHERE user_id = $1", [user.id]);
     await client.query("DELETE FROM users WHERE id = $1", [user.id]);
   });
 

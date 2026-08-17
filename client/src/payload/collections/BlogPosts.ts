@@ -149,7 +149,7 @@ export const BlogPosts: CollectionConfig = {
       type: "text",
       label: "Автор",
       required: true,
-      defaultValue: "Редакция Vandrouka",
+      defaultValue: "Редакция BELTRIP",
       admin: { position: "sidebar" },
     },
     {
@@ -164,7 +164,7 @@ export const BlogPosts: CollectionConfig = {
       name: "author_role",
       type: "text",
       label: "Подпись автора",
-      defaultValue: "Путешественник Vandrouka",
+      defaultValue: "Путешественник BELTRIP",
     },
     {
       name: "reading_time",

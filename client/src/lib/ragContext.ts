@@ -39,7 +39,8 @@ export interface AlesyaTripSnapshot {
 
 export async function fetchAlesyaTripSnapshot(
   tripId: string | undefined,
-  currentLocation?: { lat: number; lng: number }
+  currentLocation?: { lat: number; lng: number },
+  currentUserId?: string
 ): Promise<AlesyaTripSnapshot | null> {
   if (!tripId) return null;
   const token = process.env.SERVICE_TOKEN;
@@ -52,7 +53,7 @@ export async function fetchAlesyaTripSnapshot(
         "Content-Type": "application/json",
         "x-service-token": token,
       },
-      body: JSON.stringify({ tripId, currentLocation }),
+      body: JSON.stringify({ tripId, currentLocation, currentUserId }),
       signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) return null;
@@ -66,7 +67,7 @@ export async function fetchAlesyaTripSnapshot(
 export async function fetchRagContext(
   query: string,
   tripId?: string,
-  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean } = {}
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; currentUserId?: string } = {}
 ): Promise<RagContextPayload | null> {
   const token = process.env.SERVICE_TOKEN;
   if (!token) {
@@ -89,6 +90,7 @@ export async function fetchRagContext(
         tripId,
         allowLiveTransport: options.allowLiveTransport,
         forceWebSearch: options.forceWebSearch,
+        currentUserId: options.currentUserId,
       }),
       signal: AbortSignal.timeout(12000),
     });
@@ -126,7 +128,7 @@ export async function appendRagToSystemPromptWithMeta(
   basePrompt: string,
   userMessage: string,
   tripId?: string,
-  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean } = {}
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; currentUserId?: string } = {}
 ): Promise<RagPromptResult> {
   const rag = await fetchRagContext(userMessage, tripId, options);
   if (!rag || rag.ragSkipped) {

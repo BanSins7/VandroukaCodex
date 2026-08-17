@@ -10,6 +10,22 @@ const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 
+const notificationCenterStateSchema = z.object({
+  readIds: z.array(z.string().min(1).max(300)).max(500).default([]),
+  deletedIds: z.array(z.string().min(1).max(300)).max(500).default([]),
+});
+
+type NotificationCenterState = z.infer<typeof notificationCenterStateSchema>;
+
+function normalizeCenterState(value: unknown): NotificationCenterState {
+  const parsed = notificationCenterStateSchema.safeParse(value);
+  if (!parsed.success) return { readIds: [], deletedIds: [] };
+  return {
+    readIds: [...new Set(parsed.data.readIds)].slice(-500),
+    deletedIds: [...new Set(parsed.data.deletedIds)].slice(-500),
+  };
+}
+
 function mapNotification(row: {
   id: string;
   type: string;
@@ -65,6 +81,38 @@ notificationsRouter.get("/", async (req: AuthedRequest, res) => {
   );
 
   res.json({ items: rows.map(mapNotification) });
+});
+
+notificationsRouter.get("/state", async (req: AuthedRequest, res) => {
+  const row = await queryOne<{ state: unknown }>(
+    `SELECT notifications_json -> '_centerState' AS state
+     FROM users
+     WHERE id = $1`,
+    [req.user!.sub],
+  );
+  if (!row) return res.status(404).json({ error: "User not found" });
+  res.json(normalizeCenterState(row.state));
+});
+
+notificationsRouter.put("/state", async (req: AuthedRequest, res) => {
+  const parsed = notificationCenterStateSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid notification state" });
+  const state = normalizeCenterState(parsed.data);
+  const row = await queryOne<{ id: string }>(
+    `UPDATE users
+     SET notifications_json = jsonb_set(
+           COALESCE(notifications_json, '{}'::jsonb),
+           '{_centerState}',
+           $2::jsonb,
+           true
+         ),
+         updated_at = now()
+     WHERE id = $1
+     RETURNING id`,
+    [req.user!.sub, JSON.stringify(state)],
+  );
+  if (!row) return res.status(404).json({ error: "User not found" });
+  res.json(state);
 });
 
 notificationsRouter.get("/unread-count", async (req: AuthedRequest, res) => {

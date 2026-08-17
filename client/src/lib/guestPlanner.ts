@@ -69,6 +69,7 @@ export type GuestPlannerPreview = {
 
 export type GuestPlannerCatalogPage = {
   items: GuestPlannerPlace[];
+  cities: string[];
   total: number;
   page: number;
   limit: number;
@@ -212,6 +213,7 @@ export async function fetchGuestPlannerCatalog(options: {
   destination: GuestPlannerDestination;
   interests: GuestPlannerInterest[];
   query: string;
+  city: string;
   freeOnly: boolean;
   locale: GuestPlannerLocale;
 }): Promise<GuestPlannerCatalogPage> {
@@ -219,6 +221,7 @@ export async function fetchGuestPlannerCatalog(options: {
     destination: options.destination,
     categories: options.interests.join(","),
     q: options.query.trim(),
+    city: options.city.trim(),
     freeOnly: options.freeOnly ? "1" : "0",
     page: "1",
     limit: "24",

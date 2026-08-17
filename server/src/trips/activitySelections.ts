@@ -6,9 +6,80 @@ import { uuid } from "../lib/ids.js";
 export type ActivitySelectionSource = "manual" | "onboarding" | "alesya" | "import";
 export type ActivitySelectionStatus = "planned" | "confirmed" | "completed" | "cancelled";
 
+export type ActivitySelectionActorRole = "organizer" | "member";
+
+function changedMembershipIds(currentIds: string[], nextIds: string[]): string[] {
+  const current = new Set(currentIds);
+  const next = new Set(nextIds);
+  return [...new Set([...currentIds, ...nextIds])].filter((id) => current.has(id) !== next.has(id));
+}
+
+export function assertActivityAssignmentMutationScope(input: {
+  actorRole: ActivitySelectionActorRole;
+  actorMembershipId: string | null;
+  currentMembershipIds: string[];
+  nextMembershipIds: string[];
+}): void {
+  if (input.actorRole === "organizer") return;
+  if (!input.actorMembershipId) {
+    throw new ActivitySelectionError(403, "ACTIVITY_ASSIGNMENT_FORBIDDEN", "Participant membership is unavailable");
+  }
+  const changed = changedMembershipIds(input.currentMembershipIds, input.nextMembershipIds);
+  if (changed.some((membershipId) => membershipId !== input.actorMembershipId)) {
+    throw new ActivitySelectionError(403, "ACTIVITY_ASSIGNMENT_FORBIDDEN", "Participants can change only their own activity choice");
+  }
+}
+
+export function assertActivityCreateScope(input: {
+  actorRole: ActivitySelectionActorRole;
+  actorMembershipId: string | null;
+  assignedMembershipIds: string[];
+}): void {
+  if (input.actorRole === "organizer") return;
+  if (!input.actorMembershipId || input.assignedMembershipIds.length !== 1 || input.assignedMembershipIds[0] !== input.actorMembershipId) {
+    throw new ActivitySelectionError(403, "ACTIVITY_ASSIGNMENT_FORBIDDEN", "Participants can add activities only for themselves");
+  }
+}
+
+export function assertActivityDeleteScope(input: {
+  actorRole: ActivitySelectionActorRole;
+  actorMembershipId: string | null;
+  assignedMembershipIds: string[];
+  addedBy: string | null;
+  actorUserId: string;
+}): void {
+  if (input.actorRole === "organizer") return;
+  if (!input.actorMembershipId) {
+    throw new ActivitySelectionError(403, "ACTIVITY_DELETE_FORBIDDEN", "Participant membership is unavailable");
+  }
+  if (input.assignedMembershipIds.length === 0) {
+    if (input.addedBy === input.actorUserId) return;
+    throw new ActivitySelectionError(403, "ACTIVITY_DELETE_FORBIDDEN", "Participants cannot remove another participant's activity");
+  }
+  if (input.assignedMembershipIds.length !== 1 || input.assignedMembershipIds[0] !== input.actorMembershipId) {
+    throw new ActivitySelectionError(403, "ACTIVITY_DELETE_FORBIDDEN", "Remove your own assignment instead of another participant's activity");
+  }
+}
+
+export function assertActivitySharedMetadataMutationScope(input: {
+  actorRole: ActivitySelectionActorRole;
+  statusProvided: boolean;
+  dayProvided: boolean;
+  startTimeProvided: boolean;
+}): void {
+  if (input.actorRole === "organizer") return;
+  if (input.statusProvided || input.dayProvided || input.startTimeProvided) {
+    throw new ActivitySelectionError(
+      403,
+      "ACTIVITY_SCHEDULE_FORBIDDEN",
+      "Only the organizer can change shared activity schedule metadata"
+    );
+  }
+}
+
 export class ActivitySelectionError extends Error {
   constructor(
-    public readonly status: 400 | 402 | 404 | 409,
+    public readonly status: 400 | 402 | 403 | 404 | 409,
     public readonly code: string,
     message: string,
     public readonly current?: unknown
@@ -52,6 +123,20 @@ export function resolveActivityAttribution(actorUserId: string, source: Activity
   return source === "alesya"
     ? { addedBy: AI_GUIDE_USER_ID, actorKind: "system" as const }
     : { addedBy: actorUserId, actorKind: "user" as const };
+}
+
+async function defaultMembershipForActor(
+  client: DbClient,
+  tripId: string,
+  actorUserId: string
+): Promise<string[]> {
+  const result = await client.query<{ membership_id: string }>(
+    `SELECT membership_id FROM trip_members
+     WHERE trip_id = $1 AND user_id = $2
+     LIMIT 1`,
+    [tripId, actorUserId]
+  );
+  return result.rows[0]?.membership_id ? [result.rows[0].membership_id] : [];
 }
 
 async function validateAssignedMemberships(
@@ -219,8 +304,8 @@ export async function applyActivitySelectionDiffInTx(
       `INSERT INTO trip_location_selections (
          trip_id, catalog_location_id, selection_id, added_by, added_by_kind,
          added_at, updated_by, updated_at, source, status, revision, position,
-         lat, lng, name, description
-       ) VALUES ($1, $2, $3, $4, $5, now(), $6, now(), $7, 'planned', 1, $8, $9, $10, $11, $12)
+         assigned_membership_ids, lat, lng, name, description
+       ) VALUES ($1, $2, $3, $4, $5, now(), $6, now(), $7, 'planned', 1, $8, $9, $10, $11, $12, $13)
        RETURNING selection_id, trip_id::text, catalog_location_id, added_by::text,
                  added_by_kind, added_at, updated_by::text, updated_at, source,
                  status, day, start_time, assigned_membership_ids, revision,
@@ -234,6 +319,7 @@ export async function applyActivitySelectionDiffInTx(
         input.actorUserId,
         input.source,
         position,
+        await defaultMembershipForActor(client, input.tripId, input.actorUserId),
         place.lat,
         place.lng,
         place.name,
@@ -253,6 +339,7 @@ export async function addActivitySelectionInTx(
     tripId: string;
     catalogLocationId: string;
     actorUserId: string;
+    actorRole: ActivitySelectionActorRole;
     source: ActivitySelectionSource;
     assignedMembershipIds?: string[];
     maxSelections?: number | null;
@@ -273,11 +360,15 @@ export async function addActivitySelectionInTx(
   }
   const catalog = await loadCatalogRows(client, [input.catalogLocationId]);
   const place = catalog.get(input.catalogLocationId)!;
-  const assignments = await validateAssignedMemberships(
-    client,
-    input.tripId,
-    input.assignedMembershipIds ?? []
-  );
+  const assignments = input.assignedMembershipIds === undefined
+    ? await defaultMembershipForActor(client, input.tripId, input.actorUserId)
+    : await validateAssignedMemberships(client, input.tripId, input.assignedMembershipIds);
+  const actorMembershipId = (await defaultMembershipForActor(client, input.tripId, input.actorUserId))[0] ?? null;
+  assertActivityCreateScope({
+    actorRole: input.actorRole,
+    actorMembershipId,
+    assignedMembershipIds: assignments,
+  });
   const attribution = resolveActivityAttribution(input.actorUserId, input.source);
   const inserted = await client.query<ActivitySelectionRow>(
     `INSERT INTO trip_location_selections (
@@ -316,6 +407,7 @@ export async function updateActivitySelectionInTx(
     tripId: string;
     selectionId: string;
     actorUserId: string;
+    actorRole: ActivitySelectionActorRole;
     revision: number;
     status?: ActivitySelectionStatus;
     day?: number | null;
@@ -331,9 +423,24 @@ export async function updateActivitySelectionInTx(
   if (current.revision !== input.revision) {
     throw new ActivitySelectionError(409, "ACTIVITY_REVISION_CONFLICT", "Activity selection changed", current);
   }
+  assertActivitySharedMetadataMutationScope({
+    actorRole: input.actorRole,
+    statusProvided: input.status !== undefined,
+    dayProvided: input.day !== undefined,
+    startTimeProvided: input.startTime !== undefined,
+  });
   const assignments = input.assignedMembershipIds === undefined
     ? current.assigned_membership_ids
     : await validateAssignedMemberships(client, input.tripId, input.assignedMembershipIds);
+  if (input.assignedMembershipIds !== undefined) {
+    const actorMembershipId = (await defaultMembershipForActor(client, input.tripId, input.actorUserId))[0] ?? null;
+    assertActivityAssignmentMutationScope({
+      actorRole: input.actorRole,
+      actorMembershipId,
+      currentMembershipIds: current.assigned_membership_ids,
+      nextMembershipIds: assignments,
+    });
+  }
   const result = await client.query<ActivitySelectionRow>(
     `UPDATE trip_location_selections
      SET status = COALESCE($1, status),
@@ -369,7 +476,13 @@ export async function updateActivitySelectionInTx(
 
 export async function removeActivitySelectionInTx(
   client: DbClient,
-  input: { tripId: string; selectionId: string; actorUserId: string; revision: number }
+  input: {
+    tripId: string;
+    selectionId: string;
+    actorUserId: string;
+    actorRole: ActivitySelectionActorRole;
+    revision: number;
+  }
 ): Promise<void> {
   await lockTrip(client, input.tripId);
   const current = (await listActivitySelectionsInTx(client, input.tripId, true)).find(
@@ -379,6 +492,14 @@ export async function removeActivitySelectionInTx(
   if (current.revision !== input.revision) {
     throw new ActivitySelectionError(409, "ACTIVITY_REVISION_CONFLICT", "Activity selection changed", current);
   }
+  const actorMembershipId = (await defaultMembershipForActor(client, input.tripId, input.actorUserId))[0] ?? null;
+  assertActivityDeleteScope({
+    actorRole: input.actorRole,
+    actorMembershipId,
+    assignedMembershipIds: current.assigned_membership_ids,
+    addedBy: current.added_by,
+    actorUserId: input.actorUserId,
+  });
   await appendAudit(client, current, input.actorUserId, "user", "remove");
   await client.query(
     "DELETE FROM trip_location_selections WHERE trip_id = $1 AND selection_id = $2 AND revision = $3",

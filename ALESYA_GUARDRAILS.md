@@ -110,9 +110,10 @@ Required context:
 
 - current persisted route;
 - actual activity calendar/schedule including date/time/title where available;
+- participant-specific arrival/return transport plans when they exist, including the requesting user's identity/membership so first-person references such as “мой поезд” resolve to the correct plan;
 - current city of the requesting user when live location is shared.
 
-`currentCity` must not be inferred from departure, destination, or the first route point. If reverse geocoding cannot resolve it, it remains `null`/unknown.
+Participant arrival/return plans and the shared Belarus itinerary are different concepts and must never be merged. Locally calculated participant/route ETA is approximate and is not evidence of a real train/bus timetable. `currentCity` must not be inferred from departure, destination, or the first route point. If reverse geocoding cannot resolve it, it remains `null`/unknown.
 
 ## No Mutations
 

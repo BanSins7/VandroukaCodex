@@ -26,7 +26,7 @@ export default function Header() {
         <img
           src="/beltrip-logo.webp"
           alt="BELTRIP — AI travel planner for Belarus"
-          className="block h-9 w-auto max-w-[112px] object-contain sm:h-12 sm:max-w-[190px]"
+          className="beltrip-header-logo block object-contain"
         />
       </Link>
 
@@ -49,11 +49,8 @@ export default function Header() {
             </option>
           ))}
         </select>
-        <a href={authUrl} className="text-black text-sm font-medium hover:text-black transition-colors hidden sm:block">
+        <a href={authUrl} className="shrink-0 rounded-full bg-black px-3 py-2 text-xs font-bold text-white transition-all hover:bg-neutral-800 sm:px-5 sm:text-sm">
           {t('header.login')}
-        </a>
-        <a href={authUrl} className="shrink-0 rounded-full bg-black px-3 py-2 text-xs font-bold text-white transition-all hover:bg-neutral-800 sm:px-6 sm:text-sm">
-          {t('header.register')}
         </a>
       </div>
     </header>

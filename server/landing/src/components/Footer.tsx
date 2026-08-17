@@ -26,9 +26,6 @@ export default function Footer() {
           <a href="mailto:hello@beltripplanner.com" className="text-2xl sm:text-3xl md:text-5xl font-black md:font-semibold hover:text-black transition-colors text-black">
             hello@beltripplanner.com
           </a>
-          <a href="tel:+375291234567" className="text-2xl md:text-4xl font-bold hover:text-black transition-colors text-black">
-            +375 29 123 45 67
-          </a>
         </div>
       </div>
     </footer>

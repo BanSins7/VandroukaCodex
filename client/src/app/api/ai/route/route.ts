@@ -192,7 +192,7 @@ async function selectRouteIds(userMessage: string, places: RoutePlace[], context
 
   const tripId = ctx.tripId as string | undefined;
   const ragResult = await appendRagToSystemPromptWithMeta(
-    "You are a Belarus travel route planner for Vandrouka.",
+    "You are a Belarus travel route planner for BELTRIP.",
     userMessage,
     tripId
   );
@@ -200,7 +200,7 @@ async function selectRouteIds(userMessage: string, places: RoutePlace[], context
   const ragBlock = ragResult.ragSkipped ? "" : `\nKnowledge base:\n${ragResult.prompt}`;
 
   const budget = budgetByn(context);
-  const prompt = `You generate Belarus trip routes for Vandrouka.
+  const prompt = `You generate Belarus trip routes for BELTRIP.
 
 ABSOLUTE rules (violation = critical failure):
 1. Select route points ONLY from ALLOWED_ROUTE_PLACES below. Each has a unique id.
@@ -245,7 +245,7 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: 
     destination,
     description: selectedPlaces.length
       ? [
-          t("Маршрут построен только из проверенных мест каталога Vandrouka.", "Route built only from verified places in Vandrouka catalog."),
+          t("Маршрут построен только из проверенных мест каталога BELTRIP.", "Route built only from verified places in BELTRIP catalog."),
           budgetByn(context) === 0
             ? t("Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены.", "Budget 0 BYN: only free places selected; paid transfers/hotels/tickets not included.")
             : null,

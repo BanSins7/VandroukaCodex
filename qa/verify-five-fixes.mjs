@@ -27,7 +27,7 @@ check('8: step 4 transport view exists', has(gp, 'data-testid="guest-transport"'
 check('8: preview leads to transport', has(gp, 'data-testid="guest-transport-next"') && has(gp, 'goToStep(4)'));
 check('8: reload of step 3/4 safely restores to places', has(gp, 'restored && restored.step >= 3 ? 2'));
 
-check('9: free tariff CTA uses planner route', has(tariffs, 'href={isFree ? plannerHref : authHref}'));
+check('9: free tariff CTA uses planner route', /href=\{isFree\s*\?\s*plannerHref\s*:\s*withLocale/.test(tariffs));
 check('9: bottom tariff CTA uses planner route', has(tariffs, '<Link href={plannerHref} className={styles.bottomCtaBtn}>'));
 
 const locales = ['ru','en','be','zh'];

@@ -11,6 +11,7 @@ import formStyles from "@/components/auth/AuthFormShared.module.scss";
 import { authPageStyles } from "@/components/auth/AuthPageShell";
 import { Button, Input, SegmentedControl } from "@/components/ui";
 import { ApiError } from "@/lib/apiClient";
+import { authErrorMessage } from "@/lib/authErrorMessage";
 import { postAuthPath, safePostAuthRedirect } from "@/lib/postAuthRedirect";
 import { forgetRecentAccount, readRecentAccounts, useAuthStore, type RecentAccount } from "@/store/authStore";
 
@@ -154,7 +155,7 @@ export function SimpleLoginScreen() {
         return;
       }
       setStatus("error");
-      setMessage(err instanceof Error ? err.message : t("auth.errorGeneric"));
+      setMessage(authErrorMessage(err, t));
     }
   }
 

@@ -5,10 +5,15 @@ function resolveLocale(lang?: string): string {
   return APP_LOCALES.includes(code as (typeof APP_LOCALES)[number]) ? code : "ru";
 }
 
+export function platformPageUrl(pathname: string, lang?: string): string {
+  const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
+  return `/${resolveLocale(lang)}${path}`;
+}
+
 export function platformAuthUrl(lang?: string): string {
-  return `/${resolveLocale(lang)}/auth`;
+  return platformPageUrl("/auth", lang);
 }
 
 export function platformPlannerUrl(lang?: string): string {
-  return `/${resolveLocale(lang)}/planner`;
+  return platformPageUrl("/planner", lang);
 }
