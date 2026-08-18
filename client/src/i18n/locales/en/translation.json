@@ -3550,6 +3550,8 @@
       "friendAdded": "{{name}} added to friends.",
       "sendRequest": "Send request",
       "requestFailed": "Could not send the friend request.",
+      "userNotFound": "No registered user was found with this email.",
+      "alreadyFriendsShort": "This user is already in your friends.",
       "requestsTitle": "Friend requests",
       "acceptRequest": "Accept",
       "declineRequest": "Decline"

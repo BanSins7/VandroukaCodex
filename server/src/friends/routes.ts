@@ -5,6 +5,7 @@ import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import { uuid } from "../lib/ids.js";
 import { sendMail } from "../lib/email.js";
 import { ensureFriendship } from "./service.js";
+import { recomputeSharedCountsForUser } from "./sharedCount.js";
 
 export const friendsRouter = Router();
 friendsRouter.use(requireAuth);
@@ -200,7 +201,14 @@ async function createAddressedFriendRequest(req: AuthedRequest, res: Response) {
     [email],
   );
 
-  if (invitee) {
+  if (!invitee) {
+    return res.status(404).json({
+      error: "No registered user found with this email",
+      code: "FRIEND_USER_NOT_FOUND",
+    });
+  }
+
+  {
     const friendship = await queryOne<{ ok: number }>(
       "SELECT 1 AS ok FROM friendships WHERE user_id = $1 AND friend_id = $2",
       [req.user!.sub, invitee.id],
@@ -246,23 +254,21 @@ async function createAddressedFriendRequest(req: AuthedRequest, res: Response) {
               $5::text AS inviter_avatar, i.invitee_email, i.invitee_id::text,
               i.status, i.expires_at, i.created_at
        FROM inserted i`,
-      [token, req.user!.sub, inviter.email, inviter.name, inviter.avatar, email, invitee?.id ?? null],
+      [token, req.user!.sub, inviter.email, inviter.name, inviter.avatar, email, invitee.id],
     );
   }
 
   if (!request) return res.status(500).json({ error: "Could not create friend request" });
 
   const requestUrl = `${appOrigin(req.get("origin") || undefined)}/dashboard/friends?request=${encodeURIComponent(request.token)}`;
-  if (invitee) {
-    const copy = friendRequestCopy(invitee.language, inviter.name);
-    await insertNotification({
-      id: `friend-request:${request.token}`,
-      userId: invitee.id,
-      title: copy.title,
-      message: copy.message,
-      actionUrl: "/dashboard/friends",
-    });
-  }
+  const copy = friendRequestCopy(invitee.language, inviter.name);
+  await insertNotification({
+    id: `friend-request:${request.token}`,
+    userId: invitee.id,
+    title: copy.title,
+    message: copy.message,
+    actionUrl: "/dashboard/friends",
+  });
 
   let emailDelivered = false;
   try {
@@ -277,9 +283,7 @@ async function createAddressedFriendRequest(req: AuthedRequest, res: Response) {
 
   return res.status(202).json({
     ...requestToApi(request),
-    recipient: invitee
-      ? { id: invitee.id, name: invitee.name, email: invitee.email, avatar: invitee.avatar || initials(invitee.name) || "VT" }
-      : null,
+    recipient: { id: invitee.id, name: invitee.name, email: invitee.email, avatar: invitee.avatar || initials(invitee.name) || "VT" },
     emailDelivered,
   });
 }
@@ -438,6 +442,10 @@ friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
   if ((result as unknown as { rowCount: number }).rowCount === 0) {
     return res.status(404).json({ error: "Friend not found" });
   }
+  void Promise.all([
+    recomputeSharedCountsForUser(req.user!.sub),
+    recomputeSharedCountsForUser(req.params.friendId!),
+  ]).catch((error) => console.warn("[friends] mutual-friend count refresh after delete failed:", error));
   res.status(204).end();
 });
 

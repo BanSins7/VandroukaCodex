@@ -171,8 +171,8 @@ async function requestProvider(
           ? { type: "json_object" }
           : undefined,
       provider: {
-        allow_fallbacks: false,
-        require_parameters: true,
+        allow_fallbacks: true,
+        require_parameters: (options.task ?? "chat") !== "chat",
         data_collection: "deny",
       },
     }),

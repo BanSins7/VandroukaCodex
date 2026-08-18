@@ -18,15 +18,17 @@ export function resolveTravelDateString(value: string | null | undefined): strin
 }
 
 export function resolveTripStartDate(trip: Trip | undefined): string {
+  const fromCreation = resolveTravelDateString(trip?.creationState?.travelDates?.departureDate);
+  if (trip?.creationState?.onboardingCompleted && fromCreation) return fromCreation;
   const fromColumn = toDateInputValue(trip?.startDate);
-  if (fromColumn) return fromColumn;
-  return resolveTravelDateString(trip?.creationState?.travelDates?.departureDate);
+  return fromColumn || fromCreation;
 }
 
 export function resolveTripEndDate(trip: Trip | undefined): string {
+  const fromCreation = resolveTravelDateString(trip?.creationState?.travelDates?.returnDate);
+  if (trip?.creationState?.onboardingCompleted && fromCreation) return fromCreation;
   const fromColumn = toDateInputValue(trip?.endDate);
-  if (fromColumn) return fromColumn;
-  return resolveTravelDateString(trip?.creationState?.travelDates?.returnDate);
+  return fromColumn || fromCreation;
 }
 
 export function tripDurationDays(startDate: string, endDate: string): number {

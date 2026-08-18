@@ -22,7 +22,6 @@ import { verifyAccess } from "./auth/jwt.js";
 import { attachHandlers } from "./ws/handlers.js";
 import { runMigrations } from "./db/migrate.js";
 import { isTripMember } from "./trips/access.js";
-import { getEffectiveBillingAccess } from "./billing/service.js";
 import { seedLocationCatalog } from "./seeds/locationCatalog.js";
 import { syncMissingCatalogPhotos } from "./catalog/photos.js";
 import { ensureSerafimDevUser } from "./seeds/devUser.js";
@@ -143,19 +142,6 @@ server.on("upgrade", async (request, socket, head) => {
 
   const member = await isTripMember(tripId, payload.sub);
   if (!member) {
-    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
-    socket.destroy();
-    return;
-  }
-
-  try {
-    const billing = await getEffectiveBillingAccess(payload.sub, tripId);
-    if (billing.tier === "FREE") {
-      socket.write("HTTP/1.1 402 Payment Required\r\n\r\n");
-      socket.destroy();
-      return;
-    }
-  } catch {
     socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
     socket.destroy();
     return;

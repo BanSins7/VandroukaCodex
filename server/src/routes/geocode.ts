@@ -40,11 +40,14 @@ geocodeRouter.get("/geocode", async (req: Request, res: Response) => {
     typeof req.query.city === "string" ? req.query.city.trim() : undefined;
   const expectedStreet =
     typeof req.query.street === "string" ? req.query.street.trim() : undefined;
+  const allowOutsideBelarus =
+    req.query.allowOutsideBelarus === "1" || req.query.allowOutsideBelarus === "true";
 
   const result = await geocodeSearch(q, {
     expectedCity,
     expectedStreet,
     hasHouseNumber: detectedHasHouse(q),
+    allowOutsideBelarus,
   });
 
   if (!result.ok) {

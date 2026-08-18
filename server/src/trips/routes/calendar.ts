@@ -10,6 +10,7 @@ import { uuid } from "../../lib/ids.js";
 import { toDateKey } from "../../lib/dates.js";
 import { syncRouteFromCalendar } from "../routeFromCalendar.js";
 import { catalogPhotoPublicPath } from "../../catalog/photos.js";
+import { ensureCalendarMatchesRoute } from "../calendarFromRoute.js";
 
 export const calendarRouter = Router({ mergeParams: true });
 
@@ -21,9 +22,10 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
   const from = typeof req.query.from === "string" ? req.query.from : null;
   const to = typeof req.query.to === "string" ? req.query.to : null;
 
-  // Calendar reads must be side-effect free. Navigating between weeks/dates
-  // must never rebuild the route, move activities, or create new events. Legacy
-  // synthetic/orphan rows are filtered below instead of mutating persisted data.
+  // Route saves normally rebuild the calendar transactionally. Repair only a
+  // detected route/calendar count mismatch here so legacy or interrupted saves
+  // cannot leave Route Plan and Calendar out of sync. This never mutates route data.
+  await ensureCalendarMatchesRoute(tripId);
 
   let eventsQuery = `SELECT * FROM calendar_events WHERE trip_id = $1`;
   const params: unknown[] = [tripId];

@@ -169,38 +169,11 @@ function capabilityForRequest(method: string, path: string): TripCapability | nu
   }
   return "workspace:collaborate";
 }
-
-// One capability gate covers every trip sub-route, including legacy routers.
-// Group lifecycle endpoints perform their more specific checks transactionally.
-function isParticipantBillingProtectedPath(path: string): boolean {
-  return /^\/(?:workspace|creation|messages|polls|route|participant-transport|budget|calendar|bookings|locations|tasks)(?:\/|$)/.test(path);
-}
-
 tripsRouter.use("/:tripId", async (req: AuthedRequest, res: Response, next) => {
   const capability = capabilityForRequest(req.method, req.path);
   if (!capability) return next();
   const result = await authorizeTrip(req.params.tripId!, req.user!.sub, capability);
   if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
-
-  // Invited participants must complete the selected billing flow before they can
-  // read or mutate the private trip workspace. Keep the trip shell/group lifecycle
-  // available so they can see what they joined and reach the payment screen.
-  if (result.access.role === "member" && isParticipantBillingProtectedPath(req.path)) {
-    try {
-      const billing = await getEffectiveBillingAccess(req.user!.sub, req.params.tripId!);
-      if (billing.paymentRequired) {
-        return res.status(402).json({
-          error: "Payment is required to access this group workspace",
-          code: "TRIP_PAYMENT_REQUIRED",
-          billingMode: billing.billingMode,
-          tripId: req.params.tripId,
-        });
-      }
-    } catch (error) {
-      console.error("[billing] trip workspace gate failed", error);
-      return res.status(403).json({ error: "Trip access unavailable", code: "TRIP_ACCESS_UNAVAILABLE" });
-    }
-  }
 
   return next();
 });

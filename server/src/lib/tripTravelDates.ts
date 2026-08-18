@@ -68,11 +68,19 @@ export async function loadTripTravelDates(
   let startDate = row.start_date ? toDateKey(row.start_date) : "";
   let endDate = row.end_date ? toDateKey(row.end_date) : "";
 
-  if (!startDate || !endDate) {
-    const cs = parseCreationState(row.creation_state_json);
-    if (cs) {
-      if (!startDate) startDate = resolveTravelDateString(cs.travelDates.departureDate);
-      if (!endDate) endDate = resolveTravelDateString(cs.travelDates.returnDate);
+  const cs = parseCreationState(row.creation_state_json);
+  if (cs) {
+    const creationStart = resolveTravelDateString(cs.travelDates.departureDate);
+    const creationEnd = resolveTravelDateString(cs.travelDates.returnDate);
+    // Once onboarding is complete, its persisted date choice is the canonical
+    // source. This repairs legacy trips whose start_date/end_date columns lagged
+    // behind the creation-state snapshot.
+    if (cs.onboardingCompleted === true) {
+      if (creationStart) startDate = creationStart;
+      if (creationEnd) endDate = creationEnd;
+    } else {
+      if (!startDate) startDate = creationStart;
+      if (!endDate) endDate = creationEnd;
     }
   }
 
@@ -97,8 +105,8 @@ export async function ensureTripTravelDatesInTx(
 
   await client.query(
     `UPDATE trips
-     SET start_date = COALESCE(start_date, $1::date),
-         end_date = COALESCE(end_date, $2::date)
+     SET start_date = $1::date,
+         end_date = $2::date
      WHERE id = $3`,
     [dates.startDate, dates.endDate, tripId]
   );

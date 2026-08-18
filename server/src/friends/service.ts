@@ -1,5 +1,5 @@
 import { query } from "../db.js";
-import { recomputeSharedCount } from "./sharedCount.js";
+import { recomputeSharedCountsForUser } from "./sharedCount.js";
 
 export async function ensureFriendship(
   userId: string,
@@ -16,9 +16,14 @@ export async function ensureFriendship(
     [userId, friendId, note]
   );
 
-  void recomputeSharedCount(userId, friendId).catch((err) => {
-    console.warn("[friends] shared_count recompute failed:", err);
-  });
+  try {
+    await Promise.all([
+      recomputeSharedCountsForUser(userId),
+      recomputeSharedCountsForUser(friendId),
+    ]);
+  } catch (err) {
+    console.warn("[friends] mutual-friend count recompute failed:", err);
+  }
 
   return rows.length > 0;
 }

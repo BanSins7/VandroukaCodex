@@ -65,15 +65,49 @@ export function getAiConfig(task: AiTask = "chat"): AiConfig | null {
   };
 }
 
+function backendAiProxyConfig(): { url: string; token: string } | null {
+  const token = process.env.SERVICE_TOKEN?.trim();
+  if (!token) return null;
+  const origin = (process.env.BACKEND_URL ?? "http://localhost:4000").trim().replace(/\/$/, "");
+  if (!origin) return null;
+  return { url: `${origin}/api/internal/ai/chat-completions`, token };
+}
+
 export function isAiConfigured(): boolean {
-  return getAiConfig() !== null;
+  return backendAiProxyConfig() !== null || getAiConfig() !== null;
 }
 
 export async function createChatCompletion(options: ChatCompletionOptions): Promise<Response> {
   const task = options.task ?? "chat";
+
+  // Alesya/classification routes run server-side in Next. For non-streaming
+  // completions, use the backend's canonical OpenRouter credentials so prod has
+  // one AI configuration instead of two independently drifting keys.
+  if (!options.stream) {
+    const proxy = backendAiProxyConfig();
+    if (proxy) {
+      return fetch(proxy.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-service-token": proxy.token,
+        },
+        body: JSON.stringify({
+          task,
+          model: options.model,
+          messages: options.messages,
+          temperature: options.temperature,
+          max_tokens: options.max_tokens,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(35_000),
+      });
+    }
+  }
+
   const config = getAiConfig(task);
   if (!config) {
-    throw new Error("OpenRouter is not configured. Set OPENROUTER_API_KEY.");
+    throw new Error("OpenRouter is not configured. Set OPENROUTER_API_KEY or SERVICE_TOKEN/BACKEND_URL.");
   }
 
   return fetch(config.url, {

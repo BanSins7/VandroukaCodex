@@ -3558,6 +3558,8 @@
       "friendAdded": "已添加 {{name}} 为好友。",
       "sendRequest": "发送好友请求",
       "requestFailed": "无法发送好友请求。",
+      "userNotFound": "没有找到使用此邮箱注册的用户。",
+      "alreadyFriendsShort": "该用户已在你的好友列表中。",
       "requestsTitle": "好友请求",
       "acceptRequest": "接受",
       "declineRequest": "拒绝"

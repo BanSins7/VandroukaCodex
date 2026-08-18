@@ -3558,6 +3558,8 @@
       "friendAdded": "{{name}} добавлен в друзья.",
       "sendRequest": "Отправить заявку",
       "requestFailed": "Не удалось отправить заявку в друзья.",
+      "userNotFound": "Пользователь с такой почтой не зарегистрирован.",
+      "alreadyFriendsShort": "Этот пользователь уже у вас в друзьях.",
       "requestsTitle": "Заявки в друзья",
       "acceptRequest": "Принять",
       "declineRequest": "Отклонить"

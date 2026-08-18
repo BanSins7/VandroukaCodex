@@ -1,5 +1,5 @@
 import type { DbClient } from "../db/pool.js";
-import { query, withTransaction } from "../db.js";
+import { query, queryOne, withTransaction } from "../db.js";
 import { hub } from "../ws/hub.js";
 import {
   calendarDateFromTripDay,
@@ -175,8 +175,6 @@ export async function rebuildCalendarFromRouteInTx(
   if (!travelDates) return;
 
   const tripStartDate = travelDates.startDate;
-  const tripEndDate = travelDates.endDate;
-  const withinTripDates = (date: string) => date >= tripStartDate && date <= tripEndDate;
 
   // Preserve manual events (cal-manual-*) — only delete route-derived events
   // so that user-added notes/activities don't get wiped when the route is saved.
@@ -199,6 +197,13 @@ export async function rebuildCalendarFromRouteInTx(
      ORDER BY rs.position ASC, rs.day ASC, rs.time ASC`,
     [tripId]
   );
+
+  const lastVisibleRouteDay = stopsRes.rows
+    .filter((stop) => stop.stop_type !== "free-day")
+    .reduce((max, stop) => Math.max(max, Math.max(1, stop.day)), 1);
+  const routeEndDate = calendarDateFromTripDay(tripStartDate, lastVisibleRouteDay);
+  const tripEndDate = routeEndDate > travelDates.endDate ? routeEndDate : travelDates.endDate;
+  const withinTripDates = (date: string) => date >= tripStartDate && date <= tripEndDate;
 
   const bookingsRes = await client.query<BookingRow>(
     `SELECT id, type, title, description, transport_mode, details_json
@@ -310,22 +315,46 @@ export async function rebuildCalendarFromRoute(tripId: string): Promise<void> {
   hub.broadcast(tripId, { type: "calendar_updated" });
 }
 
-/** Backfill calendar for trips that already have a route. */
+export async function ensureCalendarMatchesRoute(tripId: string): Promise<boolean> {
+  const [routeRow, calendarRow] = await Promise.all([
+    queryOne<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
+       FROM route_stops
+       WHERE trip_id = $1
+         AND stop_type <> 'free-day'
+         AND requires_user_choice = false`,
+      [tripId]
+    ),
+    queryOne<{ count: number }>(
+      `SELECT COUNT(*)::int AS count
+       FROM calendar_events ce
+       JOIN route_stops rs
+         ON ce.id = ('cal-stop-' || $1::text || '-' || rs.id::text)
+       WHERE rs.trip_id = $1
+         AND rs.stop_type <> 'free-day'
+         AND rs.requires_user_choice = false`,
+      [tripId]
+    ),
+  ]);
+
+  const routeCount = routeRow?.count ?? 0;
+  const calendarCount = calendarRow?.count ?? 0;
+  if (routeCount === calendarCount) return false;
+
+  await rebuildCalendarFromRoute(tripId);
+  return true;
+}
+
+/** Backfill/repair calendar for trips that already have a route. */
 export async function seedCalendarsForRoutedTrips(): Promise<void> {
   const trips = await query<{ id: string }>(
     `SELECT DISTINCT t.id
      FROM trips t
-     JOIN route_stops rs ON rs.trip_id = t.id
-     WHERE t.start_date IS NOT NULL`
+     JOIN route_stops rs ON rs.trip_id = t.id`
   );
 
   for (const trip of trips) {
-    const hasEvents = await query<{ ok: number }>(
-      "SELECT 1 AS ok FROM calendar_events WHERE trip_id = $1 LIMIT 1",
-      [trip.id]
-    );
-    if (hasEvents.length > 0) continue;
-    await rebuildCalendarFromRoute(trip.id);
-    console.log(`[seed] calendar built from route → trip ${trip.id}`);
+    if (!(await ensureCalendarMatchesRoute(trip.id))) continue;
+    console.log(`[seed] calendar repaired from route → trip ${trip.id}`);
   }
 }

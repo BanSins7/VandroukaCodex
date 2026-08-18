@@ -3,7 +3,6 @@ import type { WsClient } from "./hub.js";
 import { hub } from "./hub.js";
 import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../constants/aiGuide.js";
 import { isTripMember } from "../trips/access.js";
-import { getEffectiveBillingAccess } from "../billing/service.js";
 
 export function attachHandlers(ws: WebSocket, client: WsClient) {
   hub.join(client);
@@ -14,16 +13,6 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
     }).catch(() => undefined);
   }, 5_000);
   accessTimer.unref();
-
-  // Entitlements can expire while a long-lived chat socket is open. Check them
-  // at a much lower cadence than membership to avoid turning WS presence into a
-  // billing-query hot loop.
-  const billingTimer = setInterval(() => {
-    void getEffectiveBillingAccess(client.userId, client.tripId).then((access) => {
-      if (access.tier === "FREE") hub.disconnectUser(client.tripId, client.userId, "Paid group access required");
-    }).catch(() => hub.disconnectUser(client.tripId, client.userId, "Billing access unavailable"));
-  }, 60_000);
-  billingTimer.unref();
 
   ws.on("message", async (raw: RawData) => {
     if (!(await isTripMember(client.tripId, client.userId).catch(() => false))) {
@@ -90,7 +79,6 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
 
   const cleanup = () => {
     clearInterval(accessTimer);
-    clearInterval(billingTimer);
     hub.leave(client);
   };
   ws.on("close", cleanup);

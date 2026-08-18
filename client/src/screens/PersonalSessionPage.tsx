@@ -22,6 +22,7 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
+import { ApiError } from "@/lib/apiClient";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { type FriendModel, type FriendRequest, useFriendsStore } from "@/store/friendsStore";
@@ -223,8 +224,14 @@ function AddFriendModal({
     try {
       await onSendRequest(normalized);
       onClose();
-    } catch {
-      setRequestStatus(t("personal.friends.requestFailed"));
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        setRequestStatus(t("personal.friends.userNotFound"));
+      } else if (error instanceof ApiError && error.status === 409) {
+        setRequestStatus(t("personal.friends.alreadyFriendsShort"));
+      } else {
+        setRequestStatus(t("personal.friends.requestFailed"));
+      }
     } finally {
       setIsSending(false);
     }
@@ -312,7 +319,7 @@ function FriendsView({
   const [requestBusy, setRequestBusy] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
-    ? friends.filter((friend) => `${friend.name} ${friend.email} ${friend.note}`.toLowerCase().includes(normalizedQuery))
+    ? friends.filter((friend) => `${friend.name} ${friend.email}`.toLowerCase().includes(normalizedQuery))
     : friends;
 
   async function acceptRequest(token: string) {
@@ -337,13 +344,13 @@ function FriendsView({
       {incomingRequests.length > 0 && (
         <>
           <h2 className={styles.sectionTitle}>{t("personal.friends.requestsTitle")} <span>{incomingRequests.length}</span></h2>
-          <div className={styles.friendGrid}>
+          <div className={cn(styles.friendGrid, styles.requestGrid)}>
             {incomingRequests.map((request) => (
               <article key={request.token} className={cn(styles.friendCard, styles.requestCard)}>
                 <span className={styles.friendAvatar}>
                   <Avatar src={request.inviterAvatar} name={request.inviterName} alt={request.inviterName} size="xl" className={styles.friendAvatarImage} />
                 </span>
-                <div>
+                <div className={styles.friendDetails}>
                   <strong>{request.inviterName}</strong>
                   <p>{request.inviterEmail}</p>
                 </div>
@@ -371,9 +378,8 @@ function FriendsView({
               />
               <i className={cn(friend.online && styles.online, friend.away && styles.away)} />
             </span>
-            <div>
+            <div className={styles.friendDetails}>
               <strong>{friend.name}</strong>
-              <p>{friend.note}</p>
               <span className={styles.sharedBadge}>{t("personal.friends.shared", { count: friend.shared })}</span>
             </div>
           </article>

@@ -4,6 +4,7 @@ import { queryOne } from "../db.js";
 import { insertAiMessage, validateAttachments } from "../trips/routes/chat.js";
 import { sendEmail } from "../lib/email.js";
 import { hub } from "../ws/hub.js";
+import { createServerChatCompletion } from "../llmProvider.js";
 
 export const internalRouter = Router();
 
@@ -17,6 +18,39 @@ function requireServiceAuth(req: Request, res: Response, next: NextFunction) {
 }
 
 internalRouter.use(requireServiceAuth);
+
+
+const aiCompletionSchema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(["system", "user", "assistant"]),
+    content: z.string().min(1).max(60_000),
+  })).min(1).max(80),
+  task: z.enum(["chat", "classify", "route", "validate"]).optional(),
+  model: z.string().trim().min(1).max(200).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  max_tokens: z.number().int().min(1).max(16_000).optional(),
+});
+
+internalRouter.post("/ai/chat-completions", async (req, res) => {
+  const parsed = aiCompletionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid AI completion payload" });
+
+  try {
+    const providerResponse = await createServerChatCompletion({
+      ...parsed.data,
+      stream: false,
+      title: "Vandrouka/Alesya",
+    });
+    const payload = await providerResponse.json();
+    return res.status(200).json(payload);
+  } catch (error) {
+    console.error("[internal AI] completion failed:", error);
+    return res.status(502).json({
+      error: "AI provider unavailable",
+      code: "AI_PROVIDER_UNAVAILABLE",
+    });
+  }
+});
 
 const aiMessageSchema = z.object({
   text: z.string().min(1).max(8000),

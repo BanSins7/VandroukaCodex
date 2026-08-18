@@ -143,11 +143,36 @@ export async function geocodeCity(
   country: string = "Belarus",
   options: GeocodeCityOptions = {}
 ): Promise<Coordinates | null> {
+  const query = country.trim() ? `${city}, ${country}` : city.trim();
+  if (!query) return null;
+
+  // Browser-side calls to public Nominatim are brittle in production (CORS,
+  // rate limits, browser User-Agent handling). Use the BELTRIP backend proxy as
+  // the canonical geocoder so English/Russian/Belarusian place names behave the same.
   try {
-    const query = country.trim() ? `${city},${country}` : city;
+    const params = new URLSearchParams({ q: query });
+    if (options.allowOutsideBelarus) params.set("allowOutsideBelarus", "1");
+    const response = await fetch(`${getPublicApiBase()}/geocode?${params.toString()}`, {
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const payload = await response.json() as {
+        ok?: boolean;
+        hit?: { lat?: number; lon?: number };
+      };
+      const lat = Number(payload.hit?.lat);
+      const lon = Number(payload.hit?.lon);
+      if (payload.ok && Number.isFinite(lat) && Number.isFinite(lon)) {
+        if (options.allowOutsideBelarus || isCoordInBelarus(lat, lon)) return { lat, lon };
+      }
+    }
+  } catch (error) {
+    console.warn("[mapApi] backend geocoder unavailable, trying direct fallback:", error);
+  }
+
+  try {
     const response = await fetch(
-      `${NOMINATIM_API}/search?q=${encodeURIComponent(query)}&format=json&limit=1`,
-      { headers: { "User-Agent": "Vandrouka Travel App" } }
+      `${NOMINATIM_API}/search?q=${encodeURIComponent(query)}&format=json&limit=1`
     );
     if (!response.ok) throw new Error("Geocoding failed");
     const data: GeocodingResult[] = await response.json();

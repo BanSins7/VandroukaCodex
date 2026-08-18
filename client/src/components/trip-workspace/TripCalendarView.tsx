@@ -45,7 +45,7 @@ import type { CalendarDay, CalendarEvent } from "@/types/tripCalendar";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { normalizeAppLocale, toDateInputValue } from "@/lib/dateUtils";
 import { getPublicApiBase } from "@/lib/backendUrl";
-import { resolveTripStartDate } from "@/lib/tripTravelDates";
+import { resolveTripEndDate, resolveTripStartDate } from "@/lib/tripTravelDates";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
@@ -835,12 +835,21 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
 
   const [weekOffset, setWeekOffset] = useState(0);
   const baseWeekStart = resolveTripWeekStart(trip);
-  const tripEndDate = toDateInputValue(
-    trip?.endDate ??
-      trip?.creationState?.travelDates?.returnDate ??
-      trip?.creationState?.travelDates?.endDate ??
-      undefined
-  );
+  const configuredTripEndDate = resolveTripEndDate(trip) || undefined;
+  const { data: apiRoute, refetch: refetchRoute } = useTripRoute(isGuest ? "" : tripId);
+  const { data: apiLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
+  const routeStops = useMemo(() => ((apiRoute?.stops ?? []) as RouteStop[]), [apiRoute]);
+  const routeLegs = useMemo(() => ((apiRoute?.legs ?? []) as RouteLeg[]), [apiRoute]);
+  const routeEndDate = useMemo(() => {
+    const dateKey = toDateInputValue(baseWeekStart);
+    if (!dateKey || routeStops.length === 0) return undefined;
+    const maxDay = routeStops.reduce((max, stop) => Math.max(max, Math.max(1, stop.day || 1)), 1);
+    const [year, month, day] = dateKey.split("-").map(Number);
+    return format(new Date(year, month - 1, day + maxDay - 1), "yyyy-MM-dd");
+  }, [baseWeekStart, routeStops]);
+  const tripEndDate = configuredTripEndDate && routeEndDate
+    ? (configuredTripEndDate > routeEndDate ? configuredTripEndDate : routeEndDate)
+    : configuredTripEndDate ?? routeEndDate;
   const weekStart = useMemo(() => {
     const dateKey = toDateInputValue(baseWeekStart);
     if (!dateKey) return new Date();
@@ -857,10 +866,6 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     format(weekStart, "yyyy-MM-dd"),
     queryWeekEnd
   );
-  const { data: apiRoute, refetch: refetchRoute } = useTripRoute(isGuest ? "" : tripId);
-  const { data: apiLocations, refetch: refetchLocations } = useTripLocations(isGuest ? "" : tripId);
-  const routeStops = useMemo(() => ((apiRoute?.stops ?? []) as RouteStop[]), [apiRoute]);
-  const routeLegs = useMemo(() => ((apiRoute?.legs ?? []) as RouteLeg[]), [apiRoute]);
   const routePickerCoordinates = useMemo(
     () => routeStops
       .filter((stop) => stop.type !== "free-day")
@@ -905,14 +910,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
       budgetAllocation: creation?.budgetAllocation,
       preferredTransport: creation?.transport?.preferredTransport,
       startDate:
-        trip?.startDate ??
-        creation?.travelDates?.departureDate ??
-        creation?.travelDates?.startDate ??
+        resolveTripStartDate(trip) ||
+        creation?.travelDates?.startDate ||
         undefined,
       endDate:
-        trip?.endDate ??
-        creation?.travelDates?.returnDate ??
-        creation?.travelDates?.endDate ??
+        resolveTripEndDate(trip) ||
+        creation?.travelDates?.endDate ||
         undefined,
     };
   }, [trip]);

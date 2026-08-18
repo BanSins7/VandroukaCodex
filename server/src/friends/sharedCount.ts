@@ -1,28 +1,19 @@
 import { query, queryOne } from "../db.js";
 
-const SHARED_COUNT_SQL = `
+const MUTUAL_FRIEND_COUNT_SQL = `
   SELECT COUNT(*)::int AS count
-  FROM (
-    SELECT tm1.trip_id
-    FROM trip_members tm1
-    INNER JOIN trip_members tm2
-      ON tm2.trip_id = tm1.trip_id AND tm2.user_id = $2
-    WHERE tm1.user_id = $1
-    UNION
-    SELECT t.id AS trip_id
-    FROM trips t
-    INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = $2
-    WHERE t.owner_id = $1
-    UNION
-    SELECT t.id AS trip_id
-    FROM trips t
-    INNER JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = $1
-    WHERE t.owner_id = $2
-  ) shared_trips
+  FROM friendships mine
+  INNER JOIN friendships theirs
+    ON theirs.friend_id = mine.friend_id
+  WHERE mine.user_id = $1
+    AND theirs.user_id = $2
+    AND mine.friend_id <> $1
+    AND mine.friend_id <> $2
 `;
 
+/** Number displayed as “mutual friends” on a friend card. */
 export async function countSharedTrips(userId: string, friendId: string): Promise<number> {
-  const row = await queryOne<{ count: number }>(SHARED_COUNT_SQL, [userId, friendId]);
+  const row = await queryOne<{ count: number }>(MUTUAL_FRIEND_COUNT_SQL, [userId, friendId]);
   return row?.count ?? 0;
 }
 
@@ -44,19 +35,12 @@ export async function recomputeSharedCountsForUser(userId: string): Promise<void
   await Promise.all(friends.map((f) => recomputeSharedCount(userId, f.friend_id)));
 }
 
-export async function onTripMembershipChanged(tripId: string, changedUserId: string): Promise<void> {
-  const rows = await query<{ user_id: string }>(
-    `SELECT owner_id AS user_id FROM trips WHERE id = $1
-     UNION
-     SELECT user_id FROM trip_members WHERE trip_id = $1`,
-    [tripId]
-  );
-  const userIds = [...new Set(rows.map((r) => r.user_id))];
-  await Promise.all(
-    userIds
-      .filter((id) => id !== changedUserId)
-      .map((otherId) => recomputeSharedCount(changedUserId, otherId))
-  );
+/**
+ * Kept for existing trip-membership hooks. Mutual-friend counts do not depend on
+ * trips anymore, so there is nothing to update when a trip membership changes.
+ */
+export async function onTripMembershipChanged(_tripId: string, _changedUserId: string): Promise<void> {
+  return;
 }
 
 export async function backfillAllSharedCounts(): Promise<void> {

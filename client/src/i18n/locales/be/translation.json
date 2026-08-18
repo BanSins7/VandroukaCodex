@@ -3558,6 +3558,8 @@
       "friendAdded": "{{name}} дададзены ў сябры.",
       "sendRequest": "Адправіць заяўку",
       "requestFailed": "Не ўдалося адправіць заяўку ў сябры.",
+      "userNotFound": "Карыстальнік з такой поштай не зарэгістраваны.",
+      "alreadyFriendsShort": "Гэты карыстальнік ужо ў вашых сябрах.",
       "requestsTitle": "Заяўкі ў сябры",
       "acceptRequest": "Прыняць",
       "declineRequest": "Адхіліць"
