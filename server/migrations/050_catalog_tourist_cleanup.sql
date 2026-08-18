@@ -21,13 +21,17 @@ WITH ranked AS (
         round(lc.lat, 4),
         round(lc.lng, 4)
       ORDER BY
-        CASE WHEN lcp.catalog_id IS NOT NULL AND lcp.is_approved = true THEN 0 ELSE 1 END,
+        CASE WHEN EXISTS (
+          SELECT 1
+          FROM location_catalog_photos lcp
+          WHERE lcp.catalog_id = lc.id
+            AND lcp.is_approved = true
+        ) THEN 0 ELSE 1 END,
         CASE WHEN lc.source_url ILIKE '%belarus.travel%' THEN 1 ELSE 0 END,
         length(COALESCE(lc.description_ru, lc.description, '')) DESC,
         lc.id ASC
     ) AS duplicate_rank
   FROM location_catalog lc
-  LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
   WHERE lc.is_active = true
     AND lc.content_status = 'published'
 ), duplicates AS (
