@@ -3,6 +3,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
+import globalI18n from "@/i18n/config";
 import { Camera, CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
@@ -26,6 +27,8 @@ import {
   LOCALE_LABELS,
   getBrowserLocale,
   isSupportedLocale,
+  persistLocale,
+  withLocale,
   type AppLocale,
 } from "@/i18n/locales";
 
@@ -58,7 +61,7 @@ function readFileAsDataUrl(file: File) {
 }
 
 export function ProfileRegistrationFlow() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = safePostAuthRedirect(searchParams.get("redirect"));
@@ -168,6 +171,17 @@ export function ProfileRegistrationFlow() {
       deletedAt: null,
     }));
     setIdentity(saved);
+    if (isSupportedLocale(saved.language)) {
+      persistLocale(saved.language);
+      await Promise.all([
+        i18n.language === saved.language ? Promise.resolve() : i18n.changeLanguage(saved.language),
+        globalI18n.language === saved.language ? Promise.resolve() : globalI18n.changeLanguage(saved.language),
+      ]);
+      if (typeof window !== "undefined") {
+        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        router.replace(withLocale(currentPath, saved.language));
+      }
+    }
     useAuthStore.setState((state) => ({
       user: state.user
         ? { ...state.user, avatar: saved.avatar || state.user.avatar, name: saved.name, email: saved.email }
@@ -219,8 +233,15 @@ export function ProfileRegistrationFlow() {
           }
         : state.user,
     }));
-    showToast.success(t("registration.welcomeDone"));
-    router.replace(postAuthPath(useAuthStore.getState().user, redirect));
+    const selectedLanguage = useProfileStore.getState().profile.language;
+    const selectedLocale = isSupportedLocale(selectedLanguage) ? selectedLanguage : browserLanguage();
+    persistLocale(selectedLocale);
+    await Promise.all([
+      i18n.language === selectedLocale ? Promise.resolve() : i18n.changeLanguage(selectedLocale),
+      globalI18n.language === selectedLocale ? Promise.resolve() : globalI18n.changeLanguage(selectedLocale),
+    ]);
+    showToast.success(i18n.getFixedT(selectedLocale)("registration.welcomeDone"));
+    router.replace(withLocale(postAuthPath(useAuthStore.getState().user, redirect), selectedLocale));
   }
 
   async function handleAccountSubmit(event: FormEvent) {

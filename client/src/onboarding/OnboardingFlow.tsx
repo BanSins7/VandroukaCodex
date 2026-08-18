@@ -79,6 +79,7 @@ function isTravelDateRangeValid(dates: TravelDates): boolean {
 }
 
 const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
+  routeInitialized: false,
   selectedRouteStops: [],
   servicePlaceIds: [],
   selectedServiceStops: [],

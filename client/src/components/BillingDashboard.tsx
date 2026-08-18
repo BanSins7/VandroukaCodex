@@ -40,7 +40,7 @@ export function BillingDashboard() {
   const reason = searchParams.get("reason");
   const revealTester = testerQueryEnabled(searchParams.get("tester"));
   const {
-    tier, subscription, payments, plans, provider, tester, isLoading,
+    tier, subscription, payments, plans, provider, tester, qaPaidOverride, isLoading,
     loadSubscription, loadTripAccess,
   } = useSubscriptionStore();
   const tripAccess = useSubscriptionStore((state) => tripId ? state.tripAccess[tripId] : undefined);
@@ -54,17 +54,11 @@ export function BillingDashboard() {
   const [error, setError] = useState("");
   const [testerSecret, setTesterSecret] = useState("");
   const [escortOpen, setEscortOpen] = useState(false);
-  const [localPaidSubmitting, setLocalPaidSubmitting] = useState(false);
-  const [isLocalHost, setIsLocalHost] = useState(false);
+  const [qaPaidSubmitting, setQaPaidSubmitting] = useState(false);
 
   useEffect(() => {
     void loadSubscription().catch(() => undefined);
   }, [loadSubscription]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setIsLocalHost(window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
-  }, []);
 
   useEffect(() => {
     if (!tripId) return;
@@ -91,18 +85,18 @@ export function BillingDashboard() {
   const periodLabel = (value: BillingPeriod) => t(`billing.${value === "monthly" ? "monthly" : "annual"}`);
   const methodLabel = (value: BillingPaymentMethod) => t(`billing.${value === "card" ? "card" : "erip"}`);
 
-  async function enableLocalPaid() {
-    if (localPaidSubmitting || effectiveTier !== SubscriptionTier.FREE) return;
-    setLocalPaidSubmitting(true);
+  async function setQaPaidMode(enabled: boolean) {
+    if (qaPaidSubmitting) return;
+    setQaPaidSubmitting(true);
     setError("");
     try {
-      await api.post("/billing/local/paid", {});
+      await api.patch("/billing/qa/paid-mode", { enabled });
       await loadSubscription();
       if (tripId) await loadTripAccess(tripId);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : String(err));
+      setError(err instanceof ApiError ? err.message : t("billing.qaPlanToggleError"));
     } finally {
-      setLocalPaidSubmitting(false);
+      setQaPaidSubmitting(false);
     }
   }
 
@@ -224,21 +218,32 @@ export function BillingDashboard() {
         {tester && revealTester && <div className={styles.testerBadge}><ShieldCheck size={15} /> {t("billing.testerBadge")}</div>}
       </section>
 
-      {(isLocalHost || provider?.localPaidShortcutAvailable) && (
-        <section className={styles.card}>
-          <h2>{t("billing.quickPaid")}</h2>
-          <p>{t("billing.quickPaidDesc")}</p>
-          <button
-            type="button"
-            className={styles.payButton}
-            onClick={() => void enableLocalPaid()}
-            disabled={localPaidSubmitting || effectiveTier !== SubscriptionTier.FREE}
-          >
-            {localPaidSubmitting ? <Loader2 size={17} /> : <CheckCircle2 size={17} />}
-            {effectiveTier !== SubscriptionTier.FREE ? t("billing.quickPaidActive") : t("billing.quickPaid")}
-          </button>
-        </section>
-      )}
+      <section className={styles.card}>
+        <div className={styles.qaPlanHeader}>
+          <div>
+            <h2>{t("billing.qaPlanToggleTitle")}</h2>
+            <p className={styles.muted}>{t("billing.qaPlanToggleDesc")}</p>
+          </div>
+          <div className={styles.qaPlanToggle} aria-label={t("billing.qaPlanToggleTitle")}>
+            <span className={!qaPaidOverride ? styles.qaPlanLabelActive : styles.qaPlanLabel}>{t("billing.qaFree")}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={qaPaidOverride}
+              aria-label={t("billing.qaPlanToggleTitle")}
+              className={qaPaidOverride ? styles.qaSwitchOn : styles.qaSwitch}
+              onClick={() => void setQaPaidMode(!qaPaidOverride)}
+              disabled={qaPaidSubmitting}
+            >
+              <span className={styles.qaSwitchKnob} />
+            </button>
+            <span className={qaPaidOverride ? styles.qaPlanLabelActive : styles.qaPlanLabel}>
+              {qaPaidSubmitting ? <Loader2 size={14} /> : null}
+              {t("billing.qaPaid")}
+            </span>
+          </div>
+        </div>
+      </section>
 
       {hasPlaceholder && <div className={styles.warning}>{t("billing.placeholder")}</div>}
       {provider && !provider.webpayReady && <div className={styles.note}>{t("billing.webpayPending")}</div>}

@@ -1782,3 +1782,60 @@
     font-size: 10px;
   }
 }
+
+/* QA friend-request flow */
+.friendCard {
+  grid-template-columns: 50px minmax(0, 1fr);
+}
+
+.requestCard {
+  grid-template-columns: 50px minmax(0, 1fr) auto;
+}
+
+.requestActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  button {
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid var(--c-plum-border-input);
+    border-radius: 10px;
+    background: var(--c-plum-surface);
+    color: var(--c-plum-text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:first-child {
+    border-color: var(--c-plum-brand-strong);
+    background: var(--c-plum-brand-soft);
+    color: var(--c-plum-brand-strong);
+  }
+
+  button:disabled {
+    opacity: .55;
+    cursor: wait;
+  }
+}
+
+.formError {
+  color: var(--c-danger, #a52a2a);
+}
+
+@media (max-width: 760px) {
+  .friendCard {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .requestCard {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .requestActions {
+    grid-column: 1 / -1;
+    padding-left: 62px;
+    flex-wrap: wrap;
+  }
+}

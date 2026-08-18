@@ -3547,7 +3547,12 @@
       "inviteInvalid": "Invite link is invalid.",
       "inviteInvalidOrExpired": "Invite link is invalid or expired.",
       "alreadyFriends": "{{name}} is already in friends.",
-      "friendAdded": "{{name}} added to friends."
+      "friendAdded": "{{name}} added to friends.",
+      "sendRequest": "Send request",
+      "requestFailed": "Could not send the friend request.",
+      "requestsTitle": "Friend requests",
+      "acceptRequest": "Accept",
+      "declineRequest": "Decline"
     },
     "news": {
       "title": "News",
@@ -4246,6 +4251,11 @@
     "invitePaymentIndividualHint": "After accepting the invite, each participant pays for their own subscription before accessing the group workspace.",
     "escortAccessTitle": "Escort support is active",
     "escortAccessDesc": "Your plan includes personal trip support. Send a request to the manager for this trip or your account.",
-    "escortRequest": "Request escort support"
+    "escortRequest": "Request escort support",
+    "qaPlanToggleTitle": "Temporary QA plan",
+    "qaPlanToggleDesc": "This switch applies to this account in every trip and is not a real payment.",
+    "qaFree": "Free",
+    "qaPaid": "Paid",
+    "qaPlanToggleError": "Could not change the plan."
   }
 }

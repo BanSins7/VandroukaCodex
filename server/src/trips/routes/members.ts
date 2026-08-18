@@ -48,6 +48,57 @@ async function inviterName(userId: string): Promise<string> {
   return users[0]?.name ?? "Путешественник";
 }
 
+function tripInviteCopy(language: string | null | undefined, inviter: string, tripName: string) {
+  switch ((language || "ru").split("-")[0]) {
+    case "be":
+      return { title: "Запрашэнне ў паездку", message: `${inviter} запрашае вас у паездку «${tripName}».` };
+    case "en":
+      return { title: "Trip invitation", message: `${inviter} invited you to “${tripName}”.` };
+    case "zh":
+      return { title: "旅行邀请", message: `${inviter} 邀请你参加“${tripName}”。` };
+    default:
+      return { title: "Приглашение в поездку", message: `${inviter} приглашает вас в поездку «${tripName}».` };
+  }
+}
+
+async function upsertTripInviteNotification(input: {
+  invite: CreatedInvite;
+  tripId: string;
+  tripName: string;
+  inviterName: string;
+}) {
+  if (!input.invite.email || !input.invite.token || input.invite.status !== "pending") return;
+  const recipients = await query<{ id: string; language: string | null }>(
+    `SELECT id::text, profile_json ->> 'language' AS language
+     FROM users
+     WHERE lower(email) = lower($1)
+     LIMIT 1`,
+    [input.invite.email],
+  );
+  const recipient = recipients[0];
+  if (!recipient) return;
+  const copy = tripInviteCopy(recipient.language, input.inviterName, input.tripName);
+  await query(
+    `INSERT INTO user_notifications (id, user_id, trip_id, type, title, message, action_url)
+     VALUES ($1, $2, $3, 'group', $4, $5, $6)
+     ON CONFLICT (id) DO UPDATE
+       SET title = EXCLUDED.title,
+           message = EXCLUDED.message,
+           action_url = EXCLUDED.action_url,
+           trip_id = EXCLUDED.trip_id,
+           read_at = NULL,
+           created_at = now()`,
+    [
+      `trip-invite:${input.invite.id}`,
+      recipient.id,
+      input.tripId,
+      copy.title,
+      copy.message,
+      `/join?token=${encodeURIComponent(input.invite.token)}`,
+    ],
+  );
+}
+
 async function sendTripInviteEmail(opts: {
   to: string;
   tripName: string;
@@ -79,6 +130,7 @@ async function sendTripInviteEmail(opts: {
 }
 
 async function deliverInvites(
+  tripId: string,
   tripName: string,
   actorId: string,
   invites: CreatedInvite[]
@@ -89,6 +141,11 @@ async function deliverInvites(
       return { id: invite.id, email: invite.email, status: invite.status };
     }
     const url = joinUrl(invite.token!);
+    try {
+      await upsertTripInviteNotification({ invite, tripId, tripName, inviterName: sender });
+    } catch (error) {
+      console.warn("[invite] in-app notification failed", error);
+    }
     if (!invite.email) {
       return { id: invite.id, email: null, status: "pending", url, expiresAt: invite.expiresAt };
     }
@@ -114,7 +171,7 @@ async function createAddressedInvites(req: AuthedRequest, res: Response) {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload", code: "INVALID_PAYLOAD" });
   try {
     const created = await createGroupInvites(tripId, req.user!.sub, parsed.data.emails);
-    const results = await deliverInvites(created.tripName, req.user!.sub, created.invites);
+    const results = await deliverInvites(tripId, created.tripName, req.user!.sub, created.invites);
     hub.broadcast(tripId, { type: "group_invites_updated" });
     return res.status(201).json({ results });
   } catch (error) {
@@ -174,7 +231,7 @@ membersRouter.post("/invites/:inviteId/resend", async (req: AuthedRequest, res: 
   if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
   try {
     const invite = await resendGroupInvite(tripId, req.params.inviteId!, req.user!.sub);
-    const delivered = await deliverInvites(access.access.trip.name, req.user!.sub, [invite]);
+    const delivered = await deliverInvites(tripId, access.access.trip.name, req.user!.sub, [invite]);
     hub.broadcast(tripId, { type: "group_invites_updated" });
     return res.json(delivered[0]);
   } catch (error) {

@@ -23,6 +23,7 @@ export interface TripTravelDates {
 }
 
 export interface TripRoutePlanning {
+  routeInitialized?: boolean;
   selectedRouteStops: unknown[];
   servicePlaceIds?: string[];
   selectedServiceStops?: Array<{
@@ -98,6 +99,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
     flexibleDates: false,
   },
   routePlanning: {
+    routeInitialized: false,
     selectedRouteStops: [],
     servicePlaceIds: [],
     selectedServiceStops: [],

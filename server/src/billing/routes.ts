@@ -14,6 +14,7 @@ import {
   localPaidShortcutAvailable,
   resolveMockPayment,
   revokeTesterSubscription,
+  setQaPaidOverride,
   setTripBillingMode,
 } from "./service.js";
 
@@ -64,6 +65,17 @@ billingRouter.get("/plans", (_req, res) => {
 billingRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
   try {
     return res.json(await getBillingMe(req.user!.sub));
+  } catch (error) {
+    return billingError(res, error);
+  }
+});
+
+const qaPaidModeSchema = z.object({ enabled: z.boolean() });
+billingRouter.patch("/qa/paid-mode", requireAuth, async (req: AuthedRequest, res) => {
+  const parsed = qaPaidModeSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid QA paid mode", code: "INVALID_QA_PAID_MODE" });
+  try {
+    return res.json(await setQaPaidOverride(req.user!.sub, parsed.data.enabled));
   } catch (error) {
     return billingError(res, error);
   }

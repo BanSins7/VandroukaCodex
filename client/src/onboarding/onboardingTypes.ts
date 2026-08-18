@@ -93,6 +93,8 @@ export interface RouteServiceStopSelection {
 }
 
 export interface RoutePlanningState {
+  /** True once the initial catalog route has been generated or the user edits it. */
+  routeInitialized: boolean;
   selectedRouteStops: RouteStop[];
   /** Verified AI/RAG food and accommodation points shown separately on map. */
   servicePlaceIds: string[];

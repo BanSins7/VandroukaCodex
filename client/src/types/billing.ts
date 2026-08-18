@@ -60,6 +60,7 @@ export type BillingProviderState = {
 export type BillingMe = {
   subscription: BillingSubscription | null;
   tier: SubscriptionTier;
+  qaPaidOverride: boolean;
   tester: boolean;
   payments: BillingPayment[];
   provider: BillingProviderState;

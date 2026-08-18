@@ -49,6 +49,15 @@ function membersForRole<T extends { email?: string }>(members: T[], role: "organ
   return role === "curator" ? members.map((member) => ({ ...member, email: "" })) : members;
 }
 
+async function markInviteNotificationRead(userId: string, token: string) {
+  await query(
+    `UPDATE user_notifications
+     SET read_at = COALESCE(read_at, now())
+     WHERE user_id = $1 AND action_url = $2`,
+    [userId, `/join?token=${encodeURIComponent(token)}`],
+  );
+}
+
 function inviteError(res: Response, error: unknown) {
   if (error instanceof GroupServiceError) {
     return res.status(error.status).json({ error: error.message, code: error.code });
@@ -100,7 +109,9 @@ tripsRouter.post("/join", async (req: AuthedRequest, res) => {
   const parsed = joinSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
   try {
-    const result = await acceptGroupInvite(parsed.data.token.trim(), req.user!.sub);
+    const token = parsed.data.token.trim();
+    const result = await acceptGroupInvite(token, req.user!.sub);
+    await markInviteNotificationRead(req.user!.sub, token);
     hub.broadcast(result.tripId, { type: "member_joined", userId: req.user!.sub });
     return res.json({ ok: true, ...result });
   } catch (error) {
@@ -110,7 +121,9 @@ tripsRouter.post("/join", async (req: AuthedRequest, res) => {
 
 tripsRouter.post("/invites/:token/accept", async (req: AuthedRequest, res: Response) => {
   try {
-    const result = await acceptGroupInvite(req.params.token!, req.user!.sub);
+    const token = req.params.token!;
+    const result = await acceptGroupInvite(token, req.user!.sub);
+    await markInviteNotificationRead(req.user!.sub, token);
     hub.broadcast(result.tripId, { type: "member_joined", userId: req.user!.sub });
     return res.json({ ok: true, ...result });
   } catch (error) {
@@ -120,7 +133,9 @@ tripsRouter.post("/invites/:token/accept", async (req: AuthedRequest, res: Respo
 
 tripsRouter.post("/invites/:token/decline", async (req: AuthedRequest, res: Response) => {
   try {
-    const result = await declineGroupInvite(req.params.token!, req.user!.sub);
+    const token = req.params.token!;
+    const result = await declineGroupInvite(token, req.user!.sub);
+    await markInviteNotificationRead(req.user!.sub, token);
     hub.broadcast(result.tripId, { type: "group_invites_updated" });
     return res.json({ ok: true, ...result });
   } catch (error) {

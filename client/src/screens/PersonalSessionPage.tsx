@@ -24,7 +24,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
-import { type FriendModel, useFriendsStore } from "@/store/friendsStore";
+import { type FriendModel, type FriendRequest, useFriendsStore } from "@/store/friendsStore";
 import { type NewsItem, useNewsStore } from "@/store/newsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
@@ -197,50 +197,37 @@ function TripsView({
 
 function AddFriendModal({
   onClose,
-  onAdd,
+  onSendRequest,
   onCreateInviteLink,
   inviter,
 }: {
   onClose: () => void;
-  onAdd: (friend: FriendModel) => void;
+  onSendRequest: (email: string) => Promise<void>;
   onCreateInviteLink: () => Promise<string>;
   inviter: { name: string; email: string };
 }) {
   const { t } = useTranslation();
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
+  const [requestStatus, setRequestStatus] = useState("");
   const [isCreatingLink, setIsCreatingLink] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      setIsCreatingLink(true);
-      try {
-        const link = await onCreateInviteLink();
-        if (!cancelled) setInviteLink(link);
-      } catch {
-        // ignore — user can retry by clicking
-      }
-      if (!cancelled) setIsCreatingLink(false);
-    })();
-    return () => { cancelled = true; };
-  }, [onCreateInviteLink]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const displayName = name.trim() || email.split("@")[0] || t("personal.friends.fallbackName");
-    onAdd({
-      id: `friend-${Date.now()}`,
-      name: displayName,
-      email: email.trim(),
-      note: t("personal.friends.invitePending"),
-      shared: 0,
-      avatar: initials(displayName) || t("personal.friends.initialsFallback"),
-      away: true,
-    });
-    onClose();
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) return;
+    setIsSending(true);
+    setRequestStatus("");
+    try {
+      await onSendRequest(normalized);
+      onClose();
+    } catch {
+      setRequestStatus(t("personal.friends.requestFailed"));
+    } finally {
+      setIsSending(false);
+    }
   }
 
   async function copyInviteLink() {
@@ -291,13 +278,15 @@ function AddFriendModal({
               <>{t("personal.friends.copyInviteLink")}</>
             )}
           </button>
-          {isCreatingLink && <small className={styles.linkHint}>{t("personal.friends.linkCreatingHint")}</small>}
           {inviteLink && <code>{inviteLink}</code>}
           {copyStatus && <small role="status">{copyStatus}</small>}
         </div>
-        <label>{t("profileScreen.fields.name")}<input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("personal.friends.namePlaceholder")} /></label>
         <label>{t("profileScreen.fields.email")}<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("personal.friends.emailPlaceholder")} /></label>
-        <button type="submit" className={styles.modalPrimary}><Mail size={18} />{t("personal.friends.sendInvite")}</button>
+        {requestStatus && <small className={styles.formError} role="alert">{requestStatus}</small>}
+        <button type="submit" className={styles.modalPrimary} disabled={isSending}>
+          {isSending ? <Loader2 size={18} className={styles.linkSpinner} /> : <Mail size={18} />}
+          {t("personal.friends.sendRequest")}
+        </button>
       </form>
     </div>
   );
@@ -305,21 +294,36 @@ function AddFriendModal({
 
 function FriendsView({
   friends,
-  onRemove,
+  incomingRequests,
+  onAcceptRequest,
+  onDeclineRequest,
   onOpenAdd,
   inviteStatus,
 }: {
   friends: FriendModel[];
-  onRemove: (id: string) => void;
+  incomingRequests: FriendRequest[];
+  onAcceptRequest: (token: string) => Promise<FriendModel | null>;
+  onDeclineRequest: (token: string) => Promise<void>;
   onOpenAdd: () => void;
   inviteStatus?: string;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
+  const [requestBusy, setRequestBusy] = useState<string | null>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
     ? friends.filter((friend) => `${friend.name} ${friend.email} ${friend.note}`.toLowerCase().includes(normalizedQuery))
     : friends;
+
+  async function acceptRequest(token: string) {
+    setRequestBusy(token);
+    try { await onAcceptRequest(token); } finally { setRequestBusy(null); }
+  }
+
+  async function declineRequest(token: string) {
+    setRequestBusy(token);
+    try { await onDeclineRequest(token); } finally { setRequestBusy(null); }
+  }
 
   return (
     <>
@@ -329,6 +333,30 @@ function FriendsView({
         <label className={styles.searchBox}><Search size={20} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("personal.friends.searchPlaceholder")} /></label>
         <button type="button" className={styles.addFriendBtn} onClick={onOpenAdd}><UsersRound size={18} /> {t("personal.friends.addFriend")}</button>
       </div>
+
+      {incomingRequests.length > 0 && (
+        <>
+          <h2 className={styles.sectionTitle}>{t("personal.friends.requestsTitle")} <span>{incomingRequests.length}</span></h2>
+          <div className={styles.friendGrid}>
+            {incomingRequests.map((request) => (
+              <article key={request.token} className={cn(styles.friendCard, styles.requestCard)}>
+                <span className={styles.friendAvatar}>
+                  <Avatar src={request.inviterAvatar} name={request.inviterName} alt={request.inviterName} size="xl" className={styles.friendAvatarImage} />
+                </span>
+                <div>
+                  <strong>{request.inviterName}</strong>
+                  <p>{request.inviterEmail}</p>
+                </div>
+                <div className={styles.requestActions}>
+                  <button type="button" onClick={() => void acceptRequest(request.token)} disabled={requestBusy === request.token}>{t("personal.friends.acceptRequest")}</button>
+                  <button type="button" onClick={() => void declineRequest(request.token)} disabled={requestBusy === request.token}>{t("personal.friends.declineRequest")}</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+
       <h2 className={styles.sectionTitle}>{t("personal.friends.travelBuddies")} <span>{friends.length}</span></h2>
       <div className={styles.friendGrid}>
         {filtered.map((friend) => (
@@ -348,7 +376,6 @@ function FriendsView({
               <p>{friend.note}</p>
               <span className={styles.sharedBadge}>{t("personal.friends.shared", { count: friend.shared })}</span>
             </div>
-            <button type="button" className={styles.removeFriend} onClick={() => onRemove(friend.id)}><Trash2 size={14} />{t("common.remove")}</button>
           </article>
         ))}
         {!filtered.length && (
@@ -451,16 +478,21 @@ export function PersonalSessionPage({
   const [reminderUnreadCount, setReminderUnreadCount] = useState(0);
   const profileWrapRef = useRef<HTMLDivElement | null>(null);
   const friends = useFriendsStore((state) => state.friends);
-  const addFriend = useFriendsStore((state) => state.addFriend);
-  const removeFriend = useFriendsStore((state) => state.removeFriend);
+  const incomingRequests = useFriendsStore((state) => state.incomingRequests);
+  const sendFriendRequest = useFriendsStore((state) => state.sendFriendRequest);
+  const acceptFriendRequest = useFriendsStore((state) => state.acceptFriendRequest);
+  const declineFriendRequest = useFriendsStore((state) => state.declineFriendRequest);
   const createInviteLink = useFriendsStore((state) => state.createInviteLink);
+  const previewInvite = useFriendsStore((state) => state.previewInvite);
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
+  const declineInvite = useFriendsStore((state) => state.declineInvite);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
   const newsArticles = useNewsStore((state) => state.articles);
   const loadRemoteNews = useNewsStore((state) => state.loadRemoteNews);
   const fetchArticle = useNewsStore((state) => state.fetchArticle);
    const [friendModalOpen, setFriendModalOpen] = useState(false);
    const [inviteStatus, setInviteStatus] = useState("");
+   const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
    const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string } | null>(null);
    const newsItems = newsArticles;
@@ -522,35 +554,73 @@ export function PersonalSessionPage({
     });
   }, [pathname, initialArticleId, fetchArticle, newsItems]);
 
+  const clearFriendInviteQuery = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete("invite");
+    const cleanSearch = params.toString();
+    const cleanPath = stripLocaleFromPath(window.location.pathname).replace(/\/$/, "") || "/";
+    router.replace(withLocale(
+      `${cleanPath}${cleanSearch ? `?${cleanSearch}` : ""}`,
+      getLocaleFromPath(window.location.pathname) ?? DEFAULT_LOCALE,
+    ));
+  }, [router]);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const invite = params.get("invite");
-    if (!invite) return;
+    if (!invite) {
+      setLinkInviteRequest(null);
+      return;
+    }
 
-    void acceptInvite(invite).then((result) => {
-      const friendly =
-        result.message ||
-        (result.ok
-          ? result.code === "already"
-            ? t("personal.friends.alreadyFriends", { name: result.friend.name })
-            : result.code === "added"
-              ? t("personal.friends.friendAdded", { name: result.friend.name })
-              : ""
-          : result.code === "expired"
-            ? t("personal.friends.inviteInvalidOrExpired")
-            : t("personal.friends.inviteInvalid"));
-      setInviteStatus(friendly);
-      params.delete("invite");
-      const cleanSearch = params.toString();
-      const cleanPath = stripLocaleFromPath(window.location.pathname).replace(/\/$/, "") || "/";
-      const localizedPath = withLocale(
-        `${cleanPath}${cleanSearch ? `?${cleanSearch}` : ""}`,
-        getLocaleFromPath(window.location.pathname) ?? DEFAULT_LOCALE,
-      );
-      router.replace(localizedPath);
+    // Opening a friend link only previews the request. Friendship is created
+    // strictly after the recipient presses Accept in the Friends tab.
+    void previewInvite(invite).then((request) => {
+      if (request) {
+        setLinkInviteRequest(request);
+        setInviteStatus("");
+        return;
+      }
+      setLinkInviteRequest(null);
+      setInviteStatus(t("personal.friends.inviteInvalidOrExpired"));
+      clearFriendInviteQuery();
     });
-  }, [acceptInvite, router]);
+  }, [clearFriendInviteQuery, previewInvite, t]);
+
+  const visibleFriendRequests = useMemo(() => {
+    if (!linkInviteRequest) return incomingRequests;
+    return [
+      linkInviteRequest,
+      ...incomingRequests.filter((request) => request.token !== linkInviteRequest.token),
+    ];
+  }, [incomingRequests, linkInviteRequest]);
+
+  const acceptVisibleFriendRequest = useCallback(async (token: string) => {
+    if (linkInviteRequest?.token !== token) return acceptFriendRequest(token);
+    const result = await acceptInvite(token);
+    if (!result.ok) {
+      setInviteStatus(
+        result.code === "expired"
+          ? t("personal.friends.inviteInvalidOrExpired")
+          : t("personal.friends.inviteInvalid"),
+      );
+      return null;
+    }
+    setLinkInviteRequest(null);
+    setInviteStatus("");
+    clearFriendInviteQuery();
+    return result.friend;
+  }, [acceptFriendRequest, acceptInvite, clearFriendInviteQuery, linkInviteRequest, t]);
+
+  const declineVisibleFriendRequest = useCallback(async (token: string) => {
+    if (linkInviteRequest?.token !== token) return declineFriendRequest(token);
+    await declineInvite(token);
+    setLinkInviteRequest(null);
+    setInviteStatus("");
+    clearFriendInviteQuery();
+  }, [clearFriendInviteQuery, declineFriendRequest, declineInvite, linkInviteRequest]);
 
   async function makeFriendInviteLink() {
     const invite = await createInviteLink(window.location.origin, {
@@ -621,7 +691,7 @@ export function PersonalSessionPage({
           </div>
           <div className={styles.sidebarBottom}>
             <ActionButton endpoint={ENDPOINTS.plan} className={styles.planCard} label={t("personal.plan.openSettings")} onClick={() => router.push(hrefFor(ENDPOINTS.plan))}>
-              <span className={styles.planTop}><span>{t("subscription.yourPlan")}</span><strong>{tier === SubscriptionTier.FREE ? t("subscription.freePrice") : t("subscription.active")}</strong></span>
+              <span className={styles.planTop}><span>{t("subscription.yourPlan")}</span></span>
               <strong className={styles.planName}>{subscriptionTierName(t, tier)}</strong>
               <span className={styles.upgradeText}>{t("personal.plan.upgrade")} {"->"}</span>
             </ActionButton>
@@ -663,8 +733,10 @@ export function PersonalSessionPage({
           {view === "friends" && (
             <FriendsView
               friends={friends}
+              incomingRequests={visibleFriendRequests}
+              onAcceptRequest={acceptVisibleFriendRequest}
+              onDeclineRequest={declineVisibleFriendRequest}
               onOpenAdd={() => setFriendModalOpen(true)}
-              onRemove={removeFriend}
               inviteStatus={inviteStatus}
             />
           )}
@@ -685,7 +757,7 @@ export function PersonalSessionPage({
         {friendModalOpen && (
           <AddFriendModal
             onClose={() => setFriendModalOpen(false)}
-            onAdd={addFriend}
+            onSendRequest={sendFriendRequest}
             onCreateInviteLink={makeFriendInviteLink}
             inviter={{ name: profile.name || user?.name || t("personal.profile.traveler"), email: profile.email || user?.email || "traveler@vandrouka.local" }}
           />

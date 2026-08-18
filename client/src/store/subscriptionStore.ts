@@ -16,6 +16,7 @@ interface SubscriptionState {
   features: FeatureAccess;
   isLoading: boolean;
   tester: boolean;
+  qaPaidOverride: boolean;
   provider: BillingProviderState | null;
   payments: BillingPayment[];
   plans: BillingPlan[];
@@ -35,6 +36,7 @@ const initial = {
   features: getFeatureAccess(SubscriptionTier.FREE),
   isLoading: false,
   tester: false,
+  qaPaidOverride: false,
   provider: null,
   payments: [] as BillingPayment[],
   plans: [] as BillingPlan[],
@@ -68,6 +70,7 @@ export const useSubscriptionStore = create<SubscriptionState>((set, get) => ({
         tier,
         features: getFeatureAccess(tier),
         tester: data.tester,
+        qaPaidOverride: Boolean(data.qaPaidOverride),
         provider: data.provider,
         payments: data.payments ?? [],
         plans: data.plans ?? [],

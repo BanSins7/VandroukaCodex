@@ -3555,7 +3555,12 @@
       "inviteInvalid": "邀请链接无效。",
       "inviteInvalidOrExpired": "邀请链接无效或已过期。",
       "alreadyFriends": "{{name}} 已在你的好友列表。",
-      "friendAdded": "已添加 {{name}} 为好友。"
+      "friendAdded": "已添加 {{name}} 为好友。",
+      "sendRequest": "发送好友请求",
+      "requestFailed": "无法发送好友请求。",
+      "requestsTitle": "好友请求",
+      "acceptRequest": "接受",
+      "declineRequest": "拒绝"
     },
     "news": {
       "title": "新闻动态",
@@ -4246,6 +4251,11 @@
     "invitePaymentIndividualHint": "接受邀请后，每位参与者需要先购买自己的订阅，才能访问团队工作区。",
     "escortAccessTitle": "陪同支持已激活",
     "escortAccessDesc": "此套餐包含个人行程支持。可针对当前行程或账户向经理提交申请。",
-    "escortRequest": "申请陪同支持"
+    "escortRequest": "申请陪同支持",
+    "qaPlanToggleTitle": "临时 QA 套餐",
+    "qaPlanToggleDesc": "此开关对该账号在所有行程中生效，不代表真实付款。",
+    "qaFree": "免费",
+    "qaPaid": "付费",
+    "qaPlanToggleError": "无法更改套餐。"
   }
 }

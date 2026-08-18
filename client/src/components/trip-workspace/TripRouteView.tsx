@@ -411,14 +411,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const departure = trip?.creationState?.departureLocation;
   const originStop = useMemo(() => {
-    // Registered trips use participant_travel_plans as the only source of arrival/departure.
-    // The legacy wizard origin is kept only for the anonymous preview.
-    if (!isGuest || !departure?.label?.trim()) return null;
+    // The onboarding departure is the trip's start point for both guest previews
+    // and registered trips. Participant transport may enrich how the user reaches
+    // it, but must not erase the route origin selected during trip creation.
+    if (!departure?.label?.trim()) return null;
     return buildOriginStop(
       departure,
       t("tripWorkspace.route.myLocation")
     );
-  }, [departure, isGuest, t]);
+  }, [departure, t]);
   const firstRealStop = useMemo(
     () => stops.find((stop) => stop.type !== "free-day") ?? null,
     [stops]

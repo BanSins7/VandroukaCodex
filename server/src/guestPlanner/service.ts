@@ -412,6 +412,7 @@ async function insertImportedTrip(
     selectedTripGoals: input.interests,
     travelDates: { departureDate: input.startDate, returnDate: input.endDate, flexibleDates: false },
     routePlanning: {
+      routeInitialized: true,
       selectedRouteStops: places.map((place, index) => ({
         id: place.id,
         placeId: place.id,

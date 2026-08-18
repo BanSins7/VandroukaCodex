@@ -330,7 +330,7 @@ export function RoutePlanningStep({
 
   const [activeMapStopId, setActiveMapStopId] = useState<string | null>(null);
   const [initialRouteLoading, setInitialRouteLoading] = useState(
-    () => routePlanning.selectedRouteStops.length === 0,
+    () => !routePlanning.routeInitialized && routePlanning.selectedRouteStops.length === 0,
   );
   const [loadingStep, setLoadingStep] = useState(0);
   const [catalogById, setCatalogById] = useState<Map<string, CatalogLocation>>(
@@ -342,7 +342,7 @@ export function RoutePlanningStep({
     () => routeStops.map((s) => s.placeId),
     [routeStops],
   );
-  const showRouteLoading = initialRouteLoading && routeStops.length === 0;
+  const showRouteLoading = initialRouteLoading && !routePlanning.routeInitialized && routeStops.length === 0;
   const loadingSteps = useMemo(
     () => [
       t("onboarding.routeLoading.building"),
@@ -524,7 +524,7 @@ export function RoutePlanningStep({
   }, [loadingSteps.length, showRouteLoading]);
 
   useEffect(() => {
-    if (routeStops.length > 0) {
+    if (routeStops.length > 0 || routePlanning.routeInitialized) {
       setInitialRouteLoading(false);
       return;
     }
@@ -541,6 +541,7 @@ export function RoutePlanningStep({
       if (cancelled || visitPlaceIds.length === 0) return;
       onRoutePlanningChange({
         ...routePlanning,
+        routeInitialized: true,
         selectedRouteStops: visitPlaceIds.map((placeId, order) => ({
           placeId,
           order,
@@ -612,6 +613,7 @@ export function RoutePlanningStep({
       ];
       onRoutePlanningChange({
         ...routePlanning,
+        routeInitialized: true,
         selectedRouteStops: newStops,
       });
     },
@@ -630,6 +632,7 @@ export function RoutePlanningStep({
         .map((s, i) => ({ ...s, order: i }));
       onRoutePlanningChange({
         ...routePlanning,
+        routeInitialized: true,
         selectedRouteStops: newStops,
         servicePlaceIds: [],
         selectedServiceStops: [],
@@ -647,6 +650,7 @@ export function RoutePlanningStep({
       ).map((s, i) => ({ ...s, order: i }));
       onRoutePlanningChange({
         ...routePlanning,
+        routeInitialized: true,
         selectedRouteStops: reordered,
       });
     },

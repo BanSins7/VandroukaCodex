@@ -133,6 +133,26 @@ function secureEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(left, right);
 }
 
+async function loadQaPaidOverride(userId: string): Promise<boolean> {
+  const row = await queryOne<{ qa_paid_override: boolean }>(
+    "SELECT qa_paid_override FROM users WHERE id = $1",
+    [userId],
+  );
+  return Boolean(row?.qa_paid_override);
+}
+
+export async function setQaPaidOverride(userId: string, enabled: boolean) {
+  const row = await queryOne<{ id: string }>(
+    `UPDATE users
+     SET qa_paid_override = $2, updated_at = now()
+     WHERE id = $1
+     RETURNING id::text`,
+    [userId, enabled],
+  );
+  if (!row) throw Object.assign(new Error("User not found"), { status: 404, code: "USER_NOT_FOUND" });
+  return getBillingMe(userId);
+}
+
 async function loadActiveSubscription(subjectKind: BillingTargetKind, subjectId: string): Promise<SubscriptionRow | undefined> {
   const column = subjectKind === "user" ? "user_id" : "trip_id";
   const row = await queryOne<SubscriptionRow>(
@@ -175,9 +195,10 @@ export async function isBillingTester(userId: string): Promise<boolean> {
 }
 
 export async function getBillingMe(userId: string) {
-  const [subscription, tester, payments] = await Promise.all([
+  const [subscription, tester, qaPaidOverride, payments] = await Promise.all([
     loadActiveSubscription("user", userId),
     isBillingTester(userId),
+    loadQaPaidOverride(userId),
     query<PaymentRecord>(
       `SELECT id, user_id::text, payer_user_ref, trip_id::text, target_kind, plan_tier, billing_period,
               payment_method, provider, provider_payment_id, idempotency_key,
@@ -193,7 +214,8 @@ export async function getBillingMe(userId: string) {
 
   return {
     subscription: subscription ? mapSubscription(subscription) : null,
-    tier: subscription?.tier ?? "FREE" as const,
+    tier: qaPaidOverride ? "PAID" as const : subscription?.tier ?? "FREE" as const,
+    qaPaidOverride,
     tester,
     payments: payments.map(mapPayment),
     provider: {
@@ -210,15 +232,19 @@ export async function getBillingMe(userId: string) {
 }
 
 export async function getEffectiveBillingAccess(userId: string, tripId?: string | null): Promise<EffectiveBillingAccess> {
-  const tester = await isBillingTester(userId);
-  const userSubscription = await loadActiveSubscription("user", userId);
+  const [tester, userSubscription, qaPaidOverride] = await Promise.all([
+    isBillingTester(userId),
+    loadActiveSubscription("user", userId),
+    loadQaPaidOverride(userId),
+  ]);
+  const effectiveUserTier = qaPaidOverride ? "PAID" as const : userSubscription?.tier;
 
   if (!tripId) {
     return {
-      tier: userSubscription?.tier ?? "FREE",
-      source: userSubscription ? "user" : "free",
+      tier: effectiveUserTier ?? "FREE",
+      source: effectiveUserTier ? "user" : "free",
       billingMode: null,
-      paymentRequired: !userSubscription,
+      paymentRequired: !effectiveUserTier,
       groupCovered: false,
       subscription: userSubscription ? mapSubscription(userSubscription) : null,
       tester,
@@ -250,11 +276,25 @@ export async function getEffectiveBillingAccess(userId: string, tripId?: string 
   }
 
 
-  // Local acceptance shortcut: a temporary user PAID subscription should unlock
-  // the full workspace regardless of the group's real billing mode. This branch is
-  // impossible in production and exists only so any local test account can exercise
-  // all paid features without completing a payment flow.
-  if (localPaidShortcutAvailable() && userSubscription) {
+  // Temporary QA plan override is deliberately account-wide: once enabled from
+  // Settings > Tariffs it unlocks paid features in every trip the user can access,
+  // including organizer-paid groups. It never creates a real payment/subscription.
+  if (qaPaidOverride) {
+    return {
+      tier: "PAID",
+      source: "user",
+      billingMode,
+      paymentRequired: false,
+      groupCovered: billingMode === "organizer",
+      subscription: userSubscription ? mapSubscription(userSubscription) : null,
+      tester,
+      isOrganizer,
+    };
+  }
+
+  // A personal paid subscription is account-wide. It unlocks paid features in
+  // every trip the user can access, regardless of the organizer's billing mode.
+  if (userSubscription) {
     return {
       tier: userSubscription.tier,
       source: "user",
@@ -282,9 +322,8 @@ export async function getEffectiveBillingAccess(userId: string, tripId?: string 
       };
     }
 
-    // Organizer-paid and individual-paid are mutually exclusive group modes.
-    // A member's personal subscription must not silently unlock a group whose
-    // organizer chose to pay for everyone but has not completed that payment.
+    // No personal paid access is active, so a free participant still waits for
+    // the organizer payment when this group uses organizer billing.
     return {
       tier: "FREE",
       source: "free",
@@ -298,12 +337,12 @@ export async function getEffectiveBillingAccess(userId: string, tripId?: string 
   }
 
   return {
-    tier: userSubscription?.tier ?? "FREE",
-    source: userSubscription ? "user" : "free",
+    tier: "FREE",
+    source: "free",
     billingMode,
-    paymentRequired: !userSubscription,
+    paymentRequired: true,
     groupCovered: false,
-    subscription: userSubscription ? mapSubscription(userSubscription) : null,
+    subscription: null,
     tester,
     isOrganizer,
   };

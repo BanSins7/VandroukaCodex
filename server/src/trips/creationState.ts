@@ -24,6 +24,7 @@ export const travelDatesSchema = z.object({
 });
 
 export const routePlanningSchema = z.object({
+  routeInitialized: z.boolean().optional().default(false),
   selectedRouteStops: z.array(z.unknown()),
   servicePlaceIds: z.array(z.string()).optional().default([]),
   recommendedPlaceIds: z.array(z.string()),
@@ -90,6 +91,7 @@ export function defaultTripCreationState(
       flexibleDates: false,
     },
     routePlanning: {
+      routeInitialized: false,
       selectedRouteStops: [],
       servicePlaceIds: [],
       recommendedPlaceIds: [],

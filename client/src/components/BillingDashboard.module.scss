@@ -54,3 +54,16 @@
   .testerActions { display: grid; grid-template-columns: 1fr; }
   .testerActions button { min-height: 44px; }
 }
+
+.qaPlanHeader { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.qaPlanHeader > div:first-child { min-width:0; }
+.qaPlanHeader p { margin:6px 0 0; line-height:1.45; }
+.qaPlanToggle { display:flex; flex:0 0 auto; align-items:center; gap:10px; }
+.qaPlanLabel,.qaPlanLabelActive { display:flex; align-items:center; gap:5px; color:var(--c-plum-text-muted); font-size:13px; font-weight:800; }
+.qaPlanLabelActive { color:var(--c-plum-brand-strong); }
+.qaSwitch,.qaSwitchOn { position:relative; width:52px; height:28px; flex:0 0 52px; padding:3px; border:1px solid var(--c-plum-border-input); border-radius:999px; background:var(--c-plum-bg, transparent); cursor:pointer; transition:background .18s ease,border-color .18s ease; }
+.qaSwitchOn { background:var(--c-plum-brand-strong); border-color:var(--c-plum-brand-strong); }
+.qaSwitch:disabled,.qaSwitchOn:disabled { opacity:.65; cursor:wait; }
+.qaSwitchKnob { display:block; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.22); transform:translateX(0); transition:transform .18s ease; }
+.qaSwitchOn .qaSwitchKnob { transform:translateX(24px); }
+@media (max-width:640px){ .qaPlanHeader{align-items:stretch;flex-direction:column}.qaPlanToggle{justify-content:flex-start} }
