@@ -41,6 +41,7 @@ import { transportRouter } from "./routes/transport.js";
 import { notificationsRouter } from "./notifications/routes.js";
 import { startTripReminderScheduler } from "./notifications/tripReminders.js";
 import { billingRouter } from "./billing/routes.js";
+import { deployRouter } from "./routes/deploy.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
@@ -73,6 +74,7 @@ app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, email: emailDeliveryStatus() }));
+app.use("/api", deployRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/trips", tripsRouter);
 app.use("/api/locations/catalog", catalogRouter);

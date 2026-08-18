@@ -2,6 +2,16 @@
 
 Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
 
+## 2026-08-17 — Push-to-deploy webhook
+
+- Added `.github/workflows/deploy.yml`: triggers on push to `deploy` (and `workflow_dispatch`); `concurrency: production-deploy` with `cancel-in-progress: false` so queued deploys run in order. Workflow POSTs `{"ref","repo","branch":"deploy"}` to `VANDROUKA_DEPLOY_URL` with `Authorization: Bearer VANDROUKA_DEPLOY_TOKEN`, waits 90 s, then polls `${VANDROUKA_PUBLIC_URL}/api/health` up to 24 × 10 s; fetches `/api/deploy/log` on failure for diagnostics. No migration required.
+- Added `server/src/routes/deploy.ts`: bearer-token-gated `POST /api/deploy`, `GET /api/deploy/log`, `GET /api/deploy/status`. Refuses branches other than `deploy` (HTTP 400 `DEPLOY_BRANCH_REFUSED`), refuses concurrent deploys (HTTP 409 `DEPLOY_IN_PROGRESS`), returns HTTP 503 `DEPLOY_NOT_CONFIGURED` when `DEPLOY_SECRET` is unset. Endpoint spawns `bash $DEPLOY_SCRIPT_PATH` from `DEPLOY_DIR` (defaults `/var/www/vandrouka-git` + `/var/www/vandrouka-git/deploy.sh`) logging to `/tmp/vandrouka-deploy.log`; the deploy script (unchanged) restarts the Express PM2 process, so the new build serves the post-deploy health check. The endpoint mounts on `/api` so paths are `/api/deploy`, `/api/deploy/log`, `/api/deploy/status`.
+- New env vars read by the server: `DEPLOY_SECRET` (required for webhook; missing writes a warning and refuses all POSTs), `DEPLOY_DIR`, `DEPLOY_SCRIPT_PATH`, `DEPLOY_LOG_PATH`, `DEPLOY_TIMEOUT_MS`. All optional except `DEPLOY_SECRET`.
+- Existing `deploy.sh` is reused unchanged — the webhook only invokes it. Manual SSH fallback (`./deploy.sh`) continues to work.
+- `DEPLOYMENT.md` rewritten: explains the auto-deploy pipeline, adds one-time setup steps (VPS env + three GitHub Actions secrets `VANDROUKA_DEPLOY_URL`/`VANDROUKA_DEPLOY_TOKEN`/`VANDROUKA_PUBLIC_URL`), `DEPLOY_SECRET` rotation procedure, manual fallbacks, and observability endpoints.
+- `AGENTS.md` Production Deployment section updated with the new contract.
+- Behavior compatibility: server type-checks clean; no database migration; no public API change; `/api/health` and existing routes unchanged. The new endpoints are unprotected by JWT auth (intentional — they sit beside `/api/health` and gate on bearer `DEPLOY_SECRET` instead).
+
 ## 2026-08-13 — Local login schema compatibility
 
 - Append-only migration `041_group_invite_responded_by_compat.sql` restores the nullable `trip_group_invites.responded_by` foreign key on partial legacy/local schemas. This prevents the first authenticated trip-list request from crashing the API after a successful login.

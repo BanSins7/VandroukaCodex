@@ -321,6 +321,8 @@ Zero P0/P1 release gate. Payment checkout remains known unsupported exception un
 
 ## Production Deployment
 
+Production auto-deploys on every push to `deploy`. GitHub Actions `.github/workflows/deploy.yml` POSTs to `POST /api/deploy` on the Express server (`server/src/routes/deploy.ts`); the endpoint verifies a `Bearer DEPLOY_SECRET` token, refuses branches other than `deploy`, refuses concurrent deploys with HTTP 409, immediately responds `202`, then spawns `bash /var/www/vandrouka-git/deploy.sh`. The workflow then polls `GET /api/health` (up to 24 × 10s) and fails the run if prod does not return 200. Diagnostic endpoints `GET /api/deploy/log` (last 30 KB of `/tmp/vandrouka-deploy.log`) and `GET /api/deploy/status` (live `pm2 jlist` snapshot + `deployInProgress`) are bearer-authenticated. `DEPLOY_SECRET` lives only on the VPS `.env` and in the GitHub Actions secret `VANDROUKA_DEPLOY_TOKEN`; never commit or log it. Manual fallback remains: `ssh root@87.232.65.200 && cd /var/www/vandrouka-git && ./deploy.sh`. Setup steps, secrets env names, and rotation procedure live in `DEPLOYMENT.md`.
+
 Read `docs/production-deployment-runbook.md` only for an explicitly authorized deploy/release task. Never deploy, access the VPS, or run production migrations from routine development work.
 
 ## Active Product Invariants

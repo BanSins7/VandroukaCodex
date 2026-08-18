@@ -1,0 +1,78 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - deploy
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy vandrouka.by
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Trigger deploy via webhook
+        env:
+          DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
+          DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          : "${DEPLOY_URL:?Missing VANDROUKA_DEPLOY_URL secret}"
+          : "${DEPLOY_TOKEN:?Missing VANDROUKA_DEPLOY_TOKEN secret}"
+
+          echo "Triggering deploy at ${DEPLOY_URL}..."
+
+          curl -sf -X POST "${DEPLOY_URL}" \
+            -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"ref": "'"${GITHUB_SHA}"'", "repo": "'"${GITHUB_REPOSITORY}"'", "branch": "deploy"}' \
+            --max-time 10
+
+          echo ""
+          echo "=== ✅ Deploy triggered ==="
+
+      - name: Wait for deploy to complete and verify health
+        env:
+          PUBLIC_URL: ${{ secrets.VANDROUKA_PUBLIC_URL }}
+          DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
+          DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${PUBLIC_URL:?Missing VANDROUKA_PUBLIC_URL secret}"
+
+          echo "Waiting for deploy to progress (initial 90s window)..."
+          sleep 90
+
+          echo "=== Polling /api/health ==="
+          HEALTH_URL="${PUBLIC_URL%/}/api/health"
+
+          for attempt in $(seq 1 24); do
+            if curl -fsS "${HEALTH_URL}" >/dev/null 2>&1; then
+              echo "Health check OK on attempt ${attempt}/24"
+              curl -s "${HEALTH_URL}"
+              echo ""
+              echo "=== ✅ DEPLOY SUCCESSFUL ==="
+              exit 0
+            fi
+            echo "Attempt ${attempt}/24 - waiting 10s..."
+            sleep 10
+          done
+
+          echo ""
+          echo "=== ❌ Health check failed after deploy ==="
+          echo "Fetching last deploy log for diagnostics..."
+          curl -fsS "${DEPLOY_URL%/}/log" \
+            -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
+            --max-time 10 \
+            | tail -n 200 || echo "(failed to fetch deploy log)"
+          exit 1
