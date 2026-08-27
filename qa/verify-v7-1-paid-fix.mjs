@@ -1,0 +1,16 @@
+import fs from "node:fs";
+const provision = fs.readFileSync("server/scripts/qa-provision-multiuser.mjs", "utf8");
+const enable = fs.readFileSync("server/scripts/qa-enable-paid-for-load-users.mjs", "utf8");
+const load = fs.readFileSync("qa/load/k6-multiuser-write.js", "utf8");
+let passed = 0;
+if (!provision.includes("qa_paid_override")) throw new Error("provisioner paid override missing");
+passed += 1;
+if (!enable.includes("QA_LOAD_CONFIRM")) throw new Error("enable safety guard missing");
+passed += 1;
+if (!enable.includes("@loadtest.invalid")) throw new Error("enable fixture marker missing");
+passed += 1;
+if (!enable.includes("qa_paid_override = true")) throw new Error("enable update missing");
+passed += 1;
+if (!load.includes("write_402")) throw new Error("402 diagnostic metric missing");
+passed += 1;
+console.log(`V7.1 paid-access QA verification: ${passed}/5 PASS`);

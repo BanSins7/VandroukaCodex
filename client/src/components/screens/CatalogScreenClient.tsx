@@ -2,9 +2,8 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, ExternalLink, Filter, MapPin, Search, Star } from "lucide-react";
+import { Clock, Filter, MapPin, Search, Star } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
-import { catalogSourceLabel } from "@/lib/catalogLocations";
 import styles from "./CatalogScreenClient.module.scss";
 
 type Locale = "ru" | "en" | "be" | "zh";
@@ -25,13 +24,18 @@ interface CatalogApiItem {
   contacts?: { website?: string | null; email?: string | null; phone?: string | null };
   source?: { url?: string | null; stale: boolean };
   rating: number | null;
-  ratingMeta?: { sourceUrl: string; scale: number; count: number } | null;
+  ratingMeta?: { scale: number; count: number } | null;
   duration?: string | null;
   entryFee?: number | null;
   entryFeeMeta?: { stale: boolean } | null;
   image?: string;
-  photo?: { attribution: string; license: string; sourceUrl: string } | null;
+  photo?: { attribution: string; license: string; sourceUrl?: string | null } | null;
   bestSeason?: string;
+  themeTags?: string[];
+  aliases?: string[];
+  unescoStatus?: "world-heritage" | "tentative" | "intangible" | null;
+  protectedAreaTags?: string[];
+  alesyaEnabled?: boolean;
 }
 
 interface CatalogApiPage {
@@ -43,6 +47,31 @@ interface CatalogApiPage {
 const PAGE_SIZE = 48;
 const categories = ["culture", "food", "nature", "entertainment"];
 
+type ThemeCollection = { value: string; query: string; labelKey: string };
+const themeCollections: ThemeCollection[] = [
+  { value: "sightseeing", query: "sightseeing", labelKey: "catalog.collections.sightseeing" },
+  { value: "unesco", query: "unesco-world-heritage,unesco-tentative,unesco-intangible", labelKey: "catalog.collections.unesco" },
+  { value: "unesco-world-heritage", query: "unesco-world-heritage", labelKey: "catalog.collections.unescoWorldHeritage" },
+  { value: "unesco-tentative", query: "unesco-tentative", labelKey: "catalog.collections.unescoTentative" },
+  { value: "unesco-intangible", query: "unesco-intangible", labelKey: "catalog.collections.unescoIntangible" },
+  { value: "eco-tourism", query: "eco-tourism", labelKey: "catalog.collections.ecoTourism" },
+  { value: "religious-tourism", query: "religious-tourism", labelKey: "catalog.collections.religiousTourism" },
+  { value: "ethno-tourism", query: "ethno-tourism", labelKey: "catalog.collections.ethnoTourism" },
+  { value: "military-history", query: "military-history", labelKey: "catalog.collections.militaryHistory" },
+  { value: "gastronomic-tourism", query: "gastronomic-tourism", labelKey: "catalog.collections.gastronomicTourism" },
+  { value: "active-tourism", query: "active-tourism", labelKey: "catalog.collections.activeTourism" },
+  { value: "agritourism", query: "agritourism", labelKey: "catalog.collections.agritourism" },
+  { value: "event-tourism", query: "event-tourism", labelKey: "catalog.collections.eventTourism" },
+  { value: "educational-tourism", query: "educational-tourism", labelKey: "catalog.collections.educationalTourism" },
+  { value: "business-tourism", query: "business-tourism", labelKey: "catalog.collections.businessTourism" },
+  { value: "industrial-tourism", query: "industrial-tourism", labelKey: "catalog.collections.industrialTourism" },
+  { value: "hunting-tourism", query: "hunting-tourism", labelKey: "catalog.collections.huntingTourism" },
+  { value: "national-park", query: "national-park", labelKey: "catalog.collections.nationalPark" },
+  { value: "nature-reserve", query: "nature-reserve", labelKey: "catalog.collections.natureReserve" },
+  { value: "zakaznik", query: "zakaznik", labelKey: "catalog.collections.zakaznik" },
+  { value: "ramsar", query: "ramsar", labelKey: "catalog.collections.ramsar" },
+  { value: "biosphere", query: "biosphere", labelKey: "catalog.collections.biosphere" },
+];
 
 
 function normalizeCatalogText(value: string | undefined): string {
@@ -113,15 +142,14 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
           {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.workingHours}</span>}
           {!item.workingHours && item.duration && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.duration}</span>}
           {item.rating != null && item.ratingMeta && (
-            <a className={styles.metaItem} href={item.ratingMeta.sourceUrl} target="_blank" rel="noopener noreferrer">
+            <span className={styles.metaItem}>
               <Star size={12} aria-hidden />{item.rating.toFixed(1)}/{item.ratingMeta.scale} · {item.ratingMeta.count}
-            </a>
+            </span>
           )}
         </div>
         <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>
           {price && <span className={styles.cardPrice} title={item.priceDetails || undefined}>{price}</span>}
-          {item.source?.url && <a className={styles.sourceLink} href={item.source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} aria-hidden />{catalogSourceLabel(item.source.url)}</a>}
           {item.bestSeason && <span className={styles.cardSeason}>{item.bestSeason}</span>}
         </div>
       </div>
@@ -130,7 +158,8 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
 });
 
 export function CatalogScreenClient() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = localeCode(i18n.language);
   const [items, setItems] = useState<CatalogApiItem[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,6 +167,7 @@ export function CatalogScreenClient() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [theme, setTheme] = useState("");
   const [city, setCity] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -156,12 +186,14 @@ export function CatalogScreenClient() {
   const buildParams = useCallback((requestedPage: number) => {
     const params = new URLSearchParams({ limit: String(PAGE_SIZE), page: String(requestedPage), unknownPrice, withPhoto: "1" });
     if (category !== "all") params.set("category", category);
+    const themeQuery = themeCollections.find((item) => item.value === theme)?.query;
+    if (themeQuery) params.set("theme", themeQuery);
     if (city) params.set("city", city);
     if (debouncedSearch) params.set("q", debouncedSearch);
     if (minPrice) params.set("minPrice", minPrice);
     if (maxPrice) params.set("maxPrice", maxPrice);
     return params;
-  }, [category, city, debouncedSearch, maxPrice, minPrice, unknownPrice]);
+  }, [category, city, debouncedSearch, maxPrice, minPrice, theme, unknownPrice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -243,6 +275,7 @@ export function CatalogScreenClient() {
           ))}
         </div>
         <div className={styles.advancedFilters}>
+          <label><span>{t("catalog.collectionFilter")}</span><select value={theme} onChange={(event) => setTheme(event.target.value)}><option value="">{t("catalog.allCollections")}</option>{themeCollections.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}</select></label>
           <label><span>{t("catalog.city")}</span><select value={city} onChange={(event) => setCity(event.target.value)}><option value="">{t("catalog.allCities")}</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
           <label><span>{t("catalog.minPrice")}</span><input type="number" min="0" max="1000000" step="1" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} /></label>
           <label><span>{t("catalog.maxPrice")}</span><input type="number" min="0" max="1000000" step="1" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} /></label>

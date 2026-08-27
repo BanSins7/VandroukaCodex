@@ -1,0 +1,209 @@
+import type { CollectionConfig } from "payload";
+import { writePayloadAudit } from "../audit";
+import { canDeleteContent, canManageContent } from "./contentAccess";
+
+const hasRole = (roles: string[]) => ({ req }: { req: { user?: unknown } }) =>
+  roles.includes(String((req.user as { role?: string } | undefined)?.role ?? ""));
+const canModerate = hasRole(["superadmin", "admin", "content-manager", "moderator"]);
+
+export const BlogPosts: CollectionConfig = {
+  slug: "blog-posts",
+  admin: {
+    useAsTitle: "title",
+    group: "Контент сайта",
+    description: "Статьи блога BELTRIP. Текст, оформление и решение модерации разделены по понятным блокам.",
+    defaultColumns: ["title", "status", "category", "submitted_by_name", "createdAt"],
+  },
+  labels: {
+    singular: "Статья блога",
+    plural: "Статьи блога",
+  },
+  access: {
+    read: canModerate,
+    create: canManageContent,
+    update: canManageContent,
+    delete: canDeleteContent,
+  },
+  hooks: {
+    beforeChange: [
+      ({ data }) => {
+        if (!data) return data;
+
+        const title = String(data.title ?? "");
+        const slug =
+          String(data.slug ?? "").trim() ||
+          title
+            .toLowerCase()
+            .replace(/ё/g, "е")
+            .replace(/[^a-zа-я0-9]+/gi, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 80) ||
+          `post-${Date.now()}`;
+
+        const content = String(data.content ?? "");
+        const words = content.trim().split(/\s+/).filter(Boolean).length;
+
+        return {
+          ...data,
+          slug,
+          reading_time: data.reading_time || Math.max(2, Math.ceil(words / 180)),
+          published_at:
+            data.status === "approved" && !data.published_at
+              ? new Date().toISOString()
+              : data.published_at,
+        };
+      },
+    ],
+    afterChange: [
+      async ({ doc, previousDoc, operation, req }) => {
+        if (operation !== "update" || !req.user) return doc;
+        await writePayloadAudit(
+          req,
+          "blog.moderate",
+          "blog_posts",
+          doc.id,
+          { status: previousDoc?.status, rejection_reason: previousDoc?.rejection_reason },
+          { status: doc.status, rejection_reason: doc.rejection_reason },
+        );
+        return doc;
+      },
+    ],
+  },
+  fields: [
+    {
+      name: "status",
+      type: "select",
+      label: "Статус публикации",
+      defaultValue: "pending",
+      required: true,
+      options: [
+        { label: "На проверке", value: "pending" },
+        { label: "Опубликовано", value: "approved" },
+        { label: "Отклонено", value: "rejected" },
+      ],
+      admin: {
+        position: "sidebar",
+        description: "Поставьте «Опубликовано», когда статья полностью проверена.",
+      },
+    },
+    {
+      name: "featured",
+      type: "checkbox",
+      label: "Показывать в избранном",
+      defaultValue: false,
+      admin: { position: "sidebar", description: "Выделяет материал среди обычных публикаций." },
+    },
+    {
+      name: "reading_time",
+      type: "number",
+      label: "Время чтения, мин",
+      min: 1,
+      admin: { position: "sidebar", description: "Если оставить пустым, рассчитается автоматически." },
+    },
+    {
+      name: "published_at",
+      type: "date",
+      label: "Дата публикации",
+      admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" } },
+    },
+    {
+      name: "submitted_by_name",
+      type: "text",
+      label: "Автор",
+      required: true,
+      defaultValue: "Редакция BELTRIP",
+      admin: { position: "sidebar" },
+    },
+    {
+      name: "submitted_by_email",
+      type: "email",
+      label: "Email автора",
+      required: true,
+      defaultValue: "cms@vandrouka.local",
+      admin: { position: "sidebar" },
+    },
+    {
+      name: "submitted_by_id",
+      type: "text",
+      label: "ID автора",
+      required: true,
+      defaultValue: "cms",
+      admin: { position: "sidebar", readOnly: true },
+    },
+
+    {
+      type: "collapsible",
+      label: "Материал",
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          type: "row",
+          fields: [
+            { name: "title", type: "text", label: "Заголовок", required: true, admin: { width: "65%" } },
+            {
+              name: "category",
+              type: "select",
+              label: "Категория",
+              required: true,
+              defaultValue: "tips",
+              options: [
+                { label: "Маршруты", value: "routes" },
+                { label: "Советы", value: "tips" },
+                { label: "Культура", value: "culture" },
+                { label: "Природа", value: "nature" },
+                { label: "Еда", value: "food" },
+                { label: "История", value: "history" },
+              ],
+              admin: { width: "35%" },
+            },
+          ],
+        },
+        {
+          name: "slug",
+          type: "text",
+          label: "Slug",
+          unique: true,
+          admin: { description: "Можно оставить пустым — адрес сформируется автоматически." },
+        },
+        { name: "excerpt", type: "textarea", label: "Короткое описание", required: true, maxLength: 240 },
+        {
+          name: "content",
+          type: "textarea",
+          label: "Текст статьи",
+          required: true,
+          admin: { description: "Поддерживаются абзацы, заголовки через ## и списки через «- »." },
+        },
+      ],
+    },
+
+    {
+      type: "collapsible",
+      label: "Оформление и метаданные",
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: "cover_image",
+          type: "text",
+          label: "Обложка URL",
+          defaultValue: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+        },
+        { name: "tags", type: "textarea", label: "Теги", defaultValue: "", admin: { description: "Через запятую: Минск, кафе, маршрут." } },
+        { name: "author_role", type: "text", label: "Подпись автора", defaultValue: "Путешественник BELTRIP" },
+      ],
+    },
+
+    {
+      type: "collapsible",
+      label: "Модерация",
+      admin: { initCollapsed: false, condition: (data) => data?.status === "rejected" },
+      fields: [
+        {
+          name: "rejection_reason",
+          type: "textarea",
+          label: "Причина отклонения",
+          admin: { description: "Укажите конкретно, что нужно исправить автору." },
+        },
+      ],
+    },
+  ],
+};

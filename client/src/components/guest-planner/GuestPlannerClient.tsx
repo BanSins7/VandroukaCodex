@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { ApiError } from "@/lib/apiClient";
 import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
-import { catalogSourceLabel } from "@/lib/catalogLocations";
 import {
   createGuestPlannerPreview,
   fetchGuestPlannerCatalog,
@@ -534,7 +533,6 @@ export function GuestPlannerClient() {
                       </span>
                     </button>
                     <div className={styles.placeFooter}>
-                      {place.sourceUrl && <a className={styles.placeSource} href={place.sourceUrl} target="_blank" rel="noopener noreferrer">{catalogSourceLabel(place.sourceUrl)} ↗</a>}
                       {(place.isFree || place.entryFee != null) && <span className={styles.placeMeta}>{place.isFree ? t("guestPlanner.places.free") : t("guestPlanner.places.fee", { amount: numberFormat.format(place.entryFee!) })}</span>}
                     </div>
                   </div>

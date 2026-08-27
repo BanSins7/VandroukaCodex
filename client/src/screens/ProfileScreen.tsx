@@ -30,11 +30,11 @@ import {
   type PrivacySettings,
   type ProfileData,
   type ProfileSection,
+  type SecuritySettings,
   useProfileStore,
 } from "@/store/profileStore";
 import { useFriendsStore } from "@/store/friendsStore";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
-import { useCmsFaq } from "@/lib/useCmsFaq";
 import { api, ApiError } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -213,11 +213,23 @@ function EditProfileSection({
     setSaving(true);
     setStatus("");
     try {
-      const response = await api.patch<{ profile?: ProfileData }>("/profile", { profile: draft });
+      const response = await api.patch<{ profile?: ProfileData; security?: SecuritySettings }>("/profile", { profile: draft });
       const saved = response.profile ? { ...draft, ...response.profile } : draft;
-      useProfileStore.setState((state) => ({ profile: { ...state.profile, ...saved }, deletedAt: null }));
+      useProfileStore.setState((state) => ({
+        profile: { ...state.profile, ...saved },
+        security: response.security ? { ...state.security, ...response.security } : state.security,
+        deletedAt: null,
+      }));
       useAuthStore.setState((state) => ({
-        user: state.user ? { ...state.user, name: saved.name, email: saved.email, avatar: saved.avatar } : state.user,
+        user: state.user
+          ? {
+              ...state.user,
+              name: saved.name,
+              email: saved.email,
+              avatar: saved.avatar,
+              isVerified: response.security?.emailVerified ?? state.user.isVerified,
+            }
+          : state.user,
       }));
       setDraft(saved);
       setStatus(t("profileScreen.status.profileSaved"));
@@ -402,14 +414,13 @@ function SupportSection({ setStatus }: { setStatus: (message: string) => void })
   const { supportTickets, submitSupportTicket } = useProfileStore();
   const [type, setType] = useState("Bug report");
   const [message, setMessage] = useState("");
-  const fallbackFaq = useMemo(() => (["createTrip", "inviteFriends", "invoices"] as const).map((item) => ({
+  const faqs = useMemo(() => (["createTrip", "inviteFriends", "invoices"] as const).map((item) => ({
     id: `profile-support-${item}`,
     page: "profile-support",
     category: "Support",
     question: t(`profileScreen.support.faqItems.${item}.question`),
     answer: t(`profileScreen.support.faqItems.${item}.answer`),
   })), [t]);
-  const faqs = useCmsFaq("profile-support", fallbackFaq);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

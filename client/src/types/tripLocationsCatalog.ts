@@ -12,7 +12,7 @@ export interface CatalogLocation {
   description: string;
   category: string;
   rating: number | null;
-  ratingMeta?: { sourceUrl: string; scale: number; count: number; verifiedAt?: string | null } | null;
+  ratingMeta?: { scale: number; count: number; verifiedAt?: string | null } | null;
   priceKey?: string;
   price: number | null;
   entryFeeMeta?: { sourceUrl?: string | null; verifiedAt?: string | null; stale: boolean } | null;
@@ -29,10 +29,14 @@ export interface CatalogLocation {
   address?: string;
   priceDetails?: string;
   contacts?: { website?: string | null; email?: string | null; phone?: string | null };
-  sourceTags?: string[];
+  themeTags?: string[];
+  aliases?: string[];
+  unescoStatus?: "world-heritage" | "tentative" | "intangible" | null;
+  protectedAreaTags?: string[];
+  alesyaEnabled?: boolean;
   entryFee?: number | null;
   workingHours?: string | null;
-  workingHoursMeta?: { sourceUrl: string; verifiedAt?: string | null; stale: boolean } | null;
+  workingHoursMeta?: { verifiedAt?: string | null; stale: boolean } | null;
   bestSeason?: string;
   nameRu?: string;
   nameEn?: string;
@@ -40,8 +44,8 @@ export interface CatalogLocation {
   nameZh?: string;
   descriptions?: CatalogNames;
   localeFallbacks?: string[];
-  photo?: { attribution: string; license: string; licenseUrl?: string | null; sourceUrl: string; verifiedAt?: string | null } | null;
-  source?: { url?: string | null; verifiedAt?: string | null; stale: boolean };
+  photo?: { attribution: string; license: string; licenseUrl?: string | null; sourceUrl?: string | null; verifiedAt?: string | null } | null;
+  source?: { verifiedAt?: string | null; stale: boolean };
 }
 
 export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string }[] = [

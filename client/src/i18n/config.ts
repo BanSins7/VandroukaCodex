@@ -14,13 +14,14 @@ import {
   getLocaleFromPath,
   readStoredLocale,
   readCookieLocale,
+  type AppLocale,
 } from "./locales";
-const resources = {
+export const BASE_TRANSLATION_RESOURCES = {
   ru: { translation: translationRU },
   en: { translation: translationEN },
   be: { translation: translationBE },
   zh: { translation: translationZH },
-};
+} satisfies Record<AppLocale, { translation: Record<string, unknown> }>;
 
 const pathLanguage =
   typeof window !== "undefined" ? getLocaleFromPath(window.location.pathname) : null;
@@ -37,7 +38,7 @@ const initialLanguage =
 // Инициализируем только один раз
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({
-    resources,
+    resources: BASE_TRANSLATION_RESOURCES,
     lng: initialLanguage,
     fallbackLng: DEFAULT_LOCALE,
     supportedLngs: [...SUPPORTED_LOCALES],

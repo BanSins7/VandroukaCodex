@@ -2,9 +2,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { platformAuthUrl, platformPlannerUrl } from "../lib/platformUrl";
 import { SUPPORTED_LOCALES, withLocale, useLocalizedPath, type AppLocale } from "../lib/locale";
+import { useCmsSiteContent } from "../contexts/CmsSiteContentContext";
 
 export default function Header() {
   const { t, i18n } = useTranslation();
+  const { settings } = useCmsSiteContent();
   const { locale, href } = useLocalizedPath();
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,9 +26,9 @@ export default function Header() {
       {/* Logo */}
       <Link to={href("/")} className="flex min-w-0 items-center gap-2 cursor-pointer group">
         <img
-          src="/beltrip-logo.webp"
-          alt="BELTRIP — AI travel planner for Belarus"
-          className="beltrip-header-logo block object-contain"
+          src={settings.logoUrl}
+          alt={settings.siteName}
+          className="beltrip-header-logo block max-w-[112px] object-contain sm:max-w-[190px]"
         />
       </Link>
 

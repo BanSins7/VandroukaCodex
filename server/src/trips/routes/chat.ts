@@ -1,7 +1,7 @@
 import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { query, queryOne } from "../../db.js";
+import { query, queryOne, withTransaction } from "../../db.js";
 import type { MessageRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
@@ -220,30 +220,36 @@ chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {
   const emoji = z.string().min(1).max(16).safeParse(req.body?.emoji);
   if (!emoji.success) return res.status(400).json({ error: "Invalid payload" });
 
-  const row = await queryOne<MessageRow>(
-    "SELECT * FROM messages WHERE id = $1 AND trip_id = $2 AND is_deleted = false",
-    [req.params.messageId, tripId]
-  );
-  if (!row) return res.status(404).json({ error: "Message not found" });
+  const result = await withTransaction(async (client) => {
+    const locked = await client.query<MessageRow>(
+      "SELECT * FROM messages WHERE id = $1 AND trip_id = $2 AND is_deleted = false FOR UPDATE",
+      [req.params.messageId, tripId]
+    );
+    const row = locked.rows[0];
+    if (!row) return null;
 
-  const reactions = safeJSON<Array<{ emoji: string; userIds: string[] }>>(row.reactions_json, []);
-  const userId = req.user!.sub;
-  const existing = reactions.find((r) => r.emoji === emoji.data);
-  if (existing) {
-    existing.userIds = existing.userIds.includes(userId)
-      ? existing.userIds.filter((u) => u !== userId)
-      : [...existing.userIds, userId];
-  } else {
-    reactions.push({ emoji: emoji.data, userIds: [userId] });
-  }
-  const cleaned = reactions.filter((r) => r.userIds.length > 0);
+    const reactions = safeJSON<Array<{ emoji: string; userIds: string[] }>>(row.reactions_json, []);
+    const userId = req.user!.sub;
+    const existing = reactions.find((r) => r.emoji === emoji.data);
+    if (existing) {
+      existing.userIds = existing.userIds.includes(userId)
+        ? existing.userIds.filter((u) => u !== userId)
+        : [...existing.userIds, userId];
+    } else {
+      reactions.push({ emoji: emoji.data, userIds: [userId] });
+    }
+    const cleaned = reactions.filter((r) => r.userIds.length > 0);
 
-  await query("UPDATE messages SET reactions_json = $1::jsonb WHERE id = $2", [
-    JSON.stringify(cleaned),
-    row.id,
-  ]);
-  hub.broadcast(tripId, { type: "reaction_updated", messageId: row.id, reactions: cleaned });
-  res.json({ reactions: cleaned });
+    await client.query("UPDATE messages SET reactions_json = $1::jsonb WHERE id = $2", [
+      JSON.stringify(cleaned),
+      row.id,
+    ]);
+    return { messageId: row.id, reactions: cleaned };
+  });
+
+  if (!result) return res.status(404).json({ error: "Message not found" });
+  hub.broadcast(tripId, { type: "reaction_updated", messageId: result.messageId, reactions: result.reactions });
+  res.json({ reactions: result.reactions });
 });
 
 chatRouter.delete("/:messageId", async (req: AuthedRequest, res) => {

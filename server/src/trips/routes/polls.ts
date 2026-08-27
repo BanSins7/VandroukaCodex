@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query, queryOne } from "../../db.js";
+import { query, queryOne, withTransaction } from "../../db.js";
 import type { MessageRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
@@ -54,28 +54,34 @@ pollsRouter.post("/:messageId/vote", async (req: AuthedRequest, res) => {
   const optionId = z.string().min(1).safeParse(req.body?.optionId ?? req.body?.option_id);
   if (!optionId.success) return res.status(400).json({ error: "Invalid payload" });
 
-  const row = await queryOne<MessageRow>(
-    "SELECT * FROM messages WHERE id = $1 AND trip_id = $2 AND type = 'poll' AND is_deleted = false",
-    [req.params.messageId, tripId]
-  );
-  if (!row) return res.status(404).json({ error: "Poll not found" });
+  const result = await withTransaction(async (client) => {
+    const locked = await client.query<MessageRow>(
+      "SELECT * FROM messages WHERE id = $1 AND trip_id = $2 AND type = 'poll' AND is_deleted = false FOR UPDATE",
+      [req.params.messageId, tripId]
+    );
+    const row = locked.rows[0];
+    if (!row) return { status: 404 as const, error: "Poll not found" };
 
-  const poll = safeJSON<{
-    question: string;
-    options: Array<{ id: string; text: string; voterIds: string[] }>;
-  } | null>(row.poll_json, null);
-  if (!poll) return res.status(400).json({ error: "Not a poll" });
+    const poll = safeJSON<{
+      question: string;
+      options: Array<{ id: string; text: string; voterIds: string[] }>;
+    } | null>(row.poll_json, null);
+    if (!poll) return { status: 400 as const, error: "Not a poll" };
 
-  const userId = req.user!.sub;
-  for (const opt of poll.options) opt.voterIds = opt.voterIds.filter((u) => u !== userId);
-  const target = poll.options.find((o) => o.id === optionId.data);
-  if (!target) return res.status(400).json({ error: "Invalid option" });
-  target.voterIds.push(userId);
+    const userId = req.user!.sub;
+    for (const opt of poll.options) opt.voterIds = opt.voterIds.filter((u) => u !== userId);
+    const target = poll.options.find((o) => o.id === optionId.data);
+    if (!target) return { status: 400 as const, error: "Invalid option" };
+    target.voterIds.push(userId);
 
-  await query("UPDATE messages SET poll_json = $1::jsonb WHERE id = $2", [
-    JSON.stringify(poll),
-    row.id,
-  ]);
-  hub.broadcast(tripId, { type: "poll_voted", messageId: row.id, poll });
-  res.json({ poll });
+    await client.query("UPDATE messages SET poll_json = $1::jsonb WHERE id = $2", [
+      JSON.stringify(poll),
+      row.id,
+    ]);
+    return { status: 200 as const, rowId: row.id, poll };
+  });
+
+  if (result.status !== 200) return res.status(result.status).json({ error: result.error });
+  hub.broadcast(tripId, { type: "poll_voted", messageId: result.rowId, poll: result.poll });
+  res.json({ poll: result.poll });
 });

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
 import { canDeleteContent, canManageContent } from "./contentAccess";
+import { validateCmsPublicAssetUrl } from "@/lib/cmsUrl";
 
 const hasRole = (roles: string[]) => ({ req }: { req: { user?: unknown } }) =>
   roles.includes(String((req.user as { role?: string } | undefined)?.role ?? ""));
@@ -10,8 +11,8 @@ export const BlogPosts: CollectionConfig = {
   slug: "blog-posts",
   admin: {
     useAsTitle: "title",
-    group: "Контент",
-    description: "Пользовательские статьи блога с ручной модерацией перед публикацией",
+    group: "Контент сайта",
+    description: "Статьи блога BELTRIP. Старые статьи из public.blog_posts импортируются сюда при admin:sync-site-content. Если после синхронизации список пуст, в исходной базе действительно нет статей; новые пользовательские материалы появляются здесь со статусом «На проверке».",
     defaultColumns: ["title", "status", "category", "submitted_by_name", "createdAt"],
   },
   labels: {
@@ -26,12 +27,13 @@ export const BlogPosts: CollectionConfig = {
   },
   hooks: {
     beforeChange: [
-      ({ data }) => {
+      ({ data, originalDoc }) => {
         if (!data) return data;
+        const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
 
-        const title = String(data.title ?? "");
+        const title = String(merged.title ?? "");
         const slug =
-          String(data.slug ?? "").trim() ||
+          String(merged.slug ?? "").trim() ||
           title
             .toLowerCase()
             .replace(/ё/g, "е")
@@ -40,26 +42,39 @@ export const BlogPosts: CollectionConfig = {
             .slice(0, 80) ||
           `post-${Date.now()}`;
 
-        const content = String(data.content ?? "");
+        const content = String(merged.content ?? "");
         const words = content.trim().split(/\s+/).filter(Boolean).length;
+        const contentChanged = Object.prototype.hasOwnProperty.call(data, "content");
+        const readingTimeProvided = Object.prototype.hasOwnProperty.call(data, "reading_time");
+        const readingTime = readingTimeProvided
+          ? data.reading_time
+          : contentChanged
+            ? Math.max(2, Math.ceil(words / 180))
+            : merged.reading_time || Math.max(2, Math.ceil(words / 180));
+        const status = String(merged.status ?? "pending");
+        const publishedAt = status === "approved" && !merged.published_at
+          ? new Date().toISOString()
+          : merged.published_at;
 
         return {
           ...data,
           slug,
-          reading_time: data.reading_time || Math.max(2, Math.ceil(words / 180)),
-          published_at:
-            data.status === "approved" && !data.published_at
-              ? new Date().toISOString()
-              : data.published_at,
+          reading_time: readingTime,
+          published_at: publishedAt,
         };
       },
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
         if (operation !== "update" || !req.user) return doc;
-        await writePayloadAudit(req, "blog.moderate", "blog_posts", doc.id,
+        await writePayloadAudit(
+          req,
+          "blog.moderate",
+          "blog_posts",
+          doc.id,
           { status: previousDoc?.status, rejection_reason: previousDoc?.rejection_reason },
-          { status: doc.status, rejection_reason: doc.rejection_reason });
+          { status: doc.status, rejection_reason: doc.rejection_reason },
+        );
         return doc;
       },
     ],
@@ -78,7 +93,7 @@ export const BlogPosts: CollectionConfig = {
       ],
       admin: {
         position: "sidebar",
-        description: "Поставьте 'Опубликовано', чтобы статья появилась в блоге.",
+        description: "Поставьте «Опубликовано», когда статья полностью проверена.",
       },
     },
     {
@@ -86,63 +101,20 @@ export const BlogPosts: CollectionConfig = {
       type: "checkbox",
       label: "Показывать в избранном",
       defaultValue: false,
-      admin: { position: "sidebar" },
+      admin: { position: "sidebar", description: "Выделяет материал среди обычных публикаций." },
     },
     {
-      name: "category",
-      type: "select",
-      label: "Категория",
-      required: true,
-      defaultValue: "tips",
-      options: [
-        { label: "Маршруты", value: "routes" },
-        { label: "Советы", value: "tips" },
-        { label: "Культура", value: "culture" },
-        { label: "Природа", value: "nature" },
-        { label: "Еда", value: "food" },
-        { label: "История", value: "history" },
-      ],
-    },
-    { name: "title", type: "text", label: "Заголовок", required: true },
-    { name: "slug", type: "text", label: "Slug", unique: true },
-    {
-      name: "excerpt",
-      type: "textarea",
-      label: "Короткое описание",
-      required: true,
-      maxLength: 240,
+      name: "reading_time",
+      type: "number",
+      label: "Время чтения, мин",
+      min: 1,
+      admin: { position: "sidebar", description: "Если оставить пустым, рассчитается автоматически." },
     },
     {
-      name: "content",
-      type: "textarea",
-      label: "Текст статьи",
-      required: true,
-      admin: {
-        description: "Поддерживаются простые абзацы, заголовки через ## и списки через '- '.",
-      },
-    },
-    {
-      name: "cover_image",
-      type: "text",
-      label: "Обложка URL",
-      defaultValue: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
-    },
-    {
-      name: "tags",
-      type: "textarea",
-      label: "Теги",
-      defaultValue: "",
-      admin: {
-        description: "Теги через запятую, например: Минск, кафе, маршрут",
-      },
-    },
-    {
-      name: "submitted_by_id",
-      type: "text",
-      label: "ID автора",
-      required: true,
-      defaultValue: "cms",
-      admin: { position: "sidebar" },
+      name: "published_at",
+      type: "date",
+      label: "Дата публикации",
+      admin: { position: "sidebar", date: { pickerAppearance: "dayAndTime" } },
     },
     {
       name: "submitted_by_name",
@@ -161,34 +133,88 @@ export const BlogPosts: CollectionConfig = {
       admin: { position: "sidebar" },
     },
     {
-      name: "author_role",
+      name: "submitted_by_id",
       type: "text",
-      label: "Подпись автора",
-      defaultValue: "Путешественник BELTRIP",
+      label: "ID автора",
+      required: true,
+      defaultValue: "cms",
+      admin: { position: "sidebar", readOnly: true },
     },
+
     {
-      name: "reading_time",
-      type: "number",
-      label: "Время чтения, мин",
-      min: 1,
-      admin: { position: "sidebar" },
+      type: "collapsible",
+      label: "Материал",
+      admin: { initCollapsed: false },
+      fields: [
+        {
+          type: "row",
+          fields: [
+            { name: "title", type: "text", label: "Заголовок", required: true, admin: { width: "65%" } },
+            {
+              name: "category",
+              type: "select",
+              label: "Категория",
+              required: true,
+              defaultValue: "tips",
+              options: [
+                { label: "Маршруты", value: "routes" },
+                { label: "Советы", value: "tips" },
+                { label: "Культура", value: "culture" },
+                { label: "Природа", value: "nature" },
+                { label: "Еда", value: "food" },
+                { label: "История", value: "history" },
+              ],
+              admin: { width: "35%" },
+            },
+          ],
+        },
+        {
+          name: "slug",
+          type: "text",
+          label: "Slug",
+          unique: true,
+          admin: { description: "Можно оставить пустым — адрес сформируется автоматически." },
+        },
+        { name: "excerpt", type: "textarea", label: "Короткое описание", required: true, maxLength: 240 },
+        {
+          name: "content",
+          type: "textarea",
+          label: "Текст статьи",
+          required: true,
+          admin: { description: "Поддерживаются абзацы, заголовки через ## и списки через «- »." },
+        },
+      ],
     },
+
     {
-      name: "published_at",
-      type: "date",
-      label: "Дата публикации",
-      admin: {
-        position: "sidebar",
-        date: { pickerAppearance: "dayAndTime" },
-      },
+      type: "collapsible",
+      label: "Оформление и метаданные",
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: "cover_image",
+          type: "text",
+          label: "Обложка URL",
+          validate: (value) => validateCmsPublicAssetUrl(value, true),
+          defaultValue: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+        },
+        { name: "tags", type: "textarea", label: "Теги", defaultValue: "", admin: { description: "Через запятую: Минск, кафе, маршрут." } },
+        { name: "author_role", type: "text", label: "Подпись автора", defaultValue: "Путешественник BELTRIP" },
+      ],
     },
+
     {
-      name: "rejection_reason",
-      type: "textarea",
-      label: "Причина отклонения",
-      admin: {
-        condition: (data) => data?.status === "rejected",
-      },
+      type: "collapsible",
+      label: "Модерация",
+      admin: { initCollapsed: false, condition: (data) => data?.status === "rejected" },
+      fields: [
+        {
+          name: "rejection_reason",
+          type: "textarea",
+          label: "Причина отклонения",
+          admin: { description: "Укажите конкретно, что нужно исправить автору." },
+        },
+      ],
     },
   ],
 };

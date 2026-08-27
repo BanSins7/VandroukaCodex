@@ -12,6 +12,65 @@ export type CatalogContentStatus = (typeof CATALOG_CONTENT_STATUSES)[number];
 export type CatalogCategory = "culture" | "food" | "nature" | "entertainment";
 export type UnknownPricePolicy = "include" | "exclude" | "only";
 
+export const CATALOG_THEME_TAGS = [
+  "sightseeing",
+  "unesco-world-heritage",
+  "unesco-tentative",
+  "unesco-intangible",
+  "eco-tourism",
+  "religious-tourism",
+  "ethno-tourism",
+  "military-history",
+  "gastronomic-tourism",
+  "active-tourism",
+  "agritourism",
+  "event-tourism",
+  "educational-tourism",
+  "business-tourism",
+  "industrial-tourism",
+  "hunting-tourism",
+  "national-park",
+  "nature-reserve",
+  "zakaznik",
+  "ramsar",
+  "biosphere",
+] as const;
+
+export type CatalogThemeTag = (typeof CATALOG_THEME_TAGS)[number];
+
+export const UNESCO_STATUSES = ["world-heritage", "tentative", "intangible"] as const;
+export type UnescoStatus = (typeof UNESCO_STATUSES)[number];
+
+export const PROTECTED_AREA_TAGS = [
+  "national-park",
+  "nature-reserve",
+  "zakaznik",
+  "ramsar",
+  "biosphere",
+] as const;
+export type ProtectedAreaTag = (typeof PROTECTED_AREA_TAGS)[number];
+
+const THEME_TAG_SET = new Set<string>(CATALOG_THEME_TAGS);
+const PROTECTED_AREA_TAG_SET = new Set<string>(PROTECTED_AREA_TAGS);
+const UNESCO_STATUS_SET = new Set<string>(UNESCO_STATUSES);
+
+function normalizeTag(value: string): string {
+  return value.trim().toLowerCase().replace(/[ _]+/g, "-");
+}
+
+export function normalizeCatalogThemeTags(values: readonly string[] | null | undefined): CatalogThemeTag[] {
+  return [...new Set((values ?? []).map(normalizeTag).filter((value) => THEME_TAG_SET.has(value)))] as CatalogThemeTag[];
+}
+
+export function normalizeProtectedAreaTags(values: readonly string[] | null | undefined): ProtectedAreaTag[] {
+  return [...new Set((values ?? []).map(normalizeTag).filter((value) => PROTECTED_AREA_TAG_SET.has(value)))] as ProtectedAreaTag[];
+}
+
+export function normalizeUnescoStatus(value: string | null | undefined): UnescoStatus | null {
+  const normalized = value ? normalizeTag(value) : "";
+  return UNESCO_STATUS_SET.has(normalized) ? normalized as UnescoStatus : null;
+}
+
 export const LEGACY_CATEGORY_GROUPS: Record<CatalogCategory, readonly string[]> = {
   culture: [
     "culture",
@@ -132,6 +191,7 @@ const PHOTO_LICENSES = new Set([
   "cc-by-sa-3.0",
   "cc-by-sa-4.0",
   "public-domain",
+  "pexels-license",
   "proprietary-approved",
 ]);
 

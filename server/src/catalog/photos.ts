@@ -3,15 +3,15 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import sharp from "sharp";
-import { query, queryOne } from "../db.js";
+import { query, queryOne, withTransaction } from "../db.js";
 import {
   isPhotoPublishable,
   isPublicIpAddress,
   validatePublicRemoteUrl,
 } from "./contracts.js";
 
-const MAX_WIDTH = 960;
-const WEBP_QUALITY = 82;
+const MAX_WIDTH = 1600;
+const WEBP_QUALITY = 86;
 const FETCH_TIMEOUT_MS = 30_000;
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
@@ -204,6 +204,22 @@ export async function probeCatalogPhotoFromUrl(sourceUrl: string): Promise<Catal
   };
 }
 
+export type CatalogPhotoImportOptions = {
+  archiveReason?: string;
+  replacedByCandidateId?: number | null;
+};
+
+type CatalogPhotoParentSnapshot = {
+  id: string;
+  image: string | null;
+  photo_source_url: string | null;
+  photo_attribution: string | null;
+  photo_license_code: string | null;
+  photo_license_url: string | null;
+  photo_verified_at: Date | string | null;
+  photo_approved: boolean | null;
+};
+
 async function upsertCatalogPhotoWebp(
   catalogId: string,
   webp: Buffer,
@@ -211,51 +227,73 @@ async function upsertCatalogPhotoWebp(
   height: number,
   sourceUrl: string,
   rights: CatalogPhotoRights,
+  options: CatalogPhotoImportOptions = {},
 ): Promise<boolean> {
   const contentHash = hashBuffer(webp);
-  // Insert through an atomic SELECT from the FK parent table. This guarantees
-  // that we never attempt to create a photo row for a catalog id that is no
-  // longer present between parent resolution and the write.
-  const rows = await query<{ catalog_id: string }>(
-    `INSERT INTO location_catalog_photos (
-       catalog_id, webp, width, height, byte_size, content_hash, source_url, updated_at,
-       attribution, license_code, license_url, source_page_url, verified_at, is_approved
-     )
-     SELECT lc.id, $2, $3, $4, $5, $6, $7, now(), $8, $9, $10, $11, $12, true
-     FROM location_catalog lc
-     WHERE lc.id = $1
-     ON CONFLICT (catalog_id) DO UPDATE SET
-       webp = EXCLUDED.webp,
-       width = EXCLUDED.width,
-       height = EXCLUDED.height,
-       byte_size = EXCLUDED.byte_size,
-       content_hash = EXCLUDED.content_hash,
-       source_url = EXCLUDED.source_url,
-       attribution = EXCLUDED.attribution,
-       license_code = EXCLUDED.license_code,
-       license_url = EXCLUDED.license_url,
-       source_page_url = EXCLUDED.source_page_url,
-       verified_at = EXCLUDED.verified_at,
-       is_approved = true,
-       updated_at = now()
-     WHERE location_catalog_photos.content_hash IS DISTINCT FROM EXCLUDED.content_hash
-        OR location_catalog_photos.attribution IS DISTINCT FROM EXCLUDED.attribution
-        OR location_catalog_photos.license_code IS DISTINCT FROM EXCLUDED.license_code
-        OR location_catalog_photos.source_page_url IS DISTINCT FROM EXCLUDED.source_page_url
-     RETURNING catalog_id`,
-    [catalogId, webp, width, height, webp.length, contentHash, sourceUrl,
-      rights.attribution.trim(), rights.licenseCode.trim(), rights.licenseUrl?.trim() || null,
-      rights.sourcePageUrl.trim(), new Date(rights.verifiedAt)],
-  );
-  // ON CONFLICT ... DO UPDATE ... WHERE may legitimately return no row when
-  // the existing binary/rights payload is already identical. Confirm that the
-  // photo exists before treating that as a missing parent.
-  if (rows.length > 0) return true;
-  const existing = await queryOne<{ catalog_id: string }>(
-    `SELECT catalog_id FROM location_catalog_photos WHERE catalog_id = $1`,
-    [catalogId],
-  );
-  return Boolean(existing);
+  return withTransaction(async (client) => {
+    const parent = await client.query<CatalogPhotoParentSnapshot>(
+      `SELECT id,image,photo_source_url,photo_attribution,photo_license_code,photo_license_url,
+              photo_verified_at,photo_approved
+       FROM location_catalog WHERE id=$1 FOR UPDATE`,
+      [catalogId],
+    );
+    const parentRow = parent.rows[0];
+    if (!parentRow) return false;
+
+    const existing = await client.query<StoredCatalogPhoto>(
+      `SELECT catalog_id,webp,width,height,byte_size,content_hash,source_url,attribution,license_code,
+              license_url,source_page_url,verified_at,is_approved
+       FROM location_catalog_photos WHERE catalog_id=$1 FOR UPDATE`,
+      [catalogId],
+    );
+    const current = existing.rows[0];
+    const same = current &&
+      current.content_hash === contentHash &&
+      current.attribution === rights.attribution.trim() &&
+      current.license_code === rights.licenseCode.trim() &&
+      current.source_page_url === rights.sourcePageUrl.trim();
+    // Normal background synchronization may safely no-op for the exact same
+    // stored photo. Candidate approval is different: even if the binary is the
+    // same, it mutates the legacy location_catalog metadata, so snapshot it to
+    // make the admin "rollback photo" action fully reversible.
+    if (same && options.replacedByCandidateId == null) return true;
+
+    await client.query(
+      `INSERT INTO location_catalog_photo_history (
+         catalog_id,had_stored_photo,webp,width,height,byte_size,content_hash,source_url,attribution,license_code,
+         license_url,source_page_url,verified_at,is_approved,
+         legacy_image,legacy_photo_source_url,legacy_photo_attribution,legacy_photo_license_code,
+         legacy_photo_license_url,legacy_photo_verified_at,legacy_photo_approved,
+         archived_reason,replaced_by_candidate_id
+       ) VALUES (
+         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
+         $15,$16,$17,$18,$19,$20,$21,$22,$23
+       )`,
+      [
+        catalogId,Boolean(current),current?.webp ?? null,current?.width ?? null,current?.height ?? null,
+        current?.byte_size ?? null,current?.content_hash ?? null,current?.source_url ?? null,current?.attribution ?? null,
+        current?.license_code ?? null,current?.license_url ?? null,current?.source_page_url ?? null,current?.verified_at ?? null,
+        current?.is_approved ?? false,parentRow.image ?? "",parentRow.photo_source_url,parentRow.photo_attribution,
+        parentRow.photo_license_code,parentRow.photo_license_url,parentRow.photo_verified_at,Boolean(parentRow.photo_approved),
+        options.archiveReason ?? "photo-replaced",options.replacedByCandidateId ?? null,
+      ],
+    );
+
+    await client.query(
+      `INSERT INTO location_catalog_photos (
+         catalog_id, webp, width, height, byte_size, content_hash, source_url, updated_at,
+         attribution, license_code, license_url, source_page_url, verified_at, is_approved
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,now(),$8,$9,$10,$11,$12,true)
+       ON CONFLICT (catalog_id) DO UPDATE SET
+         webp=EXCLUDED.webp,width=EXCLUDED.width,height=EXCLUDED.height,byte_size=EXCLUDED.byte_size,
+         content_hash=EXCLUDED.content_hash,source_url=EXCLUDED.source_url,attribution=EXCLUDED.attribution,
+         license_code=EXCLUDED.license_code,license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
+         verified_at=EXCLUDED.verified_at,is_approved=true,updated_at=now()`,
+      [catalogId,webp,width,height,webp.length,contentHash,sourceUrl,rights.attribution.trim(),rights.licenseCode.trim(),
+        rights.licenseUrl?.trim() || null,rights.sourcePageUrl.trim(),new Date(rights.verifiedAt)],
+    );
+    return true;
+  });
 }
 
 function photoRightsArePublishable(rights: CatalogPhotoRights): boolean {
@@ -273,6 +311,7 @@ export async function importCatalogPhotoFromWebp(
   webp: Buffer,
   sourceUrl: string,
   rights: CatalogPhotoRights,
+  options: CatalogPhotoImportOptions = {},
 ): Promise<boolean> {
   const trimmed = sourceUrl.trim();
   if (!photoRightsArePublishable(rights)) return false;
@@ -283,7 +322,7 @@ export async function importCatalogPhotoFromWebp(
     if (metadata.format !== "webp" || !metadata.width || !metadata.height) {
       throw new Error("Stored snapshot photo is not a valid WebP image");
     }
-    return await upsertCatalogPhotoWebp(catalogId, webp, metadata.width, metadata.height, trimmed, rights);
+    return await upsertCatalogPhotoWebp(catalogId, webp, metadata.width, metadata.height, trimmed, rights, options);
   } catch (err) {
     console.warn(`[catalog-photos] snapshot import failed for ${catalogId}:`, err instanceof Error ? err.message : err);
     return false;
@@ -294,6 +333,7 @@ export async function importCatalogPhotoFromUrl(
   catalogId: string,
   sourceUrl: string,
   rights: CatalogPhotoRights,
+  options: CatalogPhotoImportOptions = {},
 ): Promise<boolean> {
   const trimmed = sourceUrl.trim();
   if (!photoRightsArePublishable(rights)) return false;
@@ -302,7 +342,7 @@ export async function importCatalogPhotoFromUrl(
     validatePublicRemoteUrl(trimmed);
     const raw = await downloadSource(trimmed);
     const { webp, width, height } = await encodeWebp(raw);
-    return await upsertCatalogPhotoWebp(catalogId, webp, width, height, trimmed, rights);
+    return await upsertCatalogPhotoWebp(catalogId, webp, width, height, trimmed, rights, options);
   } catch (err) {
     console.warn(
       `[catalog-photos] import failed for ${catalogId}:`,
@@ -379,6 +419,108 @@ export async function syncMissingCatalogPhotos(options?: {
     `[catalog-photos] sync batch: imported=${imported} failed=${failed} pending=${skipped}`
   );
   return { imported, skipped, failed };
+}
+
+export async function restoreLatestCatalogPhoto(catalogId: string): Promise<boolean> {
+  return withTransaction(async (client) => {
+    const parent = await client.query<CatalogPhotoParentSnapshot>(
+      `SELECT id,image,photo_source_url,photo_attribution,photo_license_code,photo_license_url,
+              photo_verified_at,photo_approved
+       FROM location_catalog WHERE id=$1 FOR UPDATE`,
+      [catalogId],
+    );
+    const parentRow = parent.rows[0];
+    if (!parentRow) return false;
+    const history = await client.query<{
+      id: number;
+      had_stored_photo: boolean;
+      webp: Buffer | null;
+      width: number | null;
+      height: number | null;
+      byte_size: number | null;
+      content_hash: string | null;
+      source_url: string | null;
+      attribution: string | null;
+      license_code: string | null;
+      license_url: string | null;
+      source_page_url: string | null;
+      verified_at: Date | string | null;
+      is_approved: boolean;
+      legacy_image: string;
+      legacy_photo_source_url: string | null;
+      legacy_photo_attribution: string | null;
+      legacy_photo_license_code: string | null;
+      legacy_photo_license_url: string | null;
+      legacy_photo_verified_at: Date | string | null;
+      legacy_photo_approved: boolean;
+    }>(
+      `SELECT id,had_stored_photo,webp,width,height,byte_size,content_hash,source_url,attribution,license_code,
+              license_url,source_page_url,verified_at,is_approved,
+              legacy_image,legacy_photo_source_url,legacy_photo_attribution,legacy_photo_license_code,
+              legacy_photo_license_url,legacy_photo_verified_at,legacy_photo_approved
+       FROM location_catalog_photo_history
+       WHERE catalog_id=$1 ORDER BY archived_at DESC,id DESC LIMIT 1 FOR UPDATE`,
+      [catalogId],
+    );
+    const previous = history.rows[0];
+    if (!previous) return false;
+    const current = await client.query<StoredCatalogPhoto>(
+      `SELECT catalog_id,webp,width,height,byte_size,content_hash,source_url,attribution,license_code,
+              license_url,source_page_url,verified_at,is_approved
+       FROM location_catalog_photos WHERE catalog_id=$1 FOR UPDATE`,
+      [catalogId],
+    );
+    const currentRow = current.rows[0];
+    await client.query(
+      `INSERT INTO location_catalog_photo_history (
+         catalog_id,had_stored_photo,webp,width,height,byte_size,content_hash,source_url,attribution,license_code,
+         license_url,source_page_url,verified_at,is_approved,
+         legacy_image,legacy_photo_source_url,legacy_photo_attribution,legacy_photo_license_code,
+         legacy_photo_license_url,legacy_photo_verified_at,legacy_photo_approved,archived_reason
+       ) VALUES (
+         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
+         $15,$16,$17,$18,$19,$20,$21,'rollback-displaced'
+       )`,
+      [
+        catalogId,Boolean(currentRow),currentRow?.webp ?? null,currentRow?.width ?? null,currentRow?.height ?? null,
+        currentRow?.byte_size ?? null,currentRow?.content_hash ?? null,currentRow?.source_url ?? null,currentRow?.attribution ?? null,
+        currentRow?.license_code ?? null,currentRow?.license_url ?? null,currentRow?.source_page_url ?? null,currentRow?.verified_at ?? null,
+        currentRow?.is_approved ?? false,parentRow.image ?? "",parentRow.photo_source_url,parentRow.photo_attribution,
+        parentRow.photo_license_code,parentRow.photo_license_url,parentRow.photo_verified_at,Boolean(parentRow.photo_approved),
+      ],
+    );
+    if (previous.had_stored_photo) {
+      if (!previous.webp || previous.width == null || previous.height == null || previous.byte_size == null || !previous.content_hash) {
+        throw new Error("Catalog photo history is incomplete");
+      }
+      await client.query(
+        `INSERT INTO location_catalog_photos (
+           catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,attribution,license_code,
+           license_url,source_page_url,verified_at,is_approved
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,now(),$8,$9,$10,$11,$12,$13)
+         ON CONFLICT (catalog_id) DO UPDATE SET
+           webp=EXCLUDED.webp,width=EXCLUDED.width,height=EXCLUDED.height,byte_size=EXCLUDED.byte_size,
+           content_hash=EXCLUDED.content_hash,source_url=EXCLUDED.source_url,attribution=EXCLUDED.attribution,
+           license_code=EXCLUDED.license_code,license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
+           verified_at=EXCLUDED.verified_at,is_approved=EXCLUDED.is_approved,updated_at=now()`,
+        [catalogId,previous.webp,previous.width,previous.height,previous.byte_size,previous.content_hash,previous.source_url,
+          previous.attribution,previous.license_code,previous.license_url,previous.source_page_url,previous.verified_at,previous.is_approved],
+      );
+    } else {
+      await client.query(`DELETE FROM location_catalog_photos WHERE catalog_id=$1`, [catalogId]);
+    }
+    await client.query(`DELETE FROM location_catalog_photo_history WHERE id=$1`, [previous.id]);
+    await client.query(
+      `UPDATE location_catalog SET
+         image=$2,photo_source_url=$3,photo_attribution=$4,photo_license_code=$5,
+         photo_license_url=$6,photo_verified_at=$7,photo_approved=$8
+       WHERE id=$1`,
+      [catalogId,previous.legacy_image,previous.legacy_photo_source_url,previous.legacy_photo_attribution,
+        previous.legacy_photo_license_code,previous.legacy_photo_license_url,previous.legacy_photo_verified_at,
+        previous.legacy_photo_approved],
+    );
+    return true;
+  });
 }
 
 export function catalogPhotoPublicPath(catalogId: string): string {

@@ -1,0 +1,101 @@
+BELTRIP V7 — Multi-user + PostgreSQL write load QA
+====================================================
+
+This overlay changes QA tooling only. It does NOT modify backend/frontend runtime code
+and does NOT add a database migration.
+
+What it tests
+-------------
+- hundreds of distinct QA users, not one shared account;
+- users are sharded into groups of 5 (within the product's 8-member group limit);
+- concurrent chat message writes;
+- concurrent reaction updates against the same message per group;
+- concurrent poll votes against the same poll row per group;
+- task create -> complete -> delete lifecycle;
+- concurrent toggles of one shared task per group;
+- message read-marker writes;
+- authenticated profile reads;
+- optional WebSocket test with distinct users.
+
+Safety
+------
+Provisioning is intentionally blocked unless QA_LOAD_CONFIRM=YES.
+If NODE_ENV/APP_ENV is production it is additionally blocked unless
+QA_LOAD_ALLOW_PROD=YES is explicitly set.
+
+Generated users use @loadtest.invalid and trips start with "QA LOAD qa500-".
+Cleanup refuses to delete anything that does not match those markers.
+
+The fixture JSON contains bearer tokens. Never commit or share it.
+
+LOCAL RUN (PowerShell)
+----------------------
+
+1) Unzip this overlay into C:\vandrouka.
+
+2) Provision 500 distinct temporary users in 100 groups of 5:
+
+   cd C:\vandrouka\server
+   $env:QA_LOAD_CONFIRM="YES"
+   node .\scripts\qa-provision-multiuser.mjs --users=500 --group-size=5 --out=..\qa\load\auth-users.multi.local.json
+   Remove-Item Env:QA_LOAD_CONFIRM
+
+3) Start with 100 distinct concurrent users:
+
+   cd C:\vandrouka
+   $env:BACKEND_URL="http://localhost:4000"
+   $env:AUTH_USERS_FILE="./auth-users.multi.local.json"
+   $env:USERS="100"
+   $env:HOLD="3m"
+   k6 run .\qa\load\k6-multiuser-write.js
+
+4) Before the 250-user run refresh JWTs:
+
+   cd C:\vandrouka\server
+   node .\scripts\qa-refresh-load-tokens.mjs --file=..\qa\load\auth-users.multi.local.json
+
+   cd C:\vandrouka
+   $env:USERS="250"
+   k6 run .\qa\load\k6-multiuser-write.js
+
+5) Before the 500-user run refresh JWTs again:
+
+   cd C:\vandrouka\server
+   node .\scripts\qa-refresh-load-tokens.mjs --file=..\qa\load\auth-users.multi.local.json
+
+   cd C:\vandrouka
+   $env:USERS="500"
+   k6 run .\qa\load\k6-multiuser-write.js
+
+6) Optional: 100 distinct WebSocket users:
+
+   cd C:\vandrouka\server
+   node .\scripts\qa-refresh-load-tokens.mjs --file=..\qa\load\auth-users.multi.local.json
+
+   cd C:\vandrouka
+   $env:USERS="100"
+   $env:WS_DURATION="60s"
+   k6 run .\qa\load\k6-multiuser-ws.js
+
+7) Cleanup after ALL tests:
+
+   cd C:\vandrouka\server
+   $env:QA_LOAD_CONFIRM="YES"
+   node .\scripts\qa-cleanup-multiuser.mjs --file=..\qa\load\auth-users.multi.local.json
+   Remove-Item Env:QA_LOAD_CONFIRM
+
+Do not cleanup between 100 / 250 / 500 runs.
+
+Default thresholds
+------------------
+checks > 99%
+HTTP failed < 1%
+overall p95 < 1.5s, p99 < 3s
+write failures < 1%
+write 5xx < 0.5%
+write 429 < 0.5%
+write p95 < 1s, p99 < 2.5s
+authenticated read p95 < 1s
+
+The write profile intentionally does not call AI, email delivery, payment, OAuth,
+or other paid/external integrations.

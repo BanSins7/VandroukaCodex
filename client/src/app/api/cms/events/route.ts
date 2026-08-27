@@ -9,12 +9,31 @@ function getText(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+function getNullableText(value: unknown) {
+  const text = getText(value).trim();
+  return text || null;
+}
+
+function getNullableNumber(value: unknown) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function getId(row: Row) {
   return String(row.slug || row.id || "");
 }
 
 function toEvent(doc: unknown) {
   const row = doc && typeof doc === "object" ? (doc as Row) : {};
+  const eventDate = getNullableText(row.event_date);
+  const calendarMonth = eventDate?.match(/^\d{4}-(\d{2})-/)?.[1];
+  const parsedMonth = calendarMonth ? Number(calendarMonth) - 1 : Number.NaN;
+  const derivedMonth = Number.isInteger(parsedMonth) && parsedMonth >= 0 && parsedMonth <= 11
+    ? parsedMonth
+    : Number(row.month_index ?? 0);
+  const rawLink = getText(row.link).trim();
+  const status = getText(row.status) === "archived" ? "archived" : "published";
+  const verificationStatus = getText(row.verification_status);
 
   return {
     id: getId(row),
@@ -24,26 +43,47 @@ function toEvent(doc: unknown) {
     image: getText(row.image),
     location: getText(row.location),
     price: getText(row.price),
-    monthIndex: Number(row.month_index ?? 0),
+    monthIndex: derivedMonth,
+    eventDate,
+    eventEndDate: getNullableText(row.event_end_date),
+    dateLabel: getText(row.date_label),
+    link: /^https?:\/\//i.test(rawLink) ? rawLink : "",
+    status,
+    verificationStatus: ["verified", "historical"].includes(verificationStatus) ? verificationStatus : "needs-review",
+    organizer: getText(row.organizer),
+    phone: getText(row.phone),
+    email: getText(row.email),
+    contactInfo: getText(row.contact_info),
+    sourceYear: getNullableNumber(row.source_year),
+    latitude: getNullableNumber(row.latitude),
+    longitude: getNullableNumber(row.longitude),
   };
 }
 
 export async function GET() {
   try {
-    if (!(await isPayloadDatabaseReachable())) return NextResponse.json({ events: [] });
+    if (!(await isPayloadDatabaseReachable())) return NextResponse.json({ events: [], available: false });
 
     const payload = await getPayload({ config });
     const result = await payload.find({
       collection: "events",
       overrideAccess: true,
-      where: { status: { equals: "published" } },
-      sort: "month_index,position",
-      limit: 300,
+      where: {
+        or: [
+          { status: { equals: "published" } },
+          { status: { equals: "archived" } },
+        ],
+      },
+      sort: ["event_date", "position"],
+      limit: 2000,
       pagination: false,
     });
-    return NextResponse.json({ events: result.docs.map(toEvent) });
+    return NextResponse.json(
+      { events: result.docs.map(toEvent), available: true },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     console.error("[api/cms/events]", error);
-    return NextResponse.json({ events: [] }, { status: 200 });
+    return NextResponse.json({ events: [], available: false }, { status: 200 });
   }
 }

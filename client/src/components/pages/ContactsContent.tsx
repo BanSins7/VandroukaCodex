@@ -2,13 +2,16 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
 import { Mail, MapPin, Clock, MessageSquare } from "lucide-react";
-import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
+import { CmsPageBlocks } from "./CmsPageBlocks";
 import styles from "./PublicPage.module.scss";
 
 export function ContactsContent() {
   const { t } = useTranslation();
+  const { settings } = useCmsSiteContent();
   const cmsPage = useCmsPage("contacts");
   const [sent, setSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -38,22 +41,22 @@ export function ContactsContent() {
     {
       icon: <Mail size={18} />,
       label: t("contacts.email"),
-      value: <a href="mailto:info@beltripplanner.com">info@beltripplanner.com</a>,
+      value: <a href={`mailto:${settings.infoEmail}`}>{settings.infoEmail}</a>,
     },
     {
       icon: <MapPin size={18} />,
       label: t("contacts.address"),
-      value: t("contacts.addressValue"),
+      value: settings.address || t("contacts.addressValue"),
     },
     {
       icon: <Clock size={18} />,
       label: t("contacts.hours"),
-      value: t("contacts.hoursValue"),
+      value: settings.hours || t("contacts.hoursValue"),
     },
     {
       icon: <MessageSquare size={18} />,
       label: t("contacts.support"),
-      value: <a href="mailto:support@beltripplanner.com">support@beltripplanner.com</a>,
+      value: <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a>,
     },
   ];
 
@@ -67,7 +70,9 @@ export function ContactsContent() {
         <p className={styles.heroSubtitle}>{cmsPage?.subtitle || t("contacts.subtitle")}</p>
       </div>
 
-      {hasCmsBody(cmsPage) && (
+      {hasCmsBlocks(cmsPage) ? (
+        <CmsPageBlocks blocks={cmsPage?.blocks} />
+      ) : hasCmsBody(cmsPage) && (
         <div className={styles.prose}>
           <CmsRichText value={cmsPage?.body} />
         </div>

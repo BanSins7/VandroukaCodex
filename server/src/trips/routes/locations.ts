@@ -19,6 +19,7 @@ import {
   type ActivitySelectionSource,
 } from "../activitySelections.js";
 import { sendCachedJson } from "../../lib/httpCache.js";
+import { cached, cacheTtlMs } from "../../lib/asyncTtlCache.js";
 import { getEffectiveBillingAccess } from "../../billing/service.js";
 import {
   catalogPhotoPublicPath,
@@ -27,6 +28,7 @@ import {
 import {
   LEGACY_CATEGORY_GROUPS,
   isPhotoPublishable,
+  normalizeCatalogThemeTags,
   parseCatalogPriceQuery,
   publicRating,
   validatePublicRemoteUrl,
@@ -34,6 +36,8 @@ import {
 import { PUBLIC_TOURIST_CANONICAL_SQL } from "../../catalog/publicPolicy.js";
 
 export const catalogRouter = Router();
+
+const CATALOG_PUBLIC_CACHE_TTL_MS = cacheTtlMs("CATALOG_PUBLIC_CACHE_TTL_MS", 30_000);
 
 type CatalogRow = {
   id: string;
@@ -59,6 +63,11 @@ type CatalogRow = {
   contact_email: string | null;
   contact_phone: string | null;
   source_tags: string[] | null;
+  theme_tags: string[] | null;
+  aliases: string[] | null;
+  unesco_status: string | null;
+  protected_area_tags: string[] | null;
+  alesya_enabled: boolean;
   entry_fee: string | null;
   working_hours: string | null;
   best_season: string | null;
@@ -120,6 +129,18 @@ function publicUrlOrNull(value: string | null): string | null {
   }
 }
 
+function publicNonBelarusTravelUrl(value: string | null): string | null {
+  const safe = publicUrlOrNull(value);
+  if (!safe) return null;
+  try {
+    const host = new URL(safe).hostname.toLowerCase();
+    if (host === "belarus.travel" || host.endsWith(".belarus.travel")) return null;
+  } catch {
+    return null;
+  }
+  return safe;
+}
+
 function mapCatalogRow(r: CatalogRow) {
   const photoPublishable = Boolean(r.has_stored_photo) && isPhotoPublishable({
     approved: Boolean(r.photo_is_approved),
@@ -143,7 +164,6 @@ function mapCatalogRow(r: CatalogRow) {
   });
   const entryFeeSourceUrl = publicUrlOrNull(r.entry_fee_source_url);
   const hoursSourceUrl = publicUrlOrNull(r.working_hours_source_url);
-  const sourceUrl = publicUrlOrNull(r.source_url);
   const hasVerifiedPrice = Boolean(entryFeeSourceUrl || r.entry_fee_source_reference);
   const hasVerifiedHours = Boolean(hoursSourceUrl && r.working_hours_verified_at);
   const stale = isStale(r.stale_after);
@@ -160,7 +180,6 @@ function mapCatalogRow(r: CatalogRow) {
     category: r.category,
     rating,
     ratingMeta: rating == null ? null : {
-      sourceUrl: r.rating_source_url,
       scale: Number(r.rating_scale),
       count: r.rating_count,
       verifiedAt: r.rating_verified_at,
@@ -180,7 +199,7 @@ function mapCatalogRow(r: CatalogRow) {
       attribution: r.photo_attribution,
       license: r.photo_license_code,
       licenseUrl: publicUrlOrNull(r.photo_license_url),
-      sourceUrl: publicUrlOrNull(r.photo_source_page_url),
+      sourceUrl: publicNonBelarusTravelUrl(r.photo_source_page_url),
       verifiedAt: r.photo_verified_at,
     } : null,
     coordinates: [Number(r.lat), Number(r.lng)] as [number, number],
@@ -190,20 +209,22 @@ function mapCatalogRow(r: CatalogRow) {
     address: r.address ?? undefined,
     priceDetails: r.price_details ?? undefined,
     contacts: {
-      website: publicUrlOrNull(r.contact_website),
+      website: publicNonBelarusTravelUrl(r.contact_website),
       email: r.contact_email ?? null,
       phone: r.contact_phone ?? null,
     },
-    sourceTags: r.source_tags ?? [],
+    themeTags: r.theme_tags ?? [],
+    aliases: r.aliases ?? [],
+    unescoStatus: r.unesco_status ?? null,
+    protectedAreaTags: r.protected_area_tags ?? [],
+    alesyaEnabled: r.alesya_enabled,
     entryFee: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
     entryFeeMeta: hasVerifiedPrice ? {
-      sourceUrl: entryFeeSourceUrl,
       verifiedAt: r.entry_fee_verified_at,
       stale,
     } : null,
     workingHours: hasVerifiedHours ? r.working_hours : null,
     workingHoursMeta: hasVerifiedHours ? {
-      sourceUrl: hoursSourceUrl,
       verifiedAt: r.working_hours_verified_at,
       stale,
     } : null,
@@ -213,7 +234,6 @@ function mapCatalogRow(r: CatalogRow) {
     nameBe: names.be,
     nameZh: names.zh,
     source: {
-      url: sourceUrl,
       verifiedAt: r.last_verified_at,
       stale,
     },
@@ -225,7 +245,7 @@ const PUBLISHABLE_PHOTO_SQL = `(lcp.catalog_id IS NOT NULL
   AND lcp.attribution IS NOT NULL AND btrim(lcp.attribution) <> ''
   AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g')) = ANY(ARRAY[
     'cc0','cc0-1.0','cc-by-2.0','cc-by-3.0','cc-by-4.0',
-    'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','proprietary-approved'
+    'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','pexels-license','proprietary-approved'
   ]::text[])
   AND lcp.source_page_url IS NOT NULL AND btrim(lcp.source_page_url) <> ''
   AND lcp.verified_at IS NOT NULL)`;
@@ -234,6 +254,7 @@ const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.desc
   lc.price_key, lc.price, lc.duration_key, lc.duration, lc.image, lc.lat, lc.lng,
   lc.city, lc.region, lc.source_category, lc.address, lc.price_details,
   lc.contact_website, lc.contact_email, lc.contact_phone, lc.source_tags,
+  lc.theme_tags, lc.aliases, lc.unesco_status, lc.protected_area_tags, lc.alesya_enabled,
   lc.entry_fee, lc.working_hours, lc.best_season,
   lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
   lc.description_ru, lc.description_en, lc.description_be, lc.description_zh, lc.locale_fallbacks,
@@ -256,24 +277,26 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     .slice(0, 80);
 
   if (ids.length > 0) {
-    const rows = await query<CatalogRow>(
-      `SELECT ${PUBLIC_COLUMNS}
-       FROM location_catalog lc
-       LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-       WHERE lc.is_active = true AND lc.content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND lc.id = ANY($1::text[])
-       ORDER BY array_position($1::text[], lc.id)`,
-      [ids]
-    );
+    const payload = await cached(`catalog:ids:${ids.join(",")}`, CATALOG_PUBLIC_CACHE_TTL_MS, async () => {
+      const rows = await query<CatalogRow>(
+        `SELECT ${PUBLIC_COLUMNS}
+         FROM location_catalog lc
+         LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+         WHERE lc.is_active = true AND lc.content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND lc.id = ANY($1::text[])
+         ORDER BY array_position($1::text[], lc.id)`,
+        [ids]
+      );
 
-    const payload = {
-      items: rows.map(mapCatalogRow),
-      cities: [],
-      total: rows.length,
-      page: 1,
-      limit: ids.length,
-      totalPages: rows.length > 0 ? 1 : 0,
-      pricePolicy: { unknown: "include", currency: "BYN" },
-    };
+      return {
+        items: rows.map(mapCatalogRow),
+        cities: [],
+        total: rows.length,
+        page: 1,
+        limit: ids.length,
+        totalPages: rows.length > 0 ? 1 : 0,
+        pricePolicy: { unknown: "include", currency: "BYN" },
+      };
+    });
 
     sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
     return;
@@ -284,6 +307,12 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const withPhoto = req.query.withPhoto === "1" || req.query.withPhoto === "true";
   const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
+  const rawTheme = typeof req.query.theme === "string" ? req.query.theme.slice(0, 240) : "";
+  const requestedThemes = rawTheme.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 8);
+  const themes = normalizeCatalogThemeTags(requestedThemes);
+  if (requestedThemes.length && !themes.length) {
+    return res.status(400).json({ error: "CATALOG_INVALID_THEME_FILTER", message: "Unknown catalog theme" });
+  }
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
   const limit = Math.min(48, Math.max(1, Number.parseInt(String(req.query.limit ?? "24"), 10) || 24));
   const offset = (page - 1) * limit;
@@ -328,6 +357,11 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     }
   }
 
+  if (themes.length) {
+    params.push(themes);
+    conditions.push(`lc.theme_tags && $${params.length}::text[]`);
+  }
+
   const cityFilterParams = [...params];
   const cityFilterWhere = conditions.join(" AND ");
 
@@ -340,7 +374,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
     conditions.push(
-      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx})`
+      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR EXISTS (SELECT 1 FROM unnest(COALESCE(lc.aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE $${idx}))`
     );
   }
 
@@ -368,40 +402,43 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const where = conditions.join(" AND ");
   params.push(limit, offset);
 
-  const cityRows = await query<{ city: string }>(
-    `SELECT DISTINCT lc.city
-     FROM location_catalog lc
-     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-     WHERE ${cityFilterWhere}
-       AND lc.city IS NOT NULL
-       AND btrim(lc.city) <> ''
-     ORDER BY lc.city ASC`,
-    cityFilterParams,
-  );
+  const cacheKey = `catalog:query:${req.originalUrl}`;
+  const payload = await cached(cacheKey, CATALOG_PUBLIC_CACHE_TTL_MS, async () => {
+    const cityRows = await query<{ city: string }>(
+      `SELECT DISTINCT lc.city
+       FROM location_catalog lc
+       LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+       WHERE ${cityFilterWhere}
+         AND lc.city IS NOT NULL
+         AND btrim(lc.city) <> ''
+       ORDER BY lc.city ASC`,
+      cityFilterParams,
+    );
 
-  const rows = await query<CatalogRow>(
-    `SELECT ${PUBLIC_COLUMNS},
-            COUNT(*) OVER()::text AS total_count
-     FROM location_catalog lc
-     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-     WHERE ${where}
-     ORDER BY lc.category ASC, COALESCE(lc.city, '') ASC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
-    params
-  );
+    const rows = await query<CatalogRow>(
+      `SELECT ${PUBLIC_COLUMNS},
+              COUNT(*) OVER()::text AS total_count
+       FROM location_catalog lc
+       LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+       WHERE ${where}
+       ORDER BY lc.category ASC, COALESCE(lc.city, '') ASC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC
+       LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
+    );
 
-  const total = Number(rows[0]?.total_count ?? 0);
-  const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
+    const total = Number(rows[0]?.total_count ?? 0);
+    const totalPages = total > 0 ? Math.ceil(total / limit) : 0;
 
-  const payload = {
-    items: rows.map(mapCatalogRow),
-    cities: cityRows.map((row) => row.city),
-    total,
-    page,
-    limit,
-    totalPages,
-    pricePolicy: { unknown: priceQuery.unknownPrice, currency: "BYN" },
-  };
+    return {
+      items: rows.map(mapCatalogRow),
+      cities: cityRows.map((row) => row.city),
+      total,
+      page,
+      limit,
+      totalPages,
+      pricePolicy: { unknown: priceQuery.unknownPrice, currency: "BYN" },
+    };
+  });
 
   sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
 });

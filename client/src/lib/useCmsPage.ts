@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { normalizeAppLocale, type AppLocale } from "@/i18n/locales";
 
 export type CmsRichTextNode = {
   type?: string;
@@ -20,15 +22,33 @@ export type CmsRichTextValue = {
   root?: CmsRichTextNode;
 };
 
+export type CmsPageBlock = {
+  id: string | number;
+  status?: "draft" | "published";
+  page_slug: string;
+  locale?: AppLocale;
+  position?: number | null;
+  kind: "section" | "callout" | "image" | "cta" | "faq";
+  eyebrow?: string | null;
+  title?: string | null;
+  body?: CmsRichTextValue | null;
+  media_slot?: string | null;
+  cta_label?: string | null;
+  cta_href?: string | null;
+  cta_external?: boolean | null;
+};
+
 export type CmsPage = {
   id: string | number;
   slug: string;
+  locale?: AppLocale;
   status?: "draft" | "published";
   title: string;
   subtitle?: string | null;
   body?: CmsRichTextValue | null;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  blocks?: CmsPageBlock[];
 };
 
 function hasVisibleText(node: CmsRichTextNode | undefined): boolean {
@@ -41,13 +61,20 @@ export function hasCmsBody(page: CmsPage | null): boolean {
   return Boolean(page?.body?.root && hasVisibleText(page.body.root));
 }
 
+export function hasCmsBlocks(page: CmsPage | null): boolean {
+  return Boolean(page?.blocks?.length);
+}
+
 export function useCmsPage(slug: string) {
+  const { i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
   const [page, setPage] = useState<CmsPage | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
+    setPage(null);
 
-    fetch(`/api/pages/${encodeURIComponent(slug)}`, {
+    fetch(`/api/cms/pages/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`, {
       cache: "no-store",
       signal: controller.signal,
     })
@@ -63,12 +90,12 @@ export function useCmsPage(slug: string) {
       })
       .catch((error) => {
         if (error instanceof Error && error.name !== "AbortError") {
-          console.warn(`[cms/page/${slug}] fallback to built-in content`, error);
+          console.warn(`[cms/page/${slug}/${locale}] fallback to built-in content`, error);
         }
       });
 
     return () => controller.abort();
-  }, [slug]);
+  }, [locale, slug]);
 
   return page;
 }

@@ -3,6 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { Building2, CalendarDays, CheckCircle2, Handshake, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { hasCmsBody, hasCmsBlocks, useCmsPage } from "@/lib/useCmsPage";
+import { CmsRichText } from "./CmsRichText";
+import { CmsPageBlocks } from "./CmsPageBlocks";
 
 import styles from "./CooperationContent.module.scss";
 
@@ -32,6 +35,7 @@ const emptyEvent = {
 
 export function CooperationContent() {
   const { t } = useTranslation();
+  const cmsPage = useCmsPage("cooperation");
   const [tab, setTab] = useState<Tab>("catalog");
   const [catalog, setCatalog] = useState(emptyCatalog);
   const [event, setEvent] = useState(emptyEvent);
@@ -82,9 +86,17 @@ export function CooperationContent() {
     <div className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.badge}><Handshake size={15} /> {t("cooperation.label")}</div>
-        <h1>{t("cooperation.title")}</h1>
-        <p>{t("cooperation.subtitle")}</p>
+        <h1>{cmsPage?.title || t("cooperation.title")}</h1>
+        <p>{cmsPage?.subtitle || t("cooperation.subtitle")}</p>
       </header>
+
+      {hasCmsBlocks(cmsPage) ? (
+        <CmsPageBlocks blocks={cmsPage?.blocks} />
+      ) : hasCmsBody(cmsPage) && (
+        <div className={styles.cmsBody}>
+          <CmsRichText value={cmsPage?.body} />
+        </div>
+      )}
 
       <div className={styles.tabs} role="tablist" aria-label={t("cooperation.title")}>
         <button type="button" className={tab === "catalog" ? styles.activeTab : ""} onClick={() => { setTab("catalog"); setSent(null); setError(""); }}>

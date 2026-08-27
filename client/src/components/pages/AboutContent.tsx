@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { MapPin, Sparkles, Users, Shield, Zap, Globe } from "lucide-react";
-import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
+import { CmsPageBlocks } from "./CmsPageBlocks";
 import styles from "./PublicPage.module.scss";
 
 const FEATURE_ICONS = [
@@ -20,6 +21,7 @@ export function AboutContent() {
   const { t } = useTranslation();
   const cmsPage = useCmsPage("about");
   const cmsBodyEnabled = hasCmsBody(cmsPage);
+  const cmsBlocksEnabled = hasCmsBlocks(cmsPage);
   const features = FEATURE_ICONS.map((icon, index) => ({
     icon,
     title: t(`aboutPage.features.${index}.title`),
@@ -36,7 +38,9 @@ export function AboutContent() {
         <p className={styles.heroSubtitle}>{cmsPage?.subtitle || t("aboutPage.subtitle")}</p>
       </div>
 
-      {cmsBodyEnabled ? (
+      {cmsBlocksEnabled ? (
+        <CmsPageBlocks blocks={cmsPage?.blocks} />
+      ) : cmsBodyEnabled ? (
         <div className={styles.prose}>
           <CmsRichText value={cmsPage?.body} />
         </div>

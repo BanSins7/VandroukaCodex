@@ -485,9 +485,11 @@ authRouter.post("/forgot-password", async (req, res) => {
   if (!isEmailDeliveryConfigured()) return emailDeliveryError(res);
   const email = z.string().email().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
-  const user = await queryOne<{ id: string }>("SELECT id FROM users WHERE email = $1", [
-    email.data,
-  ]);
+  const normalizedEmail = email.data.trim().toLowerCase();
+  const user = await queryOne<{ id: string; email: string }>(
+    "SELECT id, email FROM users WHERE lower(email) = $1",
+    [normalizedEmail]
+  );
   if (user) {
     const token = uuid();
     const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
@@ -498,7 +500,7 @@ authRouter.post("/forgot-password", async (req, res) => {
     ]);
     const appUrl = publicFrontendUrl();
     await sendMail({
-      to: email.data,
+      to: user.email,
       subject: "Сброс пароля BELTRIP",
       text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
     }).catch((err) => console.warn("[auth] forgot-password email failed:", err));
@@ -511,7 +513,7 @@ authRouter.post("/forgot-password", async (req, res) => {
 
 const resetPasswordSchema = z.object({
   token: z.string().min(1),
-  password: z.string().min(4),
+  password: z.string().min(8),
 });
 
 authRouter.post("/reset-password", async (req, res) => {
@@ -709,7 +711,7 @@ authRouter.get("/verify-email", async (req, res) => {
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(4),
+  newPassword: z.string().min(8),
 });
 
 authRouter.post("/change-password", requireAuth, async (req: AuthedRequest, res) => {
@@ -853,7 +855,8 @@ authRouter.post("/oauth", requireOAuthService, async (req, res) => {
   try {
     const parsed = oauthSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-    const { provider, providerId, email, name, avatar } = parsed.data;
+    const { provider, providerId, name, avatar } = parsed.data;
+    const email = parsed.data.email.trim().toLowerCase();
 
     let user = await queryOne<UserRow>(
       "SELECT * FROM users WHERE oauth_provider = $1 AND oauth_id = $2",
@@ -861,7 +864,7 @@ authRouter.post("/oauth", requireOAuthService, async (req, res) => {
     );
 
     if (!user) {
-      const byEmail = await queryOne<UserRow>("SELECT * FROM users WHERE email = $1", [email]);
+      const byEmail = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [email]);
       if (byEmail) {
         await query(
           "UPDATE users SET oauth_provider = $1, oauth_id = $2, updated_at = now() WHERE id = $3",

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query, queryOne } from "../db.js";
+import { query, queryOne, withTransaction } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import {
   DEFAULT_BILLING,
@@ -122,11 +122,23 @@ profileRouter.patch("/", async (req: AuthedRequest, res) => {
 
   const nextName =
     typeof d.profile?.name === "string" && d.profile.name.trim() ? d.profile.name.trim() : null;
-  const nextEmail =
-    typeof d.profile?.email === "string" && d.profile.email.includes("@")
-      ? d.profile.email.trim()
-      : null;
+  const emailSpecified = Boolean(d.profile && Object.prototype.hasOwnProperty.call(d.profile, "email"));
+  let nextEmail: string | null = null;
+  if (emailSpecified) {
+    const parsedEmail = z.string().trim().email().safeParse(d.profile?.email);
+    if (!parsedEmail.success) {
+      return res.status(400).json({ error: "Введите корректный email", code: "INVALID_EMAIL" });
+    }
+    nextEmail = parsedEmail.data.toLowerCase();
+  }
   const nextAvatar = typeof d.profile?.avatar === "string" ? d.profile.avatar : null;
+
+  const currentIdentity = await queryOne<{ email: string }>(
+    "SELECT email FROM users WHERE id = $1",
+    [req.user!.sub]
+  );
+  if (!currentIdentity) return res.status(404).json({ error: "User not found" });
+  const emailChanged = nextEmail !== null && nextEmail.toLowerCase() !== currentIdentity.email.toLowerCase();
 
   if (nextEmail) {
     const conflict = await queryOne<{ id: string }>(
@@ -141,35 +153,47 @@ profileRouter.patch("/", async (req: AuthedRequest, res) => {
   delete profilePatch.email;
   delete profilePatch.avatar;
 
-  await query(
-    `UPDATE users SET
-       name = COALESCE($1, name),
-       email = COALESCE($2, email),
-       avatar = COALESCE($3, avatar),
-       profile_json = profile_json || $4::jsonb,
-       notifications_json = notifications_json || $5::jsonb,
-       privacy_json = privacy_json || $6::jsonb,
-       billing_json = billing_json || $7::jsonb,
-       security_json = security_json || $8::jsonb,
-       support_tickets_json = CASE WHEN $9::jsonb IS NULL THEN support_tickets_json ELSE $9::jsonb END,
-       deleted_at = CASE WHEN $10::timestamptz IS NULL AND $11::boolean THEN NULL WHEN $10::timestamptz IS NULL THEN deleted_at ELSE $10::timestamptz END,
-       updated_at = now()
-     WHERE id = $12`,
-    [
-      nextName,
-      nextEmail,
-      nextAvatar,
-      JSON.stringify(profilePatch),
-      JSON.stringify(d.notifications ?? {}),
-      JSON.stringify(d.privacy ?? {}),
-      JSON.stringify(d.billing ?? {}),
-      JSON.stringify(d.security ?? {}),
-      d.supportTickets ? JSON.stringify(d.supportTickets) : null,
-      d.deletedAt ? d.deletedAt : null,
-      d.deletedAt === null,
-      req.user!.sub,
-    ]
-  );
+  await withTransaction(async (client) => {
+    await client.query(
+      `UPDATE users SET
+         name = COALESCE($1, name),
+         email = CASE WHEN $2::boolean THEN $3 ELSE email END,
+         avatar = COALESCE($4, avatar),
+         profile_json = profile_json || $5::jsonb,
+         notifications_json = notifications_json || $6::jsonb,
+         privacy_json = privacy_json || $7::jsonb,
+         billing_json = billing_json || $8::jsonb,
+         security_json = security_json || $9::jsonb,
+         support_tickets_json = CASE WHEN $10::jsonb IS NULL THEN support_tickets_json ELSE $10::jsonb END,
+         deleted_at = CASE WHEN $11::timestamptz IS NULL AND $12::boolean THEN NULL WHEN $11::timestamptz IS NULL THEN deleted_at ELSE $11::timestamptz END,
+         is_verified = CASE WHEN $13::boolean THEN false ELSE is_verified END,
+         email_verification_token = CASE WHEN $13::boolean THEN NULL ELSE email_verification_token END,
+         email_verification_code_hash = CASE WHEN $13::boolean THEN NULL ELSE email_verification_code_hash END,
+         email_verification_expires = CASE WHEN $13::boolean THEN NULL ELSE email_verification_expires END,
+         email_verification_sent_at = CASE WHEN $13::boolean THEN NULL ELSE email_verification_sent_at END,
+         updated_at = now()
+       WHERE id = $14`,
+      [
+        nextName,
+        emailSpecified,
+        nextEmail,
+        nextAvatar,
+        JSON.stringify(profilePatch),
+        JSON.stringify(d.notifications ?? {}),
+        JSON.stringify(d.privacy ?? {}),
+        JSON.stringify(d.billing ?? {}),
+        JSON.stringify(d.security ?? {}),
+        d.supportTickets ? JSON.stringify(d.supportTickets) : null,
+        d.deletedAt ? d.deletedAt : null,
+        d.deletedAt === null,
+        emailChanged,
+        req.user!.sub,
+      ]
+    );
+    if (emailChanged) {
+      await client.query("DELETE FROM email_verification_challenges WHERE user_id = $1", [req.user!.sub]);
+    }
+  });
 
   const row = await getProfile(req.user!.sub);
   if (!row) return res.status(404).json({ error: "User not found" });

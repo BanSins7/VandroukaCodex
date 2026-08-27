@@ -1,8 +1,9 @@
 "use client";
 
 import { Trans, useTranslation } from "react-i18next";
-import { useCmsPage, hasCmsBody } from "@/lib/useCmsPage";
+import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
+import { CmsPageBlocks } from "./CmsPageBlocks";
 import styles from "./PublicPage.module.scss";
 
 const DATA_ITEMS = ["s2Item1", "s2Item2", "s2Item3", "s2Item4"] as const;
@@ -13,6 +14,7 @@ export function PrivacyContent() {
   const { t } = useTranslation();
   const cmsPage = useCmsPage("privacy");
   const cmsBodyEnabled = hasCmsBody(cmsPage);
+  const cmsBlocksEnabled = hasCmsBlocks(cmsPage);
   const privacyEmail = t("legal.emailPrivacy");
 
   return (
@@ -23,7 +25,9 @@ export function PrivacyContent() {
         <p className={styles.heroMeta}>{t("legal.lastUpdated", { date: t("legal.dateValue") })}</p>
       </div>
 
-      {cmsBodyEnabled ? (
+      {cmsBlocksEnabled ? (
+        <CmsPageBlocks blocks={cmsPage?.blocks} />
+      ) : cmsBodyEnabled ? (
         <div className={styles.prose}>
           {cmsPage?.subtitle && <p className={styles.heroSubtitle}>{cmsPage.subtitle}</p>}
           <CmsRichText value={cmsPage?.body} />

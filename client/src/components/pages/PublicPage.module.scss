@@ -685,3 +685,96 @@
     font-size: 15px;
   }
 }
+
+// ── CMS page blocks ─────────────────────────────────────────────────────────
+.cmsBlocks {
+  display: flex;
+  flex-direction: column;
+  gap: $space-20;
+  margin: $space-24 0 $space-32;
+}
+
+.cmsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: $space-12;
+  padding: $space-20;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+  background: var(--c-surface);
+}
+
+.cmsBlockCallout {
+  background: var(--c-brand-soft);
+  border-color: color-mix(in srgb, var(--c-brand) 45%, var(--c-border));
+}
+
+.cmsBlockCta {
+  align-items: flex-start;
+  background: var(--c-bg-subtle);
+}
+
+.cmsBlockEyebrow {
+  color: var(--c-brand);
+  font-size: $fs-12;
+  font-weight: $fw-semibold;
+  letter-spacing: $letter-meta;
+  text-transform: uppercase;
+}
+
+.cmsBlockTitle {
+  margin: 0;
+  color: var(--c-text);
+  font-size: $fs-20;
+  line-height: $lh-tight;
+}
+
+.cmsBlockImage {
+  width: 100%;
+  max-height: 520px;
+  object-fit: cover;
+  border-radius: $radius-lg;
+}
+
+.cmsBlockButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: $space-8 $space-20;
+  border-radius: $radius-lg;
+  background: var(--c-brand);
+  color: #fff;
+  font-size: $fs-14;
+  font-weight: $fw-semibold;
+  text-decoration: none;
+
+  &:hover { background: var(--c-brand-hover); color: #fff; }
+}
+
+.cmsFaqBlock {
+  padding: $space-16 $space-20;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-lg;
+  background: var(--c-surface);
+
+  summary {
+    cursor: pointer;
+    color: var(--c-text);
+    font-size: $fs-15;
+    font-weight: $fw-semibold;
+  }
+
+  .cmsRichText { margin-top: $space-12; }
+}
+
+.cmsBlockFigure {
+  margin: 0 0 1rem;
+}
+
+.cmsBlockAttribution {
+  margin-top: .35rem;
+  color: var(--c-text-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}

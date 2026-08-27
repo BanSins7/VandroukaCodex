@@ -1,10 +1,18 @@
 import { PublicLayout } from "@/components/PublicLayout";
 import { PaymentInfoContent } from "@/components/pages/PaymentInfoContent";
+import { createCmsRequestPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "BELTRIP",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  return {
+    ...(await createCmsRequestPageMetadata(
+      "/payment-info",
+      "payment-info",
+      "paymentInfo.title",
+      "paymentInfo.subtitle",
+    )),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function PaymentInfoPage() {
   return (

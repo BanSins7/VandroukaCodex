@@ -5,8 +5,21 @@ const PUBLIC_FILE = /\.(.*)$/;
 
 const AI_RATE_LIMIT_WINDOW_MS = 60_000;
 const AI_RATE_LIMIT_MAX = 20;
-
 const aiRateMap = new Map<string, { count: number; resetAt: number }>();
+
+const PAYLOAD_API_PREFIXES = [
+  "/api/admin-users",
+  "/api/site-media",
+  "/api/site-settings",
+  "/api/site-links",
+  "/api/site-texts",
+  "/api/blog-posts",
+  "/api/pages",
+  "/api/page-blocks",
+  "/api/events",
+  "/api/payload-",
+  "/api/graphql",
+] as const;
 
 function checkAiRateLimit(ip: string): boolean {
   const now = Date.now();
@@ -20,9 +33,78 @@ function checkAiRateLimit(ip: string): boolean {
   return true;
 }
 
-export async function middleware(request: NextRequest) {
+function clientIp(request: NextRequest): string {
+  return (
+    request.headers.get("x-real-ip")
+    ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    ?? ""
+  ).trim();
+}
+
+function ipv4ToInt(ip: string): number | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4) return null;
+  let result = 0;
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number(part);
+    if (octet < 0 || octet > 255) return null;
+    result = ((result << 8) | octet) >>> 0;
+  }
+  return result >>> 0;
+}
+
+function ipMatches(client: string, rule: string): boolean {
+  if (!client || !rule) return false;
+  if (!rule.includes("/")) return client === rule;
+  const [network, bitsRaw] = rule.split("/");
+  const bits = Number(bitsRaw);
+  const clientInt = ipv4ToInt(client);
+  const networkInt = ipv4ToInt(network ?? "");
+  if (clientInt == null || networkInt == null || !Number.isInteger(bits) || bits < 0 || bits > 32) return false;
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  return (clientInt & mask) === (networkInt & mask);
+}
+
+function adminIpAllowed(request: NextRequest): boolean {
+  const allowedIps = (process.env.ADMIN_ALLOWED_IPS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  if (allowedIps.length === 0) return process.env.NODE_ENV !== "production";
+  const ip = clientIp(request);
+  return allowedIps.some((entry) => ipMatches(ip, entry));
+}
+
+function isPayloadApi(pathname: string): boolean {
+  return PAYLOAD_API_PREFIXES.some(
+    (prefix) => pathname === prefix
+      || pathname.startsWith(`${prefix}/`)
+      || (prefix.endsWith("-") && pathname.startsWith(prefix)),
+  );
+}
+
+function isAdminSecuritySurface(pathname: string): boolean {
+  return pathname === "/admin"
+    || pathname.startsWith("/admin/")
+    || pathname.startsWith("/api/admin/")
+    || isPayloadApi(pathname);
+}
+
+export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
+
+  // Admin UI and Payload/admin APIs are protected by the production IP allowlist.
+  // 2FA is intentionally not part of BELTRIP Admin authentication.
+  if (isAdminSecuritySurface(pathname) && !adminIpAllowed(request)) {
+    return new NextResponse(
+      process.env.NODE_ENV === "production" && !(process.env.ADMIN_ALLOWED_IPS ?? "").trim()
+        ? "Admin access is disabled until ADMIN_ALLOWED_IPS is configured"
+        : "Forbidden",
+      { status: 403 },
+    );
+  }
 
   if (
     pathname.startsWith("/api") ||
@@ -33,42 +115,12 @@ export async function middleware(request: NextRequest) {
     PUBLIC_FILE.test(pathname)
   ) {
     if (pathname.startsWith("/api/ai")) {
-      const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-        ?? request.headers.get("x-real-ip")
-        ?? "anonymous";
+      const ip = clientIp(request) || "anonymous";
       if (!checkAiRateLimit(ip)) {
         return new NextResponse(
           JSON.stringify({ error: "Too many AI requests. Try again in a minute." }),
-          { status: 429, headers: { "Content-Type": "application/json" } }
+          { status: 429, headers: { "Content-Type": "application/json" } },
         );
-      }
-    }
-    return NextResponse.next();
-  }
-
-  // IP allowlist for /admin — reject non-allowlisted addresses
-  if (pathname.startsWith("/admin")) {
-    const allowedIps = (process.env.ADMIN_ALLOWED_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    if (allowedIps.length > 0) {
-      const forwardedFor = request.headers.get("x-forwarded-for");
-      const realIp = request.headers.get("x-real-ip");
-      const clientIp = (forwardedFor?.split(",")[0] ?? realIp ?? "").trim();
-      const allowed = allowedIps.some((entry) => {
-        // Support exact IP or simple prefix (e.g. "192.168.1." matches any .x)
-        if (entry.endsWith("/32")) return clientIp === entry.slice(0, -3);
-        if (entry.includes("/")) {
-          // Basic CIDR: compare bit-by-bit up to prefix length
-          const [network, bits] = entry.split("/");
-          const prefixLen = parseInt(bits, 10);
-          const ipToInt = (ip: string) =>
-            ip.split(".").reduce((acc, oct) => (acc << 8) | parseInt(oct, 10), 0) >>> 0;
-          const mask = prefixLen === 0 ? 0 : (0xffffffff << (32 - prefixLen)) >>> 0;
-          return (ipToInt(clientIp) & mask) === (ipToInt(network) & mask);
-        }
-        return clientIp === entry;
-      });
-      if (!allowed) {
-        return new NextResponse("Forbidden", { status: 403 });
       }
     }
     return NextResponse.next();
@@ -77,8 +129,8 @@ export async function middleware(request: NextRequest) {
   // NB: /dashboard is intentionally NOT gated here. The route builder must be
   // usable by guests without registration. Authentication is enforced
   // client-side (DashboardShell auto-creates a guest session) and per-action
-  // (AuthRequiredModal) for protected features (groups, PDF export, booking,
-  // cloud save). Sensitive data stays protected by the backend JWT.
+  // (AuthRequiredModal) for protected features. Sensitive data remains behind
+  // backend JWT authorization.
 
   const firstSegment = pathname.split("/").filter(Boolean)[0];
 
@@ -87,10 +139,6 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = pathname.replace(new RegExp(`^/${firstSegment}(?=/|$)`), "") || "/";
 
-    // Behind TLS-terminating proxies Next can combine the forwarded `https`
-    // protocol with its internal `localhost:3000` host. Rewriting that URL
-    // makes Next attempt TLS against its plain-HTTP listener and returns 500.
-    // Public hosts must retain HTTPS; only normalize loopback rewrites.
     if (url.hostname === "localhost" || url.hostname === "127.0.0.1") {
       url.protocol = "http:";
     }
@@ -103,9 +151,6 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // A localized rewrite passes through middleware a second time without the
-  // locale path segment. Preserve the explicit URL locale from that first pass
-  // instead of replacing it with the previous cookie value.
   const forwardedLocale = request.headers.get("x-vandrouka-locale");
   requestHeaders.set(
     "x-vandrouka-locale",

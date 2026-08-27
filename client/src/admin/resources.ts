@@ -159,6 +159,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     select: `SELECT l.id, l.name, l.name_ru, l.name_en, l.name_be, l.name_zh,
                     l.description, l.description_ru, l.description_en, l.description_be, l.description_zh,
                     l.locale_fallbacks, l.category, l.source_category, l.city, l.region, l.address,
+                    l.theme_tags, l.aliases, l.unesco_status, l.protected_area_tags, l.alesya_enabled, l.catalog_version,
                     l.geocoding_source, l.rating,
                     l.price, l.entry_fee, l.duration, l.image, l.lat, l.lng, l.is_active,
                     l.content_status, l.source_url, l.source_reference, l.source_fetched_at,
@@ -171,10 +172,11 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
                     l.working_hours_verified_at,
                     l.photo_source_url, l.photo_attribution, l.photo_license_code,
                     l.photo_license_url, l.photo_verified_at, l.photo_approved,
-                    EXISTS(SELECT 1 FROM public.location_catalog_photos p WHERE p.catalog_id=l.id) AS has_photo
+                    EXISTS(SELECT 1 FROM public.location_catalog_photos p WHERE p.catalog_id=l.id) AS has_photo,
+                    (SELECT count(*)::int FROM public.location_catalog_photo_candidates pc WHERE pc.catalog_id=l.id AND pc.status='candidate') AS photo_candidates
              FROM public.location_catalog l`,
     count: "SELECT count(*)::int AS total FROM public.location_catalog",
-    search: "(l.name ILIKE $1 OR l.name_en ILIKE $1 OR l.city ILIKE $1 OR l.region ILIKE $1 OR l.id::text ILIKE $1)",
+    search: "(l.name ILIKE $1 OR l.name_en ILIKE $1 OR l.city ILIKE $1 OR l.region ILIKE $1 OR l.id::text ILIKE $1 OR EXISTS (SELECT 1 FROM unnest(COALESCE(l.aliases, ARRAY[]::text[])) a WHERE a ILIKE $1))",
     order: "l.is_active DESC, l.name ASC",
   },
   "rag-health": {

@@ -13,9 +13,9 @@ import {
 import { TIER_FEATURES, SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierBenefits, subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn, formatPrice } from "@/lib/utils";
-import { useCmsFaq } from "@/lib/useCmsFaq";
 import { hasCmsBody, useCmsPage } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
+import { CmsPageBlocks } from "./CmsPageBlocks";
 import { getLocaleFromPath, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { api } from "@/lib/apiClient";
 import type { BillingPlan } from "@/types/billing";
@@ -161,12 +161,15 @@ export function TariffsContent() {
   }, []);
   const fallbackFaq = useMemo(() => FAQ_KEYS.map((item) => ({
     id: `pricing-${item}`,
-    page: "pricing",
-    category: "Оплата",
     question: t(`pricing.faq.${item}.q`),
     answer: t(`pricing.faq.${item}.a`),
+    body: null,
   })), [t]);
-  const faqItems = useCmsFaq("pricing", fallbackFaq);
+  const cmsFaqItems = useMemo(() => (cmsPage?.blocks ?? [])
+    .filter((block) => block.kind === "faq" && block.title?.trim())
+    .map((block) => ({ id: String(block.id), question: block.title?.trim() || "", answer: "", body: block.body ?? null })), [cmsPage?.blocks]);
+  const faqItems = cmsFaqItems.length ? cmsFaqItems : fallbackFaq;
+  const nonFaqBlocks = (cmsPage?.blocks ?? []).filter((block) => block.kind !== "faq");
   const annualDiscountPercent = useMemo(() => {
     const monthly = billingPlans.find((plan) => plan.tier === SubscriptionTier.PAID && plan.period === "monthly");
     const annual = billingPlans.find((plan) => plan.tier === SubscriptionTier.PAID && plan.period === "annual");
@@ -190,7 +193,9 @@ export function TariffsContent() {
         <p className={styles.heroSubtitle}>
           {cmsPage?.subtitle || t("pricing.subtitle")}
         </p>
-        {cmsBodyEnabled && (
+        {nonFaqBlocks.length > 0 ? (
+          <CmsPageBlocks blocks={nonFaqBlocks} />
+        ) : cmsBodyEnabled && (
           <div className={styles.cmsBody}>
             <CmsRichText value={cmsPage?.body} />
           </div>
@@ -376,7 +381,7 @@ export function TariffsContent() {
                   />
                 </button>
                 <div className={cn(styles.faqBody, isOpen && styles.faqBodyOpen)}>
-                  <p className={styles.faqAnswer}>{item.answer}</p>
+                  {item.body ? <CmsRichText value={item.body} /> : <p className={styles.faqAnswer}>{item.answer}</p>}
                 </div>
               </div>
             );

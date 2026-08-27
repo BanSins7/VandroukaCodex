@@ -8,6 +8,7 @@ export default async function LandingLayout({ children }: { children: ReactNode 
   const headerStore = await headers();
   const headerLocale = headerStore.get("x-vandrouka-locale");
   const locale = isSupportedLocale(headerLocale) ? headerLocale : DEFAULT_LOCALE;
+  const jsonLd = await siteJsonLd(locale);
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -15,7 +16,7 @@ export default async function LandingLayout({ children }: { children: ReactNode 
         <link rel="stylesheet" href="/landing/landing.css" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body>

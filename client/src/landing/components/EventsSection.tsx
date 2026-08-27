@@ -1,35 +1,13 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronUp, ChevronDown, ChevronDown as ChevronDropdown } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { allEvents, filterEventsForMonth } from "../data/eventsData";
+import { allEvents, eventsForCalendarSelection } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-interface DayInfo {
-  index: number;
-  month: number;
-  date: number;
-  isWeekend: boolean;
-}
-
-const yearDays: DayInfo[] = [];
-let dayOfWeek = 0; // Starts on Monday for mocking
-let dayIndex = 0;
-for (let m = 0; m < 12; m++) {
-  for (let d = 1; d <= DAYS_IN_MONTH[m]; d++) {
-    yearDays.push({
-      index: dayIndex++,
-      month: m,
-      date: d,
-      isWeekend: (dayOfWeek % 7) >= 5
-    });
-    dayOfWeek++;
-  }
-}
+import { useLandingCalendar } from "../lib/useLandingCalendar";
 
 const ITEM_HEIGHT = 100; // Height of each date item
 
@@ -38,27 +16,27 @@ export default function EventsSection() {
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
   const cmsEvents = useCmsEvents(allEvents);
-  const months = Array.from({ length: 12 }, (_, month) =>
-    new Intl.DateTimeFormat(localeTag, { month: "long" }).format(new Date(2026, month, 1)),
-  );
-  const weekday = (index: number) =>
-    new Intl.DateTimeFormat(localeTag, { weekday: "short" }).format(new Date(2026, 0, 5 + index));
-  
-  // State for scroll position
-  const [scrollIndex, setScrollIndex] = useState(212); // Start around August
+  const {
+    year,
+    yearDays,
+    todayIndex,
+    scrollIndex,
+    setScrollIndex,
+    currentMonth,
+    months,
+    weekday,
+    scrollToMonth: selectMonth,
+  } = useLandingCalendar(localeTag);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  
-  // The month currently visible centrally
-  const currentMonth = yearDays[Math.min(scrollIndex, yearDays.length - 1)]?.month || 0;
-  
-  const handleWheel = (e: WheelEvent) => {
+
+  const handleWheel = useCallback((e: WheelEvent) => {
     e.preventDefault();
     if (e.deltaY > 0) {
-      setScrollIndex(prev => Math.min(yearDays.length - 1, prev + 1));
+      setScrollIndex((prev) => Math.min(yearDays.length - 1, prev + 1));
     } else {
-      setScrollIndex(prev => Math.max(0, prev - 1));
+      setScrollIndex((prev) => Math.max(0, prev - 1));
     }
-  };
+  }, [setScrollIndex, yearDays.length]);
 
   const timelineRef = useRef<HTMLDivElement>(null);
 
@@ -67,18 +45,17 @@ export default function EventsSection() {
     if (!el) return;
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, []);
+  }, [handleWheel]);
 
   const scrollToMonth = (monthIndex: number) => {
-    const firstDayIndex = yearDays.findIndex(d => d.month === monthIndex);
-    if (firstDayIndex !== -1) {
-      setScrollIndex(firstDayIndex);
-    }
+    selectMonth(monthIndex);
     setIsDropdownOpen(false);
   };
 
-  const events = filterEventsForMonth(cmsEvents, currentMonth, [], 3)
-    .map((event) => localizeEvent(event, locale));
+  const selectedDate = yearDays[scrollIndex]?.value ?? new Date(year, 0, 1, 12, 0, 0, 0);
+  const liveEvents = cmsEvents.filter((event) => event.status !== "archived");
+  const selection = eventsForCalendarSelection(liveEvents, selectedDate, [], 3);
+  const events = selection.events.map((event) => localizeEvent(event, locale));
 
   return (
     <section className="w-full bg-white py-16 md:py-32 px-4 md:px-6 text-black relative z-10">
@@ -91,13 +68,13 @@ export default function EventsSection() {
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-16 items-start w-full">
-          
+
           {/* Left Side: Timeline */}
           <div className="w-full lg:w-[300px] shrink-0 flex flex-col items-center lg:items-start relative">
-            
+
             {/* Month Dropdown */}
             <div className="relative mb-6 md:mb-8 w-full z-20">
-              <button 
+              <button
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="w-full h-14 md:h-16 px-8 border border-black/10 rounded-full flex items-center justify-end hover:border-black/50 transition-colors bg-white/50 backdrop-blur-md relative overflow-hidden"
               >
@@ -118,7 +95,7 @@ export default function EventsSection() {
 
               <AnimatePresence>
                 {isDropdownOpen && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
@@ -143,13 +120,13 @@ export default function EventsSection() {
             <div className="flex gap-3 md:gap-4 items-center">
               {/* Arrows */}
               <div className="flex flex-col gap-3 md:gap-8 h-[280px] md:h-[500px] justify-between text-black/30 mr-2 md:mr-4">
-                <button 
+                <button
                   onClick={() => setScrollIndex(prev => Math.max(0, prev - 1))}
                   className="hover:text-black transition-colors p-2"
                 >
                   <ChevronUp className="w-8 h-8 md:w-10 md:h-10" />
                 </button>
-                <button 
+                <button
                   onClick={() => setScrollIndex(prev => Math.min(yearDays.length - 1, prev + 1))}
                   className="hover:text-black transition-colors p-2"
                 >
@@ -158,18 +135,18 @@ export default function EventsSection() {
               </div>
 
               {/* Timeline Container */}
-              <div 
+              <div
                 ref={timelineRef}
                 className="relative h-[280px] md:h-[500px] w-28 md:w-32 overflow-hidden flex justify-center"
               >
                 {/* Visual fading gradient */}
                 <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white to-transparent z-10 pointer-events-none" />
                 <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent z-10 pointer-events-none" />
-                
+
                 {/* Current date indicator line/box */}
                 <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 h-[100px] border-y border-black/10 pointer-events-none z-0" />
 
-                <motion.div 
+                <motion.div
                   className="absolute w-full"
                   style={{ top: '50%', marginTop: -ITEM_HEIGHT / 2 }}
                 >
@@ -192,12 +169,14 @@ export default function EventsSection() {
                         className="absolute left-0 right-0 flex flex-col flex-1 items-center justify-center font-medium cursor-pointer"
                         style={{ height: ITEM_HEIGHT }}
                         onClick={() => setScrollIndex(day.index)}
+                        aria-current={day.index === todayIndex ? "date" : undefined}
+                        title={day.index === todayIndex ? t("events.today", { defaultValue: "Сегодня" }) : undefined}
                       >
                         <span className={`event-date-number text-5xl md:text-6xl leading-none -mb-3 ${isActive ? 'event-date-number--active' : ''}`}>
                           {day.date < 10 ? `0${day.date}` : day.date}
                         </span>
                         <span className="text-sm md:text-base uppercase text-gray-600">
-                          {weekday(day.index)}
+                          {weekday(day.value)}
                         </span>
                       </motion.div>
                     );
@@ -212,26 +191,26 @@ export default function EventsSection() {
           <div className="flex-1 w-full relative flex flex-col">
             <AnimatePresence mode="wait">
               <motion.div
-                key={`${currentMonth}-${scrollIndex}`}
+                key={`${year}-${currentMonth}-${scrollIndex}-${selection.mode}`}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.4 }}
                 className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
               >
-                {events.map((event) => (
-                  <Link 
-                    key={event.id} 
+                {events.length > 0 ? events.map((event) => (
+                  <Link
+                    key={event.id}
                     href={withLocale(`/event/${event.id}`, locale)}
                     className="group relative aspect-[4/5] w-full overflow-hidden rounded-xl md:rounded-2xl transition-all duration-300 transform md:hover:-translate-y-2 block"
                   >
-                    <img 
-                      src={event.image} 
-                      alt={event.title} 
+                    <img
+                      src={event.image}
+                      alt={event.title}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
-                    
+
                     <div className="absolute top-4 left-4 z-10">
                       <span className="bg-white/20 backdrop-blur-md border border-white/30 text-white text-[10px] md:text-xs font-medium px-4 py-1.5 rounded-full uppercase tracking-wider">
                         {event.category}
@@ -244,12 +223,21 @@ export default function EventsSection() {
                       </h3>
                     </div>
                   </Link>
-                ))}
+                )) : (
+                  <div className="col-span-full min-h-[260px] rounded-2xl border border-black/10 bg-neutral-50 p-8 flex flex-col justify-center">
+                    <div className="text-2xl md:text-3xl font-black uppercase tracking-tight">
+                      {t("events.noCurrentEvents", { defaultValue: "На выбранную дату событий пока нет" })}
+                    </div>
+                    <p className="mt-3 max-w-xl text-sm md:text-base text-black/60">
+                      {t("events.archiveAvailable", { defaultValue: "Полный исторический календарь из исходного документа доступен в разделе событий за 2024 год." })}
+                    </p>
+                  </div>
+                )}
               </motion.div>
             </AnimatePresence>
-            
+
             <div className="mt-12 flex justify-start lg:justify-end">
-              <Link 
+              <Link
                 href={withLocale("/events", locale)}
                 className="inline-flex items-center gap-2 bg-black text-white hover:bg-neutral-800 font-bold px-8 py-4 rounded-full transition-colors uppercase tracking-widest text-sm"
               >
@@ -257,7 +245,7 @@ export default function EventsSection() {
               </Link>
             </div>
           </div>
-          
+
         </div>
       </div>
     </section>

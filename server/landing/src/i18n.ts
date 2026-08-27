@@ -3,6 +3,8 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import resources from "./i18nResources.json";
 
+export const BASE_TRANSLATION_RESOURCES = resources;
+
 if (typeof window !== "undefined") {
   try {
     const current = localStorage.getItem("vandrouka.language.preference");

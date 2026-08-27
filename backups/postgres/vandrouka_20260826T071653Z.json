@@ -1,0 +1,14 @@
+﻿{
+    "createdAt":  "2026-08-26T07:17:09.7621215Z",
+    "database":  "vandrouka",
+    "format":  "postgres-custom",
+    "dumpFile":  "vandrouka_20260826T071653Z.dump",
+    "bytes":  265891748,
+    "sha256":  "a8ad650f80a7e6657be9e9085c90a78821c165c131e9777bbd7cfa9328af3695",
+    "retentionDays":  30,
+    "excludedTableData":  [
+                              "public.knowledge_chunks"
+                          ],
+    "includesSchemas":  "all schemas in database (including public and cms)",
+    "verification":  "pg_restore --list passed inside Docker"
+}

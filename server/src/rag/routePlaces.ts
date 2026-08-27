@@ -22,6 +22,10 @@ export type RoutePlace = {
   entryFee: number | null;
   workingHours: string | null;
   bestSeason: string | null;
+  themeTags: string[];
+  aliases: string[];
+  unescoStatus: string | null;
+  protectedAreaTags: string[];
   score: number;
 };
 
@@ -46,6 +50,10 @@ type RoutePlaceRow = {
   entry_fee: string | null;
   working_hours: string | null;
   best_season: string | null;
+  theme_tags: string[] | null;
+  aliases: string[] | null;
+  unesco_status: string | null;
+  protected_area_tags: string[] | null;
   rating_source_url: string | null;
   rating_scale: string | null;
   rating_count: number | null;
@@ -91,6 +99,10 @@ function mapRow(row: RoutePlaceRow): RoutePlace {
       : null,
     workingHours: row.working_hours_source_url && row.working_hours_verified_at ? row.working_hours : null,
     bestSeason: row.best_season,
+    themeTags: row.theme_tags ?? [],
+    aliases: row.aliases ?? [],
+    unescoStatus: row.unesco_status,
+    protectedAreaTags: row.protected_area_tags ?? [],
     score: Number(row.score ?? 0),
   };
 }
@@ -144,6 +156,28 @@ const GOAL_TOP_CATEGORIES: Record<string, string[]> = {
   active: ["nature", "entertainment"],
   family: ["culture", "nature", "entertainment"],
 };
+
+const THEME_QUERY_PATTERNS: Array<{ pattern: RegExp; tags: string[] }> = [
+  { pattern: /\bunesco\b|юнеско/i, tags: ["unesco-world-heritage", "unesco-tentative", "unesco-intangible"] },
+  { pattern: /эко(?:туризм)?|ecotour|природ|заповед|заказник/i, tags: ["eco-tourism", "nature-reserve", "zakaznik", "national-park"] },
+  { pattern: /национальн(?:ый|ого) парк|national park/i, tags: ["national-park"] },
+  { pattern: /религи|паломнич|храм|церк|кост[её]л|монастыр|religious/i, tags: ["religious-tourism"] },
+  { pattern: /этно|народн(?:ая|ой) архитектур|традиц|ethno/i, tags: ["ethno-tourism"] },
+  { pattern: /военн|мемориал|крепост|military/i, tags: ["military-history"] },
+  { pattern: /гастр|еда|кухн|дегуста|gastr/i, tags: ["gastronomic-tourism"] },
+  { pattern: /актив|вело|сплав|трек|active/i, tags: ["active-tourism"] },
+  { pattern: /агро(?:туризм)?|агроусад|сельск(?:ий|ого) туризм|agritour/i, tags: ["agritourism"] },
+  { pattern: /событийн|фестивал|праздник|мероприят|event tourism/i, tags: ["event-tourism"] },
+  { pattern: /образоват|учебн|познавательн|educational tourism/i, tags: ["educational-tourism"] },
+  { pattern: /делов(?:ой|ого) туризм|business tourism/i, tags: ["business-tourism"] },
+  { pattern: /промышленн|производственн(?:ая|ые) экскурс|завод|фабрик|industrial tourism/i, tags: ["industrial-tourism"] },
+  { pattern: /охотнич|охота|hunting/i, tags: ["hunting-tourism"] },
+  { pattern: /ramsar|рамсар/i, tags: ["ramsar"] },
+];
+
+function requestedThemeTags(queryText: string): string[] {
+  return [...new Set(THEME_QUERY_PATTERNS.filter(({ pattern }) => pattern.test(queryText)).flatMap(({ tags }) => tags))];
+}
 
 function extractLineValue(queryText: string, label: string): string {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -210,6 +244,10 @@ function scoreRow(
       row.region,
       row.source_category,
       row.category,
+      ...(row.aliases ?? []),
+      ...(row.theme_tags ?? []),
+      row.unesco_status,
+      ...(row.protected_area_tags ?? []),
     ]
       .filter(Boolean)
       .join(" ")
@@ -221,6 +259,11 @@ function scoreRow(
   const goalCategories = GOAL_TOP_CATEGORIES[goal] ?? [];
   if (goalSources.includes(sourceCategory)) score += 3;
   if (goalCategories.includes(category)) score += 1.4;
+  const requestedThemes = requestedThemeTags(queryText);
+  if (requestedThemes.length) {
+    const rowThemes = new Set(row.theme_tags ?? []);
+    score += requestedThemes.filter((tag) => rowThemes.has(tag)).length * 2.4;
+  }
 
   if (goal && searchable.includes(goal)) score += 1;
 
@@ -250,7 +293,9 @@ function scoreRow(
       normalizeText(row.name_zh).includes(token)
     ) {
       score += 1.1;
-    } else if (sourceCategory.includes(token) || category.includes(token)) {
+    } else if ((row.aliases ?? []).some((alias) => normalizeText(alias).includes(token))) {
+      score += 1;
+    } else if ((row.theme_tags ?? []).some((tag) => normalizeText(tag).includes(token)) || sourceCategory.includes(token) || category.includes(token)) {
       score += 0.9;
     } else if (normalizeText(row.city).includes(token) || normalizeText(row.region).includes(token)) {
       score += 0.55;
@@ -294,11 +339,12 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              theme_tags,aliases,unesco_status,protected_area_tags,
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               2.0 AS score
        FROM location_catalog lc
-       WHERE is_active = true AND content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND id = ANY($1::text[])`,
+       WHERE is_active = true AND content_status = 'published' AND alesya_enabled = true AND ${PUBLIC_TOURIST_CANONICAL_SQL} AND id = ANY($1::text[])`,
       [includeIds]
     );
     rows.forEach((row) => rowsById.set(row.id, row));
@@ -313,6 +359,7 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              theme_tags,aliases,unesco_status,protected_area_tags,
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               GREATEST(
@@ -328,7 +375,7 @@ export async function retrieveRoutePlacesOnly(
                 similarity(COALESCE(region, ''), $1) * 0.55
               ) AS score
        FROM location_catalog lc
-       WHERE is_active = true AND content_status = 'published'
+       WHERE is_active = true AND content_status = 'published' AND alesya_enabled = true
          AND ${PUBLIC_TOURIST_CANONICAL_SQL}
          AND (
            name % $1 OR name_ru % $1 OR name_en % $1 OR name_be % $1 OR name_zh % $1
@@ -340,6 +387,8 @@ export async function retrieveRoutePlacesOnly(
              OR name_be ILIKE ANY($2::text[]) OR name_zh ILIKE ANY($2::text[])
              OR description ILIKE ANY($2::text[]) OR city ILIKE ANY($2::text[]) OR region ILIKE ANY($2::text[])
              OR source_category ILIKE ANY($2::text[]) OR category ILIKE ANY($2::text[])
+             OR EXISTS (SELECT 1 FROM unnest(COALESCE(aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE ANY($2::text[]))
+             OR EXISTS (SELECT 1 FROM unnest(COALESCE(theme_tags, ARRAY[]::text[])) AS tag WHERE tag ILIKE ANY($2::text[]))
            ))
          )
        ORDER BY score DESC, rating DESC, name ASC
@@ -360,11 +409,12 @@ export async function retrieveRoutePlacesOnly(
       `SELECT id, name, name_ru, name_en, name_be, name_zh, description, category, source_category,
               rating::text, price, duration, image, lat::text, lng::text,
               city, region, entry_fee::text, working_hours, best_season,
+              theme_tags,aliases,unesco_status,protected_area_tags,
               rating_source_url, rating_scale::text, rating_count, duration_source,
               entry_fee_source_url, entry_fee_source_reference, entry_fee_verified_at, working_hours_source_url, working_hours_verified_at,
               0.1 AS score
        FROM location_catalog lc
-       WHERE is_active = true AND content_status = 'published' AND ${PUBLIC_TOURIST_CANONICAL_SQL}
+       WHERE is_active = true AND content_status = 'published' AND alesya_enabled = true AND ${PUBLIC_TOURIST_CANONICAL_SQL}
        ORDER BY rating DESC, name ASC
        LIMIT $1`,
       [limit]

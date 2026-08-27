@@ -1,0 +1,32 @@
+BELTRIP V7.1 — QA paid-access fixture fix
+
+Причина FAIL в V7 100-user write:
+QA-пользователи были FREE, а групповой чат корректно защищён billing gate и
+возвращает HTTP 402 для FREE.
+
+В V7 на billing-зависимые операции приходится:
+chat-create 25% + reaction-toggle 20% + chat-read-marker 10% = 55% итераций.
+
+Task lifecycle содержит 3 записи, поэтому среднее число записей на итерацию = 1.30.
+Ожидаемая агрегированная доля ошибок:
+(0.25 + 0.20 + 0.10) / 1.30 = 42.31%.
+
+Фактически было 42.63%, при 0% 5xx и 0% 429 — это совпадает с billing gate,
+а не с проблемой PostgreSQL concurrency.
+
+V7.1 меняет только QA:
+- будущие multi-user fixtures создаются с qa_paid_override=true;
+- для уже созданных 500 QA users есть безопасный one-time patch;
+- k6 теперь отдельно показывает write_402.
+
+Для уже созданного fixture НЕ нужно пересоздавать 500 пользователей:
+
+cd C:\vandrouka\server
+$env:QA_LOAD_CONFIRM="YES"
+node .\scripts\qa-enable-paid-for-load-users.mjs --file=..\qa\load\auth-users.multi.local.json
+Remove-Item Env:QA_LOAD_CONFIRM
+
+Ожидается:
+[qa-load] paid override enabled for 500 QA users
+
+После этого повторить 100-user write test.

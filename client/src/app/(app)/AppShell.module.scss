@@ -109,6 +109,23 @@
   text-overflow: ellipsis;
 }
 
+.brandLogo {
+  display: block;
+  width: 156px;
+  height: 42px;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: 8px;
+}
+
+.collapsed .brandLogo {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  object-position: left center;
+  border-radius: $radius-control;
+}
+
 .collapsed .brandText,
 .collapsed .navLabel,
 .collapsed .navHint,

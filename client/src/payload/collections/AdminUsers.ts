@@ -1,5 +1,4 @@
-import { APIError, type CollectionConfig } from "payload";
-import { verify as totpVerify } from "otplib";
+import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
 
 export const AdminUsers: CollectionConfig = {
@@ -38,34 +37,30 @@ export const AdminUsers: CollectionConfig = {
     delete: ({ req }) => (req.user as { role?: string } | undefined)?.role === "superadmin",
   },
   hooks: {
-    beforeLogin: [
-      async ({ user, req }) => {
-        if (!user.totp_enabled) return user;
-        const totpToken = (req.data as Record<string, unknown> | undefined)?.totpToken as string | undefined;
-        if (!totpToken) {
-          throw new APIError("TOTP_REQUIRED", 401);
-        }
-        const result = await totpVerify({ token: totpToken, secret: user.totp_secret as string });
-        const valid = result && (result as { valid?: boolean }).valid !== false;
-        if (!valid) {
-          throw new APIError("TOTP_INVALID", 401);
-        }
-        return user;
-      },
-    ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
         if (!req.user) return doc;
-        await writePayloadAudit(req, `admin.${operation}`, "admin_users", doc.id,
+        await writePayloadAudit(
+          req,
+          `admin.${operation}`,
+          "admin_users",
+          doc.id,
           previousDoc ? { email: previousDoc.email, name: previousDoc.name, role: previousDoc.role } : null,
-          { email: doc.email, name: doc.name, role: doc.role });
+          { email: doc.email, name: doc.name, role: doc.role },
+        );
         return doc;
       },
     ],
     afterDelete: [
       async ({ doc, req }) => {
-        await writePayloadAudit(req, "admin.delete", "admin_users", doc.id,
-          { email: doc.email, name: doc.name, role: doc.role }, null);
+        await writePayloadAudit(
+          req,
+          "admin.delete",
+          "admin_users",
+          doc.id,
+          { email: doc.email, name: doc.name, role: doc.role },
+          null,
+        );
         return doc;
       },
     ],
@@ -77,7 +72,7 @@ export const AdminUsers: CollectionConfig = {
       label: "Имя",
       required: true,
       access: {
-        update: ({ req }) => (req.user as { role?: string } | undefined)?.role === "superadmin",
+        update: ({ req }) => Boolean(req.user),
       },
     },
     {
@@ -94,28 +89,6 @@ export const AdminUsers: CollectionConfig = {
       required: true,
       access: {
         update: ({ req }) => (req.user as { role?: string } | undefined)?.role === "superadmin",
-      },
-    },
-    {
-      name: "totp_enabled",
-      type: "checkbox",
-      label: "2FA включена",
-      defaultValue: false,
-      admin: {
-        description: "Двухфакторная аутентификация (TOTP). Настройте через API: POST /api/admin/2fa/setup",
-        readOnly: true,
-      },
-    },
-    {
-      name: "totp_secret",
-      type: "text",
-      label: "TOTP Secret",
-      admin: {
-        hidden: true,
-      },
-      access: {
-        read: () => false,
-        update: () => false,
       },
     },
   ],

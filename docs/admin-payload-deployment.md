@@ -1,28 +1,58 @@
-# Payload Admin deployment and rollback
+# BELTRIP Payload Admin: deployment, CMS and rollback
 
-Payload at `/admin` is the sole supported admin UI. It reads operational data live from PostgreSQL and owns only administrator accounts, moderated blog posts, pages, FAQ, participants, championships, public events, opportunities, jury members, and Payload internal tables in schema `cms`. Directus must remain available only as a rollback option until Payload is verified in production; do not delete its schema or volume in this rollout.
+Payload at `/admin` is the supported administrator interface. It owns only CMS/admin data in PostgreSQL schema `cms`; operational product data remains authoritative in `public` and is exposed to the admin through allowlisted read/write APIs. Directus is not an active runtime dependency and may be kept only as a rollback artifact until a separate removal decision.
+
+## Current Admin/CMS scope
+
+Registered Payload collections are:
+
+- `admin-users` — administrator accounts; role changes are superadmin-only.
+- `site-settings` — BELTRIP brand, contacts/legal details, hero videos and default SEO.
+- `site-links` — public navigation/footer links.
+- `site-texts` — RU/BE/EN/ZH interface text overrides.
+- `site-media` — rights-aware media registry and reusable `slot_key` bindings.
+- `pages` — localized published/draft public pages and per-page SEO.
+- `page-blocks` — ordered localized page sections, callouts, images, CTAs and FAQ blocks.
+- `events` — public event calendar content.
+- `blog-posts` — moderated blog content.
+
+## Editor UX contract
+
+The Admin is designed for content operators, not as a raw database editor. Long content forms are grouped into collapsible task sections, content booleans render as switch controls, and Payload document actions stay aligned. `ResourceBrowser` uses curated per-resource columns, status pills, sectioned editors and responsive/sticky action groups. Catalog publication is controlled by one content status; saving `published` derives public visibility, while draft/pending/rejected/archived remain hidden. Manual publication is rejected until the row has a rights-approved stored photo. Catalog location, taxonomy/Alesya, source metadata, current photo-rights state and photo review are all editable without exposing public provenance URLs.
+
+This UX is guarded by `node qa/verify-admin-cms-ux.mjs` and by `./scripts/pre-push-release-check.sh`. Avoid replacing these sections with flat forms or raw database booleans.
+
+The old CMS collections `participants`, `championships`, `opportunities`, `jury-members` and `faq-items` are retired from the Admin and public application. Their database tables are intentionally not dropped by this rollout so rollback/history remains possible. Their compatibility API routes return HTTP `410`.
+
+The Admin dashboard is operational only. Product analytics/PostHog reporting is not rendered or required by `/admin`. Browser PostHog, when enabled elsewhere in the application, remains subject to the existing consent/privacy contract. Admin sign-in is email + password; login-time TOTP/2FA is disabled. Old TOTP columns may remain in PostgreSQL only as rollback-compatible data and are not exposed in the current UI.
+
+## CMS content behavior
+
+`site-texts` overlays the bundled i18n dictionaries. Draft/missing values fall back to the bundled RU/BE/EN/ZH text. `npm run admin:sync-site-content` is idempotent: it creates missing translation/link/settings rows and keeps existing editor values unless an explicit overwrite mode is requested. Internal Admin UI keys (`adminDashboard.*`) are intentionally not content-managed: old imported rows are hidden, future syncs skip them, and public CMS endpoints do not serve them.
+
+`page-blocks` supplement or replace a page body without code changes. Supported kinds are section, callout, image, CTA and FAQ. CTA targets are restricted to an internal `/...` path, HTTPS URL, `mailto:` or `tel:`. Public static pages currently support `about`, `tariffs`, `contacts`, `privacy`, `terms`, `payment-info`, `cooperation` and `faq`.
+
+`site-media.slot_key` binds a published CMS media row to a visual surface. Current reserved slots include:
+
+```text
+auth.hero.background
+landing.place.<place-id>
+seo.default-og
+page.<slug>.*
+```
+
+A `review` media item is never public. `permission` media requires a verified timestamp and source URL. `licensed` media additionally requires license and attribution; consuming UI must preserve/display that attribution. Owned BELTRIP media can be published directly.
 
 ## Required environment
 
-Client/Next server:
+Client/Next server requires `DATABASE_URL`, `PAYLOAD_SECRET`, `SERVICE_TOKEN` and `NEXT_PUBLIC_APP_URL`. Customer-facing analytics variables may still be configured for the product, but server-side PostHog query credentials are not required for Payload Admin.
 
-- `DATABASE_URL`, `PAYLOAD_SECRET`, `SERVICE_TOKEN`, `NEXT_PUBLIC_APP_URL`.
-- `NEXT_PUBLIC_POSTHOG_ENABLED`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` for consented browser capture.
-- Server-only `POSTHOG_PROJECT_ID`, `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_APP_HOST` for dashboard queries. The personal key requires query-read access only and must never use a `NEXT_PUBLIC_` name.
+Express uses the same `DATABASE_URL`/`SERVICE_TOKEN` and `PUBLIC_APP_URL`. Its `/api/cms/site-content` route mirrors settings, links, translations and approved media for the standalone landing.
 
-Express server:
-
-- The same `DATABASE_URL` and `SERVICE_TOKEN`.
-- `PUBLIC_APP_URL` must equal `NEXT_PUBLIC_APP_URL` so the password-reset email bridge accepts the reset origin.
-- Gmail API variables documented in `server/.env.example`.
-
-Nginx keeps the application's generic `/api/` proxy on Express, but Payload's
-collection and authentication endpoints must be routed to Next before that
-catch-all. Without this location, login/reset and collection edits return an
-Express `404` even though `/admin` itself renders correctly:
+Nginx must route Payload collection/auth endpoints to Next before a generic `/api/` Express catch-all:
 
 ```nginx
-location ~* ^/api/(admin-users|blog-posts|faq-items|participants|championships|events|opportunities|jury-members|payload-preferences|payload-locked-documents)(/|$) {
+location ~* ^/api/(admin-users|site-media|site-settings|site-links|site-texts|blog-posts|pages|page-blocks|events|payload-preferences|payload-locked-documents)(/|$) {
     proxy_pass http://vandrouka_client;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -33,80 +63,31 @@ location ~* ^/api/(admin-users|blog-posts|faq-items|participants|championships|e
 }
 ```
 
-After any Nginx change, run `nginx -t`, reload it, and probe a Payload endpoint
-through the public domain. An invalid login must return Payload `401`, not
-Express `404`.
+After Nginx changes run `nginx -t`, reload it, and probe a Payload auth endpoint through the public domain. An invalid admin login must return a Payload authentication response, not Express `404`.
 
-## First production rollout
+## Migrations for this CMS generation
 
-1. Confirm the release commit is based on current `origin/deploy` and all required checks pass.
-2. Back up PostgreSQL, uploads, active environment files, Nginx configuration, and the Directus Compose/volume configuration. Restore the database backup to a temporary database and verify it before proceeding.
-3. Keep Directus running while deploying Payload. Do not route administrators away from the verified fallback yet.
-4. Deploy normally. `deploy.sh` removes only Payload's `dev/-1` migration marker, applies `client/src/payload/migrations`, and copies legacy `public.blog_posts` into `cms.blog_posts` by slug. It does not delete source rows or mirror tables.
-5. Restore access to the existing admin account with:
+The append-only migrations are:
 
-   ```bash
-   cd /var/www/vandrouka-git/client
-   npm run admin:reset-link -- --email admin@example.com
-   ```
+- `20260824_090000_cms_site_content_calendar` — site settings/links/texts/media plus event calendar fields and localized pages.
+- `20260824_110000_cms_finish_admin_auth` — `page_blocks` and its Payload lock relation.
 
-   This sends an expiring, one-time Payload reset link through the Gmail bridge. Do not create a second superadmin unless the original account is confirmed absent.
-6. Open `/admin`, configure 2FA, and verify each role using separate test accounts. Only `superadmin` may see/manage administrators and the audit log.
-7. Run the data reconciliation queries below and compare them with dashboard/resource totals. Verify CSV exports contain no password hashes, refresh/reset/verification tokens, OAuth IDs, TOTP secrets, embeddings, raw chunk content, or cache payloads.
-8. Verify PostgreSQL charts with PostHog configured, unavailable, and deliberately misconfigured. PostgreSQL cards/charts must remain usable; PostHog must show a status instead of fabricated zeros.
-9. Check the admin UI at `1440x900`, `1024x768`, and `390x844`; test login, reset-link expiry/reuse, 2FA, full CRUD for participants, championships, events, opportunities, blog, jury, and FAQ, jury-to-championship relationships, message soft-delete, escort status, news publishing, catalog update, RAG pending/retry, and audit entries.
-10. Only after sign-off, remove the Directus route/service from the external Compose/Nginx deployment and reload Nginx. Preserve the Directus schema and volume. There is no Directus runtime dependency in this repository.
+Apply with:
 
-Legacy production databases may contain `public.trip_tasks` instead of `public.tasks`, and tables created by a DBA may still be owned by `postgres`. Migration `021_admin_legacy_tasks_compat.sql` exposes either task layout through `public.admin_trip_tasks`. Before deploy, verify the application role owns or has `SELECT, UPDATE` on `public.escort_requests`; if it is DBA-owned, transfer ownership to the application role after the backup rather than granting broad access to another role.
-
-## Reconciliation
-
-Run read-only SQL against the same production database:
-
-```sql
-SELECT count(*) FROM public.users;
-SELECT count(*) FROM public.trips;
-SELECT count(*) FROM public.trip_bookings;
-SELECT count(*) FROM public.messages;
-SELECT count(*) FROM public.trip_members;
-SELECT count(*) FROM public.trip_invites;
-SELECT count(*) FROM public.friendships;
-SELECT count(*) FROM public.escort_requests;
-SELECT count(*) FROM public.news_articles;
-SELECT count(*) FROM public.location_catalog;
-SELECT source, count(*) FROM public.knowledge_chunks GROUP BY source ORDER BY source;
-SELECT status, count(*) FROM cms.blog_posts GROUP BY status ORDER BY status;
-SELECT status, count(*) FROM cms.participants GROUP BY status ORDER BY status;
-SELECT status, count(*) FROM cms.championships GROUP BY status ORDER BY status;
-SELECT status, count(*) FROM cms.events GROUP BY status ORDER BY status;
-SELECT status, count(*) FROM cms.opportunities GROUP BY status ORDER BY status;
-SELECT status, count(*) FROM cms.jury_members GROUP BY status ORDER BY status;
-SELECT page, count(*) FROM cms.faq_items GROUP BY page ORDER BY page;
+```bash
+cd client
+npm run payload:migrate
+npm run admin:sync-site-content
 ```
 
-Spot-check at least one trip through `GET /api/admin/resources/trips/:id` against route stops, route legs, budget categories/expenses, calendar events, tasks, bookings, members, and invitations in SQL. No `admin:sync` job is expected or supported after deployment.
+Do not use Payload schema push in production and do not run destructive `down` migrations as a normal rollback method.
 
-## Directus retirement gate
+## Release verification
 
-Do not remove Directus until all of these hold:
+Before production sign-off verify: admin login with email/password; BELTRIP logo; no 2FA or product-analytics UI; role-aware quick actions; custom `/admin/account`; site settings/links/text/media edits; page body and page-block edits on all supported localized pages; event date/link behavior; media rights gating/attribution; catalog/news/admin resource permissions; audit entries; and responsive behavior on desktop/tablet/mobile.
 
-- existing Payload admin login/reset/2FA works;
-- role access and audit entries are correct;
-- live counts and sampled records match SQL;
-- blog submissions appear immediately in Payload moderation and approved posts render on the site;
-- participants, championships, events, opportunities, jury members, and FAQ edits persist in `cms` and published records appear through the public Next APIs with frontend mock fallback still intact;
-- catalog writes validate data and report RAG success/pending honestly;
-- PostHog failure does not affect PostgreSQL analytics;
-- PM2/Nginx remain stable through the observation window.
+Also verify `/register` while already signed in: it must show the current account and two explicit choices. “Continue to my account” goes to the dashboard; “Log out and register a new account” clears the previous session and reveals the normal registration flow without silently restoring the old account.
 
 ## Rollback
 
-1. Restore the previous application commit and rebuild/restart Next/Express.
-2. Re-enable the saved Directus Compose service and Nginx route if it was retired.
-3. Do not run Payload migration `down` in production: compatibility rollback intentionally preserves admin/content data, and the foundation down migration is destructive.
-4. Leave `cms` additions, legacy mirror tables, `public.blog_posts`, and the Directus schema/volume in place. They do not replace or mutate authoritative operational tables.
-5. If a database restore is genuinely required, stop writers first and use the verified pre-deploy backup. Reconcile records created after the backup before any restore.
-
-Record the failing commit, endpoint, role, affected record IDs, PM2/Nginx logs, and migration status. Do not claim rollback complete until login, representative reads, and public health checks pass.
-
-The catalog retry control calls authenticated `POST /api/admin/content/catalog/:id/rag`. It never rewrites the catalog row; it only requests reindexing and appends the result to the administrator audit log.
+Restore the previous application revision and normal process configuration. Keep the new CMS tables/columns in place unless a verified database restore is explicitly required; they do not replace authoritative `public` product tables. Do not delete retired legacy CMS tables merely to clean the Admin UI. If a database restore is genuinely required, stop writers first and use the verified pre-deploy backup, then reconcile records created after that backup.

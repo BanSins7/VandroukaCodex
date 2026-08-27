@@ -82,14 +82,22 @@ deployRouter.post("/deploy", (req: Request, res: Response) => {
     return;
   }
 
-  const deployCommand =
-    `set -e; echo "=== [deploy] start $(date -Is) ref=${ref || "(none)"} branch=${branch} ==="; ` +
-    `bash ${DEPLOY_SCRIPT_PATH}; ` +
-    `echo "=== [deploy] finish $(date -Is) ==="`;
+  let logStream: fs.WriteStream | undefined;
+  try {
+    logStream = fs.createWriteStream(DEPLOY_LOG_PATH, { flags: "w" });
+    logStream.write(`=== [deploy] start ${new Date().toISOString()} ref=${ref || "(none)"} branch=${branch} ===\n`);
+  } catch (err) {
+    console.warn(
+      `[deploy] cannot open log at ${DEPLOY_LOG_PATH}:`,
+      err instanceof Error ? err.message : err
+    );
+  }
 
-  const child = spawn("bash", ["-c", deployCommand], {
+  // Execute the configured script directly. Webhook fields are passed only in
+  // environment variables and never interpolated into a shell command.
+  const child = spawn("bash", [DEPLOY_SCRIPT_PATH], {
     cwd: DEPLOY_DIR,
-    stdio: "inherit",
+    stdio: ["ignore", "pipe", "pipe"],
     timeout: DEPLOY_TIMEOUT_MS,
     env: {
       ...process.env,
@@ -98,24 +106,18 @@ deployRouter.post("/deploy", (req: Request, res: Response) => {
     },
   });
 
-  let logStream: fs.WriteStream | undefined;
-  try {
-    logStream = fs.createWriteStream(DEPLOY_LOG_PATH, { flags: "w" });
-  } catch (err) {
-    console.warn(
-      `[deploy] cannot open log at ${DEPLOY_LOG_PATH}:`,
-      err instanceof Error ? err.message : err
-    );
-  }
-
+  child.stdout?.pipe(process.stdout);
+  child.stderr?.pipe(process.stderr);
   if (logStream) {
-    child.stdout?.pipe(logStream);
-    child.stderr?.pipe(logStream);
+    child.stdout?.pipe(logStream, { end: false });
+    child.stderr?.pipe(logStream, { end: false });
   }
 
   child.on("error", (err) => {
     deployInProgress = false;
     console.error("[deploy] process error:", err.message);
+    logStream?.write(`=== [deploy] process error ${err.message} ===\n`);
+    logStream?.end();
   });
 
   child.on("exit", (code) => {
@@ -124,6 +126,8 @@ deployRouter.post("/deploy", (req: Request, res: Response) => {
     if (code !== null && code !== 0) {
       console.error(`[deploy] deploy script reported failure (exit ${code})`);
     }
+    logStream?.write(`=== [deploy] finish ${new Date().toISOString()} exit=${code ?? "signal"} ===\n`);
+    logStream?.end();
   });
 });
 

@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { query, queryOne } from "../db.js";
+import { execute, query, queryOne } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import { uuid } from "../lib/ids.js";
 import { sendMail } from "../lib/email.js";
@@ -435,11 +435,11 @@ friendsRouter.patch("/:friendId", async (req: AuthedRequest, res) => {
 });
 
 friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
-  const result = await query(
+  const affected = await execute(
     "DELETE FROM friendships WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)",
     [req.user!.sub, req.params.friendId]
   );
-  if ((result as unknown as { rowCount: number }).rowCount === 0) {
+  if (affected === 0) {
     return res.status(404).json({ error: "Friend not found" });
   }
   void Promise.all([

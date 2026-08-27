@@ -26,8 +26,8 @@ import { default as default_447ff3192ebba7c900dcdd949666720f } from '@/payload/c
 import { default as default_8d087cb194ffed5de144ee14c449f56b } from '@/payload/components/AdminNavLinks'
 import { default as default_6993aa43fa723f276aff0f84f0cb949a } from '@/payload/components/Login'
 import { default as default_4f6ef188764bbc8b33c5f6a80c7e6350 } from '@/payload/components/Dashboard'
+import { default as default_8f8a83ccaaa45e2385b8db47ba80223d } from '@/payload/components/Account'
 import { default as default_37128cb051ff7de765e2c095bf16ce5c } from '@/payload/components/ResourceBrowser'
-import { default as default_fb9dafc2f3931927f0c16179a4cd4115 } from '@/payload/components/Security'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -60,7 +60,7 @@ export const importMap = {
   "@/payload/components/AdminNavLinks#default": default_8d087cb194ffed5de144ee14c449f56b,
   "@/payload/components/Login#default": default_6993aa43fa723f276aff0f84f0cb949a,
   "@/payload/components/Dashboard#default": default_4f6ef188764bbc8b33c5f6a80c7e6350,
+  "@/payload/components/Account#default": default_8f8a83ccaaa45e2385b8db47ba80223d,
   "@/payload/components/ResourceBrowser#default": default_37128cb051ff7de765e2c095bf16ce5c,
-  "@/payload/components/Security#default": default_fb9dafc2f3931927f0c16179a4cd4115,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

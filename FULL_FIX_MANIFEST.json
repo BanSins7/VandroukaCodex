@@ -1,0 +1,217 @@
+{
+  "name": "BELTRIP_VANDROUKA_CMS_BACKUP_FULL_FIX_NO_2FA_V2_2026-08-25",
+  "createdAt": "2026-08-25",
+  "purpose": "CMS hardening + verified PostgreSQL backups; 2FA/TOTP intentionally removed",
+  "files": [
+    {
+      "path": "APPLY_FULL_FIX_DELETIONS.ps1",
+      "bytes": 1901,
+      "sha256": "c1f8dbc768338162e27d6bef5f3a28e0e4de780e6a738db968e6d2dd041a39f7"
+    },
+    {
+      "path": "FULL_FIX_CMS_BACKUP_2026-08-25_RU.md",
+      "bytes": 4062,
+      "sha256": "1b87738367e65427744ee626947df503f104fa65c1685b60140feb9a13f17792"
+    },
+    {
+      "path": "FULL_FIX_DELETE_PATHS.txt",
+      "bytes": 415,
+      "sha256": "ecb9e3cfbb45e3d376571a39019cba1b6a3efec7ec107b101f721ee302b36306"
+    },
+    {
+      "path": "client/.env.example",
+      "bytes": 1562,
+      "sha256": "87de4f8d7f392511698b62c905b3727097593dad825ec93a86cdde78fd080848"
+    },
+    {
+      "path": "client/src/app/api/blog/posts/route.ts",
+      "bytes": 5907,
+      "sha256": "9dba5bb9d71b1ba64043337bd1ccb1b5a921ebaff6a0983e77d87d6bd6e55dd5"
+    },
+    {
+      "path": "client/src/app/api/cms/pages/[slug]/route.ts",
+      "bytes": 2808,
+      "sha256": "f8b212ea63898a5f65386739d3935d737630ecc8897c63dd0e8a9cd78087ef52"
+    },
+    {
+      "path": "client/src/app/api/cms/site-content/route.ts",
+      "bytes": 8183,
+      "sha256": "c0b2b81a8a52bdd4d33e36dbcccc811dcabbb70d0c4c0e693d049ec479d05507"
+    },
+    {
+      "path": "client/src/components/pages/CmsPageBlocks.tsx",
+      "bytes": 3054,
+      "sha256": "c198a3ebcb86a63d62f5d438f6e209fd1710b3d9c9c15e2b2dd4c3164b8ecaf3"
+    },
+    {
+      "path": "client/src/components/pages/CmsRichText.tsx",
+      "bytes": 3389,
+      "sha256": "168909447ef3e87005e9b8d38ac162d254304f866f9c01b840d1e3c42ea8a01d"
+    },
+    {
+      "path": "client/src/components/pages/PublicPage.module.scss",
+      "bytes": 15989,
+      "sha256": "f754c1318c602e819f600732672e8c549443445fc6ea7a9419424247ed2b945b"
+    },
+    {
+      "path": "client/src/lib/cmsUrl.ts",
+      "bytes": 4469,
+      "sha256": "83b179328f4515d335be37406ac142acd1b09e1eabfb2c69b147492953913ab7"
+    },
+    {
+      "path": "client/src/lib/seo.ts",
+      "bytes": 12557,
+      "sha256": "c65de183e5de4d47faa214637e30c88d445ae095fa20fbb24510cc42c17ccbc5"
+    },
+    {
+      "path": "client/src/lib/useCmsPage.ts",
+      "bytes": 2812,
+      "sha256": "cf979dc663827190e304f5e154a9eaf7dcd19ecbadfecf535bd5418c7b6c1a95"
+    },
+    {
+      "path": "client/src/middleware.ts",
+      "bytes": 5544,
+      "sha256": "9afb1dad74e0685b3d9b7caa704057eefc6135cf3c0bb2e7e6edb371ecccc01b"
+    },
+    {
+      "path": "client/src/payload/collections/AdminUsers.ts",
+      "bytes": 3278,
+      "sha256": "4d8ca0f5902eb9557a8bdf14b105f77bd2dcb87c8f17e48580f9ac58ceb24e55"
+    },
+    {
+      "path": "client/src/payload/collections/BlogPosts.ts",
+      "bytes": 7810,
+      "sha256": "379df391d21ff8740684af73c785e8ac94939cbf2afc2a903e2af841e51e632d"
+    },
+    {
+      "path": "client/src/payload/collections/LandingEvents.ts",
+      "bytes": 14095,
+      "sha256": "88cbad529c10bff26e7bb5b45d22726753bdd473a5f9ee0d40a3a7870352a951"
+    },
+    {
+      "path": "client/src/payload/collections/Media.ts",
+      "bytes": 8145,
+      "sha256": "770cbf7d3c0aa166d93ef28bf4b8d628b79542bc4c9f4c3645be92f5e89341d4"
+    },
+    {
+      "path": "client/src/payload/collections/PageBlocks.ts",
+      "bytes": 7508,
+      "sha256": "555d93c2c0e9b2c24f3773a5b09f46c9151e064e7df806f057b94cc9101600ca"
+    },
+    {
+      "path": "client/src/payload/collections/Pages.ts",
+      "bytes": 6343,
+      "sha256": "be688d9c3cf00ab2cca7019f89f5242d4ee2295aaee6d6b41ded607d4f68348e"
+    },
+    {
+      "path": "client/src/payload/collections/SiteLinks.ts",
+      "bytes": 4452,
+      "sha256": "07a6a1d172c341556e3a827d009449aa3ca80ceb5771c16347f47a920997b4bd"
+    },
+    {
+      "path": "client/src/payload/collections/SiteSettings.ts",
+      "bytes": 7829,
+      "sha256": "9f215902a12c18d96d1a13e35ae8b45cf9e07284f6476a3d707c61a106130eee"
+    },
+    {
+      "path": "client/src/payload/collections/SiteTexts.ts",
+      "bytes": 5223,
+      "sha256": "1f26d2c0aa5ed6b3b0412655b006ee18bfd74672d31607e3914680f4c2b192ff"
+    },
+    {
+      "path": "client/src/payload/components/Account.tsx",
+      "bytes": 7179,
+      "sha256": "36177d61564c3e244e4ffe7af245e548006c4c235b470187e9d5a13a0e8bd335"
+    },
+    {
+      "path": "client/src/payload/components/Login.tsx",
+      "bytes": 2357,
+      "sha256": "7fd73bc137a91200a3e8c92627ef31a268c1d25c022f549d8a29f9f2b546a917"
+    },
+    {
+      "path": "client/src/payload/emailAdapter.ts",
+      "bytes": 1898,
+      "sha256": "590dedfb150f46f0c42d4806194cb0267bdb38dec890cd4af1900086454e432e"
+    },
+    {
+      "path": "client/src/payload/migrations/20260825_120000_remove_legacy_2fa.ts",
+      "bytes": 804,
+      "sha256": "11591e225caf167b103b773068d967ac6d43c74ef174f94029cbb34e7503c369"
+    },
+    {
+      "path": "client/src/payload/migrations/index.ts",
+      "bytes": 2387,
+      "sha256": "85d456f73b94d31ba8b50fec51134184f48ac933da888d3fb8940aee49167753"
+    },
+    {
+      "path": "client/src/payload/payload-types.ts",
+      "bytes": 24493,
+      "sha256": "d611fb29520e8e8cb263161d0f2440170b79c449e90a07cc3d762a2bed5f8873"
+    },
+    {
+      "path": "client/src/payload/payload.config.ts",
+      "bytes": 4770,
+      "sha256": "e6f686a161e23d6c4ae0eb465336170de34d44d6f4f686200162b0dd8f67f0a4"
+    },
+    {
+      "path": "client/src/payload/styles/admin.css",
+      "bytes": 31276,
+      "sha256": "d2970c87e357eb586cff329093c17fefde713f2f37c66bbbab583dcdc0dffa79"
+    },
+    {
+      "path": "deploy.sh",
+      "bytes": 6657,
+      "sha256": "3e1d12c3ccf7efdc88d828cac65792251cf8b6074fb44b580685cbb1cad4c043"
+    },
+    {
+      "path": "ops/systemd/vandrouka-db-backup.service",
+      "bytes": 450,
+      "sha256": "af1c4d8f43050b747216bde910074b9b21bcdab639da63f3967aa55b3234b8f8"
+    },
+    {
+      "path": "ops/systemd/vandrouka-db-backup.timer",
+      "bytes": 200,
+      "sha256": "57cc66ed3e243eb5a71f3c458476bebc8b399241923f170d7e6bea061a907fb2"
+    },
+    {
+      "path": "qa/verify-cms-hardening-backup.mjs",
+      "bytes": 6026,
+      "sha256": "67cbec770c4182b7bbe77562f2088f11ddb8ab8df6c801f84b794bf3eae20d37"
+    },
+    {
+      "path": "scripts/backup-local-db.ps1",
+      "bytes": 3364,
+      "sha256": "1a577175af36174b708d336a8ad924243f0deb2602ade0d0252872180bc552e1"
+    },
+    {
+      "path": "scripts/install-db-backup-timer.sh",
+      "bytes": 1557,
+      "sha256": "e6a4c6a67a3791dd6aae6d454127e4796afa38c31b3c556252aed5fb0ba34e94"
+    },
+    {
+      "path": "scripts/pre-push-release-check.sh",
+      "bytes": 3208,
+      "sha256": "a391709dcc1eeb48d3ba0619e0aff77d525b31d8e6a6961d7c6ba8bc8e5aa852"
+    },
+    {
+      "path": "server/.env.example",
+      "bytes": 4147,
+      "sha256": "2b7a0c12be3c780ba23d7269c98a01bc6f3df7f9368dbfbc8bec67f9bd3c0560"
+    },
+    {
+      "path": "server/migrations/053_cms_hardening_audit.sql",
+      "bytes": 1259,
+      "sha256": "91d90081fd3c3dfc4d293ac529552694853066f30368929a91306b4f0d1f5b99"
+    },
+    {
+      "path": "server/package.json",
+      "bytes": 6675,
+      "sha256": "25fa1c51d7c3f974907d5755cfe23df6a06d11700b9cd8377633253b4c3d71cb"
+    },
+    {
+      "path": "server/scripts/backupDatabase.ts",
+      "bytes": 7002,
+      "sha256": "1ed79e0a9e37d2e7f761802e868e3910159246aee14fdac8b8f75949af142ef5"
+    }
+  ]
+}

@@ -1,0 +1,554 @@
+{
+  "ru": {
+    "translation": {
+      "header": {
+        "brand": "BELTRIP",
+        "planner": "Создай маршрут бесплатно",
+        "login": "Личный кабинет",
+        "register": "Личный кабинет"
+      },
+      "hero": {
+        "discover": "ПОЗНАВАЯ МИР",
+        "inspire": "ВДОХНОВЛЯЕМ НА",
+        "hundreds": "сотни",
+        "new": "НОВЫХ",
+        "discoveries": "ОТКРЫТИЙ",
+        "plan": "Спланировать свое путешествие",
+        "ariaLabel": "Видео о путешествиях BELTRIP",
+        "videoLabel": "Видео о путешествиях с BELTRIP"
+      },
+      "section2": {
+        "title1": "ОТКРОЙТЕ ДЛЯ СЕБЯ КРАСОТУ БЕЛАРУСИ",
+        "title2": "МЕСТА, ГДЕ ОЖИВАЕТ ИСТОРИЯ"
+      },
+      "section3": {
+        "title1": "BELTRIP — ВАШ ЦИФРОВОЙ ГИД",
+        "title2": "И ПОМОЩНИК В ПУТЕШЕСТВИЯХ",
+        "features": [
+          {
+            "title": "ЛИЧНЫЙ ПОМОЩНИК",
+            "description": "Наш умный ассистент ответит на любые ваши вопросы во время путешествия, став надежным спутником в каждой точке маршрута."
+          },
+          {
+            "title": "ИДЕАЛЬНЫЕ МАРШРУТЫ",
+            "description": "Мы автоматически выстроим идеальный путь, бережно учитывая вкусы, ритм и предпочтения каждого участника вашей команды."
+          },
+          {
+            "title": "БИЛЕТЫ И БЮДЖЕТ",
+            "description": "Все купленные билеты, необходимые документы и детализированная сводка по вероятным затратам всегда у вас под рукой."
+          },
+          {
+            "title": "БРОНЬ И ГИДЫ",
+            "description": "Найдите профессионального гида и забронируйте лучшие отели, бани и другие места отдыха, которые вы мечтаете посетить."
+          }
+        ]
+      },
+      "events": {
+        "title": "СОБЫТИЯ",
+        "viewAll": "Посмотреть все",
+        "backHome": "Назад на главную",
+        "allTitle": "Все события",
+        "empty": "В этот период нет событий в выбранных категориях",
+        "today": "Сегодня",
+        "year": "Год",
+        "nearest": "Ближайшие события",
+        "broadDates": "События с датой, требующей уточнения",
+        "onSelectedDay": "События на выбранную дату",
+        "archive2024": "Архив 2024",
+        "archiveHint": "Календарь 2024 сохранён по исходному документу без переноса дат на другие годы.",
+        "noCurrentEvents": "На выбранную дату подтверждённых актуальных событий нет.",
+        "archiveAvailable": "Откройте архив 2024, чтобы посмотреть события из официального документа.",
+        "openArchive2024": "Открыть календарь 2024"
+      },
+      "journal": {
+        "title": "ЖУРНАЛ",
+        "readAll": "Читать всё",
+        "back": "НАЗАД",
+        "subtitle": "Вдохновляющие истории, путеводители и заметки о самых интересных местах. Исследуйте, планируйте и открывайте новые горизонты вместе с нами."
+      },
+      "footer": {
+        "privacy": "Политика конфиденциальности",
+        "terms": "Правила пользования",
+        "contacts": "КОНТАКТЫ",
+        "cooperation": "Сотрудничество"
+      },
+      "article": {
+        "notFound": "Статья не найдена",
+        "back": "К журналу",
+        "likedTitle": "Понравилась статья?",
+        "likedText": "Спланируйте свое следующее путешествие в эти места с помощью нашего планировщика.",
+        "cta": "Спланировать поездку"
+      },
+      "event": {
+        "notFound": "Событие не найдено",
+        "back": "Назад к событиям",
+        "add": "Добавить в маршрут",
+        "about": "О событии",
+        "location": "Место проведения",
+        "price": "Вход",
+        "locationUnknown": "Будет уточнено",
+        "free": "БЕСПЛАТНО",
+        "date": "Дата",
+        "officialLink": "Официальная страница",
+        "archive": "Архивное событие",
+        "openMap": "Открыть на карте",
+        "organizer": "Организатор"
+      },
+      "languageSwitcher": {
+        "title": "Язык",
+        "optionAria": "Переключить язык на {{language}}",
+        "selected": "Выбрано",
+        "localOnly": "Язык изменён на этом устройстве, но пока не синхронизирован с профилем."
+      },
+      "flow": {
+        "title": "Спланировать",
+        "titleAccent": "легко",
+        "description": "От идеи до готового путешествия — всего три простых шага. Мы берём на себя планирование, чтобы вы наслаждались открытиями.",
+        "cta": "Попробовать",
+        "steps": {
+          "places": {
+            "title": "Выбирайте места",
+            "description": "Просматривайте нашу базу уникальных локаций, музеев и мероприятий по всей Беларуси."
+          },
+          "route": {
+            "title": "Составляйте маршрут",
+            "description": "Добавляйте понравившиеся точки в личный план одним нажатием."
+          },
+          "travel": {
+            "title": "Путешествуйте",
+            "description": "Получите готовое расписание и карту маршрута, забронируйте билеты и наслаждайтесь отдыхом."
+          }
+        }
+      },
+      "landingAuth": {
+        "welcomeBack": "С возвращением",
+        "createAccount": "Создать аккаунт",
+        "loginHint": "Войдите, чтобы продолжить планирование",
+        "registerHint": "Присоединяйтесь, чтобы сохранять маршруты и места",
+        "google": "Войти через Google",
+        "orEmail": "Или email",
+        "name": "Имя",
+        "password": "Пароль",
+        "login": "Войти",
+        "continue": "Продолжить",
+        "noAccount": "Нет аккаунта? Создать",
+        "hasAccount": "Уже есть аккаунт? Войти",
+        "email": "Email"
+      }
+    }
+  },
+  "en": {
+    "translation": {
+      "header": {
+        "brand": "BELTRIP",
+        "planner": "Create a free route",
+        "login": "Log in",
+        "register": "Log in"
+      },
+      "hero": {
+        "discover": "DISCOVERING THE WORLD",
+        "inspire": "WE INSPIRE FOR",
+        "hundreds": "hundreds",
+        "new": "NEW",
+        "discoveries": "DISCOVERIES",
+        "plan": "Plan your trip",
+        "ariaLabel": "BELTRIP travel video",
+        "videoLabel": "BELTRIP travel video"
+      },
+      "section2": {
+        "title1": "DISCOVER THE BEAUTY OF BELARUS",
+        "title2": "PLACES WHERE HISTORY COMES ALIVE"
+      },
+      "section3": {
+        "title1": "BELTRIP — YOUR DIGITAL GUIDE",
+        "title2": "AND ASSISTANT IN TRAVELS",
+        "features": [
+          {
+            "title": "PERSONAL ASSISTANT",
+            "description": "Our smart assistant will answer any of your questions during the trip, becoming a reliable companion at every point of the route."
+          },
+          {
+            "title": "IDEAL ROUTES",
+            "description": "We will automatically build the perfect path, carefully taking into account the tastes, rhythm, and preferences of each member of your team."
+          },
+          {
+            "title": "TICKETS AND BUDGET",
+            "description": "All purchased tickets, necessary documents, and a detailed summary of probable costs are always at your fingertips."
+          },
+          {
+            "title": "BOOKINGS AND GUIDES",
+            "description": "Find a professional guide and book the best hotels, baths, and other leisure places you dream of visiting."
+          }
+        ]
+      },
+      "events": {
+        "title": "EVENTS",
+        "viewAll": "VIEW ALL",
+        "backHome": "Back to home",
+        "allTitle": "All events",
+        "empty": "No events in selected categories for this period",
+        "today": "Today",
+        "year": "Year",
+        "nearest": "Nearest events",
+        "broadDates": "Events with dates requiring verification",
+        "onSelectedDay": "Events on the selected date",
+        "archive2024": "2024 archive",
+        "archiveHint": "The 2024 calendar is preserved from the source document without shifting dates to other years.",
+        "noCurrentEvents": "There are no verified current events for the selected date.",
+        "archiveAvailable": "Open the 2024 archive to view events from the official source document.",
+        "openArchive2024": "Open the 2024 calendar"
+      },
+      "journal": {
+        "title": "JOURNAL",
+        "readAll": "READ ALL",
+        "back": "BACK",
+        "subtitle": "Inspiring stories, guides, and notes about the most interesting places. Explore, plan, and discover new horizons with us."
+      },
+      "footer": {
+        "privacy": "Privacy Policy",
+        "terms": "Terms of Use",
+        "contacts": "CONTACTS",
+        "cooperation": "Partnership"
+      },
+      "article": {
+        "notFound": "Article not found",
+        "back": "To journal",
+        "likedTitle": "Liked the article?",
+        "likedText": "Plan your next trip to these places with our planner.",
+        "cta": "Plan your trip"
+      },
+      "event": {
+        "notFound": "Event not found",
+        "back": "Back to events",
+        "add": "Add to route",
+        "about": "About event",
+        "location": "Location",
+        "price": "Entry",
+        "locationUnknown": "To be confirmed",
+        "free": "FREE",
+        "date": "Date",
+        "officialLink": "Official page",
+        "archive": "Archived event",
+        "openMap": "Open on map",
+        "organizer": "Organizer"
+      },
+      "languageSwitcher": {
+        "title": "Language",
+        "optionAria": "Switch language to {{language}}",
+        "selected": "Selected",
+        "localOnly": "The language was changed on this device but has not synced with your profile yet."
+      },
+      "flow": {
+        "title": "Planning made",
+        "titleAccent": "easy",
+        "description": "Go from an idea to a complete trip in just three simple steps. We handle the planning so you can enjoy every discovery.",
+        "cta": "Try it",
+        "steps": {
+          "places": {
+            "title": "Choose places",
+            "description": "Browse our collection of unique destinations, museums and events across Belarus."
+          },
+          "route": {
+            "title": "Build your route",
+            "description": "Add the places you like to your personal plan with one click."
+          },
+          "travel": {
+            "title": "Start travelling",
+            "description": "Get a complete schedule and route map, book tickets and enjoy your trip."
+          }
+        }
+      },
+      "landingAuth": {
+        "welcomeBack": "Welcome back",
+        "createAccount": "Create an account",
+        "loginHint": "Sign in to continue planning",
+        "registerHint": "Join to save routes and places",
+        "google": "Continue with Google",
+        "orEmail": "Or email",
+        "name": "Name",
+        "password": "Password",
+        "login": "Sign in",
+        "continue": "Continue",
+        "noAccount": "No account? Create one",
+        "hasAccount": "Already have an account? Sign in",
+        "email": "Email"
+      }
+    }
+  },
+  "be": {
+    "translation": {
+      "header": {
+        "brand": "BELTRIP",
+        "planner": "Стварыць маршрут бясплатна",
+        "login": "Асабісты кабінет",
+        "register": "Асабісты кабінет"
+      },
+      "hero": {
+        "discover": "ПАЗНАЮЧЫ СВЕТ",
+        "inspire": "НАТХНЯЕМ НА",
+        "hundreds": "сотні",
+        "new": "НОВЫХ",
+        "discoveries": "АДКРЫЦЦЯЎ",
+        "plan": "Спланаваць сваё падарожжа",
+        "ariaLabel": "Відэа пра падарожжы BELTRIP",
+        "videoLabel": "Відэа пра падарожжы з BELTRIP"
+      },
+      "section2": {
+        "title1": "АДКРОЙЦЕ ДЛЯ СЯБЕ ПРЫГАЖОСЦЬ БЕЛАРУСІ",
+        "title2": "МЕСЦЫ, ДЗЕ АЖЫВАЕ ГІСТОРЫЯ"
+      },
+      "section3": {
+        "title1": "BELTRIP — ВАШ ЛІЧБАВЫ ГІД",
+        "title2": "І ПАМОЧНІК У ПАДАРОЖЖАХ",
+        "features": [
+          {
+            "title": "АСАБІСТЫ ПАМОЧНІК",
+            "description": "Наш разумны асістэнт адкажа на любыя вашы пытанні падчас падарожжа, стаўшы надзейным спадарожнікам у кожным пункце маршруту."
+          },
+          {
+            "title": "ІДЭАЛЬНЫЯ МАРШРУТЫ",
+            "description": "Мы аўтаматычна пабудуем ідэальны шлях, беражліва ўлічваючы густы, рытм і перавагі кожнага ўдзельніка вашай каманды."
+          },
+          {
+            "title": "БІЛЕТЫ І БЮДЖЭТ",
+            "description": "Усе набытыя білеты, неабходныя дакументы і дэталёвая зводка верагодных выдаткаў заўсёды пад рукой."
+          },
+          {
+            "title": "БРАНІРАВАННЕ І ГІДЫ",
+            "description": "Знайдзіце прафесійнага гіда і забраніруйце найлепшыя гатэлі, лазні і іншыя месцы адпачынку, якія марыце наведаць."
+          }
+        ]
+      },
+      "events": {
+        "title": "ПАДЗЕІ",
+        "viewAll": "Паглядзець усе",
+        "backHome": "Назад на галоўную",
+        "allTitle": "Усе падзеі",
+        "empty": "У гэты перыяд няма падзей у выбраных катэгорыях",
+        "today": "Сёння",
+        "year": "Год",
+        "nearest": "Бліжэйшыя падзеі",
+        "broadDates": "Падзеі з датай, якая патрабуе ўдакладнення",
+        "onSelectedDay": "Падзеі на выбраную дату",
+        "archive2024": "Архіў 2024",
+        "archiveHint": "Каляндар 2024 захаваны паводле зыходнага дакумента без пераносу дат на іншыя гады.",
+        "noCurrentEvents": "На выбраную дату няма пацверджаных актуальных падзей.",
+        "archiveAvailable": "Адкрыйце архіў 2024, каб паглядзець падзеі з афіцыйнага дакумента.",
+        "openArchive2024": "Адкрыць каляндар 2024"
+      },
+      "journal": {
+        "title": "ЧАСОПІС",
+        "readAll": "Чытаць усё",
+        "back": "НАЗАД",
+        "subtitle": "Натхняльныя гісторыі, даведнікі і нататкі пра самыя цікавыя месцы. Даследуйце, плануйце і адкрывайце новыя гарызонты разам з намі."
+      },
+      "footer": {
+        "privacy": "Палітыка прыватнасці",
+        "terms": "Правілы карыстання",
+        "contacts": "КАНТАКТЫ",
+        "cooperation": "Супрацоўніцтва"
+      },
+      "article": {
+        "notFound": "Артыкул не знойдзены",
+        "back": "Да часопіса",
+        "likedTitle": "Спадабаўся артыкул?",
+        "likedText": "Сплануйце сваё наступнае падарожжа ў гэтыя месцы з дапамогай нашага планавальніка.",
+        "cta": "Спланаваць паездку"
+      },
+      "event": {
+        "notFound": "Падзея не знойдзена",
+        "back": "Назад да падзей",
+        "add": "Дадаць у маршрут",
+        "about": "Пра падзею",
+        "location": "Месцазнаходжанне",
+        "price": "Уваход",
+        "locationUnknown": "Будзе ўдакладнена",
+        "free": "БЯСПЛАТНА",
+        "date": "Дата",
+        "officialLink": "Афіцыйная старонка",
+        "archive": "Архіўная падзея",
+        "openMap": "Адкрыць на карце",
+        "organizer": "Арганізатар"
+      },
+      "languageSwitcher": {
+        "title": "Мова",
+        "optionAria": "Пераключыць мову на {{language}}",
+        "selected": "Выбрана",
+        "localOnly": "Мова зменена на гэтай прыладзе, але пакуль не сінхранізавана з профілем."
+      },
+      "flow": {
+        "title": "Спланаваць",
+        "titleAccent": "лёгка",
+        "description": "Ад ідэі да гатовага падарожжа — усяго тры простыя крокі. Мы бяром на сябе планаванне, каб вы атрымлівалі асалоду ад адкрыццяў.",
+        "cta": "Паспрабаваць",
+        "steps": {
+          "places": {
+            "title": "Выбірайце месцы",
+            "description": "Праглядайце нашу базу ўнікальных лакацый, музеяў і мерапрыемстваў па ўсёй Беларусі."
+          },
+          "route": {
+            "title": "Складайце маршрут",
+            "description": "Дадавайце ўпадабаныя пункты ў асабісты план адным націскам."
+          },
+          "travel": {
+            "title": "Падарожнічайце",
+            "description": "Атрымайце гатовы расклад і карту маршруту, забраніруйце білеты і атрымлівайце асалоду ад адпачынку."
+          }
+        }
+      },
+      "landingAuth": {
+        "welcomeBack": "З вяртаннем",
+        "createAccount": "Стварыць уліковы запіс",
+        "loginHint": "Увайдзіце, каб працягнуць планаванне",
+        "registerHint": "Далучайцеся, каб захоўваць маршруты і месцы",
+        "google": "Увайсці праз Google",
+        "orEmail": "Або email",
+        "name": "Імя",
+        "password": "Пароль",
+        "login": "Увайсці",
+        "continue": "Працягнуць",
+        "noAccount": "Няма ўліковага запісу? Стварыць",
+        "hasAccount": "Ужо ёсць уліковы запіс? Увайсці",
+        "email": "Email"
+      }
+    }
+  },
+  "zh": {
+    "translation": {
+      "header": {
+        "brand": "BELTRIP",
+        "planner": "免费创建路线",
+        "login": "个人中心",
+        "register": "个人中心"
+      },
+      "hero": {
+        "discover": "探索世界",
+        "inspire": "我们激发",
+        "hundreds": "数百个",
+        "new": "新的",
+        "discoveries": "发现",
+        "plan": "规划您的旅程",
+        "ariaLabel": "BELTRIP 旅行视频",
+        "videoLabel": "BELTRIP 旅行视频"
+      },
+      "section2": {
+        "title1": "探索白俄罗斯之美",
+        "title2": "历史重现之地"
+      },
+      "section3": {
+        "title1": "BELTRIP — 您的数字导游",
+        "title2": "和旅行助手",
+        "features": [
+          {
+            "title": "私人助手",
+            "description": "我们的智能助手将在旅途中回答您的任何问题，成为每个行程点的可靠伴侣。"
+          },
+          {
+            "title": "完美路线",
+            "description": "我们将自动构建完美的路线，仔细考虑您团队每个成员的喜好、节奏和偏好。"
+          },
+          {
+            "title": "门票与预算",
+            "description": "所有已购门票、必要文件以及可能产生的费用明细都触手可及。"
+          },
+          {
+            "title": "预订与导游",
+            "description": "寻找专业导游，并预订您梦想中的优质酒店、浴场和其他休闲场所。"
+          }
+        ]
+      },
+      "events": {
+        "title": "活動",
+        "viewAll": "查看全部",
+        "backHome": "返回首页",
+        "allTitle": "全部活动",
+        "empty": "所选类别在此期间没有活动",
+        "today": "今天",
+        "year": "年份",
+        "nearest": "最近活动",
+        "broadDates": "日期需要核实的活动",
+        "onSelectedDay": "所选日期的活动",
+        "archive2024": "2024 年归档",
+        "archiveHint": "2024 年日历按原始文件保留，不会把日期平移到其他年份。",
+        "noCurrentEvents": "所选日期没有已核实的当前活动。",
+        "archiveAvailable": "打开 2024 年归档查看官方来源文件中的活动。",
+        "openArchive2024": "打开 2024 年日历"
+      },
+      "journal": {
+        "title": "杂志",
+        "readAll": "阅读全文",
+        "back": "返回",
+        "subtitle": "关于最有趣地点的励志故事、指南和笔记。与我们一起探索、规划并发现新的视野。"
+      },
+      "footer": {
+        "privacy": "隐私政策",
+        "terms": "使用条款",
+        "contacts": "联系我们",
+        "cooperation": "合作申请"
+      },
+      "article": {
+        "notFound": "未找到文章",
+        "back": "返回日志",
+        "likedTitle": "喜欢这篇文章吗？",
+        "likedText": "使用我们的规划工具为您下一次的旅行做好准备。",
+        "cta": "规划您的行程"
+      },
+      "event": {
+        "notFound": "未找到活动",
+        "back": "返回活动列表",
+        "add": "添加到路线",
+        "about": "关于活动",
+        "location": "地点",
+        "price": "门票",
+        "locationUnknown": "待定",
+        "free": "免费",
+        "date": "日期",
+        "officialLink": "官方页面",
+        "archive": "归档活动",
+        "openMap": "在地图中打开",
+        "organizer": "主办方"
+      },
+      "languageSwitcher": {
+        "title": "语言",
+        "optionAria": "切换语言为 {{language}}",
+        "selected": "已选择",
+        "localOnly": "此设备上的语言已更改，但尚未同步到您的个人资料。"
+      },
+      "flow": {
+        "title": "规划旅行",
+        "titleAccent": "很简单",
+        "description": "只需三个简单步骤，即可从灵感变成完整旅程。规划交给我们，您只需享受每一次发现。",
+        "cta": "立即体验",
+        "steps": {
+          "places": {
+            "title": "选择地点",
+            "description": "浏览我们精选的白俄罗斯各地独特景点、博物馆和活动。"
+          },
+          "route": {
+            "title": "制定路线",
+            "description": "一键将心仪的地点添加到您的个人行程。"
+          },
+          "travel": {
+            "title": "开始旅行",
+            "description": "获取完整日程和路线地图，预订门票，尽情享受旅程。"
+          }
+        }
+      },
+      "landingAuth": {
+        "welcomeBack": "欢迎回来",
+        "createAccount": "创建账户",
+        "loginHint": "登录以继续规划",
+        "registerHint": "加入我们，保存路线和地点",
+        "google": "使用 Google 登录",
+        "orEmail": "或使用邮箱",
+        "name": "姓名",
+        "password": "密码",
+        "login": "登录",
+        "continue": "继续",
+        "noAccount": "没有账户？立即创建",
+        "hasAccount": "已有账户？登录",
+        "email": "邮箱"
+      }
+    }
+  }
+}

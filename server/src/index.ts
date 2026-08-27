@@ -41,6 +41,7 @@ import { notificationsRouter } from "./notifications/routes.js";
 import { startTripReminderScheduler } from "./notifications/tripReminders.js";
 import { billingRouter } from "./billing/routes.js";
 import { deployRouter } from "./routes/deploy.js";
+import { publicCmsRouter } from "./routes/publicCms.js";
 
 const PORT = Number(process.env.PORT ?? 4000);
 const qaExternalStartupDisabled = process.env.APP_ENV === "qa" && process.env.QA_DISABLE_EXTERNAL_STARTUP_TASKS === "true";
@@ -73,6 +74,7 @@ app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, email: emailDeliveryStatus() }));
+app.use("/api/cms", publicCmsRouter);
 app.use("/api", deployRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/trips", tripsRouter);
@@ -112,13 +114,14 @@ app.use(
       return;
     }
     console.error("[error]", err);
-    const message = err instanceof Error ? err.message : "Internal error";
+    const production = (process.env.APP_ENV || process.env.NODE_ENV) === "production";
+    const message = production ? "Internal server error" : err instanceof Error ? err.message : "Internal error";
     res.status(500).json({ error: message });
   }
 );
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ noServer: true });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
 server.on("upgrade", async (request, socket, head) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host}`);
@@ -140,21 +143,29 @@ server.on("upgrade", async (request, socket, head) => {
     return;
   }
 
-  const member = await isTripMember(tripId, payload.sub);
-  if (!member) {
-    socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
-    socket.destroy();
-    return;
-  }
+  try {
+    const member = await isTripMember(tripId, payload.sub);
+    if (!member) {
+      socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
 
-  wss.handleUpgrade(request, socket, head, (ws) => {
-    attachHandlers(ws, {
-      ws,
-      userId: payload.sub,
-      userName: payload.name,
-      tripId,
+    wss.handleUpgrade(request, socket, head, (ws) => {
+      attachHandlers(ws, {
+        ws,
+        userId: payload.sub,
+        userName: payload.name,
+        tripId,
+      });
     });
-  });
+  } catch (err) {
+    console.warn("[ws] upgrade authorization failed:", err instanceof Error ? err.message : err);
+    if (!socket.destroyed) {
+      socket.write("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nRetry-After: 5\r\n\r\n");
+      socket.destroy();
+    }
+  }
 });
 
 async function runStartupTask(label: string, task: () => Promise<void>, options?: { critical?: boolean }) {
@@ -181,8 +192,13 @@ async function main() {
   await runStartupTask("migrations", runMigrations, { critical: true });
   await runStartupTask("location catalog seed", seedLocationCatalog);
   await runStartupTask("news seed", seedNewsArticles);
-  if (qaExternalStartupDisabled) console.log("[qa] legacy developer user seed disabled");
-  else await runStartupTask("dev user seed", ensureSerafimDevUser);
+  const runtimeMode = process.env.APP_ENV || process.env.NODE_ENV || "development";
+  const devSeedEnabled = runtimeMode !== "production" && process.env.ENABLE_DEV_USER_SEED === "true";
+  if (qaExternalStartupDisabled || !devSeedEnabled) {
+    console.log("[startup] developer user seed disabled");
+  } else {
+    await runStartupTask("dev user seed", ensureSerafimDevUser, { critical: true });
+  }
   await runStartupTask("AI guide user seed", ensureAiGuideUser);
   await runStartupTask("trip calendar backfill", seedCalendarsForRoutedTrips);
   await runStartupTask("missing trip route backfill", backfillMissingRoutesFromSelections);

@@ -24,7 +24,9 @@
     "payload:prepare-production": "tsx src/payload/scripts/prepare-production-migrations.ts",
     "payload:migrate": "payload migrate",
     "payload:migrate:status": "payload migrate:status",
-    "payload:generate": "payload generate:types"
+    "payload:generate": "payload generate:types",
+    "admin:sync-site-content": "tsx src/payload/scripts/sync-site-content.ts",
+    "cms:sync-events-document": "tsx src/payload/scripts/sync-document-events.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

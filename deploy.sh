@@ -40,6 +40,7 @@ fi
 if [ -d "$REPO_DIR/server/src" ]; then
   echo "[deploy] Syncing server source → $SERVER_DIR/src..."
   rsync -a --delete --exclude '.git' "$REPO_DIR/server/src/" "$SERVER_DIR/src/"
+  rsync -a --delete --exclude '.git' "$REPO_DIR/server/scripts/" "$SERVER_DIR/scripts/"
   rsync -a "$REPO_DIR/server/migrations/" "$SERVER_DIR/migrations/"
   rsync -a --exclude '.env' \
     "$REPO_DIR/server/package.json" \
@@ -71,9 +72,20 @@ if [ -f "$SERVER_DIR/package.json" ]; then
   cd "$SERVER_DIR"
   npm install --prefer-offline
 
+  echo "[deploy] Creating verified pre-migration database backup..."
+  NODE_ENV=production APP_ENV=production npm run backup:db
+
+  echo "[deploy] Applying server SQL migrations..."
+  NODE_ENV=production npm run migrate
+
   echo "[deploy] Building landing..."
-  LANDING_PLATFORM_URL="$(grep -E '^FRONTEND_URL=' "$SERVER_DIR/.env" 2>/dev/null | cut -d= -f2- | tr -d '"' || true)"
-  LANDING_PLATFORM_URL="${LANDING_PLATFORM_URL:-https://vandrouka.by}"
+  LANDING_ENV_FILE="$SERVER_DIR/.env.production"
+  if [ ! -f "$LANDING_ENV_FILE" ] && [ -f "$SERVER_DIR/.env" ]; then
+    LANDING_ENV_FILE="$SERVER_DIR/.env"
+  fi
+  LANDING_PLATFORM_URL="$(grep -E '^FRONTEND_URL=' "$LANDING_ENV_FILE" 2>/dev/null | cut -d= -f2- | tr -d '"' || true)"
+  LANDING_PLATFORM_URL="${LANDING_PLATFORM_URL:-https://beltripplanner.com}"
+  echo "[deploy] Landing platform URL: $LANDING_PLATFORM_URL"
   cd "$SERVER_DIR/landing"
   npm install --prefer-offline
   VITE_PLATFORM_URL="$LANDING_PLATFORM_URL" npm run build
@@ -95,6 +107,12 @@ NODE_ENV=production npm run payload:migrate
 
 echo "[deploy] Migrating legacy blog content into Payload (source rows remain untouched)..."
 NODE_ENV=production npm run admin:migrate-content
+
+echo "[deploy] Syncing canonical editable site content into Payload..."
+NODE_ENV=production npm run admin:sync-site-content
+
+echo "[deploy] Syncing the supplied 05.05.2024 event document into Payload as historical archive..."
+NODE_ENV=production npm run cms:sync-events-document
 
 echo "[deploy] Building client (clean .next, no-lint to save RAM)..."
 rm -rf .next
@@ -155,6 +173,23 @@ pm2 logs vandrouka-client --lines 15 --nostream 2>&1 || true
 
 echo "[deploy] HTTP check:"
 curl -fsSI http://127.0.0.1:3000/auth | head -4
-curl -fsSI http://127.0.0.1:4000/ | head -4 || true
+curl -fsS http://127.0.0.1:4000/api/health | head -c 400; echo
+
+if [ -x "$REPO_DIR/scripts/install-db-backup-timer.sh" ]; then
+  echo "[deploy] Installing/updating daily database-backup timer..."
+  SERVER_DIR="$SERVER_DIR" "$REPO_DIR/scripts/install-db-backup-timer.sh"
+else
+  echo "[deploy] WARNING: database-backup timer installer not found"
+fi
+
+if [ "${RUN_OFFICIAL_CONTENT_RELEASE:-0}" = "1" ]; then
+  echo "[deploy] Running strict official catalog/event content release..."
+  REPO_DIR="$REPO_DIR" SERVER_DIR="$SERVER_DIR" CLIENT_DIR="$CLIENT_DIR" \
+    PUBLIC_URL="${PUBLIC_URL:-https://beltripplanner.com}" \
+    CONFIRM_DB_BACKUP="${CONFIRM_DB_BACKUP:-0}" \
+    "$REPO_DIR/scripts/release-official-content.sh"
+else
+  echo "[deploy] Official content release skipped. To execute it after an approved DB backup, run with RUN_OFFICIAL_CONTENT_RELEASE=1 CONFIRM_DB_BACKUP=1."
+fi
 
 echo "[deploy] Done at $(date)"

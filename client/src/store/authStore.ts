@@ -306,17 +306,22 @@ export const useAuthStore = create<AuthState>()(
       },
 
       uploadAvatar: async (file: File): Promise<string> => {
-        const token = getAccessToken();
-        const formData = new FormData();
-        formData.append("avatar", file);
-
         const apiBase = getPublicApiBase();
 
-        const res = await fetch(`${apiBase}/uploads/avatar`, {
-          method: "POST",
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          body: formData,
-        });
+        const send = async (token: string | null) => {
+          const formData = new FormData();
+          formData.append("avatar", file);
+          return fetch(`${apiBase}/uploads/avatar`, {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            body: formData,
+          });
+        };
+
+        let res = await send(getAccessToken());
+        if (res.status === 401 && await tryRefreshTokens()) {
+          res = await send(getAccessToken());
+        }
 
         if (res.ok) {
           const data = await res.json();

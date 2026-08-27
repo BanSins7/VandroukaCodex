@@ -2,6 +2,10 @@ import * as migration_20260714_225551_payload_admin_foundation from './20260714_
 import * as migration_20260714_230000_payload_admin_compat from './20260714_230000_payload_admin_compat';
 import * as migration_20260723_141312_cms_content_collections from './20260723_141312_cms_content_collections';
 import * as migration_20260816_080000_pages_publishing_seo from './20260816_080000_pages_publishing_seo';
+import * as migration_20260824_090000_cms_site_content_calendar from './20260824_090000_cms_site_content_calendar';
+import * as migration_20260824_110000_cms_finish_admin_auth from './20260824_110000_cms_finish_admin_auth';
+import * as migration_20260824_150000_events_document_import from './20260824_150000_events_document_import';
+import * as migration_20260825_120000_remove_legacy_2fa from './20260825_120000_remove_legacy_2fa';
 
 export const migrations = [
   {
@@ -23,5 +27,25 @@ export const migrations = [
     up: migration_20260816_080000_pages_publishing_seo.up,
     down: migration_20260816_080000_pages_publishing_seo.down,
     name: '20260816_080000_pages_publishing_seo',
+  },
+  {
+    up: migration_20260824_090000_cms_site_content_calendar.up,
+    down: migration_20260824_090000_cms_site_content_calendar.down,
+    name: '20260824_090000_cms_site_content_calendar',
+  },
+  {
+    up: migration_20260824_110000_cms_finish_admin_auth.up,
+    down: migration_20260824_110000_cms_finish_admin_auth.down,
+    name: '20260824_110000_cms_finish_admin_auth',
+  },
+  {
+    up: migration_20260824_150000_events_document_import.up,
+    down: migration_20260824_150000_events_document_import.down,
+    name: '20260824_150000_events_document_import',
+  },
+  {
+    up: migration_20260825_120000_remove_legacy_2fa.up,
+    down: migration_20260825_120000_remove_legacy_2fa.down,
+    name: '20260825_120000_remove_legacy_2fa',
   },
 ];

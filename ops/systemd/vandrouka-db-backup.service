@@ -1,0 +1,17 @@
+[Unit]
+Description=Vandrouka PostgreSQL backup (public + cms, excluding RAG data)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__SERVER_DIR__
+Environment=NODE_ENV=production
+Environment=APP_ENV=production
+EnvironmentFile=-__SERVER_DIR__/.env.production
+EnvironmentFile=-__SERVER_DIR__/.env
+ExecStart=__NPM_BIN__ run backup:db
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

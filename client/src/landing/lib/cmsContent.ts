@@ -39,7 +39,7 @@ export function useCmsEvents(fallback: AppEvent[]) {
     fetch("/api/cms/events", { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
-        if (Array.isArray(payload?.events) && payload.events.length > 0) setEvents(payload.events);
+        if (payload?.available === true && Array.isArray(payload.events)) setEvents(payload.events);
       })
       .catch((error) => {
         if (error instanceof Error && error.name !== "AbortError") console.warn("[landing/events] CMS fallback", error);

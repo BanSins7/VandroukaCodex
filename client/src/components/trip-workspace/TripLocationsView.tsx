@@ -753,7 +753,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   })}
                 />
                 {place.rating != null && (
-                  <span className={styles.ratingBadge} title={place.ratingMeta?.sourceUrl ?? undefined}>
+                  <span className={styles.ratingBadge}>
                     <Star size={12} fill="currentColor" aria-hidden />
                     {place.rating.toFixed(1)}
                   </span>
@@ -934,7 +934,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   {categoryLabel(detailPlace.category, t)}
                 </Badge>
                 {detailPlace.rating != null && (
-                  <span className={styles.sheetRating} title={detailPlace.ratingMeta?.sourceUrl ?? undefined}>
+                  <span className={styles.sheetRating}>
                     <Star size={12} fill="currentColor" aria-hidden />
                     {detailPlace.rating.toFixed(1)}
                   </span>
@@ -984,9 +984,11 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     attribution: detailPlace.photo.attribution,
                     license: detailPlace.photo.license,
                   })}{" "}
-                  <a href={detailPlace.photo.sourceUrl} target="_blank" rel="noopener noreferrer">
-                    {t("tripWorkspace.locations.source")}
-                  </a>
+                  {detailPlace.photo.sourceUrl ? (
+                    <a href={detailPlace.photo.sourceUrl} target="_blank" rel="noopener noreferrer">
+                      {t("tripWorkspace.locations.source")}
+                    </a>
+                  ) : null}
                 </p>
               )}
 

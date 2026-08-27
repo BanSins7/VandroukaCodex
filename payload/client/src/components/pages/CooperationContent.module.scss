@@ -1,0 +1,98 @@
+@use '../../styles/tokens' as *;
+
+.page {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: $space-40 $space-20 $space-48;
+}
+
+.hero {
+  margin-bottom: $space-14;
+  h1 { margin: $space-10 0 $space-10; color: var(--c-text); font-size: $fs-32; }
+  p { margin: 0; max-width: 720px; color: var(--c-text-muted); line-height: $lh-relaxed; }
+}
+
+.badge {
+  display: inline-flex; align-items: center; gap: $space-6;
+  color: var(--c-brand); font-size: $fs-12; font-weight: $fw-semibold;
+  letter-spacing: $letter-meta; text-transform: uppercase;
+}
+
+.cmsBody {
+  margin: 0 0 $space-20;
+  padding: $space-20;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  color: var(--c-text);
+  line-height: $lh-relaxed;
+}
+
+.tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: $space-10; margin-bottom: $space-20;
+  button {
+    display: flex; align-items: center; justify-content: center; gap: $space-8;
+    padding: $space-14 $space-16; border: 1px solid var(--c-border); border-radius: $radius-control;
+    background: var(--c-surface); color: var(--c-text-muted); font: inherit; font-weight: $fw-semibold; cursor: pointer;
+  }
+  .activeTab { border-color: var(--c-brand); color: var(--c-brand); background: var(--c-brand-soft); }
+}
+
+.form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: $space-16;
+  padding: $space-24; border: 1px solid var(--c-border); border-radius: $radius-card; background: var(--c-surface);
+}
+
+.formIntro { grid-column: 1 / -1; margin-bottom: $space-4; h2 { margin: 0 0 $space-6; color: var(--c-text); font-size: $fs-20; } p { margin: 0; color: var(--c-text-muted); } }
+
+.field {
+  display: flex; flex-direction: column; gap: $space-7;
+  > span { color: var(--c-text); font-size: $fs-13; font-weight: $fw-semibold; }
+  input, select, textarea {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--c-border); border-radius: $radius-control;
+    background: var(--c-bg); color: var(--c-text); padding: $space-6 $space-8; font: inherit; outline: none;
+    &:focus { border-color: var(--c-brand); box-shadow: 0 0 0 3px var(--c-brand-soft); }
+  }
+  textarea { resize: vertical; min-height: 120px; }
+  small { color: var(--c-text-faint); line-height: 1.4; }
+}
+
+.wide { grid-column: 1 / -1; }
+
+.fileInput {
+  position: relative; display: flex; align-items: center; gap: $space-8; padding: $space-12;
+  border: 1px dashed var(--c-border-strong); border-radius: $radius-control; cursor: pointer; color: var(--c-text-muted);
+  input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+}
+
+.error { grid-column: 1 / -1; margin: 0; color: var(--c-danger, #b42318); font-size: $fs-13; }
+
+.submit {
+  grid-column: 1 / -1; justify-self: start; border: 0; border-radius: $radius-control;
+  background: var(--c-brand); color: white; padding: $space-12 $space-20; font: inherit; font-weight: $fw-semibold; cursor: pointer;
+  &:disabled { opacity: .6; cursor: wait; }
+}
+
+.success {
+  padding: $space-40 $space-24; text-align: center; border: 1px solid var(--c-border); border-radius: $radius-card; background: var(--c-surface);
+  color: var(--c-brand);
+  h2 { margin: $space-12 0 $space-8; color: var(--c-text); }
+  p { margin: 0 auto $space-20; max-width: 560px; color: var(--c-text-muted); }
+  button { border: 1px solid var(--c-border); border-radius: $radius-control; padding: $space-10 $space-16; background: var(--c-bg); color: var(--c-text); cursor: pointer; }
+}
+
+@media (max-width: $bp-md) {
+  .page { padding: $space-24 $space-16 $space-32; }
+  .hero h1 { font-size: $fs-24; }
+  .tabs, .form { grid-template-columns: 1fr; }
+  .wide, .formIntro, .submit, .error { grid-column: 1; }
+}
+
+// TZ RESPONSIVE HARDENING
+@media (max-width: 420px) {
+  .page { padding: 20px 10px 30px; }
+  .form { padding: 14px 12px; gap: 12px; }
+  .tabs { gap: 8px; }
+  .tabs button { padding: 12px 10px; }
+  .submit { width: 100%; justify-self: stretch; min-height: 46px; }
+}

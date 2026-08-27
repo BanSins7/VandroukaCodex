@@ -138,9 +138,8 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
     await syncConfirmedBookingToBudget(tripId, row!);
     await rebuildCalendarFromRoute(tripId);
     hub.broadcast(tripId, { type: "budget_updated" });
-  } else {
-    hub.broadcast(tripId, { type: "booking_updated" });
   }
+  hub.broadcast(tripId, { type: "booking_updated" });
   res.status(201).json(bookingToApi(row!));
 });
 
@@ -245,16 +244,28 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
   if (!updated) return res.status(404).json({ error: "Booking not found" });
 
   await touchTrip(tripId);
-  if (oldStatus !== "confirmed" && newStatus === "confirmed") {
-    await syncConfirmedBookingToBudget(tripId, updated);
-    await rebuildCalendarFromRoute(tripId);
-    hub.broadcast(tripId, { type: "budget_updated" });
-  } else if (oldStatus !== "cancelled" && newStatus === "cancelled") {
+  let budgetChanged = false;
+  let calendarChanged = false;
+
+  if (oldStatus === "confirmed" && newStatus !== "confirmed") {
     await removeBookingBudgetExpense(tripId, updated.id);
-    hub.broadcast(tripId, { type: "budget_updated" });
-  } else if (newStatus !== "confirmed" && newStatus !== "cancelled") {
-    hub.broadcast(tripId, { type: "booking_updated" });
+    budgetChanged = true;
+    calendarChanged = true;
+  } else if (newStatus === "confirmed") {
+    // Confirmed bookings mirror their mutable fields into budget_expenses.
+    // Recreate the mirror so amount/currency/category/title/paid-by edits cannot
+    // leave stale budget totals behind.
+    if (oldStatus === "confirmed") {
+      await removeBookingBudgetExpense(tripId, updated.id);
+    }
+    await syncConfirmedBookingToBudget(tripId, updated);
+    budgetChanged = true;
+    calendarChanged = true;
   }
+
+  if (calendarChanged) await rebuildCalendarFromRoute(tripId);
+  if (budgetChanged) hub.broadcast(tripId, { type: "budget_updated" });
+  hub.broadcast(tripId, { type: "booking_updated" });
   res.json(bookingToApi(updated));
 });
 

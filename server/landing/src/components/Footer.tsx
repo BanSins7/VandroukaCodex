@@ -1,19 +1,42 @@
 import { useTranslation } from "react-i18next";
 import { useLocalizedPath } from "../lib/locale";
 import { platformPageUrl } from "../lib/platformUrl";
+import { useCmsSiteContent } from "../contexts/CmsSiteContentContext";
+import { cmsLinksForZone, isExternalCmsHref } from "../lib/cmsSiteContent";
 
 export default function Footer() {
   const { t } = useTranslation();
+  const { settings, links } = useCmsSiteContent();
   const { locale } = useLocalizedPath();
+  const cmsLegalLinks = cmsLinksForZone(links, "landing-legal");
+  const legalLinks = cmsLegalLinks.length
+    ? cmsLegalLinks
+    : [
+        { id: "privacy", label: t("footer.privacy"), href: "/privacy", external: false },
+        { id: "terms", label: t("footer.terms"), href: "/terms", external: false },
+        { id: "cooperation", label: t("footer.cooperation"), href: "/cooperation", external: false },
+      ];
 
   return (
     <footer className="w-full bg-white text-black pt-16 md:pt-24 pb-8 overflow-hidden z-10 relative mt-auto">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-20">
         <div className="flex flex-col md:flex-row justify-center items-center text-[10px] md:text-xs font-mono uppercase tracking-widest text-gray-500 gap-4 mb-16">
-          <div className="flex gap-6">
-            <a href={platformPageUrl("/privacy", locale)} className="hover:text-black transition-colors">{t('footer.privacy')}</a>
-            <a href={platformPageUrl("/terms", locale)} className="hover:text-black transition-colors">{t('footer.terms')}</a>
-            <a href={platformPageUrl("/cooperation", locale)} className="hover:text-black transition-colors">{t('footer.cooperation')}</a>
+          <div className="flex flex-wrap justify-center gap-6">
+            {legalLinks.map((item) => {
+              const external = item.external || isExternalCmsHref(item.href);
+              const href = external ? item.href : platformPageUrl(item.href, locale);
+              return (
+                <a
+                  key={item.id}
+                  href={href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                  className="hover:text-black transition-colors"
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -23,8 +46,8 @@ export default function Footer() {
           {t('footer.contacts')}
         </h3>
         <div className="flex flex-col items-center text-center gap-4">
-          <a href="mailto:hello@beltripplanner.com" className="text-2xl sm:text-3xl md:text-5xl font-black md:font-semibold hover:text-black transition-colors text-black">
-            hello@beltripplanner.com
+          <a href={`mailto:${settings.contactEmail}`} className="text-2xl sm:text-3xl md:text-5xl font-black md:font-semibold hover:text-black transition-colors text-black">
+            {settings.contactEmail}
           </a>
         </div>
       </div>

@@ -1,0 +1,6 @@
+[
+  {
+    "accessToken": "paste-a-real-short-lived-test-access-token-here",
+    "tripId": "paste-a-trip-id-that-this-user-can-read"
+  }
+]

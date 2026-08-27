@@ -1,7 +1,7 @@
-/* ── Vandrouka Admin — кастомные стили ──────────────────────────────────────── */
+/* ── BELTRIP Admin — кастомные стили ──────────────────────────────────────── */
 
 :root {
-  /* Основной акцент — синий Vandrouka */
+  /* Основной акцент — акцент BELTRIP */
   --theme-elevation-0: #ffffff;
   --theme-elevation-50: #f8fafc;
   --theme-elevation-100: #f1f5f9;
@@ -20,7 +20,7 @@
   --theme-warning-500: #f59e0b;
 }
 
-/* Акцентный цвет — синий Vandrouka */
+/* Акцентный цвет — акцент BELTRIP */
 .payload-admin {
   --theme-text: #0f172a;
   --theme-text-dim: #64748b;
@@ -59,9 +59,9 @@
   color: #2563eb;
 }
 
-/* Чекбоксы */
-.checkbox-input__icon {
-  background-color: #2563eb !important;
+/* Checkbox fields are rendered as switches below; list-selection checkboxes keep Payload defaults. */
+.field-type.checkbox .checkbox-input__icon {
+  background-color: transparent !important;
 }
 
 /* Пагинация */
@@ -109,16 +109,6 @@
 .vandrouka-distribution-card div { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 8px 0 12px; overflow: hidden; }
 .vandrouka-distribution-card div i { position: absolute; bottom: 4px; left: 0; height: 3px; min-width: 2px; border-radius: 999px; background: #2563eb; }
 .vandrouka-admin-error { padding: 14px 16px; margin-bottom: 20px; border-radius: 8px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
-.vandrouka-analytics-status { border: 1px solid var(--theme-elevation-150); border-radius: 12px; padding: 18px; background: var(--theme-elevation-50); }
-.vandrouka-analytics-status.is-unavailable, .vandrouka-analytics-status.is-not-configured { border-color: #f59e0b; }
-.vandrouka-funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
-.vandrouka-funnel div { position: relative; padding: 14px; border-radius: 8px; background: var(--theme-elevation-100); display: flex; flex-direction: column; gap: 5px; }
-.vandrouka-funnel strong { font-size: 24px; }
-.vandrouka-funnel span, .vandrouka-muted { font-size: 12px; color: var(--theme-text-dim); }
-.vandrouka-retention { margin-top: 16px; grid-template-columns: repeat(3, minmax(130px, 1fr)); }
-.vandrouka-sources { margin-top: 18px; max-width: 620px; }
-.vandrouka-sources h3 { margin: 0 0 8px; font-size: 13px; }
-.vandrouka-sources div { display: flex; justify-content: space-between; gap: 20px; padding: 7px 0; border-bottom: 1px solid var(--theme-elevation-150); }
 .vandrouka-admin-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .vandrouka-admin-links a, .vandrouka-export { padding: 9px 13px; border-radius: 8px; background: #2563eb; color: white; text-decoration: none; font-weight: 600; }
 .vandrouka-nav-groups { padding: 0 8px 14px; }
@@ -146,25 +136,44 @@
   .vandrouka-chart-grid { grid-template-columns: 1fr; }
 }
 
+.vandrouka-admin-logo-wrap { display: inline-flex; align-items: center; gap: 9px; min-width: 0; color: var(--theme-text); font-weight: 750; }
+.vandrouka-admin-logo { display: block; width: 112px; max-width: 100%; height: auto; object-fit: contain; }
+.vandrouka-admin-logo-wrap span { padding-left: 9px; border-left: 1px solid var(--theme-elevation-200); color: var(--theme-text-dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.vandrouka-admin-icon { display: block; width: 28px; height: 28px; object-fit: contain; }
+
 .vandrouka-login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(145deg, #eff6ff, #f8fafc 55%, #f5f3ff); }
 .vandrouka-login-card { width: min(100%, 410px); padding: 34px; border-radius: 20px; background: white; box-shadow: 0 24px 70px rgba(15, 23, 42, .14); color: #0f172a; }
-.vandrouka-login-brand { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 13px; color: white; font-weight: 800; font-size: 22px; background: #2563eb; }
+.vandrouka-login-logo { display: block; width: min(180px, 58%); height: auto; margin-bottom: 24px; object-fit: contain; }
 .vandrouka-login-card h1 { margin: 0 0 7px; font-size: 27px; }
 .vandrouka-login-card > p { margin: 0 0 25px; color: #64748b; }
 .vandrouka-login-card form, .vandrouka-login-card label { display: flex; flex-direction: column; gap: 7px; }
 .vandrouka-login-card form { gap: 16px; }
 .vandrouka-login-card label { font-size: 13px; font-weight: 600; }
 .vandrouka-login-card small { color: #64748b; font-weight: 400; }
-.vandrouka-login-card input, .vandrouka-2fa-form input { padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #0f172a; }
-.vandrouka-login-card button, .vandrouka-security-card button, .vandrouka-2fa-form button { border: 0; border-radius: 8px; padding: 11px 16px; background: #2563eb; color: white; font-weight: 700; cursor: pointer; }
+.vandrouka-login-card input { padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #0f172a; }
+.vandrouka-login-card button { border: 0; border-radius: 8px; padding: 11px 16px; background: #2563eb; color: white; font-weight: 700; cursor: pointer; }
+.vandrouka-login-card button:disabled { opacity: .6; cursor: wait; }
 .vandrouka-login-card > a { display: block; margin-top: 18px; color: #2563eb; text-align: center; }
-.vandrouka-security-link { display: block; margin: 8px 0 16px; padding: 9px 10px; border-radius: 8px; color: white !important; background: #2563eb; text-decoration: none; font-weight: 600; }
-.vandrouka-security-card { max-width: 680px; padding: 24px; border: 1px solid var(--theme-elevation-150); border-radius: 12px; background: var(--theme-elevation-50); }
-.vandrouka-security-card button.is-danger { background: #b91c1c; }
-.vandrouka-2fa-form { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 24px; }
-.vandrouka-2fa-form img { width: 220px; height: 220px; border-radius: 10px; }
-.vandrouka-2fa-form code { padding: 8px; background: var(--theme-elevation-100); word-break: break-all; }
+.vandrouka-admin-home-link { display: block; margin: 8px 0 16px; padding: 9px 10px; border-radius: 8px; color: white !important; background: #2563eb; text-decoration: none; font-weight: 600; }
 .vandrouka-success { color: #15803d; font-weight: 600; }
+
+.vandrouka-account-page { max-width: 1040px; }
+.vandrouka-account-heading { align-items: center; }
+.vandrouka-role-badge { display: inline-flex; align-items: center; min-height: 34px; padding: 7px 12px; border: 1px solid var(--theme-elevation-200); border-radius: 999px; background: var(--theme-elevation-50); color: var(--theme-text-dim); font-size: 12px; font-weight: 700; }
+.vandrouka-account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.vandrouka-account-card { margin: 0 !important; padding: 22px; border: 1px solid var(--theme-elevation-150); border-radius: 14px; background: var(--theme-elevation-50); }
+.vandrouka-account-session { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.vandrouka-account-card-heading h2 { margin: 0 0 5px; color: var(--theme-text); font-size: 18px; }
+.vandrouka-account-card-heading p { margin: 0 0 18px; color: var(--theme-text-dim); font-size: 13px; }
+.vandrouka-account-session .vandrouka-account-card-heading p { margin-bottom: 0; }
+.vandrouka-account-form { display: grid; gap: 14px; }
+.vandrouka-account-form label { display: grid; gap: 7px; color: var(--theme-text); font-size: 13px; font-weight: 650; }
+.vandrouka-account-form input { width: 100%; min-height: 42px; border: 1px solid var(--theme-elevation-200); border-radius: 8px; background: var(--theme-elevation-0); color: var(--theme-text); padding: 9px 11px; }
+.vandrouka-account-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+.vandrouka-account-actions button, .vandrouka-account-logout { border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+.vandrouka-account-actions button { background: #2563eb; color: white; }
+.vandrouka-account-actions button:disabled { opacity: .6; cursor: wait; }
+.vandrouka-account-logout { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
 .vandrouka-admin-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid #9bd4b0; border-radius: 10px; background: #effbf3; color: #145b2d; }
 .vandrouka-admin-notice button { border: 0; border-radius: 8px; padding: 8px 11px; background: #166534; color: white; font-weight: 600; cursor: pointer; }
 .vandrouka-row-action { white-space: nowrap; }
@@ -184,21 +193,22 @@
 @media (max-width: 600px) {
   .vandrouka-admin-page { padding: 20px 14px; }
   .vandrouka-admin-heading { flex-direction: column; }
-  .vandrouka-stat-grid, .vandrouka-funnel { grid-template-columns: repeat(2, 1fr); }
+  .vandrouka-stat-grid { grid-template-columns: repeat(2, 1fr); }
   .vandrouka-distribution-grid { grid-template-columns: 1fr; }
   .vandrouka-stat-card { min-height: 96px; padding: 14px; }
   .vandrouka-stat-card strong { font-size: 25px; }
   .vandrouka-drawer { width: 100%; padding: 18px; }
   .vandrouka-drawer > header { top: -18px; margin: -18px -18px 18px; padding: 16px 18px; }
   .vandrouka-editor form { grid-template-columns: 1fr; }
+  .vandrouka-account-grid { grid-template-columns: 1fr; }
+  .vandrouka-account-session { grid-column: auto; align-items: stretch; flex-direction: column; }
+  .vandrouka-account-logout { width: 100%; }
 }
 
 /* TZ RESPONSIVE HARDENING */
 @media (max-width: 420px) {
   .vandrouka-admin-page { padding-inline: 8px; }
-  .vandrouka-stat-grid,
-  .vandrouka-funnel,
-  .vandrouka-retention { grid-template-columns: 1fr; }
+  .vandrouka-stat-grid { grid-template-columns: 1fr; }
   .vandrouka-chart-grid,
   .vandrouka-distribution-grid { grid-template-columns: 1fr; }
   .vandrouka-editor form { grid-template-columns: 1fr; gap: 10px; }
@@ -211,5 +221,466 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-inline: contain;
   }
-  .vandrouka-security-card { padding: 14px 12px; }
+}
+
+/* Catalog 2.0 photo candidates: rights-aware review before stored publication. */
+.vandrouka-photo-manager { grid-column: 1 / -1; margin-top: 26px !important; padding-top: 22px; border-top: 1px solid var(--theme-elevation-150); }
+.vandrouka-photo-manager-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.vandrouka-photo-manager-heading h3 { margin: 0 0 5px; font-size: 18px; }
+.vandrouka-photo-manager-heading p { margin: 0; max-width: 560px; color: var(--theme-text-dim); font-size: 12px; line-height: 1.45; }
+.vandrouka-photo-manager-heading > div:last-child { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.vandrouka-photo-manager button { min-height: 36px; border: 1px solid var(--theme-elevation-250); border-radius: 8px; padding: 7px 11px; background: var(--theme-elevation-0); color: var(--theme-text); font-weight: 650; cursor: pointer; }
+.vandrouka-photo-manager button:first-child { background: #2563eb; border-color: #2563eb; color: white; }
+.vandrouka-photo-manager button:disabled { opacity: .45; cursor: default; }
+.vandrouka-photo-warning { margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f0c36d; border-radius: 8px; background: #fff9e8; color: #7c4a03; font-size: 12px; }
+.vandrouka-photo-empty { margin: 0 !important; padding: 18px; border: 1px dashed var(--theme-elevation-250); border-radius: 10px; color: var(--theme-text-dim); text-align: center; }
+.vandrouka-photo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.vandrouka-photo-card { overflow: hidden; margin: 0; border: 1px solid var(--theme-elevation-150); border-radius: 12px; background: var(--theme-elevation-50); }
+.vandrouka-photo-card.is-approved { border-color: #86c89d; box-shadow: inset 0 0 0 1px rgb(22 101 52 / 10%); }
+.vandrouka-photo-card.is-rejected { opacity: .58; }
+.vandrouka-photo-card > img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--theme-elevation-100); }
+.vandrouka-photo-card-body { display: grid; gap: 6px; padding: 12px; }
+.vandrouka-photo-card-body > strong { text-transform: uppercase; letter-spacing: .05em; font-size: 11px; color: #2563eb; }
+.vandrouka-photo-card-body > span { min-height: 36px; font-weight: 700; line-height: 1.35; }
+.vandrouka-photo-card-body > small { color: var(--theme-text-dim); line-height: 1.35; }
+.vandrouka-photo-card-body > p { margin: 2px 0; padding: 8px 9px; border-radius: 7px; background: rgb(215 162 27 / 10%); color: var(--theme-text-dim); font-size: 11px; line-height: 1.4; }
+.vandrouka-photo-links, .vandrouka-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vandrouka-photo-links a { color: #2563eb; font-size: 12px; text-decoration: none; }
+.vandrouka-photo-actions { margin-top: 4px; }
+.vandrouka-photo-actions button:first-child { background: #166534; border-color: #166534; color: white; }
+
+@media (max-width: 600px) {
+  .vandrouka-photo-manager-heading { flex-direction: column; }
+  .vandrouka-photo-manager-heading > div:last-child { width: 100%; justify-content: stretch; }
+  .vandrouka-photo-manager-heading button { flex: 1; }
+  .vandrouka-photo-grid { grid-template-columns: 1fr; }
+}
+
+/* ── BELTRIP Admin UX polish — forms, actions, toggles ────────────────────── */
+.vandrouka-admin-heading-actions,
+.vandrouka-action-group,
+.vandrouka-toolbar-row,
+.vandrouka-photo-card-topline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vandrouka-admin-heading-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.vandrouka-toolbar-row {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.vandrouka-toolbar-row .vandrouka-search {
+  width: min(100%, 720px);
+  max-width: none;
+  margin: 0;
+}
+
+.vandrouka-button,
+.vandrouka-inline-select {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.vandrouka-button:hover:not(:disabled) { transform: translateY(-1px); }
+.vandrouka-button:focus-visible,
+.vandrouka-inline-select:focus-visible,
+.vandrouka-switch-control:focus-visible,
+.vandrouka-choice-grid button:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 22%);
+  outline-offset: 2px;
+}
+.vandrouka-button:disabled { opacity: .48; cursor: default; transform: none; }
+.vandrouka-button.is-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.vandrouka-button.is-primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+.vandrouka-button.is-secondary { background: var(--theme-elevation-0); border-color: var(--theme-elevation-200); color: var(--theme-text); }
+.vandrouka-button.is-secondary:hover:not(:disabled) { background: var(--theme-elevation-100); }
+.vandrouka-button.is-success { background: #166534; border-color: #166534; color: #fff; }
+.vandrouka-button.is-danger-ghost { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.vandrouka-button.is-small { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+.vandrouka-inline-select { background: var(--theme-elevation-0); border-color: var(--theme-elevation-200); color: var(--theme-text); font-weight: 600; }
+
+.vandrouka-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+.vandrouka-status-pill.is-success { background: #ecfdf3; border-color: #bbf7d0; color: #166534; }
+.vandrouka-status-pill.is-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.vandrouka-status-pill.is-danger { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.vandrouka-status-pill.is-info { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.vandrouka-status-pill.is-muted { background: var(--theme-elevation-100); border-color: var(--theme-elevation-150); color: var(--theme-text-dim); }
+.vandrouka-status-pill.is-neutral { background: var(--theme-elevation-50); border-color: var(--theme-elevation-200); color: var(--theme-text); }
+
+.vandrouka-table-wrap table { min-width: 980px; }
+.vandrouka-table-wrap tbody tr:hover td { background: rgb(37 99 235 / 3%); }
+.vandrouka-table-wrap th,
+.vandrouka-table-wrap td { vertical-align: middle; }
+.vandrouka-actions-column,
+.vandrouka-row-action {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 170px;
+  background: var(--theme-elevation-0) !important;
+  box-shadow: -8px 0 16px rgb(15 23 42 / 4%);
+}
+.vandrouka-actions-column { z-index: 4; background: var(--theme-elevation-100) !important; }
+.vandrouka-row-action { overflow: visible !important; max-width: none !important; }
+.vandrouka-action-group { flex-wrap: nowrap; }
+
+.vandrouka-loading { padding: 26px 4px; color: var(--theme-text-dim); }
+.vandrouka-editor-info,
+.vandrouka-editor-warning {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+.vandrouka-editor-info { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; }
+.vandrouka-editor-warning { border-color: #f0c36d; background: #fff9e8; }
+
+.vandrouka-editor form { display: block; }
+.vandrouka-editor-sections { display: grid; gap: 18px; }
+.vandrouka-editor-section {
+  margin: 0 !important;
+  padding: 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+}
+.vandrouka-editor-section-heading { margin-bottom: 15px; }
+.vandrouka-editor-section-heading h3 { margin: 0 0 4px; font-size: 16px; }
+.vandrouka-editor-section-heading p { margin: 0; color: var(--theme-text-dim); font-size: 12px; line-height: 1.45; }
+.vandrouka-editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.vandrouka-editor-field { min-width: 0; display: grid; align-content: start; gap: 7px; margin: 0; font-size: 13px; font-weight: 650; }
+.vandrouka-editor-field.is-wide { grid-column: 1 / -1; }
+.vandrouka-field-label { font-weight: 700; }
+.vandrouka-editor-field small { color: var(--theme-text-dim); font-size: 11px; font-weight: 450; line-height: 1.4; }
+.vandrouka-editor-field input,
+.vandrouka-editor-field select,
+.vandrouka-editor-field textarea {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 9px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  padding: 9px 11px;
+  font: inherit;
+  font-weight: 450;
+}
+.vandrouka-editor-field textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
+.vandrouka-editor-field input:focus,
+.vandrouka-editor-field select:focus,
+.vandrouka-editor-field textarea:focus {
+  outline: none;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+
+.vandrouka-switch-field {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 66px;
+  padding: 11px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background: var(--theme-elevation-0);
+}
+.vandrouka-switch-field > div { display: grid; gap: 3px; }
+.vandrouka-switch-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--theme-text-dim);
+  padding: 3px;
+  cursor: pointer;
+  font: inherit;
+}
+.vandrouka-switch-control > span {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 8%);
+  transition: background-color .16s ease;
+}
+.vandrouka-switch-control > span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 25%);
+  transition: transform .16s ease;
+}
+.vandrouka-switch-control.is-on { color: #1d4ed8; }
+.vandrouka-switch-control.is-on > span { background: #2563eb; }
+.vandrouka-switch-control.is-on > span::after { transform: translateX(20px); }
+.vandrouka-switch-control b { min-width: 25px; font-size: 12px; }
+
+.vandrouka-multiselect-field { gap: 8px; }
+.vandrouka-choice-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+.vandrouka-choice-grid button {
+  min-height: 32px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.vandrouka-choice-grid button.is-selected {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  box-shadow: inset 0 0 0 1px #bfdbfe;
+}
+
+.vandrouka-editor-actions {
+  position: sticky;
+  bottom: -24px;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 20px -24px -24px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--theme-elevation-150);
+  background: rgb(255 255 255 / 96%);
+  backdrop-filter: blur(8px);
+}
+
+/* Native Payload document forms: one consistent hierarchy instead of a long field wall. */
+.collection-edit .collapsible,
+.collection-create .collapsible,
+.document-fields .collapsible {
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+}
+.collection-edit .collapsible__toggle,
+.collection-create .collapsible__toggle,
+.document-fields .collapsible__toggle {
+  min-height: 48px;
+  padding: 12px 14px;
+  font-weight: 750;
+}
+.collection-edit .collapsible__content,
+.collection-create .collapsible__content,
+.document-fields .collapsible__content { padding-inline: 14px; }
+
+/* Replace naked content-form checkboxes with an explicit on/off switch. */
+.field-type.checkbox .checkbox-input {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background: var(--theme-elevation-50);
+}
+.field-type.checkbox .checkbox-input__label { margin: 0; font-weight: 650; }
+.field-type.checkbox .checkbox-input__input {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px !important;
+  height: 24px !important;
+  min-width: 44px;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #cbd5e1 !important;
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 9%);
+  transition: background-color .16s ease;
+}
+.field-type.checkbox .checkbox-input__input::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 28%);
+  transition: transform .16s ease;
+}
+.field-type.checkbox .checkbox-input__icon { display: none !important; }
+.field-type.checkbox .checkbox-input--checked .checkbox-input__input { background: #2563eb !important; }
+.field-type.checkbox .checkbox-input--checked .checkbox-input__input::after { transform: translateX(20px); }
+
+/* Sidebar fields should read like settings, not loose controls. */
+.document-fields__sidebar .field-type {
+  margin-bottom: 14px;
+}
+.document-fields__sidebar .field-type.checkbox .checkbox-input {
+  min-height: 50px;
+  background: var(--theme-elevation-0);
+}
+
+/* Payload document action bar: keep save/publish controls aligned and usable. */
+.doc-controls__controls,
+.doc-controls__controls-right,
+.doc-controls__controls-left {
+  align-items: center;
+  gap: 8px;
+}
+.doc-controls__controls .btn,
+.doc-controls__controls button {
+  min-height: 38px;
+  margin-block: 0 !important;
+  border-radius: 9px;
+}
+.doc-controls__controls .popup-button { min-height: 38px; }
+
+.vandrouka-photo-card-topline { justify-content: space-between; }
+
+@media (max-width: 800px) {
+  .vandrouka-admin-heading-actions { width: 100%; justify-content: flex-start; }
+  .vandrouka-toolbar-row .vandrouka-search { flex-wrap: wrap; }
+  .vandrouka-editor-grid { grid-template-columns: 1fr; }
+  .vandrouka-editor-field.is-wide { grid-column: auto; }
+  .vandrouka-switch-field { grid-template-columns: 1fr auto; }
+  .vandrouka-editor-actions { bottom: -18px; margin: 18px -18px -18px; padding: 12px 18px; }
+}
+
+@media (max-width: 520px) {
+  .vandrouka-admin-heading-actions,
+  .vandrouka-action-group { align-items: stretch; flex-direction: column; }
+  .vandrouka-admin-heading-actions .vandrouka-button,
+  .vandrouka-action-group .vandrouka-button,
+  .vandrouka-action-group .vandrouka-inline-select { width: 100%; }
+  .vandrouka-toolbar-row .vandrouka-search { flex-direction: column; }
+  .vandrouka-editor-section { padding: 14px; }
+  .vandrouka-editor-actions { flex-direction: column-reverse; }
+  .vandrouka-editor-actions .vandrouka-button { width: 100%; }
+}
+
+.vandrouka-current-photo {
+  margin: 22px 0 0 !important;
+  padding: 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+}
+.vandrouka-current-photo-card {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: 16px;
+  overflow: hidden;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+}
+.vandrouka-current-photo-card > img {
+  width: 100%;
+  height: 100%;
+  min-height: 170px;
+  max-height: 220px;
+  object-fit: cover;
+  background: var(--theme-elevation-100);
+}
+.vandrouka-current-photo-card > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 9px;
+  padding: 16px 16px 16px 0;
+}
+.vandrouka-current-photo-card strong { font-size: 13px; }
+.vandrouka-current-photo-card small { color: var(--theme-text-dim); line-height: 1.45; }
+.vandrouka-current-photo-card a { color: #2563eb; font-size: 12px; text-decoration: none; }
+@media (max-width: 620px) {
+  .vandrouka-current-photo-card { grid-template-columns: 1fr; }
+  .vandrouka-current-photo-card > img { max-height: 250px; }
+  .vandrouka-current-photo-card > div { padding: 0 14px 14px; }
+}
+
+/* CMS UX V3: readable BELTRIP branding and catalog filters. */
+.vandrouka-admin-logo { width: 156px; min-width: 132px; }
+.vandrouka-admin-icon { width: 76px; height: 24px; object-fit: contain; }
+
+.vandrouka-catalog-filters {
+  margin: -4px 0 18px;
+  padding: 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-50);
+}
+.vandrouka-catalog-filters-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.vandrouka-catalog-filters-heading > div { display: grid; gap: 3px; }
+.vandrouka-catalog-filters-heading strong { font-size: 14px; }
+.vandrouka-catalog-filters-heading span { color: var(--theme-text-dim); font-size: 12px; }
+.vandrouka-catalog-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 10px 12px;
+}
+.vandrouka-catalog-filter {
+  display: grid;
+  gap: 5px;
+  color: var(--theme-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.vandrouka-catalog-filter select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 8px;
+  background: var(--theme-input-bg, var(--theme-bg));
+  color: var(--theme-text);
+  padding: 8px 10px;
+}
+@media (max-width: 980px) {
+  .vandrouka-catalog-filter-grid { grid-template-columns: repeat(2, minmax(160px, 1fr)); }
+}
+@media (max-width: 600px) {
+  .vandrouka-catalog-filters-heading { flex-direction: column; }
+  .vandrouka-catalog-filter-grid { grid-template-columns: 1fr; }
+  .vandrouka-admin-logo { width: 132px; }
+  .vandrouka-admin-icon { width: 64px; height: 22px; }
 }

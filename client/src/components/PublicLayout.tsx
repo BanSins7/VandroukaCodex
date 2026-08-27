@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Globe, Menu, X } from "lucide-react";
@@ -9,6 +8,12 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
 import { Providers } from "@/components/Providers";
 import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
+import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
+import {
+  cmsLinksForZone,
+  isExternalCmsHref,
+  type CmsSiteLink,
+} from "@/lib/cmsSiteContent";
 import {
   LOCALE_LABELS,
   SUPPORTED_LOCALES,
@@ -25,10 +30,15 @@ interface PublicLayoutProps {
   children: React.ReactNode;
 }
 
+function fallbackLink(id: string, zone: CmsSiteLink["zone"], label: string, href: string, position: number): CmsSiteLink {
+  return { id, zone, label, href, position, external: false };
+}
+
 export function PublicLayout({ children }: PublicLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { t, i18n } = useTranslation();
+  const { settings, links } = useCmsSiteContent();
   const { isAuthenticated } = useAuthStore();
   const { changeLocale, pendingLocale } = useLocaleController();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -36,44 +46,86 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const locale = getLocaleFromPath(pathname) ?? normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
   const href = (path: string) => withLocale(path, locale);
   const activePathname = stripLocaleFromPath(pathname);
-  const isActive = (path: string) => activePathname === stripLocaleFromPath(path);
+  const isActive = (path: string) => !isExternalCmsHref(path) && activePathname === stripLocaleFromPath(path);
+  const resolveHref = (item: CmsSiteLink) =>
+    item.external || isExternalCmsHref(item.href) ? item.href : href(item.href);
 
-  const publicLinks = [
-    { path: "/about", label: t("publicLayout.about") },
-    { path: "/planner", label: t("publicLayout.planner") },
-    { path: "/catalog", label: t("publicLayout.catalog") },
-    { path: "/events", label: t("publicLayout.events") },
-    { path: "/tariffs", label: t("publicLayout.tariffs") },
-  ];
+  const cmsPrimaryLinks = cmsLinksForZone(links, "primary");
+  const publicLinks = cmsPrimaryLinks.length
+    ? cmsPrimaryLinks
+    : [
+        fallbackLink("about", "primary", t("publicLayout.about"), "/about", 0),
+        fallbackLink("planner", "primary", t("publicLayout.planner"), "/planner", 1),
+        fallbackLink("catalog", "primary", t("publicLayout.catalog"), "/catalog", 2),
+        fallbackLink("events", "primary", t("publicLayout.events"), "/events", 3),
+        fallbackLink("tariffs", "primary", t("publicLayout.tariffs"), "/tariffs", 4),
+      ];
+
+  const cmsProductLinks = cmsLinksForZone(links, "footer-product");
+  const productLinks = cmsProductLinks.length
+    ? cmsProductLinks
+    : [
+        fallbackLink("planner", "footer-product", t("publicLayout.planner"), "/planner", 0),
+        fallbackLink("tariffs", "footer-product", t("publicLayout.tariffs"), "/tariffs", 1),
+        fallbackLink("faq", "footer-product", t("publicLayout.faq"), "/faq", 2),
+        fallbackLink("catalog", "footer-product", t("publicLayout.catalog"), "/catalog", 3),
+        fallbackLink("events", "footer-product", t("publicLayout.events"), "/events", 4),
+        fallbackLink("blog", "footer-product", t("publicLayout.blog"), "/blog", 5),
+      ];
+
+  const cmsCompanyLinks = cmsLinksForZone(links, "footer-company");
+  const companyLinks = cmsCompanyLinks.length
+    ? cmsCompanyLinks
+    : [
+        fallbackLink("about", "footer-company", t("publicLayout.about"), "/about", 0),
+        fallbackLink("contacts", "footer-company", t("landing.footerContacts"), "/contacts", 1),
+        fallbackLink("cooperation", "footer-company", t("cooperation.footerLink"), "/cooperation", 2),
+        fallbackLink("privacy", "footer-company", t("landing.footerPrivacy"), "/privacy", 3),
+        fallbackLink("terms", "footer-company", t("landing.footerTerms"), "/terms", 4),
+        fallbackLink("payment", "footer-company", t("paymentInfo.footerLink"), "/payment-info", 5),
+      ];
 
   const accountPath = isAuthenticated ? "/dashboard" : "/auth";
+
+  const renderLink = (item: CmsSiteLink, className?: string, onClick?: () => void) => {
+    const external = item.external || isExternalCmsHref(item.href);
+    const resolved = resolveHref(item);
+    if (external) {
+      return (
+        <a
+          key={item.id}
+          href={resolved}
+          className={className}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClick}
+        >
+          {item.label}
+        </a>
+      );
+    }
+    return (
+      <Link key={item.id} href={resolved} className={className} onClick={onClick}>
+        {item.label}
+      </Link>
+    );
+  };
 
   return (
     <Providers>
       <div className={styles.wrap}>
         <header className={styles.header}>
           <div className={styles.headerInner}>
-            <Link href={href("/")} className={styles.logo} aria-label="BELTRIP — AI travel planner for Belarus">
-              <Image
-                src="/beltrip-logo.webp"
-                alt="BELTRIP — AI travel planner for Belarus"
-                width={1833}
-                height={568}
-                priority
+            <Link href={href("/")} className={styles.logo} aria-label={`${settings.siteName} — AI travel planner for Belarus`}>
+              <img
+                src={settings.logoUrl}
+                alt={`${settings.siteName} — AI travel planner for Belarus`}
                 className={styles.logoImage}
               />
             </Link>
 
             <nav className={styles.nav} aria-label={t("publicLayout.publicNavigation")}>
-              {publicLinks.map((item) => (
-                <Link
-                  key={item.path}
-                  href={href(item.path)}
-                  className={isActive(item.path) ? styles.active : undefined}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {publicLinks.map((item) => renderLink(item, isActive(item.href) ? styles.active : undefined))}
             </nav>
 
             <div className={styles.actions}>
@@ -118,16 +170,13 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
           {mobileMenuOpen && (
             <nav id="public-mobile-navigation" className={styles.mobileNav} aria-label={t("publicLayout.publicNavigation")}>
-              {publicLinks.map((item) => (
-                <Link
-                  key={item.path}
-                  href={href(item.path)}
-                  className={isActive(item.path) ? styles.active : undefined}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {publicLinks.map((item) =>
+                renderLink(
+                  item,
+                  isActive(item.href) ? styles.active : undefined,
+                  () => setMobileMenuOpen(false),
+                ),
+              )}
             </nav>
           )}
         </header>
@@ -138,11 +187,9 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           <div className={styles.footerInner}>
             <div className={styles.footerCol}>
               <div className={styles.footerBrand}>
-                <Image
-                  src="/beltrip-logo.webp"
-                  alt="BELTRIP"
-                  width={1833}
-                  height={568}
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.siteName}
                   className={styles.footerLogoImage}
                 />
               </div>
@@ -153,33 +200,27 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <div className={styles.footerCol}>
               <p className={styles.footerColTitle}>{t("publicLayout.product")}</p>
               <nav className={styles.footerLinks}>
-                <Link href={href("/planner")}>{t("publicLayout.planner")}</Link>
-                <Link href={href("/tariffs")}>{t("publicLayout.tariffs")}</Link>
-                <Link href={href("/faq")}>{t("publicLayout.faq")}</Link>
-                <Link href={href("/catalog")}>{t("publicLayout.catalog")}</Link>
-                <Link href={href("/events")}>{t("publicLayout.events")}</Link>
-                <Link href={href("/blog")}>{t("publicLayout.blog")}</Link>
+                {productLinks.map((item) => renderLink(item))}
               </nav>
             </div>
 
             <div className={styles.footerCol}>
               <p className={styles.footerColTitle}>{t("publicLayout.company")}</p>
               <nav className={styles.footerLinks}>
-                <Link href={href("/about")}>{t("publicLayout.about")}</Link>
-                <Link href={href("/contacts")}>{t("landing.footerContacts")}</Link>
-                <Link href={href("/cooperation")}>{t("cooperation.footerLink")}</Link>
-                <Link href={href("/privacy")}>{t("landing.footerPrivacy")}</Link>
-                <Link href={href("/terms")}>{t("landing.footerTerms")}</Link>
-                <Link href={href("/payment-info")}>{t("paymentInfo.footerLink")}</Link>
+                {companyLinks.map((item) => renderLink(item))}
               </nav>
             </div>
 
             <p className={styles.footerCopy}>
-              {t("landing.footerCopy", { year: new Date().getFullYear() })}
-              {" · "}
-              <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">
-                {t("landing.footerDeveloper")}
-              </a>
+              © {new Date().getFullYear()} {settings.footerCopyright}
+              {settings.developerUrl && settings.developerName ? (
+                <>
+                  {" · "}
+                  <a href={settings.developerUrl} target="_blank" rel="noopener noreferrer">
+                    {settings.developerName}
+                  </a>
+                </>
+              ) : null}
             </p>
           </div>
         </footer>

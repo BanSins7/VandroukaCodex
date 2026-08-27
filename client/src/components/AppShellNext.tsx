@@ -13,6 +13,8 @@ import {
   X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
+import { cmsLinksForZone, isExternalCmsHref } from "@/lib/cmsSiteContent";
 import { motion, AnimatePresence } from "motion/react";
 import { Avatar, Badge } from "./ui";
 import { NotificationCenter } from "./NotificationCenter";
@@ -33,6 +35,7 @@ import styles from "@/app/(app)/AppShell.module.scss";
 
 export function AppShellNext({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const { settings, links: cmsLinks } = useCmsSiteContent();
   const router = useRouter();
   const pathname = usePathname();
   const normalizedPathname = stripLocaleFromPath(pathname);
@@ -214,9 +217,8 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       {/* Sidebar */}
       <aside className={styles.sidebar} aria-label={t("nav.mainNavigation")}>
         <div className={styles.sidebarHeader}>
-          <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label={t("nav.homeAria")}>
-            <span className={styles.brandMark}>V</span>
-            <span className={styles.brandText}>BELTRIP</span>
+          <Link href={hrefFor("/dashboard/trips")} className={styles.brand} aria-label={`${settings.siteName}: ${t("nav.homeAria")}`}>
+            <img src={settings.logoUrl} alt={settings.siteName} className={styles.brandLogo} />
           </Link>
         </div>
 
@@ -363,14 +365,35 @@ export function AppShellNext({ children }: { children: ReactNode }) {
           {/* Скрываем футер на страницах карты и чата */}
           {!hideFooter && (
             <footer className={styles.appFooter}>
-              <span>© {new Date().getFullYear()} BELTRIP · TIC Belarus</span>
+              <span>© {new Date().getFullYear()} {settings.footerCopyright}</span>
               <div className={styles.appFooterLinks}>
-                <a href={hrefFor("/about")} target="_blank" rel="noopener noreferrer">{t("appShell.footerAbout")}</a>
-                <a href={hrefFor("/privacy")} target="_blank" rel="noopener noreferrer">{t("appShell.footerPrivacy")}</a>
-                <a href={hrefFor("/terms")} target="_blank" rel="noopener noreferrer">{t("appShell.footerTerms")}</a>
-                <a href={hrefFor("/payment-info")} target="_blank" rel="noopener noreferrer">{t("paymentInfo.footerLink")}</a>
-                <a href={hrefFor("/contacts")} target="_blank" rel="noopener noreferrer">{t("appShell.footerContacts")}</a>
-                <a href="https://dioxoid.com" target="_blank" rel="noopener noreferrer">{t("appShell.footerDev")}</a>
+                {(cmsLinksForZone(cmsLinks, "app-footer").length
+                  ? cmsLinksForZone(cmsLinks, "app-footer")
+                  : [
+                      { id: "about", href: "/about", label: t("appShell.footerAbout"), external: false },
+                      { id: "privacy", href: "/privacy", label: t("appShell.footerPrivacy"), external: false },
+                      { id: "terms", href: "/terms", label: t("appShell.footerTerms"), external: false },
+                      { id: "payment", href: "/payment-info", label: t("paymentInfo.footerLink"), external: false },
+                      { id: "contacts", href: "/contacts", label: t("appShell.footerContacts"), external: false },
+                    ]
+                ).map((item) => {
+                  const external = item.external || isExternalCmsHref(item.href);
+                  return (
+                    <a
+                      key={item.id}
+                      href={external ? item.href : hrefFor(item.href)}
+                      target={external ? "_blank" : undefined}
+                      rel={external ? "noopener noreferrer" : undefined}
+                    >
+                      {item.label}
+                    </a>
+                  );
+                })}
+                {settings.developerUrl && settings.developerName ? (
+                  <a href={settings.developerUrl} target="_blank" rel="noopener noreferrer">
+                    {settings.developerName}
+                  </a>
+                ) : null}
               </div>
             </footer>
           )}

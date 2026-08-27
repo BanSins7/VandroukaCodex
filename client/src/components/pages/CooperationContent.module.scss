@@ -18,6 +18,16 @@
   letter-spacing: $letter-meta; text-transform: uppercase;
 }
 
+.cmsBody {
+  margin: 0 0 $space-20;
+  padding: $space-20;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  color: var(--c-text);
+  line-height: $lh-relaxed;
+}
+
 .tabs {
   display: grid; grid-template-columns: 1fr 1fr; gap: $space-10; margin-bottom: $space-20;
   button {

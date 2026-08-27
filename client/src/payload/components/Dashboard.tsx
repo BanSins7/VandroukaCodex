@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@payloadcms/ui";
 import Link from "next/link";
 import {
   CartesianGrid,
@@ -29,61 +30,71 @@ type Overview = {
   };
   queue: Record<string, number | null>;
 };
-type Product = {
-  status: "configured" | "unavailable" | "not-configured";
-  notice: string;
-  activity?: { dau: number; wau: number; mau: number; visitors: number };
-  funnel?: Array<{ event: string; users: number }>;
-  retention?: { d1: number | null; d7: number | null; d30: number | null };
-  sources?: Array<{ source: string; users: number }>;
+
+type QuickAction = {
+  labelKey: string;
+  href: string;
+  roles: string[];
 };
 
 const COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#16a34a", "#f59e0b", "#db2777"];
+const CONTENT_ROLES = ["superadmin", "admin", "content-manager"];
+const ADMIN_ROLES = ["superadmin", "admin"];
+const MODERATION_ROLES = ["superadmin", "admin", "moderator"];
+
+const QUICK_ACTIONS: QuickAction[] = [
+  { labelKey: "adminDashboard.quickCatalog", href: "/admin/data?resource=catalog", roles: CONTENT_ROLES },
+  { labelKey: "adminDashboard.quickEvents", href: "/admin/collections/events", roles: CONTENT_ROLES },
+  { labelKey: "adminDashboard.quickBlog", href: "/admin/collections/blog-posts", roles: CONTENT_ROLES },
+  { labelKey: "adminDashboard.quickUsers", href: "/admin/data?resource=users", roles: ADMIN_ROLES },
+  { labelKey: "adminDashboard.quickTrips", href: "/admin/data?resource=trips", roles: ADMIN_ROLES },
+  { labelKey: "adminDashboard.quickModeration", href: "/admin/data?resource=messages", roles: MODERATION_ROLES },
+  { labelKey: "adminDashboard.quickNews", href: "/admin/data?resource=news", roles: CONTENT_ROLES },
+  { labelKey: "adminDashboard.quickEscort", href: "/admin/data?resource=escort-requests", roles: ADMIN_ROLES },
+  { labelKey: "adminDashboard.quickPartners", href: "/admin/data?resource=partner-requests", roles: CONTENT_ROLES },
+];
 
 function Card({ title, value, note }: { title: string; value: string | number; note?: string }) {
   return <article className="vandrouka-stat-card"><strong>{value}</strong><span>{title}</span>{note && <small>{note}</small>}</article>;
 }
 
-function Distribution({ title, rows, emptyLabel }: { title: string; rows: Array<{ label: string; value: number }>; emptyLabel: string }) {
+function Distribution({ title, rows, emptyLabel, unspecifiedLabel }: { title: string; rows: Array<{ label: string; value: number }>; emptyLabel: string; unspecifiedLabel: string }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   return <article className="vandrouka-distribution-card"><h3>{title}</h3>{rows.length === 0
     ? <p>{emptyLabel}</p>
-    : rows.map((row) => <div key={row.label}><span>{row.label || "Не указан"}</span><strong>{row.value}</strong><i style={{ width: `${total ? (row.value / total) * 100 : 0}%` }} /></div>)}</article>;
+    : rows.map((row) => <div key={row.label}><span>{row.label || unspecifiedLabel}</span><strong>{row.value}</strong><i style={{ width: `${total ? (row.value / total) * 100 : 0}%` }} /></div>)}</article>;
 }
 
 export default function Dashboard() {
-  // The operational admin is intentionally Russian-first and must not inherit
-  // the public site's remembered locale or the browser language.
   const { t } = useTranslation("translation", { lng: "ru" });
+  const { user } = useAuth();
+  const role = String((user as { role?: string } | null)?.role ?? "");
   const [range, setRange] = useState<Range>("30d");
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [product, setProduct] = useState<Product | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
     setError("");
-    fetch(`/api/admin/overview?range=${range}`, { signal: controller.signal }).then((response) => {
+    fetch(`/api/admin/overview?range=${range}`, { signal: controller.signal })
+      .then((response) => {
         if (!response.ok) throw new Error(t("adminDashboard.loadError"));
         return response.json() as Promise<Overview>;
-      }).then(setOverview).catch((caught) => {
+      })
+      .then(setOverview)
+      .catch((caught) => {
         if (caught instanceof Error && caught.name !== "AbortError") setError(caught.message);
-      });
-    fetch(`/api/admin/analytics/product?range=${range}`, { signal: controller.signal }).then((response) => {
-        if (!response.ok) throw new Error(t("adminDashboard.analyticsError"));
-        return response.json() as Promise<Product>;
-      }).then(setProduct).catch((caught) => {
-        if (caught instanceof Error && caught.name !== "AbortError") setProduct({ status: "unavailable", notice: t("adminDashboard.analyticsError") });
       });
     return () => controller.abort();
   }, [range, t]);
 
   const verifiedPercent = useMemo(() => overview?.totals.users
     ? Math.round((overview.totals.verified_users / overview.totals.users) * 100) : 0, [overview]);
+  const quickActions = QUICK_ACTIONS.filter((action) => action.roles.includes(role));
 
   return <main className="vandrouka-admin-page">
     <header className="vandrouka-admin-heading">
-      <div><h1>{t("adminDashboard.title")}</h1><p>{t("adminDashboard.subtitleLive")}</p></div>
+      <div><h1>{t("adminDashboard.title")}</h1><p>{t("adminDashboard.operationsSubtitle")}</p></div>
       <label>{t("adminDashboard.period")}<select value={range} onChange={(event) => setRange(event.target.value as Range)}>
         <option value="7d">7</option><option value="30d">30</option><option value="90d">90</option><option value="365d">365</option><option value="all">{t("adminDashboard.allTime")}</option>
       </select></label>
@@ -118,7 +129,7 @@ export default function Dashboard() {
       </section>
 
       <section className="vandrouka-distribution-grid">
-        <Distribution title={t("adminDashboard.tripsByType")} rows={overview.distributions.tripModes} emptyLabel={t("adminDashboard.noData")} />
+        <Distribution title={t("adminDashboard.tripsByType")} rows={overview.distributions.tripModes} emptyLabel={t("adminDashboard.noData")} unspecifiedLabel={t("adminDashboard.unspecified")} />
       </section>
 
       <section><h2>{t("adminDashboard.actionQueue")}</h2><div className="vandrouka-stat-grid vandrouka-queue-grid">
@@ -129,27 +140,8 @@ export default function Dashboard() {
       </div></section>
     </>}
 
-    <section><h2>{t("adminDashboard.productAnalytics")}</h2>
-      {product && <div className={`vandrouka-analytics-status is-${product.status}`}><p>{product.notice}</p>
-        {product.activity && <div className="vandrouka-stat-grid"><Card title="DAU" value={product.activity.dau} /><Card title="WAU" value={product.activity.wau} /><Card title="MAU" value={product.activity.mau} /><Card title={t("adminDashboard.consentedVisitors")} value={product.activity.visitors} /></div>}
-        {product.funnel && <div className="vandrouka-funnel">{product.funnel.map((step) => <div key={step.event}><strong>{step.users}</strong><span>{t(`adminDashboard.funnel.${step.event}`)}</span></div>)}</div>}
-        {product.retention && <div className="vandrouka-stat-grid vandrouka-retention"><Card title={t("adminDashboard.d1Retention")} value={product.retention.d1 == null ? "—" : `${product.retention.d1}%`} /><Card title={t("adminDashboard.d7Retention")} value={product.retention.d7 == null ? "—" : `${product.retention.d7}%`} /><Card title={t("adminDashboard.d30Retention")} value={product.retention.d30 == null ? "—" : `${product.retention.d30}%`} /></div>}
-        {product.sources && product.sources.length > 0 && <div className="vandrouka-sources"><h3>{t("adminDashboard.trafficSources")}</h3>{product.sources.map((source) => <div key={source.source}><span>{source.source}</span><strong>{source.users}</strong></div>)}</div>}
-      </div>}
-    </section>
-
     <section><h2>{t("adminDashboard.quickActions")}</h2><div className="vandrouka-admin-links">
-      <Link href="/admin/data?resource=users">{t("adminDashboard.manageUsers")}</Link>
-      <Link href="/admin/data?resource=trips">{t("adminDashboard.tripsLink")}</Link>
-      <Link href="/admin/data?resource=messages">{t("adminDashboard.moderateChats")}</Link>
-      <Link href="/admin/data?resource=catalog">{t("adminDashboard.catalog")}</Link>
-      <Link href="/admin/collections/blog-posts">{t("adminDashboard.blogPosts")}</Link>
-      <Link href="/admin/collections/participants">{t("adminDashboard.participants")}</Link>
-      <Link href="/admin/collections/championships">{t("adminDashboard.championships")}</Link>
-      <Link href="/admin/collections/events">{t("adminDashboard.events")}</Link>
-      <Link href="/admin/collections/opportunities">{t("adminDashboard.opportunities")}</Link>
-      <Link href="/admin/collections/jury-members">{t("adminDashboard.jury")}</Link>
-      <Link href="/admin/collections/faq-items">{t("adminDashboard.faq")}</Link>
+      {quickActions.map((action) => <Link key={action.href} href={action.href}>{t(action.labelKey)}</Link>)}
     </div></section>
   </main>;
 }

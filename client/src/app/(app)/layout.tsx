@@ -75,6 +75,7 @@ export default async function RootLayout({
   const headerStore = await headers();
   const headerLocale = headerStore.get("x-vandrouka-locale");
   const locale = isSupportedLocale(headerLocale) ? headerLocale : DEFAULT_LOCALE;
+  const jsonLd = await siteJsonLd(locale);
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -91,7 +92,7 @@ export default async function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd(locale)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
       <body className={`${manrope.variable} ${jetbrainsMono.variable} ${plusJakarta.variable}`}>

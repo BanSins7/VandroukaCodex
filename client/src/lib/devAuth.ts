@@ -1,24 +1,28 @@
 import type { User } from "@/store/authStore";
 
-/** Legacy markers — sessions with this refresh token are migrated to real JWT on init. */
+/** Legacy markers — sessions with this refresh token are migrated only when dev auth is explicitly enabled. */
 export const DEV_ACCESS_TOKEN = "dev-mock-access";
 export const DEV_REFRESH_TOKEN = "dev-mock-refresh";
 
-/** Primary dev account — see server/src/seeds/devUser.ts */
-export const DEV_LOGIN_EMAIL = "bazykserafim@gmail.com";
-export const DEV_LOGIN_PASSWORD = "demo1234";
+export const DEV_LOGIN_EMAIL = process.env.NEXT_PUBLIC_DEV_LOGIN_EMAIL?.trim() || "developer@localhost.invalid";
+export const DEV_LOGIN_PASSWORD = process.env.NEXT_PUBLIC_DEV_LOGIN_PASSWORD ?? "";
 
-/** Fallback profile when backend is offline in dev. */
+/** Fallback profile used only by explicitly enabled local developer auth. */
 export const DEV_MOCK_USER: User = {
-  id: "dev-serafim",
+  id: "dev-local",
   email: DEV_LOGIN_EMAIL,
-  name: "Serafim",
-  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Serafim",
+  name: "Developer",
+  avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Developer",
   isVerified: true,
 };
 
 export function isDevAuthEnabled(): boolean {
-  return process.env.NODE_ENV === "development";
+  return (
+    process.env.NODE_ENV === "development" &&
+    process.env.NEXT_PUBLIC_ENABLE_DEV_AUTH === "true" &&
+    /^\S+@\S+\.\S+$/.test(DEV_LOGIN_EMAIL) &&
+    DEV_LOGIN_PASSWORD.length >= 8
+  );
 }
 
 export function isDevAuthSession(refreshToken: string | null): boolean {
@@ -28,5 +32,6 @@ export function isDevAuthSession(refreshToken: string | null): boolean {
 export async function loginDevUserViaBackend(
   post: <T>(path: string, body: unknown, opts?: { skipAuth?: boolean }) => Promise<T>
 ): Promise<{ user: User; accessToken: string; refreshToken: string }> {
+  if (!isDevAuthEnabled()) throw new Error("Developer login is disabled");
   return post("/auth/login", { email: DEV_LOGIN_EMAIL, password: DEV_LOGIN_PASSWORD }, { skipAuth: true });
 }

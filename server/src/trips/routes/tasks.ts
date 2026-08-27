@@ -11,6 +11,17 @@ import { uuid } from "../../lib/ids.js";
 
 export const tasksRouter = Router({ mergeParams: true });
 
+async function isTripParticipant(tripId: string, userId: string): Promise<boolean> {
+  const row = await queryOne<{ ok: number }>(
+    `SELECT 1 AS ok
+     FROM trips t
+     LEFT JOIN trip_members tm ON tm.trip_id = t.id AND tm.user_id = $2
+     WHERE t.id = $1 AND (t.owner_id = $2 OR tm.user_id IS NOT NULL)`,
+    [tripId, userId]
+  );
+  return Boolean(row);
+}
+
 tasksRouter.get("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
@@ -39,7 +50,11 @@ tasksRouter.post("/", async (req: AuthedRequest, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
   const assigneeId = parsed.data.assigneeId ?? parsed.data.assignee_id ?? null;
+  if (assigneeId && !(await isTripParticipant(tripId, assigneeId))) {
+    return res.status(400).json({ error: "Assignee must be a trip participant", code: "TASK_ASSIGNEE_NOT_IN_TRIP" });
+  }
   const assignee = assigneeId ? await getUser(assigneeId) : null;
+  if (assigneeId && !assignee) return res.status(400).json({ error: "Assignee not found" });
   const id = uuid();
 
   const nextPos = await queryOne<{ m: number | null }>(
@@ -91,27 +106,33 @@ tasksRouter.patch("/:taskId", async (req: AuthedRequest, res) => {
   ]);
   if (!row) return res.status(404).json({ error: "Task not found" });
 
-  const assigneeId = parsed.data.assigneeId ?? parsed.data.assignee_id;
+  const assigneeSpecified = parsed.data.assigneeId !== undefined || parsed.data.assignee_id !== undefined;
+  const assigneeId = parsed.data.assigneeId !== undefined ? parsed.data.assigneeId : parsed.data.assignee_id;
+  if (assigneeSpecified && assigneeId && !(await isTripParticipant(tripId, assigneeId))) {
+    return res.status(400).json({ error: "Assignee must be a trip participant", code: "TASK_ASSIGNEE_NOT_IN_TRIP" });
+  }
   const assignee = assigneeId ? await getUser(assigneeId) : null;
+  if (assigneeSpecified && assigneeId && !assignee) return res.status(400).json({ error: "Assignee not found" });
   const completed = parsed.data.completed;
 
   await query(
     `UPDATE tasks SET
        title = COALESCE($1, title),
        description = COALESCE($2, description),
-       assignee_id = COALESCE($3, assignee_id),
-       assignee_name = COALESCE($4, assignee_name),
-       completed = COALESCE($5, completed),
-       completed_at = CASE WHEN $5 IS NULL THEN completed_at WHEN $5 = true THEN now() ELSE NULL END,
-       completed_by = CASE WHEN $5 IS NULL THEN completed_by WHEN $5 = true THEN $6 ELSE NULL END,
-       position = COALESCE($7, position),
+       assignee_id = CASE WHEN $3::boolean THEN $4 ELSE assignee_id END,
+       assignee_name = CASE WHEN $3::boolean THEN $5 ELSE assignee_name END,
+       completed = COALESCE($6, completed),
+       completed_at = CASE WHEN $6 IS NULL THEN completed_at WHEN $6 = true THEN now() ELSE NULL END,
+       completed_by = CASE WHEN $6 IS NULL THEN completed_by WHEN $6 = true THEN $7 ELSE NULL END,
+       position = COALESCE($8, position),
        updated_at = now()
-     WHERE id = $8`,
+     WHERE id = $9`,
     [
       parsed.data.title ?? null,
       parsed.data.description ?? null,
-      assignee?.id ?? row.assignee_id,
-      assignee?.name ?? row.assignee_name,
+      assigneeSpecified,
+      assignee?.id ?? null,
+      assignee?.name ?? null,
       completed === undefined ? null : completed,
       req.user!.sub,
       parsed.data.position ?? null,

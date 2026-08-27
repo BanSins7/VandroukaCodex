@@ -28,5 +28,11 @@ export function validateServerEnv(): void {
   if (mode === "production") {
     requireEnv("FRONTEND_URL");
     requireEnv("CORS_ORIGIN");
+    if (process.env.EMAIL_VERIFICATION_TEMPORARY_BYPASS === "true") {
+      throw new Error("[env] EMAIL_VERIFICATION_TEMPORARY_BYPASS must be false in production");
+    }
+    if (process.env.ENABLE_DEV_USER_SEED === "true") {
+      throw new Error("[env] ENABLE_DEV_USER_SEED must be false in production");
+    }
   }
 }

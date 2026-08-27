@@ -4,6 +4,13 @@ import { hub } from "./hub.js";
 import { AI_GUIDE_USER_ID, AI_GUIDE_USER_NAME } from "../constants/aiGuide.js";
 import { isTripMember } from "../trips/access.js";
 
+function positiveInterval(name: string, fallback: number): number {
+  const parsed = Number(process.env[name] ?? fallback);
+  return Number.isFinite(parsed) && parsed >= 5_000 ? Math.round(parsed) : fallback;
+}
+
+const MEMBERSHIP_RECHECK_MS = positiveInterval("WS_MEMBERSHIP_RECHECK_MS", 30_000);
+
 export function attachHandlers(ws: WebSocket, client: WsClient) {
   hub.join(client);
 
@@ -11,7 +18,7 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
     void isTripMember(client.tripId, client.userId).then((allowed) => {
       if (!allowed) hub.disconnectUser(client.tripId, client.userId, "Trip access revoked");
     }).catch(() => undefined);
-  }, 5_000);
+  }, MEMBERSHIP_RECHECK_MS);
   accessTimer.unref();
 
   ws.on("message", async (raw: RawData) => {
@@ -19,13 +26,17 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
       hub.disconnectUser(client.tripId, client.userId, "Trip access revoked");
       return;
     }
-    let msg: any;
+
+    let msg: unknown;
     try {
       msg = JSON.parse(raw.toString());
     } catch {
       return;
     }
-    switch (msg?.type) {
+    if (!msg || typeof msg !== "object") return;
+    const body = msg as Record<string, unknown>;
+
+    switch (body.type) {
       case "ping":
         try {
           ws.send(JSON.stringify({ type: "pong" }));
@@ -66,11 +77,17 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
           { exceptUser: client.userId }
         );
         break;
-      case "location_share":
-        if (typeof msg.lat === "number" && typeof msg.lng === "number") {
-          hub.setLocation(client, msg.lat, msg.lng);
+      case "location_share": {
+        const lat = body.lat;
+        const lng = body.lng;
+        if (
+          typeof lat === "number" && Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
+          typeof lng === "number" && Number.isFinite(lng) && lng >= -180 && lng <= 180
+        ) {
+          hub.setLocation(client, lat, lng);
         }
         break;
+      }
       case "location_off":
         hub.clearLocation(client);
         break;

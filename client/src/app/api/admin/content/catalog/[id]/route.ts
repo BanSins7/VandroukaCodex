@@ -7,7 +7,7 @@ import { getBackendApiUrl } from "@/lib/backendUrl";
 
 const allowedLicenses = new Set([
   "cc0", "cc0-1.0", "cc-by-2.0", "cc-by-3.0", "cc-by-4.0",
-  "cc-by-sa-2.0", "cc-by-sa-3.0", "cc-by-sa-4.0", "public-domain", "proprietary-approved",
+  "cc-by-sa-2.0", "cc-by-sa-3.0", "cc-by-sa-4.0", "public-domain", "pexels-license", "proprietary-approved",
 ]);
 
 function normalizedLicense(value: string): string {
@@ -39,6 +39,14 @@ function safeExternalUrl(value: string): boolean {
 const nullableUrl = z.string().trim().max(1000).refine(safeExternalUrl, "Некорректный или небезопасный URL").nullable();
 const nullableDate = z.string().datetime({ offset: true }).nullable();
 
+const themeTag = z.enum([
+  "sightseeing", "unesco-world-heritage", "unesco-tentative", "unesco-intangible",
+  "eco-tourism", "religious-tourism", "ethno-tourism", "military-history",
+  "gastronomic-tourism", "active-tourism", "agritourism", "event-tourism", "educational-tourism",
+  "business-tourism", "industrial-tourism", "hunting-tourism", "national-park", "nature-reserve", "zakaznik", "ramsar", "biosphere",
+]);
+const protectedTag = z.enum(["national-park", "nature-reserve", "zakaznik", "ramsar", "biosphere"]);
+
 const schema = z.object({
   name: z.string().trim().min(2).max(200).optional(),
   nameRu: z.string().trim().max(200).nullable().optional(),
@@ -57,6 +65,11 @@ const schema = z.object({
   region: z.string().trim().max(160).nullable().optional(),
   address: z.string().trim().max(500).nullable().optional(),
   geocodingSource: z.string().trim().max(300).nullable().optional(),
+  themeTags: z.array(themeTag).max(20).optional(),
+  aliases: z.array(z.string().trim().min(1).max(200)).max(40).optional(),
+  unescoStatus: z.enum(["world-heritage", "tentative", "intangible"]).nullable().optional(),
+  protectedAreaTags: z.array(protectedTag).max(10).optional(),
+  alesyaEnabled: z.boolean().optional(),
   rating: z.number().min(0).max(10).optional(),
   ratingSourceUrl: nullableUrl.optional(),
   ratingScale: z.number().positive().max(100).nullable().optional(),
@@ -111,6 +124,7 @@ const fieldMap = {
   descriptionBe: "description_be", descriptionZh: "description_zh", localeFallbacks: "locale_fallbacks",
   category: "category", sourceCategory: "source_category", city: "city", region: "region",
   address: "address", geocodingSource: "geocoding_source",
+  themeTags: "theme_tags", aliases: "aliases", unescoStatus: "unesco_status", protectedAreaTags: "protected_area_tags", alesyaEnabled: "alesya_enabled",
   rating: "rating", ratingSourceUrl: "rating_source_url", ratingScale: "rating_scale", ratingCount: "rating_count",
   ratingVerifiedAt: "rating_verified_at", price: "price", entryFee: "entry_fee", entryFeeSourceUrl: "entry_fee_source_url",
   entryFeeSourceReference: "entry_fee_source_reference", entryFeeVerifiedAt: "entry_fee_verified_at", duration: "duration",
@@ -134,6 +148,9 @@ function validateMergedCatalogRow(row: Record<string, unknown>) {
     const lng = Number(row.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 51.2 || lat > 56.3 || lng < 23.1 || lng > 32.8) {
       throw new AdminHttpError(400, "Публичное туристическое место должно находиться в границах Беларуси");
+    }
+    if (!row.photo_approved || typeof row.image !== "string" || !row.image.trim()) {
+      throw new AdminHttpError(400, "Перед публикацией выберите и подтвердите фотографию с проверенными правами");
     }
     const fallbacks = new Set(Array.isArray(row.locale_fallbacks) ? row.locale_fallbacks : []);
     const missingLocales = [
@@ -185,6 +202,9 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       const photoRightsTouched = [
         "photoSourceUrl", "photoAttribution", "photoLicenseCode", "photoLicenseUrl", "photoVerifiedAt", "photoApproved",
       ].some((key) => Object.prototype.hasOwnProperty.call(body, key));
+      const taxonomyTouched = ["themeTags", "aliases", "unescoStatus", "protectedAreaTags", "alesyaEnabled"]
+        .some((key) => Object.prototype.hasOwnProperty.call(body, key));
+      if (taxonomyTouched) assignments.push("taxonomy_verified_at=now()", "catalog_version=2");
       values.push(admin.email, id);
       assignments.push(`moderated_by=$${values.length - 1}`, "moderated_at=now()", "rag_status='pending'", "rag_indexed_at=NULL");
       const updated = await client.query(

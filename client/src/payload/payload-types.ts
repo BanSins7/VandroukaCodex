@@ -68,14 +68,14 @@ export interface Config {
   blocks: {};
   collections: {
     'admin-users': AdminUser;
+    'site-media': SiteMedia;
+    'site-settings': SiteSetting;
+    'site-links': SiteLink;
+    'site-texts': SiteText;
     'blog-posts': BlogPost;
     pages: Page;
-    'faq-items': FaqItem;
-    participants: Participant;
-    championships: Championship;
+    'page-blocks': PageBlock;
     events: Event;
-    opportunities: Opportunity;
-    'jury-members': JuryMember;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,14 +84,14 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     'admin-users': AdminUsersSelect<false> | AdminUsersSelect<true>;
+    'site-media': SiteMediaSelect<false> | SiteMediaSelect<true>;
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    'site-links': SiteLinksSelect<false> | SiteLinksSelect<true>;
+    'site-texts': SiteTextsSelect<false> | SiteTextsSelect<true>;
     'blog-posts': BlogPostsSelect<false> | BlogPostsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
-    'faq-items': FaqItemsSelect<false> | FaqItemsSelect<true>;
-    participants: ParticipantsSelect<false> | ParticipantsSelect<true>;
-    championships: ChampionshipsSelect<false> | ChampionshipsSelect<true>;
+    'page-blocks': PageBlocksSelect<false> | PageBlocksSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
-    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
-    'jury-members': JuryMembersSelect<false> | JuryMembersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -141,11 +141,6 @@ export interface AdminUser {
   id: number;
   name: string;
   role: 'superadmin' | 'admin' | 'content-manager' | 'moderator';
-  /**
-   * Двухфакторная аутентификация (TOTP). Настройте через API: POST /api/admin/2fa/setup
-   */
-  totp_enabled?: boolean | null;
-  totp_secret?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -166,7 +161,151 @@ export interface AdminUser {
   collection: 'admin-users';
 }
 /**
- * Пользовательские статьи блога с ручной модерацией перед публикацией
+ * Изображения и видео сайта. При первичной синхронизации сюда добавляются основные системные медиа как черновики «Нужно проверить». Фото каталога мест хранятся отдельно в «Каталоге мест» и здесь не дублируются. Публикуйте внешний материал только после проверки прав.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-media".
+ */
+export interface SiteMedia {
+  id: number;
+  status: 'draft' | 'published';
+  kind: 'image' | 'video';
+  /**
+   * Не публикуйте внешний материал, пока права не проверены.
+   */
+  rights_status: 'owned' | 'permission' | 'licensed' | 'review';
+  verified_at?: string | null;
+  title: string;
+  /**
+   * Стабильный ключ экрана: auth.hero.background, landing.place.mir, seo.default-og. Для блоков страниц можно использовать page.<slug>.*.
+   */
+  slot_key?: string | null;
+  /**
+   * Например /media/mir-castle.webp или https://cdn.example.by/mir-castle.webp
+   */
+  url: string;
+  alt_ru?: string | null;
+  alt_be?: string | null;
+  alt_en?: string | null;
+  alt_zh?: string | null;
+  source_url?: string | null;
+  author?: string | null;
+  license?: string | null;
+  license_url?: string | null;
+  attribution?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Основные настройки BELTRIP. Контакты, медиа, SEO и данные подвала сгруппированы отдельно, чтобы не искать поля в длинной форме.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  singleton_key: string;
+  status: 'draft' | 'published';
+  site_name: string;
+  /**
+   * Путь из public или HTTPS URL из медиатеки/CDN.
+   */
+  logo_url: string;
+  contact_email?: string | null;
+  info_email?: string | null;
+  support_email?: string | null;
+  privacy_email?: string | null;
+  legal_email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  hours?: string | null;
+  company_legal_name?: string | null;
+  unp?: string | null;
+  legal_address?: string | null;
+  registration_info?: string | null;
+  /**
+   * Путь из public или HTTPS URL.
+   */
+  hero_summer_video?: string | null;
+  /**
+   * Путь из public или HTTPS URL.
+   */
+  hero_winter_video?: string | null;
+  /**
+   * Путь из public или HTTPS URL.
+   */
+  default_og_image?: string | null;
+  seo_title_ru?: string | null;
+  seo_description_ru?: string | null;
+  seo_title_be?: string | null;
+  seo_description_be?: string | null;
+  seo_title_en?: string | null;
+  seo_description_en?: string | null;
+  seo_title_zh?: string | null;
+  seo_description_zh?: string | null;
+  footer_copyright?: string | null;
+  developer_name?: string | null;
+  developer_url?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Пункты главного меню и подвала. Выберите зону, подписи и ссылку. Поле «Порядок отображения» нужно только для перестановки пунктов внутри одной зоны.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-links".
+ */
+export interface SiteLink {
+  id: number;
+  status: 'draft' | 'published';
+  zone: 'primary' | 'footer-product' | 'footer-company' | 'landing-legal' | 'app-footer';
+  /**
+   * Обычно включается только для внешних сайтов.
+   */
+  external?: boolean | null;
+  /**
+   * Меньшее число показывается раньше: 0 — первым, 1 — следующим и т.д. Если порядок менять не нужно, оставьте значение как есть.
+   */
+  position?: number | null;
+  label_ru: string;
+  label_be?: string | null;
+  label_en?: string | null;
+  label_zh?: string | null;
+  /**
+   * Например /catalog, https://example.by, mailto:hello@example.by или tel:+375...
+   */
+  href: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Редактируемые подписи интерфейса. В черновике сайт использует встроенный текст; после публикации значение из CMS подменяет его без нового деплоя.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-texts".
+ */
+export interface SiteText {
+  id: number;
+  status: 'draft' | 'published';
+  area: 'global' | 'landing' | 'public' | 'auth' | 'dashboard' | 'trips' | 'billing' | 'notifications' | 'other';
+  updated_by?: string | null;
+  /**
+   * Например landing.footerContacts или auth.login.title. Ключ меняйте только если знаете соответствующий i18n-ключ.
+   */
+  key: string;
+  /**
+   * Служебная заметка для редакторов. На сайте не показывается.
+   */
+  description?: string | null;
+  value_ru?: string | null;
+  value_be?: string | null;
+  value_en?: string | null;
+  value_zh?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Статьи блога BELTRIP. Старые статьи из public.blog_posts импортируются сюда при admin:sync-site-content. Если после синхронизации список пуст, в исходной базе действительно нет статей; новые пользовательские материалы появляются здесь со статусом «На проверке».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "blog-posts".
@@ -174,50 +313,68 @@ export interface AdminUser {
 export interface BlogPost {
   id: number;
   /**
-   * Поставьте 'Опубликовано', чтобы статья появилась в блоге.
+   * Поставьте «Опубликовано», когда статья полностью проверена.
    */
   status: 'pending' | 'approved' | 'rejected';
+  /**
+   * Выделяет материал среди обычных публикаций.
+   */
   featured?: boolean | null;
-  category: 'routes' | 'tips' | 'culture' | 'nature' | 'food' | 'history';
+  /**
+   * Если оставить пустым, рассчитается автоматически.
+   */
+  reading_time?: number | null;
+  published_at?: string | null;
+  submitted_by_name: string;
+  submitted_by_email: string;
+  submitted_by_id: string;
   title: string;
+  category: 'routes' | 'tips' | 'culture' | 'nature' | 'food' | 'history';
+  /**
+   * Можно оставить пустым — адрес сформируется автоматически.
+   */
   slug?: string | null;
   excerpt: string;
   /**
-   * Поддерживаются простые абзацы, заголовки через ## и списки через '- '.
+   * Поддерживаются абзацы, заголовки через ## и списки через «- ».
    */
   content: string;
   cover_image?: string | null;
   /**
-   * Теги через запятую, например: Минск, кафе, маршрут
+   * Через запятую: Минск, кафе, маршрут.
    */
   tags?: string | null;
-  submitted_by_id: string;
-  submitted_by_name: string;
-  submitted_by_email: string;
   author_role?: string | null;
-  reading_time?: number | null;
-  published_at?: string | null;
+  /**
+   * Укажите конкретно, что нужно исправить автору.
+   */
   rejection_reason?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Статические страницы сайта. Используйте slug: about, tariffs, contacts, privacy, terms. Черновики не публикуются. Если опубликованная запись существует, публичная страница автоматически берёт заголовок, подзаголовок и основной текст из CMS.
+ * Статические страницы сайта. При первичной синхронизации создаются безопасные черновики основных страниц; они не меняют публичный сайт, пока вы сами их не заполните и не опубликуете. Для каждого языка используется отдельная запись.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
 export interface Page {
   id: number;
+  page_key: string;
+  locale: 'ru' | 'be' | 'en' | 'zh';
   /**
-   * Поддерживаемые публичные страницы: about, tariffs, contacts, privacy, terms
+   * Публикуйте после проверки текста и SEO.
+   */
+  status: 'draft' | 'published';
+  updatedBy?: string | null;
+  title: string;
+  /**
+   * about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq
    */
   slug: string;
-  status: 'draft' | 'published';
-  title: string;
   subtitle?: string | null;
   /**
-   * До 15 000 символов текста; форматирование и иллюстрации сохраняются редактором.
+   * До 15 000 символов. Форматирование и иллюстрации сохраняются редактором.
    */
   body?: {
     root: {
@@ -235,139 +392,144 @@ export interface Page {
     [k: string]: unknown;
   } | null;
   /**
-   * Заголовок страницы для поисковых систем (до 125 символов)
+   * До 125 символов.
    */
   metaTitle?: string | null;
   /**
-   * SEO-описание страницы
+   * Описание для поисковых систем и социальных сетей.
    */
   metaDescription?: string | null;
-  updatedBy?: string | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Вопросы и ответы для FAQ, тарифов и support-страницы профиля.
+ * Необязательные дополнительные секции публичных страниц. Пустой список здесь нормален: блоки нужны только когда требуется добавить новый текстовый раздел, FAQ, изображение или CTA поверх основной страницы. Язык, тип, порядок и публикация собраны в правой панели.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "faq-items".
+ * via the `definition` "page-blocks".
  */
-export interface FaqItem {
+export interface PageBlock {
   id: number;
-  page: 'faq' | 'pricing' | 'profile-support';
-  category: 'Общее' | 'Аккаунт' | 'Маршруты' | 'Группы' | 'Оплата' | 'Support';
-  question: string;
-  answer: string;
   /**
-   * Порядок отображения: меньше = выше.
+   * Пока блок не готов, оставьте его черновиком.
    */
-  position?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Участники для публичных блоков и карточек.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "participants".
- */
-export interface Participant {
-  id: number;
   status: 'draft' | 'published';
-  name: string;
-  slug?: string | null;
-  role?: string | null;
-  city?: string | null;
-  organization?: string | null;
-  bio?: string | null;
-  image?: string | null;
-  position?: number | null;
-  featured?: boolean | null;
+  locale: 'ru' | 'be' | 'en' | 'zh';
+  /**
+   * От типа зависит набор полей слева.
+   */
+  kind: 'section' | 'callout' | 'image' | 'cta' | 'faq';
+  /**
+   * Меньшее число показывается выше.
+   */
+  position: number;
+  updated_by?: string | null;
+  /**
+   * Например: about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq
+   */
+  page_slug: string;
+  /**
+   * Необязательная короткая подпись над заголовком.
+   */
+  eyebrow?: string | null;
+  title?: string | null;
+  /**
+   * Для FAQ заголовок используется как вопрос, а это поле — как ответ.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Ключ из раздела «Медиатека», например page.about.hero.
+   */
+  media_slot?: string | null;
+  cta_label?: string | null;
+  cta_href?: string | null;
+  /**
+   * Для внешнего сайта обычно включается; внутренние страницы BELTRIP лучше открывать в той же вкладке.
+   */
+  cta_external?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Чемпионаты с привязанным жюри.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "championships".
- */
-export interface Championship {
-  id: number;
-  status: 'draft' | 'published' | 'archived';
-  title: string;
-  slug?: string | null;
-  excerpt?: string | null;
-  description?: string | null;
-  image?: string | null;
-  location?: string | null;
-  start_date?: string | null;
-  end_date?: string | null;
-  jury?: (number | JuryMember)[] | null;
-  position?: number | null;
-  featured?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Жюри, которое можно привязывать к чемпионатам.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "jury-members".
- */
-export interface JuryMember {
-  id: number;
-  status: 'draft' | 'published';
-  name: string;
-  slug?: string | null;
-  role?: string | null;
-  organization?: string | null;
-  bio?: string | null;
-  image?: string | null;
-  position?: number | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Публичные события лендинга и календаря.
+ * Календарь BELTRIP. Архив 2024 импортируется из исходного документа без переноса дат. Новые события создавайте здесь, проверяйте дату, место, контакты, фото и только затем публикуйте.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "events".
  */
 export interface Event {
   id: number;
-  status: 'draft' | 'published';
+  /**
+   * Публикуйте только после проверки даты, места и фотографии.
+   */
+  status: 'draft' | 'published' | 'archived';
+  verification_status: 'needs-review' | 'verified' | 'historical';
+  /**
+   * Включайте для ключевых событий, которые нужно выделить на лендинге.
+   */
+  featured?: boolean | null;
+  position?: number | null;
   title: string;
-  slug?: string | null;
   category: string;
-  description: string;
-  image: string;
-  location?: string | null;
-  price?: string | null;
-  month_index?: number | null;
-  event_date?: string | null;
-  position?: number | null;
-  featured?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Возможности / преимущества для публичных блоков.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "opportunities".
- */
-export interface Opportunity {
-  id: number;
-  status: 'draft' | 'published';
-  title: string;
+  /**
+   * Можно оставить пустым — адрес сформируется автоматически из названия.
+   */
   slug?: string | null;
   description: string;
-  image?: string | null;
-  cta_label?: string | null;
-  cta_href?: string | null;
-  position?: number | null;
-  featured?: boolean | null;
+  event_date?: string | null;
+  event_end_date?: string | null;
+  /**
+   * Для неточной даты оставьте текст источника: «июнь», «последняя декада мая». Старые даты нельзя переносить на новый год без официального подтверждения.
+   */
+  date_label?: string | null;
+  location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  organizer?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  contact_info?: string | null;
+  price?: string | null;
+  /**
+   * Официальная страница мероприятия. Для новых записей предпочтителен HTTPS.
+   */
+  link?: string | null;
+  /**
+   * URL или внутренний путь к изображению. Для архивного импорта сначала используется фото локации, затем качественный BELTRIP fallback.
+   */
+  image: string;
+  photo_source_type?: ('catalog' | 'wikimedia' | 'beltrip-fallback' | 'manual') | null;
+  photo_catalog_id?: string | null;
+  photo_attribution?: string | null;
+  photo_license_code?: string | null;
+  photo_license_url?: string | null;
+  photo_verified_at?: string | null;
+  /**
+   * Техническое поле. Не выводится в публичном API.
+   */
+  photo_source_url?: string | null;
+  /**
+   * Для архивных дат без точного дня.
+   */
+  month_index?: number | null;
+  source_year?: number | null;
+  source_row?: number | null;
+  source_document?: string | null;
+  source_date_raw?: string | null;
+  source_key?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -400,6 +562,22 @@ export interface PayloadLockedDocument {
         value: number | AdminUser;
       } | null)
     | ({
+        relationTo: 'site-media';
+        value: number | SiteMedia;
+      } | null)
+    | ({
+        relationTo: 'site-settings';
+        value: number | SiteSetting;
+      } | null)
+    | ({
+        relationTo: 'site-links';
+        value: number | SiteLink;
+      } | null)
+    | ({
+        relationTo: 'site-texts';
+        value: number | SiteText;
+      } | null)
+    | ({
         relationTo: 'blog-posts';
         value: number | BlogPost;
       } | null)
@@ -408,28 +586,12 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
-        relationTo: 'faq-items';
-        value: number | FaqItem;
-      } | null)
-    | ({
-        relationTo: 'participants';
-        value: number | Participant;
-      } | null)
-    | ({
-        relationTo: 'championships';
-        value: number | Championship;
+        relationTo: 'page-blocks';
+        value: number | PageBlock;
       } | null)
     | ({
         relationTo: 'events';
         value: number | Event;
-      } | null)
-    | ({
-        relationTo: 'opportunities';
-        value: number | Opportunity;
-      } | null)
-    | ({
-        relationTo: 'jury-members';
-        value: number | JuryMember;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -480,8 +642,6 @@ export interface PayloadMigration {
 export interface AdminUsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
-  totp_enabled?: T;
-  totp_secret?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -501,24 +661,120 @@ export interface AdminUsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-media_select".
+ */
+export interface SiteMediaSelect<T extends boolean = true> {
+  status?: T;
+  kind?: T;
+  rights_status?: T;
+  verified_at?: T;
+  title?: T;
+  slot_key?: T;
+  url?: T;
+  alt_ru?: T;
+  alt_be?: T;
+  alt_en?: T;
+  alt_zh?: T;
+  source_url?: T;
+  author?: T;
+  license?: T;
+  license_url?: T;
+  attribution?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  singleton_key?: T;
+  status?: T;
+  site_name?: T;
+  logo_url?: T;
+  contact_email?: T;
+  info_email?: T;
+  support_email?: T;
+  privacy_email?: T;
+  legal_email?: T;
+  phone?: T;
+  address?: T;
+  hours?: T;
+  company_legal_name?: T;
+  unp?: T;
+  legal_address?: T;
+  registration_info?: T;
+  hero_summer_video?: T;
+  hero_winter_video?: T;
+  default_og_image?: T;
+  seo_title_ru?: T;
+  seo_description_ru?: T;
+  seo_title_be?: T;
+  seo_description_be?: T;
+  seo_title_en?: T;
+  seo_description_en?: T;
+  seo_title_zh?: T;
+  seo_description_zh?: T;
+  footer_copyright?: T;
+  developer_name?: T;
+  developer_url?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-links_select".
+ */
+export interface SiteLinksSelect<T extends boolean = true> {
+  status?: T;
+  zone?: T;
+  external?: T;
+  position?: T;
+  label_ru?: T;
+  label_be?: T;
+  label_en?: T;
+  label_zh?: T;
+  href?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-texts_select".
+ */
+export interface SiteTextsSelect<T extends boolean = true> {
+  status?: T;
+  area?: T;
+  updated_by?: T;
+  key?: T;
+  description?: T;
+  value_ru?: T;
+  value_be?: T;
+  value_en?: T;
+  value_zh?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "blog-posts_select".
  */
 export interface BlogPostsSelect<T extends boolean = true> {
   status?: T;
   featured?: T;
-  category?: T;
+  reading_time?: T;
+  published_at?: T;
+  submitted_by_name?: T;
+  submitted_by_email?: T;
+  submitted_by_id?: T;
   title?: T;
+  category?: T;
   slug?: T;
   excerpt?: T;
   content?: T;
   cover_image?: T;
   tags?: T;
-  submitted_by_id?: T;
-  submitted_by_name?: T;
-  submitted_by_email?: T;
   author_role?: T;
-  reading_time?: T;
-  published_at?: T;
   rejection_reason?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -528,65 +784,37 @@ export interface BlogPostsSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
-  slug?: T;
+  page_key?: T;
+  locale?: T;
   status?: T;
+  updatedBy?: T;
   title?: T;
+  slug?: T;
   subtitle?: T;
   body?: T;
   metaTitle?: T;
   metaDescription?: T;
-  updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "faq-items_select".
+ * via the `definition` "page-blocks_select".
  */
-export interface FaqItemsSelect<T extends boolean = true> {
-  page?: T;
-  category?: T;
-  question?: T;
-  answer?: T;
-  position?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "participants_select".
- */
-export interface ParticipantsSelect<T extends boolean = true> {
+export interface PageBlocksSelect<T extends boolean = true> {
   status?: T;
-  name?: T;
-  slug?: T;
-  role?: T;
-  city?: T;
-  organization?: T;
-  bio?: T;
-  image?: T;
+  locale?: T;
+  kind?: T;
   position?: T;
-  featured?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "championships_select".
- */
-export interface ChampionshipsSelect<T extends boolean = true> {
-  status?: T;
+  updated_by?: T;
+  page_slug?: T;
+  eyebrow?: T;
   title?: T;
-  slug?: T;
-  excerpt?: T;
-  description?: T;
-  image?: T;
-  location?: T;
-  start_date?: T;
-  end_date?: T;
-  jury?: T;
-  position?: T;
-  featured?: T;
+  body?: T;
+  media_slot?: T;
+  cta_label?: T;
+  cta_href?: T;
+  cta_external?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -596,50 +824,39 @@ export interface ChampionshipsSelect<T extends boolean = true> {
  */
 export interface EventsSelect<T extends boolean = true> {
   status?: T;
+  verification_status?: T;
+  featured?: T;
+  position?: T;
   title?: T;
-  slug?: T;
   category?: T;
+  slug?: T;
   description?: T;
-  image?: T;
-  location?: T;
-  price?: T;
-  month_index?: T;
   event_date?: T;
-  position?: T;
-  featured?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "opportunities_select".
- */
-export interface OpportunitiesSelect<T extends boolean = true> {
-  status?: T;
-  title?: T;
-  slug?: T;
-  description?: T;
+  event_end_date?: T;
+  date_label?: T;
+  location?: T;
+  latitude?: T;
+  longitude?: T;
+  organizer?: T;
+  phone?: T;
+  email?: T;
+  contact_info?: T;
+  price?: T;
+  link?: T;
   image?: T;
-  cta_label?: T;
-  cta_href?: T;
-  position?: T;
-  featured?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "jury-members_select".
- */
-export interface JuryMembersSelect<T extends boolean = true> {
-  status?: T;
-  name?: T;
-  slug?: T;
-  role?: T;
-  organization?: T;
-  bio?: T;
-  image?: T;
-  position?: T;
+  photo_source_type?: T;
+  photo_catalog_id?: T;
+  photo_attribution?: T;
+  photo_license_code?: T;
+  photo_license_url?: T;
+  photo_verified_at?: T;
+  photo_source_url?: T;
+  month_index?: T;
+  source_year?: T;
+  source_row?: T;
+  source_document?: T;
+  source_date_raw?: T;
+  source_key?: T;
   updatedAt?: T;
   createdAt?: T;
 }

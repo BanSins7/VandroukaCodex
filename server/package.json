@@ -23,6 +23,9 @@
     "catalog:validate": "node --import ./node_modules/tsx/dist/loader.mjs scripts/validateCanonicalCatalog.ts",
     "test:trip-reminders": "tsx scripts/testTripReminders.ts",
     "catalog:import:belarus-travel": "tsx scripts/importBelarusTravelCatalog.ts",
+    "catalog:import:belarus-by": "tsx scripts/importBelarusByCatalog.ts",
+    "catalog:rollback:belarus-by": "tsx scripts/rollbackBelarusByCatalog.ts",
+    "catalog:photos:candidates": "tsx scripts/searchCatalogPhotoCandidates.ts",
     "test:belarus-travel-parser": "tsx scripts/testBelarusTravelParser.ts",
     "test:belarus-travel-live": "tsx scripts/testBelarusTravelLive.ts",
     "catalog:scrape:belarus-travel": "tsx scripts/scrapeBelarusTravelSnapshot.ts",
@@ -40,7 +43,14 @@
     "rag:search:smoke": "tsx scripts/testPgvectorSearch.ts",
     "catalog:repair:belarus-travel-photos": "tsx scripts/repairBelarusTravelSnapshotPhotos.ts",
     "catalog:belarus-travel:recover2775": "npm run catalog:repair:belarus-travel-photos -- --input=.cache/belarus-travel-remaining-2775/places.json && npm run catalog:hide-no-photo && npm run rag:index",
-    "catalog:belarus-travel:topup100": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --offset=2775 --limit=100 --concurrency=2 --min-coverage=0 --geoapify-max-requests=1 --clean --out=.cache/belarus-travel-topup-100 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-topup-100/places.json --min-coverage=0 --require-photo && npm run catalog:hide-no-photo && npm run rag:index"
+    "catalog:belarus-travel:topup100": "npm run migrate && npm run test:belarus-travel-parser && npm run catalog:scrape:belarus-travel -- --offset=2775 --limit=100 --concurrency=2 --min-coverage=0 --geoapify-max-requests=1 --clean --out=.cache/belarus-travel-topup-100 && npm run catalog:import:belarus-travel-snapshot -- --input=.cache/belarus-travel-topup-100/places.json --min-coverage=0 --require-photo && npm run catalog:hide-no-photo && npm run rag:index",
+    "catalog:photos:belarus-by": "tsx scripts/autoApproveBelarusByPhotos.ts",
+    "catalog:publish:belarus-by": "tsx scripts/publishBelarusByCatalog.ts",
+    "catalog:release:belarus-by": "npm run catalog:release:preflight && npm run catalog:import:belarus-by -- --apply --allow-large-change --require-no-review && npm run catalog:photos:belarus-by -- --apply --require-all && npm run catalog:publish:belarus-by -- --apply && npm run catalog:release:validate && npm run catalog:validate && npm run rag:index && npm run catalog:release:validate-rag",
+    "catalog:release:validate": "tsx scripts/validateOfficialCatalogRelease.ts",
+    "catalog:release:preflight": "tsx scripts/preflightOfficialContentRelease.ts",
+    "catalog:release:validate-rag": "tsx scripts/validateOfficialCatalogRag.ts",
+    "backup:db": "tsx scripts/backupDatabase.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

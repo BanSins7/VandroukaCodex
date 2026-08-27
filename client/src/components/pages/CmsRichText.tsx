@@ -2,6 +2,7 @@
 
 import { Fragment, type ReactNode } from "react";
 import type { CmsRichTextNode, CmsRichTextValue } from "@/lib/useCmsPage";
+import { normalizeSafeCmsActionHref } from "@/lib/cmsUrl";
 import styles from "./PublicPage.module.scss";
 
 function renderText(node: CmsRichTextNode, key: string): ReactNode {
@@ -52,7 +53,8 @@ function renderNode(node: CmsRichTextNode, key: string): ReactNode {
       return <li key={key}>{renderChildren(node, key)}</li>;
     case "link":
     case "autolink": {
-      const href = node.fields?.url ?? node.url ?? "#";
+      const href = normalizeSafeCmsActionHref(node.fields?.url ?? node.url);
+      if (!href) return <Fragment key={key}>{renderChildren(node, key)}</Fragment>;
       const newTab = Boolean(node.fields?.newTab);
       return (
         <a

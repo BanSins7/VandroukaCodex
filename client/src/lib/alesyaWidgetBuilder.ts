@@ -17,14 +17,37 @@ import { generateTransportBookingUrl } from "@/lib/bookingUrls";
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 
+function themesFromQuery(query: string): string[] {
+  const rules: Array<[RegExp, string[]]> = [
+    [/\bunesco\b|юнеско/i, ["unesco-world-heritage", "unesco-tentative", "unesco-intangible"]],
+    [/эко|заповед|заказник/i, ["eco-tourism"]],
+    [/национальн(?:ый|ого) парк/i, ["national-park"]],
+    [/рамсар|ramsar/i, ["ramsar"]],
+    [/религи|паломнич|храм|церк|кост[её]л|монастыр/i, ["religious-tourism"]],
+    [/этно|народн(?:ая|ой) архитектур|традиц/i, ["ethno-tourism"]],
+    [/военн|мемориал|крепост/i, ["military-history"]],
+    [/гастр|кухн|дегуста/i, ["gastronomic-tourism"]],
+    [/актив|вело|сплав|трек/i, ["active-tourism"]],
+    [/агро(?:туризм)?|агроусад|сельск(?:ий|ого) туризм/i, ["agritourism"]],
+    [/событийн|фестивал|праздник|мероприят/i, ["event-tourism"]],
+    [/образоват|учебн|познавательн/i, ["educational-tourism"]],
+    [/делов(?:ой|ого) туризм|business tourism/i, ["business-tourism"]],
+    [/промышленн|производственн(?:ая|ые) экскурс|завод|фабрик/i, ["industrial-tourism"]],
+    [/охотнич|охота|hunting/i, ["hunting-tourism"]],
+  ];
+  return [...new Set(rules.filter(([pattern]) => pattern.test(query)).flatMap(([, tags]) => tags))];
+}
+
 async function searchCatalog(
   query: string,
-  options?: { category?: string; limit?: number }
+  options?: { category?: string; theme?: string | string[]; limit?: number }
 ): Promise<ApiRoutePlace[]> {
   try {
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
     if (options?.category) params.set("category", options.category);
+    const requestedThemes = Array.isArray(options?.theme) ? options.theme : options?.theme ? [options.theme] : themesFromQuery(query);
+    if (requestedThemes.length) params.set("theme", requestedThemes.join(","));
     params.set("limit", String(options?.limit ?? 6));
     params.set("withPhoto", "1");
     const res = await api.get<{ items?: ApiRoutePlace[] }>(

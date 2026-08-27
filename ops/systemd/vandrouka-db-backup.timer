@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Vandrouka PostgreSQL backup timer
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=vandrouka-db-backup.service
+
+[Install]
+WantedBy=timers.target

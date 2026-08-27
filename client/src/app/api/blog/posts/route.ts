@@ -4,6 +4,7 @@ import { getPayload } from "payload";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 import config from "@payload-config";
 import { isPayloadDatabaseReachable } from "../../cms/payloadDatabase";
+import { normalizeSafeCmsPublicAssetUrl } from "@/lib/cmsUrl";
 
 const BACKEND_API_URL = getBackendApiUrl();
 const CATEGORIES = new Set(["routes", "tips", "culture", "nature", "food", "history"]);
@@ -82,7 +83,7 @@ function toPost(doc: unknown) {
     },
     publishedAt: getText(row.published_at) || getText(row.created_at),
     readingTime: Number(row.reading_time || 3),
-    coverImage: getText(row.cover_image),
+    coverImage: normalizeSafeCmsPublicAssetUrl(row.cover_image) ?? "",
     featured: Boolean(row.featured),
   };
 }
@@ -122,6 +123,11 @@ export async function POST(req: NextRequest) {
     const content = sanitizeText(body.content, 12000);
     const category = CATEGORIES.has(body.category) ? body.category : "tips";
     const coverImage = sanitizeText(body.coverImage, 600);
+    const safeCoverImage = coverImage ? normalizeSafeCmsPublicAssetUrl(coverImage) : null;
+
+    if (coverImage && !safeCoverImage) {
+      return NextResponse.json({ error: "Обложка должна быть внутренним путём или HTTPS-ссылкой." }, { status: 400 });
+    }
 
     if (title.length < 8 || excerpt.length < 24 || content.length < 160) {
       return NextResponse.json(
@@ -145,7 +151,7 @@ export async function POST(req: NextRequest) {
         excerpt,
         content,
         category,
-        cover_image: coverImage || "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+        cover_image: safeCoverImage || "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
         tags: normalizeTags(body.tags).join(", "),
         submitted_by_id: user.id,
         submitted_by_name: user.name || user.email,

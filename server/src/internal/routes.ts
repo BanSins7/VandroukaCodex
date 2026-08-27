@@ -5,6 +5,7 @@ import { insertAiMessage, validateAttachments } from "../trips/routes/chat.js";
 import { sendEmail } from "../lib/email.js";
 import { hub } from "../ws/hub.js";
 import { createServerChatCompletion } from "../llmProvider.js";
+import { approvePhotoCandidate, listPhotoCandidates, rollbackCatalogPhoto, searchAndStorePhotoCandidates, setPhotoCandidateStatus, type PhotoProvider } from "../catalog/photoCandidates.js";
 
 export const internalRouter = Router();
 
@@ -18,6 +19,63 @@ function requireServiceAuth(req: Request, res: Response, next: NextFunction) {
 }
 
 internalRouter.use(requireServiceAuth);
+
+
+const photoSearchSchema = z.object({
+  providers: z.array(z.enum(["wikimedia", "openverse", "pexels", "unsplash"])).max(4).optional(),
+  perProvider: z.number().int().min(1).max(20).optional(),
+});
+
+internalRouter.get("/catalog/:catalogId/photo-candidates", async (req, res) => {
+  try {
+    return res.json({ items: await listPhotoCandidates(req.params.catalogId!) });
+  } catch (error) {
+    console.error("[catalog-photo] list failed", error);
+    return res.status(500).json({ error: "Unable to list photo candidates" });
+  }
+});
+
+internalRouter.post("/catalog/:catalogId/photo-candidates/search", async (req, res) => {
+  const parsed = photoSearchSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid photo search payload" });
+  try {
+    const result = await searchAndStorePhotoCandidates(req.params.catalogId!, {
+      providers: parsed.data.providers as PhotoProvider[] | undefined,
+      perProvider: parsed.data.perProvider,
+    });
+    return res.json(result);
+  } catch (error) {
+    console.error("[catalog-photo] search failed", error);
+    return res.status(400).json({ error: error instanceof Error ? error.message : "Photo search failed" });
+  }
+});
+
+const photoCandidateActionSchema = z.object({ action: z.enum(["approve", "reject", "reset"]), confirmRights: z.boolean().optional() });
+internalRouter.patch("/catalog/:catalogId/photo-candidates/:candidateId", async (req, res) => {
+  const parsed = photoCandidateActionSchema.safeParse(req.body);
+  const candidateId = Number.parseInt(req.params.candidateId ?? "", 10);
+  if (!parsed.success || !Number.isInteger(candidateId) || candidateId <= 0) {
+    return res.status(400).json({ error: "Invalid photo candidate action" });
+  }
+  try {
+    if (parsed.data.action === "approve") await approvePhotoCandidate(req.params.catalogId!, candidateId, { confirmRights: parsed.data.confirmRights });
+    else await setPhotoCandidateStatus(req.params.catalogId!, candidateId, parsed.data.action === "reject" ? "rejected" : "candidate");
+    return res.json({ ok: true, items: await listPhotoCandidates(req.params.catalogId!) });
+  } catch (error) {
+    console.error("[catalog-photo] action failed", error);
+    return res.status(400).json({ error: error instanceof Error ? error.message : "Photo action failed" });
+  }
+});
+
+internalRouter.post("/catalog/:catalogId/photo-rollback", async (req, res) => {
+  try {
+    const restored = await rollbackCatalogPhoto(req.params.catalogId!);
+    return restored ? res.json({ ok: true }) : res.status(404).json({ error: "No previous catalog photo available" });
+  } catch (error) {
+    console.error("[catalog-photo] rollback failed", error);
+    return res.status(500).json({ error: "Photo rollback failed" });
+  }
+});
 
 
 const aiCompletionSchema = z.object({

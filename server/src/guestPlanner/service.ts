@@ -35,7 +35,6 @@ type CatalogRow = {
   price_details: string | null;
   entry_fee_source_url: string | null;
   entry_fee_source_reference: string | null;
-  source_url: string | null;
   photo_stored: boolean | null;
   photo_attribution: string | null;
   photo_license_code: string | null;
@@ -60,7 +59,6 @@ export type GuestPlannerPlace = {
   priceDetails: string | null;
   isFree: boolean;
   image: string | null;
-  sourceUrl: string | null;
 };
 
 export type GuestRoutePreview = {
@@ -159,7 +157,6 @@ function mapCatalogRow(row: CatalogRow, locale: GuestPlannerInput["locale"] = "r
     priceDetails: plainText(row.price_details, 500) || null,
     isFree: entryFee === 0,
     image: photoPublishable ? catalogPhotoPublicPath(row.id) : null,
-    sourceUrl: safeSourceUrl(row.source_url),
   };
 }
 
@@ -233,7 +230,7 @@ export async function listGuestPlannerCatalog(options: {
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
             lc.duration, lc.duration_source, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference, lc.source_url,
+            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference,
             (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
             lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
             lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
@@ -261,7 +258,7 @@ export async function loadGuestPlannerPlaces(input: GuestPlannerInput): Promise<
     `SELECT lc.id, lc.name, lc.name_ru, lc.name_en, lc.name_be, lc.name_zh,
             lc.description, lc.category, lc.rating, lc.rating_source_url, lc.rating_scale, lc.rating_count,
             lc.duration, lc.duration_source, lc.lat, lc.lng,
-            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference, lc.source_url,
+            lc.city, lc.region, lc.entry_fee, lc.price_details, lc.entry_fee_source_url, lc.entry_fee_source_reference,
             (lcp.catalog_id IS NOT NULL) AS photo_stored, lcp.attribution AS photo_attribution,
             lcp.license_code AS photo_license_code, lcp.source_page_url AS photo_source_page_url,
             lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved

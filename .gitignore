@@ -95,3 +95,6 @@ server/.cache/
 
 # Local one-shot geocoding secret
 server/geoapify.local.key
+
+client/.next-dev/
+qa/load/auth-users.local.json

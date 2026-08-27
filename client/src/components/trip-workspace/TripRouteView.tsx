@@ -72,6 +72,7 @@ import {
 } from "@/lib/routeLegRouting";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
+import { ParticipantTransportPanel } from "@/components/trip-workspace/ParticipantTransportPanel";
 import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
 import { estimateTransportMetrics } from "@/lib/transportEstimator";
 import styles from "./TripRouteView.module.scss";
@@ -411,15 +412,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const departure = trip?.creationState?.departureLocation;
   const originStop = useMemo(() => {
-    // The onboarding departure is the trip's start point for both guest previews
-    // and registered trips. Participant transport may enrich how the user reaches
-    // it, but must not erase the route origin selected during trip creation.
-    if (!departure?.label?.trim()) return null;
+    // Registered/group trips use per-participant transport plans. The legacy
+    // shared onboarding origin is only a guest-preview convenience; rendering it
+    // for authenticated groups creates a fake common starting point.
+    if (!isGuest || !departure?.label?.trim()) return null;
     return buildOriginStop(
       departure,
       t("tripWorkspace.route.myLocation")
     );
-  }, [departure, t]);
+  }, [departure, isGuest, t]);
   const firstRealStop = useMemo(
     () => stops.find((stop) => stop.type !== "free-day") ?? null,
     [stops]
@@ -1163,6 +1164,20 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             <span>{t("tripWorkspace.route.viewMap")}</span>
           </button>
         </div>
+      )}
+
+      {!isGuest && trip?.permissions && (
+        <ParticipantTransportPanel
+          tripId={tripId}
+          snapshot={participantSnapshot}
+          currentUserId={user?.id ?? null}
+          actorRole={trip.permissions.role}
+          groupStatus={trip.groupStatus ?? trip.permissions.group_status}
+          routeStops={stops}
+          tripStartDate={trip.startDate}
+          tripEndDate={trip.endDate}
+          onSnapshot={setParticipantSnapshot}
+        />
       )}
 
       <div className={styles.body}>

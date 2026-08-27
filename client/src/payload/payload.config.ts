@@ -7,18 +7,29 @@ import { ru } from "@payloadcms/translations/languages/ru";
 import { AdminUsers } from "./collections/AdminUsers";
 import { BlogPosts } from "./collections/BlogPosts";
 import { Pages } from "./collections/Pages";
-import { FaqItems } from "./collections/FaqItems";
-import { Participants } from "./collections/Participants";
-import { Championships } from "./collections/Championships";
+import { PageBlocks } from "./collections/PageBlocks";
 import { LandingEvents } from "./collections/LandingEvents";
-import { Opportunities } from "./collections/Opportunities";
-import { JuryMembers } from "./collections/JuryMembers";
+import { Media } from "./collections/Media";
+import { SiteLinks } from "./collections/SiteLinks";
+import { SiteSettings } from "./collections/SiteSettings";
+import { SiteTexts } from "./collections/SiteTexts";
 import { payloadAdminEmailAdapter } from "./emailAdapter";
 import { getOptionalEnv } from "@/lib/env";
 
-const payloadSecret = getOptionalEnv("PAYLOAD_SECRET") ?? "vandrouka-build-only-payload-secret";
+const isProduction = process.env.NODE_ENV === "production";
+const configuredPayloadSecret = getOptionalEnv("PAYLOAD_SECRET");
+const configuredDatabaseUrl = getOptionalEnv("DATABASE_URL");
+
+if (isProduction && !configuredPayloadSecret) {
+  throw new Error("PAYLOAD_SECRET is required in production");
+}
+if (isProduction && !configuredDatabaseUrl) {
+  throw new Error("DATABASE_URL is required in production");
+}
+
+const payloadSecret = configuredPayloadSecret ?? "vandrouka-build-only-payload-secret";
 const payloadDatabaseUrl =
-  getOptionalEnv("DATABASE_URL") ?? "postgres://payload:payload@127.0.0.1:5432/vandrouka_payload_missing";
+  configuredDatabaseUrl ?? "postgres://payload:payload@127.0.0.1:5432/vandrouka_payload_missing";
 
 export default buildConfig({
   // ── Основные настройки ────────────────────────────────────────────────────
@@ -53,14 +64,14 @@ export default buildConfig({
   // ── Коллекции ─────────────────────────────────────────────────────────────
   collections: [
     AdminUsers,
+    Media,
+    SiteSettings,
+    SiteLinks,
+    SiteTexts,
     BlogPosts,
     Pages,
-    FaqItems,
-    Participants,
-    Championships,
+    PageBlocks,
     LandingEvents,
-    Opportunities,
-    JuryMembers,
   ],
 
   // ── Настройки Admin UI ────────────────────────────────────────────────────
@@ -82,13 +93,12 @@ export default buildConfig({
         dashboard: {
           Component: "@/payload/components/Dashboard",
         },
+        account: {
+          Component: "@/payload/components/Account",
+        },
         Data: {
           path: "/data",
           Component: "@/payload/components/ResourceBrowser",
-        },
-        Security: {
-          path: "/security",
-          Component: "@/payload/components/Security",
         },
       },
     },

@@ -48,7 +48,17 @@
         "viewAll": "Посмотреть все",
         "backHome": "Назад на главную",
         "allTitle": "Все события",
-        "empty": "В этот период нет событий в выбранных категориях"
+        "empty": "В этот период нет событий в выбранных категориях",
+        "today": "Сегодня",
+        "year": "Год",
+        "nearest": "Ближайшие события",
+        "broadDates": "События с датой, требующей уточнения",
+        "onSelectedDay": "События на выбранную дату",
+        "archive2024": "Архив 2024",
+        "archiveHint": "Календарь 2024 сохранён по исходному документу без переноса дат на другие годы.",
+        "noCurrentEvents": "На выбранную дату подтверждённых актуальных событий нет.",
+        "archiveAvailable": "Откройте архив 2024, чтобы посмотреть события из официального документа.",
+        "openArchive2024": "Открыть календарь 2024"
       },
       "journal": {
         "title": "ЖУРНАЛ",
@@ -77,7 +87,12 @@
         "location": "Место проведения",
         "price": "Вход",
         "locationUnknown": "Будет уточнено",
-        "free": "БЕСПЛАТНО"
+        "free": "БЕСПЛАТНО",
+        "date": "Дата",
+        "officialLink": "Официальная страница",
+        "archive": "Архивное событие",
+        "openMap": "Открыть на карте",
+        "organizer": "Организатор"
       },
       "languageSwitcher": {
         "title": "Язык",
@@ -171,7 +186,17 @@
         "viewAll": "VIEW ALL",
         "backHome": "Back to home",
         "allTitle": "All events",
-        "empty": "No events in selected categories for this period"
+        "empty": "No events in selected categories for this period",
+        "today": "Today",
+        "year": "Year",
+        "nearest": "Nearest events",
+        "broadDates": "Events with dates requiring verification",
+        "onSelectedDay": "Events on the selected date",
+        "archive2024": "2024 archive",
+        "archiveHint": "The 2024 calendar is preserved from the source document without shifting dates to other years.",
+        "noCurrentEvents": "There are no verified current events for the selected date.",
+        "archiveAvailable": "Open the 2024 archive to view events from the official source document.",
+        "openArchive2024": "Open the 2024 calendar"
       },
       "journal": {
         "title": "JOURNAL",
@@ -200,7 +225,12 @@
         "location": "Location",
         "price": "Entry",
         "locationUnknown": "To be confirmed",
-        "free": "FREE"
+        "free": "FREE",
+        "date": "Date",
+        "officialLink": "Official page",
+        "archive": "Archived event",
+        "openMap": "Open on map",
+        "organizer": "Organizer"
       },
       "languageSwitcher": {
         "title": "Language",
@@ -294,7 +324,17 @@
         "viewAll": "Паглядзець усе",
         "backHome": "Назад на галоўную",
         "allTitle": "Усе падзеі",
-        "empty": "У гэты перыяд няма падзей у выбраных катэгорыях"
+        "empty": "У гэты перыяд няма падзей у выбраных катэгорыях",
+        "today": "Сёння",
+        "year": "Год",
+        "nearest": "Бліжэйшыя падзеі",
+        "broadDates": "Падзеі з датай, якая патрабуе ўдакладнення",
+        "onSelectedDay": "Падзеі на выбраную дату",
+        "archive2024": "Архіў 2024",
+        "archiveHint": "Каляндар 2024 захаваны паводле зыходнага дакумента без пераносу дат на іншыя гады.",
+        "noCurrentEvents": "На выбраную дату няма пацверджаных актуальных падзей.",
+        "archiveAvailable": "Адкрыйце архіў 2024, каб паглядзець падзеі з афіцыйнага дакумента.",
+        "openArchive2024": "Адкрыць каляндар 2024"
       },
       "journal": {
         "title": "ЧАСОПІС",
@@ -323,7 +363,12 @@
         "location": "Месцазнаходжанне",
         "price": "Уваход",
         "locationUnknown": "Будзе ўдакладнена",
-        "free": "БЯСПЛАТНА"
+        "free": "БЯСПЛАТНА",
+        "date": "Дата",
+        "officialLink": "Афіцыйная старонка",
+        "archive": "Архіўная падзея",
+        "openMap": "Адкрыць на карце",
+        "organizer": "Арганізатар"
       },
       "languageSwitcher": {
         "title": "Мова",
@@ -417,7 +462,17 @@
         "viewAll": "查看全部",
         "backHome": "返回首页",
         "allTitle": "全部活动",
-        "empty": "所选类别在此期间没有活动"
+        "empty": "所选类别在此期间没有活动",
+        "today": "今天",
+        "year": "年份",
+        "nearest": "最近活动",
+        "broadDates": "日期需要核实的活动",
+        "onSelectedDay": "所选日期的活动",
+        "archive2024": "2024 年归档",
+        "archiveHint": "2024 年日历按原始文件保留，不会把日期平移到其他年份。",
+        "noCurrentEvents": "所选日期没有已核实的当前活动。",
+        "archiveAvailable": "打开 2024 年归档查看官方来源文件中的活动。",
+        "openArchive2024": "打开 2024 年日历"
       },
       "journal": {
         "title": "杂志",
@@ -446,7 +501,12 @@
         "location": "地点",
         "price": "门票",
         "locationUnknown": "待定",
-        "free": "免费"
+        "free": "免费",
+        "date": "日期",
+        "officialLink": "官方页面",
+        "archive": "归档活动",
+        "openMap": "在地图中打开",
+        "organizer": "主办方"
       },
       "languageSwitcher": {
         "title": "语言",

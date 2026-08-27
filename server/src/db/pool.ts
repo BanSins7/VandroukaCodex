@@ -8,9 +8,21 @@ if (!connectionString) {
   throw new Error("[env] DATABASE_URL is required");
 }
 
+function positiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`[env] ${name} must be a positive integer`);
+  }
+  return parsed;
+}
+
 export const pool = new Pool({
   connectionString,
-  max: 20,
+  max: positiveInt("DB_POOL_MAX", 20),
+  idleTimeoutMillis: positiveInt("DB_POOL_IDLE_TIMEOUT_MS", 30_000),
+  connectionTimeoutMillis: positiveInt("DB_POOL_CONNECTION_TIMEOUT_MS", 5_000),
 });
 
 pool.on("error", (err) => {
