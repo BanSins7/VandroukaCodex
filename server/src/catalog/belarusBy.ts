@@ -59,8 +59,11 @@ type ExistingRow = {
   name: string;
   name_ru: string | null;
   name_en: string | null;
+  description: string | null;
+  description_ru: string | null;
   city: string | null;
   region: string | null;
+  address: string | null;
   category: string;
   source_category: string | null;
   source_tags: string[] | null;
@@ -97,6 +100,7 @@ type PlannedUpdate = {
   alesyaEnabled: boolean;
   confidence: MatchConfidence;
   evidence: string;
+  repairGeography: boolean;
 };
 
 type PlannedCreate = {
@@ -106,7 +110,7 @@ type PlannedCreate = {
   protectedTags: string[];
 };
 
-const SNAPSHOT_COLUMNS = `id,name,name_ru,name_en,city,region,category,source_category,source_tags,
+const SNAPSHOT_COLUMNS = `id,name,name_ru,name_en,description,description_ru,city,region,address,category,source_category,source_tags,
   theme_tags,aliases,protected_area_tags,unesco_status,alesya_enabled,taxonomy_verified_at,catalog_version,
   rag_status,rag_indexed_at,lat,lng,content_status,is_active,source_reference`;
 const MAX_COORDINATE_MATCH_DISTANCE_KM = 25;
@@ -231,12 +235,24 @@ function chooseMatch(
           evidence: `explicit reviewed canonical id ${row.id}`,
         };
       }
+
+      // The reviewed canonical ID is authoritative for identity. When the registry
+      // also contains complete verified geography, allow the importer to repair
+      // a known legacy row instead of forcing a duplicate or permanent review.
+      if (entry.city && entry.region && entry.coordinates && isBelarusCoordinate(entry.coordinates[0], entry.coordinates[1])) {
+        return {
+          kind: "matched",
+          row,
+          confidence: "reviewed-id",
+          evidence: `explicit reviewed canonical id ${row.id}; curated geography repairs legacy conflict: ${conflict}`,
+        };
+      }
     }
 
     if (presentPreferred.length) {
       return {
         kind: "review",
-        reason: "reviewed canonical id exists but its location evidence conflicts with the curated entry",
+        reason: "reviewed canonical id exists but its location evidence conflicts and the curated entry has no complete repair geography",
         candidates: presentPreferred.map((row) => row.id),
       };
     }
@@ -398,8 +414,8 @@ async function recordChange(
 
 function canCreateDraft(entry: BelarusByCatalogEntry): string | null {
   if (entry.publishIfNew === false) return "registry explicitly requires review before creating a new canonical row";
-  if (!entry.coordinates || !entry.description || !entry.city || !entry.region) {
-    return "no unique canonical match and no complete verified draft-creation payload";
+  if (!entry.coordinates || !entry.description || !entry.city || !entry.region || !entry.address) {
+    return "no unique canonical match and no complete verified draft-creation payload (coordinates, locality, address and description are required)";
   }
   if (!isBelarusCoordinate(entry.coordinates[0], entry.coordinates[1])) {
     return "verified coordinates are outside Belarus bounds";
@@ -447,10 +463,24 @@ export async function importBelarusByCatalog(options: BelarusByImportOptions = {
       const protectedTags = normalizeProtectedAreaTags(unionStrings(row.protected_area_tags, entry.protectedAreaTags));
       const unescoStatus = entry.unescoStatus ?? row.unesco_status;
       const alesyaEnabled = entry.alesyaEnabled ?? row.alesya_enabled;
+      const repairGeography = match.confidence === "reviewed-id" &&
+        Boolean(entry.city && entry.region && entry.coordinates) &&
+        (
+          normalizeName(row.city) !== normalizeName(entry.city) ||
+          !regionCompatible(entry, row) ||
+          !Number.isFinite(Number(row.lat)) ||
+          !Number.isFinite(Number(row.lng)) ||
+          !isBelarusCoordinate(Number(row.lat), Number(row.lng)) ||
+          haversineKm(Number(row.lat), Number(row.lng), entry.coordinates![0], entry.coordinates![1]) > 0.25 ||
+          (entry.address != null && normalizeName(row.address) !== normalizeName(entry.address))
+        );
+      const enrichAddress = Boolean(entry.address?.trim()) && !row.address?.trim();
+      const enrichDescription = Boolean(entry.description?.trim()) && !row.description?.trim();
       const changed = !arraysEqual(themeTags, normalizeCatalogThemeTags(row.theme_tags)) ||
         !arraysEqual(aliases, row.aliases) ||
         !arraysEqual(protectedTags, normalizeProtectedAreaTags(row.protected_area_tags)) ||
-        unescoStatus !== row.unesco_status || alesyaEnabled !== row.alesya_enabled;
+        unescoStatus !== row.unesco_status || alesyaEnabled !== row.alesya_enabled ||
+        repairGeography || enrichAddress || enrichDescription;
 
       changes.push({
         key: entry.key,
@@ -472,6 +502,7 @@ export async function importBelarusByCatalog(options: BelarusByImportOptions = {
           alesyaEnabled,
           confidence: match.confidence,
           evidence: match.evidence,
+          repairGeography,
         });
       } else {
         unchanged += 1;
@@ -592,10 +623,47 @@ export async function importBelarusByCatalog(options: BelarusByImportOptions = {
         `UPDATE public.location_catalog SET
            theme_tags=$2::text[], aliases=$3::text[], protected_area_tags=$4::text[],
            unesco_status=$5, alesya_enabled=$6, taxonomy_verified_at=now(), catalog_version=2,
+           city=CASE WHEN $7 THEN $8 ELSE city END,
+           region=CASE WHEN $7 THEN $9 ELSE region END,
+           lat=CASE WHEN $7 THEN $10 ELSE lat END,
+           lng=CASE WHEN $7 THEN $11 ELSE lng END,
+           address=CASE
+             WHEN $12::text IS NOT NULL AND ($7 OR address IS NULL OR btrim(address)='') THEN $12
+             ELSE address
+           END,
+           description=CASE
+             WHEN $13::text IS NOT NULL AND (description IS NULL OR btrim(description)='') THEN $13
+             ELSE description
+           END,
+           description_ru=CASE
+             WHEN $13::text IS NOT NULL AND (description_ru IS NULL OR btrim(description_ru)='') THEN $13
+             ELSE description_ru
+           END,
+           geocoding_source=CASE WHEN $7 THEN 'official-registry-reviewed-id-repair' ELSE geocoding_source END,
+           last_verified_at=CASE
+             WHEN $7
+               OR ($12::text IS NOT NULL AND (address IS NULL OR btrim(address)=''))
+               OR ($13::text IS NOT NULL AND (description IS NULL OR btrim(description)=''))
+             THEN now() ELSE last_verified_at
+           END,
            rag_status=CASE WHEN content_status='published' AND is_active AND $6 THEN 'pending' ELSE rag_status END,
            rag_indexed_at=CASE WHEN content_status='published' AND is_active AND $6 THEN NULL ELSE rag_indexed_at END
          WHERE id=$1`,
-        [planned.row.id, planned.themeTags, planned.aliases, planned.protectedTags, planned.unescoStatus, planned.alesyaEnabled],
+        [
+          planned.row.id,
+          planned.themeTags,
+          planned.aliases,
+          planned.protectedTags,
+          planned.unescoStatus,
+          planned.alesyaEnabled,
+          planned.repairGeography,
+          planned.entry.city ?? null,
+          planned.entry.region ?? null,
+          planned.entry.coordinates?.[0] ?? null,
+          planned.entry.coordinates?.[1] ?? null,
+          planned.entry.address ?? null,
+          planned.entry.description ?? null,
+        ],
       );
       const after = await snapshotById(client, planned.row.id);
       if (!after) throw new Error(`Catalog row ${planned.row.id} disappeared during update; transaction aborted`);

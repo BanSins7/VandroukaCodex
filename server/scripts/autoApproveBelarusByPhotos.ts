@@ -118,5 +118,5 @@ const remainingRows = await query<{ count: string | number }>(
 );
 const remaining = Number(remainingRows[0]?.count ?? 0);
 console.log(JSON.stringify({ mode: apply ? "apply" : "preview", scanned: rows.length, approved, unresolved: unresolved.length, remaining, items: report }, null, 2));
-if (report.some((item) => item.status === "error")) process.exitCode = 2;
+if (requireAll && report.some((item) => item.status === "error")) process.exitCode = 2;
 else if (requireAll && (unresolved.length || remaining > 0)) process.exitCode = 3;

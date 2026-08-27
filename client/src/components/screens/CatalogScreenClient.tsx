@@ -50,6 +50,7 @@ const categories = ["culture", "food", "nature", "entertainment"];
 type ThemeCollection = { value: string; query: string; labelKey: string };
 const themeCollections: ThemeCollection[] = [
   { value: "sightseeing", query: "sightseeing", labelKey: "catalog.collections.sightseeing" },
+  { value: "lodging", query: "lodging", labelKey: "catalog.collections.lodging" },
   { value: "unesco", query: "unesco-world-heritage,unesco-tentative,unesco-intangible", labelKey: "catalog.collections.unesco" },
   { value: "unesco-world-heritage", query: "unesco-world-heritage", labelKey: "catalog.collections.unescoWorldHeritage" },
   { value: "unesco-tentative", query: "unesco-tentative", labelKey: "catalog.collections.unescoTentative" },
@@ -126,7 +127,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
   const description = item.descriptions?.[locale] || item.description;
   const location = item.address || [item.city, item.region].filter(Boolean).join(", ");
   const price = item.entryFee == null
-    ? null
+    ? (item.priceDetails?.trim() || t("catalog.unknownPrice"))
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
 
   if (!item.image || !item.photo || photoFailed) return null;

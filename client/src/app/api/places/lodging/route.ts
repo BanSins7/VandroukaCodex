@@ -69,8 +69,16 @@ export async function POST(req: NextRequest) {
         .filter(Boolean),
     );
 
+    const params = new URLSearchParams({
+      kind: "lodging",
+      limit: "48",
+      page: "1",
+      nearLat: String(lat),
+      nearLng: String(lng),
+      sort: "distance",
+    });
     const response = await fetch(
-      `${getBackendApiUrl()}/locations/catalog?kind=lodging&limit=48&page=1`,
+      `${getBackendApiUrl()}/locations/catalog?${params.toString()}`,
       { cache: "no-store" },
     );
     if (!response.ok) {

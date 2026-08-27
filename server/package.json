@@ -50,7 +50,12 @@
     "catalog:release:validate": "tsx scripts/validateOfficialCatalogRelease.ts",
     "catalog:release:preflight": "tsx scripts/preflightOfficialContentRelease.ts",
     "catalog:release:validate-rag": "tsx scripts/validateOfficialCatalogRag.ts",
-    "backup:db": "tsx scripts/backupDatabase.ts"
+    "backup:db": "tsx scripts/backupDatabase.ts",
+    "catalog:import:v10-lodging": "tsx scripts/importV10LodgingCatalog.ts",
+    "qa:content:v10": "tsx scripts/qaV10ContentFix.ts",
+    "catalog:apply:v9-key": "tsx scripts/applyV9KeyCatalogData.ts",
+    "catalog:photos:v9-key": "tsx scripts/importV9KeyCatalogPhotos.ts",
+    "catalog:publish:v9-key": "tsx scripts/publishV9KeyCatalog.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

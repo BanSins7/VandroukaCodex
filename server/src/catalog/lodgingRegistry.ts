@@ -255,23 +255,32 @@ const BATCH_15_ADDRESS: Record<string, string> = {
 };
 
 const CURATED_COUNTRY_LODGING: V10LodgingEntry[] = ATTRACTIONS_BATCH_15_COUNTRY_COMPLEXES
-  .filter((item) => !BATCH_15_NON_LODGING.has(item.id))
-  .map((item) => ({
-    id: item.id,
-    name: item.name,
-    description: item.description,
-    city: item.city,
-    region: item.region,
-    address: BATCH_15_ADDRESS[item.id] ?? `${item.city}, ${item.region}`,
-    coordinates: item.coordinates,
-    website: item.sourceImageUrl,
-    sourceName: item.imageSource || "Проверенный источник объекта",
-    photoPageUrl: item.sourceImageUrl,
-    photoUrl: item.image,
-    workingHours: item.workingHours || "Уточнять перед бронированием",
-    sourceTags: ["lodging", "accommodation", "country-stay", "interesting-stay", ...(item.tags ?? []).slice(0, 8)],
-    priority: "curated" as const,
-  }));
+  .flatMap((item): V10LodgingEntry[] => {
+    if (BATCH_15_NON_LODGING.has(item.id)) return [];
+
+    // A public lodging card must have a stable source URL. Some legacy seed
+    // entries type this field as optional, so skip an unverified row instead
+    // of coercing undefined into the canonical catalog.
+    const sourceUrl = item.sourceImageUrl?.trim();
+    if (!sourceUrl) return [];
+
+    return [{
+      id: item.id,
+      name: item.name,
+      description: item.description,
+      city: item.city,
+      region: item.region,
+      address: BATCH_15_ADDRESS[item.id] ?? `${item.city}, ${item.region}`,
+      coordinates: item.coordinates,
+      website: sourceUrl,
+      sourceName: item.imageSource || "Проверенный источник объекта",
+      photoPageUrl: sourceUrl,
+      photoUrl: item.image,
+      workingHours: item.workingHours || "Уточнять перед бронированием",
+      sourceTags: ["lodging", "accommodation", "country-stay", "interesting-stay", ...(item.tags ?? []).slice(0, 8)],
+      priority: "curated",
+    }];
+  });
 
 /**
  * V10 coverage inventory. It intentionally combines:

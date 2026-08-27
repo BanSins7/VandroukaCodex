@@ -1,6 +1,5 @@
 import { api } from "@/lib/apiClient";
 import { catalogPhotoApiUrl, resolveCatalogImageSrc } from "@/lib/catalogPhoto";
-import { haversineKmFromDeparture } from "@/lib/routeGeo";
 import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 import type { CatalogLocation, CatalogLocale, CatalogNames, LocationCategory } from "@/types/tripLocationsCatalog";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
@@ -233,26 +232,21 @@ export async function fetchCatalogSuggestionsForGoal(
   const category = GOAL_TO_CATALOG_CATEGORY[goal] ?? "culture";
   const params = new URLSearchParams();
   params.set("category", category);
-  params.set("limit", String(Math.min(limit * 4, 48)));
+  params.set("limit", String(Math.min(Math.max(1, limit), 48)));
   params.set("page", "1");
+
+  if (Number.isFinite(departure?.lat) && Number.isFinite(departure?.lng)) {
+    params.set("nearLat", String(departure!.lat));
+    params.set("nearLng", String(departure!.lng));
+    params.set("sort", "recommended");
+  }
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,
     { skipAuth: true },
   );
 
-  const items = res.items ?? [];
-  if (!departure?.lat && !departure?.lng) {
-    return items.slice(0, limit);
-  }
-
-  return [...items]
-    .sort(
-      (a, b) =>
-        haversineKmFromDeparture(departure, a.coordinates) -
-        haversineKmFromDeparture(departure, b.coordinates),
-    )
-    .slice(0, limit);
+  return (res.items ?? []).slice(0, limit);
 }
 
 /**
@@ -265,28 +259,18 @@ export async function fetchCatalogLodgingNear(
 ): Promise<CatalogLocation[]> {
   const params = new URLSearchParams();
   params.set("kind", "lodging");
-  params.set("limit", String(Math.min(limit * 4, 48)));
+  params.set("limit", String(Math.min(Math.max(1, limit), 48)));
   params.set("page", "1");
+  params.set("nearLat", String(coordinates[0]));
+  params.set("nearLng", String(coordinates[1]));
+  params.set("sort", "distance");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,
     { skipAuth: true },
   );
 
-  const items = res.items ?? [];
-  return [...items]
-    .sort(
-      (a, b) =>
-        haversineKmFromDeparture(
-          { lat: coordinates[0], lng: coordinates[1] },
-          a.coordinates,
-        ) -
-        haversineKmFromDeparture(
-          { lat: coordinates[0], lng: coordinates[1] },
-          b.coordinates,
-        ),
-    )
-    .slice(0, limit);
+  return (res.items ?? []).slice(0, limit);
 }
 
 /**
@@ -300,29 +284,19 @@ export async function fetchCatalogFoodNear(
 ): Promise<CatalogLocation[]> {
   const params = new URLSearchParams();
   params.set("category", "food");
-  params.set("limit", String(Math.min(limit * 4, 48)));
+  params.set("limit", String(Math.min(Math.max(1, limit), 48)));
   params.set("page", "1");
   params.set("withPhoto", "1");
+  params.set("nearLat", String(coordinates[0]));
+  params.set("nearLng", String(coordinates[1]));
+  params.set("sort", "distance");
 
   const res = await api.get<{ items?: CatalogLocation[] }>(
     `/locations/catalog?${params.toString()}`,
     { skipAuth: true },
   );
 
-  const items = res.items ?? [];
-  return [...items]
-    .sort(
-      (a, b) =>
-        haversineKmFromDeparture(
-          { lat: coordinates[0], lng: coordinates[1] },
-          a.coordinates,
-        ) -
-        haversineKmFromDeparture(
-          { lat: coordinates[0], lng: coordinates[1] },
-          b.coordinates,
-        ),
-    )
-    .slice(0, limit);
+  return (res.items ?? []).slice(0, limit);
 }
 
 export function buildRoutePointsFromCatalog(

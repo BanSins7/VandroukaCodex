@@ -51,6 +51,24 @@ MONTH_FORMS = {
     **MONTHS,
 }
 
+VERIFIED_DATE_OVERRIDES: dict[int, tuple[str, str | None, str]] = {
+    # 2024 dates confirmed during V9 content QA. sourceDateRaw always preserves the DOCX wording.
+    61: ("2024-05-25", None, "25 мая"),
+    62: ("2024-05-10", "2024-05-11", "10–11 мая"),
+    87: ("2024-06-29", None, "29 июня"),
+    88: ("2024-06-14", "2024-06-16", "14–16 июня"),
+    109: ("2024-07-05", "2024-07-06", "5–6 июля"),
+    110: ("2024-07-21", None, "21 июля"),
+    111: ("2024-07-05", "2024-07-06", "5–6 июля"),
+    113: ("2024-07-26", None, "26 июля"),
+    135: ("2024-08-24", None, "24 августа"),
+    149: ("2024-09-13", "2024-09-15", "13–15 сентября"),
+    170: ("2024-11-20", "2024-11-24", "20–24 ноября"),
+    173: ("2024-11-26", None, "26 ноября"),
+    177: ("2024-12-07", None, "7 декабря"),
+    178: ("2024-12-19", None, "19 декабря"),
+}
+
 CATEGORY_IMAGES = {
     "СОБЫТИЙНЫЙ": "/nochiskusstvnovember.webp",
     "РЕЛИГИОЗНЫЙ": "/budslavpolomnichestvojuly.webp",
@@ -217,6 +235,11 @@ def build_events(rows: list[list[str]]) -> list[dict]:
         if not title:
             continue
         start, end = parse_date(date_raw, current_month)
+        date_label = date_raw
+        verified_override = VERIFIED_DATE_OVERRIDES.get(source_row)
+        if verified_override:
+            start, verified_end, date_label = verified_override
+            end = verified_end or start
         category = classify(title, description, location)
         phones, emails, urls = extract_contacts(organizer)
         slug = f"event-2024-{source_row:03d}-{slugify(title)}"
@@ -232,11 +255,11 @@ def build_events(rows: list[list[str]]) -> list[dict]:
             "monthIndex": current_month - 1,
             "eventDate": start,
             "eventEndDate": end if end != start else None,
-            "dateLabel": date_raw,
+            "dateLabel": date_label,
             "link": urls[0] if urls else "",
             "status": "archived",
             "verificationStatus": "historical",
-            "organizer": organizer.split(".")[0][:240] if organizer else "",
+            "organizer": organizer,
             "phone": phones[0] if phones else "",
             "email": emails[0] if emails else "",
             "contactInfo": organizer,
@@ -244,6 +267,7 @@ def build_events(rows: list[list[str]]) -> list[dict]:
             "sourceRow": source_row,
             "sourceYear": SOURCE_YEAR,
             "sourceDateRaw": date_raw,
+            "dateVerification": "confirmed-2024-research" if verified_override else None,
             "sourceKey": f"doc-2024-05-05:{source_row:03d}",
             "photoSourceType": "beltrip-fallback",
             "photoCatalogId": "",

@@ -27,6 +27,7 @@ import {
 } from "../../catalog/photos.js";
 import {
   LEGACY_CATEGORY_GROUPS,
+  isBelarusCoordinate,
   isPhotoPublishable,
   normalizeCatalogThemeTags,
   parseCatalogPriceQuery,
@@ -316,6 +317,19 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const page = Math.max(1, Number.parseInt(String(req.query.page ?? "1"), 10) || 1);
   const limit = Math.min(48, Math.max(1, Number.parseInt(String(req.query.limit ?? "24"), 10) || 24));
   const offset = (page - 1) * limit;
+  const sort = typeof req.query.sort === "string" ? req.query.sort.trim().toLowerCase() : "";
+  const nearLat = Number(typeof req.query.nearLat === "string" ? req.query.nearLat : Number.NaN);
+  const nearLng = Number(typeof req.query.nearLng === "string" ? req.query.nearLng : Number.NaN);
+  const hasNear = Number.isFinite(nearLat) && Number.isFinite(nearLng);
+  if ((sort === "distance" || sort === "recommended") && (!hasNear || !isBelarusCoordinate(nearLat, nearLng))) {
+    return res.status(400).json({
+      error: "CATALOG_INVALID_NEAR_COORDINATES",
+      message: "nearLat and nearLng must be valid Belarus coordinates for distance sorting",
+    });
+  }
+  if (sort && sort !== "distance" && sort !== "recommended") {
+    return res.status(400).json({ error: "CATALOG_INVALID_SORT", message: "Unknown catalog sort" });
+  }
   let priceQuery: ReturnType<typeof parseCatalogPriceQuery>;
   try {
     priceQuery = parseCatalogPriceQuery({
@@ -400,6 +414,33 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const where = conditions.join(" AND ");
+  let distanceSql: string | null = null;
+  if (sort === "distance" || sort === "recommended") {
+    params.push(nearLat, nearLng);
+    const nearLatIndex = params.length - 1;
+    const nearLngIndex = params.length;
+    distanceSql = `(6371 * acos(LEAST(1.0, GREATEST(-1.0,
+      cos(radians($${nearLatIndex}::double precision)) * cos(radians(lc.lat::double precision)) *
+      cos(radians(lc.lng::double precision) - radians($${nearLngIndex}::double precision)) +
+      sin(radians($${nearLatIndex}::double precision)) * sin(radians(lc.lat::double precision))
+    ))))`;
+  }
+  const orderBy = sort === "distance" && distanceSql
+    ? `${distanceSql} ASC, COALESCE(lc.rating,0) DESC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC`
+    : sort === "recommended" && distanceSql
+      ? `CASE
+           WHEN ${distanceSql} <= 30 THEN 0
+           WHEN ${distanceSql} <= 80 THEN 1
+           WHEN ${distanceSql} <= 160 THEN 2
+           ELSE 3
+         END ASC,
+         CASE WHEN lc.unesco_status IN ('world-heritage','tentative') THEN 0 ELSE 1 END ASC,
+         cardinality(COALESCE(lc.theme_tags, ARRAY[]::text[])) DESC,
+         COALESCE(lc.rating,0) DESC,
+         ${distanceSql} ASC,
+         COALESCE(lc.name_ru, lc.name) ASC,
+         lc.id ASC`
+      : `lc.category ASC, COALESCE(lc.city, '') ASC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC`;
   params.push(limit, offset);
 
   const cacheKey = `catalog:query:${req.originalUrl}`;
@@ -421,7 +462,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
        FROM location_catalog lc
        LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
        WHERE ${where}
-       ORDER BY lc.category ASC, COALESCE(lc.city, '') ASC, COALESCE(lc.name_ru, lc.name) ASC, lc.id ASC
+       ORDER BY ${orderBy}
        LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params
     );

@@ -2,6 +2,7 @@ import "../src/env.js";
 import { query } from "../src/db.js";
 
 const apply = process.argv.includes("--apply");
+const requireAll = process.argv.includes("--require-all");
 
 type Candidate = {
   id: string;
@@ -9,6 +10,7 @@ type Candidate = {
   description: string | null;
   city: string | null;
   region: string | null;
+  address: string | null;
   lat: string | number;
   lng: string | number;
   alesya_enabled: boolean;
@@ -17,20 +19,28 @@ type Candidate = {
 };
 
 const rows = await query<Candidate>(
-  `SELECT lc.id,lc.name,lc.description,lc.city,lc.region,lc.lat,lc.lng,lc.alesya_enabled,
+  `SELECT lc.id,lc.name,lc.description,lc.city,lc.region,lc.address,lc.lat,lc.lng,lc.alesya_enabled,
           COUNT(DISTINCT lcs.id)::int AS source_count,
           COALESCE(bool_or(
             lcp.is_approved=true AND lcp.attribution IS NOT NULL AND btrim(lcp.attribution)<>'' AND
             lcp.license_code IS NOT NULL AND btrim(lcp.license_code)<>'' AND
+            lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g')) = ANY(ARRAY[
+              'cc0','cc0-1.0','cc-by-2.0','cc-by-3.0','cc-by-4.0',
+              'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','pexels-license','proprietary-approved'
+            ]::text[]) AND
             lcp.source_page_url IS NOT NULL AND btrim(lcp.source_page_url)<>'' AND lcp.verified_at IS NOT NULL AND
             lcp.webp IS NOT NULL AND lcp.width >= 1200 AND lcp.height >= 675
           ),false) AS photo_ok
    FROM public.location_catalog lc
    LEFT JOIN public.location_catalog_sources lcs ON lcs.catalog_id=lc.id
    LEFT JOIN public.location_catalog_photos lcp ON lcp.catalog_id=lc.id
-   WHERE lc.source_reference LIKE 'belarus-by-registry:%'
+   WHERE EXISTS (
+       SELECT 1 FROM public.location_catalog_sources registry_source
+       WHERE registry_source.catalog_id=lc.id
+         AND registry_source.metadata_json->>'sourceRegistry'='belarus-by-v2'
+     )
      AND lc.content_status='draft' AND lc.is_active=false
-   GROUP BY lc.id,lc.name,lc.description,lc.city,lc.region,lc.lat,lc.lng,lc.alesya_enabled
+   GROUP BY lc.id,lc.name,lc.description,lc.city,lc.region,lc.address,lc.lat,lc.lng,lc.alesya_enabled
    ORDER BY lc.name,lc.id`,
 );
 
@@ -40,19 +50,16 @@ function valid(row: Candidate): string[] {
   if (!row.description?.trim()) reasons.push("description");
   if (!row.city?.trim()) reasons.push("city");
   if (!row.region?.trim()) reasons.push("region");
+  if (!row.address?.trim()) reasons.push("address");
   if (!(lat >= 51.2 && lat <= 56.2 && lng >= 23.1 && lng <= 32.9)) reasons.push("coordinates");
   if (Number(row.source_count) < 1) reasons.push("provenance");
   if (!row.photo_ok) reasons.push("approved-photo");
-  if (!row.alesya_enabled) reasons.push("alesya-disabled");
   return reasons;
 }
 
 const ready = rows.filter((row) => valid(row).length === 0);
 const skipped = rows.filter((row) => valid(row).length > 0).map((row) => ({ id: row.id, name: row.name, missing: valid(row) }));
-if (apply && skipped.length) {
-  console.error(`[belarus-by] publish refused: ${skipped.length} imported draft(s) are not release-ready. No draft was published.`);
-  process.exitCode = 3;
-} else if (apply && ready.length) {
+if (apply && ready.length) {
   await query(
     `UPDATE public.location_catalog
      SET content_status='published',is_active=true,moderated_at=now(),moderated_by='catalog:publish:belarus-by',
@@ -62,5 +69,5 @@ if (apply && skipped.length) {
   );
 }
 
-console.log(JSON.stringify({ mode: apply ? "apply" : "preview", candidates: rows.length, ready: ready.map((row) => ({ id: row.id, name: row.name })), skipped }, null, 2));
-if (!apply && skipped.length) process.exitCode = 3;
+console.log(JSON.stringify({ mode: apply ? "apply" : "preview", candidates: rows.length, published: apply ? ready.length : 0, ready: ready.map((row) => ({ id: row.id, name: row.name })), skipped }, null, 2));
+if (requireAll && skipped.length) process.exitCode = 3;

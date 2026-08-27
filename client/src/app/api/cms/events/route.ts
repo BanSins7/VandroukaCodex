@@ -55,6 +55,7 @@ function toEvent(doc: unknown) {
     email: getText(row.email),
     contactInfo: getText(row.contact_info),
     sourceYear: getNullableNumber(row.source_year),
+    sourceDateRaw: getText(row.source_date_raw),
     latitude: getNullableNumber(row.latitude),
     longitude: getNullableNumber(row.longitude),
   };

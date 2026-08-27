@@ -215,9 +215,11 @@ publicCmsRouter.get("/events", async (_req, res) => {
     const payload = await cached("public-cms:events", CMS_PUBLIC_CACHE_TTL_MS, async () => {
       const rows = await query<Record<string, unknown>>(
       `SELECT id, slug, title, category, description, image, location, price,
-              month_index, event_date, event_end_date, date_label, link, position
+              month_index, event_date, event_end_date, date_label, link, position,
+              status, verification_status, organizer, phone, email, contact_info,
+              source_year, source_date_raw, latitude, longitude
          FROM cms.events
-        WHERE status = 'published'
+        WHERE status IN ('published','archived')
         ORDER BY event_date ASC NULLS LAST, position ASC, id ASC`,
     );
 
@@ -248,6 +250,18 @@ publicCmsRouter.get("/events", async (_req, res) => {
         eventEndDate,
         dateLabel: text(row.date_label),
         link: /^https:\/\//i.test(link) ? link : "",
+        status: text(row.status) === "archived" ? "archived" : "published",
+        verificationStatus: ["verified", "historical"].includes(text(row.verification_status))
+          ? text(row.verification_status)
+          : "needs-review",
+        organizer: text(row.organizer),
+        phone: text(row.phone),
+        email: text(row.email),
+        contactInfo: text(row.contact_info),
+        sourceYear: Number(row.source_year || 0) || null,
+        sourceDateRaw: text(row.source_date_raw),
+        latitude: Number.isFinite(Number(row.latitude)) ? Number(row.latitude) : null,
+        longitude: Number.isFinite(Number(row.longitude)) ? Number(row.longitude) : null,
       };
     });
 

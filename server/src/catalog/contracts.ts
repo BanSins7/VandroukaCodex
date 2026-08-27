@@ -34,6 +34,7 @@ export const CATALOG_THEME_TAGS = [
   "zakaznik",
   "ramsar",
   "biosphere",
+  "lodging",
 ] as const;
 
 export type CatalogThemeTag = (typeof CATALOG_THEME_TAGS)[number];
