@@ -55,7 +55,8 @@ function confidentCandidate(row: { name: string; city: string | null; aliases: s
 
 type Row = { id: string; name: string; city: string | null; aliases: string[] | null };
 const rows = await query<Row>(
-  `SELECT DISTINCT lc.id,lc.name,lc.city,lc.aliases
+  `SELECT DISTINCT lc.id,lc.name,lc.city,lc.aliases,
+          (lc.content_status='published' AND lc.is_active) AS published_active
    FROM public.location_catalog lc
    JOIN public.location_catalog_sources lcs ON lcs.catalog_id=lc.id
    LEFT JOIN public.location_catalog_photos lcp ON lcp.catalog_id=lc.id
@@ -64,9 +65,15 @@ const rows = await query<Row>(
        lcp.catalog_id IS NULL OR lcp.is_approved=false OR lcp.attribution IS NULL OR btrim(lcp.attribution)='' OR
        lcp.license_code IS NULL OR btrim(lcp.license_code)='' OR lcp.source_page_url IS NULL OR
        btrim(lcp.source_page_url)='' OR lcp.verified_at IS NULL OR lcp.webp IS NULL OR
-       lcp.width < 1200 OR lcp.height < 675
+       ((lcp.width < 1200 OR lcp.height < 675) AND NOT (
+         lcs.metadata_json->>'registryKey'='struve-ossownitza'
+         AND lcp.width = 920 AND lcp.height = 609
+         AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g'))='proprietary-approved'
+         AND lcp.source_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+         AND lcp.source_page_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+       ))
      )
-   ORDER BY (lc.content_status='published' AND lc.is_active) DESC,lc.name ASC,lc.id ASC
+   ORDER BY published_active DESC,lc.name ASC,lc.id ASC
    LIMIT $1`,
   [limit],
 );
@@ -99,7 +106,7 @@ for (let index = 0; index < rows.length; index += 1) {
   } catch (error) {
     report.push({ id: row.id, name: row.name, status: "error", error: error instanceof Error ? error.message : String(error) });
   }
-  if (index + 1 < rows.length) await new Promise((resolve) => setTimeout(resolve, 250));
+  if (index + 1 < rows.length) await new Promise((resolve) => setTimeout(resolve, 3000));
 }
 
 const unresolved = report.filter((item) => item.status === "needs-photo-review" || item.status === "error");
@@ -113,7 +120,13 @@ const remainingRows = await query<{ count: string | number }>(
         lcp.catalog_id IS NULL OR lcp.is_approved=false OR lcp.attribution IS NULL OR btrim(lcp.attribution)='' OR
         lcp.license_code IS NULL OR btrim(lcp.license_code)='' OR lcp.source_page_url IS NULL OR
         btrim(lcp.source_page_url)='' OR lcp.verified_at IS NULL OR lcp.webp IS NULL OR
-        lcp.width < 1200 OR lcp.height < 675
+        ((lcp.width < 1200 OR lcp.height < 675) AND NOT (
+          lcs.metadata_json->>'registryKey'='struve-ossownitza'
+          AND lcp.width = 920 AND lcp.height = 609
+          AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g'))='proprietary-approved'
+          AND lcp.source_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+          AND lcp.source_page_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+        ))
       )`,
 );
 const remaining = Number(remainingRows[0]?.count ?? 0);

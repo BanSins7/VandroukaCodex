@@ -32,7 +32,21 @@ const publicPhotoClause = `
   nullif(btrim(coalesce(lcp.attribution,'')),'') IS NOT NULL AND
   nullif(btrim(coalesce(lcp.license_code,'')),'') IS NOT NULL AND
   nullif(btrim(coalesce(lcp.source_page_url,'')),'') IS NOT NULL AND
-  lcp.verified_at IS NOT NULL AND lcp.webp IS NOT NULL AND lcp.width >= 1200 AND lcp.height >= 675
+  lcp.verified_at IS NOT NULL AND lcp.webp IS NOT NULL AND (
+    (lcp.width >= 1200 AND lcp.height >= 675)
+    OR (
+      lcp.width = 920 AND lcp.height = 609
+      AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g'))='proprietary-approved'
+      AND lcp.source_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+      AND lcp.source_page_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+      AND EXISTS (
+        SELECT 1 FROM public.location_catalog_sources oss_source
+        WHERE oss_source.catalog_id=lc.id
+          AND oss_source.metadata_json->>'sourceRegistry'='belarus-by-v2'
+          AND oss_source.metadata_json->>'registryKey'='struve-ossownitza'
+      )
+    )
+  )
 `;
 
 const results: Array<{ label: string; count: number; min: number; ok: boolean }> = [];
@@ -67,7 +81,13 @@ const officialWithoutPhoto = await query<ProblemRow>(
         nullif(btrim(coalesce(lcp.attribution,'')),'') IS NULL OR
         nullif(btrim(coalesce(lcp.license_code,'')),'') IS NULL OR
         nullif(btrim(coalesce(lcp.source_page_url,'')),'') IS NULL OR lcp.verified_at IS NULL OR
-        lcp.webp IS NULL OR lcp.width < 1200 OR lcp.height < 675
+        lcp.webp IS NULL OR ((lcp.width < 1200 OR lcp.height < 675) AND NOT (
+          lcp.width = 920 AND lcp.height = 609
+          AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g'))='proprietary-approved'
+          AND lcp.source_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+          AND lcp.source_page_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+          AND lcs.metadata_json->>'registryKey'='struve-ossownitza'
+        ))
       )
     ORDER BY lc.name`,
 );

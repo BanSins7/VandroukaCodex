@@ -29,7 +29,16 @@ const rows = await query<Candidate>(
               'cc-by-sa-2.0','cc-by-sa-3.0','cc-by-sa-4.0','public-domain','pexels-license','proprietary-approved'
             ]::text[]) AND
             lcp.source_page_url IS NOT NULL AND btrim(lcp.source_page_url)<>'' AND lcp.verified_at IS NOT NULL AND
-            lcp.webp IS NOT NULL AND lcp.width >= 1200 AND lcp.height >= 675
+            lcp.webp IS NOT NULL AND (
+              (lcp.width >= 1200 AND lcp.height >= 675)
+              OR (
+                lcs.metadata_json->>'registryKey'='struve-ossownitza'
+                AND lcp.width = 920 AND lcp.height = 609
+                AND lower(regexp_replace(btrim(lcp.license_code), '[ _]+', '-', 'g'))='proprietary-approved'
+                AND lcp.source_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+                AND lcp.source_page_url='https://whc.unesco.org/uploads/nominations/1187.pdf'
+              )
+            )
           ),false) AS photo_ok
    FROM public.location_catalog lc
    LEFT JOIN public.location_catalog_sources lcs ON lcs.catalog_id=lc.id

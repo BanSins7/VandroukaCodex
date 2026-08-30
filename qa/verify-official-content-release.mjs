@@ -77,6 +77,15 @@ check('Alexandria registry is event + ethno + agritourism', /alexandria-kupalle[
 
 const release = text('server/scripts/validateOfficialCatalogRelease.ts');
 check('catalog release requires high-resolution stored WebP', release.includes('lcp.width >= 1200') && release.includes('lcp.height >= 675') && release.includes('lcp.webp IS NOT NULL'));
+check('Ossownitza low-resolution exception is exact + rights-gated',
+  release.includes("registryKey'='struve-ossownitza") &&
+  release.includes("lcp.width = 920") && release.includes("lcp.height = 609") &&
+  release.includes("proprietary-approved") && release.includes("https://whc.unesco.org/uploads/nominations/1187.pdf"));
+const ossownitzaImport = text('server/scripts/importV10OssownitzaUnescoPhoto.ts');
+check('Ossownitza UNESCO import is preview-first and requires explicit rights confirmation',
+  ossownitzaImport.includes('--confirm-rights') && ossownitzaImport.includes('PREVIEW ONLY') &&
+  ossownitzaImport.includes('NATIVE_WIDTH = 920') && ossownitzaImport.includes('NATIVE_HEIGHT = 609') &&
+  !ossownitzaImport.includes('.resize('));
 check('catalog release requires Alexandria', release.includes("registryKey'='alexandria-kupalle"));
 check('catalog release requires Wooden Polesye Tentative anchor', release.includes("registryKey'='zditovo-st-nikita-wooden-church") && release.includes('woodenPolesyeOk'));
 check('catalog release requires at least 9 Tentative visitable cards', release.includes('UNESCO Tentative visitable cards') && release.includes('min: 9'));

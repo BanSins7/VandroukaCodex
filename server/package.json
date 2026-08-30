@@ -52,6 +52,7 @@
     "catalog:release:validate-rag": "tsx scripts/validateOfficialCatalogRag.ts",
     "backup:db": "tsx scripts/backupDatabase.ts",
     "catalog:import:v10-lodging": "tsx scripts/importV10LodgingCatalog.ts",
+    "catalog:photos:v10-ossownitza": "tsx scripts/importV10OssownitzaUnescoPhoto.ts",
     "qa:content:v10": "tsx scripts/qaV10ContentFix.ts",
     "catalog:apply:v9-key": "tsx scripts/applyV9KeyCatalogData.ts",
     "catalog:photos:v9-key": "tsx scripts/importV9KeyCatalogPhotos.ts",
