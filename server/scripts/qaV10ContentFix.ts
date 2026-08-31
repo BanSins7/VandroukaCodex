@@ -99,6 +99,38 @@ function validatePublicRow(label: string, row: Pick<RegistryRow, "id" | "content
   if (!row.source_ok) errors.push(`missing-source:${label}:${row.id}`);
 }
 
+function validateRestrictedRegistryRow(
+  label: string,
+  row: Pick<
+    RegistryRow,
+    "id" | "content_status" | "is_active" | "alesya_enabled" |
+    "lat" | "lng" | "address" | "source_ok"
+  >,
+): void {
+  const lat = Number(row.lat);
+  const lng = Number(row.lng);
+
+  if (
+    row.content_status !== "draft" ||
+    row.is_active ||
+    row.alesya_enabled !== false
+  ) {
+    errors.push(`restricted-policy:${label}:${row.id}`);
+  }
+
+  if (!isBelarusCoordinate(lat, lng)) {
+    errors.push(`bad-geo:${label}:${row.id}`);
+  }
+
+  if (!row.address?.trim()) {
+    errors.push(`missing-address:${label}:${row.id}`);
+  }
+
+  if (!row.source_ok) {
+    errors.push(`missing-source:${label}:${row.id}`);
+  }
+}
+
 // Calendar: exact source fidelity + intentionally broad dates preserved.
 if (source.generatedEventCount !== 179 || source.events.length !== 179) errors.push(`source-events:${source.events.length}:expected-179`);
 const broad = source.events.filter((event) => !event.eventDate);
@@ -189,8 +221,17 @@ const registryByKey = new Map(registryRows.map((row) => [row.registry_key, row])
 
 for (const key of allRegistryKeys) {
   const row = registryByKey.get(key);
-  if (!row) { errors.push(`missing-registry-key:${key}`); continue; }
-  validatePublicRow(key, row);
+
+  if (!row) {
+    errors.push(`missing-registry-key:${key}`);
+    continue;
+  }
+
+  if (key === "polesie-radiation-reserve") {
+    validateRestrictedRegistryRow(key, row);
+  } else {
+    validatePublicRow(key, row);
+  }
 }
 for (const key of worldHeritageKeys) {
   const row = registryByKey.get(key); if (!row) continue;
@@ -208,7 +249,7 @@ for (const key of protectedCoreKeys) {
   const row = registryByKey.get(key); if (!row) continue;
   if (!(row.theme_tags ?? []).some((tag) => tag === "national-park" || tag === "nature-reserve")) errors.push(`bad-protected-taxonomy:${key}`);
 }
-if (registryByKey.get("polesie-radiation-reserve")?.alesya_enabled !== false) warnings.push("polesie-reserve-should-remain-alesya-disabled");
+// Polesie radiation reserve privacy is enforced above as a hard QA invariant.
 
 // Lodging: every curated V10 card must be a real public catalog card, with
 // map coordinates, address, source, photo and lodging taxonomy.
