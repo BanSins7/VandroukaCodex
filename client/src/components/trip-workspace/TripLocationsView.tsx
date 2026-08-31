@@ -57,8 +57,15 @@ function truncateDescription(text: string, max = 140): string {
   return `${text.slice(0, max).trim()}…`;
 }
 
-function categoryLabel(category: string, t: TFunction) {
-  const item = LOCATION_CATEGORIES.find((c) => c.id === category);
+function categoryLabel(
+  category: string,
+  t: TFunction,
+  themeTags: string[] = [],
+) {
+  const effectiveCategory = themeTags.includes("lodging")
+    ? "lodging"
+    : category;
+  const item = LOCATION_CATEGORIES.find((c) => c.id === effectiveCategory);
   return item ? t(item.labelKey) : category;
 }
 
@@ -758,11 +765,11 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     {place.rating.toFixed(1)}
                   </span>
                 )}
-                <span className={styles.categoryBadge}>{categoryLabel(place.category, t)}</span>
+                <span className={styles.categoryBadge}>{categoryLabel(place.category, t, place.themeTags)}</span>
               </div>
 
               <div className={styles.cardBody}>
-                <span className={styles.categoryBadgeInline}>{categoryLabel(place.category, t)}</span>
+                <span className={styles.categoryBadgeInline}>{categoryLabel(place.category, t, place.themeTags)}</span>
                 <h2 className={styles.cardTitle}>{name}</h2>
                 <p className={styles.cardDescription}>{description}</p>
                 {selection && (
@@ -931,7 +938,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               <div className={styles.sheetHeroOverlay} aria-hidden />
               <div className={styles.sheetHeroBadges}>
                 <Badge tone="neutral" size="sm">
-                  {categoryLabel(detailPlace.category, t)}
+                  {categoryLabel(detailPlace.category, t, detailPlace.themeTags)}
                 </Badge>
                 {detailPlace.rating != null && (
                   <span className={styles.sheetRating}>

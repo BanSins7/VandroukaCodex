@@ -142,7 +142,11 @@ export function useLocationCatalog(options?: {
   params.set("page", String(page));
   params.set("limit", String(limit));
   params.set("withPhoto", "1");
-  if (category && category !== "all") params.set("category", category);
+  if (category === "lodging") {
+    params.set("theme", "lodging");
+  } else if (category && category !== "all") {
+    params.set("category", category);
+  }
   if (q) params.set("q", q);
   if (city) params.set("city", city);
   if (typeof minPrice === "number" && Number.isFinite(minPrice) && minPrice >= 0) params.set("minPrice", String(minPrice));

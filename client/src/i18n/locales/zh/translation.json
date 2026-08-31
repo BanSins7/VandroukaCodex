@@ -1792,7 +1792,8 @@
         "culture": "文化",
         "food": "美食",
         "nature": "自然",
-        "entertainment": "娱乐"
+        "entertainment": "娱乐",
+        "lodging": "住宿"
       },
       "free": "免费",
       "addToRoute": "加入路线",

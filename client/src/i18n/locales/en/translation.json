@@ -1792,7 +1792,8 @@
         "culture": "Culture",
         "food": "Food",
         "nature": "Nature",
-        "entertainment": "Entertainment"
+        "entertainment": "Entertainment",
+        "lodging": "Accommodation"
       },
       "free": "Free",
       "addToRoute": "Add to route",

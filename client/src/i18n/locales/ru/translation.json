@@ -1792,7 +1792,8 @@
         "culture": "Культура",
         "food": "Еда",
         "nature": "Природа",
-        "entertainment": "Развлечения"
+        "entertainment": "Развлечения",
+        "lodging": "Проживание"
       },
       "free": "Бесплатно",
       "addToRoute": "Добавить в маршрут",
