@@ -71,12 +71,12 @@ function isSafeRelativePath(value: string): boolean {
 
 function publicAssetUrl(value: unknown, fallback: string) {
   const candidate = text(value);
-  return isSafeRelativePath(candidate) || /^https:\/\//i.test(candidate) ? candidate : fallback;
+  return isSafeRelativePath(candidate) || /^https?:\/\//i.test(candidate) ? candidate : fallback;
 }
 
 function publicHref(value: unknown) {
   const href = text(value);
-  return isSafeRelativePath(href) || /^(https:\/\/|mailto:|tel:)/i.test(href) ? href : "";
+  return isSafeRelativePath(href) || /^(https?:\/\/|mailto:|tel:)/i.test(href) ? href : "";
 }
 
 function fallbackSiteContent(locale: Locale) {
@@ -249,7 +249,7 @@ publicCmsRouter.get("/events", async (_req, res) => {
         eventDate,
         eventEndDate,
         dateLabel: text(row.date_label),
-        link: /^https:\/\//i.test(link) ? link : "",
+        link: /^https?:\/\//i.test(link) ? link : "",
         status: text(row.status) === "archived" ? "archived" : "published",
         verificationStatus: ["verified", "historical"].includes(text(row.verification_status))
           ? text(row.verification_status)
