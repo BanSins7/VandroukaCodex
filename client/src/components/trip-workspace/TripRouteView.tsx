@@ -72,7 +72,6 @@ import {
 } from "@/lib/routeLegRouting";
 import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
-import { ParticipantTransportPanel } from "@/components/trip-workspace/ParticipantTransportPanel";
 import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
 import { estimateTransportMetrics } from "@/lib/transportEstimator";
 import styles from "./TripRouteView.module.scss";
@@ -1164,20 +1163,6 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
             <span>{t("tripWorkspace.route.viewMap")}</span>
           </button>
         </div>
-      )}
-
-      {!isGuest && trip?.permissions && (
-        <ParticipantTransportPanel
-          tripId={tripId}
-          snapshot={participantSnapshot}
-          currentUserId={user?.id ?? null}
-          actorRole={trip.permissions.role}
-          groupStatus={trip.groupStatus ?? trip.permissions.group_status}
-          routeStops={stops}
-          tripStartDate={trip.startDate}
-          tripEndDate={trip.endDate}
-          onSnapshot={setParticipantSnapshot}
-        />
       )}
 
       <div className={styles.body}>
