@@ -61,12 +61,30 @@ for (const requirement of requirements) {
   results.push({ label: requirement.label, count, min: requirement.min, ok: count >= requirement.min });
 }
 
-const importedDrafts = await query<ProblemRow>(
+const importedDraftsRaw = await query<ProblemRow>(
   `SELECT lc.id,lc.name,'imported-draft'::text AS issue
      FROM public.location_catalog lc
     WHERE lc.source_reference LIKE 'belarus-by-registry:%'
       AND (lc.content_status <> 'published' OR lc.is_active=false OR lc.alesya_enabled=false)
     ORDER BY lc.name`,
+);
+
+/**
+ * BELTRIP_RESTRICTED_INFORMATIONAL_DRAFTS
+ *
+ * Explicit informational records that intentionally remain outside the
+ * normal public trip-planner catalog. The exception is ID-specific and
+ * does not weaken validation for any other imported draft.
+ */
+const BELTRIP_RESTRICTED_INFORMATIONAL_DRAFTS = new Set([
+  "official-polesie-radiation-reserve",
+]);
+
+const importedDrafts = importedDraftsRaw.filter(
+  (row) =>
+    !BELTRIP_RESTRICTED_INFORMATIONAL_DRAFTS.has(
+      String(row.id),
+    ),
 );
 
 const officialWithoutPhoto = await query<ProblemRow>(
