@@ -299,12 +299,45 @@ export const BELARUS_BY_CATALOG_REGISTRY: BelarusByCatalogEntry[] = [
     sources: [official(BELARUS_BY_SOURCES.eco, "official-tourism", true)],
   },
   {
-    key: "narachansky-national-park", name: "Национальный парк «Нарочанский»", aliases: ["Нарочанский национальный парк", "Озеро Нарочь", "Narachansky National Park"],
-    category: "nature", sourceCategory: "park", themeTags: ["sightseeing", "eco-tourism", "educational-tourism", "national-park"], protectedAreaTags: ["national-park"],
-    city: "Нарочь", region: "Минская область", coordinates: [54.8525, 26.749722],
-    address: "к.п. Нарочь, Мядельский район, Минская область", publishIfNew: true,
-    description: "Национальный парк «Нарочанский» охраняет озёрно-лесные ландшафты вокруг Нарочи и соседних водоёмов. Для туристической карточки BELTRIP точкой привязки служит район озера Нарочь; конкретный маршрут и режим посещения следует проверять перед поездкой.",
-    sources: [official(BELARUS_BY_SOURCES.eco, "official-tourism", true)],
+    key: "narachansky-national-park",
+    name: "Национальный парк «Нарочанский»",
+    aliases: [
+      "Нарочанский национальный парк",
+      "Narachansky National Park",
+    ],
+    category: "nature",
+    sourceCategory: "park",
+    themeTags: [
+      "sightseeing",
+      "eco-tourism",
+      "educational-tourism",
+      "national-park",
+    ],
+    protectedAreaTags: ["national-park"],
+    city: "Нарочь",
+    region: "Минская область",
+    coordinates: [54.909604, 26.706617],
+    address: "222395, Минская область, Мядельский район, к.п. Нарочь, ул. Ленинская, 11",
+    preferredCatalogIds: [
+      "official-narachansky-national-park",
+    ],
+    nearbyDistinctCatalogIds: [
+      "narach-lake-narach-minskaya-oblast",
+    ],
+    allowNearbyCreate: true,
+    publishIfNew: true,
+    description: "Национальный парк «Нарочанский» охраняет крупный комплекс озёрных, лесных и болотных ландшафтов Белорусского Поозерья. Карточка BELTRIP привязана к администрации и туристической инфраструктуре национального парка в курортном посёлке Нарочь; сама охраняемая территория значительно больше этой точки и включает множество природных комплексов и туристических маршрутов.",
+    sources: [
+      official(
+        BELARUS_BY_SOURCES.eco,
+        "official-tourism",
+        true,
+      ),
+      objectSource(
+        "Национальный парк «Нарочанский»",
+        "https://narochpark.by/",
+      ),
+    ],
   },
   {
     key: "pripyatsky-national-park", name: "Национальный парк «Припятский»", aliases: [
@@ -423,7 +456,10 @@ export const BELARUS_BY_CATALOG_REGISTRY: BelarusByCatalogEntry[] = [
     city: "Логойский район", region: "Минская область", coordinates: [54.156667, 27.837778],
     address: "223116, Минская область, Логойский район, РГЦ «Силичи»",
     allowNearbyCreate: true,
-    preferredCatalogIds: ["silichi-ski-centre-logoyskiy-rayon-minskaya-oblast"],
+    preferredCatalogIds: [
+      "official-silichi",
+      "silichi-ski-centre-logoyskiy-rayon-minskaya-oblast",
+    ],
     description: "Республиканский горнолыжный центр «Силичи» — круглогодичный комплекс активного отдыха в Логойском районе Минской области.",
     publishIfNew: true,
     sources: [

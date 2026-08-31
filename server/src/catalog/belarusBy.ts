@@ -215,7 +215,16 @@ function chooseMatch(
     }
   }
 
-  const candidates = [...candidateMap.values()].filter(({ row }) => regionCompatible(entry, row));
+  // Curator-reviewed distinct IDs are known separate physical identities.
+  // They must not become exact-name/alias identity candidates for this entry.
+  // The same field is also honored by the nearby create guard below.
+  const reviewedDistinctIds = new Set(entry.nearbyDistinctCatalogIds ?? []);
+
+  const candidates = [...candidateMap.values()].filter(
+    ({ row }) =>
+      !reviewedDistinctIds.has(row.id) &&
+      regionCompatible(entry, row),
+  );
 
   // Some legacy datasets contain duplicate display names or renamed canonical rows.
   // A reviewed ID mapping is stronger than name matching, but it is deliberately
