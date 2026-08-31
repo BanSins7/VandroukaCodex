@@ -66,8 +66,33 @@ function valid(row: Candidate): string[] {
   return reasons;
 }
 
-const ready = rows.filter((row) => valid(row).length === 0);
-const skipped = rows.filter((row) => valid(row).length > 0).map((row) => ({ id: row.id, name: row.name, missing: valid(row) }));
+// Intentionally non-public official registry records must never be
+// promoted merely because their metadata and photo satisfy normal
+// public-card quality gates.
+const NEVER_PUBLISH_IDS = new Set<string>([
+  "official-polesie-radiation-reserve",
+]);
+
+const publishableRows = rows.filter(
+  (row) => !NEVER_PUBLISH_IDS.has(row.id),
+);
+
+const excluded = rows
+  .filter((row) => NEVER_PUBLISH_IDS.has(row.id))
+  .map((row) => ({
+    id: row.id,
+    name: row.name,
+    reason: "intentional-non-public-policy",
+  }));
+
+const ready = publishableRows.filter((row) => valid(row).length === 0);
+const skipped = publishableRows
+  .filter((row) => valid(row).length > 0)
+  .map((row) => ({
+    id: row.id,
+    name: row.name,
+    missing: valid(row),
+  }));
 if (apply && ready.length) {
   await query(
     `UPDATE public.location_catalog
@@ -78,5 +103,15 @@ if (apply && ready.length) {
   );
 }
 
-console.log(JSON.stringify({ mode: apply ? "apply" : "preview", candidates: rows.length, published: apply ? ready.length : 0, ready: ready.map((row) => ({ id: row.id, name: row.name })), skipped }, null, 2));
+console.log(JSON.stringify({
+  mode: apply ? "apply" : "preview",
+  candidates: publishableRows.length,
+  published: apply ? ready.length : 0,
+  ready: ready.map((row) => ({
+    id: row.id,
+    name: row.name,
+  })),
+  skipped,
+  excluded,
+}, null, 2));
 if (requireAll && skipped.length) process.exitCode = 3;
