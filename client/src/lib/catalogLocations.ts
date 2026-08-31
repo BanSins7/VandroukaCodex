@@ -258,7 +258,7 @@ export async function fetchCatalogLodgingNear(
   limit = 12,
 ): Promise<CatalogLocation[]> {
   const params = new URLSearchParams();
-  params.set("kind", "lodging");
+  params.set("theme", "lodging");
   params.set("limit", String(Math.min(Math.max(1, limit), 48)));
   params.set("page", "1");
   params.set("nearLat", String(coordinates[0]));
