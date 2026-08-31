@@ -516,7 +516,10 @@ export async function importBelarusByCatalog(options: BelarusByImportOptions = {
       continue;
     }
 
-    const nearby = nearbyCreateBlockers(entry, rows);
+    const nearby = entry.allowNearbyCreate
+      ? []
+      : nearbyCreateBlockers(entry, rows);
+
     if (nearby.length) {
       needsReview.push({
         key: entry.key,

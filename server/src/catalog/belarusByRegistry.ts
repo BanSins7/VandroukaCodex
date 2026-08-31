@@ -18,6 +18,14 @@ export type BelarusByCatalogEntry = {
   publishIfNew?: boolean;
   preferredCatalogIds?: string[];
   nearbyDistinctCatalogIds?: string[];
+
+  /**
+   * Explicit curator-reviewed exception to the generic 1 km create guard.
+   * This does NOT create anything by itself: complete verified coordinates,
+   * city, region, address and description are still mandatory.
+   */
+  allowNearbyCreate?: boolean;
+
   sources: Array<{ name: string; url: string; type: string; primary?: boolean }>;
 };
 
@@ -456,15 +464,34 @@ export const BELARUS_BY_CATALOG_REGISTRY: BelarusByCatalogEntry[] = [
   ].map(([key, name, aliases]) => sightseeing(key as string, name as string, aliases as string[], {
     themeTags: ["sightseeing", /монастыр/i.test(name as string) ? "religious-tourism" : /крепост|поле|тростен|хатын/i.test(name as string) ? "military-history" : "sightseeing"].filter((value, index, all) => all.indexOf(value) === index) as CatalogThemeTag[],
   })),
-  sightseeing("navahrudak-castle", "Новогрудский замок", ["Замковая гора Новогрудок", "Замок в Новогрудке"], {
-    city: "Новогрудок", region: "Гродненская область", coordinates: [53.5972, 25.8256],
-    preferredCatalogIds: ["navahrudak-castle-novogrudok-grodnenskaya-oblast"],
-    description: "Новогрудский замок — руины средневекового замкового комплекса на Замковой горе в Новогрудке.",
+  sightseeing("navahrudak-castle", "Новогрудский замок", [
+    "Замковая гора Новогрудок",
+    "Замковая гора в Новогрудке",
+    "Замок в Новогрудке",
+    "Руины Новогрудского замка",
+  ], {
+    city: "Новогрудок",
+    region: "Гродненская область",
+    coordinates: [53.5972, 25.8256],
+    address: "Замковая гора, Новогрудок, Гродненская область",
+    preferredCatalogIds: [
+      "novogrudok-hillfort-viewpoint-grodno-region",
+      "navahrudak-castle-novogrudok-grodnenskaya-oblast",
+    ],
+    description: "Новогрудский замок — руины средневекового замкового комплекса на Замковой горе в Новогрудке. BELTRIP использует существующую карточку Замковой горы как физическую точку замка и не создаёт рядом дубль.",
     publishIfNew: true,
   }),
-  sightseeing("lubcha-castle", "Любчанский замок", ["Любча", "Замок в Любче"], {
-    city: "Любча", region: "Гродненская область", coordinates: [53.7520, 26.0688],
+  sightseeing("lubcha-castle", "Любчанский замок", [
+    "Любча",
+    "Замок в Любче",
+    "Любчанскі замак",
+  ], {
+    city: "Любча",
+    region: "Гродненская область",
+    coordinates: [53.7520, 26.0688],
+    address: "г.п. Любча, Новогрудский район, Гродненская область",
     preferredCatalogIds: ["lyubcha-castle-lyubcha-grodnenskaya-oblast"],
+    allowNearbyCreate: true,
     description: "Любчанский замок — исторический замковый комплекс на берегу Немана в городском посёлке Любча Новогрудского района.",
     publishIfNew: true,
     sources: [
@@ -513,16 +540,179 @@ export const BELARUS_BY_CATALOG_REGISTRY: BelarusByCatalogEntry[] = [
     themeTags: ["sightseeing", "ethno-tourism"],
     sources: [official(BELARUS_BY_SOURCES.ethno, "official-tourism", true)],
   })),
-  sightseeing("dudutki", "Дудутки", ["Музейный комплекс Дудутки", "Этнографический музей Дудутки", "Музейный комплекс старинных народных ремесел и технологий Дудутки"], {
+  sightseeing("dudutki", "Дудутки", [
+    "Музейный комплекс Дудутки",
+    "Этнографический музей Дудутки",
+    "Музейный комплекс старинных народных ремесел и технологий Дудутки",
+  ], {
     themeTags: ["sightseeing", "ethno-tourism", "gastronomic-tourism"],
-    city: "Птичь", region: "Минская область", coordinates: [53.5764, 27.7064],
+    city: "Птичь",
+    region: "Минская область",
+    coordinates: [53.596850, 27.685313],
+    address: "222845, Минская область, Пуховичский район, деревня Птичь",
     preferredCatalogIds: ["dudutki-ethnographic-museum-ptich-minskaya-oblast"],
-    description: "«Дудутки» — музейный комплекс в Пуховичском районе, посвящённый традиционным ремёслам, технологиям и повседневной культуре Беларуси.",
+    allowNearbyCreate: true,
+    description: "«Дудутки» — музейный комплекс старинных народных ремёсел и технологий в Пуховичском районе. Комплекс знакомит с традиционным бытом, ремёслами, технологиями и гастрономической культурой Беларуси.",
     publishIfNew: true,
     sources: [
       official(BELARUS_BY_SOURCES.ethno, "official-tourism", true),
       official(BELARUS_BY_SOURCES.culinary, "official-tourism"),
       objectSource("Музейный комплекс «Дудутки»", "https://dudutki.by/"),
+    ],
+  }),
+
+  sightseeing("sviatsk-volovich-palace", "Дворец Воловичей в Святске", [
+    "Дворцово-парковый комплекс Святск",
+    "Вялікі Свяцк Валовічаў",
+    "Свяцкі палац",
+    "Дворец Валовичей в Святске",
+  ], {
+    themeTags: ["sightseeing", "educational-tourism"],
+    city: "Святск",
+    region: "Гродненская область",
+    coordinates: [53.797569, 23.660862],
+    address: "Гродненская область, Гродненский район, д. Святск",
+    description: "Дворец Воловичей — центральная часть дворцово-паркового комплекса «Вялікі Свяцк Валовічаў», памятника архитектуры и садово-паркового искусства конца XVIII — начала XIX века.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.sightseeing, "official-tourism"),
+      objectSource("Дворцово-парковый комплекс «Вялікі Свяцк Валовічаў»", "https://sviatskipalac.by/", true),
+    ],
+  }),
+
+  sightseeing("victory-square-minsk", "Площадь Победы в Минске", [
+    "Площадь Победы Минск",
+    "Монумент Победы в Минске",
+    "Плошча Перамогі",
+  ], {
+    themeTags: ["sightseeing", "military-history", "educational-tourism"],
+    city: "Минск",
+    region: "г. Минск",
+    coordinates: [53.908611, 27.575061],
+    address: "пл. Победы, Минск",
+    allowNearbyCreate: true,
+    description: "Площадь Победы в Минске — один из главных мемориальных ансамблей столицы. В центре площади расположен Монумент Победы и Вечный огонь.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.sightseeing, "official-tourism", true),
+      official(BELARUS_BY_SOURCES.military, "official-tourism"),
+    ],
+  }),
+
+  sightseeing("bezdezh-fartushok", "Музей народного творчества «Бездежский фартушок»", [
+    "Бездежский фартушок",
+    "Бездежскі фартушок",
+    "Музей Бездежский фартушок",
+  ], {
+    themeTags: ["sightseeing", "ethno-tourism", "educational-tourism"],
+    city: "Бездеж",
+    region: "Брестская область",
+    coordinates: [52.312943, 25.309904],
+    address: "ул. Пионерская, 9, аг. Бездеж, Дрогичинский район, Брестская область",
+    allowNearbyCreate: true,
+    description: "Музей народного творчества «Бездежский фартушок» знакомит с традиционным полесским ткачеством, одеждой, бытом и ремёслами.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.ethno, "official-tourism", true),
+      objectSource("Музей народного творчества «Бездежский фартушок»", "https://fartushok.by/"),
+    ],
+  }),
+
+  sightseeing("island-of-tears", "Остров Мужества и Скорби", [
+    "Остров слёз",
+    "Остров слез",
+    "Остров Мужества и Скорби в Минске",
+  ], {
+    themeTags: ["sightseeing", "military-history", "educational-tourism"],
+    city: "Минск",
+    region: "г. Минск",
+    coordinates: [53.909883, 27.554589],
+    address: "ул. Старовиленская, остров на р. Свислочь, Минск",
+    allowNearbyCreate: true,
+    description: "Остров Мужества и Скорби, известный как Остров слёз, — минский мемориал белорусским воинам-интернационалистам.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.sightseeing, "official-tourism", true),
+      official(BELARUS_BY_SOURCES.military, "official-tourism"),
+    ],
+  }),
+
+  sightseeing("budslav-sanctuary", "Национальный санктуарий Матери Божией Будславской", [
+    "Будславский костёл",
+    "Будславский костел",
+    "Костёл Успения Пресвятой Девы Марии в Будславе",
+    "Санктуарий Матери Божией Будславской",
+  ], {
+    themeTags: ["sightseeing", "religious-tourism"],
+    city: "Будслав",
+    region: "Минская область",
+    coordinates: [54.787044, 27.451060],
+    address: "ул. Красная Площадь, 8, аг. Будслав, Мядельский район, Минская область",
+    nearbyDistinctCatalogIds: ["official-budslav-fest"],
+    description: "Национальный санктуарий Матери Божией Будславской — постоянный религиозный и архитектурный объект в Будславе, отдельный от ежегодного Будславского феста.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.religious, "official-tourism", true),
+      official(BELARUS_BY_SOURCES.heritage, "official-tourism"),
+      objectSource("Национальный санктуарий Матери Божией Будславской", "https://budslau.by/"),
+    ],
+  }),
+
+  sightseeing("mosar-st-anne", "Костёл Святой Анны в Мосаре", [
+    "Костел Святой Анны в Мосаре",
+    "Костёл Святой Анны Мосар",
+    "Мосарский костёл Святой Анны",
+  ], {
+    themeTags: ["sightseeing", "religious-tourism"],
+    city: "Мосар",
+    region: "Витебская область",
+    coordinates: [55.226157, 27.466809],
+    address: "д. Мосар, Глубокский район, Витебская область",
+    description: "Костёл Святой Анны в Мосаре — известный католический храм конца XVIII века и заметный религиозно-архитектурный объект Белорусского Поозерья.",
+    publishIfNew: true,
+    sources: [
+      official(BELARUS_BY_SOURCES.religious, "official-tourism", true),
+    ],
+  }),
+
+  sightseeing("father-frost-estate", "Поместье белорусского Деда Мороза", [
+    "Поместье Деда Мороза в Беловежской пуще",
+    "Резиденция белорусского Деда Мороза",
+    "Резиденция Деда Мороза в Беловежской пуще",
+  ], {
+    category: "entertainment",
+    themeTags: ["sightseeing"],
+    city: "Каменюки",
+    region: "Брестская область",
+    coordinates: [52.617168, 23.899340],
+    address: "Каменецкий район, территория Национального парка «Беловежская пуща»",
+    allowNearbyCreate: true,
+    description: "Поместье белорусского Деда Мороза — самостоятельный круглогодичный туристический объект на территории Национального парка «Беловежская пуща».",
+    publishIfNew: true,
+    sources: [
+      objectSource(
+        "Национальный парк «Беловежская пуща»",
+        "https://npbp.brestobl.com/marsh/ded/index.html",
+        true
+      ),
+      official(BELARUS_BY_SOURCES.sightseeing, "official-tourism"),
+    ],
+  }),
+
+  sightseeing("krasny-bereg-estate", "Дворцово-парковый ансамбль в Красном Береге", [
+    "Усадьба Козелл-Поклевских",
+    "Усадьба Козелл-Поклевских в Красном Береге",
+    "Дворец Козелл-Поклевских",
+  ], {
+    themeTags: ["sightseeing", "educational-tourism"],
+    city: "Красный Берег",
+    region: "Гомельская область",
+    preferredCatalogIds: ["red-bereg-palace-red-bereg-gomelskaya-oblast"],
+    nearbyDistinctCatalogIds: ["official-krasny-bereg"],
+    description: "Дворцово-парковый ансамбль в Красном Береге — историческая усадьба Козелл-Поклевских, отдельная от расположенного рядом военного мемориала.",
+    publishIfNew: false,
+    sources: [
+      official(BELARUS_BY_SOURCES.sightseeing, "official-tourism", true),
     ],
   }),
 ];
