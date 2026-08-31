@@ -144,6 +144,13 @@ export function useLocationCatalog(options?: {
   params.set("withPhoto", "1");
   if (category === "lodging") {
     params.set("theme", "lodging");
+  } else if (category === "sightseeing") {
+    params.set("theme", "sightseeing");
+  } else if (category === "unesco") {
+    params.set(
+      "theme",
+      "unesco-world-heritage,unesco-tentative,unesco-intangible",
+    );
   } else if (category && category !== "all") {
     params.set("category", category);
   }

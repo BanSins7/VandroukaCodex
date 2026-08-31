@@ -1793,7 +1793,9 @@
         "food": "美食",
         "nature": "自然",
         "entertainment": "娱乐",
-        "lodging": "住宿"
+        "lodging": "住宿",
+        "sightseeing": "景点",
+        "unesco": "联合国教科文组织遗产"
       },
       "free": "免费",
       "addToRoute": "加入路线",

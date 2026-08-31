@@ -1793,7 +1793,9 @@
         "food": "Ежа",
         "nature": "Прырода",
         "entertainment": "Забавы",
-        "lodging": "Пражыванне"
+        "lodging": "Пражыванне",
+        "sightseeing": "Славутасці",
+        "unesco": "Спадчына ЮНЕСКА"
       },
       "free": "Бясплатна",
       "addToRoute": "У маршрут",

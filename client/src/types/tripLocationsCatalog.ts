@@ -1,4 +1,4 @@
-export type LocationCategory = "all" | "culture" | "food" | "nature" | "lodging" | "entertainment";
+export type LocationCategory = "all" | "sightseeing" | "unesco" | "culture" | "food" | "nature" | "lodging" | "entertainment";
 export type CatalogLocale = "ru" | "en" | "be" | "zh";
 export type CatalogNames = Partial<Record<CatalogLocale, string>>;
 
@@ -50,6 +50,8 @@ export interface CatalogLocation {
 
 export const LOCATION_CATEGORIES: { id: LocationCategory; labelKey: string }[] = [
   { id: "all", labelKey: "tripWorkspace.locations.filters.all" },
+  { id: "sightseeing", labelKey: "tripWorkspace.locations.filters.sightseeing" },
+  { id: "unesco", labelKey: "tripWorkspace.locations.filters.unesco" },
   { id: "culture", labelKey: "tripWorkspace.locations.filters.culture" },
   { id: "food", labelKey: "tripWorkspace.locations.filters.food" },
   { id: "nature", labelKey: "tripWorkspace.locations.filters.nature" },

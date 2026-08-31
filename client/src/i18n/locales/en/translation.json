@@ -1793,7 +1793,9 @@
         "food": "Food",
         "nature": "Nature",
         "entertainment": "Entertainment",
-        "lodging": "Accommodation"
+        "lodging": "Accommodation",
+        "sightseeing": "Attractions",
+        "unesco": "UNESCO Heritage"
       },
       "free": "Free",
       "addToRoute": "Add to route",
