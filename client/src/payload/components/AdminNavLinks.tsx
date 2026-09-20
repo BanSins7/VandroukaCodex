@@ -1,38 +1,73 @@
 "use client";
 
-import { useAuth } from "@payloadcms/ui";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useAuth } from "@payloadcms/ui";
+
+import { RESOURCE_ROLE_POLICY, roleAllowed } from "@/admin/rolePolicy";
 
 const groups = [
   {
-    title: "Пользователи и поездки",
-    roles: ["superadmin", "admin"],
-    links: [["Пользователи", "users"], ["Поездки", "trips"], ["Участники поездок", "members"], ["Приглашения", "invites"], ["Друзья", "friends"]],
+    title: "Операционные данные",
+    links: [
+      ["Пользователи", "users"],
+      ["Поездки", "trips"],
+      ["Участники поездок", "members"],
+      ["Приглашения", "invites"],
+      ["Друзья", "friends"],
+      ["Платежи", "billing-payments"],
+      ["Подписки", "billing-subscriptions"],
+      ["Заявки сопровождения", "escort-requests"],
+      ["Состояние RAG", "rag-health"],
+    ],
   },
-  { title: "Модерация", roles: ["superadmin", "admin", "moderator"], links: [["Сообщения", "messages"]] },
-  { title: "Операции", roles: ["superadmin", "admin"], links: [["Заявки сопровождения", "escort-requests"]] },
-  { title: "Финансы", roles: ["superadmin", "admin"], links: [["Платежи", "billing-payments"], ["Подписки", "billing-subscriptions"]] },
-  { title: "Каталог и новости", roles: ["superadmin", "admin", "content-manager"], links: [["Каталог мест", "catalog"], ["Новости", "news"], ["Заявки партнёров", "partner-requests"]] },
-  { title: "Система", roles: ["superadmin", "admin"], links: [["Технический мониторинг / RAG", "rag-health"]] },
-  { title: "Аудит", roles: ["superadmin"], links: [["Журнал действий", "audit"]] },
+  {
+    title: "Контент BELTRIP",
+    links: [
+      ["Каталог мест", "catalog"],
+      ["Новости", "news"],
+      ["Заявки партнёров", "partner-requests"],
+    ],
+  },
+  {
+    title: "Модерация",
+    links: [["Сообщения", "messages"]],
+  },
+  {
+    title: "Система",
+    links: [["Журнал действий", "audit"]],
+  },
 ] as const;
+
+type ResourceKey = keyof typeof RESOURCE_ROLE_POLICY;
 
 export default function AdminNavLinks() {
   const { user } = useAuth();
-  const role = String((user as { role?: string } | null)?.role ?? "");
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const role = (user as { role?: string } | null)?.role;
+  const activeResource = pathname === "/admin/data" ? (searchParams.get("resource") ?? "") : "";
+
   return (
     <div className="vandrouka-nav-groups">
-      <Link className="vandrouka-admin-home-link" href="/admin">Обзор</Link>
-      {groups
-        .filter((group) => group.roles.includes(role as never))
-        .map((group) => (
+      {groups.map((group) => {
+        const visibleLinks = group.links.filter(([, resource]) => roleAllowed(role, RESOURCE_ROLE_POLICY[resource as ResourceKey]));
+        if (visibleLinks.length === 0) return null;
+        return (
           <section key={group.title}>
             <strong>{group.title}</strong>
-            {group.links.map(([label, resource]) => (
-              <Link key={resource} href={`/admin/data?resource=${resource}`}>{label}</Link>
+            {visibleLinks.map(([label, resource]) => (
+              <Link
+                key={resource}
+                href={`/admin/data?resource=${resource}`}
+                className={activeResource === resource ? "is-active" : undefined}
+              >
+                {label}
+              </Link>
             ))}
           </section>
-        ))}
+        );
+      })}
     </div>
   );
 }

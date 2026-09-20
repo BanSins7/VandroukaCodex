@@ -27,7 +27,7 @@ check("Catalog themes use multi-select chips", browser.includes("const THEME_OPT
 check("Editor actions are grouped in a sticky action bar", browser.includes("vandrouka-editor-actions") && css.includes(".vandrouka-editor-actions"));
 check("Catalog publication is a single status control", browser.includes("Статус «Опубликовано» автоматически включает карточку") && !browser.includes('key: "is_active", label: "Показывать карточку пользователям"'));
 check("Catalog editor exposes full location and source data", browser.includes('key: "address"') && browser.includes('key: "working_hours"') && browser.includes('key: "source_reference"') && browser.includes('key: "source_url"'));
-check("Catalog editor shows current photo and rights state", browser.includes("function CatalogCurrentPhoto") && browser.includes("Права проверены"));
+check("Catalog editor shows current photo without the removed rights badge", browser.includes("function CatalogCurrentPhoto") && !browser.includes("Права проверены"));
 check("Catalog create API accepts full manual card fields", catalogRoute.includes("address:") && catalogRoute.includes("workingHours:") && catalogRoute.includes("sourceReference:") && catalogRoute.includes("sourceUrl:"));
 const catalogPatch = read("client/src/app/api/admin/content/catalog/[id]/route.ts");
 check("Manual catalog publication requires a verified photo", catalogPatch.includes("Перед публикацией выберите и подтвердите фотографию") && catalogPatch.includes("photo_approved"));

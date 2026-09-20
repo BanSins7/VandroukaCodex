@@ -684,3 +684,698 @@
   .vandrouka-admin-logo { width: 132px; }
   .vandrouka-admin-icon { width: 64px; height: 22px; }
 }
+
+/* ── CMS content cards UX — align standard Payload collections with Catalog ── */
+/*
+ * Standard Payload collections (pages, page blocks, blog, events, media and site
+ * settings) previously felt visually unrelated to the custom Catalog editor.
+ * These rules intentionally change presentation only: no collection schema,
+ * persistence or API contracts are touched.
+ */
+
+/* Collection list: same compact, bordered surface and strong row affordance as Catalog. */
+.collection-list .collection-list__wrap,
+.collection-list .table-wrap,
+.collection-list__main .table-wrap {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  overflow: auto;
+}
+.collection-list table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.collection-list thead th {
+  background: var(--theme-elevation-100);
+  text-transform: uppercase;
+  letter-spacing: .045em;
+  font-size: 11px;
+  font-weight: 750;
+}
+.collection-list tbody tr {
+  transition: background-color .14s ease, box-shadow .14s ease;
+}
+.collection-list tbody tr:hover td {
+  background: rgb(37 99 235 / 4%);
+}
+.collection-list tbody tr:focus-within td {
+  background: rgb(37 99 235 / 6%);
+}
+.collection-list tbody td {
+  border-top-color: var(--theme-elevation-150);
+}
+.collection-list tbody td a {
+  font-weight: 650;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Edit/create screen: turn Payload's generic form into the same card-based hierarchy. */
+.collection-edit__main,
+.collection-edit__form,
+.document-fields {
+  background: var(--theme-bg);
+}
+.collection-edit .doc-header,
+.collection-edit .document-controls {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  backdrop-filter: blur(10px);
+}
+.collection-edit .doc-header {
+  background: color-mix(in srgb, var(--theme-bg) 94%, transparent);
+  border-bottom: 1px solid var(--theme-elevation-150);
+}
+
+/* Main content width/readability roughly matches the custom drawer editor. */
+.collection-edit .document-fields__main,
+.collection-edit .render-fields:not(.render-fields--sidebar) {
+  max-width: 1080px;
+}
+
+/* Every collapsible becomes a distinct editable card, mirroring Catalog sections. */
+.collection-edit .collapsible {
+  margin-bottom: 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+  box-shadow: none;
+  overflow: hidden;
+}
+.collection-edit .collapsible__toggle-wrap,
+.collection-edit .collapsible__header-wrap {
+  background: transparent;
+}
+.collection-edit .collapsible__toggle {
+  min-height: 54px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  font-weight: 750;
+}
+.collection-edit .collapsible__content {
+  padding-top: 4px;
+}
+
+/* Ungrouped fields get the same clean field controls used by Catalog. */
+.collection-edit .field-type:not(.checkbox) input,
+.collection-edit .field-type select,
+.collection-edit .field-type textarea,
+.collection-edit .react-select__control {
+  border-radius: 9px;
+}
+.collection-edit .field-type:not(.checkbox) input:focus,
+.collection-edit .field-type select:focus,
+.collection-edit .field-type textarea:focus {
+  outline: none;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgb(37 99 235 / 10%);
+}
+.collection-edit .field-description {
+  color: var(--theme-text-dim);
+  line-height: 1.45;
+}
+
+/* Sidebar behaves like a compact publication/settings card. */
+.collection-edit .document-fields__sidebar,
+.collection-edit .render-fields--sidebar {
+  border-left-color: var(--theme-elevation-150);
+}
+.collection-edit .render-fields--sidebar > .field-type,
+.collection-edit .document-fields__sidebar > .field-type {
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background: var(--theme-elevation-50);
+}
+
+/* Payload checkboxes in content forms read like the Catalog switches. */
+.collection-edit .field-type.checkbox {
+  padding: 11px 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  background: var(--theme-elevation-50);
+}
+
+/* Make primary actions visually consistent with custom CMS actions. */
+.collection-edit .doc-controls__controls .btn,
+.collection-edit .document-controls .btn {
+  min-height: 38px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+  .collection-edit .doc-header,
+  .collection-edit .document-controls {
+    position: relative;
+  }
+  .collection-edit .document-fields__sidebar,
+  .collection-edit .render-fields--sidebar {
+    border-left: 0;
+  }
+}
+
+/* ── CMS catalog card grid V4 ────────────────────────────────────────────── */
+/* The catalog is a visual collection, so the admin list mirrors user-facing
+ * location cards instead of presenting dozens of text columns. */
+.vandrouka-admin-logo {
+  width: 190px;
+  min-width: 160px;
+}
+.vandrouka-admin-icon {
+  width: 118px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.vandrouka-catalog-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.vandrouka-catalog-card-grid > .vandrouka-empty {
+  grid-column: 1 / -1;
+}
+.vandrouka-catalog-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-0);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  cursor: pointer;
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.vandrouka-catalog-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--theme-elevation-250);
+  box-shadow: 0 10px 26px rgb(15 23 42 / 10%);
+}
+.vandrouka-catalog-card:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 20%);
+  outline-offset: 2px;
+  border-color: #60a5fa;
+}
+.vandrouka-catalog-card-image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--theme-elevation-100);
+}
+.vandrouka-catalog-card-image > img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.vandrouka-catalog-card-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 25% 20%, rgb(37 99 235 / 10%), transparent 42%),
+    linear-gradient(145deg, var(--theme-elevation-50), var(--theme-elevation-150));
+  color: var(--theme-text-dim);
+  font-size: 12px;
+  font-weight: 700;
+}
+.vandrouka-catalog-card-placeholder::before {
+  content: "";
+  position: absolute;
+  width: 46px;
+  height: 34px;
+  border: 2px solid var(--theme-elevation-300);
+  border-radius: 8px;
+  opacity: .55;
+}
+.vandrouka-catalog-card-placeholder span {
+  margin-top: 62px;
+}
+.vandrouka-catalog-card-category,
+.vandrouka-catalog-card-rating {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgb(15 23 42 / 76%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  backdrop-filter: blur(6px);
+}
+.vandrouka-catalog-card-category {
+  left: 12px;
+  bottom: 12px;
+}
+.vandrouka-catalog-card-rating {
+  top: 12px;
+  right: 12px;
+}
+.vandrouka-catalog-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px;
+}
+.vandrouka-catalog-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vandrouka-catalog-card-title-row h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--theme-text);
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.vandrouka-catalog-card-title-row .vandrouka-status-pill {
+  flex: 0 0 auto;
+}
+.vandrouka-catalog-card-location {
+  margin: 0;
+  color: var(--theme-text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.vandrouka-catalog-card-description {
+  margin: 0;
+  color: var(--theme-text-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 36px;
+}
+.vandrouka-catalog-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+.vandrouka-catalog-card-tags:empty {
+  display: none;
+}
+.vandrouka-catalog-card-actions {
+  padding-top: 3px;
+}
+.vandrouka-catalog-card-actions .vandrouka-action-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.vandrouka-catalog-card-actions .vandrouka-button {
+  min-height: 38px;
+  justify-content: center;
+}
+
+/* The editor keeps only the current-photo preview. Candidate photo management
+ * and the rights-verification badge are intentionally absent from the card editor. */
+.vandrouka-current-photo {
+  margin-top: 18px;
+}
+
+@media (max-width: 1500px) {
+  .vandrouka-catalog-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1050px) {
+  .vandrouka-catalog-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .vandrouka-catalog-card-grid { grid-template-columns: 1fr; gap: 14px; }
+  .vandrouka-admin-logo { width: 156px; min-width: 138px; }
+  .vandrouka-admin-icon { width: 96px; height: 30px; }
+}
+
+/* ── CMS catalog card/grid follow-up V5 ─────────────────────────────────── */
+/* Statuses live together in the card header: RAG is immediately to the left
+ * of publication, while the description stays lower in the content area. */
+.vandrouka-catalog-card-statuses {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vandrouka-catalog-card-title-row .vandrouka-catalog-card-statuses .vandrouka-status-pill {
+  flex: 0 0 auto;
+}
+.vandrouka-catalog-card-tags {
+  margin-top: 1px;
+}
+.vandrouka-catalog-card-description {
+  margin-top: 6px;
+}
+.vandrouka-catalog-card-actions {
+  margin-top: auto;
+}
+
+/* Give the informational banner breathing room before the first editable
+ * section (and before the optional image upload block on create). */
+.vandrouka-editor-info {
+  margin-bottom: 20px;
+}
+
+/* One simple admin-owned image upload for a new catalog card. This is not the
+ * old photo-candidate/rights-management block; it is only the card image. */
+.vandrouka-catalog-photo-upload {
+  margin: 0 0 20px !important;
+  padding: 18px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 14px;
+  background: var(--theme-elevation-50);
+}
+.vandrouka-catalog-photo-upload-control {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.vandrouka-catalog-photo-upload-control input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.vandrouka-catalog-photo-upload-control span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  transition: background-color .14s ease, transform .14s ease;
+}
+.vandrouka-catalog-photo-upload-control:hover span { background: #1d4ed8; }
+.vandrouka-catalog-photo-upload-control:active span { transform: translateY(1px); }
+.vandrouka-catalog-photo-upload-control:focus-within span {
+  outline: 3px solid rgb(37 99 235 / 20%);
+  outline-offset: 2px;
+}
+.vandrouka-catalog-photo-upload-preview {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 14px;
+  overflow: hidden;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+}
+.vandrouka-catalog-photo-upload-preview img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+  background: var(--theme-elevation-100);
+}
+.vandrouka-catalog-photo-upload-preview > div {
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px 14px 14px 0;
+}
+.vandrouka-catalog-photo-upload-preview strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.vandrouka-catalog-photo-upload-preview small { color: var(--theme-text-dim); }
+
+@media (max-width: 680px) {
+  .vandrouka-catalog-card-title-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .vandrouka-catalog-card-statuses { justify-content: flex-start; }
+  .vandrouka-catalog-photo-upload-preview { grid-template-columns: 1fr; }
+  .vandrouka-catalog-photo-upload-preview img { height: 210px; }
+  .vandrouka-catalog-photo-upload-preview > div { padding: 0 14px 14px; }
+}
+
+/* ── BELTRIP brand V7: readable logo contained inside Payload header ─────── */
+/* Keep the full wordmark visible without letting it spill below the app header. */
+.vandrouka-admin-icon-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 168px !important;
+  min-width: 168px !important;
+  max-width: 168px !important;
+  height: 52px !important;
+  max-height: 52px !important;
+  overflow: hidden !important;
+}
+.vandrouka-admin-icon {
+  display: block !important;
+  width: 160px !important;
+  min-width: 0 !important;
+  max-width: 160px !important;
+  height: 48px !important;
+  max-height: 48px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+}
+.vandrouka-admin-logo {
+  width: 176px !important;
+  min-width: 0 !important;
+  max-width: 176px !important;
+  height: auto !important;
+  max-height: 54px !important;
+  object-fit: contain !important;
+}
+.vandrouka-login-logo {
+  width: min(280px, 78%) !important;
+  max-width: none !important;
+}
+/* Payload wraps the custom Icon in a compact brand cell. Size that cell to the
+ * logo, but never allow it to increase/overflow the header height. */
+.app-header *:has(> .vandrouka-admin-icon-wrap),
+header *:has(> .vandrouka-admin-icon-wrap) {
+  width: 176px !important;
+  min-width: 176px !important;
+  max-width: 176px !important;
+  height: 56px !important;
+  max-height: 56px !important;
+  overflow: hidden !important;
+  flex: 0 0 176px !important;
+  align-self: center !important;
+}
+@media (max-width: 720px) {
+  .vandrouka-admin-icon-wrap {
+    width: 132px !important;
+    min-width: 132px !important;
+    max-width: 132px !important;
+    height: 44px !important;
+  }
+  .vandrouka-admin-icon {
+    width: 126px !important;
+    max-width: 126px !important;
+    height: 40px !important;
+    max-height: 40px !important;
+  }
+  .vandrouka-admin-logo {
+    width: 140px !important;
+    max-width: 140px !important;
+    max-height: 44px !important;
+  }
+  .app-header *:has(> .vandrouka-admin-icon-wrap),
+  header *:has(> .vandrouka-admin-icon-wrap) {
+    width: 140px !important;
+    min-width: 140px !important;
+    max-width: 140px !important;
+    height: 48px !important;
+    max-height: 48px !important;
+    flex-basis: 140px !important;
+  }
+}
+
+/* ── BELTRIP Admin header V8: hard-contained brand mark ─────────────────── */
+/* Payload's top bar is compact. Keep the full wordmark readable, but make the
+ * header version physically incapable of extending below the bar. Login/logo
+ * components elsewhere are intentionally unaffected. */
+.app-header {
+  overflow: hidden !important;
+}
+
+.app-header .vandrouka-admin-icon-wrap,
+header.app-header .vandrouka-admin-icon-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 146px !important;
+  min-width: 146px !important;
+  max-width: 146px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  line-height: 0 !important;
+  position: static !important;
+  transform: none !important;
+  flex: 0 0 146px !important;
+}
+
+.app-header .vandrouka-admin-icon,
+header.app-header .vandrouka-admin-icon {
+  display: block !important;
+  width: 142px !important;
+  min-width: 0 !important;
+  max-width: 142px !important;
+  height: 38px !important;
+  min-height: 0 !important;
+  max-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  position: static !important;
+  transform: none !important;
+}
+
+.app-header *:has(> .vandrouka-admin-icon-wrap),
+header.app-header *:has(> .vandrouka-admin-icon-wrap) {
+  display: flex !important;
+  align-items: center !important;
+  width: 150px !important;
+  min-width: 150px !important;
+  max-width: 150px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: 42px !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  overflow: hidden !important;
+  flex: 0 0 150px !important;
+  align-self: center !important;
+  position: static !important;
+  transform: none !important;
+}
+
+@media (max-width: 720px) {
+  .app-header .vandrouka-admin-icon-wrap,
+  header.app-header .vandrouka-admin-icon-wrap {
+    width: 118px !important;
+    min-width: 118px !important;
+    max-width: 118px !important;
+    height: 34px !important;
+    max-height: 34px !important;
+    flex-basis: 118px !important;
+  }
+
+  .app-header .vandrouka-admin-icon,
+  header.app-header .vandrouka-admin-icon {
+    width: 114px !important;
+    max-width: 114px !important;
+    height: 34px !important;
+    max-height: 34px !important;
+  }
+
+  .app-header *:has(> .vandrouka-admin-icon-wrap),
+  header.app-header *:has(> .vandrouka-admin-icon-wrap) {
+    width: 122px !important;
+    min-width: 122px !important;
+    max-width: 122px !important;
+    height: 38px !important;
+    max-height: 38px !important;
+    flex-basis: 122px !important;
+  }
+}
+
+/* ── BELTRIP Admin header V9: optical vertical alignment ────────────────── */
+/* The Payload brand slot sits slightly below the hamburger's visual center.
+ * Keep the current size and nudge only the header brand upward. */
+.app-header .vandrouka-admin-icon-wrap,
+header.app-header .vandrouka-admin-icon-wrap,
+header .vandrouka-admin-icon-wrap {
+  transform: translateY(-8px) !important;
+}
+
+/* Keep the parent centered; only the logo artwork receives the optical nudge. */
+.app-header *:has(> .vandrouka-admin-icon-wrap),
+header.app-header *:has(> .vandrouka-admin-icon-wrap),
+header *:has(> .vandrouka-admin-icon-wrap) {
+  align-items: center !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  transform: none !important;
+}
+
+@media (max-width: 720px) {
+  .app-header .vandrouka-admin-icon-wrap,
+  header.app-header .vandrouka-admin-icon-wrap,
+  header .vandrouka-admin-icon-wrap {
+    transform: translateY(-5px) !important;
+  }
+}
+
+/* ── BELTRIP CMS: persistent native Payload sidebar ─────────────────────── */
+/* AdminNavController keeps Payload's own nav open on desktop, while
+ * AdminNavLinks only supplies the BELTRIP quick links. Payload remains
+ * responsible for layout, keyboard navigation and mobile behavior. */
+.vandrouka-nav-groups a.is-active:not(.vandrouka-admin-home-link) {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 750;
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+.vandrouka-admin-home-link.is-active {
+  background: #1d4ed8;
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 18%);
+}
+
+@media (min-width: 1024px) {
+  /* A slightly wider sidebar makes long Russian labels readable without
+   * turning the main data tables into a narrow column. */
+  .nav,
+  .nav.nav--nav-open {
+    --nav-width: 260px;
+  }
+
+  .vandrouka-nav-groups {
+    padding-inline: 10px;
+  }
+
+  .vandrouka-nav-groups section {
+    margin-block: 12px;
+  }
+
+  .vandrouka-nav-groups a {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    line-height: 1.25;
+  }
+}

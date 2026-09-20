@@ -230,7 +230,7 @@
   @include page-container;
   max-width: 1440px;
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-columns: 1.25fr .85fr .85fr 1.15fr;
   gap: $space-16;
   text-align: left;
 
@@ -310,6 +310,33 @@
 
     &:hover { text-decoration: underline; }
   }
+}
+
+
+.footerLegal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-3;
+  color: var(--c-text-muted);
+  font-size: $fs-12;
+  line-height: $lh-relaxed;
+
+  strong { color: var(--c-text); font-size: $fs-13; }
+  a { color: var(--c-text-muted); text-decoration: none; &:hover { color: var(--c-text); } }
+}
+
+.footerPaymentLink {
+  margin-top: $space-3;
+  color: var(--c-brand) !important;
+  font-weight: $fw-semibold;
+}
+
+.footerPaymentLogo {
+  display: block;
+  width: 106px;
+  height: auto;
+  margin-top: $space-4;
 }
 
 // TZ RESPONSIVE HARDENING

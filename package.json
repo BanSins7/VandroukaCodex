@@ -32,7 +32,8 @@
     "qa:transport-rework": "node qa/verify-transport-rework.mjs",
     "qa:official-content": "node qa/verify-official-content-release.mjs",
     "qa:core-runtime-v4": "node qa/verify-core-runtime-v4.mjs",
-    "qa:load:500:node": "node qa/load/node-load-500.mjs"
+    "qa:load:500:node": "node qa/load/node-load-500.mjs",
+    "qa:admin-reliability": "node qa/verify-admin-reliability.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

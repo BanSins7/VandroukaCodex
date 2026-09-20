@@ -1,10 +1,11 @@
 import { NextRequest } from "next/server";
 
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { AdminHttpError, adminErrorResponse, adminPool, requireAdmin } from "@/admin/server";
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin(req.headers, ["superadmin", "admin"]);
+    await requireAdmin(req.headers, ROLE_SETS.operations);
     const { id } = await context.params;
     const db = adminPool();
     const trip = await db.query(

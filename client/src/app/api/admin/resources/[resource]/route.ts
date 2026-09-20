@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { hasPublishableCatalogPhotoSql } from "@/admin/catalogPhoto";
 import { ADMIN_RESOURCES, RESOURCE_DEFINITIONS, type AdminResource } from "@/admin/resources";
 import { AdminHttpError, adminErrorResponse, adminPool, csvResponse, requireAdmin } from "@/admin/server";
 
@@ -29,13 +30,13 @@ function catalogConditions(req: NextRequest, params: unknown[]) {
   }
 
   const city = trimmedFilter(req, "city");
-  if (city) conditions.push(`l.city = ${add(city)}`);
+  if (city) conditions.push(`btrim(COALESCE(l.city, '')) = ${add(city)}`);
 
   const region = trimmedFilter(req, "region");
-  if (region) conditions.push(`l.region = ${add(region)}`);
+  if (region) conditions.push(`btrim(COALESCE(l.region, '')) = ${add(region)}`);
 
   const unesco = trimmedFilter(req, "unesco", 64);
-  if (unesco === "none") conditions.push(`(l.unesco_status IS NULL OR l.unesco_status = '')`);
+  if (unesco === "none") conditions.push(`(l.unesco_status IS NULL OR btrim(l.unesco_status) = '' OR l.unesco_status = 'none')`);
   else if (unesco) conditions.push(`l.unesco_status = ${add(unesco)}`);
 
   const contentStatus = trimmedFilter(req, "contentStatus", 40);
@@ -48,8 +49,8 @@ function catalogConditions(req: NextRequest, params: unknown[]) {
   if (active === "no") conditions.push(`l.is_active = false`);
 
   const photo = trimmedFilter(req, "photo", 10);
-  if (photo === "yes") conditions.push(`EXISTS (SELECT 1 FROM public.location_catalog_photos fp WHERE fp.catalog_id=l.id)`);
-  if (photo === "no") conditions.push(`NOT EXISTS (SELECT 1 FROM public.location_catalog_photos fp WHERE fp.catalog_id=l.id)`);
+  if (photo === "yes") conditions.push(hasPublishableCatalogPhotoSql("l", "fp"));
+  if (photo === "no") conditions.push(`NOT ${hasPublishableCatalogPhotoSql("l", "fp")}`);
 
   const candidates = trimmedFilter(req, "candidates", 10);
   if (candidates === "yes") {
@@ -76,10 +77,10 @@ async function loadCatalogFilterOptions(): Promise<CatalogFilterOptions> {
     rag_statuses: string[] | null;
   }>(`
     SELECT
-      COALESCE(array_agg(DISTINCT city ORDER BY city) FILTER (WHERE city IS NOT NULL AND city <> ''), ARRAY[]::text[]) AS cities,
-      COALESCE(array_agg(DISTINCT region ORDER BY region) FILTER (WHERE region IS NOT NULL AND region <> ''), ARRAY[]::text[]) AS regions,
+      COALESCE(array_agg(DISTINCT btrim(city) ORDER BY btrim(city)) FILTER (WHERE city IS NOT NULL AND btrim(city) <> ''), ARRAY[]::text[]) AS cities,
+      COALESCE(array_agg(DISTINCT btrim(region) ORDER BY btrim(region)) FILTER (WHERE region IS NOT NULL AND btrim(region) <> ''), ARRAY[]::text[]) AS regions,
       COALESCE(array_agg(DISTINCT category ORDER BY category) FILTER (WHERE category IS NOT NULL AND category <> ''), ARRAY[]::text[]) AS categories,
-      COALESCE(array_agg(DISTINCT unesco_status ORDER BY unesco_status) FILTER (WHERE unesco_status IS NOT NULL AND unesco_status <> ''), ARRAY[]::text[]) AS unesco_statuses,
+      COALESCE(array_agg(DISTINCT unesco_status ORDER BY unesco_status) FILTER (WHERE unesco_status IS NOT NULL AND btrim(unesco_status) <> '' AND unesco_status <> 'none'), ARRAY[]::text[]) AS unesco_statuses,
       COALESCE(array_agg(DISTINCT content_status ORDER BY content_status) FILTER (WHERE content_status IS NOT NULL AND content_status <> ''), ARRAY[]::text[]) AS content_statuses,
       COALESCE(array_agg(DISTINCT rag_status ORDER BY rag_status) FILTER (WHERE rag_status IS NOT NULL AND rag_status <> ''), ARRAY[]::text[]) AS rag_statuses
     FROM public.location_catalog

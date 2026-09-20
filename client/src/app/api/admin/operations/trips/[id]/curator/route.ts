@@ -9,6 +9,7 @@ import {
   withTransaction,
   writeAdminAudit,
 } from "@/admin/server";
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
 const assignmentSchema = z.object({
@@ -38,7 +39,7 @@ async function notifyRealtimeRevocation(tripId: string, userId: string): Promise
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin(req.headers, ["superadmin", "admin"]);
+    await requireAdmin(req.headers, ROLE_SETS.operations);
     const { id } = await context.params;
     const rows = await withTransaction(async (client) => {
       const trip = await client.query("SELECT id FROM public.trips WHERE id=$1", [id]);
@@ -61,7 +62,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requireAdmin(req.headers, ["superadmin", "admin"]);
+    const admin = await requireAdmin(req.headers, ROLE_SETS.operations);
     const body = assignmentSchema.parse(await req.json());
     const { id: tripId } = await context.params;
     const row = await withTransaction(async (client) => {
@@ -127,7 +128,7 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
 
 export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requireAdmin(req.headers, ["superadmin", "admin"]);
+    const admin = await requireAdmin(req.headers, ROLE_SETS.operations);
     const assignmentId = z.string().trim().min(1).parse(req.nextUrl.searchParams.get("assignmentId"));
     const { id: tripId } = await context.params;
     const revoked = await withTransaction(async (client) => {

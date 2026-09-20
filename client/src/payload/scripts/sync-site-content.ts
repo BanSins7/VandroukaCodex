@@ -259,11 +259,14 @@ async function run() {
         status: "published",
         site_name: "BELTRIP",
         logo_url: "/beltrip-logo.webp",
-        contact_email: "hello@beltripplanner.com",
-        info_email: "info@beltripplanner.com",
-        support_email: "support@beltripplanner.com",
+        contact_email: "beltripplanner@gmail.com",
+        info_email: "beltripplanner@gmail.com",
+        support_email: "beltripplanner@gmail.com",
         privacy_email: "privacy@beltripplanner.com",
-        legal_email: "legal@beltripplanner.com",
+        legal_email: "beltripplanner@gmail.com",
+        phone: "+375 29 1273222",
+        company_legal_name: "Самозанятый Гюрханель Ю.А.",
+        unp: "KB1657786",
         hero_summer_video: "/hero-summer.webm",
         hero_winter_video: "/hero-winter.webm",
         default_og_image: "/opengraph-image",
@@ -275,11 +278,29 @@ async function run() {
         seo_description_en: "Routes, places, events, budgets, group planning and an AI guide for travel around Belarus.",
         seo_title_zh: "BELTRIP — 白俄罗斯旅行规划器",
         seo_description_zh: "为白俄罗斯旅行提供路线、地点、活动、预算、团队规划和 AI 导游。",
-        footer_copyright: "BELTRIP · TIC Belarus",
+        footer_copyright: "BELTRIP · Самозанятый Гюрханель Ю.А.",
         developer_name: "dioxoid.com",
         developer_url: "https://dioxoid.com",
       },
     });
+  } else {
+    const patch: any = {};
+    const legacy = (value: unknown, expected: string) => String(value ?? "").trim().toLowerCase() === expected.toLowerCase();
+    if (!String(settingsDoc.company_legal_name ?? "").trim()) patch.company_legal_name = "Самозанятый Гюрханель Ю.А.";
+    if (!String(settingsDoc.unp ?? "").trim()) patch.unp = "KB1657786";
+    if (!String(settingsDoc.phone ?? "").trim()) patch.phone = "+375 29 1273222";
+    if (!String(settingsDoc.contact_email ?? "").trim() || legacy(settingsDoc.contact_email, "hello@beltripplanner.com")) patch.contact_email = "beltripplanner@gmail.com";
+    if (!String(settingsDoc.info_email ?? "").trim() || legacy(settingsDoc.info_email, "info@beltripplanner.com")) patch.info_email = "beltripplanner@gmail.com";
+    if (!String(settingsDoc.legal_email ?? "").trim() || legacy(settingsDoc.legal_email, "legal@beltripplanner.com")) patch.legal_email = "beltripplanner@gmail.com";
+    if (!String(settingsDoc.footer_copyright ?? "").trim() || legacy(settingsDoc.footer_copyright, "BELTRIP · TIC Belarus")) patch.footer_copyright = "BELTRIP · Самозанятый Гюрханель Ю.А.";
+    if (Object.keys(patch).length) {
+      settingsDoc = await payload.update({
+        collection: "site-settings",
+        id: settingsDoc.id,
+        overrideAccess: true,
+        data: patch,
+      });
+    }
   }
 
   const mediaSeeds = [

@@ -2,11 +2,14 @@ import crypto from "node:crypto";
 import { query, queryOne, withTransaction, type DbClient } from "../db.js";
 import { getTripAccess } from "../trips/access.js";
 import {
+  annualBillingEnabled,
   billingProviderMode,
   getBillingPlan,
   listBillingPlans,
   mockPaymentsAllowed,
   realBillingReady,
+  webpayAdapterEnabled,
+  webpayConfigured,
   type BillingPaymentMethod,
   type BillingPeriod,
   type BillingTier,
@@ -222,6 +225,9 @@ export async function getBillingMe(userId: string) {
       mode: billingProviderMode(),
       mockAvailable: mockPaymentsAllowed(),
       webpayReady: realBillingReady(),
+      webpayCredentialsConfigured: webpayConfigured(),
+      webpayAdapterEnabled: webpayAdapterEnabled(),
+      annualEnabled: annualBillingEnabled(),
       localPaidShortcutAvailable: localPaidShortcutAvailable(),
     },
     plans: listBillingPlans().map((plan) => ({
@@ -396,13 +402,26 @@ export async function createCheckout(input: {
   const provider = billingProviderMode();
   const production = process.env.APP_ENV === "production" || process.env.NODE_ENV === "production";
 
+  if (input.period === "annual" && !annualBillingEnabled()) {
+    throw Object.assign(new Error("Annual billing is temporarily unavailable"), {
+      status: 409,
+      code: "BILLING_PERIOD_UNAVAILABLE",
+    });
+  }
+
   if (provider === "webpay") {
-    if (!realBillingReady()) {
-      throw Object.assign(new Error("WebPay is not configured yet"), { status: 503, code: "WEBPAY_NOT_CONFIGURED" });
+    if (!webpayConfigured()) {
+      throw Object.assign(new Error("WebPay merchant credentials are not configured yet"), { status: 503, code: "WEBPAY_NOT_CONFIGURED" });
     }
-    // The provider-specific payload/signature is intentionally not guessed here.
-    // It will be enabled once the merchant receives the current WebPay contract/docs.
-    throw Object.assign(new Error("WebPay adapter awaits merchant credentials and official integration contract"), { status: 503, code: "WEBPAY_ADAPTER_PENDING" });
+    if (!webpayAdapterEnabled()) {
+      throw Object.assign(new Error("WebPay adapter awaits the official merchant integration contract"), { status: 503, code: "WEBPAY_ADAPTER_PENDING" });
+    }
+    if (!realBillingReady()) {
+      throw Object.assign(new Error("WebPay checkout prices are not fully configured"), { status: 503, code: "WEBPAY_PRICES_NOT_CONFIGURED" });
+    }
+    // Safety guard: setting WEBPAY_ADAPTER_ENABLED alone must never create a fake checkout.
+    // Replace this branch only when the official WebPay request/signature contract is implemented.
+    throw Object.assign(new Error("WebPay checkout adapter implementation is pending"), { status: 503, code: "WEBPAY_ADAPTER_PENDING" });
   }
   if (!mockPaymentsAllowed()) {
     throw Object.assign(new Error("Mock payments are disabled"), { status: 503, code: "MOCK_PAYMENTS_DISABLED" });

@@ -1,6 +1,7 @@
 import "server-only";
 
-import type { AdminRole } from "./server";
+import { hasPublishableCatalogPhotoSql } from "./catalogPhoto";
+import { RESOURCE_ROLE_POLICY, type AdminRole } from "./rolePolicy";
 
 export const ADMIN_RESOURCES = [
   "users",
@@ -30,14 +31,10 @@ type ResourceDefinition = {
   order: string;
 };
 
-const all: readonly AdminRole[] = ["superadmin", "admin", "content-manager", "moderator"];
-const operations: readonly AdminRole[] = ["superadmin", "admin"];
-const moderation: readonly AdminRole[] = ["superadmin", "admin", "moderator"];
-const content: readonly AdminRole[] = ["superadmin", "admin", "content-manager"];
 
 export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
   users: {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["users"],
     select: `SELECT id, email, name, is_verified, profile_complete, onboarding_step,
                     created_at, updated_at, deleted_at
              FROM public.users`,
@@ -46,7 +43,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "created_at DESC",
   },
   trips: {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["trips"],
     select: `SELECT t.id, t.name, u.email AS owner_email, t.start_date, t.end_date,
                     t.total_budget, t.currency, t.workspace_mode, t.created_at, t.updated_at,
                     (SELECT count(*)::int FROM public.trip_members m WHERE m.trip_id=t.id) AS members,
@@ -58,7 +55,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "t.created_at DESC",
   },
   messages: {
-    roles: moderation,
+    roles: RESOURCE_ROLE_POLICY["messages"],
     select: `SELECT m.id, t.name AS trip, m.user_name AS author, u.email AS author_email,
                     m.text, m.type, m.is_deleted, m.created_at, m.edited_at
              FROM public.messages m
@@ -69,7 +66,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "m.created_at DESC",
   },
   members: {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["members"],
     select: `SELECT m.trip_id, t.name AS trip, m.user_id, u.email, u.name, m.role, m.status,
                     m.location, m.joined_at
              FROM public.trip_members m
@@ -80,7 +77,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "m.joined_at DESC",
   },
   invites: {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["invites"],
     select: `SELECT i.trip_id, t.name AS trip, i.email, i.status, i.sent_at
              FROM public.trip_invites i JOIN public.trips t ON t.id=i.trip_id`,
     count: "SELECT count(*)::int AS total FROM public.trip_invites",
@@ -88,7 +85,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "i.sent_at DESC",
   },
   friends: {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["friends"],
     select: `SELECT f.user_id, u.email AS user_email, f.friend_id, friend.email AS friend_email,
                     f.note, f.shared_count, f.created_at
              FROM public.friendships f
@@ -99,7 +96,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "f.created_at DESC",
   },
   "escort-requests": {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["escort-requests"],
     select: `SELECT e.id, e.subtype, e.trip_id, t.name AS trip, e.requester_user_id,
                     requester.email AS requester_email, e.status, e.comment, e.created_at, e.updated_at
              FROM public.escort_requests e
@@ -111,7 +108,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
   },
 
   "partner-requests": {
-    roles: ["superadmin", "admin", "content-manager"],
+    roles: RESOURCE_ROLE_POLICY["partner-requests"],
     select: `SELECT id, request_type, object_name, object_category, address,
                     event_name, event_datetime, venue, event_category, participation_cost,
                     contact_name, phone, email, description, official_url, photo_url,
@@ -122,7 +119,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "created_at DESC",
   },
   "billing-payments": {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["billing-payments"],
     select: `SELECT p.id, u.email AS user_email, t.name AS trip, p.target_kind,
                     p.plan_tier, p.billing_period, p.payment_method, p.provider,
                     (p.amount_minor::numeric / 100) AS amount, p.currency, p.status,
@@ -135,7 +132,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "p.created_at DESC",
   },
   "billing-subscriptions": {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["billing-subscriptions"],
     select: `SELECT s.id, s.subject_kind, u.email AS user_email, t.name AS trip,
                     s.tier, s.status, s.current_period_start, s.current_period_end,
                     s.auto_renew, s.source_payment_id, s.created_at, s.cancelled_at
@@ -147,7 +144,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "s.created_at DESC",
   },
   news: {
-    roles: content,
+    roles: RESOURCE_ROLE_POLICY["news"],
     select: `SELECT id, tag, title, summary, image, published_at, is_published, position
              FROM public.news_articles`,
     count: "SELECT count(*)::int AS total FROM public.news_articles",
@@ -155,7 +152,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "position ASC, published_at DESC",
   },
   catalog: {
-    roles: content,
+    roles: RESOURCE_ROLE_POLICY["catalog"],
     select: `SELECT l.id, l.name, l.name_ru, l.name_en, l.name_be, l.name_zh,
                     l.description, l.description_ru, l.description_en, l.description_be, l.description_zh,
                     l.locale_fallbacks, l.category, l.source_category, l.city, l.region, l.address,
@@ -172,7 +169,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
                     l.working_hours_verified_at,
                     l.photo_source_url, l.photo_attribution, l.photo_license_code,
                     l.photo_license_url, l.photo_verified_at, l.photo_approved,
-                    EXISTS(SELECT 1 FROM public.location_catalog_photos p WHERE p.catalog_id=l.id) AS has_photo,
+                    ${hasPublishableCatalogPhotoSql("l", "p")} AS has_photo,
                     (SELECT count(*)::int FROM public.location_catalog_photo_candidates pc WHERE pc.catalog_id=l.id AND pc.status='candidate') AS photo_candidates
              FROM public.location_catalog l`,
     count: "SELECT count(*)::int AS total FROM public.location_catalog",
@@ -180,7 +177,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "l.is_active DESC, l.name ASC",
   },
   "rag-health": {
-    roles: operations,
+    roles: RESOURCE_ROLE_POLICY["rag-health"],
     select: `SELECT source, count(*)::int AS chunks, max(updated_at) AS last_updated
              FROM public.knowledge_chunks`,
     count: "SELECT count(DISTINCT source)::int AS total FROM public.knowledge_chunks",
@@ -189,7 +186,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     order: "source ASC",
   },
   audit: {
-    roles: ["superadmin"],
+    roles: RESOURCE_ROLE_POLICY["audit"],
     select: `SELECT id, admin_email, admin_role, action, resource, resource_id, created_at
              FROM public.admin_audit_log`,
     count: "SELECT count(*)::int AS total FROM public.admin_audit_log",

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { AdminHttpError, adminErrorResponse, requireAdmin } from "@/admin/server";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
@@ -25,7 +26,7 @@ async function backend(path: string, init?: RequestInit): Promise<Response> {
 
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin(req.headers, ["superadmin", "admin", "content-manager"]);
+    await requireAdmin(req.headers, ROLE_SETS.content);
     const { id } = await context.params;
     return backend(`/internal/catalog/${encodeURIComponent(id)}/photo-candidates`);
   } catch (error) {
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    await requireAdmin(req.headers, ["superadmin", "admin", "content-manager"]);
+    await requireAdmin(req.headers, ROLE_SETS.content);
     const body = searchSchema.parse(await req.json().catch(() => ({})));
     const { id } = await context.params;
     return backend(`/internal/catalog/${encodeURIComponent(id)}/photo-candidates/search`, { method: "POST", body: JSON.stringify(body) });

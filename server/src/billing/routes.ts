@@ -2,7 +2,7 @@ import { Router, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
-import { listBillingPlans, billingProviderMode, mockPaymentsAllowed, realBillingReady } from "./plans.js";
+import { annualBillingEnabled, listBillingPlans, billingProviderMode, mockPaymentsAllowed, realBillingReady, webpayAdapterEnabled, webpayConfigured } from "./plans.js";
 import {
   claimTesterPrivilege,
   createCheckout,
@@ -53,6 +53,9 @@ billingRouter.get("/plans", (_req, res) => {
       mode: billingProviderMode(),
       mockAvailable: mockPaymentsAllowed(),
       webpayReady: realBillingReady(),
+      webpayCredentialsConfigured: webpayConfigured(),
+      webpayAdapterEnabled: webpayAdapterEnabled(),
+      annualEnabled: annualBillingEnabled(),
       localPaidShortcutAvailable: localPaidShortcutAvailable(),
     },
     items: listBillingPlans().map((plan) => ({

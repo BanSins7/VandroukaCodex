@@ -46,6 +46,7 @@ export function BillingDashboard() {
   const tripAccess = useSubscriptionStore((state) => tripId ? state.tripAccess[tripId] : undefined);
   const effectiveTier = tripAccess?.tier ?? tier;
   const effectiveSubscription = tripAccess?.subscription ?? subscription;
+  const annualEnabled = provider?.annualEnabled === true;
   const [period, setPeriod] = useState<BillingPeriod>("monthly");
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier.PAID | SubscriptionTier.ESCORT>(SubscriptionTier.PAID);
   const [paymentMethod, setPaymentMethod] = useState<BillingPaymentMethod>("card");
@@ -74,12 +75,17 @@ export function BillingDashboard() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!annualEnabled && period !== "monthly") setPeriod("monthly");
+  }, [annualEnabled, period]);
+
   const plan = useMemo(
     () => plans.find((item) => item.tier === selectedTier && item.period === period),
     [period, plans, selectedTier]
   );
-  const hasPlaceholder = plans.some((item) => item.placeholderPrice);
+  const hasPlaceholder = plans.some((item) => item.placeholderPrice && (item.period === "monthly" || annualEnabled));
   const tripReady = !tripId || Boolean(tripAccess);
+  const paymentProviderReady = !provider || provider.mode === "mock" || provider.webpayReady;
 
   const statusLabel = (status: BillingPayment["status"]) => t(`billing.status${status.charAt(0).toUpperCase()}${status.slice(1)}`);
   const periodLabel = (value: BillingPeriod) => t(`billing.${value === "monthly" ? "monthly" : "annual"}`);
@@ -270,10 +276,12 @@ export function BillingDashboard() {
 
       <section className={styles.card}>
         <h2>{t("billing.choose")}</h2>
-        <div className={styles.toggleRow}>
-          <button type="button" className={period === "monthly" ? styles.activePill : styles.pill} onClick={() => setPeriod("monthly")}>{t("billing.monthly")}</button>
-          <button type="button" className={period === "annual" ? styles.activePill : styles.pill} onClick={() => setPeriod("annual")}>{t("billing.annual")}</button>
-        </div>
+        {annualEnabled && (
+          <div className={styles.toggleRow}>
+            <button type="button" className={period === "monthly" ? styles.activePill : styles.pill} onClick={() => setPeriod("monthly")}>{t("billing.monthly")}</button>
+            <button type="button" className={period === "annual" ? styles.activePill : styles.pill} onClick={() => setPeriod("annual")}>{t("billing.annual")}</button>
+          </div>
+        )}
         <div className={styles.planGrid}>
           {SELECTABLE_PAID_TIERS.map((item) => {
             const itemPlan = plans.find((candidate) => candidate.tier === item && candidate.period === period);
@@ -292,9 +300,11 @@ export function BillingDashboard() {
           <button type="button" className={paymentMethod === "erip" ? styles.choiceActive : styles.choice} onClick={() => setPaymentMethod("erip")}><Landmark size={20} /><span>{t("billing.erip")}</span></button>
         </div>
         {!(tripAccess?.billingMode === "organizer" && !tripAccess.isOrganizer) && (
-          <button type="button" className={styles.payButton} onClick={() => void checkout()} disabled={submitting || !plan || !tripReady}>
+          <button type="button" className={styles.payButton} onClick={() => void checkout()} disabled={submitting || !plan || !tripReady || !paymentProviderReady}>
             {submitting ? <Loader2 size={17} /> : <CreditCard size={17} />}
-            {t("billing.pay")}{plan ? ` · ${plan.amount.toFixed(2)} ${plan.currency}` : ""}
+            {provider?.mode === "webpay" && !provider.webpayReady
+              ? t("billing.webpayPendingAction")
+              : `${t("billing.pay")}${plan ? ` · ${plan.amount.toFixed(2)} ${plan.currency}` : ""}`}
           </button>
         )}
       </section>

@@ -29,8 +29,9 @@ async function hogql(query: string): Promise<{ results?: unknown[][] }> {
   }, query);
 }
 
-function rangeDays(range: string): number {
-  return ({ "7d": 7, "30d": 30, "90d": 90, "365d": 365, all: 3650 } as Record<string, number>)[range] ?? 30;
+function rangeDays(range: string): number | null {
+  if (range === "all") return null;
+  return ({ "7d": 7, "30d": 30, "90d": 90, "365d": 365 } as Record<string, number>)[range] ?? 30;
 }
 
 export async function loadProductAnalytics(range: string): Promise<ProductAnalytics> {
@@ -43,15 +44,17 @@ export async function loadProductAnalytics(range: string): Promise<ProductAnalyt
 
   const days = rangeDays(range);
   try {
-    const scanDays = Math.max(days, 30);
+    const activityWhere = days === null ? "" : `WHERE timestamp >= now() - INTERVAL ${Math.max(days, 30)} DAY`;
+    const visitorCondition = days === null ? "1 = 1" : `timestamp >= now() - INTERVAL ${days} DAY`;
+    const rangeEventCondition = days === null ? "" : `timestamp >= now() - INTERVAL ${days} DAY AND `;
     const [activityResponse, funnelResponse, sourceResponse, retentionResponse] = await Promise.all([
       hogql(`SELECT
         uniqIf(distinct_id, timestamp >= now() - INTERVAL 1 DAY) AS dau,
         uniqIf(distinct_id, timestamp >= now() - INTERVAL 7 DAY) AS wau,
         uniqIf(distinct_id, timestamp >= now() - INTERVAL 30 DAY) AS mau,
-        uniqIf(distinct_id, timestamp >= now() - INTERVAL ${days} DAY) AS visitors
+        uniqIf(distinct_id, ${visitorCondition}) AS visitors
       FROM events
-      WHERE timestamp >= now() - INTERVAL ${scanDays} DAY`),
+      ${activityWhere}`),
       hogql(`SELECT
           countIf(landing_at IS NOT NULL) AS landing,
           countIf(signup_at > landing_at) AS signup,
@@ -64,13 +67,12 @@ export async function loadProductAnalytics(range: string): Promise<ProductAnalyt
             minIf(timestamp, event = 'onboarding_completed') AS onboarding_at,
             minIf(timestamp, event = 'trip_created') AS trip_at
           FROM events
-          WHERE timestamp >= now() - INTERVAL ${days} DAY
-            AND event IN ('landing_page_viewed','signup_completed','onboarding_completed','trip_created')
+          WHERE ${rangeEventCondition}event IN ('landing_page_viewed','signup_completed','onboarding_completed','trip_created')
           GROUP BY distinct_id
         )`),
       hogql(`SELECT coalesce(properties.acquisition_source, 'unknown') AS source, uniq(distinct_id) AS users
         FROM events
-        WHERE timestamp >= now() - INTERVAL ${days} DAY AND event = 'landing_page_viewed'
+        WHERE ${rangeEventCondition}event = 'landing_page_viewed'
         GROUP BY source ORDER BY users DESC LIMIT 8`),
       hogql(`SELECT
           round(100 * uniqIf(e.distinct_id, dateDiff('day', s.signup_at, e.timestamp) = 1) / nullIf(uniq(s.distinct_id), 0), 1) AS d1,
@@ -79,7 +81,7 @@ export async function loadProductAnalytics(range: string): Promise<ProductAnalyt
         FROM (
           SELECT distinct_id, min(timestamp) AS signup_at
           FROM events
-          WHERE event = 'signup_completed' AND timestamp >= now() - INTERVAL ${days} DAY
+          WHERE event = 'signup_completed'${days === null ? "" : ` AND timestamp >= now() - INTERVAL ${days} DAY`}
           GROUP BY distinct_id
         ) AS s
         LEFT JOIN events AS e ON e.distinct_id = s.distinct_id

@@ -69,12 +69,14 @@ The mock simulator is deliberately impossible to enable when `APP_ENV=production
 
 ```env
 BILLING_PROVIDER=webpay
+BILLING_ANNUAL_ENABLED=false
+WEBPAY_ADAPTER_ENABLED=false
 WEBPAY_SHOP_ID=
 WEBPAY_SECRET=
 WEBPAY_CHECKOUT_URL=
 ```
 
-The real adapter is intentionally **not guessed**. Until BELTRIP receives the current merchant/sandbox credentials and official integration contract, `/api/billing/webpay/callback` returns `WEBPAY_ADAPTER_PENDING` and real checkout cannot start.
+The real adapter is intentionally **not guessed**. Until BELTRIP receives the current merchant/sandbox credentials and official integration contract, `/api/billing/webpay/callback` returns `WEBPAY_ADAPTER_PENDING` and real checkout cannot start. `WEBPAY_ADAPTER_ENABLED` remains `false` so merely adding credentials cannot accidentally expose a non-functional checkout. Annual plans stay in server code while `BILLING_ANNUAL_ENABLED=false`; only monthly plans participate in real-provider readiness until annual billing is explicitly restored.
 
 When the official contract arrives, the adapter must preserve these invariants:
 

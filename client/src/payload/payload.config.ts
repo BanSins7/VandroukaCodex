@@ -81,6 +81,7 @@ export default buildConfig({
       titleSuffix: "— BELTRIP Admin",
     },
     components: {
+      providers: ["@/payload/components/AdminNavController"],
       beforeNavLinks: ["@/payload/components/AdminNavLinks"],
       graphics: {
         Logo: "@/payload/components/AdminLogo",
@@ -91,14 +92,14 @@ export default buildConfig({
           Component: "@/payload/components/Login",
         },
         dashboard: {
-          Component: "@/payload/components/Dashboard",
+          Component: "@/payload/components/AdminDashboardView",
         },
         account: {
-          Component: "@/payload/components/Account",
+          Component: "@/payload/components/AdminAccountView",
         },
         Data: {
           path: "/data",
-          Component: "@/payload/components/ResourceBrowser",
+          Component: "@/payload/components/AdminDataView",
         },
       },
     },

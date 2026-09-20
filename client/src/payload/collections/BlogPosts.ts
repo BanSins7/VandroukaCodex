@@ -1,11 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
-import { canDeleteContent, canManageContent } from "./contentAccess";
+import { canDeleteContent, canManageContent, canModerateContent } from "./contentAccess";
 import { validateCmsPublicAssetUrl } from "@/lib/cmsUrl";
-
-const hasRole = (roles: string[]) => ({ req }: { req: { user?: unknown } }) =>
-  roles.includes(String((req.user as { role?: string } | undefined)?.role ?? ""));
-const canModerate = hasRole(["superadmin", "admin", "content-manager", "moderator"]);
 
 export const BlogPosts: CollectionConfig = {
   slug: "blog-posts",
@@ -20,7 +16,7 @@ export const BlogPosts: CollectionConfig = {
     plural: "Статьи блога",
   },
   access: {
-    read: canModerate,
+    read: canModerateContent,
     create: canManageContent,
     update: canManageContent,
     delete: canDeleteContent,
@@ -66,15 +62,44 @@ export const BlogPosts: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
-        if (operation !== "update" || !req.user) return doc;
+        if (!req.user) return doc;
+        const before = previousDoc ? {
+          title: previousDoc.title,
+          slug: previousDoc.slug,
+          status: previousDoc.status,
+          category: previousDoc.category,
+          rejection_reason: previousDoc.rejection_reason,
+        } : null;
+        const after = {
+          title: doc.title,
+          slug: doc.slug,
+          status: doc.status,
+          category: doc.category,
+          rejection_reason: doc.rejection_reason,
+        };
         await writePayloadAudit(
           req,
-          "blog.moderate",
+          operation === "create" ? "blog.create" : "blog.update",
           "blog_posts",
           doc.id,
-          { status: previousDoc?.status, rejection_reason: previousDoc?.rejection_reason },
-          { status: doc.status, rejection_reason: doc.rejection_reason },
+          before,
+          after,
         );
+        return doc;
+      },
+    ],
+    afterDelete: [
+      async ({ doc, req }) => {
+        if (req.user) {
+          await writePayloadAudit(
+            req,
+            "blog.delete",
+            "blog_posts",
+            doc.id,
+            { title: doc.title, slug: doc.slug, status: doc.status, category: doc.category },
+            null,
+          );
+        }
         return doc;
       },
     ],

@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { AdminHttpError, adminErrorResponse, adminPool, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
@@ -181,7 +182,7 @@ function validateMergedCatalogRow(row: Record<string, unknown>) {
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const admin = await requireAdmin(req.headers, ["superadmin", "admin", "content-manager"]);
+    const admin = await requireAdmin(req.headers, ROLE_SETS.content);
     const body = schema.parse(await req.json());
     const { id } = await context.params;
     const row = await withTransaction(async (client) => {

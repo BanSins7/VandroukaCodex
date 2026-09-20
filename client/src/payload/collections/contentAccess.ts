@@ -1,8 +1,8 @@
-const CONTENT_ROLES = ["superadmin", "admin", "content-manager"] as const;
-const ADMIN_ROLES = ["superadmin", "admin"] as const;
+import { ROLE_SETS } from "@/admin/rolePolicy";
 
-export const hasCmsRole = (roles: readonly string[] = CONTENT_ROLES) => ({ req }: { req: { user?: unknown } }) =>
+export const hasCmsRole = (roles: readonly string[] = ROLE_SETS.content) => ({ req }: { req: { user?: unknown } }) =>
   roles.includes(String((req.user as { role?: string } | undefined)?.role ?? ""));
 
-export const canManageContent = hasCmsRole(CONTENT_ROLES);
-export const canDeleteContent = hasCmsRole(ADMIN_ROLES);
+export const canManageContent = hasCmsRole(ROLE_SETS.content);
+export const canDeleteContent = hasCmsRole(ROLE_SETS.operations);
+export const canModerateContent = hasCmsRole(ROLE_SETS.all);

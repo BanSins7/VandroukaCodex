@@ -11,7 +11,8 @@ function check(name, ok) {
 function read(rel) { return fs.readFileSync(path.join(root, rel), 'utf8'); }
 
 const landing = read('client/src/landing/components/Header.tsx');
-check('landing BELTRIP logo is explicitly bounded', landing.includes('max-w-[112px]') && landing.includes('sm:max-w-[190px]') && landing.includes('h-9') && landing.includes('sm:h-12'));
+const landingCss = read('client/public/landing/landing.css');
+check('landing BELTRIP logo is explicitly bounded', landing.includes('beltrip-header-logo') && landing.includes('max-w-[112px]') && landing.includes('sm:max-w-[190px]') && landingCss.includes('.beltrip-header-logo') && landingCss.includes('height:36px') && landingCss.includes('height:48px'));
 
 const tariffs = read('client/src/components/pages/TariffsContent.tsx');
 const tariffsCss = read('client/src/components/pages/TariffsContent.module.scss');

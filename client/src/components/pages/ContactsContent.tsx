@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
-import { Mail, MapPin, Clock, MessageSquare } from "lucide-react";
+import { BadgeInfo, Building2, Clock, Mail, MapPin, MessageSquare, Phone } from "lucide-react";
 import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
 import { CmsPageBlocks } from "./CmsPageBlocks";
@@ -38,27 +38,42 @@ export function ContactsContent() {
   };
 
   const contacts = [
+    settings.companyLegalName ? {
+      icon: <Building2 size={18} />,
+      label: t("contacts.seller"),
+      value: settings.companyLegalName,
+    } : null,
+    settings.unp ? {
+      icon: <BadgeInfo size={18} />,
+      label: t("contacts.unp"),
+      value: settings.unp,
+    } : null,
     {
       icon: <Mail size={18} />,
       label: t("contacts.email"),
       value: <a href={`mailto:${settings.infoEmail}`}>{settings.infoEmail}</a>,
     },
-    {
+    settings.phone ? {
+      icon: <Phone size={18} />,
+      label: t("contacts.phone"),
+      value: <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>,
+    } : null,
+    settings.address || settings.legalAddress ? {
       icon: <MapPin size={18} />,
       label: t("contacts.address"),
-      value: settings.address || t("contacts.addressValue"),
-    },
-    {
+      value: settings.legalAddress || settings.address,
+    } : null,
+    settings.hours ? {
       icon: <Clock size={18} />,
       label: t("contacts.hours"),
-      value: settings.hours || t("contacts.hoursValue"),
-    },
+      value: settings.hours,
+    } : null,
     {
       icon: <MessageSquare size={18} />,
       label: t("contacts.support"),
       value: <a href={`mailto:${settings.supportEmail}`}>{settings.supportEmail}</a>,
     },
-  ];
+  ].filter(Boolean) as Array<{ icon: React.ReactNode; label: string; value: React.ReactNode }>;
 
   return (
     <div className={styles.page}>

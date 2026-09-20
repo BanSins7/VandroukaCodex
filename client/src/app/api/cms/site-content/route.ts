@@ -54,6 +54,12 @@ function nonEmptyText(value: unknown, fallback: string) {
   return result || fallback;
 }
 
+function replaceLegacyDefault(value: unknown, legacyValues: string[], fallback: string) {
+  const result = stringValue(value).trim();
+  if (!result || legacyValues.includes(result.toLowerCase())) return fallback;
+  return result;
+}
+
 function localized(row: Row, field: string, fallbackField: string) {
   return nonEmptyText(row[field], stringValue(row[fallbackField]));
 }
@@ -67,24 +73,24 @@ function toSettings(doc: unknown, locale: AppLocale): CmsSiteSettings {
   return {
     siteName: nonEmptyText(row.site_name, DEFAULT_CMS_SITE_SETTINGS.siteName),
     logoUrl: publicAssetUrl(row.logo_url, DEFAULT_CMS_SITE_SETTINGS.logoUrl),
-    contactEmail: nonEmptyText(row.contact_email, DEFAULT_CMS_SITE_SETTINGS.contactEmail),
-    infoEmail: nonEmptyText(row.info_email, DEFAULT_CMS_SITE_SETTINGS.infoEmail),
+    contactEmail: replaceLegacyDefault(row.contact_email, ["hello@beltripplanner.com"], DEFAULT_CMS_SITE_SETTINGS.contactEmail),
+    infoEmail: replaceLegacyDefault(row.info_email, ["info@beltripplanner.com"], DEFAULT_CMS_SITE_SETTINGS.infoEmail),
     supportEmail: nonEmptyText(row.support_email, DEFAULT_CMS_SITE_SETTINGS.supportEmail),
     privacyEmail: nonEmptyText(row.privacy_email, DEFAULT_CMS_SITE_SETTINGS.privacyEmail),
-    legalEmail: nonEmptyText(row.legal_email, DEFAULT_CMS_SITE_SETTINGS.legalEmail),
-    phone: stringValue(row.phone).trim(),
+    legalEmail: replaceLegacyDefault(row.legal_email, ["legal@beltripplanner.com"], DEFAULT_CMS_SITE_SETTINGS.legalEmail),
+    phone: nonEmptyText(row.phone, DEFAULT_CMS_SITE_SETTINGS.phone),
     address: stringValue(row.address).trim(),
     legalAddress: stringValue(row.legal_address).trim(),
     hours: stringValue(row.hours).trim(),
-    companyLegalName: stringValue(row.company_legal_name).trim(),
-    unp: stringValue(row.unp).trim(),
+    companyLegalName: nonEmptyText(row.company_legal_name, DEFAULT_CMS_SITE_SETTINGS.companyLegalName),
+    unp: nonEmptyText(row.unp, DEFAULT_CMS_SITE_SETTINGS.unp),
     registrationInfo: stringValue(row.registration_info).trim(),
     heroSummerVideo: publicAssetUrl(row.hero_summer_video, DEFAULT_CMS_SITE_SETTINGS.heroSummerVideo),
     heroWinterVideo: publicAssetUrl(row.hero_winter_video, DEFAULT_CMS_SITE_SETTINGS.heroWinterVideo),
     defaultOgImage: publicAssetUrl(row.default_og_image, DEFAULT_CMS_SITE_SETTINGS.defaultOgImage),
     seoTitle: localized(row, `seo_title_${locale}`, "seo_title_ru"),
     seoDescription: localized(row, `seo_description_${locale}`, "seo_description_ru"),
-    footerCopyright: nonEmptyText(row.footer_copyright, DEFAULT_CMS_SITE_SETTINGS.footerCopyright),
+    footerCopyright: replaceLegacyDefault(row.footer_copyright, ["beltrip · tic belarus"], DEFAULT_CMS_SITE_SETTINGS.footerCopyright),
     developerName: stringValue(row.developer_name).trim(),
     developerUrl: publicAssetUrl(row.developer_url, ""),
   };

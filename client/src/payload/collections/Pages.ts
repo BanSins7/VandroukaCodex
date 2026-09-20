@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
 import { revalidatePublicContent } from "../lib/revalidatePublicContent";
+import { canDeleteContent, canManageContent } from "./contentAccess";
 import { validateCmsRichTextLinks } from "@/lib/cmsUrl";
 
 const PAGE_BODY_MAX_CHARS = 15_000;
@@ -45,18 +46,9 @@ export const Pages: CollectionConfig = {
       if (req.user) return true;
       return { status: { equals: "published" } };
     },
-    create: ({ req }) => {
-      const role = (req.user as any)?.role;
-      return role === "superadmin" || role === "admin" || role === "content-manager";
-    },
-    update: ({ req }) => {
-      const role = (req.user as any)?.role;
-      return role === "superadmin" || role === "admin" || role === "content-manager";
-    },
-    delete: ({ req }) => {
-      const role = (req.user as any)?.role;
-      return role === "superadmin" || role === "admin";
-    },
+    create: canManageContent,
+    update: canManageContent,
+    delete: canDeleteContent,
   },
   fields: [
     { name: "page_key", type: "text", required: true, unique: true, admin: { hidden: true } },

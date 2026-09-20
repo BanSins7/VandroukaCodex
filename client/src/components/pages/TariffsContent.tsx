@@ -18,7 +18,7 @@ import { CmsRichText } from "./CmsRichText";
 import { CmsPageBlocks } from "./CmsPageBlocks";
 import { getLocaleFromPath, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { api } from "@/lib/apiClient";
-import type { BillingPlan } from "@/types/billing";
+import type { BillingPlan, BillingProviderState } from "@/types/billing";
 import styles from "./TariffsContent.module.scss";
 
 // ── Tier config ───────────────────────────────────────────────────────────────
@@ -153,18 +153,25 @@ export function TariffsContent() {
   const [billing, setBilling] = useState<Billing>("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([]);
+  const [billingProvider, setBillingProvider] = useState<BillingProviderState | null>(null);
+  const annualEnabled = billingProvider?.annualEnabled === true;
 
   useEffect(() => {
-    void api.get<{ items: BillingPlan[] }>("/billing/plans", { skipAuth: true })
-      .then((data) => setBillingPlans(Array.isArray(data.items) ? data.items : []))
+    void api.get<{ items: BillingPlan[]; provider?: BillingProviderState }>("/billing/plans", { skipAuth: true })
+      .then((data) => {
+        setBillingPlans(Array.isArray(data.items) ? data.items : []);
+        setBillingProvider(data.provider ?? null);
+      })
       .catch(() => undefined);
   }, []);
-  const fallbackFaq = useMemo(() => FAQ_KEYS.map((item) => ({
-    id: `pricing-${item}`,
-    question: t(`pricing.faq.${item}.q`),
-    answer: t(`pricing.faq.${item}.a`),
-    body: null,
-  })), [t]);
+  const fallbackFaq = useMemo(() => FAQ_KEYS
+    .filter((item) => annualEnabled || item !== "annual")
+    .map((item) => ({
+      id: `pricing-${item}`,
+      question: t(`pricing.faq.${item}.q`),
+      answer: t(`pricing.faq.${item}.a`),
+      body: null,
+    })), [annualEnabled, t]);
   const cmsFaqItems = useMemo(() => (cmsPage?.blocks ?? [])
     .filter((block) => block.kind === "faq" && block.title?.trim())
     .map((block) => ({ id: String(block.id), question: block.title?.trim() || "", answer: "", body: block.body ?? null })), [cmsPage?.blocks]);
@@ -200,32 +207,34 @@ export function TariffsContent() {
             <CmsRichText value={cmsPage?.body} />
           </div>
         )}
-        {billingPlans.some((plan) => plan.placeholderPrice) && (
+        {billingPlans.some((plan) => plan.placeholderPrice && (plan.period === "monthly" || annualEnabled)) && (
           <div className={styles.priceWarning}>
             {t("pricing.testPriceNotice", { defaultValue: "До утверждения финальных тарифов отображаются предварительные цены в BYN." })}
           </div>
         )}
 
-        {/* Billing toggle */}
-        <div className={styles.billingToggle}>
-          <button
-            type="button"
-            className={cn(styles.billingOption, billing === "monthly" && styles.billingOptionActive)}
-            onClick={() => setBilling("monthly")}
-          >
-            {t("pricing.monthly")}
-          </button>
-          <button
-            type="button"
-            className={cn(styles.billingOption, billing === "annual" && styles.billingOptionActive)}
-            onClick={() => setBilling("annual")}
-          >
-            {t("pricing.annual")}
-            {annualDiscountPercent !== null && annualDiscountPercent > 0 && (
-              <span className={styles.billingSave}>−{annualDiscountPercent}%</span>
-            )}
-          </button>
-        </div>
+        {/* Annual billing remains implemented on the server but is hidden until enabled. */}
+        {annualEnabled && (
+          <div className={styles.billingToggle}>
+            <button
+              type="button"
+              className={cn(styles.billingOption, billing === "monthly" && styles.billingOptionActive)}
+              onClick={() => setBilling("monthly")}
+            >
+              {t("pricing.monthly")}
+            </button>
+            <button
+              type="button"
+              className={cn(styles.billingOption, billing === "annual" && styles.billingOptionActive)}
+              onClick={() => setBilling("annual")}
+            >
+              {t("pricing.annual")}
+              {annualDiscountPercent !== null && annualDiscountPercent > 0 && (
+                <span className={styles.billingSave}>−{annualDiscountPercent}%</span>
+              )}
+            </button>
+          </div>
+        )}
       </section>
 
       {/* ── Pricing Cards ──────────────────────────────────────────────────── */}

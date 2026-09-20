@@ -63,11 +63,11 @@ export default function Section2() {
               className="flex-none w-full md:w-1/2 lg:w-1/3 h-[52svh] min-h-[360px] max-h-[700px] md:h-[60vh] md:min-h-[400px] relative group border-r border-black/5 overflow-hidden block"
             >
               <img
-                src={cmsMediaForSlot(media, `landing.place.${place.id}`, place.image)}
+                src={place.id === "braslav-lakes" ? "/braslavozera.jpg" : cmsMediaForSlot(media, `landing.place.${place.id}`, place.image)}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105 z-0"
                 alt={slot?.alt || place.title}
               />
-              {slot?.attribution && (
+              {place.id !== "braslav-lakes" && slot?.attribution && (
                 <span className="absolute right-3 bottom-3 z-30 max-w-[75%] rounded bg-black/55 px-2 py-1 text-[10px] leading-tight text-white/85">
                   {slot.attribution}
                 </span>

@@ -1,0 +1,554 @@
+{
+  "schema": "vandrouka_customer_photo_map_v1",
+  "count": 137,
+  "items": [
+    {
+      "filename": "dvorezpuslovskichvkossovo.jpg",
+      "catalog_id": "puslowski-palace-kosava-brestskaya-oblast"
+    },
+    {
+      "filename": "dvorezrymenzaewvichpaskevichei.jpg",
+      "catalog_id": "gomel-palace-and-park-ensemble-gomel"
+    },
+    {
+      "filename": "dvorezvolovicheyvsvyatske.jpg",
+      "catalog_id": "manual-table-v2-6-дворец-воловичей-в-святске"
+    },
+    {
+      "filename": "mirskycastle.webp",
+      "catalog_id": "mir-castle-mir-grodnenskaya-oblast"
+    },
+    {
+      "filename": "Nesvizh_Castle_in_Belarus.jpg",
+      "catalog_id": "nesvizh-palace-nesvizh-minskaya-oblast"
+    },
+    {
+      "filename": "rapanuiyoga.jpg",
+      "catalog_id": "manual-table-v2-53-йога-ретрит-центр-rapa-nui"
+    },
+    {
+      "filename": "zamokgrodno.jpg",
+      "catalog_id": "old-castle-grodno-grodnenskaya-oblast"
+    },
+    {
+      "filename": "Апарт отель в семашко.jpg",
+      "catalog_id": "manual-table-v2-40-апарт-отель-семашко"
+    },
+    {
+      "filename": "арт-деревня каптатурны.jpg",
+      "catalog_id": "manual-table-v2-49-арт-деревня-каптаруны"
+    },
+    {
+      "filename": "архикафедральный собор минск девы марии.jpg",
+      "catalog_id": "belarus-travel-arkhikafedralnyi-kostel-imeni-presviatoi-devy-marii-bdbcf04c63"
+    },
+    {
+      "filename": "беловежская пуща.jpg",
+      "catalog_id": "belovezhskaya-pushcha-visitor-centre-kamenyuki"
+    },
+    {
+      "filename": "белорусскийгосударственныйархитектураибыта.jpg",
+      "catalog_id": "belarusian-museum-of-folk-architecture-and-life-ozertso-minskaya-oblast"
+    },
+    {
+      "filename": "белыелугатуристическая деревня.jpg",
+      "catalog_id": "manual-table-v2-45-туристическая-деревня-белые-луга"
+    },
+    {
+      "filename": "березенскийбиосферныйзаповедник.jpg",
+      "catalog_id": "belarus-travel-berezinskii-biosferny-zapovednik-9a05ccf9bd"
+    },
+    {
+      "filename": "биологическийзаказникспоровский.jpg",
+      "catalog_id": "sporovsky-reserve-visitor-centre-vysokoe-brest-region"
+    },
+    {
+      "filename": "борисов свято-воскресенский собор.jpg",
+      "catalog_id": "belarus-travel-kafedralnyi-sobor-voskreseniia-khristova-g-borisov-bac82fcc7d"
+    },
+    {
+      "filename": "борисоглебская церковь в могилеве.jpg",
+      "catalog_id": "manual-table-v2-95-церковь-святых-бориса-и-глеба"
+    },
+    {
+      "filename": "браславскиеозера.jpg",
+      "catalog_id": "braslav-lakes-national-park-visitor-centre-braslav"
+    },
+    {
+      "filename": "Быховский замок.jpg",
+      "catalog_id": "bykhov-castle-bykhov-mogilevskaya-oblast"
+    },
+    {
+      "filename": "вгостяхупетровича.jpg",
+      "catalog_id": "manual-table-v2-80-экотропа-в-гостях-у-петровича"
+    },
+    {
+      "filename": "ветковский музей старообрядчества.jpg",
+      "catalog_id": "belarus-travel-muzei-staroobriadchestva-i-belorusskikh-traditcii-1426bd2e5c"
+    },
+    {
+      "filename": "Волшебныймирзавитанского мира.jpg",
+      "catalog_id": "manual-table-v2-81-экотропа-волшебный-мир-завитанского-леса"
+    },
+    {
+      "filename": "воскресенская церковь в витебске.jpg",
+      "catalog_id": "belarus-travel-sviato-voskresenskaia-tcerkov-g-vitebsk-ada0bedd89"
+    },
+    {
+      "filename": "голубыеозеранарпочанский.jpg",
+      "catalog_id": "manual-table-v2-75-природный-комплекс-голубые-озера"
+    },
+    {
+      "filename": "Гольшанскийзамок.jpeg",
+      "catalog_id": "halshany-castle-halshany-grodnenskaya-oblast"
+    },
+    {
+      "filename": "гомельсксий областной музей военной славы.jpg",
+      "catalog_id": "belarus-travel-gomelskii-oblastnoi-muzei-voennoi-slavy-e2b8240217"
+    },
+    {
+      "filename": "гора-маяк в браславе.jpg",
+      "catalog_id": "mount-mayak-braslav-vitebskaya-oblast"
+    },
+    {
+      "filename": "гостиницагарни.jpg",
+      "catalog_id": "manual-table-v2-42-гостиница-гарни"
+    },
+    {
+      "filename": "гостиницамирскийзамок.jpg",
+      "catalog_id": "manual-table-v2-35-гостиница-мирский-замок"
+    },
+    {
+      "filename": "дворец друцкихлюбецких.jpg",
+      "catalog_id": "drutsk-lubetsky-palace-shchuchyn-grodno-region"
+    },
+    {
+      "filename": "дворецбулгаковавжиличах.jpg",
+      "catalog_id": "bulgakov-palace-zhilichi-mogilevskaya-oblast"
+    },
+    {
+      "filename": "дворецбутримовича.jpg",
+      "catalog_id": "manual-table-v2-22-дворец-бутримовича"
+    },
+    {
+      "filename": "дворецогинского.jpg",
+      "catalog_id": "oginski-estate-zalesye-grodnenskaya-oblast"
+    },
+    {
+      "filename": "дворецпотемкинавкричеве.jpg",
+      "catalog_id": "potemkin-palace-krichev-mogilevskaya-oblast"
+    },
+    {
+      "filename": "дворецрадзивилловвдятлово.jpg",
+      "catalog_id": "manual-table-v2-26-дворец-радзивиллов-в-дятлово"
+    },
+    {
+      "filename": "дворецсвятополкчетвертинскихвжелудке.jpg",
+      "catalog_id": "manual-table-v2-24-дворец-святополк-четвертинских-в-желудке"
+    },
+    {
+      "filename": "дворецчапских.jpg",
+      "catalog_id": "manual-table-v2-23-дворец-гуттен-чапских-в-прилуках"
+    },
+    {
+      "filename": "Дворцовый комплекс сапег.jpg",
+      "catalog_id": "belarus-travel-dvortcovyi-kompleks-v-ruzhanakh-fdc5b4539e"
+    },
+    {
+      "filename": "дорога тишины.jpg",
+      "catalog_id": "manual-table-v2-69-экотропа-дорога-тишины"
+    },
+    {
+      "filename": "дукорский маентак.jpg",
+      "catalog_id": "belarus-travel-dukorskii-maentak-a75e734281"
+    },
+    {
+      "filename": "заказникельня.jpg",
+      "catalog_id": "yelnya-landscape-reserve-miory-vitebskaya-oblast"
+    },
+    {
+      "filename": "заказникморочно.jpg",
+      "catalog_id": "manual-table-v2-64-водно-болотный-заказник-морочно"
+    },
+    {
+      "filename": "заповеднаядубрава.webp",
+      "catalog_id": "manual-table-v2-84-маршрут-заповедная-дубрава"
+    },
+    {
+      "filename": "заповедник выгощанский.jpg",
+      "catalog_id": "manual-table-v2-62-ландшафтный-заказник-выгонощанское"
+    },
+    {
+      "filename": "индейскаядеревня утрина.jpg",
+      "catalog_id": "utrina-tourist-complex-morgi-glubokoe-vitebsk"
+    },
+    {
+      "filename": "интерактивный парк музей сула.jpg",
+      "catalog_id": "official-sula"
+    },
+    {
+      "filename": "коложская цервоь.jpg",
+      "catalog_id": "kalozha-church-grodno-grodnenskaya-oblast"
+    },
+    {
+      "filename": "костел рождества девы марии в деревны видзы.jpg",
+      "catalog_id": "belarus-travel-kostel-rozhdestva-devy-marii-a1d9d452a2"
+    },
+    {
+      "filename": "костел святого андрея в нарочи.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatogo-apostola-andreia-v-ag-naroch-7a924a0f92"
+    },
+    {
+      "filename": "костел святого иоанна камаи.jpg",
+      "catalog_id": "st-john-baptist-church-kamai-vitebskaya-oblast"
+    },
+    {
+      "filename": "костел святого михаила архангела ивенец.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatogo-mikhaila-arkhangela-i-monastyr-frantciskantcev-667d529b83"
+    },
+    {
+      "filename": "костел святого петра и павла в журпанах.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatykh-apostolov-petra-i-pavla-v-d-zhuprany-rktc-1383b52d79"
+    },
+    {
+      "filename": "костел святого роха минск.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatoi-troitcy-sviatogo-rokha-na-zolotoi-gorke-3578349f9d"
+    },
+    {
+      "filename": "костел святого станислава могилев.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatogo-stanislova-g-mogilev-a9e48e6b98"
+    },
+    {
+      "filename": "костел святой анны в деревне мосар.jpg",
+      "catalog_id": "manual-table-v2-113-костел-святой-анны-в-мосаре"
+    },
+    {
+      "filename": "костел святой троицы в гервятах.jpg",
+      "catalog_id": "holy-trinity-church-gervyaty-grodnenskaya-oblast"
+    },
+    {
+      "filename": "костел святой троицы в деревне червеницы.jpg",
+      "catalog_id": "trinity-church-chernavchytsy-brestskaya-oblast"
+    },
+    {
+      "filename": "костелсвятого иоанная крестителя в гольшанах.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatogo-ioanna-krestitelia-v-d-golshany-rktc-b9dbba2056"
+    },
+    {
+      "filename": "костелсвятой троицы каменецкий роайонр волчин.jpg",
+      "catalog_id": "belarus-travel-kostel-presviatoi-troitcy-4f8569b8e7"
+    },
+    {
+      "filename": "красный бор доброплесы.jpg",
+      "catalog_id": "krasny-bor-country-complex-dobroplesy-vitebsk-region"
+    },
+    {
+      "filename": "красный костел минск.jpg",
+      "catalog_id": "belarus-travel-kostel-sviatogo-simona-i-sviatoi-eleny-fd2e8a6adb"
+    },
+    {
+      "filename": "Кревскийзамок.jpg",
+      "catalog_id": "kreva-castle-kreva-grodnenskaya-oblast"
+    },
+    {
+      "filename": "крестовыдвиженский собор в могилеве.jpg",
+      "catalog_id": "belarus-travel-sviato-krestovozdvizhenskii-sobor-g-mogilev-feac1a8472"
+    },
+    {
+      "filename": "крононпаркотель.jpg",
+      "catalog_id": "manual-table-v2-41-кронон-парк-отель"
+    },
+    {
+      "filename": "лидскийзаморк.jpg",
+      "catalog_id": "lida-castle-lida-grodnenskaya-oblast"
+    },
+    {
+      "filename": "любчанскийхамок.jpg",
+      "catalog_id": "manual-table-v2-14-любчанский-замок"
+    },
+    {
+      "filename": "мемориал в деревне красный берег.jpg",
+      "catalog_id": "official-krasny-bereg"
+    },
+    {
+      "filename": "мемориальный комплекс курган славы.jpg",
+      "catalog_id": "mound-of-glory-sloboda-minsk-region"
+    },
+    {
+      "filename": "морегеродота.jpg",
+      "catalog_id": "manual-table-v2-85-море-геродота-разлив-реки-припять"
+    },
+    {
+      "filename": "музей истории и религии гроднро.jpg",
+      "catalog_id": "manual-table-v2-126-гродненский-государственный-музей-истории-религии"
+    },
+    {
+      "filename": "музейвалунов в мминске.jpg",
+      "catalog_id": "manual-table-v2-127-музей-валунов"
+    },
+    {
+      "filename": "музейный комплекс дудутки.jpg",
+      "catalog_id": "official-dudutki"
+    },
+    {
+      "filename": "Новогрудскийзамок.jpg",
+      "catalog_id": "novogrudok-hillfort-viewpoint-grodno-region"
+    },
+    {
+      "filename": "ольманские болота.jpg",
+      "catalog_id": "olmany-bogs-ecotrail-olmany-brest-region"
+    },
+    {
+      "filename": "отель губернский.jpg",
+      "catalog_id": "manual-table-v2-43-отель-губернский"
+    },
+    {
+      "filename": "отель монастырский.jpg",
+      "catalog_id": "manual-table-v2-44-гостиничный-комплекс-монастырский"
+    },
+    {
+      "filename": "отельзамковый.jpg",
+      "catalog_id": "manual-table-v2-38-парк-отель-замковый"
+    },
+    {
+      "filename": "отельпалацвнесвжискомзамке.jpg",
+      "catalog_id": "manual-table-v2-36-гостиница-палац"
+    },
+    {
+      "filename": "отельпусловских.jpg",
+      "catalog_id": "manual-table-v2-37-отель-пусловских"
+    },
+    {
+      "filename": "панскимаентаксуола.jpg",
+      "catalog_id": "belarus-travel-panski-maentak-tczgpztc2zap-4976dec10f"
+    },
+    {
+      "filename": "парк бельмонт.jpg",
+      "catalog_id": "manual-table-v2-77-парк-бельмонт"
+    },
+    {
+      "filename": "парк животных диприз.jpg",
+      "catalog_id": "dipriz-animal-park-glinishche-brest-region"
+    },
+    {
+      "filename": "парк нарочанский.jpg",
+      "catalog_id": "narach-lake-narach-minskaya-oblast"
+    },
+    {
+      "filename": "парк припятский.jpg",
+      "catalog_id": "pripyatsky-national-park-visitor-centre-lyaskovichi"
+    },
+    {
+      "filename": "парк-отель свяцкий палац.jpg",
+      "catalog_id": "manual-table-v2-39-парк-отель-свяцки-палац"
+    },
+    {
+      "filename": "партизанский лагерь в станьково.jpg",
+      "catalog_id": "manual-table-v2-147-военно-исторический-комплекс-партизанский-лагерь"
+    },
+    {
+      "filename": "пищаловскийзамок.jpg",
+      "catalog_id": "manual-table-v2-19-пищаловский-замок"
+    },
+    {
+      "filename": "Полеснойзаповеднойтропе.jpg",
+      "catalog_id": "protected-forest-trail-domzheritsy-vitebsk-region"
+    },
+    {
+      "filename": "расколотыйкамень слоним.jpg",
+      "catalog_id": "manual-table-v2-78-валун-расколотый-камень"
+    },
+    {
+      "filename": "свято успенский пустынский мужской монастрыь.jpg",
+      "catalog_id": "manual-table-v2-102-свято-успенский-пустынский-мужской-монастырь"
+    },
+    {
+      "filename": "свято-богоявленский кутеинский монастырь  рше.jpg",
+      "catalog_id": "belarus-travel-sviato-bogoiavlenskii-kuteinskii-muzhskoi-monastyr-d39c4d8a02"
+    },
+    {
+      "filename": "свято-духов монастырь в витебске.jpg",
+      "catalog_id": "belarus-travel-sviato-dukhov-zhenskii-monastyr-4c9a43df24"
+    },
+    {
+      "filename": "свято-елисеевская лавришевский мужской монастырь новогрудок.jpg",
+      "catalog_id": "manual-table-v2-105-свято-елисеевский-лавришевский-мужской-монастырь"
+    },
+    {
+      "filename": "свято-ефросиньевский монастырь полоцк.jpg",
+      "catalog_id": "spaso-euphrosyne-monastery-polotsk-vitebskaya-oblast"
+    },
+    {
+      "filename": "свято-николаевская церковь брест.jpg",
+      "catalog_id": "belarus-travel-sviato-nikolaevskaia-bratskaia-tcerkov-5cdbf5ddf2"
+    },
+    {
+      "filename": "свято-никольский собор в могилеве.jpg",
+      "catalog_id": "st-nicholas-monastery-mogilev-mogilevskaya-oblast"
+    },
+    {
+      "filename": "свято-рождество юровичский калинковичский район.jpg",
+      "catalog_id": "belarus-travel-iurovichskii-sviato-rozhdestvo-bogorodichnyi-monastyr-9223ce218e"
+    },
+    {
+      "filename": "свято-рождество-богородничный монастырь в гродно.jpg",
+      "catalog_id": "manual-table-v2-103-свято-рождество-богородичный-женский-монастырь"
+    },
+    {
+      "filename": "свято-симеоновский кафедральный собор.jpg",
+      "catalog_id": "belarus-travel-sviato-simeonovskii-kafedralnyi-sobor-2670939d41"
+    },
+    {
+      "filename": "свято-успенский жировичиский собор.jpg",
+      "catalog_id": "zhirovichi-assumption-monastery-zhirovichi-grodnenskaya-oblast"
+    },
+    {
+      "filename": "свято-успенский кафедральный собор.jpg",
+      "catalog_id": "manual-table-v2-94-свято-успенский-кафедральный-собор"
+    },
+    {
+      "filename": "святодуховкафедральныйсобор.jpg",
+      "catalog_id": "manual-table-v2-93-свято-духов-кафедральный-собор"
+    },
+    {
+      "filename": "святопетропавлоскийсобор.jpg",
+      "catalog_id": "manual-table-v2-93-свято-петро-павловский-собор"
+    },
+    {
+      "filename": "софийский-собор в полоцке.jpg",
+      "catalog_id": "saint-sophia-cathedral-polotsk-vitebskaya-oblast"
+    },
+    {
+      "filename": "спасо-преображенская церковь.jpg",
+      "catalog_id": "belarus-travel-spaso-preobrazhenskii-khram-g-polotck-b5914dcbe4"
+    },
+    {
+      "filename": "троицкий костел в деревне глубокое.jpg",
+      "catalog_id": "belarus-travel-kostel-troitcy-d8a94e23e5"
+    },
+    {
+      "filename": "тропабелокорец.jpg",
+      "catalog_id": "belokorets-ecotrail-belokorets-minsk-region"
+    },
+    {
+      "filename": "тропанашихоткрытий.jpg",
+      "catalog_id": "manual-table-v2-82-экотропа-тропа-наших-открытий"
+    },
+    {
+      "filename": "тростенрец.jpg",
+      "catalog_id": "trostenets-memorial-complex-minsk"
+    },
+    {
+      "filename": "усадьба козелл-поклевских.jpg",
+      "catalog_id": "red-bereg-palace-red-bereg-gomelskaya-oblast"
+    },
+    {
+      "filename": "Усадьбаванковичей.jpg",
+      "catalog_id": "house-of-wankowicz-minsk"
+    },
+    {
+      "filename": "усадьбагерардов.jpg",
+      "catalog_id": "manual-table-v2-33-усадьба-герардов"
+    },
+    {
+      "filename": "усадьбазабродье.jpg",
+      "catalog_id": "belarus-travel-zabrode-4f38b5b4ef"
+    },
+    {
+      "filename": "усадьбазаповедныйостров.jpg",
+      "catalog_id": "zapovedny-ostrov-sho-glubokoe-vitebsk"
+    },
+    {
+      "filename": "усадьбалопатинских.jpg",
+      "catalog_id": "manual-table-v2-31-усадьба-лопатинских-в-леонполе"
+    },
+    {
+      "filename": "усадьбаплятеров.png",
+      "catalog_id": "manual-table-v2-30-усадьба-плятеров-в-опсе"
+    },
+    {
+      "filename": "усадьбарадзивилловполонечке.jpg",
+      "catalog_id": "manual-table-v2-32-усадьба-радзивиллов-в-полонечке"
+    },
+    {
+      "filename": "усадьбардултовских.jpg",
+      "catalog_id": "belarus-travel-dvoretc-rdultovskikh-v-derevne-snov-0b2f52e155"
+    },
+    {
+      "filename": "усадьбатолстых.jpg",
+      "catalog_id": "manual-table-v2-34-усадьба-толстых-в-грудиновке"
+    },
+    {
+      "filename": "усадьбаумястовскихвжемыславе.jpg",
+      "catalog_id": "manual-table-v2-27-усадьба-умястовских-в-жемыславле"
+    },
+    {
+      "filename": "фарный костел в несвиже.jpg",
+      "catalog_id": "belarus-travel-farnyi-kostel-naisviateishego-bozhego-tela-b0fbf6fe80"
+    },
+    {
+      "filename": "фарный костел преображения в новогрудке.jpg",
+      "catalog_id": "belarus-travel-kostel-preobrazheniia-gospodnego-757ecc8333"
+    },
+    {
+      "filename": "фарныйкостел францишка ксаверия.jpg",
+      "catalog_id": "belarus-travel-kafedralnyi-sobor-sviatogo-frantciska-ksaveriia-g-grodno-5a76285b44"
+    },
+    {
+      "filename": "хатынь.jpg",
+      "catalog_id": "khatyn-memorial-complex-khatyn-minskaya-oblast"
+    },
+    {
+      "filename": "храм покрова пресвятой богородицы.jpg",
+      "catalog_id": "manual-table-v2-93-храм-покрова-пресвятой-богородицы"
+    },
+    {
+      "filename": "хуторедишки.jpg",
+      "catalog_id": "manual-table-v2-51-семейная-ферма-хутор-едишки"
+    },
+    {
+      "filename": "хъмелевский спасо-преображенский монастырь.jpg",
+      "catalog_id": "manual-table-v2-108-хмелевский-спасо-преображенский-монастырь"
+    },
+    {
+      "filename": "царьсосна.webp",
+      "catalog_id": "manual-table-v2-83-царь-сосна"
+    },
+    {
+      "filename": "центр экологического туризма станьково.jpg",
+      "catalog_id": "manual-table-v2-151-центр-экологического-туризма-станьково"
+    },
+    {
+      "filename": "церковь крепость мурованка.jpg",
+      "catalog_id": "nativity-church-muravanka-grodnenskaya-oblast"
+    },
+    {
+      "filename": "церковь святого михаила.jpg",
+      "catalog_id": "st-michael-church-synkovichi-grodnenskaya-oblast"
+    },
+    {
+      "filename": "церковь успения пресвятой богородицы.jpg",
+      "catalog_id": "belarus-travel-sviato-uspenskaia-tcerkov-ag-saria-6bb90c1f11"
+    },
+    {
+      "filename": "экоотель кветки яблыни.jpg",
+      "catalog_id": "manual-table-v2-47-пансионат-кветк-яблын"
+    },
+    {
+      "filename": "экотропа надливская гряла.webp",
+      "catalog_id": "manual-table-v2-70-экотропа-надливская-гряда"
+    },
+    {
+      "filename": "экотропа Озеравки-ельня.jpg",
+      "catalog_id": "manual-table-v2-73-экотропа-озеравки-ельня"
+    },
+    {
+      "filename": "экотропа сябрфньски перекресток.jpg",
+      "catalog_id": "syabrynski-crossroads-ecotrail-tyakovo-grodno-region"
+    },
+    {
+      "filename": "этнокультурныйкомплекснаносыотдыха.webp",
+      "catalog_id": "manual-table-v2-46-этнокультурный-комплекс-наносы-отдых"
+    }
+  ]
+}

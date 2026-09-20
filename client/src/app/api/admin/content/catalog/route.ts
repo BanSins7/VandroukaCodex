@@ -3,6 +3,7 @@ import { isIP } from "node:net";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { adminErrorResponse, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 
 const themeTag = z.enum([
@@ -63,7 +64,7 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req.headers, ["superadmin", "admin", "content-manager"]);
+    const admin = await requireAdmin(req.headers, ROLE_SETS.content);
     const body = schema.parse(await req.json());
     const id = `manual-${randomUUID()}`;
     const keyBase = `catalog.manual.${id}`;

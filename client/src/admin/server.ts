@@ -6,9 +6,9 @@ import { ZodError } from "zod";
 
 import config from "@payload-config";
 import { requireServerEnv } from "@/lib/env";
+import { ADMIN_ROLES, isAdminRole, type AdminRole } from "./rolePolicy";
 
-export const ADMIN_ROLES = ["superadmin", "admin", "content-manager", "moderator"] as const;
-export type AdminRole = (typeof ADMIN_ROLES)[number];
+export { ADMIN_ROLES, type AdminRole } from "./rolePolicy";
 
 export type AdminSession = {
   id: string | number;
@@ -33,8 +33,8 @@ export async function requireAdmin(
   if (!user) throw new AdminHttpError(401, "Требуется вход в админ-панель");
 
   const adminUser = user as unknown as { email?: string; name?: string; role?: string };
-  const role = String(adminUser.role ?? "") as AdminRole;
-  if (!ADMIN_ROLES.includes(role) || !allowed.includes(role)) {
+  const rawRole = adminUser.role;
+  if (!isAdminRole(rawRole) || !allowed.includes(rawRole)) {
     throw new AdminHttpError(403, "Недостаточно прав");
   }
 
@@ -42,7 +42,7 @@ export async function requireAdmin(
     id: user.id,
     email: String(adminUser.email ?? ""),
     name: String(adminUser.name ?? "Администратор"),
-    role,
+    role: rawRole,
   };
 }
 
@@ -77,6 +77,31 @@ export async function writeAdminAudit(
   afterValue: QueryResultRow | null,
 ): Promise<void> {
   await client.query(
+    `INSERT INTO public.admin_audit_log
+       (admin_id, admin_email, admin_role, action, resource, resource_id, before_json, after_json)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)`,
+    [
+      String(admin.id),
+      admin.email,
+      admin.role,
+      action,
+      resource,
+      resourceId,
+      beforeValue ? JSON.stringify(beforeValue) : null,
+      afterValue ? JSON.stringify(afterValue) : null,
+    ],
+  );
+}
+
+export async function writeAdminAuditEvent(
+  admin: AdminSession,
+  action: string,
+  resource: string,
+  resourceId: string,
+  beforeValue: QueryResultRow | null,
+  afterValue: QueryResultRow | null,
+): Promise<void> {
+  await adminPool().query(
     `INSERT INTO public.admin_audit_log
        (admin_id, admin_email, admin_role, action, resource, resource_id, before_json, after_json)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb)`,

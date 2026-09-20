@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useAuth } from "@payloadcms/ui";
+import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
 
 const resources: Record<string, { title: string; description: string }> = {
   users: { title: "Пользователи", description: "Живые аккаунты без паролей, токенов и закрытых security-полей." },
@@ -21,15 +21,6 @@ const resources: Record<string, { title: string; description: string }> = {
   audit: { title: "Журнал действий", description: "Доступен только суперадминистратору." },
 };
 
-const resourceRoles: Record<string, string[]> = {
-  users: ["superadmin", "admin"], trips: ["superadmin", "admin"],
-  messages: ["superadmin", "admin", "moderator"], members: ["superadmin", "admin"],
-  invites: ["superadmin", "admin"], friends: ["superadmin", "admin"],
-  "escort-requests": ["superadmin", "admin"], "partner-requests": ["superadmin", "admin", "content-manager"],
-  "billing-payments": ["superadmin", "admin"], "billing-subscriptions": ["superadmin", "admin"],
-  news: ["superadmin", "admin", "content-manager"], catalog: ["superadmin", "admin", "content-manager"],
-  "rag-health": ["superadmin", "admin"], audit: ["superadmin"],
-};
 
 const columnLabels: Record<string, string> = {
   id: "ID", email: "Email", name: "Имя", title: "Название", is_verified: "Email подтверждён",
@@ -121,27 +112,6 @@ type EditorField = {
   hideOnCreate?: boolean;
 };
 type EditorSection = { key: string; title: string; description?: string };
-
-type PhotoCandidate = {
-  id: number;
-  provider: "wikimedia" | "openverse" | "pexels" | "unsplash";
-  title: string | null;
-  sourcePageUrl: string;
-  imageUrl: string;
-  previewUrl: string | null;
-  author: string | null;
-  authorUrl: string | null;
-  licenseCode: string | null;
-  licenseUrl: string | null;
-  attribution: string | null;
-  width: number | null;
-  height: number | null;
-  score: number;
-  rightsVerified: boolean;
-  status: "candidate" | "approved" | "rejected";
-  verifiedAt: string | null;
-  metadata?: Record<string, unknown>;
-};
 
 const THEME_OPTIONS: FieldOption[] = [
   ["Достопримечательности", "sightseeing"], ["ЮНЕСКО — Всемирное наследие", "unesco-world-heritage"],
@@ -448,120 +418,19 @@ function DetailsPanel({ title, data, onClose }: { title: string; data: unknown; 
 }
 
 function CatalogCurrentPhoto({ row }: { row: Row }) {
-  const image = String(row.image ?? "").trim();
-  const approved = Boolean(row.photo_approved);
+  const id = String(row.id ?? "").trim();
+  const image = Boolean(row.has_photo) && id ? catalogPhotoApiUrl(id) : "";
   const source = String(row.photo_source_url ?? "").trim();
   return <section className="vandrouka-current-photo">
-    <div className="vandrouka-editor-section-heading"><h3>Текущая фотография</h3><p>Перед публикацией карточки здесь должна быть подтверждённая фотография с сохранённой лицензией и атрибуцией.</p></div>
+    <div className="vandrouka-editor-section-heading"><h3>Текущая фотография</h3><p>Превью фотографии, которая сейчас привязана к карточке.</p></div>
     {image ? <div className="vandrouka-current-photo-card">
       <img src={image} alt={String(row.name ?? "Фото объекта")} />
       <div>
-        <span className={`vandrouka-status-pill ${approved ? "is-success" : "is-warning"}`}>{approved ? "Права проверены" : "Нужно проверить права"}</span>
         <strong>{String(row.photo_license_code ?? "Лицензия не указана")}</strong>
         <small>{String(row.photo_attribution ?? "Атрибуция не указана")}</small>
         {source && <a href={source} target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>}
       </div>
-    </div> : <div className="vandrouka-photo-empty">У карточки пока нет фотографии. Используйте подбор ниже и подтвердите подходящий вариант.</div>}
-  </section>;
-}
-
-function CatalogPhotoCandidatesPanel({ catalogId, onChanged }: { catalogId: string; onChanged: (message: string) => void }) {
-  const [items, setItems] = useState<PhotoCandidate[]>([]);
-  const [warnings, setWarnings] = useState<string[]>([]);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      const response = await fetch(`/api/admin/content/catalog/${encodeURIComponent(catalogId)}/photo-candidates`, { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "Не удалось загрузить кандидатов фото");
-      setItems(Array.isArray(payload.items) ? payload.items : []);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось загрузить кандидатов фото");
-    }
-  }, [catalogId]);
-
-  useEffect(() => { void load(); }, [load]);
-
-  async function search() {
-    setBusy("search"); setError(""); setWarnings([]);
-    try {
-      const response = await fetch(`/api/admin/content/catalog/${encodeURIComponent(catalogId)}/photo-candidates`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ perProvider: 8 }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "Поиск фотографий не выполнен");
-      setItems(Array.isArray(payload.candidates) ? payload.candidates : []);
-      setWarnings(Array.isArray(payload.warnings) ? payload.warnings : []);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Поиск фотографий не выполнен");
-    } finally { setBusy(""); }
-  }
-
-  async function candidateAction(candidate: PhotoCandidate, action: "approve" | "reject" | "reset") {
-    setBusy(`${candidate.id}:${action}`); setError("");
-    try {
-      const confirmRights = action === "approve" && candidate.provider === "openverse" && !candidate.rightsVerified;
-      const response = await fetch(`/api/admin/content/catalog/${encodeURIComponent(catalogId)}/photo-candidates/${candidate.id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, confirmRights }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "Не удалось изменить фотографию");
-      setItems(Array.isArray(payload.items) ? payload.items : []);
-      if (action === "approve") onChanged("Фотография сохранена в BELTRIP. Предыдущую версию можно откатить.");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось изменить фотографию");
-    } finally { setBusy(""); }
-  }
-
-  async function rollbackPhoto() {
-    setBusy("rollback"); setError("");
-    try {
-      const response = await fetch(`/api/admin/content/catalog/${encodeURIComponent(catalogId)}/photo-rollback`, { method: "POST" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "Предыдущей фотографии нет");
-      onChanged("Предыдущая фотография восстановлена.");
-      await load();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Откат фотографии не выполнен");
-    } finally { setBusy(""); }
-  }
-
-  return <section className="vandrouka-photo-manager">
-    <div className="vandrouka-photo-manager-heading">
-      <div><h3>Фотографии объекта</h3><p>Поиск ничего не публикует автоматически. Сначала убедитесь, что на фото именно этот объект, затем проверьте источник и лицензию.</p></div>
-      <div>
-        <button className="vandrouka-button is-primary" type="button" disabled={Boolean(busy)} onClick={search}>{busy === "search" ? "Ищем…" : "Найти фото"}</button>
-        <button className="vandrouka-button is-secondary" type="button" disabled={Boolean(busy)} onClick={rollbackPhoto}>Откатить фото</button>
-      </div>
-    </div>
-    {warnings.length > 0 && <div className="vandrouka-photo-warning">Не все источники ответили: {warnings.join(" · ")}</div>}
-    {error && <div className="vandrouka-admin-error">{error}</div>}
-    {items.length === 0 && <p className="vandrouka-photo-empty">Кандидатов пока нет. Нажмите «Найти фото». Wikimedia Commons и Openverse работают без API-ключей.</p>}
-    <div className="vandrouka-photo-grid">{items.map((candidate) => {
-      const blockReason = String(candidate.metadata?.approvalBlockedReason ?? "");
-      const canApprove = candidate.provider !== "unsplash" && Boolean(candidate.licenseCode && candidate.attribution);
-      const approvalLabel = candidate.provider === "openverse" && !candidate.rightsVerified ? "Права проверены — использовать" : "Использовать";
-      return <article key={candidate.id} className={`vandrouka-photo-card is-${candidate.status}`}>
-        {candidate.previewUrl && <img src={candidate.previewUrl} alt={candidate.title || "Кандидат фотографии"} loading="lazy" />}
-        <div className="vandrouka-photo-card-body">
-          <div className="vandrouka-photo-card-topline"><strong>{candidate.provider}</strong><span className={`vandrouka-status-pill ${candidate.status === "approved" ? "is-success" : candidate.status === "rejected" ? "is-danger" : "is-warning"}`}>{candidate.status === "approved" ? "Используется" : candidate.status === "rejected" ? "Отклонено" : "Кандидат"}</span></div>
-          <span>{candidate.title || "Без названия"}</span>
-          <small>{candidate.author || "Автор не указан"}{candidate.width && candidate.height ? ` · ${candidate.width}×${candidate.height}` : ""}</small>
-          <small>{candidate.licenseCode || "Лицензия требует ручной проверки"}</small>
-          <div className="vandrouka-photo-links"><a href={candidate.sourcePageUrl} target="_blank" rel="noopener noreferrer">Источник ↗</a>{candidate.licenseUrl && <a href={candidate.licenseUrl} target="_blank" rel="noopener noreferrer">Лицензия ↗</a>}</div>
-          {blockReason && <p>{blockReason}</p>}
-          <div className="vandrouka-photo-actions">
-            {candidate.status !== "approved" && <button className="vandrouka-button is-success" type="button" disabled={!canApprove || Boolean(busy)} onClick={() => candidateAction(candidate, "approve")}>{approvalLabel}</button>}
-            {candidate.status === "rejected"
-              ? <button className="vandrouka-button is-secondary" type="button" disabled={Boolean(busy)} onClick={() => candidateAction(candidate, "reset")}>Вернуть</button>
-              : candidate.status !== "approved" && <button className="vandrouka-button is-danger-ghost" type="button" disabled={Boolean(busy)} onClick={() => candidateAction(candidate, "reject")}>Отклонить</button>}
-          </div>
-        </div>
-      </article>;
-    })}</div>
+    </div> : <div className="vandrouka-photo-empty">У карточки пока нет фотографии.</div>}
   </section>;
 }
 
@@ -627,8 +496,6 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
 }
 
 export default function ResourceBrowser() {
-  const { user } = useAuth();
-  const role = String((user as { role?: string } | null)?.role ?? "");
   const params = useSearchParams();
   const candidate = params.get("resource") ?? "users";
   const resource = resources[candidate] ? candidate : "users";
@@ -639,12 +506,25 @@ export default function ResourceBrowser() {
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingRagId, setPendingRagId] = useState("");
   const [busy, setBusy] = useState("");
   const [details, setDetails] = useState<{ title: string; data: unknown } | null>(null);
   const [editing, setEditing] = useState<Row | null>(null);
+  const [catalogPhotoFile, setCatalogPhotoFile] = useState<File | null>(null);
+  const [catalogPhotoPreview, setCatalogPhotoPreview] = useState("");
+
+  useEffect(() => {
+    if (!catalogPhotoFile) {
+      setCatalogPhotoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(catalogPhotoFile);
+    setCatalogPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [catalogPhotoFile]);
 
   useEffect(() => {
     setPage(1);
@@ -653,13 +533,14 @@ export default function ResourceBrowser() {
     setCatalogFilters({ ...EMPTY_CATALOG_FILTERS });
     setResult(null);
     setEditing(null);
+    setCatalogPhotoFile(null);
   }, [resource]);
 
   const requestQuery = useMemo(() => {
     const search = new URLSearchParams({ page: String(page), limit: "50", q: submitted });
     if (resource === "catalog") {
       Object.entries(catalogFilters).forEach(([key, value]) => {
-        if (value) search.set(key, value);
+        if (value) search.set(key, String(value));
       });
     }
     return search.toString();
@@ -669,7 +550,7 @@ export default function ResourceBrowser() {
     const search = new URLSearchParams({ format: "csv", limit: "5000", q: submitted });
     if (resource === "catalog") {
       Object.entries(catalogFilters).forEach(([key, value]) => {
-        if (value) search.set(key, value);
+        if (value) search.set(key, String(value));
       });
     }
     return `/api/admin/resources/${resource}?${search.toString()}`;
@@ -677,11 +558,28 @@ export default function ResourceBrowser() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let active = true;
     setError("");
-    fetch(`/api/admin/resources/${resource}?${requestQuery}`, { signal: controller.signal })
-      .then(async (response) => { if (!response.ok) throw new Error((await response.json()).error ?? "Ошибка загрузки"); return response.json(); })
-      .then(setResult).catch((caught) => { if (caught.name !== "AbortError") setError(caught.message); });
-    return () => controller.abort();
+    setLoading(true);
+    // Keep filter option metadata available, but hide the previous rows while this request is in flight.
+
+    void (async () => {
+      try {
+        const response = await fetch(`/api/admin/resources/${resource}?${requestQuery}`, { signal: controller.signal });
+        if (!response.ok) throw new Error((await response.json()).error ?? "Ошибка загрузки");
+        const payload = await response.json() as Result;
+        if (active) setResult(payload);
+      } catch (caught) {
+        if (active && caught instanceof Error && caught.name !== "AbortError") setError(caught.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [resource, requestQuery, reload]);
 
   const columns = useMemo(() => {
@@ -712,6 +610,71 @@ export default function ResourceBrowser() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось сохранить");
     } finally { setBusy(""); }
+  }
+
+  async function saveEditor() {
+    if (!editing) return;
+    const isNewRecord = Boolean(editing._new);
+    const id = String(editing.id ?? "");
+    const path = resource === "news"
+      ? (isNewRecord ? "/api/admin/content/news" : `/api/admin/content/news/${encodeURIComponent(id)}`)
+      : resource === "catalog"
+        ? (isNewRecord ? "/api/admin/content/catalog" : `/api/admin/content/catalog/${encodeURIComponent(id)}`)
+        : `/api/admin/operations/${resource}/${encodeURIComponent(id)}`;
+    const success = resource === "catalog"
+      ? (isNewRecord ? "Черновик места создан." : "Место сохранено.")
+      : resource === "news"
+        ? "Новость сохранена."
+        : resource === "users"
+          ? "Пользователь сохранён."
+          : "Поездка сохранена.";
+
+    setBusy(path);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(path, {
+        method: isNewRecord ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patchBody(resource, editing, isNewRecord)),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error ?? "Не удалось сохранить");
+
+      let noticeText = payload.rag === "pending"
+        ? `${success} Обновление RAG ожидает повторного запуска.`
+        : success;
+      const createdId = String(payload.row?.id ?? id);
+
+      if (resource === "catalog" && isNewRecord && catalogPhotoFile && createdId) {
+        const form = new FormData();
+        form.set("photo", catalogPhotoFile);
+        const photoResponse = await fetch(`/api/admin/content/catalog/${encodeURIComponent(createdId)}/photo`, {
+          method: "POST",
+          body: form,
+        });
+        const photoPayload = await photoResponse.json();
+        if (!photoResponse.ok) {
+          setError(`${success} Фото не загрузилось: ${photoPayload.error ?? "ошибка загрузки"}`);
+          setPendingRagId(payload.rag === "pending" ? createdId : "");
+          setEditing(null);
+          setCatalogPhotoFile(null);
+          setReload((value) => value + 1);
+          return;
+        }
+        noticeText = `${success} Фото загружено.`;
+      }
+
+      setNotice(noticeText);
+      setPendingRagId(payload.rag === "pending" ? createdId : "");
+      setEditing(null);
+      setCatalogPhotoFile(null);
+      setReload((value) => value + 1);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Не удалось сохранить");
+    } finally {
+      setBusy("");
+    }
   }
 
   async function retryRag() {
@@ -761,6 +724,71 @@ export default function ResourceBrowser() {
     return <button className="vandrouka-button is-secondary is-small" type="button" onClick={() => showRowDetails(row)}>Подробнее</button>;
   }
 
+  function catalogCard(row: Row, index: number) {
+    const id = String(row.id ?? "");
+    const name = String(row.name ?? "Без названия");
+    const category = categoryLabels[String(row.category ?? "")] ?? String(row.category ?? "Без категории");
+    const city = String(row.city ?? "").trim();
+    const region = String(row.region ?? "").trim();
+    const address = String(row.address ?? "").trim();
+    const location = [city, region].filter(Boolean).join(" · ") || address || "Местоположение не указано";
+    const description = String(row.description ?? "").trim();
+    const publication = String(row.content_status ?? "draft");
+    const rag = String(row.rag_status ?? "").trim();
+    const unesco = String(row.unesco_status ?? "").trim();
+    const rating = Number(row.rating);
+    const image = Boolean(row.has_photo) && id ? catalogPhotoApiUrl(id) : "";
+
+    const openEditor = () => {
+      setCatalogPhotoFile(null);
+      setEditing(prepareEditingRow(resource, row));
+    };
+
+    return <article
+      key={id || `${page}-${index}`}
+      className="vandrouka-catalog-card"
+      tabIndex={0}
+      aria-label={`Редактировать: ${name}`}
+      onClick={openEditor}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openEditor();
+        }
+      }}
+    >
+      <div className="vandrouka-catalog-card-image">
+        <div className="vandrouka-catalog-card-placeholder" aria-hidden="true"><span>Нет фото</span></div>
+        {image && <img
+          src={image}
+          alt={name}
+          loading="lazy"
+          onError={(event) => { event.currentTarget.style.display = "none"; }}
+        />}
+        {Number.isFinite(rating) && rating > 0 && <span className="vandrouka-catalog-card-rating">★ {rating.toFixed(1)}</span>}
+        <span className="vandrouka-catalog-card-category">{category}</span>
+      </div>
+      <div className="vandrouka-catalog-card-body">
+        <div className="vandrouka-catalog-card-title-row">
+          <h2>{name}</h2>
+          <div className="vandrouka-catalog-card-statuses">
+            {rag && <span className={`vandrouka-status-pill ${statusTone(rag)}`}>RAG · {statusLabels[rag] ?? rag}</span>}
+            <span className={`vandrouka-status-pill ${statusTone(publication)}`}>{statusLabels[publication] ?? publication}</span>
+          </div>
+        </div>
+        <p className="vandrouka-catalog-card-location">{location}</p>
+        <div className="vandrouka-catalog-card-tags">
+          {unesco && unesco !== "none" && <span className="vandrouka-status-pill is-info">ЮНЕСКО · {unescoLabels[unesco] ?? unesco}</span>}
+        </div>
+        {description && <p className="vandrouka-catalog-card-description">{description}</p>}
+        <div className="vandrouka-catalog-card-actions" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+          {actions(row)}
+        </div>
+      </div>
+    </article>;
+  }
+
   const isNew = Boolean(editing?._new);
   const activeEditorFields = editing ? (editorFields[resource] ?? []).filter((field) => !(isNew && field.hideOnCreate)) : [];
 
@@ -769,7 +797,10 @@ export default function ResourceBrowser() {
       <div><h1>{meta.title}</h1><p>{meta.description}</p></div>
       <div className="vandrouka-admin-heading-actions">
         {resource === "news" && <button className="vandrouka-button is-primary" type="button" onClick={() => setEditing({ _new: true, tag: "", title: "", summary: "", image: "", position: 0, is_published: true })}>Добавить новость</button>}
-        {resource === "catalog" && <button className="vandrouka-button is-primary" type="button" onClick={() => setEditing({ _new: true, name: "", name_en: "", description: "", category: "culture", theme_tags: ["sightseeing"], aliases: "", unesco_status: "none", protected_area_tags: [], alesya_enabled: true, city: "", region: "", address: "", rating: 0, price: "", entry_fee: "", duration: "", working_hours: "", source_reference: "admin-manual", source_url: "", lat: "", lng: "", content_status: "draft" })}>Добавить место</button>}
+        {resource === "catalog" && <button className="vandrouka-button is-primary" type="button" onClick={() => {
+          setCatalogPhotoFile(null);
+          setEditing({ _new: true, name: "", name_en: "", description: "", category: "culture", theme_tags: ["sightseeing"], aliases: "", unesco_status: "none", protected_area_tags: [], alesya_enabled: true, city: "", region: "", address: "", rating: 0, price: "", entry_fee: "", duration: "", working_hours: "", source_reference: "admin-manual", source_url: "", lat: "", lng: "", content_status: "draft" });
+        }}>Добавить место</button>}
         <a className="vandrouka-button is-secondary" href={exportHref}>Экспорт CSV</a>
       </div>
     </header>
@@ -784,7 +815,7 @@ export default function ResourceBrowser() {
 
     {resource === "catalog" && <section className="vandrouka-catalog-filters" aria-label="Фильтры каталога мест">
       <div className="vandrouka-catalog-filters-heading">
-        <div><strong>Фильтры каталога</strong><span>По тем же признакам, которые видны в таблице. По названию используйте поиск выше.</span></div>
+        <div><strong>Фильтры каталога</strong><span>Фильтруйте карточки по основным признакам. По названию используйте поиск выше.</span></div>
         {activeCatalogFilterCount > 0 && <button className="vandrouka-button is-secondary is-small" type="button" onClick={() => { setCatalogFilters({ ...EMPTY_CATALOG_FILTERS }); setPage(1); }}>Сбросить фильтры ({activeCatalogFilterCount})</button>}
       </div>
       <div className="vandrouka-catalog-filter-grid">
@@ -808,24 +839,44 @@ export default function ResourceBrowser() {
 
     {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
     {notice && <div className="vandrouka-admin-notice"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
-    {!result && !error && <p className="vandrouka-loading">Загрузка…</p>}
-    {result && <>
-      <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column])}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
+    {loading && !error && <p className="vandrouka-loading" role="status">Обновляем данные…</p>}
+    {result && !loading && <>
+      {resource === "catalog"
+        ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
+        : <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column])}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
       <footer className="vandrouka-pagination"><span>Всего: {result.total}</span><button className="vandrouka-button is-secondary is-small" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Назад</button><span>{page} / {pages}</span><button className="vandrouka-button is-secondary is-small" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Вперёд</button></footer>
     </>}
 
     {details && <DetailsPanel title={details.title} data={details.data} onClose={() => setDetails(null)} />}
-    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => setEditing(null)}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
-      <header><div><h2>{isNew ? (resource === "catalog" ? "Новое место" : resource === "news" ? "Новая новость" : "Добавить запись") : "Изменить запись"}</h2><p>{resource === "catalog" ? "Заполните карточку по разделам. Технические поля и источники не показываются посетителю сайта." : meta.title}</p></div><button className="vandrouka-button is-secondary" type="button" onClick={() => setEditing(null)}>Закрыть</button></header>
+    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => { setEditing(null); setCatalogPhotoFile(null); }}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
+      <header><div><h2>{isNew ? (resource === "catalog" ? "Новое место" : resource === "news" ? "Новая новость" : "Добавить запись") : "Изменить запись"}</h2><p>{resource === "catalog" ? "Заполните карточку по разделам. Технические поля и источники не показываются посетителю сайта." : meta.title}</p></div><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Закрыть</button></header>
       <form onSubmit={(event) => {
         event.preventDefault();
-        const id = String(editing.id ?? "");
-        const path = resource === "news" ? (isNew ? "/api/admin/content/news" : `/api/admin/content/news/${encodeURIComponent(id)}`) : resource === "catalog" ? (isNew ? "/api/admin/content/catalog" : `/api/admin/content/catalog/${encodeURIComponent(id)}`) : `/api/admin/operations/${resource}/${encodeURIComponent(id)}`;
-        const success = resource === "catalog" ? (isNew ? "Черновик места создан." : "Место сохранено.") : resource === "news" ? "Новость сохранена." : resource === "users" ? "Пользователь сохранён." : "Поездка сохранена.";
-        void mutate(path, patchBody(resource, editing, isNew), success, isNew ? "POST" : "PATCH");
+        void saveEditor();
       }}>
         {Boolean(editing._corruptedName) && <div className="vandrouka-editor-warning">Имя в этой старой записи было повреждено кодировкой. Введите корректное имя и сохраните запись. При следующем входе через Google имя также восстановится автоматически.</div>}
-        {isNew && resource === "catalog" && <div className="vandrouka-editor-info">Сначала сохраните карточку как черновик. После этого откройте её снова, выберите проверенную фотографию и только затем переводите в публикацию.</div>}
+        {isNew && resource === "catalog" && <div className="vandrouka-editor-info">Сначала сохраните карточку как черновик. После проверки данных её можно перевести в публикацию.</div>}
+        {isNew && resource === "catalog" && <section className="vandrouka-catalog-photo-upload">
+          <div className="vandrouka-editor-section-heading">
+            <h3>Фото карточки</h3>
+            <p>Можно сразу выбрать своё изображение. Оно загрузится после создания черновика. JPG, PNG или WebP, до 15 МБ.</p>
+          </div>
+          <label className="vandrouka-catalog-photo-upload-control">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => {
+                setCatalogPhotoFile(event.target.files?.[0] ?? null);
+                event.currentTarget.value = "";
+              }}
+            />
+            <span>{catalogPhotoFile ? "Выбрать другое фото" : "Выбрать фото"}</span>
+          </label>
+          {catalogPhotoFile && <div className="vandrouka-catalog-photo-upload-preview">
+            {catalogPhotoPreview && <img src={catalogPhotoPreview} alt="Предпросмотр выбранного фото" />}
+            <div><strong>{catalogPhotoFile.name}</strong><small>{Math.max(1, Math.round(catalogPhotoFile.size / 1024))} КБ</small><button type="button" className="vandrouka-button is-secondary is-small" onClick={() => setCatalogPhotoFile(null)}>Убрать фото</button></div>
+          </div>}
+        </section>}
         <div className="vandrouka-editor-sections">{(editorSections[resource] ?? [{ key: "main", title: "Данные" }]).map((section) => {
           const fields = activeEditorFields.filter((field) => field.section === section.key);
           if (fields.length === 0) return null;
@@ -834,9 +885,9 @@ export default function ResourceBrowser() {
             <div className="vandrouka-editor-grid">{fields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} />)}</div>
           </section>;
         })}</div>
-        <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => setEditing(null)}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
+        <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
       </form>
-      {resource === "catalog" && !isNew && editing.id && <><CatalogCurrentPhoto row={editing} /><CatalogPhotoCandidatesPanel catalogId={String(editing.id)} onChanged={(message) => { setNotice(message); setReload((value) => value + 1); }} /></>}
+      {resource === "catalog" && !isNew && editing.id && <CatalogCurrentPhoto row={editing} />}
     </aside></div>}
   </main>;
 }

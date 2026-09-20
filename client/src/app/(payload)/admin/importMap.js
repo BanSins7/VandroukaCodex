@@ -24,10 +24,11 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { default as default_bd3ec954b30d04187abfc71f97cbd59e } from '@/payload/components/AdminIcon'
 import { default as default_447ff3192ebba7c900dcdd949666720f } from '@/payload/components/AdminLogo'
 import { default as default_8d087cb194ffed5de144ee14c449f56b } from '@/payload/components/AdminNavLinks'
+import { default as default_f28e35c41ef3762543617744f54a3748 } from '@/payload/components/AdminNavController'
 import { default as default_6993aa43fa723f276aff0f84f0cb949a } from '@/payload/components/Login'
-import { default as default_4f6ef188764bbc8b33c5f6a80c7e6350 } from '@/payload/components/Dashboard'
-import { default as default_8f8a83ccaaa45e2385b8db47ba80223d } from '@/payload/components/Account'
-import { default as default_37128cb051ff7de765e2c095bf16ce5c } from '@/payload/components/ResourceBrowser'
+import { default as default_d1da045fcb67cbdf2e375137c1cfedf3 } from '@/payload/components/AdminDashboardView'
+import { default as default_c393d4dd54912e562a30d01fbb5ec4db } from '@/payload/components/AdminAccountView'
+import { default as default_8f28dc19091eedc2951f4928f4bd271c } from '@/payload/components/AdminDataView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -58,9 +59,10 @@ export const importMap = {
   "@/payload/components/AdminIcon#default": default_bd3ec954b30d04187abfc71f97cbd59e,
   "@/payload/components/AdminLogo#default": default_447ff3192ebba7c900dcdd949666720f,
   "@/payload/components/AdminNavLinks#default": default_8d087cb194ffed5de144ee14c449f56b,
+  "@/payload/components/AdminNavController#default": default_f28e35c41ef3762543617744f54a3748,
   "@/payload/components/Login#default": default_6993aa43fa723f276aff0f84f0cb949a,
-  "@/payload/components/Dashboard#default": default_4f6ef188764bbc8b33c5f6a80c7e6350,
-  "@/payload/components/Account#default": default_8f8a83ccaaa45e2385b8db47ba80223d,
-  "@/payload/components/ResourceBrowser#default": default_37128cb051ff7de765e2c095bf16ce5c,
+  "@/payload/components/AdminDashboardView#default": default_d1da045fcb67cbdf2e375137c1cfedf3,
+  "@/payload/components/AdminAccountView#default": default_c393d4dd54912e562a30d01fbb5ec4db,
+  "@/payload/components/AdminDataView#default": default_8f28dc19091eedc2951f4928f4bd271c,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

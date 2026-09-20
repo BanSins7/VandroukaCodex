@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Sparkles } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Button, IconButton, ThemeToggle } from "@/components/ui";
 import { OnboardingProgress } from "@/onboarding/OnboardingProgress";
 import { AuthHeroPanel } from "./AuthHeroPanel";
@@ -65,9 +65,8 @@ export function AuthExperienceShell({
             ) : (
               <span className={styles.headerSpacer} />
             )}
-            <Link href="/" className={styles.mobileLogo}>
-              <Sparkles size={18} />
-              <span>BELTRIP</span>
+            <Link href="/" className={styles.mobileLogo} aria-label="BELTRIP">
+              <img src="/beltrip-logo.webp" alt="BELTRIP" />
             </Link>
           </div>
 

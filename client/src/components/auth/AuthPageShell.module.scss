@@ -42,11 +42,14 @@
   display: none;
   align-items: center;
   gap: $space-2;
-  font-weight: $fw-bold;
-  font-size: $fs-15;
-  letter-spacing: $letter-title;
   color: var(--c-brand);
   text-decoration: none;
+
+  img {
+    display: block;
+    width: 132px;
+    height: auto;
+  }
 }
 
 .headerRight {
@@ -168,7 +171,5 @@
 }
 
 @media (max-width: 400px) {
-  .mobileLogo span {
-    display: none;
-  }
+  .mobileLogo img { width: 108px; }
 }

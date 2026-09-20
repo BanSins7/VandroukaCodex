@@ -94,6 +94,7 @@ export const PageBlocks: CollectionConfig = {
     {
       type: "collapsible",
       label: "Где показывать блок",
+      admin: { initCollapsed: false },
       fields: [
         {
           type: "row",
@@ -119,6 +120,7 @@ export const PageBlocks: CollectionConfig = {
     {
       type: "collapsible",
       label: "Содержание блока",
+      admin: { initCollapsed: false },
       fields: [
         { name: "title", type: "text", label: "Заголовок", maxLength: 160 },
         {
@@ -133,7 +135,7 @@ export const PageBlocks: CollectionConfig = {
     {
       type: "collapsible",
       label: "Изображение",
-      admin: { condition: (data) => data?.kind === "image" },
+      admin: { initCollapsed: false, condition: (data) => data?.kind === "image" },
       fields: [
         {
           name: "media_slot",
@@ -146,7 +148,7 @@ export const PageBlocks: CollectionConfig = {
     {
       type: "collapsible",
       label: "Кнопка",
-      admin: { condition: (data) => data?.kind === "cta" || Boolean(data?.cta_label || data?.cta_href) },
+      admin: { initCollapsed: false, condition: (data) => data?.kind === "cta" || Boolean(data?.cta_label || data?.cta_href) },
       fields: [
         {
           type: "row",

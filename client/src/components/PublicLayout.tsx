@@ -25,6 +25,7 @@ import {
 } from "@/i18n/locales";
 import { useLocaleController } from "@/i18n/useLocaleController";
 import styles from "./PublicLayout.module.scss";
+import { PaymentMarks } from "./PaymentMarks";
 
 interface PublicLayoutProps {
   children: React.ReactNode;
@@ -209,6 +210,20 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               <nav className={styles.footerLinks}>
                 {companyLinks.map((item) => renderLink(item))}
               </nav>
+            </div>
+
+            <div className={styles.footerCol}>
+              <p className={styles.footerColTitle}>{t("paymentInfo.requisitesTitle")}</p>
+              <div className={styles.footerLegal}>
+                {settings.companyLegalName && <strong>{settings.companyLegalName}</strong>}
+                {settings.unp && <span>{t("contacts.unp")}: {settings.unp}</span>}
+                {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
+                {settings.infoEmail && <a href={`mailto:${settings.infoEmail}`}>{settings.infoEmail}</a>}
+                {(settings.legalAddress || settings.address) && <span>{settings.legalAddress || settings.address}</span>}
+                {settings.hours && <span>{settings.hours}</span>}
+                <Link href={href("/payment-info")} className={styles.footerPaymentLink}>{t("paymentInfo.footerLink")}</Link>
+                <PaymentMarks compact />
+              </div>
             </div>
 
             <p className={styles.footerCopy}>

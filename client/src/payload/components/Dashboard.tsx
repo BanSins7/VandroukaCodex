@@ -19,6 +19,7 @@ import {
 } from "recharts";
 
 import "@/i18n/config";
+import { ROLE_SETS } from "@/admin/rolePolicy";
 
 type Range = "7d" | "30d" | "90d" | "365d" | "all";
 type Overview = {
@@ -38,20 +39,17 @@ type QuickAction = {
 };
 
 const COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#16a34a", "#f59e0b", "#db2777"];
-const CONTENT_ROLES = ["superadmin", "admin", "content-manager"];
-const ADMIN_ROLES = ["superadmin", "admin"];
-const MODERATION_ROLES = ["superadmin", "admin", "moderator"];
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { labelKey: "adminDashboard.quickCatalog", href: "/admin/data?resource=catalog", roles: CONTENT_ROLES },
-  { labelKey: "adminDashboard.quickEvents", href: "/admin/collections/events", roles: CONTENT_ROLES },
-  { labelKey: "adminDashboard.quickBlog", href: "/admin/collections/blog-posts", roles: CONTENT_ROLES },
-  { labelKey: "adminDashboard.quickUsers", href: "/admin/data?resource=users", roles: ADMIN_ROLES },
-  { labelKey: "adminDashboard.quickTrips", href: "/admin/data?resource=trips", roles: ADMIN_ROLES },
-  { labelKey: "adminDashboard.quickModeration", href: "/admin/data?resource=messages", roles: MODERATION_ROLES },
-  { labelKey: "adminDashboard.quickNews", href: "/admin/data?resource=news", roles: CONTENT_ROLES },
-  { labelKey: "adminDashboard.quickEscort", href: "/admin/data?resource=escort-requests", roles: ADMIN_ROLES },
-  { labelKey: "adminDashboard.quickPartners", href: "/admin/data?resource=partner-requests", roles: CONTENT_ROLES },
+  { labelKey: "adminDashboard.quickCatalog", href: "/admin/data?resource=catalog", roles: [...ROLE_SETS.content] },
+  { labelKey: "adminDashboard.quickEvents", href: "/admin/collections/events", roles: [...ROLE_SETS.content] },
+  { labelKey: "adminDashboard.quickBlog", href: "/admin/collections/blog-posts", roles: [...ROLE_SETS.content] },
+  { labelKey: "adminDashboard.quickUsers", href: "/admin/data?resource=users", roles: [...ROLE_SETS.operations] },
+  { labelKey: "adminDashboard.quickTrips", href: "/admin/data?resource=trips", roles: [...ROLE_SETS.operations] },
+  { labelKey: "adminDashboard.quickModeration", href: "/admin/data?resource=messages", roles: [...ROLE_SETS.moderation] },
+  { labelKey: "adminDashboard.quickNews", href: "/admin/data?resource=news", roles: [...ROLE_SETS.content] },
+  { labelKey: "adminDashboard.quickEscort", href: "/admin/data?resource=escort-requests", roles: [...ROLE_SETS.operations] },
+  { labelKey: "adminDashboard.quickPartners", href: "/admin/data?resource=partner-requests", roles: [...ROLE_SETS.content] },
 ];
 
 function Card({ title, value, note }: { title: string; value: string | number; note?: string }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { TOP_BELARUS_ATTRACTIONS } from "@/constants/attractions";
 import { localizeAttraction } from "@/i18n/publicContent";
@@ -33,8 +33,7 @@ export function AuthHeroPanel() {
       {backgroundMedia?.attribution && <span className={styles.attribution}>{backgroundMedia.attribution}</span>}
       <div className={styles.heroContent}>
         <div className={styles.logo}>
-          <Sparkles size={28} />
-          <span>BELTRIP</span>
+          <img src="/beltrip-logo.webp" alt="BELTRIP" />
         </div>
         <div className={styles.copy}>
           <h2 className={styles.title}>{t("auth.heroTitle")}</h2>

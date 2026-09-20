@@ -217,11 +217,23 @@ export interface SiteSetting {
   privacy_email?: string | null;
   legal_email?: string | null;
   phone?: string | null;
+  /**
+   * Для WebPay укажите полный адрес и страну: Республика Беларусь.
+   */
   address?: string | null;
+  /**
+   * Обязательная публичная информация для проверки платёжного сайта.
+   */
   hours?: string | null;
   company_legal_name?: string | null;
   unp?: string | null;
+  /**
+   * Полный адрес с указанием Республики Беларусь, если применимо к статусу исполнителя.
+   */
   legal_address?: string | null;
+  /**
+   * Орган, дата, номер регистрации/свидетельства — заполните в объёме, применимом к статусу исполнителя.
+   */
   registration_info?: string | null;
   /**
    * Путь из public или HTTPS URL.

@@ -54,14 +54,12 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: $space-3;
-  font-weight: $fw-bold;
-  font-size: $fs-20;
-  letter-spacing: $letter-title;
   color: var(--c-brand);
 
-  svg {
-    flex-shrink: 0;
+  img {
+    display: block;
+    width: min(260px, 82%);
+    height: auto;
   }
 }
 

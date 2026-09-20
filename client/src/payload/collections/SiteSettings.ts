@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
 import { revalidatePublicContent } from "../lib/revalidatePublicContent";
 import { canManageContent } from "./contentAccess";
+import { ROLE_SETS, roleAllowed } from "@/admin/rolePolicy";
 import { validateCmsPublicAssetUrl, validateOptionalHttpsCmsUrl } from "@/lib/cmsUrl";
 
 export const SiteSettings: CollectionConfig = {
@@ -16,7 +17,18 @@ export const SiteSettings: CollectionConfig = {
   },
   access: {
     read: ({ req }) => (req.user ? true : { status: { equals: "published" } }),
-    create: canManageContent,
+    create: async ({ req }) => {
+      const role = (req.user as { role?: string } | undefined)?.role;
+      if (!roleAllowed(role, ROLE_SETS.content)) return false;
+      const existing = await req.payload.find({
+        collection: "site-settings",
+        where: { singleton_key: { equals: "main" } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      });
+      return existing.totalDocs === 0;
+    },
     update: canManageContent,
     delete: () => false,
   },
@@ -64,26 +76,26 @@ export const SiteSettings: CollectionConfig = {
         {
           type: "row",
           fields: [
-            { name: "contact_email", type: "email", label: "Основной email", defaultValue: "hello@beltripplanner.com", admin: { width: "50%" } },
-            { name: "info_email", type: "email", label: "Информационный email", defaultValue: "info@beltripplanner.com", admin: { width: "50%" } },
+            { name: "contact_email", type: "email", label: "Основной email", defaultValue: "beltripplanner@gmail.com", admin: { width: "50%" } },
+            { name: "info_email", type: "email", label: "Информационный email", defaultValue: "beltripplanner@gmail.com", admin: { width: "50%" } },
           ],
         },
         {
           type: "row",
           fields: [
-            { name: "support_email", type: "email", label: "Поддержка", defaultValue: "support@beltripplanner.com", admin: { width: "50%" } },
+            { name: "support_email", type: "email", label: "Поддержка", defaultValue: "beltripplanner@gmail.com", admin: { width: "50%" } },
             { name: "privacy_email", type: "email", label: "Персональные данные", defaultValue: "privacy@beltripplanner.com", admin: { width: "50%" } },
           ],
         },
         {
           type: "row",
           fields: [
-            { name: "legal_email", type: "email", label: "Юридические вопросы", defaultValue: "legal@beltripplanner.com", admin: { width: "50%" } },
-            { name: "phone", type: "text", label: "Телефон", admin: { width: "50%" } },
+            { name: "legal_email", type: "email", label: "Юридические вопросы", defaultValue: "beltripplanner@gmail.com", admin: { width: "50%" } },
+            { name: "phone", type: "text", label: "Телефон", defaultValue: "+375 29 1273222", admin: { width: "50%" } },
           ],
         },
-        { name: "address", type: "text", label: "Фактический адрес" },
-        { name: "hours", type: "text", label: "Режим работы" },
+        { name: "address", type: "text", label: "Фактический/почтовый адрес", admin: { description: "Для WebPay укажите полный адрес и страну: Республика Беларусь." } },
+        { name: "hours", type: "text", label: "Режим работы", admin: { description: "Обязательная публичная информация для проверки платёжного сайта." } },
       ],
     },
     {
@@ -91,15 +103,15 @@ export const SiteSettings: CollectionConfig = {
       label: "Реквизиты",
       admin: { initCollapsed: true },
       fields: [
-        { name: "company_legal_name", type: "text", label: "Официальное наименование организации" },
+        { name: "company_legal_name", type: "text", label: "Официальное наименование организации", defaultValue: "Самозанятый Гюрханель Ю.А." },
         {
           type: "row",
           fields: [
-            { name: "unp", type: "text", label: "УНП", admin: { width: "30%" } },
-            { name: "legal_address", type: "text", label: "Юридический адрес", admin: { width: "70%" } },
+            { name: "unp", type: "text", label: "УНП", defaultValue: "KB1657786", admin: { width: "30%" } },
+            { name: "legal_address", type: "text", label: "Юридический адрес", admin: { width: "70%", description: "Полный адрес с указанием Республики Беларусь, если применимо к статусу исполнителя." } },
           ],
         },
-        { name: "registration_info", type: "textarea", label: "Сведения о государственной регистрации" },
+        { name: "registration_info", type: "textarea", label: "Сведения о государственной регистрации", admin: { description: "Орган, дата, номер регистрации/свидетельства — заполните в объёме, применимом к статусу исполнителя." } },
       ],
     },
     {
@@ -138,7 +150,7 @@ export const SiteSettings: CollectionConfig = {
       label: "Подвал и разработчик",
       admin: { initCollapsed: true },
       fields: [
-        { name: "footer_copyright", type: "text", label: "Правообладатель", defaultValue: "BELTRIP · TIC Belarus" },
+        { name: "footer_copyright", type: "text", label: "Правообладатель", defaultValue: "BELTRIP · Самозанятый Гюрханель Ю.А." },
         {
           type: "row",
           fields: [

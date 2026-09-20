@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { ROLE_SETS } from "@/admin/rolePolicy";
 import { adminErrorResponse, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 
 const imageSchema = z.string().trim().min(1).max(1000).refine((value) => {
@@ -24,7 +25,7 @@ const schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req.headers, ["superadmin", "admin", "content-manager"]);
+    const admin = await requireAdmin(req.headers, ROLE_SETS.content);
     const body = schema.parse(await req.json());
     const id = randomUUID();
     const row = await withTransaction(async (client) => {

@@ -74,6 +74,17 @@ export function listBillingPlans(): BillingPlan[] {
   ];
 }
 
+export function annualBillingEnabled(): boolean {
+  return process.env.BILLING_ANNUAL_ENABLED?.trim().toLowerCase() === "true";
+}
+
+export function listPurchasableBillingPlans(): BillingPlan[] {
+  const monthly = [PLAN_MAP.PAID.monthly, PLAN_MAP.ESCORT.monthly];
+  return annualBillingEnabled()
+    ? [...monthly, PLAN_MAP.PAID.annual, PLAN_MAP.ESCORT.annual]
+    : monthly;
+}
+
 export function billingProviderMode(): "mock" | "webpay" {
   const configured = process.env.BILLING_PROVIDER?.trim().toLowerCase();
   if (configured === "webpay") return "webpay";
@@ -97,8 +108,13 @@ export function webpayConfigured(): boolean {
   );
 }
 
+export function webpayAdapterEnabled(): boolean {
+  return process.env.WEBPAY_ADAPTER_ENABLED?.trim().toLowerCase() === "true";
+}
+
 export function realBillingReady(): boolean {
   if (billingProviderMode() !== "webpay") return false;
   if (!webpayConfigured()) return false;
-  return listBillingPlans().every((plan) => !plan.placeholderPrice);
+  if (!webpayAdapterEnabled()) return false;
+  return listPurchasableBillingPlans().every((plan) => !plan.placeholderPrice);
 }
