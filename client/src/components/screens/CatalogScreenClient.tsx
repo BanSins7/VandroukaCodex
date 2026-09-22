@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock, Filter, MapPin, Search, Star } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
@@ -104,7 +104,6 @@ function localeCode(language: string): Locale {
 }
 
 const CatalogPhoto = memo(function CatalogPhoto({ item, title, onFailure }: { item: CatalogApiItem; title: string; onFailure: () => void }) {
-  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   if (!item.image || !item.photo || failed) return null;
   const src = item.image.startsWith("/api/")
@@ -114,7 +113,6 @@ const CatalogPhoto = memo(function CatalogPhoto({ item, title, onFailure }: { it
     <div className={styles.cardImage}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img data-testid={`catalog-photo-${item.id}`} src={src} alt={title} loading="lazy" decoding="async" onError={() => { setFailed(true); onFailure(); }} />
-      <span className={styles.cardBadge}>{t(`catalog.categories.${item.category}`)}</span>
     </div>
   );
 });
@@ -136,7 +134,6 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
     <article className={styles.card} data-testid={`catalog-card-${item.id}`}>
       <CatalogPhoto item={item} title={title} onFailure={() => setPhotoFailed(true)} />
       <div className={styles.cardBody}>
-        <span className={styles.inlineBadge}>{t(`catalog.categories.${item.category}`)}</span>
         <h2 className={styles.cardTitle}>{title}</h2>
         <div className={styles.cardMeta}>
           {location && <span className={styles.metaItem}><MapPin size={12} aria-hidden />{location}</span>}
@@ -159,8 +156,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
 });
 
 export function CatalogScreenClient() {
-  const { t, i18n } = useTranslation();
-  const locale = localeCode(i18n.language);
+  const { t } = useTranslation();
   const [items, setItems] = useState<CatalogApiItem[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);

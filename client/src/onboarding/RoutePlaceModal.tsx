@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion } from "motion/react";
 import { Banknote, Calendar, Clock, MapPin, Star, X } from "lucide-react";
 import {
-  catalogCategoryLabel,
   catalogDisplayName,
   fetchCatalogLocationsByIds,
 } from "@/lib/catalogLocations";
@@ -87,7 +86,6 @@ export function RoutePlaceModal({
     [place, lang],
   );
 
-  const categoryLabel = place ? catalogCategoryLabel(place) : "";
   const imageSrc = place ? resolveCatalogImageSrc(place) : "";
   const distanceKm = useMemo(() => {
     if (!place) return 0;
@@ -189,7 +187,6 @@ export function RoutePlaceModal({
                     <MapPin size={34} />
                   </div>
                 )}
-                <span className={styles.categoryPill}>{categoryLabel}</span>
               </div>
 
               <div className={styles.detailsCol}>

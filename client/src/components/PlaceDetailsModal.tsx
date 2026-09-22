@@ -36,7 +36,6 @@ export function PlaceDetailsModal({
   if (!activity) return null;
 
   const selected = isSelected ?? selectedActivities.includes(activity.id);
-  const categoryLabel = t(`catalog.categories.${activity.category}`, { defaultValue: activity.category });
   const priceLabel = activity.price > 0 ? `${activity.price} BYN` : t("pricing.free");
 
   const handleToggle = () => {
@@ -92,7 +91,6 @@ export function PlaceDetailsModal({
               ) : (
                 <div className={styles.imagePlaceholder}>🏰</div>
               )}
-              <span className={styles.categoryBadge}>{categoryLabel}</span>
             </div>
 
             <div className={styles.body}>
@@ -143,10 +141,6 @@ export function PlaceDetailsModal({
                 <div className={styles.detailItem}>
                   <span>{t("placeModal.rating")}</span>
                   <span>★ {activity.rating}</span>
-                </div>
-                <div className={styles.detailItem}>
-                  <span>{t("placeModal.category")}</span>
-                  <span>{categoryLabel}</span>
                 </div>
               </div>
 

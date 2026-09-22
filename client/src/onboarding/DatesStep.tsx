@@ -201,8 +201,6 @@ export function DatesStep({
   return (
     <div className={styles.wrap}>
       <h1 className={styles.title}>{t("onboarding.datesTitle")}</h1>
-      <p className={styles.subtitle}>{t("onboarding.datesSubtitle")}</p>
-
       <div className={styles.calendarCard}>
         <div className={styles.helperRow}>
           <span className={styles.helperText}>{helperText}</span>
@@ -285,7 +283,6 @@ export function DatesStep({
                   aria-label={iso}
                 >
                   <span className={styles.dateNumber}>{day}</span>
-                  {canDrag && <span className={styles.dragHandle} aria-hidden />}
                 </button>
               );
             })}

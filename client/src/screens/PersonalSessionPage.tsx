@@ -31,7 +31,6 @@ import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
-import { SubscriptionTier } from "@/types/subscription";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -188,9 +187,6 @@ function TripsView({
           <span>{t("personal.trips.createText")}</span>
         </ActionButton>
         {tripCards.map((trip) => <TripCard key={trip.id} trip={trip} onOpen={onOpenTrip} onDelete={onDeleteTrip} />)}
-        {!tripCards.length && (
-          <p className={styles.emptyState}>{t("personal.trips.empty")}</p>
-        )}
       </div>
     </>
   );

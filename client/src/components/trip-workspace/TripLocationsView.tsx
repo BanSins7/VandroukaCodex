@@ -14,9 +14,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Badge, Button, Input, Modal, Select } from "@/components/ui";
+import { Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
 import { catalogDisplayName } from "@/lib/catalogLocations";
@@ -55,18 +54,6 @@ const PAGE_SIZE = 24;
 function truncateDescription(text: string, max = 140): string {
   if (text.length <= max) return text;
   return `${text.slice(0, max).trim()}…`;
-}
-
-function categoryLabel(
-  category: string,
-  t: TFunction,
-  themeTags: string[] = [],
-) {
-  const effectiveCategory = themeTags.includes("lodging")
-    ? "lodging"
-    : category;
-  const item = LOCATION_CATEGORIES.find((c) => c.id === effectiveCategory);
-  return item ? t(item.labelKey) : category;
 }
 
 function mapsUrl(coords: [number, number]): string {
@@ -765,11 +752,9 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     {place.rating.toFixed(1)}
                   </span>
                 )}
-                <span className={styles.categoryBadge}>{categoryLabel(place.category, t, place.themeTags)}</span>
               </div>
 
               <div className={styles.cardBody}>
-                <span className={styles.categoryBadgeInline}>{categoryLabel(place.category, t, place.themeTags)}</span>
                 <h2 className={styles.cardTitle}>{name}</h2>
                 <p className={styles.cardDescription}>{description}</p>
                 {selection && (
@@ -937,9 +922,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               />
               <div className={styles.sheetHeroOverlay} aria-hidden />
               <div className={styles.sheetHeroBadges}>
-                <Badge tone="neutral" size="sm">
-                  {categoryLabel(detailPlace.category, t, detailPlace.themeTags)}
-                </Badge>
                 {detailPlace.rating != null && (
                   <span className={styles.sheetRating}>
                     <Star size={12} fill="currentColor" aria-hidden />

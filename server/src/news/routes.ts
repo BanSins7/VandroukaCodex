@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { query, queryOne } from "../db.js";
-import { sendCachedJson } from "../lib/httpCache.js";
+import { seedNewsArticles } from "./seed.js";
 
 export const newsRouter = Router();
 
@@ -38,24 +38,49 @@ function articleToApi(row: NewsRow) {
   };
 }
 
-newsRouter.get("/", async (_req, res) => {
-  const rows = await query<NewsRow>(
+async function publishedNews(): Promise<NewsRow[]> {
+  return query<NewsRow>(
     `SELECT id, tag, title, summary, body_json, image, published_at
      FROM news_articles
      WHERE is_published = true
      ORDER BY position DESC, published_at DESC`
   );
-  const articles = rows.map(articleToApi);
-  sendCachedJson(_req, res, articles, { maxAgeSec: 300, sMaxAgeSec: 600 });
-});
+}
 
-newsRouter.get("/:articleId", async (req, res) => {
-  const row = await queryOne<NewsRow>(
+async function publishedArticle(articleId: string): Promise<NewsRow | null> {
+  return (await queryOne<NewsRow>(
     `SELECT id, tag, title, summary, body_json, image, published_at
      FROM news_articles
      WHERE id = $1 AND is_published = true`,
-    [req.params.articleId]
-  );
+    [articleId]
+  )) ?? null;
+}
+
+newsRouter.get("/", async (_req, res) => {
+  let rows = await publishedNews();
+
+  // Production should never show an empty news screen while the bundled
+  // landing-blog feed exists. Re-seed once on demand if the DB is empty.
+  if (rows.length === 0) {
+    await seedNewsArticles();
+    rows = await publishedNews();
+  }
+
+  // Do not let an old empty response survive a deploy in browser/CDN caches.
+  res.set("Cache-Control", "no-store, max-age=0");
+  res.json(rows.map(articleToApi));
+});
+
+newsRouter.get("/:articleId", async (req, res) => {
+  let row = await publishedArticle(req.params.articleId);
+
+  if (!row) {
+    await seedNewsArticles();
+    row = await publishedArticle(req.params.articleId);
+  }
+
   if (!row) return res.status(404).json({ error: "Article not found" });
-  sendCachedJson(req, res, articleToApi(row), { maxAgeSec: 300, sMaxAgeSec: 600 });
+
+  res.set("Cache-Control", "no-store, max-age=0");
+  res.json(articleToApi(row));
 });
