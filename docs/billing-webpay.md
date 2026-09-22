@@ -15,9 +15,9 @@ The server is the source of truth for paid entitlement. Browser/localStorage pro
 For a trip, the organizer chooses one of two billing modes:
 
 1. `organizer`: one successful organizer payment creates a trip subscription. Every accepted participant in that trip is covered by the trip subscription for its active period.
-2. `individual`: every participant uses their own active user subscription. An invited participant may register/sign in and accept the invite first, then is sent to billing before normal group-workspace use.
+2. `individual`: every participant may use the base trip workspace on `FREE`; each participant uses their own active user subscription only to unlock paid features.
 
-The organizer can still enter a newly created group before payment so they can configure it and invite participants. Premium endpoints such as group chat/Alesya remain server-gated until the effective entitlement is paid.
+Every accepted member, including a `FREE` member, can enter and use the base trip workspace. Premium endpoints such as group chat/Alesya remain server-gated until the effective entitlement is paid. Organizer billing upgrades all accepted members while the trip subscription is active; it is not a prerequisite for opening the trip.
 
 ## Money and plans
 
@@ -127,8 +127,8 @@ The public `/payment-info` page intentionally describes these missing items as p
 After applying migration `048`:
 
 1. FREE user: Alesya and group chat are blocked; a 6th counted route point is rejected.
-2. Individual mode: invited member accepts invite -> billing -> card/ERIP mock -> paid -> workspace/chat/Alesya available.
-3. Organizer mode: organizer pays once -> trip subscription -> all accepted members see paid access without individual checkout.
+2. Individual mode: invited member accepts invite -> FREE workspace opens immediately; optional card/ERIP payment upgrades that participant -> paid chat/Alesya and other paid features become available.
+3. Organizer mode: before payment all accepted members can use the FREE workspace; organizer pays once -> trip subscription -> all accepted members receive paid access without individual checkout.
 4. Failed/cancelled mock payment does not grant entitlement.
 5. Resolving the same already-paid mock payment again does not extend the subscription twice.
 6. Changing a paid/pending organizer-paid trip back to individual is rejected.
@@ -139,6 +139,6 @@ After applying migration `048`:
 
 Migration `049_billing_escort_request_owner.sql` ties Escort requests to the authenticated requester. The Escort request endpoint requires an effective `ESCORT` entitlement; a plain FREE/PAID account cannot submit a paid-support request directly.
 
-For invited group members, the server now enforces the payment wall on private workspace routes (`workspace`, route, calendar, budget, locations, bookings, tasks, polls, participant transport and messages). The public/minimal trip shell and group lifecycle remain reachable so an unpaid member can identify the group, leave it, and reach billing. Client redirects are convenience only; direct API calls cannot bypass the member payment requirement.
+For invited group members, payment is not a wall in front of the base workspace. Accepted `FREE` members may open the trip, route, calendar, budget and other free-plan surfaces subject to normal FREE limits. Paid-only capabilities remain server-authoritative and must continue to reject FREE entitlement directly at the relevant premium endpoint (for example group chat/Alesya), so removing the checkout redirect must not unlock paid features.
 
 The invitation UI exposes the group billing mode at the moment invitations are sent: organizer pays once for the group, or each accepted participant pays their own subscription. Public tariff annual savings are calculated from the server-provided monthly/annual BYN prices rather than a hard-coded percentage.
