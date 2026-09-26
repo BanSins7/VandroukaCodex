@@ -5,7 +5,6 @@ import {
   initTokens,
   clearTokens,
   ApiError,
-  getRefreshToken,
   getAccessToken,
   setAuthRejectedHandler,
   tryRefreshTokens,
@@ -14,9 +13,7 @@ import { getPublicApiBase } from "../lib/backendUrl";
 import { track as trackAnalytics, reset as resetAnalytics } from "../analytics";
 import {
   DEV_MOCK_USER,
-  DEV_REFRESH_TOKEN,
   isDevAuthEnabled,
-  isDevAuthSession,
   loginDevUserViaBackend,
 } from "../lib/devAuth";
 
@@ -111,7 +108,20 @@ export interface RegisterResult {
   message?: string;
   user?: User;
   accessToken?: string;
-  refreshToken?: string;
+}
+
+async function browserAuthSession<T>(action: "login" | "register", payload: Record<string, unknown>): Promise<T> {
+  const res = await fetch("/api/auth/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ action, ...payload }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(res.status, data.error ?? data.message ?? "Authentication failed", data);
+  }
+  return data as T;
 }
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -128,7 +138,7 @@ interface AuthState {
 
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<RegisterResult>;
-  loginWithOAuth: (vandrouka: { accessToken: string; refreshToken: string; user: User }) => void;
+  loginWithOAuth: (vandrouka: { accessToken: string; user: User }) => void;
   loginAsGuest: () => void;
   loginAsDevUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -157,13 +167,9 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password) => {
         set({ isLoading: true });
         try {
-          const data = await api.post<{
-            user: User;
-            accessToken: string;
-            refreshToken: string;
-          }>("/auth/login", { email, password }, { skipAuth: true });
+          const data = await browserAuthSession<{ user: User; accessToken: string }>("login", { email, password });
 
-          initTokens(data.accessToken, data.refreshToken);
+          initTokens(data.accessToken);
           rememberAccount(data.user);
           clearPersistedTripsForAuth();
           set({
@@ -184,10 +190,10 @@ export const useAuthStore = create<AuthState>()(
       register: async (email, password, name) => {
         set({ isLoading: true });
         try {
-          const data = await api.post<RegisterResult>("/auth/register", { email, password, name }, { skipAuth: true });
+          const data = await browserAuthSession<RegisterResult>("register", { email, password, name });
 
-          if (data.accessToken && data.refreshToken && data.user) {
-            initTokens(data.accessToken, data.refreshToken);
+          if (data.accessToken && data.user) {
+            initTokens(data.accessToken);
             rememberAccount(data.user);
             clearPersistedTripsForAuth();
             set({
@@ -210,8 +216,8 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      loginWithOAuth: ({ accessToken, refreshToken, user }) => {
-        initTokens(accessToken, refreshToken);
+      loginWithOAuth: ({ accessToken, user }) => {
+        initTokens(accessToken);
         rememberAccount(user);
         clearPersistedTripsForAuth();
         set({
@@ -252,7 +258,7 @@ export const useAuthStore = create<AuthState>()(
           const data = await loginDevUserViaBackend(<T,>(path: string, body: unknown, opts?: { skipAuth?: boolean }) =>
             api.post<T>(path, body, opts)
           );
-          initTokens(data.accessToken, data.refreshToken);
+          initTokens(data.accessToken);
           rememberAccount(data.user);
           clearPersistedTripsForAuth();
           set({
@@ -271,8 +277,6 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
-        const refreshToken = getRefreshToken();
-
         // Clear local identity first. Network cleanup must never leave another
         // account visible or let an in-flight refresh restore this session.
         clearTokens();
@@ -288,14 +292,10 @@ export const useAuthStore = create<AuthState>()(
         trackAnalytics("logout_completed", {});
         resetAnalytics();
 
-        const cleanup: Promise<unknown>[] = [
+        await Promise.allSettled([
           fetch("/api/auth/session", { method: "DELETE", credentials: "include" }),
           import("next-auth/react").then(({ signOut }) => signOut({ redirect: false })),
-        ];
-        if (refreshToken) {
-          cleanup.push(api.post("/auth/logout", { refreshToken }, { skipAuth: true }));
-        }
-        await Promise.allSettled(cleanup);
+        ]);
       },
 
       updateProfile: async (data) => {
@@ -394,141 +394,61 @@ export const useAuthStore = create<AuthState>()(
         ]);
       },
 
-      // Вызывается один раз при старте приложения.
-      // Восстанавливает accessToken через refresh, не делает редирект при ошибке сети.
+      // Вызывается один раз при старте приложения. Refresh token никогда не читается JS:
+      // сессию восстанавливает BFF из Secure HttpOnly cookie.
       initializeAuth: async () => {
         const current = get();
         if (current.isHydrated && current.isAuthenticated && !current.isGuest && getAccessToken()) {
           return;
         }
 
-        // Страховка: помечаем стор как «hydrated» через 300ms в худшем случае.
         const hardKick = setTimeout(() => {
           if (!get().isHydrated) set({ isHydrated: true });
         }, 300);
         try {
-          const { isAuthenticated, isGuest, sessionExpiresAt } = get();
-          const rt = typeof window !== "undefined" ? getRefreshToken() : null;
-
-          // Если persisted isAuthenticated=true и refreshToken в localStorage есть,
-          // не ждём hardKick — сразу запускаем быстрый refresh.
-          if (isAuthenticated && rt && !isGuest) {
-            const refreshed = await Promise.race<boolean>([
-              tryRefreshTokens(),
-              new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 900)),
-            ]);
-            if (refreshed) {
-              try {
-                const user = await Promise.race<User | null>([
-                  api.get<User>("/auth/me"),
-                  new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-                ]);
-                if (user) set({ user, isHydrated: true });
-                else set({ isHydrated: true });
-              } catch {
-                set({ isHydrated: true });
-              }
-              return;
-            }
-          }
-
-          if (isDevAuthSession(rt)) {
-            try {
-              const data = await loginDevUserViaBackend(<T,>(path: string, body: unknown, opts?: { skipAuth?: boolean }) =>
-                api.post<T>(path, body, opts)
-              );
-              initTokens(data.accessToken, data.refreshToken);
-              rememberAccount(data.user);
-              set({
-                user: data.user,
-                isAuthenticated: true,
-                isGuest: false,
-                isHydrated: true,
-              });
-            } catch {
-              set({
-                user: { ...DEV_MOCK_USER, profileComplete: true, onboardingStep: 5 },
-                isAuthenticated: true,
-                isGuest: false,
-                isHydrated: true,
-              });
-            }
-            return;
-          }
-
-          if (isGuest) {
+          if (get().isGuest) {
             set({ isHydrated: true });
             return;
           }
 
-          async function restoreFromSessionCookie(): Promise<boolean> {
-            try {
-              const res = await fetch("/api/auth/session", { credentials: "include" });
-              if (!res.ok) return false;
-              const data = await res.json();
-              if (!data.accessToken || !data.refreshToken || !data.user) return false;
-              initTokens(data.accessToken, data.refreshToken);
+          if (isDevAuthEnabled() && process.env.NEXT_PUBLIC_QA_MODE === "true") {
+            set({ isHydrated: true });
+            return;
+          }
+
+          try {
+            const res = await fetch("/api/auth/session", { credentials: "include", cache: "no-store" });
+            if (res.status >= 500) {
+              // Временная проблема сервера не должна стирать persisted UI-сессию.
+              set({ isHydrated: true });
+              return;
+            }
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.accessToken && data.user) {
+              initTokens(data.accessToken);
               rememberAccount(data.user);
               set({
                 user: data.user,
                 isAuthenticated: true,
                 isGuest: false,
                 sessionExpiresAt: Date.now() + SESSION_TTL_MS,
+                isHydrated: true,
               });
-              return true;
-            } catch {
-              return false;
-            }
-          }
-
-          if (!isAuthenticated) {
-            if (await restoreFromSessionCookie()) {
-              set({ isHydrated: true });
               return;
             }
+          } catch {
             set({ isHydrated: true });
             return;
           }
-          if (sessionExpiresAt && Date.now() > sessionExpiresAt) {
-            clearTokens();
-            set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
-            return;
-          }
-          if (!rt) {
-            if (await restoreFromSessionCookie()) {
-              set({ isHydrated: true });
-              return;
-            }
-            set({ user: null, isAuthenticated: false, isGuest: false, sessionExpiresAt: null, isHydrated: true });
-            return;
-          }
 
-          // Refresh с таймаутом: если бэк отвечает дольше 1.2с — считаем неуспехом.
-          const refreshed = await Promise.race<boolean>([
-            tryRefreshTokens(),
-            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1200)),
-          ]);
-
-          if (refreshed) {
-            try {
-              const user = await Promise.race<User | null>([
-                api.get<User>("/auth/me"),
-                new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-              ]);
-              if (user) set({ user, isHydrated: true });
-              else set({ isHydrated: true });
-            } catch {
-              set({ isHydrated: true });
-            }
-          } else {
-            // Refresh не удался (сеть, сервер, таймаут) — НЕ сбрасываем сессию.
-            // Пользователь остаётся авторизованным с данными из persisted storage.
-            // Следующий API-запрос получит 401 и сам запустит refresh через
-            // интерцептор в apiClient.ts. Если и он не удастся — уже тогда logout.
-            set({ isHydrated: true });
-          }
-        } catch {
-          set({ isHydrated: true });
+          clearTokens();
+          set({
+            user: null,
+            isAuthenticated: false,
+            isGuest: false,
+            sessionExpiresAt: null,
+            isHydrated: true,
+          });
         } finally {
           clearTimeout(hardKick);
           if (!get().isHydrated) set({ isHydrated: true });

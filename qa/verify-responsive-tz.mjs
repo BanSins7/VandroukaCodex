@@ -49,9 +49,8 @@ for (const name of ["TripGoalStep", "TransportStep", "TripSummaryStep", "RoutePl
   expectText(`client/src/onboarding/${name}.module.scss`, "TZ RESPONSIVE HARDENING", `${name} narrow onboarding`);
 }
 expectText("client/src/payload/styles/admin.css", "TZ RESPONSIVE HARDENING", "admin/CMS narrow layout");
-expectText("server/landing/src/index.css", "TZ RESPONSIVE HARDENING", "separate landing narrow layout");
-expectText("server/landing/src/components/Header.tsx", "max-w-[112px]", "landing header prevents 320px collisions");
-expectText("server/landing/src/components/FlowSection.tsx", "w-full sm:w-auto", "landing CTA stacks on mobile");
+expectText("client/src/landing/components/Header.tsx", "max-w-[112px]", "landing header prevents 320px collisions");
+expectText("client/src/landing/components/FlowSection.tsx", "w-full sm:w-auto", "landing CTA stacks on mobile");
 expectText("client/src/components/pages/TariffsContent.module.scss", /overflow-x:\s*auto/, "tariff comparison table scrolls internally");
 expectText("client/src/payload/styles/admin.css", /overflow-x:\s*auto/, "admin tables scroll internally");
 expectText("qa/e2e/responsive-tz.spec.mjs", "320", "responsive E2E includes 320px");

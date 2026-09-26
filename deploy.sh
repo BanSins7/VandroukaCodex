@@ -48,16 +48,13 @@ if [ -d "$REPO_DIR/server/src" ]; then
     "$REPO_DIR/server/tsconfig.json" \
     "$REPO_DIR/server/tsconfig.build.json" \
     "$SERVER_DIR/"
-  if [ -d "$REPO_DIR/server/landing" ]; then
-    echo "[deploy] Syncing landing → $SERVER_DIR/landing..."
-    rsync -a --delete \
-      --exclude node_modules \
-      --exclude dist \
-      --exclude '.env' \
-      "$REPO_DIR/server/landing/" "$SERVER_DIR/landing/"
-  fi
 else
   echo "[deploy] WARNING: server/src not found in git tree; skipping rsync"
+fi
+
+if [ -d "$SERVER_DIR/landing" ]; then
+  echo "[deploy] Removing retired standalone landing runtime..."
+  rm -rf "$SERVER_DIR/landing"
 fi
 
 # Free RAM before builds (VPS OOM-kills next build → broken CSS for everyone).
@@ -70,7 +67,7 @@ ensure_build_swap
 if [ -f "$SERVER_DIR/package.json" ]; then
   echo "[deploy] Installing server dependencies..."
   cd "$SERVER_DIR"
-  npm install --prefer-offline
+  npm ci --prefer-offline
 
   echo "[deploy] Creating verified pre-migration database backup..."
   NODE_ENV=production APP_ENV=production npm run backup:db
@@ -78,28 +75,33 @@ if [ -f "$SERVER_DIR/package.json" ]; then
   echo "[deploy] Applying server SQL migrations..."
   NODE_ENV=production npm run migrate
 
-  echo "[deploy] Building landing..."
-  LANDING_ENV_FILE="$SERVER_DIR/.env.production"
-  if [ ! -f "$LANDING_ENV_FILE" ] && [ -f "$SERVER_DIR/.env" ]; then
-    LANDING_ENV_FILE="$SERVER_DIR/.env"
-  fi
-  LANDING_PLATFORM_URL="$(grep -E '^FRONTEND_URL=' "$LANDING_ENV_FILE" 2>/dev/null | cut -d= -f2- | tr -d '"' || true)"
-  LANDING_PLATFORM_URL="${LANDING_PLATFORM_URL:-https://beltripplanner.com}"
-  echo "[deploy] Landing platform URL: $LANDING_PLATFORM_URL"
-  cd "$SERVER_DIR/landing"
-  npm install --prefer-offline
-  VITE_PLATFORM_URL="$LANDING_PLATFORM_URL" npm run build
-  cd "$SERVER_DIR"
+  # customer137-v3-release-hook
+  echo "[deploy] Checking one-shot customer137-v3 catalog release..."
+  set +e
+  NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3:status
+  CUSTOMER137_STATUS=$?
+  set -e
 
-  echo "[deploy] Building server (tsc only, landing already built)..."
-  npx tsc -p tsconfig.build.json
+  if [ "$CUSTOMER137_STATUS" -eq 0 ]; then
+    echo "[deploy] customer137-v3 already applied; skipping."
+  elif [ "$CUSTOMER137_STATUS" -eq 20 ]; then
+    echo "[deploy] Applying one-shot customer137-v3 catalog release..."
+    NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3
+  else
+    echo "[deploy] ERROR: customer137-v3 status check failed with code $CUSTOMER137_STATUS"
+    exit "$CUSTOMER137_STATUS"
+  fi
+
+
+  echo "[deploy] Building server..."
+  npm run build
 else
   echo "[deploy] Server package.json not found; skipping server install/build"
 fi
 
 echo "[deploy] Installing client dependencies..."
 cd "$CLIENT_DIR"
-npm install --prefer-offline
+npm ci --prefer-offline
 
 echo "[deploy] Applying explicit Payload migrations..."
 NODE_ENV=production npm run payload:prepare-production

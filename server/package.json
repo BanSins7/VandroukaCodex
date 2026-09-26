@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json && npm run build:landing",
-    "build:landing": "npm --prefix landing install && npm --prefix landing run build",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
     "type-check": "tsc --noEmit",
     "test:email": "tsx scripts/testEmailTransports.ts",
@@ -56,7 +55,11 @@
     "qa:content:v10": "tsx scripts/qaV10ContentFix.ts",
     "catalog:apply:v9-key": "tsx scripts/applyV9KeyCatalogData.ts",
     "catalog:photos:v9-key": "tsx scripts/importV9KeyCatalogPhotos.ts",
-    "catalog:publish:v9-key": "tsx scripts/publishV9KeyCatalog.ts"
+    "catalog:publish:v9-key": "tsx scripts/publishV9KeyCatalog.ts",
+    "catalog:release:customer137-v3:status": "tsx scripts/customer137V3Status.ts",
+    "catalog:apply:customer137-v3": "tsx scripts/applyCustomer137V3.ts",
+    "catalog:validate:customer137-v3": "tsx scripts/validateCustomer137V3.ts",
+    "catalog:release:customer137-v3": "npm run catalog:apply:customer137-v3 && npm run rag:index && npm run catalog:validate:customer137-v3"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

@@ -82,7 +82,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
     async session({ session, token }) {
       if (token.vandrouka) {
-        (session as VandroukaSession).vandrouka = token.vandrouka as VandroukaTokenData;
+        const raw = token.vandrouka as VandroukaTokenData;
+        (session as VandroukaSession).vandrouka = {
+          accessToken: raw.accessToken,
+          user: raw.user,
+        };
       }
       return session;
     },
@@ -110,13 +114,24 @@ interface VandroukaTokenData {
   user: VandroukaUser;
 }
 
-interface VandroukaSession extends DefaultSession {
-  vandrouka?: VandroukaTokenData;
+interface VandroukaSessionData {
+  accessToken: string;
+  user: VandroukaUser;
 }
 
-// Augment next-auth Session type
+interface VandroukaSession extends DefaultSession {
+  vandrouka?: VandroukaSessionData;
+}
+
+// Browser-visible Auth.js session never contains the backend refresh token.
 declare module "next-auth" {
   interface Session {
+    vandrouka?: VandroukaSessionData;
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT {
     vandrouka?: VandroukaTokenData;
   }
 }

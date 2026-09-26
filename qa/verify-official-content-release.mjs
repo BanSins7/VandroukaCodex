@@ -29,13 +29,13 @@ check('source keys are unique', new Set(events.map((e) => e.sourceKey)).size ===
 check('exact source dates are never shifted out of 2024', events.every((e) => !e.eventDate || String(e.eventDate).startsWith('2024-')));
 check('every source event has a display photo', events.every((e) => typeof e.image === 'string' && e.image.startsWith('/')));
 check('Alexandria source event is preserved', events.some((e) => /Александрия собирает друзей/i.test(e.title)));
-check('all source fallback assets exist in both landing bundles', [...new Set(events.map((e) => e.image))].every((image) =>
-  fs.existsSync(path.join(root, 'client/public', image.slice(1))) && fs.existsSync(path.join(root, 'server/landing/public', image.slice(1)))));
+check('all source fallback assets exist in canonical Next public bundle', [...new Set(events.map((e) => e.image))].every((image) =>
+  fs.existsSync(path.join(root, 'client/public', image.slice(1)))));
 
 const canonicalHash = 'e3ecef7f3e09c9ffaf72d5fde5a535e5be4aa60bf87898ecd1ea1568c55c6ff0';
 check('snapshot carries the locked source SHA256', eventDoc.sourceSha256 === canonicalHash);
 
-const eventData = text('server/landing/src/data/eventsData.ts') + text('client/src/landing/data/eventsData.ts');
+const eventData = text('client/src/landing/data/eventsData.ts');
 check('calendar uses document snapshot, not legacy mock array', eventData.includes('eventsDocument2024.json') && !eventData.includes('const allEvents = ['));
 check('selected-day + nearest-event calendar logic exists', eventData.includes('eventsForCalendarSelection') && eventData.includes('nearestEvents'));
 
@@ -112,10 +112,10 @@ check('deploy applies server SQL migrations', deploy.includes('npm run migrate')
 check('deploy applies Payload migrations', deploy.includes('payload:migrate'));
 check('deploy syncs document events into CMS', deploy.includes('cms:sync-events-document'));
 check('deploy can run strict official content release', deploy.includes('RUN_OFFICIAL_CONTENT_RELEASE'));
-check('deploy reads production landing env and defaults to BELTRIP domain', deploy.includes('.env.production') && deploy.includes('https://beltripplanner.com') && !deploy.includes('https://vandrouka.by'));
+check('deploy no longer builds the retired standalone landing', !deploy.includes('server/landing') && !deploy.includes('Building landing'));
 
 const secretFiles = [
-  'client/.env.local','server/.env.local','server/landing/.env.local','server/geoapify.local.key',
+  'client/.env.local','server/.env.local','server/geoapify.local.key',
 ].filter((rel) => fs.existsSync(path.join(root, rel)));
 check('push-ready tree contains no local env/key files', secretFiles.length === 0, secretFiles.join(', '));
 

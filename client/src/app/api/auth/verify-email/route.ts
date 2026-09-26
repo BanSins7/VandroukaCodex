@@ -12,7 +12,10 @@ function authHeader(req: NextRequest): Record<string, string> {
 }
 
 function responseWithAuthCookies(data: unknown, status: number): NextResponse {
-  const response = NextResponse.json(data, { status });
+  const safeData = data && typeof data === "object"
+    ? Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([key]) => key !== "refreshToken"))
+    : data;
+  const response = NextResponse.json(safeData, { status });
   if (
     status >= 200 &&
     status < 300 &&

@@ -22,7 +22,6 @@ const footer = read("client/src/landing/components/Footer.tsx");
 const yandex = read("client/src/components/trip-workspace/YandexTransportMap.tsx");
 const calendarApi = read("server/src/trips/routes/calendar.ts");
 const landingHeader = read("client/src/landing/components/Header.tsx");
-const standaloneLandingHeader = read("server/landing/src/components/Header.tsx");
 const onboardingLayout = read("client/src/onboarding/OnboardingLayout.tsx");
 const apiClient = read("client/src/lib/apiClient.ts");
 const profileScreen = read("client/src/screens/ProfileScreen.tsx");
@@ -74,9 +73,6 @@ check("map: expected provider fallback does not spam console or probe geocode",
 check("landing: BELTRIP header has four-language selector and one account CTA",
   landingHeader.includes("SUPPORTED_LOCALES.map") && landingHeader.includes('id="landing-language"') &&
   landingHeader.includes('t("header.login")') && !landingHeader.includes('header.register'));
-check("standalone landing: keeps language selector and one account CTA",
-  standaloneLandingHeader.includes("SUPPORTED_LOCALES.map") && standaloneLandingHeader.includes('id="landing-language"') &&
-  standaloneLandingHeader.includes("t('header.login')") && !standaloneLandingHeader.includes('header.register'));
 check("onboarding: public-facing brand is BELTRIP", onboardingLayout.includes("BELTRIP") && !/Vandrouka|Вандроўка|Вандроука/.test(onboardingLayout));
 check("customer network errors contain no developer launch commands", !apiClient.includes("cd server") && !apiClient.includes("npm run dev"));
 check("profile: account deletion uses real backend endpoint", profileScreen.includes('api.delete("/auth/me")') && authRoutes.includes('authRouter.delete("/me"'));
@@ -110,7 +106,7 @@ for (const locale of ["ru", "en", "be", "zh"]) {
     !/mock|sandbox|merchant\/sandbox|production-/i.test(`${dictionary?.billing?.placeholder ?? ""} ${dictionary?.billing?.webpayPending ?? ""}`));
 }
 
-const sourceRoots = ["client/src", "server/landing/src"];
+const sourceRoots = ["client/src"];
 const hrefHash = [];
 for (const sourceRoot of sourceRoots) {
   const stack = [path.join(root, sourceRoot)];

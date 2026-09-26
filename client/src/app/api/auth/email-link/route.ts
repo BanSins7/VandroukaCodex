@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { attachAuthCookies } from "@/lib/authCookies";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
 const BACKEND_API_URL = getBackendApiUrl();
+
+function safeResponse(data: Record<string, unknown>, status: number) {
+  const { refreshToken, ...body } = data;
+  const response = NextResponse.json(body, { status });
+  if (status >= 200 && status < 300 && typeof data.accessToken === "string" && typeof refreshToken === "string") {
+    return attachAuthCookies(response, { accessToken: data.accessToken, refreshToken });
+  }
+  return response;
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -17,8 +27,8 @@ export async function POST(req: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
     });
-    const data = await res.json().catch(() => ({}));
-    return NextResponse.json(data, { status: res.status });
+    const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+    return safeResponse(data, res.status);
   } catch {
     return NextResponse.json({ error: "Could not send email code" }, { status: 500 });
   }

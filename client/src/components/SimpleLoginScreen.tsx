@@ -89,10 +89,9 @@ export function SimpleLoginScreen() {
       const data = await res.json().catch(() => ({}));
       const user = data.user as { id?: string; email?: string } | undefined;
       const matches = user && (user.id === account.id || (user.email ?? "").toLowerCase() === account.email.toLowerCase());
-      if (matches && data.accessToken && data.refreshToken && data.user) {
+      if (matches && data.accessToken && data.user) {
         loginWithOAuth({
           accessToken: data.accessToken,
-          refreshToken: data.refreshToken,
           user: data.user,
         });
         afterAuth();
@@ -132,10 +131,9 @@ export function SimpleLoginScreen() {
         try {
           const res = await fetch("/api/auth/session", { credentials: "include" });
           const data = await res.json().catch(() => ({}));
-          if (data.accessToken && data.refreshToken && data.user) {
+          if (data.accessToken && data.user) {
             loginWithOAuth({
               accessToken: data.accessToken,
-              refreshToken: data.refreshToken,
               user: data.user,
             });
             afterAuth();
@@ -180,10 +178,9 @@ export function SimpleLoginScreen() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.errorSending"));
 
-      if (data.accessToken && data.refreshToken && data.user) {
+      if (data.accessToken && data.user) {
         loginWithOAuth({
           accessToken: data.accessToken,
-          refreshToken: data.refreshToken,
           user: data.user,
         });
         afterAuth();

@@ -8,11 +8,6 @@ import {
 
 const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
-type RefreshPayload = {
-  accessToken: string;
-  refreshToken: string;
-};
-
 const refreshInFlight = new Map<string, Promise<{ response: Response; body: Record<string, unknown> }>>();
 
 async function backendJson(url: string, init?: RequestInit) {
@@ -40,28 +35,58 @@ function unavailable(error = "Session service temporarily unavailable") {
   return NextResponse.json({ error }, { status: 503 });
 }
 
+function publicAuthBody(body: Record<string, unknown>) {
+  const { refreshToken: _refreshToken, ...safe } = body;
+  return safe;
+}
+
+function responseWithCookies(body: Record<string, unknown>, status: number) {
+  const accessToken = body.accessToken;
+  const refreshToken = body.refreshToken;
+  const response = NextResponse.json(publicAuthBody(body), { status });
+  if (status >= 200 && status < 300 && typeof accessToken === "string" && typeof refreshToken === "string") {
+    return attachAuthCookies(response, { accessToken, refreshToken });
+  }
+  return response;
+}
+
 async function fetchUser(accessToken: string) {
   return backendJson(`${BACKEND}/api/auth/me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
 }
 
-/** Restore session from httpOnly cookies without rotating a refresh token on every GET. */
+/** Login/register BFF: refresh token is written directly into HttpOnly cookie and never returned to browser JS. */
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({})) as Record<string, unknown>;
+  const action = body.action === "register" ? "register" : body.action === "login" ? "login" : null;
+  if (!action) return NextResponse.json({ error: "Unsupported session action" }, { status: 400 });
+
+  const payload = { ...body };
+  delete payload.action;
+
+  try {
+    const result = await backendJson(`${BACKEND}/api/auth/${action}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return responseWithCookies(result.body, result.response.status);
+  } catch {
+    return unavailable();
+  }
+}
+
+/** Restore session from HttpOnly cookies without exposing the refresh token. */
 export async function GET(req: NextRequest) {
   const currentAccess = req.cookies.get(ACCESS_COOKIE)?.value;
   const refreshToken = req.cookies.get(REFRESH_COOKIE)?.value;
 
-  // Most session probes happen while the short-lived access token is still valid.
-  // Reuse it so multiple tabs do not race a single-use refresh token.
   if (currentAccess) {
     try {
       const me = await fetchUser(currentAccess);
       if (me.response.ok && me.body) {
-        return NextResponse.json({
-          user: me.body,
-          accessToken: currentAccess,
-          refreshToken: refreshToken ?? null,
-        });
+        return NextResponse.json({ user: me.body, accessToken: currentAccess });
       }
       if (me.response.status >= 500) return unavailable();
       if (![401, 403].includes(me.response.status)) {
@@ -73,7 +98,7 @@ export async function GET(req: NextRequest) {
   }
 
   if (!refreshToken) {
-    const response = NextResponse.json({ user: null, accessToken: null, refreshToken: null });
+    const response = NextResponse.json({ user: null, accessToken: null });
     return currentAccess ? clearAuthCookies(response) : response;
   }
 
@@ -84,7 +109,6 @@ export async function GET(req: NextRequest) {
       const response = NextResponse.json({
         user: null,
         accessToken: null,
-        refreshToken: null,
         error: refreshed.body.error ?? "Session expired",
       }, { status: refreshed.response.status });
       return [401, 403].includes(refreshed.response.status) ? clearAuthCookies(response) : response;
@@ -102,20 +126,14 @@ export async function GET(req: NextRequest) {
       const response = NextResponse.json({
         user: null,
         accessToken: null,
-        refreshToken: null,
         error: "User not found",
       }, { status: me.response.status || 401 });
       return [401, 403, 404].includes(me.response.status) ? clearAuthCookies(response) : response;
     }
 
-    const response = NextResponse.json({
-      user: me.body,
-      accessToken,
-      refreshToken: nextRefreshToken,
-    });
+    const response = NextResponse.json({ user: me.body, accessToken });
     return attachAuthCookies(response, { accessToken, refreshToken: nextRefreshToken });
   } catch {
-    // A temporary backend/network problem must not erase valid browser cookies.
     return unavailable();
   }
 }

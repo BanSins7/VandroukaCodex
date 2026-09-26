@@ -26,7 +26,7 @@ function OAuthCallbackInner() {
           signal: controller.signal,
         });
         const vandrouka = await response.json().catch(() => null);
-        if (!response.ok || !vandrouka?.accessToken || !vandrouka?.refreshToken || !vandrouka?.user) {
+        if (!response.ok || !vandrouka?.accessToken || !vandrouka?.user) {
           throw new Error("OAuth session exchange failed");
         }
         loginWithOAuth(vandrouka);

@@ -11,8 +11,71 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify production candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci --prefix server
+
+      - name: Server type-check
+        run: npm --prefix server run type-check
+
+      - name: Build server
+        run: npm --prefix server run build
+
+      - name: Install client dependencies
+        run: npm ci --prefix client
+
+      - name: Client type-check
+        run: npm --prefix client run type-check
+
+      - name: Client production build
+        env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: 1
+          DATABASE_URL: postgresql://beltrip_ci:beltrip_ci@127.0.0.1:5432/beltrip_ci
+          PAYLOAD_SECRET: ci-only-payload-secret-not-for-production
+          SERVICE_TOKEN: ci-only-service-token-not-for-production
+          BACKEND_URL: http://127.0.0.1:4000
+          NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: /remote-api
+        run: npm --prefix client run build
+
+      - name: Static product QA
+        run: |
+          node qa/verify-ui-cms-share-hotfix.mjs
+          node qa/verify-admin-cms-ux.mjs
+
+      - name: Architecture and security invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          ! grep -q 'mountLanding' server/src/index.ts
+          ! grep -q 'publicCmsRouter' server/src/index.ts
+          ! grep -q 'Building landing' deploy.sh
+          ! grep -q 'Syncing landing' deploy.sh
+          ! grep -q 'build:landing' server/package.json
+          ! grep -R --line-number --fixed-strings 'localStorage.setItem("vandrouka.refreshToken"' client/src
+          ! grep -R --line-number --fixed-strings 'localStorage.getItem("vandrouka.refreshToken"' client/src
+
   deploy:
-    name: Deploy vandrouka.by
+    name: Deploy beltripplanner.com
+    needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -26,20 +89,16 @@ jobs:
           DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
         run: |
           set -euo pipefail
-
           : "${DEPLOY_URL:?Missing VANDROUKA_DEPLOY_URL secret}"
           : "${DEPLOY_TOKEN:?Missing VANDROUKA_DEPLOY_TOKEN secret}"
-
           echo "Triggering deploy at ${DEPLOY_URL}..."
-
           curl -sf -X POST "${DEPLOY_URL}" \
             -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
             -H "Content-Type: application/json" \
             -d '{"ref": "'"${GITHUB_SHA}"'", "repo": "'"${GITHUB_REPOSITORY}"'", "branch": "deploy"}' \
             --max-time 10
-
           echo ""
-          echo "=== ✅ Deploy triggered ==="
+          echo "=== Deploy triggered ==="
 
       - name: Wait for deploy to complete and verify health
         env:
@@ -49,30 +108,21 @@ jobs:
         run: |
           set -euo pipefail
           : "${PUBLIC_URL:?Missing VANDROUKA_PUBLIC_URL secret}"
-
-          echo "Waiting for deploy to progress (initial 90s window)..."
           sleep 90
-
-          echo "=== Polling /api/health ==="
           HEALTH_URL="${PUBLIC_URL%/}/api/health"
-
           for attempt in $(seq 1 24); do
             if curl -fsS "${HEALTH_URL}" >/dev/null 2>&1; then
               echo "Health check OK on attempt ${attempt}/24"
               curl -s "${HEALTH_URL}"
               echo ""
-              echo "=== ✅ DEPLOY SUCCESSFUL ==="
+              echo "=== DEPLOY SUCCESSFUL ==="
               exit 0
             fi
             echo "Attempt ${attempt}/24 - waiting 10s..."
             sleep 10
           done
-
-          echo ""
-          echo "=== ❌ Health check failed after deploy ==="
-          echo "Fetching last deploy log for diagnostics..."
+          echo "=== Health check failed after deploy ==="
           curl -fsS "${DEPLOY_URL%/}/log" \
             -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
-            --max-time 10 \
-            | tail -n 200 || echo "(failed to fetch deploy log)"
+            --max-time 10 | tail -n 200 || true
           exit 1

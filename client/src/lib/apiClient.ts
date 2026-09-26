@@ -12,12 +12,13 @@ function getApiBase(): string {
 const REQUEST_TIMEOUT_MS = 15000;
 const RETRY_DELAYS_MS = [350, 900];
 
-// ── Token storage (in-memory + localStorage) ──────────────────────────────────
+// ── Token storage (access token in memory; refresh token stays HttpOnly) ───────
 
 let accessToken: string | null = null;
 let tokenGeneration = 0;
 let authRejectionNotified = false;
 let authRejectedHandler: (() => void) | null = null;
+let sessionProbeAttempted = false;
 
 type RefreshResult =
   | { status: "refreshed" }
@@ -25,29 +26,22 @@ type RefreshResult =
   | { status: "rejected"; error: ApiError }
   | { status: "unavailable"; error: ApiError };
 
-function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("vandrouka.refreshToken");
-}
-function setTokens(access: string, refresh: string) {
+function setTokens(access: string) {
   tokenGeneration += 1;
   accessToken = access;
+  sessionProbeAttempted = true;
   authRejectionNotified = false;
-  if (typeof window !== "undefined") {
-    localStorage.setItem("vandrouka.refreshToken", refresh);
-  }
 }
 
 function clearTokens() {
   tokenGeneration += 1;
   accessToken = null;
-  if (typeof window !== "undefined") {
-    localStorage.removeItem("vandrouka.refreshToken");
-  }
+  sessionProbeAttempted = true;
 }
 
 export function setAccessToken(token: string) {
   accessToken = token;
+  sessionProbeAttempted = true;
 }
 
 export function getAccessToken(): string | null {
@@ -72,24 +66,17 @@ async function tryRefresh(): Promise<RefreshResult> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    const rt = getRefreshToken();
-    if (!rt) return { status: "missing" };
     const generationAtStart = tokenGeneration;
-    const url = `${getApiBase()}/auth/refresh`;
+    sessionProbeAttempted = true;
+    const url = "/api/auth/session";
     try {
       const res = await fetchWithNetworkRetry(
         url,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken: rt }),
-        },
+        { method: "GET", credentials: "include", cache: "no-store" },
         1,
         REQUEST_TIMEOUT_MS,
       );
-      // Another login/logout or browser tab replaced the token while this
-      // request was in flight. Its result must not clear or overwrite that session.
-      if (generationAtStart !== tokenGeneration || getRefreshToken() !== rt) {
+      if (generationAtStart !== tokenGeneration) {
         return { status: "superseded" };
       }
       if (!res.ok) {
@@ -101,17 +88,17 @@ async function tryRefresh(): Promise<RefreshResult> {
         return { status: "unavailable", error };
       }
       const data = await res.json().catch(() => null);
-      if (
-        !data ||
-        typeof data.accessToken !== "string" ||
-        typeof data.refreshToken !== "string"
-      ) {
+      if (!data?.accessToken) {
+        accessToken = null;
+        return { status: "missing" };
+      }
+      if (typeof data.accessToken !== "string") {
         return {
           status: "unavailable",
           error: new ApiError(502, "Сервер вернул некорректный ответ при восстановлении сессии."),
         };
       }
-      setTokens(data.accessToken, data.refreshToken);
+      setTokens(data.accessToken);
       return { status: "refreshed" };
     } catch (error) {
       return { status: "unavailable", error: makeNetworkError(error, url) };
@@ -227,7 +214,7 @@ export async function apiFetch<T = any>(
   // On a cold page load Zustand can hydrate before the module-scoped access
   // token is restored. Join the single refresh request before sending several
   // guaranteed-to-fail protected requests without Authorization.
-  if (!skipAuth && !accessToken && getRefreshToken()) {
+  if (!skipAuth && !accessToken && !sessionProbeAttempted) {
     const refresh = await tryRefresh();
     if (refresh.status === "rejected") {
       notifyAuthRejected();
@@ -349,14 +336,12 @@ export class ApiError extends Error {
 
 // ── Token init (call on app start) ───────────────────────────────────────────
 
-export function initTokens(access: string, refresh: string) {
-  setTokens(access, refresh);
+export function initTokens(access: string) {
+  setTokens(access);
 }
 
 export { clearTokens, setTokens };
 
-// Экспортируем для использования в authStore при инициализации
-export { getRefreshToken };
 export async function tryRefreshTokens(): Promise<boolean> {
   const result = await tryRefresh();
   return result.status === "refreshed";

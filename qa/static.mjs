@@ -12,7 +12,6 @@ const commands = [
   ["client production build", npmCommand, npmArgs(["run", "build"]), "client"],
   ["server type-check", npmCommand, npmArgs(["run", "type-check"]), "server"],
   ["catalog canonical", npmCommand, npmArgs(["run", "catalog:validate"]), "server"],
-  ["landing type-check", npmCommand, npmArgs(["run", "lint"]), "server/landing"],
   ["server production build", npmCommand, npmArgs(["run", "build"]), "server"],
 ];
 
