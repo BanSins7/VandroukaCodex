@@ -186,6 +186,8 @@
     "bookingHint": "Tickets & hotels",
     "groups": "Groups",
     "groupsHint": "Trip members",
+    "events": "Events",
+    "eventsHint": "Event calendar",
     "settings": "Settings",
     "chat": "Chat",
     "navigation": "Navigation",
@@ -1438,7 +1440,7 @@
       "menu": "Menu",
       "tripTools": "Trip",
       "sections": "Sections",
-      "chat": "Discussion",
+      "chat": "Chat",
       "group": "Group",
       "route": "Route",
       "locations": "Locations",
@@ -1459,7 +1461,7 @@
       "backToApp": "Back to app"
     },
     "chat": {
-      "title": "Group Discussion",
+      "title": "Group Chat",
       "active": "{{count}} participants active",
       "participantsPanel": {
         "title": "Participants",
@@ -1759,7 +1761,12 @@
       "startDate": "Start",
       "endDate": "End",
       "addEmail": "Add",
-      "linkCopyError": "Failed to copy link"
+      "linkCopyError": "Failed to copy link",
+      "yourFriends": "Your friends",
+      "yourFriendsHint": "Choose existing BELTRIP friends — no email typing needed.",
+      "friendSelected": "Selected",
+      "addFriend": "Add",
+      "orInviteByEmail": "or by email"
     },
     "participants": {
       "organizer": "Organizer",
@@ -1783,6 +1790,12 @@
     "locations": {
       "title": "Interesting places",
       "subtitle": "Find and add the best locations to your route.",
+      "viewMode": "Catalog view",
+      "viewList": "List",
+      "viewMap": "Map",
+      "mapLoading": "Loading places on the map…",
+      "mapLoadError": "Could not load places for the map",
+      "mapCount": "On map: {{count}} places",
       "searchPlaceholder": "Search locations...",
       "filtersLabel": "Categories",
       "categoryFilter": "Filter by category",
@@ -2225,7 +2238,7 @@
         "walk": "Walk",
         "routeStop": "Route stop",
         "restaurant": "Food",
-        "fuel": "Fuel stop"
+        "fuel": "Other"
       },
       "tags": {
         "flight": "Flight",
@@ -2237,7 +2250,7 @@
         "breakfast": "Breakfast",
         "walk": "Walk",
         "routeStop": "Route stop",
-        "fuel": "Fuel stop"
+        "fuel": "Other"
       },
       "events": {
         "flight": {
@@ -3911,6 +3924,9 @@
   },
   "events": {
     "title": "EVENTS",
+    "dashboardTitle": "Events",
+    "dashboardSubtitle": "BELTRIP event calendar — powered by the same source as the landing page.",
+    "dashboardCategories": "Event categories",
     "viewAll": "VIEW ALL",
     "backHome": "Back to home",
     "allTitle": "All events",
@@ -3924,7 +3940,9 @@
     "archiveHint": "The 2024 calendar is preserved from the source document without shifting dates to other years.",
     "noCurrentEvents": "There are no verified current events for the selected date.",
     "archiveAvailable": "Open the 2024 archive to view events from the official source document.",
-    "openArchive2024": "Open the 2024 calendar"
+    "openArchive2024": "Open the 2024 calendar",
+    "dashboardAllEvents": "All events ({{count}})",
+    "dashboardAllEventsHint": "The complete set of event cards with supplied photos."
   },
   "journal": {
     "title": "JOURNAL",

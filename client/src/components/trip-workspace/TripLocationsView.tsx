@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   Banknote,
   ChevronLeft,
@@ -25,7 +26,7 @@ import {
   type LocationCategory,
 } from "@/types/tripLocationsCatalog";
 import { showToast } from "@/lib/toast";
-import { ApiError } from "@/lib/apiClient";
+import { api, ApiError } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
 import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useTripsStore } from "@/store/tripsStore";
@@ -36,6 +37,7 @@ import {
   updateLocationSelection,
   useLocationCatalog,
   useTripLocations,
+  type LocationCatalogPage,
   type TripLocationSelection,
 } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
@@ -50,6 +52,12 @@ interface TripLocationsViewProps {
 }
 
 const PAGE_SIZE = 24;
+const MAP_PAGE_SIZE = 100;
+
+const TripLocationsCatalogMap = dynamic(
+  () => import("./TripLocationsCatalogMap").then((module) => ({ default: module.TripLocationsCatalogMap })),
+  { ssr: false },
+);
 
 function truncateDescription(text: string, max = 140): string {
   if (text.length <= max) return text;
@@ -112,6 +120,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   const [detailPlace, setDetailPlace] = useState<CatalogLocation | null>(null);
   const [failedPhotoIds, setFailedPhotoIds] = useState<Set<string>>(() => new Set());
   const placeCacheRef = useRef(new Map<string, CatalogLocation>());
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [mapLocations, setMapLocations] = useState<CatalogLocation[]>([]);
+  const [mapLoading, setMapLoading] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -133,6 +145,78 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     return Number.isFinite(value) && value >= 0 ? value : undefined;
   }, [maxPriceInput]);
   const invalidPriceRange = minPrice !== undefined && maxPrice !== undefined && maxPrice < minPrice;
+
+  const buildCatalogParams = useCallback((requestedPage: number, limit: number, includePhotoOnly: boolean) => {
+    const params = new URLSearchParams({ page: String(requestedPage), limit: String(limit) });
+    if (includePhotoOnly) params.set("withPhoto", "1");
+    if (category === "lodging") params.set("theme", "lodging");
+    else if (category === "sightseeing") params.set("theme", "sightseeing");
+    else if (category === "unesco") params.set("theme", "unesco-world-heritage,unesco-tentative,unesco-intangible");
+    else if (category !== "all") params.set("category", category);
+    if (debouncedQuery) params.set("q", debouncedQuery);
+    if (city) params.set("city", city);
+    if (!invalidPriceRange && minPrice !== undefined) params.set("minPrice", String(minPrice));
+    if (!invalidPriceRange && maxPrice !== undefined) params.set("maxPrice", String(maxPrice));
+    return params;
+  }, [category, city, debouncedQuery, invalidPriceRange, maxPrice, minPrice]);
+
+  useEffect(() => {
+    if (viewMode !== "map" || !invalidPriceRange) return;
+    setMapLocations([]);
+    setMapError(null);
+    setMapLoading(false);
+  }, [invalidPriceRange, viewMode]);
+
+  useEffect(() => {
+    if (viewMode !== "map" || invalidPriceRange) return;
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const loadAllFilteredPlaces = async () => {
+      setMapLoading(true);
+      setMapError(null);
+      try {
+        const firstParams = buildCatalogParams(1, MAP_PAGE_SIZE, false);
+        const first = await api.get<LocationCatalogPage>(`/locations/catalog?${firstParams.toString()}`, {
+          skipAuth: true,
+          signal: controller.signal,
+        });
+        const totalPagesForMap = Math.max(1, Number(first.totalPages || 1));
+        const remaining = totalPagesForMap > 1
+          ? await Promise.all(Array.from({ length: totalPagesForMap - 1 }, (_, index) => {
+              const params = buildCatalogParams(index + 2, MAP_PAGE_SIZE, false);
+              return api.get<LocationCatalogPage>(`/locations/catalog?${params.toString()}`, {
+                skipAuth: true,
+                signal: controller.signal,
+              });
+            }))
+          : [];
+        if (cancelled) return;
+        const all = [first, ...remaining]
+          .flatMap((result) => result.items ?? [])
+          .filter((item): item is CatalogLocation => {
+            const place = item as CatalogLocation;
+            return Boolean(place?.id && Array.isArray(place.coordinates) && place.coordinates.length === 2);
+          });
+        const unique = new Map<string, CatalogLocation>();
+        for (const place of all) unique.set(place.id, place);
+        const next = [...unique.values()];
+        next.forEach((place) => placeCacheRef.current.set(place.id, place));
+        setMapLocations(next);
+      } catch {
+        if (controller.signal.aborted || cancelled) return;
+        setMapError(t("tripWorkspace.locations.mapLoadError"));
+      } finally {
+        if (!cancelled) setMapLoading(false);
+      }
+    };
+
+    void loadAllFilteredPlaces();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [buildCatalogParams, invalidPriceRange, t, viewMode]);
 
   const {
     data: catalogPage,
@@ -620,13 +704,15 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
   return (
     <div className={styles.root} data-trip-id={tripId}>
       <header className={styles.header}>
-        <div className={styles.headerText}>
-          <div className={styles.titleRow}>
-            <h1 className={styles.title}>{t("tripWorkspace.locations.title")}</h1>
-          </div>
-          <p className={styles.subtitle}>
-            {t("tripWorkspace.locations.subtitle")}
-          </p>
+        <div className={styles.viewSwitch}>
+          <Select
+            value={viewMode}
+            onChange={(event) => setViewMode(event.target.value as "list" | "map")}
+            aria-label={t("tripWorkspace.locations.viewMode")}
+          >
+            <option value="list">{t("tripWorkspace.locations.viewList")}</option>
+            <option value="map">{t("tripWorkspace.locations.viewMap")}</option>
+          </Select>
         </div>
 
         <div className={styles.headerActions}>
@@ -708,6 +794,29 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         ))}
       </div>
 
+      {viewMode === "map" ? (
+        <div className={styles.mapSection}>
+          <div className={styles.mapSummary}>
+            <span>{t("tripWorkspace.locations.mapCount", { count: mapLocations.length })}</span>
+            {mapLoading && <span>{t("tripWorkspace.locations.mapLoading")}</span>}
+          </div>
+          {mapError ? (
+            <div className={styles.empty}><p>{mapError}</p></div>
+          ) : mapLoading && mapLocations.length === 0 ? (
+            <div className={styles.mapLoadingState}>{t("tripWorkspace.locations.mapLoading")}</div>
+          ) : mapLocations.length > 0 ? (
+            <TripLocationsCatalogMap
+              places={mapLocations}
+              locale={locale}
+              selectedIds={routePointIds}
+              onPlaceClick={setDetailPlace}
+            />
+          ) : (
+            <div className={styles.empty}><p>{t("tripWorkspace.locations.noResults")}</p></div>
+          )}
+        </div>
+      ) : (
+<>
       <div className={cn(styles.grid, pageFetching && styles.gridLoading)}>
         {filtered.map((place, index) => {
           const isInGroupRoute = routePointIds.has(place.id);
@@ -861,7 +970,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         </nav>
       )}
 
-      {catalogError && !pageFetching && (
+</>
+      )}
+
+      {viewMode === "list" && catalogError && !pageFetching && (
         <div className={styles.empty}>
           <p>{t("tripWorkspace.locations.loadError")}</p>
           <p className={styles.emptyHint}>
@@ -873,7 +985,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         </div>
       )}
 
-      {!catalogError && filtered.length === 0 && !pageFetching && (
+      {viewMode === "list" && !catalogError && filtered.length === 0 && !pageFetching && (
         <div className={styles.empty}>
           <p>{t("tripWorkspace.locations.noResults")}</p>
           <Button size="sm" variant="outline" onClick={clearFilters}>

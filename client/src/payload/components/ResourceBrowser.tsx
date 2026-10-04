@@ -160,7 +160,7 @@ const editorSections: Record<string, EditorSection[]> = {
     { key: "location", title: "Местоположение", description: "Адрес, координаты и источник геокодинга." },
     { key: "visit", title: "Посещение", description: "Рейтинг, стоимость, длительность и режим работы вместе с источниками и датами проверки." },
     { key: "source", title: "Источник данных", description: "Происхождение карточки и сроки актуальности данных." },
-    { key: "photoRights", title: "Права на фотографию", description: "Публикация фото разрешена только после заполнения источника, атрибуции, лицензии и даты проверки." },
+    { key: "photoRights", title: "Источник и лицензия фото", description: "Проверьте страницу-источник, атрибуцию, лицензию и дату проверки перед публикацией фотографии." },
     { key: "publication", title: "Публикация", description: "Опубликованная карточка должна иметь координаты, источник, локали/fallback и подтверждённое фото." },
   ],
 };
@@ -262,7 +262,7 @@ const editorFields: Record<string, EditorField[]> = {
     { key: "photo_verified_at", label: "Права проверены", section: "photoRights", type: "datetime-local" },
     { key: "photo_approved", label: "Фото подтверждено", section: "photoRights", type: "toggle", wide: true },
 
-    { key: "content_status", label: "Статус публикации", section: "publication", type: "select", hideOnCreate: true, wide: true, options: [
+    { key: "content_status", label: "Статус публикации", section: "publication", type: "select", hideOnCreate: true, wide: true, description: "Статус «Опубликовано» автоматически включает карточку на сайте; остальные статусы скрывают её из публичного каталога.", options: [
       { label: "Черновик", value: "draft" }, { label: "На проверке", value: "pending" },
       { label: "Опубликовано", value: "published" }, { label: "Отклонено", value: "rejected" },
       { label: "Архив", value: "archived" },

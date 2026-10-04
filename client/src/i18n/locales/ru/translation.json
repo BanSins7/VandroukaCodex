@@ -186,6 +186,8 @@
     "bookingHint": "Билеты и отели",
     "groups": "Группы",
     "groupsHint": "Участники поездки",
+    "events": "События",
+    "eventsHint": "Календарь мероприятий",
     "settings": "Настройки",
     "chat": "Чат",
     "navigation": "Навигация",
@@ -1438,7 +1440,7 @@
       "menu": "Меню",
       "tripTools": "Поездка",
       "sections": "Разделы",
-      "chat": "Обсуждение",
+      "chat": "Чат",
       "group": "Группа",
       "route": "Маршрут",
       "locations": "Локации",
@@ -1459,7 +1461,7 @@
       "backToApp": "Выйти в приложение"
     },
     "chat": {
-      "title": "Групповое обсуждение",
+      "title": "Групповой чат",
       "active": "{{count}} участников в чате",
       "participantsPanel": {
         "title": "Участники",
@@ -1759,7 +1761,12 @@
       "startDate": "Начало",
       "endDate": "Конец",
       "addEmail": "Добавить",
-      "linkCopyError": "Не удалось скопировать ссылку"
+      "linkCopyError": "Не удалось скопировать ссылку",
+      "yourFriends": "Ваши друзья",
+      "yourFriendsHint": "Выберите друзей из BELTRIP — email вводить не нужно.",
+      "friendSelected": "Выбрано",
+      "addFriend": "Добавить",
+      "orInviteByEmail": "или по email"
     },
     "participants": {
       "organizer": "Организатор",
@@ -1783,6 +1790,12 @@
     "locations": {
       "title": "Интересные места",
       "subtitle": "Найдите и добавьте лучшие локации в ваш маршрут.",
+      "viewMode": "Вид каталога",
+      "viewList": "Список",
+      "viewMap": "Карта",
+      "mapLoading": "Загружаем места на карту…",
+      "mapLoadError": "Не удалось загрузить места для карты",
+      "mapCount": "На карте: {{count}} мест",
       "searchPlaceholder": "Поиск локаций...",
       "filtersLabel": "Категории",
       "categoryFilter": "Фильтр по категории",
@@ -2225,7 +2238,7 @@
         "walk": "Прогулка",
         "routeStop": "Точка маршрута",
         "restaurant": "Еда",
-        "fuel": "Заправка"
+        "fuel": "Прочее"
       },
       "tags": {
         "flight": "Рейс",
@@ -2237,7 +2250,7 @@
         "breakfast": "Завтрак",
         "walk": "Прогулка",
         "routeStop": "Точка маршрута",
-        "fuel": "Заправка"
+        "fuel": "Прочее"
       },
       "events": {
         "flight": {
@@ -3911,6 +3924,9 @@
   },
   "events": {
     "title": "СОБЫТИЯ",
+    "dashboardTitle": "События",
+    "dashboardSubtitle": "Календарь событий BELTRIP — тот же источник, что и на лендинге.",
+    "dashboardCategories": "Категории событий",
     "viewAll": "Посмотреть все",
     "backHome": "Назад на главную",
     "allTitle": "Все события",
@@ -3924,7 +3940,9 @@
     "archiveHint": "Календарь 2024 сохранён по исходному документу без переноса дат на другие годы.",
     "noCurrentEvents": "На выбранную дату подтверждённых актуальных событий нет.",
     "archiveAvailable": "Откройте архив 2024, чтобы посмотреть события из официального документа.",
-    "openArchive2024": "Открыть календарь 2024"
+    "openArchive2024": "Открыть календарь 2024",
+    "dashboardAllEvents": "Все мероприятия ({{count}})",
+    "dashboardAllEventsHint": "Полный набор карточек, для которых загружены фотографии."
   },
   "journal": {
     "title": "ЖУРНАЛ",

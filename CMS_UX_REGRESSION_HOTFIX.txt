@@ -1,0 +1,5 @@
+CMS UX regression hotfix
+
+- Restores the explicit single-publication-status explanation in Catalog editor.
+- Keeps photo provenance fields editable but renames the section so it is not presented as the removed rights badge.
+- Restores the grouped Footer / developer Site Settings section while keeping the newer upload-enabled media fields and PNG logo default.

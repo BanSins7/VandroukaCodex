@@ -150,6 +150,21 @@ export const SiteSettings: CollectionConfig = {
         },
       ],
     },
+    {
+      type: "collapsible",
+      label: "Подвал и разработчик",
+      admin: { initCollapsed: true },
+      fields: [
+        { name: "footer_copyright", type: "text", label: "Правообладатель", defaultValue: "BELTRIP · Самозанятый Гюрханель Ю.А." },
+        {
+          type: "row",
+          fields: [
+            { name: "developer_name", type: "text", label: "Разработчик", defaultValue: "dioxoid.com", admin: { width: "35%" } },
+            { name: "developer_url", type: "text", label: "Сайт разработчика", validate: validateOptionalHttpsCmsUrl, defaultValue: "https://dioxoid.com", admin: { width: "65%" } },
+          ],
+        },
+      ],
+    },
 
   ],
   hooks: {

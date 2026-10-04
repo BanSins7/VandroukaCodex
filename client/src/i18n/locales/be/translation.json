@@ -186,6 +186,8 @@
     "bookingHint": "Білеты і гатэлі",
     "groups": "Групы",
     "groupsHint": "Удзельнікі паездкі",
+    "events": "Падзеі",
+    "eventsHint": "Каляндар падзей",
     "settings": "Налады",
     "chat": "Чат",
     "navigation": "Навігацыя",
@@ -1438,7 +1440,7 @@
       "menu": "Меню",
       "tripTools": "Паездка",
       "sections": "Раздзелы",
-      "chat": "Абмеркаванне",
+      "chat": "Чат",
       "group": "Група",
       "route": "Маршрут",
       "locations": "Лакацыі",
@@ -1459,7 +1461,7 @@
       "backToApp": "У праграму"
     },
     "chat": {
-      "title": "Групавое абмеркаванне",
+      "title": "Групавы чат",
       "active": "{{count}} удзельнікаў у чаце",
       "participantsPanel": {
         "title": "Удзельнікі",
@@ -1759,7 +1761,12 @@
       "startDate": "Пачаць",
       "endDate": "Канец",
       "addEmail": "Дадаць",
-      "linkCopyError": "Не ўдалося скапіяваць спасылку"
+      "linkCopyError": "Не ўдалося скапіяваць спасылку",
+      "yourFriends": "Вашы сябры",
+      "yourFriendsHint": "Выберыце сяброў з BELTRIP — email уводзіць не трэба.",
+      "friendSelected": "Выбрана",
+      "addFriend": "Дадаць",
+      "orInviteByEmail": "ці па email"
     },
     "participants": {
       "organizer": "Арганізатар",
@@ -1783,6 +1790,12 @@
     "locations": {
       "title": "Цікавыя месцы",
       "subtitle": "Знайдзіце і дадайце лепшыя лакацыі ў ваш маршрут.",
+      "viewMode": "Выгляд каталога",
+      "viewList": "Спіс",
+      "viewMap": "Карта",
+      "mapLoading": "Загружаем месцы на карту…",
+      "mapLoadError": "Не ўдалося загрузіць месцы для карты",
+      "mapCount": "На карце: {{count}} месцаў",
       "searchPlaceholder": "Пошук лакацый...",
       "filtersLabel": "Катэгорыі",
       "categoryFilter": "Фільтр па катэгорыі",
@@ -2225,7 +2238,7 @@
         "walk": "Прагулка",
         "routeStop": "Пункт маршруту",
         "restaurant": "Ежа",
-        "fuel": "Запраўка"
+        "fuel": "Іншае"
       },
       "tags": {
         "flight": "Палёт",
@@ -2237,7 +2250,7 @@
         "breakfast": "Сняданак",
         "walk": "Прагулка",
         "routeStop": "Пункт маршруту",
-        "fuel": "Запраўка"
+        "fuel": "Іншае"
       },
       "events": {
         "flight": {
@@ -3911,6 +3924,9 @@
   },
   "events": {
     "title": "ПАДЗЕІ",
+    "dashboardTitle": "Падзеі",
+    "dashboardSubtitle": "Каляндар падзей BELTRIP — тая ж крыніца, што і на лендынгу.",
+    "dashboardCategories": "Катэгорыі падзей",
     "viewAll": "Паглядзець усе",
     "backHome": "Назад на галоўную",
     "allTitle": "Усе падзеі",
@@ -3924,7 +3940,9 @@
     "archiveHint": "Каляндар 2024 захаваны паводле зыходнага дакумента без пераносу дат на іншыя гады.",
     "noCurrentEvents": "На выбраную дату няма пацверджаных актуальных падзей.",
     "archiveAvailable": "Адкрыйце архіў 2024, каб паглядзець падзеі з афіцыйнага дакумента.",
-    "openArchive2024": "Адкрыць каляндар 2024"
+    "openArchive2024": "Адкрыць каляндар 2024",
+    "dashboardAllEvents": "Усе мерапрыемствы ({{count}})",
+    "dashboardAllEventsHint": "Поўны набор картак, для якіх загружаныя фатаграфіі."
   },
   "journal": {
     "title": "ЧАСОПІС",

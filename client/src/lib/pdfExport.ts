@@ -326,13 +326,6 @@ function generateRoutePDFDefinition(
         buildStopRow(i, [
           { text: point.name, style: "pointName", margin: [0, 0, 0, 4] },
           { text: point.description, style: "pointDescription", margin: [0, 0, 0, 4] },
-          {
-            text: [
-              { text: `${tr("time", locale)}: `, bold: true },
-              { text: point.estimatedTime || "—" },
-            ],
-            style: "pointMeta",
-          },
           ...(point.estimatedCost
             ? [
                 {
@@ -672,26 +665,26 @@ export async function exportRouteToExcel(route: TravelRoute): Promise<void> {
       [],
     ];
 
-    const pointHeaders = ["Nr", "Название", "Описание", "Категория", "Время", "Стоимость (BYN)"];
+    const pointHeaders = ["Nr", "Название", "Описание", "Категория", "Стоимость (BYN)"];
     const pointRows = route.points.map((p, i) => [
-      i + 1, p.name, p.description, p.category, p.estimatedTime, p.estimatedCost ?? 0,
+      i + 1, p.name, p.description, p.category, p.estimatedCost ?? 0,
     ]);
 
     const budgetRows: (string | number)[][] = route.budget ? [
       [],
       ["Бюджет"],
-      ["Транспорт", "", "", "", "", route.budget.transport],
-      ["Проживание", "", "", "", "", route.budget.accommodation],
-      ["Питание", "", "", "", "", route.budget.food],
-      ["Активности", "", "", "", "", route.budget.activities],
-      ["Итого", "", "", "", "", route.budget.total],
+      ["Транспорт", "", "", "", route.budget.transport],
+      ["Проживание", "", "", "", route.budget.accommodation],
+      ["Питание", "", "", "", route.budget.food],
+      ["Активности", "", "", "", route.budget.activities],
+      ["Итого", "", "", "", route.budget.total],
     ] : [];
 
     const wsData = [...infoRows, pointHeaders, ...pointRows, ...budgetRows];
     const wb = new Workbook();
     const ws = wb.addWorksheet("Marshrut");
     ws.addRows(wsData);
-    [4, 25, 40, 14, 12, 14].forEach((width, index) => { ws.getColumn(index + 1).width = width; });
+    [4, 25, 40, 14, 14].forEach((width, index) => { ws.getColumn(index + 1).width = width; });
     await downloadXlsxWorkbook(wb, `${route.destination.replace(/\s+/g, "_")}_marshrut.xlsx`);
 
     showToast.dismiss(toastId);

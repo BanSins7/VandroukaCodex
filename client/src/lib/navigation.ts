@@ -8,6 +8,7 @@ import {
   Users,
   BookOpen,
   Bookmark,
+  CalendarDays,
 } from "lucide-react";
 
 export type RouteId =
@@ -16,6 +17,7 @@ export type RouteId =
   | "map"
   | "estimates"
   | "groups"
+  | "events"
   | "blog"
   | "saved"
   | "settings";
@@ -34,6 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "map",       label: "nav.map",       icon: MapIcon,       primary: true  },
   { id: "estimates", label: "nav.estimates", icon: Receipt,       primary: true  },
   { id: "groups",    label: "nav.groups",    icon: Users,         primary: true  },
+  { id: "events",    label: "nav.events",    icon: CalendarDays,  primary: false },
   { id: "blog",      label: "nav.blog",      icon: BookOpen,      primary: false },
   { id: "saved",     label: "nav.saved",     icon: Bookmark,      primary: false },
   { id: "settings",  label: "nav.settings",  icon: SettingsIcon,  primary: false },
@@ -51,6 +54,7 @@ export const ROUTE_TO_PATH: Record<RouteId, string> = {
   map:       "/dashboard/map",
   estimates: "/dashboard/estimates",
   groups:    "/dashboard/groups",
+  events:    "/dashboard/events",
   blog:      "/dashboard/blog",
   saved:     "/dashboard/saved",
   settings:  "/dashboard/settings",
@@ -63,6 +67,7 @@ export const PATH_TO_LABEL: Record<string, string> = {
   "/dashboard/map":       "Маршрут",
   "/dashboard/estimates": "Смета",
   "/dashboard/groups":    "Группы",
+  "/dashboard/events":    "События",
   "/dashboard/blog":      "Блог",
   "/dashboard/saved":     "Сохранённое",
   "/dashboard/settings":  "Настройки",

@@ -14,11 +14,13 @@ jobs:
   verify:
     name: Verify production candidate
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout
+      - name: Checkout exact candidate
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -56,73 +58,98 @@ jobs:
           NEXT_PUBLIC_API_URL: /remote-api
         run: npm --prefix client run build
 
-      - name: Static product QA
-        run: |
-          node qa/verify-ui-cms-share-hotfix.mjs
-          node qa/verify-admin-cms-ux.mjs
+      - name: Run production static QA
+        run: node qa/run-production-static.mjs
 
-      - name: Architecture and security invariants
+      - name: Architecture and deployment invariants
         shell: bash
         run: |
           set -euo pipefail
           ! grep -q 'mountLanding' server/src/index.ts
           ! grep -q 'publicCmsRouter' server/src/index.ts
-          ! grep -q 'Building landing' deploy.sh
-          ! grep -q 'Syncing landing' deploy.sh
           ! grep -q 'build:landing' server/package.json
           ! grep -R --line-number --fixed-strings 'localStorage.setItem("vandrouka.refreshToken"' client/src
           ! grep -R --line-number --fixed-strings 'localStorage.getItem("vandrouka.refreshToken"' client/src
+          grep -q 'git -C "$REPO_DIR" worktree add --detach' deploy.sh
+          grep -q 'pg_restore' deploy.sh
+          grep -q 'rolled_back' deploy.sh
+          grep -q 'DEPLOY_EXPECTED_REPO' server/src/routes/deploy.ts
+          grep -q 'detached: true' server/src/routes/deploy.ts
 
   deploy:
     name: Deploy beltripplanner.com
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Trigger deploy via webhook
+      - name: Trigger exact-SHA deploy
         env:
           DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
           DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
+          TARGET_SHA: ${{ github.sha }}
+          TARGET_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           : "${DEPLOY_URL:?Missing VANDROUKA_DEPLOY_URL secret}"
           : "${DEPLOY_TOKEN:?Missing VANDROUKA_DEPLOY_TOKEN secret}"
-          echo "Triggering deploy at ${DEPLOY_URL}..."
-          curl -sf -X POST "${DEPLOY_URL}" \
+          curl -fsS -X POST "${DEPLOY_URL}" \
             -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
             -H "Content-Type: application/json" \
-            -d '{"ref": "'"${GITHUB_SHA}"'", "repo": "'"${GITHUB_REPOSITORY}"'", "branch": "deploy"}' \
-            --max-time 10
+            -d '{"ref":"'"${TARGET_SHA}"'","repo":"'"${TARGET_REPO}"'","branch":"deploy"}' \
+            --max-time 15
           echo ""
-          echo "=== Deploy triggered ==="
+          echo "Deploy accepted for ${TARGET_SHA}"
 
-      - name: Wait for deploy to complete and verify health
+      - name: Wait for transactional deploy result
         env:
           PUBLIC_URL: ${{ secrets.VANDROUKA_PUBLIC_URL }}
           DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
           DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
+          TARGET_SHA: ${{ github.sha }}
+        shell: bash
         run: |
           set -euo pipefail
           : "${PUBLIC_URL:?Missing VANDROUKA_PUBLIC_URL secret}"
-          sleep 90
+          STATUS_URL="${DEPLOY_URL%/}/status"
+          LOG_URL="${DEPLOY_URL%/}/log"
           HEALTH_URL="${PUBLIC_URL%/}/api/health"
-          for attempt in $(seq 1 24); do
-            if curl -fsS "${HEALTH_URL}" >/dev/null 2>&1; then
-              echo "Health check OK on attempt ${attempt}/24"
-              curl -s "${HEALTH_URL}"
-              echo ""
-              echo "=== DEPLOY SUCCESSFUL ==="
-              exit 0
+          SHORT_SHA="${TARGET_SHA:0:7}"
+
+          for attempt in $(seq 1 210); do
+            body="$(curl -fsS "${STATUS_URL}" -H "Authorization: Bearer ${DEPLOY_TOKEN}" --max-time 10 2>/dev/null || true)"
+            if [ -n "$body" ]; then
+              echo "$body" | jq -c '{state:.state,gitHash:.gitHash,pm2:.pm2}' || true
+              state="$(echo "$body" | jq -r '.state.status // ""' 2>/dev/null || true)"
+              target="$(echo "$body" | jq -r '.state.targetRef // ""' 2>/dev/null || true)"
+              active="$(echo "$body" | jq -r '.state.activeRef // ""' 2>/dev/null || true)"
+              legacy_hash="$(echo "$body" | jq -r '.gitHash // ""' 2>/dev/null || true)"
+
+              if [ "$state" = "success" ] && [ "$target" = "$TARGET_SHA" ] && [ "$active" = "$TARGET_SHA" ]; then
+                curl -fsS "$HEALTH_URL"
+                echo ""
+                echo "=== DEPLOY SUCCESSFUL: exact SHA ${TARGET_SHA} is active ==="
+                exit 0
+              fi
+
+              if [ "$target" = "$TARGET_SHA" ] && { [ "$state" = "rolled_back" ] || [ "$state" = "failed" ]; }; then
+                echo "=== DEPLOY FAILED: production rollback state=${state} ==="
+                curl -fsS "$LOG_URL" -H "Authorization: Bearer ${DEPLOY_TOKEN}" --max-time 10 | tail -n 250 || true
+                exit 1
+              fi
+
+              # One-release bootstrap compatibility with the pre-transactional
+              # deploy endpoint. Once the new route is live, exact state above is used.
+              if [ -z "$state" ] && [ "$legacy_hash" = "$SHORT_SHA" ] && curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
+                echo "=== BOOTSTRAP DEPLOY HEALTHY: legacy endpoint reports ${legacy_hash} ==="
+                exit 0
+              fi
             fi
-            echo "Attempt ${attempt}/24 - waiting 10s..."
+
+            echo "Waiting for target ${TARGET_SHA} (${attempt}/210)..."
             sleep 10
           done
-          echo "=== Health check failed after deploy ==="
-          curl -fsS "${DEPLOY_URL%/}/log" \
-            -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
-            --max-time 10 | tail -n 200 || true
+
+          echo "=== DEPLOY TIMED OUT ==="
+          curl -fsS "$LOG_URL" -H "Authorization: Bearer ${DEPLOY_TOKEN}" --max-time 10 | tail -n 250 || true
           exit 1

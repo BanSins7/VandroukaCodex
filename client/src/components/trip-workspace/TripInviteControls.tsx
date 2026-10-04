@@ -13,6 +13,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import styles from "./TripGroupView.module.scss";
 import panelStyles from "./TripChatParticipantsPanel.module.scss";
 import { GroupBillingModePicker } from "./GroupBillingModePicker";
+import { TripFriendsInvitePicker } from "./TripFriendsInvitePicker";
 
 interface TripInviteControlsProps {
   tripId: string;
@@ -37,9 +38,16 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
 
   const members = trip?.members ?? [];
   const isSolo = trip?.workspaceMode !== "group";
-  const activeReservations = trip?.pendingInvites?.filter((invite) => invite.status === "pending").length ?? 0;
+  const pendingInvites = trip?.pendingInvites?.filter((invite) => invite.status === "pending") ?? [];
+  const activeReservations = pendingInvites.length;
   const hasCapacity = members.length + activeReservations < 8;
   const canInvite = trip?.permissions?.can_invite ?? true;
+
+  const toggleFriendEmail = (email: string) => {
+    setInviteEmails((current) => current.includes(email)
+      ? current.filter((value) => value !== email)
+      : [...current, email]);
+  };
 
   const addEmail = (): boolean => {
     const email = emailInput.trim().toLowerCase();
@@ -149,6 +157,15 @@ export function TripInviteControls({ tripId, variant = "panel", className }: Tri
         }
       >
         <GroupBillingModePicker tripId={tripId} disabled={sending} />
+        <TripFriendsInvitePicker
+          selectedEmails={inviteEmails}
+          memberEmails={members.map((member) => member.email)}
+          pendingEmails={pendingInvites.map((invite) => invite.email ?? "")}
+          onToggle={toggleFriendEmail}
+          disabled={sending}
+          maxSelectable={Math.max(0, 8 - members.length - activeReservations)}
+        />
+        <div className={styles.emailDivider}><span>{t("tripWorkspace.group.orInviteByEmail")}</span></div>
         <div className={styles.emailRow}>
           <Input
             type="email"

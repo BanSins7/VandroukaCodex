@@ -849,3 +849,96 @@
     grid-template-columns: 1fr;
   }
 }
+
+// Existing BELTRIP friends can be selected directly when inviting trip members.
+.friendPicker {
+  display: grid;
+  gap: $space-3;
+  margin-bottom: $space-5;
+}
+
+.friendPickerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-4;
+  color: var(--c-text-muted);
+
+  > div { display: grid; gap: 2px; min-width: 0; }
+  strong { color: var(--c-text); font-size: $fs-13; }
+  span { font-size: $fs-11; line-height: 1.35; }
+}
+
+.friendPickerList {
+  display: grid;
+  gap: $space-2;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.friendPickerRow {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  background: var(--c-surface);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color $dur-fast $ease-out, background-color $dur-fast $ease-out;
+
+  &:hover:not(:disabled) { border-color: var(--c-brand); }
+  &:disabled { opacity: .55; cursor: not-allowed; }
+}
+
+.friendPickerRowSelected {
+  border-color: var(--c-brand);
+  background: color-mix(in srgb, var(--c-brand-soft) 45%, var(--c-surface));
+}
+
+.friendPickerIdentity {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+
+  strong, small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong { font-size: $fs-13; }
+  small { color: var(--c-text-muted); font-size: $fs-11; }
+}
+
+.friendPickerAction {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  color: var(--c-brand);
+  font-size: $fs-11;
+  font-weight: $fw-semibold;
+}
+
+.emailDivider {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin: $space-2 0 $space-4;
+  color: var(--c-text-subtle);
+  font-size: $fs-11;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+
+  &::before, &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--c-border);
+  }
+}

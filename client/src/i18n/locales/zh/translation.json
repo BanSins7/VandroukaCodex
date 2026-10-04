@@ -186,6 +186,8 @@
     "bookingHint": "票务与酒店",
     "groups": "团队",
     "groupsHint": "旅行成员",
+    "events": "活动",
+    "eventsHint": "活动日历",
     "settings": "设置",
     "chat": "聊天",
     "navigation": "导航",
@@ -1438,7 +1440,7 @@
       "menu": "菜单",
       "tripTools": "行程",
       "sections": "分区",
-      "chat": "讨论",
+      "chat": "聊天",
       "group": "群组",
       "route": "路线",
       "locations": "地点",
@@ -1459,7 +1461,7 @@
       "backToApp": "返回应用"
     },
     "chat": {
-      "title": "群组讨论",
+      "title": "群组聊天",
       "active": "{{count}} 位参与者在线",
       "participantsPanel": {
         "title": "参与者",
@@ -1759,7 +1761,12 @@
       "startDate": "开始",
       "endDate": "结束",
       "addEmail": "添加",
-      "linkCopyError": "复制链接失败"
+      "linkCopyError": "复制链接失败",
+      "yourFriends": "你的好友",
+      "yourFriendsHint": "直接选择 BELTRIP 好友，无需输入邮箱。",
+      "friendSelected": "已选择",
+      "addFriend": "添加",
+      "orInviteByEmail": "或使用邮箱"
     },
     "participants": {
       "organizer": "组织者",
@@ -1783,6 +1790,12 @@
     "locations": {
       "title": "精选地点",
       "subtitle": "发现最佳地点并加入你的路线。",
+      "viewMode": "目录视图",
+      "viewList": "列表",
+      "viewMap": "地图",
+      "mapLoading": "正在加载地图地点…",
+      "mapLoadError": "无法加载地图地点",
+      "mapCount": "地图上共有 {{count}} 个地点",
       "searchPlaceholder": "搜索地点…",
       "filtersLabel": "类别",
       "categoryFilter": "按类别筛选",
@@ -2225,7 +2238,7 @@
         "walk": "步行",
         "routeStop": "路线点",
         "restaurant": "餐饮",
-        "fuel": "加油站"
+        "fuel": "其他"
       },
       "tags": {
         "flight": "航班",
@@ -2237,7 +2250,7 @@
         "breakfast": "早餐",
         "walk": "步行",
         "routeStop": "路线点",
-        "fuel": "加油站"
+        "fuel": "其他"
       },
       "events": {
         "flight": {
@@ -3911,6 +3924,9 @@
   },
   "events": {
     "title": "活動",
+    "dashboardTitle": "活动",
+    "dashboardSubtitle": "BELTRIP 活动日历，与落地页使用同一数据源。",
+    "dashboardCategories": "活动类别",
     "viewAll": "查看全部",
     "backHome": "返回首页",
     "allTitle": "全部活动",
@@ -3924,7 +3940,9 @@
     "archiveHint": "2024 年日历按原始文件保留，不会把日期平移到其他年份。",
     "noCurrentEvents": "所选日期没有已核实的当前活动。",
     "archiveAvailable": "打开 2024 年归档查看官方来源文件中的活动。",
-    "openArchive2024": "打开 2024 年日历"
+    "openArchive2024": "打开 2024 年日历",
+    "dashboardAllEvents": "全部活动（{{count}}）",
+    "dashboardAllEventsHint": "已提供照片的完整活动卡片列表。"
   },
   "journal": {
     "title": "杂志",

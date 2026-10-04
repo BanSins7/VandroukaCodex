@@ -239,7 +239,7 @@ function buildManualEvent(
         : kind === "restaurant"
           ? "Restaurant"
           : kind === "fuel"
-            ? "Fuel"
+            ? "Other"
             : "Activity",
     titleKey: title,
     titleFallback: title,
@@ -270,7 +270,7 @@ function routeStopFromManualEvent(
   const day = dayNumberFromBaseDate(baseWeekStart, event.date);
   if (!pickedCoordinates) return null;
   const namePrefix =
-    kind === "walk" ? "Прогулка" : kind === "restaurant" ? "Еда" : kind === "fuel" ? "АЗС" : "Точка";
+    kind === "walk" ? "Прогулка" : kind === "restaurant" ? "Еда" : kind === "fuel" ? "Прочее" : "Точка";
   return {
     id: `manual-${kind}-${event.id.replace(/^cal-manual-/, "")}`,
     type,

@@ -40,6 +40,7 @@ import {
 } from "./tripGroupMemberUtils";
 import styles from "./TripGroupView.module.scss";
 import { GroupBillingModePicker } from "./GroupBillingModePicker";
+import { TripFriendsInvitePicker } from "./TripFriendsInvitePicker";
 
 interface TripGroupContentProps {
   tripId: string;
@@ -137,6 +138,12 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const openChatWithMember = () => {
     closeMemberModal();
     router.push(chatHref);
+  };
+
+  const toggleFriendEmail = (email: string) => {
+    setInviteEmails((current) => current.includes(email)
+      ? current.filter((value) => value !== email)
+      : [...current, email]);
   };
 
   const addEmail = (): boolean => {
@@ -535,6 +542,15 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         }
       >
         <GroupBillingModePicker tripId={tripId} disabled={sending} />
+        <TripFriendsInvitePicker
+          selectedEmails={inviteEmails}
+          memberEmails={members.map((member) => member.email)}
+          pendingEmails={pendingInvites.map((invite) => invite.email ?? "")}
+          onToggle={toggleFriendEmail}
+          disabled={sending}
+          maxSelectable={Math.max(0, 8 - members.length - pendingInvites.length)}
+        />
+        <div className={styles.emailDivider}><span>{t("tripWorkspace.group.orInviteByEmail")}</span></div>
         <div className={styles.emailRow}>
           <Input
             type="email"

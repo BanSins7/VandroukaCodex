@@ -1,0 +1,10 @@
+BelTripPlanner — location map / estimate / events UI patch
+
+1. Trip Locations replaces the old heading/subheading with a List/Map selector.
+2. Map mode loads all filtered catalog pages, including places without photos, and displays every place with coordinates on the CARTO/Leaflet map. Existing category, city, search and price filters are applied to the map query.
+3. Estimate route PDF/Excel output no longer shows each point's start time; scheduling time remains available in route/calendar functionality.
+4. Russian workspace copy "Обсуждение" is renamed to "Чат" / "Групповой чат" (and equivalent localized copy updated).
+5. Activity creation keeps internal type `fuel` for backward compatibility but presents it to users as "Прочее" / localized "Other".
+6. A new Events item is added to the app sidebar at /dashboard/events. It reuses the same curated event source and calendar-selection logic as the public landing calendar, with category filters and event cards adapted to the dashboard UI.
+
+Static QA: qa/verify-location-map-events-ui.mjs

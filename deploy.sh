@@ -1,197 +1,411 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
-REPO_DIR="/var/www/vandrouka-git"
-SERVER_DIR="/var/www/vandrouka/server"
-CLIENT_DIR="$REPO_DIR/client"
+REPO_DIR="${DEPLOY_DIR:-/var/www/vandrouka-git}"
+RELEASES_DIR="${DEPLOY_RELEASES_DIR:-/var/www/vandrouka-releases}"
+SHARED_SERVER_DIR="${DEPLOY_SHARED_SERVER_DIR:-/var/www/vandrouka/server}"
+STATE_DIR="${DEPLOY_STATE_DIR:-/var/lib/vandrouka-deploy}"
+STATE_FILE="$STATE_DIR/status.json"
+LAST_GOOD_FILE="$STATE_DIR/last-good-sha"
+LOCK_FILE="$STATE_DIR/deploy.lock"
+CURRENT_LINK="${DEPLOY_CURRENT_LINK:-/var/www/vandrouka-current}"
+PUBLIC_URL="${PUBLIC_URL:-https://beltripplanner.com}"
+EXPECTED_REPO="${DEPLOY_EXPECTED_REPO:-ChunChunMaruOfficial/vandrouka}"
+TARGET_REF="${DEPLOY_REF:-}"
+TARGET_REPO="${DEPLOY_REPO:-$EXPECTED_REPO}"
+TARGET_BRANCH="${DEPLOY_BRANCH:-deploy}"
+CLIENT_ENV_SOURCE="${DEPLOY_CLIENT_ENV_SOURCE:-$REPO_DIR/client/.env.local}"
+SERVER_ENV_SOURCE="${DEPLOY_SERVER_ENV_SOURCE:-$SHARED_SERVER_DIR/.env}"
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+SWITCH_STARTED=0
+MUTATION_STARTED=0
+DB_BACKUP=""
+PM2_DUMP_BACKUP=""
+RELEASE_DIR=""
+TARGET_SHA=""
+PREVIOUS_SHA=""
+ROLLBACK_OK=0
 
-sync_git_repo() {
-  local dir="$1"
-  local branch="$2"
+mkdir -p "$STATE_DIR" "$RELEASES_DIR"
+chmod 700 "$STATE_DIR" || true
 
-  cd "$dir"
-  git fetch origin
-  git checkout "$branch"
-  git pull --ff-only origin "$branch"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  echo "[deploy] Another deployment already owns $LOCK_FILE"
+  exit 75
+fi
+
+write_state() {
+  local status="$1"
+  local active_ref="${2:-}"
+  local message="${3:-}"
+  local finished="${4:-}"
+  DEPLOY_STATE_STATUS="$status" \
+  DEPLOY_STATE_TARGET="$TARGET_SHA" \
+  DEPLOY_STATE_ACTIVE="$active_ref" \
+  DEPLOY_STATE_PREVIOUS="$PREVIOUS_SHA" \
+  DEPLOY_STATE_RELEASE="$RELEASE_DIR" \
+  DEPLOY_STATE_RUN_ID="$RUN_ID" \
+  DEPLOY_STATE_MESSAGE="$message" \
+  DEPLOY_STATE_FINISHED="$finished" \
+  DEPLOY_STATE_FILE="$STATE_FILE" \
+  node <<'NODE'
+const fs = require('fs');
+const path = require('path');
+const file = process.env.DEPLOY_STATE_FILE;
+const now = new Date().toISOString();
+let previous = {};
+try { previous = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+const value = {
+  status: process.env.DEPLOY_STATE_STATUS || 'unknown',
+  targetRef: process.env.DEPLOY_STATE_TARGET || null,
+  activeRef: process.env.DEPLOY_STATE_ACTIVE || null,
+  previousRef: process.env.DEPLOY_STATE_PREVIOUS || null,
+  releaseDir: process.env.DEPLOY_STATE_RELEASE || null,
+  runId: process.env.DEPLOY_STATE_RUN_ID || null,
+  message: process.env.DEPLOY_STATE_MESSAGE || null,
+  startedAt: previous.startedAt || now,
+  updatedAt: now,
+  finishedAt: process.env.DEPLOY_STATE_FINISHED === '1' ? now : null,
+};
+fs.mkdirSync(path.dirname(file), { recursive: true });
+const tmp = `${file}.${process.pid}.tmp`;
+fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+fs.renameSync(tmp, file);
+NODE
 }
 
 ensure_build_swap() {
-  if swapon --show | grep -q swapfile2; then
+  if swapon --show | grep -q '/swapfile2'; then
     return 0
   fi
-  echo "[deploy] Adding 3G emergency swap for Next.js build..."
+  echo "[deploy] Adding 3G emergency swap for production builds..."
   fallocate -l 3G /swapfile2
   chmod 600 /swapfile2
-  mkswap /swapfile2
+  mkswap /swapfile2 >/dev/null
   swapon /swapfile2
 }
 
-echo "[deploy] Starting deploy at $(date)"
+wait_http() {
+  local url="$1"
+  local attempts="${2:-30}"
+  local delay="${3:-3}"
+  local i
+  for i in $(seq 1 "$attempts"); do
+    if curl -fsS --max-time 8 "$url" >/dev/null 2>&1; then
+      return 0
+    fi
+    echo "[deploy] Waiting for $url ($i/$attempts)..."
+    sleep "$delay"
+  done
+  return 1
+}
 
-if [ -d "$REPO_DIR/.git" ]; then
-  echo "[deploy] Syncing deploy repo from origin/deploy..."
-  sync_git_repo "$REPO_DIR" deploy
-else
+capture_database_url() {
+  (cd "$RELEASE_DIR/server" && NODE_ENV=production APP_ENV=production npx tsx -e \
+    "import('./src/env.js').then(() => process.stdout.write(process.env.DATABASE_URL ?? ''))")
+}
+
+restore_database() {
+  if [ -z "$DB_BACKUP" ] || [ ! -f "$DB_BACKUP" ]; then
+    echo "[rollback] No database backup is available; database restore skipped."
+    return 0
+  fi
+  local database_url
+  database_url="$(capture_database_url)"
+  if [ -z "$database_url" ]; then
+    echo "[rollback] DATABASE_URL could not be loaded; database restore failed."
+    return 1
+  fi
+  echo "[rollback] Restoring pre-deploy database snapshot: $DB_BACKUP"
+  pg_restore \
+    --clean \
+    --if-exists \
+    --no-owner \
+    --no-privileges \
+    --exit-on-error \
+    --dbname="$database_url" \
+    "$DB_BACKUP"
+}
+
+restore_pm2() {
+  if [ -z "$PM2_DUMP_BACKUP" ] || [ ! -f "$PM2_DUMP_BACKUP" ]; then
+    echo "[rollback] PM2 snapshot missing."
+    return 1
+  fi
+  local pm2_home="${PM2_HOME:-$HOME/.pm2}"
+  mkdir -p "$pm2_home"
+  echo "[rollback] Restoring previous PM2 process definitions..."
+  pm2 delete vandrouka-client vandrouka-server >/dev/null 2>&1 || true
+  cp -a "$PM2_DUMP_BACKUP" "$pm2_home/dump.pm2"
+  pm2 resurrect
+  pm2 save
+  wait_http "http://127.0.0.1:4000/api/health" 30 3
+  wait_http "http://127.0.0.1:3000/auth" 30 3
+}
+
+rollback() {
+  local reason="$1"
+  set +e
+  echo "[rollback] Candidate failed: $reason"
+  pm2 delete vandrouka-client vandrouka-server >/dev/null 2>&1 || true
+
+  local db_rc=0
+  local pm2_rc=0
+  if [ "$MUTATION_STARTED" -eq 1 ]; then
+    restore_database || db_rc=$?
+  fi
+  restore_pm2 || pm2_rc=$?
+
+  if [ "$db_rc" -eq 0 ] && [ "$pm2_rc" -eq 0 ]; then
+    ROLLBACK_OK=1
+    local active="$PREVIOUS_SHA"
+    write_state "rolled_back" "$active" "$reason" 1
+    echo "[rollback] Previous production version is healthy again."
+  else
+    write_state "failed" "" "rollback failed: $reason" 1
+    echo "[rollback] ERROR: rollback incomplete (db=$db_rc pm2=$pm2_rc)."
+  fi
+  set -e
+}
+
+cleanup_failed_candidate() {
+  set +e
+  if [ -n "$RELEASE_DIR" ] && [ -d "$RELEASE_DIR" ]; then
+    git -C "$REPO_DIR" worktree remove --force "$RELEASE_DIR" >/dev/null 2>&1 || rm -rf "$RELEASE_DIR"
+    git -C "$REPO_DIR" worktree prune >/dev/null 2>&1 || true
+  fi
+  set -e
+}
+
+on_error() {
+  local rc="$1"
+  local line="$2"
+  trap - ERR TERM INT
+  local reason="deploy error rc=$rc line=$line"
+  if [ "$SWITCH_STARTED" -eq 0 ]; then
+    echo "[deploy] Candidate rejected before production switch; current production was not touched."
+    write_state "failed" "$PREVIOUS_SHA" "$reason" 1
+    cleanup_failed_candidate
+    exit "$rc"
+  fi
+  rollback "$reason"
+  if [ "$ROLLBACK_OK" -eq 1 ]; then
+    exit "$rc"
+  fi
+  exit 99
+}
+
+on_signal() {
+  local signal="$1"
+  trap - ERR TERM INT
+  local reason="deploy interrupted by $signal"
+  if [ "$SWITCH_STARTED" -eq 0 ]; then
+    write_state "failed" "$PREVIOUS_SHA" "$reason" 1
+    cleanup_failed_candidate
+    exit 130
+  fi
+  rollback "$reason"
+  exit 130
+}
+
+trap 'on_error $? $LINENO' ERR
+trap 'on_signal TERM' TERM
+trap 'on_signal INT' INT
+
+echo "[deploy] Starting transactional deploy run=$RUN_ID at $(date -Is)"
+echo "[deploy] repo=$TARGET_REPO branch=$TARGET_BRANCH requested_ref=${TARGET_REF:-auto}"
+
+if [ "$TARGET_REPO" != "$EXPECTED_REPO" ]; then
+  echo "[deploy] ERROR: repository refused: $TARGET_REPO"
+  exit 2
+fi
+if [ "$TARGET_BRANCH" != "deploy" ]; then
+  echo "[deploy] ERROR: branch refused: $TARGET_BRANCH"
+  exit 2
+fi
+if [ ! -d "$REPO_DIR/.git" ]; then
   echo "[deploy] ERROR: $REPO_DIR is not a git repository"
-  exit 1
+  exit 2
+fi
+if [ ! -f "$SERVER_ENV_SOURCE" ]; then
+  echo "[deploy] ERROR: production server env missing: $SERVER_ENV_SOURCE"
+  exit 2
+fi
+if [ ! -f "$CLIENT_ENV_SOURCE" ]; then
+  echo "[deploy] ERROR: production client env missing: $CLIENT_ENV_SOURCE"
+  exit 2
 fi
 
-# ── Sync server source from git tree → runtime dir ──
-if [ -d "$REPO_DIR/server/src" ]; then
-  echo "[deploy] Syncing server source → $SERVER_DIR/src..."
-  rsync -a --delete --exclude '.git' "$REPO_DIR/server/src/" "$SERVER_DIR/src/"
-  rsync -a --delete --exclude '.git' "$REPO_DIR/server/scripts/" "$SERVER_DIR/scripts/"
-  rsync -a "$REPO_DIR/server/migrations/" "$SERVER_DIR/migrations/"
-  rsync -a --exclude '.env' \
-    "$REPO_DIR/server/package.json" \
-    "$REPO_DIR/server/package-lock.json" \
-    "$REPO_DIR/server/tsconfig.json" \
-    "$REPO_DIR/server/tsconfig.build.json" \
-    "$SERVER_DIR/"
-else
-  echo "[deploy] WARNING: server/src not found in git tree; skipping rsync"
-fi
-
-if [ -d "$SERVER_DIR/landing" ]; then
-  echo "[deploy] Removing retired standalone landing runtime..."
-  rm -rf "$SERVER_DIR/landing"
-fi
-
-# Free RAM before builds (VPS OOM-kills next build → broken CSS for everyone).
-echo "[deploy] Stopping PM2 services before build..."
-pm2 stop vandrouka-client vandrouka-server 2>/dev/null || true
-sync
-echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
 ensure_build_swap
 
-if [ -f "$SERVER_DIR/package.json" ]; then
-  echo "[deploy] Installing server dependencies..."
-  cd "$SERVER_DIR"
-  npm ci --prefer-offline
+echo "[deploy] Fetching deploy branch without modifying the active working tree..."
+git -C "$REPO_DIR" fetch --prune origin deploy
 
-  echo "[deploy] Creating verified pre-migration database backup..."
-  NODE_ENV=production APP_ENV=production npm run backup:db
-
-  echo "[deploy] Applying server SQL migrations..."
-  NODE_ENV=production npm run migrate
-
-  # customer137-v3-release-hook
-  echo "[deploy] Checking one-shot customer137-v3 catalog release..."
-  set +e
-  NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3:status
-  CUSTOMER137_STATUS=$?
-  set -e
-
-  if [ "$CUSTOMER137_STATUS" -eq 0 ]; then
-    echo "[deploy] customer137-v3 already applied; skipping."
-  elif [ "$CUSTOMER137_STATUS" -eq 20 ]; then
-    echo "[deploy] Applying one-shot customer137-v3 catalog release..."
-    NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3
-  else
-    echo "[deploy] ERROR: customer137-v3 status check failed with code $CUSTOMER137_STATUS"
-    exit "$CUSTOMER137_STATUS"
+if [ -n "$TARGET_REF" ]; then
+  if ! [[ "$TARGET_REF" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    echo "[deploy] ERROR: DEPLOY_REF must be a full 40-character commit SHA"
+    exit 2
   fi
-
-
-  echo "[deploy] Building server..."
-  npm run build
+  git -C "$REPO_DIR" cat-file -e "${TARGET_REF}^{commit}"
+  if ! git -C "$REPO_DIR" merge-base --is-ancestor "$TARGET_REF" origin/deploy; then
+    echo "[deploy] ERROR: requested SHA is not contained in origin/deploy"
+    exit 2
+  fi
+  TARGET_SHA="$(git -C "$REPO_DIR" rev-parse "$TARGET_REF")"
 else
-  echo "[deploy] Server package.json not found; skipping server install/build"
+  TARGET_SHA="$(git -C "$REPO_DIR" rev-parse origin/deploy)"
 fi
 
-echo "[deploy] Installing client dependencies..."
-cd "$CLIENT_DIR"
+if [ -f "$LAST_GOOD_FILE" ]; then
+  PREVIOUS_SHA="$(tr -d '\r\n' < "$LAST_GOOD_FILE")"
+else
+  PREVIOUS_SHA="$(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || true)"
+fi
+
+RELEASE_DIR="$RELEASES_DIR/${TARGET_SHA:0:12}-$RUN_ID"
+write_state "running" "$PREVIOUS_SHA" "preparing candidate" 0
+
+echo "[deploy] Creating isolated release worktree: $RELEASE_DIR"
+git -C "$REPO_DIR" worktree prune
+git -C "$REPO_DIR" worktree add --detach "$RELEASE_DIR" "$TARGET_SHA"
+
+ln -s "$SERVER_ENV_SOURCE" "$RELEASE_DIR/server/.env"
+if [ -d "$SHARED_SERVER_DIR/uploads" ]; then
+  ln -s "$SHARED_SERVER_DIR/uploads" "$RELEASE_DIR/server/uploads"
+else
+  mkdir -p "$SHARED_SERVER_DIR/uploads"
+  ln -s "$SHARED_SERVER_DIR/uploads" "$RELEASE_DIR/server/uploads"
+fi
+ln -s "$CLIENT_ENV_SOURCE" "$RELEASE_DIR/client/.env.local"
+
+echo "[deploy] Candidate SHA: $TARGET_SHA"
+echo "[deploy] Building candidate while the current production version stays online..."
+
+cd "$RELEASE_DIR/server"
 npm ci --prefer-offline
+npm run type-check
+npm run build
 
-echo "[deploy] Applying explicit Payload migrations..."
-NODE_ENV=production npm run payload:prepare-production
-NODE_ENV=production npm run payload:migrate
-
-echo "[deploy] Migrating legacy blog content into Payload (source rows remain untouched)..."
-NODE_ENV=production npm run admin:migrate-content
-
-echo "[deploy] Syncing canonical editable site content into Payload..."
-NODE_ENV=production npm run admin:sync-site-content
-
-echo "[deploy] Syncing the supplied 05.05.2024 event document into Payload as historical archive..."
-NODE_ENV=production npm run cms:sync-events-document
-
-echo "[deploy] Building client (clean .next, no-lint to save RAM)..."
-rm -rf .next
+cd "$RELEASE_DIR/client"
+npm ci --prefer-offline
+npm run type-check
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=2560}"
 export NEXT_TELEMETRY_DISABLED=1
 npx next build --no-lint
-
 if [ ! -f .next/BUILD_ID ]; then
-  echo "[deploy] ERROR: build failed — .next/BUILD_ID missing (likely OOM). Aborting."
+  echo "[deploy] ERROR: candidate client build has no .next/BUILD_ID"
   exit 1
 fi
-echo "[deploy] Client build OK: $(cat .next/BUILD_ID)"
 
-echo "[deploy] Starting PM2 services..."
-# Recreate server process so an old PM2 definition cannot keep executing the
-# stale git-tree build instead of the runtime build prepared above.
-pm2 delete vandrouka-server 2>/dev/null || true
-cd "$SERVER_DIR"
-NODE_ENV=production pm2 start dist/index.js \
+echo "[deploy] Running production static QA shipped with the candidate..."
+cd "$RELEASE_DIR"
+node qa/run-production-static.mjs
+
+write_state "running" "$PREVIOUS_SHA" "candidate built; entering transactional switch" 0
+
+echo "[deploy] Saving current PM2 definitions for automatic rollback..."
+pm2 save
+PM2_HOME_EFFECTIVE="${PM2_HOME:-$HOME/.pm2}"
+PM2_DUMP_BACKUP="$STATE_DIR/pm2-before-$RUN_ID.json"
+cp -a "$PM2_HOME_EFFECTIVE/dump.pm2" "$PM2_DUMP_BACKUP"
+chmod 600 "$PM2_DUMP_BACKUP"
+
+echo "[deploy] Stopping production only after the candidate has built successfully..."
+SWITCH_STARTED=1
+pm2 stop vandrouka-client vandrouka-server >/dev/null 2>&1 || true
+
+cd "$RELEASE_DIR/server"
+echo "[deploy] Creating pre-migration database backup while writes are stopped..."
+BACKUP_BEFORE="$(ls -1t /var/backups/vandrouka/postgres/*.dump 2>/dev/null | head -1 || true)"
+NODE_ENV=production APP_ENV=production npm run backup:db
+DB_BACKUP="$(ls -1t /var/backups/vandrouka/postgres/*.dump 2>/dev/null | head -1 || true)"
+if [ -z "$DB_BACKUP" ] || [ ! -f "$DB_BACKUP" ] || [ "$DB_BACKUP" = "$BACKUP_BEFORE" ]; then
+  echo "[deploy] ERROR: a fresh database backup was not created"
+  exit 1
+fi
+MUTATION_STARTED=1
+
+echo "[deploy] Applying server SQL migrations..."
+NODE_ENV=production APP_ENV=production npm run migrate
+
+echo "[deploy] Checking one-shot customer137-v3 catalog release..."
+set +e
+NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3:status
+CUSTOMER137_STATUS=$?
+set -e
+if [ "$CUSTOMER137_STATUS" -eq 0 ]; then
+  echo "[deploy] customer137-v3 already applied; skipping."
+elif [ "$CUSTOMER137_STATUS" -eq 20 ]; then
+  NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3
+else
+  echo "[deploy] ERROR: customer137-v3 status check failed with code $CUSTOMER137_STATUS"
+  false
+fi
+
+cd "$RELEASE_DIR/client"
+echo "[deploy] Applying Payload migrations and canonical CMS sync..."
+NODE_ENV=production npm run payload:prepare-production
+NODE_ENV=production npm run payload:migrate
+NODE_ENV=production npm run admin:migrate-content
+NODE_ENV=production npm run admin:sync-site-content
+NODE_ENV=production npm run cms:sync-events-document
+
+echo "[deploy] Starting candidate release under PM2..."
+pm2 delete vandrouka-client vandrouka-server >/dev/null 2>&1 || true
+cd "$RELEASE_DIR/server"
+NODE_ENV=production APP_ENV=production pm2 start dist/index.js \
   --name vandrouka-server \
-  --cwd "$SERVER_DIR" \
+  --cwd "$RELEASE_DIR/server" \
   --max-memory-restart 450M \
   --time
 
-cd "$REPO_DIR"
-pm2 start vandrouka-client --update-env 2>/dev/null || pm2 restart vandrouka-client --update-env
+cd "$RELEASE_DIR/client"
+NODE_ENV=production PORT=3000 pm2 start npm \
+  --name vandrouka-client \
+  --cwd "$RELEASE_DIR/client" \
+  -- start
 
-echo "[deploy] Waiting 8s for startup..."
-sleep 8
+wait_http "http://127.0.0.1:4000/api/health" 40 3
+wait_http "http://127.0.0.1:3000/auth" 40 3
+wait_http "${PUBLIC_URL%/}/api/health" 20 3
 
-echo "[deploy] PM2 status:"
-pm2 list
+SERVER_CWD="$(pm2 jlist | node -e '
+let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const a=JSON.parse(s);const p=a.find(x=>x.name==="vandrouka-server");process.stdout.write(p?.pm2_env?.pm_cwd||"")})')"
+CLIENT_CWD="$(pm2 jlist | node -e '
+let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const a=JSON.parse(s);const p=a.find(x=>x.name==="vandrouka-client");process.stdout.write(p?.pm2_env?.pm_cwd||"")})')"
+if [ "$SERVER_CWD" != "$RELEASE_DIR/server" ] || [ "$CLIENT_CWD" != "$RELEASE_DIR/client" ]; then
+  echo "[deploy] ERROR: PM2 is not running the candidate release"
+  false
+fi
 
-echo "[deploy] CSS sanity check..."
-BUILD_ID="$(cat "$CLIENT_DIR/.next/BUILD_ID")"
-MISSING=0
-while IFS= read -r css_path; do
-  css_file="$CLIENT_DIR/.next/static/css/$(basename "$css_path")"
-  if [ ! -f "$css_file" ]; then
-    echo "[deploy] ERROR: HTML references missing CSS: $css_path (build $BUILD_ID)"
-    MISSING=1
+pm2 save
+ln -sfn "$RELEASE_DIR" "$CURRENT_LINK"
+printf '%s\n' "$TARGET_SHA" > "$LAST_GOOD_FILE"
+chmod 600 "$LAST_GOOD_FILE"
+
+# Promote the deploy runner only after the release itself is healthy. A broken
+# candidate can therefore never replace the last-known-good deployment engine.
+if [ -f "$RELEASE_DIR/deploy.sh" ]; then
+  install -m 700 "$RELEASE_DIR/deploy.sh" "$STATE_DIR/deploy-runner.sh.new"
+  mv -f "$STATE_DIR/deploy-runner.sh.new" "$STATE_DIR/deploy-runner.sh"
+fi
+
+write_state "success" "$TARGET_SHA" "candidate healthy" 1
+MUTATION_STARTED=0
+trap - ERR TERM INT
+
+echo "[deploy] SUCCESS target=$TARGET_SHA release=$RELEASE_DIR"
+echo "[deploy] Last-known-good marker updated: $LAST_GOOD_FILE"
+
+echo "[deploy] Keeping the newest five release worktrees and pruning older inactive ones..."
+mapfile -t release_dirs < <(find "$RELEASES_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | awk 'NR>5 {sub(/^[^ ]+ /, ""); print}')
+for old_dir in "${release_dirs[@]}"; do
+  if [ "$old_dir" = "$RELEASE_DIR" ]; then
+    continue
   fi
-done < <(curl -fsSL http://127.0.0.1:3000/auth | grep -oE '/_next/static/css/[^"]+\.css' | sort -u)
+  git -C "$REPO_DIR" worktree remove --force "$old_dir" >/dev/null 2>&1 || rm -rf "$old_dir"
+done
+git -C "$REPO_DIR" worktree prune
 
-if [ "$MISSING" -ne 0 ]; then
-  echo "[deploy] CSS mismatch — hard-restarting client..."
-  pm2 stop vandrouka-client
-  sleep 2
-  pm2 start vandrouka-client --update-env
-  sleep 4
-fi
-
-echo "[deploy] Recent server logs:"
-pm2 logs vandrouka-server --lines 15 --nostream 2>&1 || true
-
-echo "[deploy] Recent client logs:"
-pm2 logs vandrouka-client --lines 15 --nostream 2>&1 || true
-
-echo "[deploy] HTTP check:"
-curl -fsSI http://127.0.0.1:3000/auth | head -4
-curl -fsS http://127.0.0.1:4000/api/health | head -c 400; echo
-
-if [ -x "$REPO_DIR/scripts/install-db-backup-timer.sh" ]; then
-  echo "[deploy] Installing/updating daily database-backup timer..."
-  SERVER_DIR="$SERVER_DIR" "$REPO_DIR/scripts/install-db-backup-timer.sh"
-else
-  echo "[deploy] WARNING: database-backup timer installer not found"
-fi
-
-if [ "${RUN_OFFICIAL_CONTENT_RELEASE:-0}" = "1" ]; then
-  echo "[deploy] Running strict official catalog/event content release..."
-  REPO_DIR="$REPO_DIR" SERVER_DIR="$SERVER_DIR" CLIENT_DIR="$CLIENT_DIR" \
-    PUBLIC_URL="${PUBLIC_URL:-https://beltripplanner.com}" \
-    CONFIRM_DB_BACKUP="${CONFIRM_DB_BACKUP:-0}" \
-    "$REPO_DIR/scripts/release-official-content.sh"
-else
-  echo "[deploy] Official content release skipped. To execute it after an approved DB backup, run with RUN_OFFICIAL_CONTENT_RELEASE=1 CONFIRM_DB_BACKUP=1."
-fi
-
-echo "[deploy] Done at $(date)"
+echo "[deploy] Done at $(date -Is)"

@@ -726,3 +726,55 @@
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 }
+
+// ── List / map presentation switch ───────────────────────────────────────────
+.viewSwitch {
+  width: 156px;
+  flex: 0 0 auto;
+}
+
+.mapSection {
+  display: grid;
+  gap: $space-5;
+  min-width: 0;
+}
+
+.mapSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-5;
+  color: var(--c-text-muted);
+  font-size: $fs-12;
+  min-height: 20px;
+}
+
+.mapLoadingState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-card;
+  background: var(--c-surface);
+  color: var(--c-text-muted);
+  font-size: $fs-14;
+}
+
+@media (max-width: 1180px) {
+  .viewSwitch {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: $bp-md - 1) {
+  .viewSwitch {
+    width: 100%;
+  }
+
+  .mapSummary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: $space-2;
+  }
+}
