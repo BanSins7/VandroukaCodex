@@ -1,4 +1,4 @@
-import sourceDocument from "./eventsDocument2024.json";
+import curatedDocument from "./curatedEvents2024.json";
 import { localCalendarDate, parseCalendarDate } from "../lib/calendar";
 
 export interface AppEvent {
@@ -50,17 +50,51 @@ export function eventCategoryId(sourceCategory: string): EventCategoryId {
 }
 
 /**
- * Canonical offline fallback: an exact structured snapshot of the supplied 05.05.2024
- * source document. There are no invented/mock events here. Live CMS data wins whenever
- * Payload is reachable; this snapshot only keeps the public archive usable during CMS
- * maintenance.
+ * Final public calendar snapshot: only the events for which the customer
+ * supplied a photograph are included. The event details come from the
+ * verified/enriched event dataset; the image paths point to local assets.
  */
-export const allEvents: AppEvent[] = (sourceDocument.events as unknown as AppEvent[]).map((event) => ({
+const curatedEvents = curatedDocument.events as unknown as AppEvent[];
+
+export const allEvents: AppEvent[] = curatedEvents.map((event) => ({
   ...event,
-  status: "archived",
-  verificationStatus: "historical",
-  sourceYear: 2024,
+  status: "published",
+  sourceYear: event.sourceYear ?? 2024,
 }));
+
+function comparableEventTitle(value: string) {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase("ru")
+    .replace(/[«»„“”"'`]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * The public calendar is deliberately limited to the events for which the
+ * customer supplied approved photographs. CMS records may still contain the
+ * historical archive, but only this curated set is exposed publicly.
+ *
+ * Curated metadata is authoritative for this release (verified dates/details
+ * and the supplied local image); CMS can still contribute fields that are not
+ * present in the curated snapshot.
+ */
+export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
+  const byId = new Map(source.map((event) => [event.id, event]));
+  const byTitle = new Map(source.map((event) => [comparableEventTitle(event.title), event]));
+
+  return allEvents.map((curated) => {
+    const cms = byId.get(curated.id) ?? byTitle.get(comparableEventTitle(curated.title));
+    return {
+      ...(cms ?? {}),
+      ...curated,
+      id: curated.id,
+      image: curated.image,
+      status: "published",
+    };
+  });
+}
 
 export function eventYear(event: AppEvent): number | null {
   const start = parseCalendarDate(event.eventDate);

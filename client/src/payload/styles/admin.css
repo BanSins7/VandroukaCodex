@@ -1379,3 +1379,51 @@ header *:has(> .vandrouka-admin-icon-wrap) {
     line-height: 1.25;
   }
 }
+
+/* ── CMS completeness: direct media uploads ───────────────────────────── */
+.vandrouka-uploadable-url-field {
+  display: grid;
+  gap: 8px;
+}
+
+.vandrouka-uploadable-url-field > input[type="text"] {
+  width: 100%;
+}
+
+.vandrouka-uploadable-url-actions,
+.vandrouka-inline-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vandrouka-uploadable-url-actions input[type="file"],
+.vandrouka-inline-upload input[type="file"] {
+  max-width: min(100%, 360px);
+}
+
+.vandrouka-uploadable-url-preview {
+  width: min(100%, 420px);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--theme-elevation-50);
+}
+
+.vandrouka-uploadable-url-preview img,
+.vandrouka-uploadable-url-preview video {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.vandrouka-inline-upload {
+  margin-top: 8px;
+}
+
+.vandrouka-inline-upload-error {
+  color: var(--theme-error-600);
+  width: 100%;
+}

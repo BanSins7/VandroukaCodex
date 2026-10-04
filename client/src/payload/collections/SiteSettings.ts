@@ -13,7 +13,7 @@ export const SiteSettings: CollectionConfig = {
     group: "Настройки сайта",
     defaultColumns: ["site_name", "status", "updatedAt"],
     description:
-      "Основные настройки BELTRIP. Контакты, медиа, SEO и данные подвала сгруппированы отдельно, чтобы не искать поля в длинной форме.",
+      "Основные настройки BELTRIP. Контакты, реквизиты, медиа и SEO сгруппированы отдельно. Загружаемые файлы сохраняются в постоянное CMS-хранилище.",
   },
   access: {
     read: ({ req }) => (req.user ? true : { status: { equals: "published" } }),
@@ -62,7 +62,12 @@ export const SiteSettings: CollectionConfig = {
               required: true,
               validate: (value) => validateCmsPublicAssetUrl(value, true),
               defaultValue: "/beltrip-logo.webp",
-              admin: { width: "65%", description: "Путь из public или HTTPS URL из медиатеки/CDN." },
+              custom: { uploadKind: "image" },
+              admin: {
+                width: "65%",
+                description: "Загрузите изображение или укажите безопасный внутренний путь / HTTPS URL.",
+                components: { Field: "@/payload/components/UploadableUrlField" },
+              },
             },
           ],
         },
@@ -122,11 +127,11 @@ export const SiteSettings: CollectionConfig = {
         {
           type: "row",
           fields: [
-            { name: "hero_summer_video", type: "text", label: "Летнее видео", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/hero-summer.webm", admin: { width: "50%", description: "Путь из public или HTTPS URL." } },
-            { name: "hero_winter_video", type: "text", label: "Зимнее видео", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/hero-winter.webm", admin: { width: "50%", description: "Путь из public или HTTPS URL." } },
+            { name: "hero_summer_video", type: "text", label: "Летнее видео", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/hero-summer.webm", custom: { uploadKind: "video" }, admin: { width: "50%", description: "Загрузите MP4/WebM или укажите путь / HTTPS URL.", components: { Field: "@/payload/components/UploadableUrlField" } } },
+            { name: "hero_winter_video", type: "text", label: "Зимнее видео", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/hero-winter.webm", custom: { uploadKind: "video" }, admin: { width: "50%", description: "Загрузите MP4/WebM или укажите путь / HTTPS URL.", components: { Field: "@/payload/components/UploadableUrlField" } } },
           ],
         },
-        { name: "default_og_image", type: "text", label: "Изображение для соцсетей", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/opengraph-image", admin: { description: "Путь из public или HTTPS URL." } },
+        { name: "default_og_image", type: "text", label: "Изображение для соцсетей", validate: (value) => validateCmsPublicAssetUrl(value, true), defaultValue: "/opengraph-image", custom: { uploadKind: "image" }, admin: { description: "Загрузите изображение или укажите путь / HTTPS URL.", components: { Field: "@/payload/components/UploadableUrlField" } } },
       ],
     },
     {
@@ -145,21 +150,7 @@ export const SiteSettings: CollectionConfig = {
         },
       ],
     },
-    {
-      type: "collapsible",
-      label: "Подвал и разработчик",
-      admin: { initCollapsed: true },
-      fields: [
-        { name: "footer_copyright", type: "text", label: "Правообладатель", defaultValue: "BELTRIP · Самозанятый Гюрханель Ю.А." },
-        {
-          type: "row",
-          fields: [
-            { name: "developer_name", type: "text", label: "Разработчик", defaultValue: "dioxoid.com", admin: { width: "35%" } },
-            { name: "developer_url", type: "text", label: "Сайт разработчика", validate: validateOptionalHttpsCmsUrl, defaultValue: "https://dioxoid.com", admin: { width: "65%" } },
-          ],
-        },
-      ],
-    },
+
   ],
   hooks: {
     beforeValidate: [({ data }) => ({ ...(data ?? {}), singleton_key: "main" })],

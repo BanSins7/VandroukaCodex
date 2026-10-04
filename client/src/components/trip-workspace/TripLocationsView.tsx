@@ -18,7 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
-import { catalogDisplayName } from "@/lib/catalogLocations";
+import { catalogDisplayName, defaultVisitDuration } from "@/lib/catalogLocations";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -225,10 +225,10 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         name: p.name,
         coordinates: p.coordinates,
         description: p.description,
-        estimatedTime: p.estimatedTime ?? "",
+        estimatedTime: p.estimatedTime?.trim() || defaultVisitDuration(locale),
       }))
     );
-  }, [isGuest, setRoutePoints, tripId, tripLocations]);
+  }, [isGuest, locale, setRoutePoints, tripId, tripLocations]);
 
   const toRoutePlaces = useCallback(
     (ids: Set<string>, labels?: Map<string, { name: string; description: string }>): RoutePlaceInput[] => {
@@ -285,17 +285,21 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       const places = toRoutePlaces(ids, labels);
       setRoutePoints(
         tripId,
-        places.map((p) => ({
-          id: p.id,
-          name: p.name,
-          coordinates: p.coordinates,
-          description: p.description,
-          estimatedTime: "",
-        }))
+        places.map((p) => {
+          const cachedDuration = placeCacheRef.current.get(p.id)?.duration?.trim();
+          const existingDuration = trip?.routePoints.find((point) => point.id === p.id)?.estimatedTime?.trim();
+          return {
+            id: p.id,
+            name: p.name,
+            coordinates: p.coordinates,
+            description: p.description,
+            estimatedTime: cachedDuration || existingDuration || defaultVisitDuration(locale),
+          };
+        })
       );
       return places;
     },
-    [setRoutePoints, toRoutePlaces, tripId]
+    [locale, setRoutePoints, toRoutePlaces, trip?.routePoints, tripId]
   );
 
   useEffect(() => {
@@ -719,7 +723,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             : null;
           const durationLabel = place.durationKey && place.duration
             ? t(place.durationKey, place.duration)
-            : place.duration ?? t("tripWorkspace.locations.unknownDuration");
+            : place.duration?.trim() || defaultVisitDuration(locale);
 
           return (
             <article
@@ -962,7 +966,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                   <span>
                     {detailPlace.durationKey && detailPlace.duration
                       ? t(detailPlace.durationKey, detailPlace.duration)
-                      : detailPlace.duration ?? t("tripWorkspace.locations.unknownDuration")}
+                      : detailPlace.duration?.trim() || defaultVisitDuration(locale)}
                   </span>
                 </div>
               </div>

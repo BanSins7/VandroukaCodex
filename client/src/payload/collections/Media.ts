@@ -94,10 +94,14 @@ export const Media: CollectionConfig = {
         {
           name: "url",
           type: "text",
-          label: "Путь / URL файла",
+          label: "Файл / URL",
           required: true,
           validate: (value) => validateCmsPublicAssetUrl(value, true),
-          admin: { description: "Например /media/mir-castle.webp или https://cdn.example.by/mir-castle.webp" },
+          custom: { uploadKind: "media" },
+          admin: {
+            description: "Можно загрузить файл прямо здесь или указать безопасный внутренний путь / HTTPS URL.",
+            components: { Field: "@/payload/components/UploadableUrlField" },
+          },
         },
       ],
     },

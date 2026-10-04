@@ -175,9 +175,11 @@ export const LandingEvents: CollectionConfig = {
           label: "Фото",
           required: true,
           validate: (value) => validateCmsPublicAssetUrl(value, true),
+          custom: { uploadKind: "image" },
           admin: {
             description:
-              "URL или внутренний путь к изображению. Для архивного импорта сначала используется фото локации, затем качественный BELTRIP fallback.",
+              "Загрузите фото прямо здесь или укажите URL / внутренний путь. Для архивного импорта сначала используется фото локации, затем BELTRIP fallback.",
+            components: { Field: "@/payload/components/UploadableUrlField" },
           },
         },
         {
@@ -192,11 +194,17 @@ export const LandingEvents: CollectionConfig = {
                 { label: "Фото карточки каталога", value: "catalog" },
                 { label: "Wikimedia / открытая лицензия", value: "wikimedia" },
                 { label: "BELTRIP fallback", value: "beltrip-fallback" },
-                { label: "Добавлено вручную", value: "manual" },
+                { label: "Собственное фото BELTRIP", value: "owned" },
+                { label: "Внешнее фото / добавлено вручную", value: "manual" },
               ],
               admin: { width: "50%" },
             },
-            { name: "photo_catalog_id", type: "text", label: "Карточка-источник", admin: { width: "50%", readOnly: true } },
+            {
+              name: "photo_catalog_id",
+              type: "text",
+              label: "ID карточки каталога",
+              admin: { width: "50%", description: "Заполняется для источника «Фото карточки каталога»." },
+            },
           ],
         },
         {
@@ -206,8 +214,22 @@ export const LandingEvents: CollectionConfig = {
             { name: "photo_license_code", type: "text", label: "Лицензия", admin: { width: "40%" } },
           ],
         },
-        { name: "photo_license_url", type: "text", label: "Ссылка на лицензию", validate: validateOptionalHttpHttpsCmsUrl, admin: { readOnly: true } },
-        { name: "photo_verified_at", type: "date", label: "Фото проверено", admin: { readOnly: true, date: { pickerAppearance: "dayAndTime" } } },
+        {
+          name: "photo_license_url",
+          type: "text",
+          label: "Ссылка на лицензию",
+          validate: validateOptionalHttpHttpsCmsUrl,
+          admin: { description: "Для Wikimedia и свободных лицензий укажите страницу лицензии, если она есть." },
+        },
+        {
+          name: "photo_verified_at",
+          type: "date",
+          label: "Права на фото проверены",
+          admin: {
+            date: { pickerAppearance: "dayAndTime" },
+            description: "Заполните после фактической проверки источника и прав. Без этой даты публикация запрещена.",
+          },
+        },
       ],
     },
 
@@ -219,9 +241,11 @@ export const LandingEvents: CollectionConfig = {
         {
           name: "photo_source_url",
           type: "text",
-          label: "Внутренний URL источника фото",
+          label: "Страница-источник фотографии",
           validate: validateOptionalHttpHttpsCmsUrl,
-          admin: { readOnly: true, description: "Техническое поле. Не выводится в публичном API." },
+          admin: {
+            description: "Обязательна для внешнего фото. Укажите страницу, где размещён оригинал или подтверждение прав. В публичной карточке не показывается.",
+          },
         },
         {
           type: "row",
@@ -279,6 +303,11 @@ export const LandingEvents: CollectionConfig = {
           if (!photoVerified) throw new Error("Перед публикацией подтвердите права на фотографию");
           if (photoType === "catalog" && !String(merged.photo_catalog_id ?? "").trim()) {
             throw new Error("Для фото из каталога должна быть указана карточка-источник");
+          }
+          if (photoType === "owned") {
+            if (!String(merged.photo_attribution ?? "").trim()) {
+              throw new Error("Для собственного фото укажите правообладателя / атрибуцию");
+            }
           }
           if (photoType === "wikimedia" || photoType === "manual") {
             if (!String(merged.photo_source_url ?? "").trim() || !String(merged.photo_license_code ?? "").trim() || !String(merged.photo_attribution ?? "").trim()) {

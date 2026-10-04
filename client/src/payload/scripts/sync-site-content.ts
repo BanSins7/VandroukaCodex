@@ -159,18 +159,6 @@ const defaultLinks = [
   ["primary", "/catalog", "publicLayout.catalog"],
   ["primary", "/events", "publicLayout.events"],
   ["primary", "/tariffs", "publicLayout.tariffs"],
-  ["footer-product", "/planner", "publicLayout.planner"],
-  ["footer-product", "/tariffs", "publicLayout.tariffs"],
-  ["footer-product", "/faq", "publicLayout.faq"],
-  ["footer-product", "/catalog", "publicLayout.catalog"],
-  ["footer-product", "/events", "publicLayout.events"],
-  ["footer-product", "/blog", "publicLayout.blog"],
-  ["footer-company", "/about", "publicLayout.about"],
-  ["footer-company", "/contacts", "landing.footerContacts"],
-  ["footer-company", "/cooperation", "cooperation.footerLink"],
-  ["footer-company", "/privacy", "landing.footerPrivacy"],
-  ["footer-company", "/terms", "landing.footerTerms"],
-  ["footer-company", "/payment-info", "paymentInfo.footerLink"],
   ["landing-legal", "/privacy", "footer.privacy"],
   ["landing-legal", "/terms", "footer.terms"],
   ["landing-legal", "/cooperation", "footer.cooperation"],
@@ -306,6 +294,8 @@ async function run() {
   const mediaSeeds = [
     { slot_key: "site.logo", title: "Логотип BELTRIP", kind: "image", url: String(settingsDoc.logo_url || "/beltrip-logo.webp"), alt_ru: "BELTRIP" },
     { slot_key: "auth.hero.background", title: "Фон экрана авторизации", kind: "image", url: "/images/belarus-lakes-hero.png", alt_ru: "Озёра Беларуси" },
+    { slot_key: "payment.webpay-logo", title: "Логотип WEBPAY в подвале", kind: "image", url: "/payments/webpay.webp", alt_ru: "WEBPAY" },
+    { slot_key: "payment.schemes", title: "Платёжные системы в подвале", kind: "image", url: "/payments/payment-schemes-no-erip.webp", alt_ru: "Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS" },
   ] as const;
   const existingMedia = await payload.find({ collection: "site-media", overrideAccess: true, limit: 500, pagination: false });
   const mediaSlots = new Set(existingMedia.docs.map((doc) => String((doc as any).slot_key || "")));

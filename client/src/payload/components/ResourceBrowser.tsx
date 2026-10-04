@@ -10,11 +10,13 @@ const resources: Record<string, { title: string; description: string }> = {
   messages: { title: "Сообщения", description: "Личные данные. Доступ только администраторам и модераторам; удаление мягкое." },
   members: { title: "Участники поездок", description: "Роли и статусы участников поездок." },
   invites: { title: "Приглашения", description: "Приглашения в поездки и их текущий статус." },
-  friends: { title: "Друзья", description: "Связи пользователей без приватных профилей." },
+  friends: { title: "Друзья", description: "Связи пользователей без приватных профилей. Изменение дружбы выполняется через пользовательский flow, чтобы сохранить двустороннюю консистентность." },
+  bookings: { title: "Бронирования", description: "Бронирования поездок. Записи доступны для диагностики; изменение выполняется через поездку, потому что подтверждение синхронизируется с бюджетом и календарём." },
+  notifications: { title: "Уведомления", description: "Системные и пользовательские уведомления. Можно просмотреть доставку и состояние прочтения." },
   "escort-requests": { title: "Заявки сопровождения", description: "Заявки на сопровождение поездок и их рабочие статусы." },
   "partner-requests": { title: "Заявки партнёров", description: "Заявки на добавление объектов в каталог и мероприятий в календарь." },
-  "billing-payments": { title: "Платежи", description: "Журнал платежей: тариф, способ, сумма, статус и связанный пользователь или поездка." },
-  "billing-subscriptions": { title: "Подписки", description: "Активные и завершённые подписки пользователей и групп." },
+  "billing-payments": { title: "Платежи", description: "Неизменяемый финансовый журнал: тариф, способ, сумма, статус и связанный пользователь или поездка. Ручное редактирование банковской истории намеренно запрещено." },
+  "billing-subscriptions": { title: "Подписки", description: "Активные и завершённые подписки пользователей и групп. Изменения выполняются только биллинговым flow, чтобы не обходить проверку прав доступа и платежей." },
   news: { title: "Новости", description: "Публикации из авторитетной таблицы news_articles." },
   catalog: { title: "Каталог мест", description: "Канонические туристические места Беларуси. Сохранение карточки запускает обновление RAG Алеси." },
   "rag-health": { title: "Состояние RAG", description: "Количество индексных фрагментов; embeddings и исходный текст скрыты." },
@@ -48,6 +50,8 @@ const columnLabels: Record<string, string> = {
   calendar: "Календарь", locations: "Места", invites: "Приглашения", target_kind: "Назначение", plan_tier: "Тариф",
   billing_period: "Период", payment_method: "Способ оплаты", provider: "Провайдер", paid_at: "Оплачено",
   refunded_at: "Возвращено", subject_kind: "Тип подписки", tier: "Тариф", current_period_start: "Начало периода",
+  paid_by_email: "Оплатил", split_with: "Разделено между", transport_mode: "Транспорт", offer_id: "ID предложения",
+  action_url: "Ссылка", read_at: "Прочитано", email_sent_at: "Email отправлен", email_error: "Ошибка email", event_at: "Событие", message: "Сообщение",
   current_period_end: "Окончание периода", auto_renew: "Автопродление", source_payment_id: "Платёж-основание",
   cancelled_at: "Отменено", unesco_status: "ЮНЕСКО", content_status: "Публикация", rag_status: "RAG",
   alesya_enabled: "Алеся",
@@ -65,6 +69,8 @@ const preferredColumns: Record<string, string[]> = {
   members: ["trip", "email", "name", "role", "status", "location", "joined_at"],
   invites: ["trip", "email", "status", "sent_at"],
   friends: ["user_email", "friend_email", "note", "shared_count", "created_at"],
+  bookings: ["trip", "title", "type", "category", "amount", "currency", "status", "paid_by_email", "created_at"],
+  notifications: ["user_email", "trip", "type", "title", "message", "read_at", "email_sent_at", "created_at"],
   "escort-requests": ["id", "trip", "requester_email", "subtype", "status", "comment", "created_at"],
   "partner-requests": ["request_type", "object_name", "event_name", "contact_name", "email", "status", "created_at"],
   "billing-payments": ["id", "user_email", "trip", "plan_tier", "amount", "currency", "status", "paid_at", "created_at"],
@@ -101,7 +107,7 @@ type EditorField = {
   key: string;
   label: string;
   section: string;
-  type?: "text" | "number" | "date" | "select" | "toggle" | "textarea" | "multiselect";
+  type?: "text" | "number" | "date" | "datetime-local" | "select" | "toggle" | "textarea" | "multiselect";
   options?: FieldOption[];
   description?: string;
   placeholder?: string;
@@ -110,6 +116,7 @@ type EditorField = {
   max?: number;
   step?: number;
   hideOnCreate?: boolean;
+  uploadKind?: "image" | "video" | "media";
 };
 type EditorSection = { key: string; title: string; description?: string };
 
@@ -148,12 +155,13 @@ const editorSections: Record<string, EditorSection[]> = {
     { key: "publication", title: "Публикация" },
   ],
   catalog: [
-    { key: "main", title: "Основная информация", description: "Название и описание должны однозначно описывать реальный объект." },
-    { key: "taxonomy", title: "Тематики и Алеся", description: "Выберите все подходящие коллекции. Эти признаки используются в фильтрах каталога и RAG Алеси." },
-    { key: "location", title: "Местоположение", description: "Координаты обязательны для полноценной карточки, карты и ответов Алеси." },
-    { key: "visit", title: "Посещение" },
-    { key: "source", title: "Источник данных", description: "Источник хранится внутри CMS и нужен для проверки фактов; публично технический provenance не показывается." },
-    { key: "publication", title: "Публикация", description: "Новая карточка сначала сохраняется как черновик. После проверки данных и фото её можно опубликовать." },
+    { key: "main", title: "Основная информация", description: "Полное содержимое карточки на всех поддерживаемых языках." },
+    { key: "taxonomy", title: "Тематики и Алеся", description: "Тематики, fallback локалей и участие карточки в RAG Алеси." },
+    { key: "location", title: "Местоположение", description: "Адрес, координаты и источник геокодинга." },
+    { key: "visit", title: "Посещение", description: "Рейтинг, стоимость, длительность и режим работы вместе с источниками и датами проверки." },
+    { key: "source", title: "Источник данных", description: "Происхождение карточки и сроки актуальности данных." },
+    { key: "photoRights", title: "Права на фотографию", description: "Публикация фото разрешена только после заполнения источника, атрибуции, лицензии и даты проверки." },
+    { key: "publication", title: "Публикация", description: "Опубликованная карточка должна иметь координаты, источник, локали/fallback и подтверждённое фото." },
   ],
 };
 
@@ -181,44 +189,80 @@ const editorFields: Record<string, EditorField[]> = {
     { key: "tag", label: "Тег", section: "content" },
     { key: "title", label: "Заголовок", section: "content", wide: true },
     { key: "summary", label: "Краткое описание", section: "content", type: "textarea", wide: true },
-    { key: "image", label: "URL изображения", section: "visual", wide: true, placeholder: "https://..." },
+    { key: "image", label: "Изображение", section: "visual", wide: true, placeholder: "https://...", uploadKind: "image", description: "Загрузите изображение или укажите HTTPS URL / внутренний путь." },
     { key: "position", label: "Порядок показа", section: "publication", type: "number", min: 0, description: "Чем меньше число, тем выше новость в списке. Обычно менять не нужно." },
     { key: "is_published", label: "Показывать новость", section: "publication", type: "toggle", description: "Включите после финальной проверки текста и изображения." },
   ],
   catalog: [
-    { key: "name", label: "Название", section: "main", wide: true },
+    { key: "name", label: "Название (основное)", section: "main", wide: true },
+    { key: "name_ru", label: "Название RU", section: "main", wide: true },
+    { key: "name_be", label: "Название BE", section: "main", wide: true },
     { key: "name_en", label: "Название EN", section: "main", wide: true },
-    { key: "description", label: "Описание", section: "main", type: "textarea", wide: true },
+    { key: "name_zh", label: "Название ZH", section: "main", wide: true },
+    { key: "description", label: "Описание (основное)", section: "main", type: "textarea", wide: true },
+    { key: "description_ru", label: "Описание RU", section: "main", type: "textarea", wide: true },
+    { key: "description_be", label: "Описание BE", section: "main", type: "textarea", wide: true },
+    { key: "description_en", label: "Описание EN", section: "main", type: "textarea", wide: true },
+    { key: "description_zh", label: "Описание ZH", section: "main", type: "textarea", wide: true },
     { key: "category", label: "Основная категория", section: "main", type: "select", options: [
       { label: "Культура", value: "culture" }, { label: "Еда", value: "food" },
       { label: "Природа", value: "nature" }, { label: "Развлечения", value: "entertainment" },
     ] },
+    { key: "source_category", label: "Категория источника", section: "main", description: "Служебная исходная классификация объекта." },
 
     { key: "theme_tags", label: "Тематические коллекции", section: "taxonomy", type: "multiselect", options: THEME_OPTIONS, wide: true },
-    { key: "aliases", label: "Другие названия", section: "taxonomy", wide: true, description: "Через запятую: исторические названия, варианты написания, названия на других языках." },
+    { key: "aliases", label: "Другие названия", section: "taxonomy", wide: true, description: "Через запятую: исторические названия и варианты написания." },
     { key: "unesco_status", label: "Статус ЮНЕСКО", section: "taxonomy", type: "select", options: [
       { label: "Нет", value: "none" }, { label: "Всемирное наследие", value: "world-heritage" },
       { label: "Предварительный список", value: "tentative" }, { label: "Нематериальное наследие", value: "intangible" },
     ] },
     { key: "protected_area_tags", label: "Охраняемая территория", section: "taxonomy", type: "multiselect", options: PROTECTED_OPTIONS, wide: true },
-    { key: "alesya_enabled", label: "Использовать карточку в Алесе", section: "taxonomy", type: "toggle", wide: true, description: "Если включено, после индексации карточка становится каноническим источником RAG Алеси." },
+    { key: "locale_fallbacks", label: "Fallback языков", section: "taxonomy", type: "multiselect", wide: true, description: "Если перевод отсутствует, разрешите использовать основной русский текст для выбранной локали.", options: [
+      { label: "RU", value: "ru" }, { label: "BE", value: "be" }, { label: "EN", value: "en" }, { label: "ZH", value: "zh" },
+    ] },
+    { key: "alesya_enabled", label: "Использовать карточку в Алесе", section: "taxonomy", type: "toggle", wide: true },
 
     { key: "city", label: "Город / населённый пункт", section: "location" },
     { key: "region", label: "Область", section: "location" },
-    { key: "address", label: "Адрес", section: "location", wide: true, placeholder: "Улица, дом или понятное описание места" },
+    { key: "address", label: "Адрес", section: "location", wide: true },
     { key: "lat", label: "Широта", section: "location", type: "number", min: 51.2, max: 56.3, step: 0.000001 },
     { key: "lng", label: "Долгота", section: "location", type: "number", min: 23.1, max: 32.8, step: 0.000001 },
+    { key: "geocoding_source", label: "Источник координат", section: "location", wide: true },
 
     { key: "rating", label: "Рейтинг", section: "visit", type: "number", min: 0, max: 10, step: 0.1 },
-    { key: "price", label: "Цена (текст)", section: "visit", placeholder: "Например: бесплатно или от 10 BYN" },
+    { key: "rating_source_url", label: "Источник рейтинга", section: "visit", wide: true, placeholder: "https://..." },
+    { key: "rating_scale", label: "Шкала рейтинга", section: "visit", type: "number", min: 1, max: 100, step: 0.1 },
+    { key: "rating_count", label: "Количество оценок", section: "visit", type: "number", min: 0, step: 1 },
+    { key: "rating_verified_at", label: "Рейтинг проверен", section: "visit", type: "datetime-local" },
+    { key: "price", label: "Цена (текст)", section: "visit" },
     { key: "entry_fee", label: "Вход, BYN", section: "visit", type: "number", min: 0, step: 0.01 },
-    { key: "duration", label: "Рекомендуемая длительность", section: "visit", placeholder: "Например: 2–3 часа" },
+    { key: "entry_fee_source_url", label: "Источник цены входа", section: "visit", wide: true, placeholder: "https://..." },
+    { key: "entry_fee_source_reference", label: "Примечание к источнику цены", section: "visit", wide: true },
+    { key: "entry_fee_verified_at", label: "Цена проверена", section: "visit", type: "datetime-local" },
+    { key: "duration", label: "Рекомендуемая длительность", section: "visit", placeholder: "Например: 1-2 часа" },
+    { key: "duration_minutes", label: "Длительность, минут", section: "visit", type: "number", min: 1, max: 10080, step: 1 },
+    { key: "duration_source", label: "Источник длительности", section: "visit", wide: true },
+    { key: "duration_verified_at", label: "Длительность проверена", section: "visit", type: "datetime-local" },
     { key: "working_hours", label: "Режим работы", section: "visit", type: "textarea", wide: true },
+    { key: "working_hours_source_url", label: "Источник режима работы", section: "visit", wide: true, placeholder: "https://..." },
+    { key: "working_hours_source_reference", label: "Примечание к режиму работы", section: "visit", wide: true },
+    { key: "working_hours_verified_at", label: "Режим работы проверен", section: "visit", type: "datetime-local" },
 
-    { key: "source_reference", label: "Источник / примечание", section: "source", wide: true, description: "Например: Belarus.by, официальный сайт учреждения или admin-manual." },
+    { key: "source_reference", label: "Источник / примечание", section: "source", wide: true },
     { key: "source_url", label: "URL источника", section: "source", wide: true, placeholder: "https://..." },
+    { key: "source_fetched_at", label: "Источник получен", section: "source", type: "datetime-local" },
+    { key: "source_verified_at", label: "Источник проверен", section: "source", type: "datetime-local" },
+    { key: "last_verified_at", label: "Карточка проверена", section: "source", type: "datetime-local" },
+    { key: "stale_after", label: "Считать устаревшей после", section: "source", type: "datetime-local" },
 
-    { key: "content_status", label: "Статус публикации", section: "publication", type: "select", hideOnCreate: true, wide: true, description: "Статус «Опубликовано» автоматически включает карточку на сайте; остальные статусы скрывают её из публичного каталога.", options: [
+    { key: "photo_source_url", label: "Страница-источник фото", section: "photoRights", wide: true, placeholder: "https://..." },
+    { key: "photo_attribution", label: "Атрибуция", section: "photoRights", wide: true },
+    { key: "photo_license_code", label: "Код лицензии", section: "photoRights", placeholder: "cc-by-sa-4.0 / proprietary-approved" },
+    { key: "photo_license_url", label: "Ссылка на лицензию", section: "photoRights", wide: true, placeholder: "https://..." },
+    { key: "photo_verified_at", label: "Права проверены", section: "photoRights", type: "datetime-local" },
+    { key: "photo_approved", label: "Фото подтверждено", section: "photoRights", type: "toggle", wide: true },
+
+    { key: "content_status", label: "Статус публикации", section: "publication", type: "select", hideOnCreate: true, wide: true, options: [
       { label: "Черновик", value: "draft" }, { label: "На проверке", value: "pending" },
       { label: "Опубликовано", value: "published" }, { label: "Отклонено", value: "rejected" },
       { label: "Архив", value: "archived" },
@@ -237,19 +281,53 @@ function looksLikeCorruptedText(value: unknown): boolean {
   return text.length >= 3 && /^\?+(?:\s+\?+)*$/.test(text);
 }
 
+function toDateTimeInput(value: unknown): string {
+  const text = String(value ?? "").trim();
+  if (!text) return "";
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function toIsoOrNull(value: unknown): string | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function nullText(value: unknown): string | null {
+  const text = String(value ?? "").trim();
+  return text || null;
+}
+
+function nullableNumber(value: unknown): number | null {
+  if (value === "" || value == null) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function prepareEditingRow(resource: string, row: Row): Row {
   if (resource === "catalog") {
-    return {
+    const dateKeys = [
+      "rating_verified_at", "entry_fee_verified_at", "duration_verified_at", "working_hours_verified_at",
+      "source_fetched_at", "source_verified_at", "last_verified_at", "stale_after", "photo_verified_at",
+    ];
+    const prepared: Row = {
       ...row,
       theme_tags: csvValues(row.theme_tags),
       aliases: csvValues(row.aliases).join(", "),
       protected_area_tags: csvValues(row.protected_area_tags),
+      locale_fallbacks: csvValues(row.locale_fallbacks),
       unesco_status: row.unesco_status || "none",
       source_reference: row.source_reference || "",
       source_url: row.source_url || "",
       working_hours: row.working_hours || "",
       address: row.address || "",
     };
+    for (const key of dateKeys) prepared[key] = toDateTimeInput(row[key]);
+    return prepared;
   }
   if (resource !== "users" || !looksLikeCorruptedText(row.name)) return { ...row };
   return { ...row, name: "", _corruptedName: true };
@@ -375,29 +453,87 @@ function patchBody(resource: string, row: Row, isNew = false) {
   };
   if (resource === "catalog") {
     const base = {
-      name: row.name,
-      nameEn: row.name_en || null,
-      description: row.description,
+      name: String(row.name ?? "").trim(),
+      nameRu: nullText(row.name_ru),
+      nameEn: nullText(row.name_en),
+      nameBe: nullText(row.name_be),
+      nameZh: nullText(row.name_zh),
+      description: String(row.description ?? "").trim(),
+      descriptionRu: nullText(row.description_ru),
+      descriptionEn: nullText(row.description_en),
+      descriptionBe: nullText(row.description_be),
+      descriptionZh: nullText(row.description_zh),
+      localeFallbacks: csvValues(row.locale_fallbacks),
       category: row.category,
-      city: row.city || null,
-      region: row.region || null,
-      address: row.address || null,
+      sourceCategory: nullText(row.source_category),
+      city: nullText(row.city),
+      region: nullText(row.region),
+      address: nullText(row.address),
+      geocodingSource: nullText(row.geocoding_source),
       themeTags: csvValues(row.theme_tags),
       aliases: csvValues(row.aliases),
       unescoStatus: row.unesco_status && row.unesco_status !== "none" ? row.unesco_status : null,
       protectedAreaTags: csvValues(row.protected_area_tags),
       alesyaEnabled: Boolean(row.alesya_enabled),
       rating: row.rating === "" || row.rating == null ? 0 : Number(row.rating),
-      price: row.price ?? "",
-      entryFee: row.entry_fee === "" || row.entry_fee == null ? null : Number(row.entry_fee),
-      duration: row.duration ?? "",
-      workingHours: row.working_hours ? String(row.working_hours) : null,
-      sourceReference: row.source_reference ? String(row.source_reference) : "admin-manual",
-      sourceUrl: row.source_url ? String(row.source_url) : null,
+      ratingSourceUrl: nullText(row.rating_source_url),
+      ratingScale: nullableNumber(row.rating_scale),
+      ratingCount: nullableNumber(row.rating_count),
+      ratingVerifiedAt: toIsoOrNull(row.rating_verified_at),
+      price: String(row.price ?? ""),
+      entryFee: nullableNumber(row.entry_fee),
+      entryFeeSourceUrl: nullText(row.entry_fee_source_url),
+      entryFeeSourceReference: nullText(row.entry_fee_source_reference),
+      entryFeeVerifiedAt: toIsoOrNull(row.entry_fee_verified_at),
+      duration: String(row.duration ?? ""),
+      durationMinutes: nullableNumber(row.duration_minutes),
+      durationSource: nullText(row.duration_source),
+      durationVerifiedAt: toIsoOrNull(row.duration_verified_at),
+      workingHours: nullText(row.working_hours),
+      workingHoursSourceUrl: nullText(row.working_hours_source_url),
+      workingHoursSourceReference: nullText(row.working_hours_source_reference),
+      workingHoursVerifiedAt: toIsoOrNull(row.working_hours_verified_at),
+      sourceReference: nullText(row.source_reference) ?? "admin-manual",
+      sourceUrl: nullText(row.source_url),
+      sourceFetchedAt: toIsoOrNull(row.source_fetched_at),
+      sourceVerifiedAt: toIsoOrNull(row.source_verified_at),
+      lastVerifiedAt: toIsoOrNull(row.last_verified_at),
+      staleAfter: toIsoOrNull(row.stale_after),
+      photoSourceUrl: nullText(row.photo_source_url),
+      photoAttribution: nullText(row.photo_attribution),
+      photoLicenseCode: nullText(row.photo_license_code),
+      photoLicenseUrl: nullText(row.photo_license_url),
+      photoVerifiedAt: toIsoOrNull(row.photo_verified_at),
+      photoApproved: Boolean(row.photo_approved),
       lat: Number(row.lat),
       lng: Number(row.lng),
     };
-    if (isNew) return base;
+    if (isNew) {
+      // The create endpoint intentionally writes a safe draft. Advanced metadata is
+      // applied immediately afterwards through the normal validated PATCH endpoint.
+      return {
+        name: base.name,
+        description: base.description,
+        category: base.category,
+        city: base.city,
+        region: base.region,
+        address: base.address,
+        themeTags: base.themeTags,
+        aliases: base.aliases,
+        unescoStatus: base.unescoStatus,
+        protectedAreaTags: base.protectedAreaTags,
+        alesyaEnabled: base.alesyaEnabled,
+        rating: base.rating,
+        price: base.price,
+        entryFee: base.entryFee,
+        duration: base.duration,
+        workingHours: base.workingHours,
+        sourceReference: base.sourceReference,
+        sourceUrl: base.sourceUrl,
+        lat: base.lat,
+        lng: base.lng,
+      };
+    }
     return {
       ...base,
       contentStatus: row.content_status || "draft",
@@ -436,6 +572,28 @@ function CatalogCurrentPhoto({ row }: { row: Row }) {
 
 function EditorFieldControl({ field, editing, setEditing }: { field: EditorField; editing: Row; setEditing: (row: Row) => void }) {
   const value = editing[field.key];
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
+  async function uploadFieldFile() {
+    if (!uploadFile || !field.uploadKind) return;
+    setUploadBusy(true);
+    setUploadError("");
+    try {
+      const body = new FormData();
+      body.set("file", uploadFile);
+      const response = await fetch("/api/admin/content/media-upload", { method: "POST", body });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "Не удалось загрузить файл");
+      setEditing({ ...editing, [field.key]: String(payload.url ?? "") });
+      setUploadFile(null);
+    } catch (caught) {
+      setUploadError(caught instanceof Error ? caught.message : "Не удалось загрузить файл");
+    } finally {
+      setUploadBusy(false);
+    }
+  }
   if (field.type === "toggle") {
     const checked = Boolean(value);
     return <div className={`vandrouka-editor-field vandrouka-switch-field ${field.wide ? "is-wide" : ""}`}>
@@ -476,7 +634,7 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
     value: String(value ?? ""),
     onChange: (next: string) => setEditing({ ...editing, [field.key]: next }),
   };
-  return <label className={`vandrouka-editor-field ${field.wide ? "is-wide" : ""}`}>
+  return <div className={`vandrouka-editor-field ${field.wide ? "is-wide" : ""}`}>
     <span className="vandrouka-field-label">{field.label}</span>
     {field.description && <small>{field.description}</small>}
     {field.type === "select"
@@ -492,7 +650,18 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
           placeholder={field.placeholder}
           onChange={(event) => common.onChange(event.target.value)}
         />}
-  </label>;
+    {field.uploadKind && <span className="vandrouka-inline-upload">
+      <input
+        type="file"
+        accept={field.uploadKind === "image" ? "image/jpeg,image/png,image/webp" : field.uploadKind === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,video/mp4,video/webm"}
+        disabled={uploadBusy}
+        onChange={(event) => setUploadFile(event.target.files?.[0] ?? null)}
+      />
+      <button className="vandrouka-button is-secondary is-small" type="button" disabled={!uploadFile || uploadBusy} onClick={() => void uploadFieldFile()}>{uploadBusy ? "Загрузка…" : "Загрузить"}</button>
+      {uploadFile && <small>{uploadFile.name}</small>}
+      {uploadError && <small className="vandrouka-inline-upload-error">{uploadError}</small>}
+    </span>}
+  </div>;
 }
 
 export default function ResourceBrowser() {
@@ -645,6 +814,18 @@ export default function ResourceBrowser() {
         ? `${success} Обновление RAG ожидает повторного запуска.`
         : success;
       const createdId = String(payload.row?.id ?? id);
+
+      if (resource === "catalog" && isNewRecord && createdId) {
+        const metadataResponse = await fetch(`/api/admin/content/catalog/${encodeURIComponent(createdId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...patchBody(resource, editing, false), contentStatus: "draft", isActive: false }),
+        });
+        const metadataPayload = await metadataResponse.json().catch(() => ({}));
+        if (!metadataResponse.ok) {
+          throw new Error(`Черновик создан, но расширенные данные не сохранились: ${metadataPayload.error ?? "ошибка сохранения"}`);
+        }
+      }
 
       if (resource === "catalog" && isNewRecord && catalogPhotoFile && createdId) {
         const form = new FormData();
@@ -799,7 +980,21 @@ export default function ResourceBrowser() {
         {resource === "news" && <button className="vandrouka-button is-primary" type="button" onClick={() => setEditing({ _new: true, tag: "", title: "", summary: "", image: "", position: 0, is_published: true })}>Добавить новость</button>}
         {resource === "catalog" && <button className="vandrouka-button is-primary" type="button" onClick={() => {
           setCatalogPhotoFile(null);
-          setEditing({ _new: true, name: "", name_en: "", description: "", category: "culture", theme_tags: ["sightseeing"], aliases: "", unesco_status: "none", protected_area_tags: [], alesya_enabled: true, city: "", region: "", address: "", rating: 0, price: "", entry_fee: "", duration: "", working_hours: "", source_reference: "admin-manual", source_url: "", lat: "", lng: "", content_status: "draft" });
+          setEditing({
+            _new: true,
+            name: "", name_ru: "", name_be: "", name_en: "", name_zh: "",
+            description: "", description_ru: "", description_be: "", description_en: "", description_zh: "",
+            locale_fallbacks: ["en", "be", "zh"], category: "culture", source_category: "",
+            theme_tags: ["sightseeing"], aliases: "", unesco_status: "none", protected_area_tags: [], alesya_enabled: true,
+            city: "", region: "", address: "", geocoding_source: "", lat: "", lng: "",
+            rating: 0, rating_source_url: "", rating_scale: "", rating_count: "", rating_verified_at: "",
+            price: "", entry_fee: "", entry_fee_source_url: "", entry_fee_source_reference: "", entry_fee_verified_at: "",
+            duration: "1-2 часа", duration_minutes: "", duration_source: "", duration_verified_at: "",
+            working_hours: "", working_hours_source_url: "", working_hours_source_reference: "", working_hours_verified_at: "",
+            source_reference: "admin-manual", source_url: "", source_fetched_at: "", source_verified_at: "", last_verified_at: "", stale_after: "",
+            photo_source_url: "", photo_attribution: "", photo_license_code: "", photo_license_url: "", photo_verified_at: "", photo_approved: false,
+            content_status: "draft",
+          });
         }}>Добавить место</button>}
         <a className="vandrouka-button is-secondary" href={exportHref}>Экспорт CSV</a>
       </div>

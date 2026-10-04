@@ -8,11 +8,11 @@
 .beltrip-header-actions { display:flex !important; align-items:center !important; gap:12px !important; margin-left:auto !important; }
 .beltrip-header-planner, .beltrip-header-login { white-space:nowrap !important; }
 .beltrip-language-wrap { position:relative !important; display:inline-flex !important; align-items:center !important; flex:none !important; }
-.beltrip-language-select { width:104px !important; max-width:104px !important; min-width:104px !important; padding-right:34px !important; }
+.beltrip-language-select { width:104px !important; max-width:104px !important; min-width:104px !important; padding-left:18px !important; padding-right:34px !important; }
 .beltrip-language-chevron { position:absolute !important; right:14px !important; top:50% !important; transform:translateY(-50%) !important; pointer-events:none !important; color:#111 !important; }
 @media (min-width:640px) {
   .beltrip-header-actions { gap:16px !important; }
-  .beltrip-language-select { width:124px !important; max-width:124px !important; min-width:124px !important; }
+  .beltrip-language-select { width:124px !important; max-width:124px !important; min-width:124px !important; padding-left:20px !important; }
 }
 @media (min-width:1024px) { .beltrip-header-actions { gap:24px !important; } }
 

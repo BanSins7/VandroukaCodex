@@ -10,6 +10,8 @@ export const ADMIN_RESOURCES = [
   "members",
   "invites",
   "friends",
+  "bookings",
+  "notifications",
   "escort-requests",
   "partner-requests",
   "billing-payments",
@@ -94,6 +96,31 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
     count: "SELECT count(*)::int AS total FROM public.friendships",
     search: "(u.email ILIKE $1 OR friend.email ILIKE $1 OR f.note ILIKE $1)",
     order: "f.created_at DESC",
+  },
+  bookings: {
+    roles: RESOURCE_ROLE_POLICY["bookings"],
+    select: `SELECT b.id, b.trip_id, t.name AS trip, b.type, b.category, b.title,
+                    b.description, b.amount, b.currency, payer.email AS paid_by_email,
+                    b.split_with, b.status, b.transport_mode, b.offer_id,
+                    b.created_at, b.updated_at
+             FROM public.trip_bookings b
+             LEFT JOIN public.trips t ON t.id=b.trip_id
+             LEFT JOIN public.users payer ON payer.id=b.paid_by`,
+    count: "SELECT count(*)::int AS total FROM public.trip_bookings",
+    search: "(b.id::text ILIKE $1 OR t.name ILIKE $1 OR b.title ILIKE $1 OR b.category ILIKE $1 OR payer.email ILIKE $1)",
+    order: "b.created_at DESC",
+  },
+  notifications: {
+    roles: RESOURCE_ROLE_POLICY["notifications"],
+    select: `SELECT n.id, n.user_id, u.email AS user_email, n.trip_id, t.name AS trip,
+                    n.type, n.title, n.message, n.action_url, n.read_at,
+                    n.email_sent_at, n.email_error, n.event_at, n.created_at
+             FROM public.user_notifications n
+             JOIN public.users u ON u.id=n.user_id
+             LEFT JOIN public.trips t ON t.id=n.trip_id`,
+    count: "SELECT count(*)::int AS total FROM public.user_notifications",
+    search: "(n.id ILIKE $1 OR u.email ILIKE $1 OR n.title ILIKE $1 OR n.message ILIKE $1 OR t.name ILIKE $1)",
+    order: "n.created_at DESC",
   },
   "escort-requests": {
     roles: RESOURCE_ROLE_POLICY["escort-requests"],

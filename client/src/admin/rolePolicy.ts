@@ -16,6 +16,8 @@ export const RESOURCE_ROLE_POLICY = {
   members: ROLE_SETS.operations,
   invites: ROLE_SETS.operations,
   friends: ROLE_SETS.operations,
+  bookings: ROLE_SETS.operations,
+  notifications: ROLE_SETS.operations,
   "escort-requests": ROLE_SETS.operations,
   "partner-requests": ROLE_SETS.content,
   "billing-payments": ROLE_SETS.operations,

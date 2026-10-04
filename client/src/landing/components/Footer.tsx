@@ -2,7 +2,7 @@
 
 import { useTranslation } from "react-i18next";
 import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
-import { cmsLinksForZone, isExternalCmsHref } from "@/lib/cmsSiteContent";
+import { cmsLinksForZone, cmsMediaForSlot, isExternalCmsHref } from "@/lib/cmsSiteContent";
 import { platformPageUrl } from "../lib/platformUrl";
 
 const WEBPAY_BANK_LOGOS = {
@@ -22,7 +22,7 @@ function legalNameAsIp(value?: string | null) {
 
 export default function Footer() {
   const { t, i18n } = useTranslation();
-  const { settings, links } = useCmsSiteContent();
+  const { settings, links, media } = useCmsSiteContent();
   const cmsLegalLinks = cmsLinksForZone(links, "landing-legal").filter((item) => !item.href.includes("payment-info"));
   const legalLinks = cmsLegalLinks.length ? cmsLegalLinks : [
     { id: "privacy", label: t("footer.privacy"), href: "/privacy", external: false, position: 0, zone: "landing-legal" as const },
@@ -31,6 +31,8 @@ export default function Footer() {
   ];
   const companyName = legalNameAsIp(settings.companyLegalName);
   const profile = webpayLogoProfile();
+  const webpayLogoUrl = cmsMediaForSlot(media, "payment.webpay-logo", "/payments/webpay.webp");
+  const paymentSchemesUrl = cmsMediaForSlot(media, "payment.schemes", "/payments/payment-schemes-no-erip.webp");
 
   return (
     <footer className="relative z-10 mt-auto w-full overflow-hidden bg-white pb-8 pt-16 text-black md:pb-12 md:pt-24">
@@ -58,9 +60,9 @@ export default function Footer() {
 
       <div className="mx-auto mt-12 w-[calc(100%-3rem)] max-w-[1440px] border-t border-black pt-8">
         <a href={platformPageUrl("/payment-info", i18n.language)} className="mx-auto flex w-full max-w-[1250px] flex-col items-center justify-center gap-5" aria-label={t("paymentInfo.footerLink")}>
-          <img src="/payments/webpay.webp" alt="WEBPAY" className="h-8 w-auto object-contain md:h-9" />
+          <img src={webpayLogoUrl} alt="WEBPAY" className="h-8 w-auto object-contain md:h-9" />
           <div className="flex w-full flex-wrap items-center justify-center gap-4">
-            <img src="/payments/payment-schemes-no-erip.webp" alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS" className="h-auto w-full max-w-[1180px] object-contain" />
+            <img src={paymentSchemesUrl} alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS" className="h-auto w-full max-w-[1180px] object-contain" />
             {profile !== "other" && <img src={WEBPAY_BANK_LOGOS[profile]} alt={profile === "mtbank" ? "МТБанк" : "Сбер Банк"} className="h-10 w-10 object-contain" />}
           </div>
         </a>

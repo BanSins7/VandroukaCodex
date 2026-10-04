@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
 import { CmsRichText } from "./CmsRichText";
 import { CmsPageBlocks } from "./CmsPageBlocks";
+import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
 import styles from "./PublicPage.module.scss";
 
 const DATA_ITEMS = ["s2Item1", "s2Item2", "s2Item3", "s2Item4"] as const;
@@ -15,7 +16,8 @@ export function PrivacyContent() {
   const cmsPage = useCmsPage("privacy");
   const cmsBodyEnabled = hasCmsBody(cmsPage);
   const cmsBlocksEnabled = hasCmsBlocks(cmsPage);
-  const privacyEmail = t("legal.emailPrivacy");
+  const { settings } = useCmsSiteContent();
+  const privacyEmail = settings.privacyEmail || t("legal.emailPrivacy");
 
   return (
     <div className={styles.page}>

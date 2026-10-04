@@ -219,9 +219,14 @@ export const BlogPosts: CollectionConfig = {
         {
           name: "cover_image",
           type: "text",
-          label: "Обложка URL",
+          label: "Обложка",
           validate: (value) => validateCmsPublicAssetUrl(value, true),
           defaultValue: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1200&q=80",
+          custom: { uploadKind: "image" },
+          admin: {
+            description: "Загрузите изображение или укажите внутренний путь / HTTPS URL.",
+            components: { Field: "@/payload/components/UploadableUrlField" },
+          },
         },
         { name: "tags", type: "textarea", label: "Теги", defaultValue: "", admin: { description: "Через запятую: Минск, кафе, маршрут." } },
         { name: "author_role", type: "text", label: "Подпись автора", defaultValue: "Путешественник BELTRIP" },

@@ -1821,7 +1821,7 @@
       "priceHint": "Стоимость: {{price}}",
       "durationHint": "Время: {{duration}}",
       "unknownPrice": "Стоимость уточняйте",
-      "unknownDuration": "Время посещения не указано",
+      "unknownDuration": "1-2 часа",
       "stale": "требует проверки",
       "photoCredit": "Фото: {{attribution}}, {{license}}.",
       "source": "Источник",

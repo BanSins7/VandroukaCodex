@@ -411,16 +411,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const departure = trip?.creationState?.departureLocation;
   const originStop = useMemo(() => {
-    // The departure point is a real part of a solo trip even before the user
-    // adds attractions. Group trips keep per-participant origins in transport
-    // plans, so we do not manufacture a shared group starting point.
+    // The trip departure point is part of the canonical route for both solo
+    // and group trips. Participant transport layers may add personal origins,
+    // but they must not hide the route's shared start marker.
     if (!departure?.label?.trim()) return null;
-    if (!isGuest && trip?.creationState?.tripType === "friends") return null;
     return buildOriginStop(
       departure,
       t("tripWorkspace.route.myLocation")
     );
-  }, [departure, isGuest, t, trip?.creationState?.tripType]);
+  }, [departure, t]);
   const firstRealStop = useMemo(
     () => stops.find((stop) => stop.type !== "free-day") ?? null,
     [stops]

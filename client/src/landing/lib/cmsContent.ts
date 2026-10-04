@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Article } from "../data/articles";
-import type { AppEvent } from "../data/eventsData";
+import { curateCalendarEvents, type AppEvent } from "../data/eventsData";
 
 type BlogPost = {
   id: string;
@@ -39,7 +39,7 @@ export function useCmsEvents(fallback: AppEvent[]) {
     fetch("/api/cms/events", { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
-        if (payload?.available === true && Array.isArray(payload.events)) setEvents(payload.events);
+        if (payload?.available === true && Array.isArray(payload.events)) setEvents(curateCalendarEvents(payload.events));
       })
       .catch((error) => {
         if (error instanceof Error && error.name !== "AbortError") console.warn("[landing/events] CMS fallback", error);

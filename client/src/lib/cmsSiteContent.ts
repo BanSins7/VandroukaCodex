@@ -2,8 +2,6 @@ import type { AppLocale } from "@/i18n/locales";
 
 export type CmsLinkZone =
   | "primary"
-  | "footer-product"
-  | "footer-company"
   | "landing-legal"
   | "app-footer";
 

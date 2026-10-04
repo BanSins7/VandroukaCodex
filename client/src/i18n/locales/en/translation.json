@@ -1821,7 +1821,7 @@
       "priceHint": "Price: {{price}}",
       "durationHint": "Duration: {{duration}}",
       "unknownPrice": "Check the current price",
-      "unknownDuration": "Visit duration unavailable",
+      "unknownDuration": "1-2 hours",
       "stale": "needs verification",
       "photoCredit": "Photo: {{attribution}}, {{license}}.",
       "source": "Source",

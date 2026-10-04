@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Clock, MapPin, Search, Star } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
+import { defaultVisitDuration } from "@/lib/catalogLocations";
 import styles from "./CatalogScreenClient.module.scss";
 
 type Locale = "ru" | "en" | "be" | "zh";
@@ -127,6 +128,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
   const price = item.entryFee == null
     ? null
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
+  const visitDuration = item.duration?.trim() || defaultVisitDuration(i18n.language);
 
   if (!item.image || !item.photo || photoFailed) return null;
 
@@ -138,7 +140,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
         <div className={styles.cardMeta}>
           {location && <span className={styles.metaItem}><MapPin size={12} aria-hidden />{location}</span>}
           {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.workingHours}</span>}
-          {!item.workingHours && item.duration && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.duration}</span>}
+          {!item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{visitDuration}</span>}
           {item.rating != null && item.ratingMeta && (
             <span className={styles.metaItem}>
               <Star size={12} aria-hidden />{item.rating.toFixed(1)}/{item.ratingMeta.scale} · {item.ratingMeta.count}

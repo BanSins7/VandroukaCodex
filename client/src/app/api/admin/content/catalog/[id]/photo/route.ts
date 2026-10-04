@@ -104,17 +104,18 @@ export async function POST(req: NextRequest, context: { params: Promise<{ id: st
 
       const updated = await client.query(
         `UPDATE public.location_catalog SET
-           photo_source_url=$1,
-           photo_attribution=$2,
-           photo_license_code=$3,
+           image=$1,
+           photo_source_url=$2,
+           photo_attribution=$3,
+           photo_license_code=$4,
            photo_license_url=NULL,
            photo_verified_at=now(),
            photo_approved=true,
-           moderated_by=$4,
+           moderated_by=$5,
            moderated_at=now()
-         WHERE id=$5
+         WHERE id=$6
          RETURNING *`,
-        [sourcePageUrl, attribution, licenseCode, admin.email, id],
+        [`/api/locations/catalog/${encodeURIComponent(id)}/photo.webp`, sourcePageUrl, attribution, licenseCode, admin.email, id],
       );
 
       await writeAdminAudit(

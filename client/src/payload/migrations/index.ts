@@ -6,6 +6,7 @@ import * as migration_20260824_090000_cms_site_content_calendar from './20260824
 import * as migration_20260824_110000_cms_finish_admin_auth from './20260824_110000_cms_finish_admin_auth';
 import * as migration_20260824_150000_events_document_import from './20260824_150000_events_document_import';
 import * as migration_20260825_120000_remove_legacy_2fa from './20260825_120000_remove_legacy_2fa';
+import * as migration_20261004_080000_cms_completeness from './20261004_080000_cms_completeness';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20260825_120000_remove_legacy_2fa.up,
     down: migration_20260825_120000_remove_legacy_2fa.down,
     name: '20260825_120000_remove_legacy_2fa',
+  },
+  {
+    up: migration_20261004_080000_cms_completeness.up,
+    down: migration_20261004_080000_cms_completeness.down,
+    name: '20261004_080000_cms_completeness',
   },
 ];

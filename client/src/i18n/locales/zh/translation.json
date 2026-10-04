@@ -1821,7 +1821,7 @@
       "priceHint": "价格：{{price}}",
       "durationHint": "时长：{{duration}}",
       "unknownPrice": "请查询当前价格",
-      "unknownDuration": "暂无建议游览时长",
+      "unknownDuration": "1-2 小时",
       "stale": "需要核实",
       "photoCredit": "照片：{{attribution}}，{{license}}。",
       "source": "来源",

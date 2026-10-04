@@ -64,6 +64,19 @@ function catalogLocale(locale: string): CatalogLocale {
   return "ru";
 }
 
+export function defaultVisitDuration(locale = "ru"): string {
+  switch (catalogLocale(locale)) {
+    case "en":
+      return "1-2 hours";
+    case "be":
+      return "1-2 гадзіны";
+    case "zh":
+      return "1-2 小时";
+    default:
+      return "1-2 часа";
+  }
+}
+
 function isSlugLike(value: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+){2,}$/.test(value.trim());
 }
@@ -308,6 +321,6 @@ export function buildRoutePointsFromCatalog(
     name: catalogDisplayName(place, locale),
     coordinates: place.coordinates,
     description: place.description,
-    estimatedTime: place.duration ?? undefined,
+    estimatedTime: place.duration?.trim() || defaultVisitDuration(locale),
   }));
 }

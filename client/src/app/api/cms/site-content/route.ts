@@ -39,8 +39,6 @@ const LOCALE_ALT_FIELD: Record<AppLocale, string> = {
 
 const LINK_ZONES = new Set<CmsLinkZone>([
   "primary",
-  "footer-product",
-  "footer-company",
   "landing-legal",
   "app-footer",
 ]);

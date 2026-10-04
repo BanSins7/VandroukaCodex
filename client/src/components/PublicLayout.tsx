@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/ui/ThemeSwitcher";
 import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
 import {
   cmsLinksForZone,
+  cmsMediaForSlot,
   isExternalCmsHref,
   type CmsSiteLink,
 } from "@/lib/cmsSiteContent";
@@ -43,7 +44,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const router = useRouter();
   const pathname = usePathname();
   const { t, i18n } = useTranslation();
-  const { settings, links } = useCmsSiteContent();
+  const { settings, links, media } = useCmsSiteContent();
   const { isAuthenticated } = useAuthStore();
   const { changeLocale, pendingLocale } = useLocaleController();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -75,6 +76,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         fallbackLink("cooperation", "landing-legal", t("footer.cooperation"), "/cooperation", 2),
       ];
   const companyName = legalNameAsIp(settings.companyLegalName);
+  const webpayLogoUrl = cmsMediaForSlot(media, "payment.webpay-logo", "/payments/webpay.webp");
+  const paymentSchemesUrl = cmsMediaForSlot(media, "payment.schemes", "/payments/payment-schemes-no-erip.webp");
 
   const accountPath = isAuthenticated ? "/dashboard" : "/auth";
 
@@ -190,9 +193,9 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
             <div className={styles.footerPayments}>
               <Link href={href("/payment-info")} className={styles.footerPaymentBlock} aria-label={t("paymentInfo.footerLink")}>
-                <img src="/payments/webpay.webp" alt="WEBPAY" className={styles.footerWebpay} />
+                <img src={webpayLogoUrl} alt="WEBPAY" className={styles.footerWebpay} />
                 <img
-                  src="/payments/payment-schemes-no-erip.webp"
+                  src={paymentSchemesUrl}
                   alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS"
                   className={styles.footerSchemes}
                 />

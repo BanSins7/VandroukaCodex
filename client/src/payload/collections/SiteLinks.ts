@@ -6,9 +6,7 @@ import { validateCmsActionHref } from "@/lib/cmsUrl";
 
 const LINK_ZONES = [
   { label: "Главное меню", value: "primary" },
-  { label: "Подвал — Продукт", value: "footer-product" },
-  { label: "Подвал — Компания", value: "footer-company" },
-  { label: "Лендинг — юридические ссылки", value: "landing-legal" },
+  { label: "Публичный подвал — юридические ссылки", value: "landing-legal" },
   { label: "Личный кабинет — подвал", value: "app-footer" },
 ] as const;
 
@@ -20,7 +18,7 @@ export const SiteLinks: CollectionConfig = {
     group: "Настройки сайта",
     defaultColumns: ["label_ru", "zone", "href", "status", "position"],
     description:
-      "Пункты главного меню и подвала. Выберите зону, подписи и ссылку. Поле «Порядок отображения» нужно только для перестановки пунктов внутри одной зоны.",
+      "Только реально используемые зоны интерфейса: главное меню, юридические ссылки публичного подвала и подвал личного кабинета. Устаревшие зоны подвала больше не предлагаются.",
   },
   access: {
     read: ({ req }) => (req.user ? true : { status: { equals: "published" } }),

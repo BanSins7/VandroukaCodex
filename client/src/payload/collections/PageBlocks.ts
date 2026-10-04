@@ -105,7 +105,7 @@ export const PageBlocks: CollectionConfig = {
               label: "Страница (slug)",
               required: true,
               index: true,
-              admin: { description: "Например: about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq" },
+              admin: { description: "Укажите slug существующей страницы. Можно использовать и новую страницу, созданную в разделе «Страницы сайта»." },
             },
             {
               name: "eyebrow",
@@ -182,7 +182,35 @@ export const PageBlocks: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, req }) => {
+      async ({ data, originalDoc, req }) => {
+        if (!data) return data;
+        const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
+        const pageSlug = normalizedSlug(merged.page_slug);
+        const locale = String(merged.locale ?? "ru");
+        const pageResult = await req.payload.find({
+          collection: "pages",
+          overrideAccess: true,
+          where: { and: [{ slug: { equals: pageSlug } }, { locale: { equals: locale } }] },
+          limit: 1,
+          pagination: false,
+        });
+        if (pageResult.docs.length === 0) {
+          throw new Error(`Страница «${pageSlug}» для языка ${locale.toUpperCase()} не существует. Сначала создайте страницу.`);
+        }
+        if (String(merged.kind ?? "section") === "image") {
+          const slot = String(merged.media_slot ?? "").trim();
+          if (!slot) throw new Error("Для блока с изображением выберите медиа-слот");
+          const mediaResult = await req.payload.find({
+            collection: "site-media",
+            overrideAccess: true,
+            where: { slot_key: { equals: slot } },
+            limit: 1,
+            pagination: false,
+          });
+          if (mediaResult.docs.length === 0) {
+            throw new Error(`Медиа-слот «${slot}» не найден. Сначала создайте запись в «Медиатеке».`);
+          }
+        }
         if (req.user) data.updated_by = (req.user as { email?: string; id?: string | number }).email ?? String((req.user as { id?: string | number }).id ?? "");
         return data;
       },

@@ -1821,7 +1821,7 @@
       "priceHint": "Кошт: {{price}}",
       "durationHint": "Працягласць: {{duration}}",
       "unknownPrice": "Кошт удакладняйце",
-      "unknownDuration": "Працягласць наведвання не пазначана",
+      "unknownDuration": "1-2 гадзіны",
       "stale": "патрабуе праверкі",
       "photoCredit": "Фота: {{attribution}}, {{license}}.",
       "source": "Крыніца",

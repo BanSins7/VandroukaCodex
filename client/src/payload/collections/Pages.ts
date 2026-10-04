@@ -31,6 +31,12 @@ function normalizedSlug(value: unknown) {
     .replace(/^-+|-+$/g, "");
 }
 
+const RESERVED_DYNAMIC_SLUGS = new Set([
+  "admin", "api", "auth", "login", "register", "reset-password", "verify-email",
+  "dashboard", "profile", "groups", "join", "shared-trip", "planner", "catalog",
+  "events", "blog", "journal", "pricing", "uploads",
+]);
+
 export const Pages: CollectionConfig = {
   slug: "pages",
   labels: { singular: "Страница", plural: "Страницы сайта" },
@@ -90,7 +96,7 @@ export const Pages: CollectionConfig = {
               label: "Адрес (slug)",
               required: true,
               index: true,
-              admin: { width: "35%", description: "about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq" },
+              admin: { width: "35%", description: "Любой безопасный slug. Новые опубликованные страницы автоматически доступны по /<slug>." },
             },
           ],
         },
@@ -126,6 +132,10 @@ export const Pages: CollectionConfig = {
         const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
         const slug = normalizedSlug(merged.slug);
         const locale = String(merged.locale ?? "ru");
+        if (!slug) throw new Error("Укажите адрес страницы (slug)");
+        if (RESERVED_DYNAMIC_SLUGS.has(slug)) {
+          throw new Error(`Адрес «/${slug}» занят системной страницей BELTRIP и не может быть создан через CMS`);
+        }
         return { ...data, slug, locale, page_key: `${slug}:${locale}` };
       },
     ],
