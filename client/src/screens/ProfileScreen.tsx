@@ -593,7 +593,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
     <main className={styles.page}>
       <header className={styles.mobileTop}>
         <button type="button" className={styles.mobileBrand} onClick={() => router.push(withLocale("/dashboard/trips", locale))} aria-label="BELTRIP">
-          <img src="/beltrip-logo.webp" alt="BELTRIP" className={styles.mobileBrandLogo} />
+          <img src="/beltrip-logo.png" alt="BELTRIP" className={styles.mobileBrandLogo} />
         </button>
         <i
           className={displayProfile.avatar ? undefined : styles.avatarFallback}
@@ -605,7 +605,7 @@ export function ProfileScreen({ section = "overview" }: { section?: ProfileSecti
       <section className={styles.canvas}>
         <header className={styles.desktopTop}>
           <button type="button" className={styles.desktopBrand} onClick={() => router.push(withLocale("/dashboard/trips", locale))} aria-label="BELTRIP">
-            <img src="/beltrip-logo.webp" alt="BELTRIP" className={styles.desktopBrandLogo} />
+            <img src="/beltrip-logo.png" alt="BELTRIP" className={styles.desktopBrandLogo} />
           </button>
           <button type="button" className={styles.backDashboard} onClick={() => router.push(withLocale("/dashboard/trips", locale))}>
             {t("profileScreen.backToDashboard")}

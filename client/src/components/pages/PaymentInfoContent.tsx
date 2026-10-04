@@ -96,7 +96,7 @@ export function PaymentInfoContent() {
           <p className={styles.sectionText}>{t("paymentInfo.sampleIntro")}</p>
           <div className={styles.sampleReceipt} aria-label={t("paymentInfo.sampleTitle")}>
             <div className={styles.sampleReceiptHeader}>
-              <img src="/beltrip-logo.webp" alt="BELTRIP" />
+              <img src="/beltrip-logo.png" alt="BELTRIP" />
               <span>{t("paymentInfo.sampleBadge")}</span>
             </div>
             <dl>

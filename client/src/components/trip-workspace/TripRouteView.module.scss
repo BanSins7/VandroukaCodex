@@ -355,9 +355,42 @@
 }
 
 .timelineItem {
+  position: relative;
   display: grid;
   grid-template-columns: 20px 1fr;
   gap: $space-6;
+}
+
+.timelineItemDragging {
+  z-index: 20;
+  opacity: 0.76;
+}
+
+.routeDragHandle {
+  @include flex-center;
+  position: absolute;
+  top: $space-3;
+  right: $space-12;
+  z-index: 8;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--c-border) 85%, transparent);
+  border-radius: $radius-sm;
+  background: color-mix(in srgb, var(--c-surface) 94%, transparent);
+  color: var(--c-text-muted);
+  cursor: grab;
+  touch-action: none;
+  box-shadow: var(--shadow-xs);
+
+  &:hover {
+    color: var(--c-brand-text);
+    border-color: color-mix(in srgb, var(--c-brand) 35%, var(--c-border));
+    background: var(--c-surface);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
 }
 
 .timelineRail {

@@ -1294,12 +1294,16 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     if (!isGuest) {
       const datesToPersist = new Set<string>([snapshot.date, finalDate]);
       void persistCalendarDays(tripId, finalDays, datesToPersist)
-        .then(() => {
+        .then(async () => {
+          // Calendar is allowed to reverse-sync the canonical route. Refresh
+          // both views immediately so a card drag changes route order, legs
+          // and map numbering without waiting for another navigation/reload.
+          await Promise.all([refetch(), refetchRoute(), refetchLocations()]);
           showToast.success(t("tripWorkspace.calendar.eventMoved"));
         })
         .catch(() => {
           showToast.error(t("tripWorkspace.calendar.saveError"));
-          void refetch();
+          void Promise.all([refetch(), refetchRoute(), refetchLocations()]);
         });
     } else {
       showToast.info(t("tripWorkspace.calendar.guestDragHint"));

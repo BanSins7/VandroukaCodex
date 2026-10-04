@@ -66,7 +66,7 @@ export function AuthExperienceShell({
               <span className={styles.headerSpacer} />
             )}
             <Link href="/" className={styles.mobileLogo} aria-label="BELTRIP">
-              <img src="/beltrip-logo.webp" alt="BELTRIP" />
+              <img src="/beltrip-logo.png" alt="BELTRIP" />
             </Link>
           </div>
 

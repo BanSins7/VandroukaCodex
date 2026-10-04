@@ -1984,7 +1984,10 @@
       "exportPdfEmpty": "Маршрут пока пустой",
       "exportPdfError": "Не удалось экспортировать PDF",
       "freeDayTitle": "День свободен: уменьшите даты поездки",
-      "freeDayDescription": "Уменьшите даты поездки."
+      "freeDayDescription": "Уменьшите даты поездки.",
+      "reorderStop": "Перетащить точку маршрута",
+      "orderSaved": "Порядок маршрута обновлён",
+      "orderSaveError": "Не удалось изменить порядок маршрута"
     },
     "budget": {
       "title": "Бюджет поездки",
@@ -2933,8 +2936,8 @@
     "tripGoalCultureDesc": "Музеи, театры и исторические памятники",
     "tripGoalFamily": "Семейный отдых",
     "tripGoalFamilyDesc": "Места, интересные и взрослым, и детям",
-    "tripGoalCustomTitle": "Добавьте свое пожелание",
-    "tripGoalCustomPlaceholder": "Например: тихие места у воды, красивые кафе, советский модернизм...",
+    "tripGoalCustomTitle": "Свои пожелания к поездке",
+    "tripGoalCustomPlaceholder": "Например: тихие места у воды, красивые кафе, советский модернизм, без толп...",
     "tripNameFromPlace": "Поездка в {{place}}",
     "tripNameFromGoal": "{{city}} — {{goal}}",
     "countryFallback": "Беларусь",

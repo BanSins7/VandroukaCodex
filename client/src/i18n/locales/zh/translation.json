@@ -1984,7 +1984,10 @@
       "exportPdfEmpty": "路线依然空荡荡",
       "exportPdfError": "无法导出 PDF",
       "freeDayTitle": "空闲日：缩短行程日期",
-      "freeDayDescription": "请缩短行程日期。"
+      "freeDayDescription": "请缩短行程日期。",
+      "reorderStop": "拖动以调整路线点顺序",
+      "orderSaved": "路线顺序已更新",
+      "orderSaveError": "无法更新路线顺序"
     },
     "budget": {
       "title": "行程预算",
@@ -2933,8 +2936,8 @@
     "tripGoalCultureDesc": "博物馆、剧院和历史古迹",
     "tripGoalFamily": "家庭旅行",
     "tripGoalFamilyDesc": "大人和孩子都喜欢的地方",
-    "tripGoalCustomTitle": "添加您自己的愿望",
-    "tripGoalCustomPlaceholder": "例如：靠近水边的安静地方、上镜的咖啡馆、苏联现代主义......",
+    "tripGoalCustomTitle": "你的旅行偏好",
+    "tripGoalCustomPlaceholder": "例如：安静的水边地点、漂亮的咖啡馆、苏联现代主义、避开人群……",
     "tripNameFromPlace": "{{place}}之旅",
     "tripNameFromGoal": "{{city}} — {{goal}}",
     "countryFallback": "白俄罗斯",

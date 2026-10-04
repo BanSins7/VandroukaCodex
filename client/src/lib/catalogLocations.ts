@@ -262,6 +262,51 @@ export async function fetchCatalogSuggestionsForGoal(
   return (res.items ?? []).slice(0, limit);
 }
 
+export async function fetchCatalogSuggestionsForPreferences(
+  goals: TripGoal[],
+  customWish: string,
+  limit = 36,
+  departure?: { lat?: number; lng?: number },
+): Promise<CatalogLocation[]> {
+  const normalizedGoals = [...new Set(goals.filter(Boolean))];
+  const effectiveGoals = normalizedGoals.length > 0 ? normalizedGoals : (["culture"] as TripGoal[]);
+  const perGoal = Math.max(8, Math.min(18, Math.ceil(limit / effectiveGoals.length)));
+
+  const batches = await Promise.all(
+    effectiveGoals.map((goal) => fetchCatalogSuggestionsForGoal(goal, perGoal, departure).catch(() => [])),
+  );
+
+  const wish = customWish.trim();
+  let wishMatches: CatalogLocation[] = [];
+  if (wish) {
+    const params = new URLSearchParams();
+    params.set("q", wish.slice(0, 240));
+    params.set("limit", String(Math.min(24, Math.max(8, Math.ceil(limit / 2)))));
+    params.set("page", "1");
+    if (Number.isFinite(departure?.lat) && Number.isFinite(departure?.lng)) {
+      params.set("nearLat", String(departure!.lat));
+      params.set("nearLng", String(departure!.lng));
+      params.set("sort", "recommended");
+    }
+    const response = await api.get<{ items?: CatalogLocation[] }>(
+      `/locations/catalog?${params.toString()}`,
+      { skipAuth: true },
+    ).catch(() => ({ items: [] }));
+    wishMatches = response.items ?? [];
+  }
+
+  // Give exact free-text matches priority, then merge category candidates while
+  // preserving the backend recommendation order. Alesya can rank this verified
+  // candidate pool for paid users without inventing locations.
+  const merged = [...wishMatches, ...batches.flat()];
+  const seen = new Set<string>();
+  return merged.filter((place) => {
+    if (!place?.id || seen.has(place.id)) return false;
+    seen.add(place.id);
+    return true;
+  }).slice(0, Math.min(60, Math.max(10, limit)));
+}
+
 /**
  * Fetch lodging candidates from the canonical project catalog near a coordinate.
  * No external Overpass dependency is used.

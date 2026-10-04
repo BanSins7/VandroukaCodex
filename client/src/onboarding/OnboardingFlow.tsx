@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { convertCurrency, convertToEur, roundToBudgetStep } from "@/lib/currencyRates";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
+import { useSubscriptionStore } from "@/store/subscriptionStore";
 import type { TripCreationState } from "@/types/tripCreationState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { TripTypeStep } from "./TripTypeStep";
@@ -217,6 +218,8 @@ export function OnboardingFlow() {
   const updateTrip = useTripsStore((s) => s.updateTrip);
   const patchCreationState = useTripsStore((s) => s.patchCreationState);
   const sendInvites = useTripsStore((s) => s.sendInvites);
+  const canAccessAlesya = useSubscriptionStore((s) => s.features.canAccessAlesya);
+  const loadSubscription = useSubscriptionStore((s) => s.loadSubscription);
 
   const [state, setState] = useState<OnboardingState>({
     step: "tripType",
@@ -250,12 +253,31 @@ export function OnboardingFlow() {
   const hasLocalDraftRef = useRef(false);
   const [isOpeningPlanner, setIsOpeningPlanner] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
+  const [subscriptionResolved, setSubscriptionResolved] = useState(false);
   const stepViewedAtRef = useRef(Date.now());
   const onboardingStartedRef = useRef(false);
 
   useEffect(() => {
     draftTripIdRef.current = draftTripId;
   }, [draftTripId]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    if (!isAuthenticated) {
+      setSubscriptionResolved(true);
+      return;
+    }
+    let cancelled = false;
+    setSubscriptionResolved(false);
+    void loadSubscription()
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setSubscriptionResolved(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isHydrated, loadSubscription]);
 
   useEffect(() => {
     try {
@@ -1002,7 +1024,10 @@ export function OnboardingFlow() {
         <RoutePlanningStep
           departureLocation={state.departureLocation}
           selectedTripGoal={state.selectedTripGoal}
+          selectedTripGoals={state.selectedTripGoals}
           customTripGoal={state.customTripGoal}
+          paidAlesyaEnabled={canAccessAlesya}
+          subscriptionResolved={subscriptionResolved}
           travelDates={state.travelDates}
           budgetMode={state.budgetMode}
           budgetAmount={state.budgetAmount}

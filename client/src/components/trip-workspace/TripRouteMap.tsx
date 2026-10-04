@@ -220,6 +220,7 @@ interface TripRouteMapProps {
   activeStopId: string | null;
   onStopSelect?: (stopId: string) => void;
   onStopDetails?: (stopId: string) => void;
+  onStopReorder?: (activeStopId: string, overStopId: string) => void;
   participantPlans?: ParticipantTravelPlan[];
 }
 
@@ -244,12 +245,85 @@ function participantLineLabel(plan: ParticipantTravelPlan, index: number) {
   });
 }
 
+function isMapReorderableStop(stop: RouteStop): boolean {
+  return stop.id !== ORIGIN_STOP_ID
+    && stop.type !== "free-day"
+    && stop.type !== "accommodation"
+    && stop.type !== "restaurant";
+}
+
+function RouteStopMarker({
+  stop,
+  stops,
+  activeStopId,
+  markerLabel,
+  onStopSelect,
+  onStopReorder,
+}: {
+  stop: RouteStop;
+  stops: RouteStop[];
+  activeStopId: string | null;
+  markerLabel: number;
+  onStopSelect?: (stopId: string) => void;
+  onStopReorder?: (activeStopId: string, overStopId: string) => void;
+}) {
+  const map = useMap();
+  const isService = stop.type === "accommodation" || stop.type === "restaurant";
+  const draggable = Boolean(onStopReorder && isMapReorderableStop(stop));
+
+  return (
+    <Marker
+      position={stop.coordinates}
+      icon={createLabelIcon(
+        stop.name,
+        stop.id === activeStopId,
+        markerLabel,
+        stop.id === ORIGIN_STOP_ID,
+        stop.type,
+      )}
+      zIndexOffset={isService ? -500 : 0}
+      draggable={draggable}
+      eventHandlers={{
+        click: (event) => {
+          L.DomEvent.stopPropagation(event.originalEvent);
+          onStopSelect?.(stop.id);
+        },
+        dragstart: () => {
+          onStopSelect?.(stop.id);
+        },
+        dragend: (event) => {
+          if (!draggable || !onStopReorder) return;
+          const marker = event.target as L.Marker;
+          const droppedPoint = map.latLngToContainerPoint(marker.getLatLng());
+          marker.setLatLng(stop.coordinates);
+
+          let nearest: { id: string; distance: number } | null = null;
+          for (const candidate of stops) {
+            if (candidate.id === stop.id || !isMapReorderableStop(candidate) || !hasValidCoordinates(candidate)) continue;
+            const point = map.latLngToContainerPoint(L.latLng(candidate.coordinates[0], candidate.coordinates[1]));
+            const distance = droppedPoint.distanceTo(point);
+            if (!nearest || distance < nearest.distance) nearest = { id: candidate.id, distance };
+          }
+
+          // Dragging a pin is an ordering gesture, never a coordinate edit.
+          // Require a nearby destination pin so ordinary map panning/dragging
+          // cannot accidentally reshuffle the itinerary.
+          if (nearest && nearest.distance <= 110) {
+            onStopReorder(stop.id, nearest.id);
+          }
+        },
+      }}
+    />
+  );
+}
+
 export function TripRouteMap({
   stops,
   legs,
   activeStopId,
   onStopSelect,
   onStopDetails,
+  onStopReorder,
   participantPlans = [],
 }: TripRouteMapProps) {
   const { t } = useTranslation();
@@ -579,33 +653,17 @@ export function TripRouteMap({
           return connectors;
         })()}
 
-        {stops.filter(hasValidCoordinates).map((stop) => {
-          // Attraction markers sit above service stops on the map: the main
-          // numbered route points are always clickable & readable, while
-          // lodging/food markers stay below for visual hierarchy. Leaflet
-          // zIndexOffset uses 1000-unit steps where default markers are at 0.
-          const isService = stop.type === "accommodation" || stop.type === "restaurant";
-          return (
-            <Marker
-              key={stop.id}
-              position={stop.coordinates}
-              icon={createLabelIcon(
-                stop.name,
-                stop.id === activeStopId,
-                markerLabelById.get(stop.id) ?? 0,
-                stop.id === ORIGIN_STOP_ID,
-                stop.type
-              )}
-              zIndexOffset={isService ? -500 : 0}
-              eventHandlers={{
-                click: (event) => {
-                  L.DomEvent.stopPropagation(event.originalEvent);
-                  onStopSelect?.(stop.id);
-                },
-              }}
-            />
-          );
-        })}
+        {stops.filter(hasValidCoordinates).map((stop) => (
+          <RouteStopMarker
+            key={stop.id}
+            stop={stop}
+            stops={stops}
+            activeStopId={activeStopId}
+            markerLabel={markerLabelById.get(stop.id) ?? 0}
+            onStopSelect={onStopSelect}
+            onStopReorder={onStopReorder}
+          />
+        ))}
         {activeStop && activeStop.id !== ORIGIN_STOP_ID ? (
           <MapPointCard
             key={activeStop.id}

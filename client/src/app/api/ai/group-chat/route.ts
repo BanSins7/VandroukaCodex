@@ -368,7 +368,15 @@ export async function POST(req: NextRequest) {
 
     const currentUserId = typeof aiContext.currentUserId === "string" ? aiContext.currentUserId : undefined;
     const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext), currentUserId);
-    const tripContext = tripSnapshot?.context || String(aiContext.tripBrief ?? "");
+    const persistedTripContext = tripSnapshot?.context?.trim() ?? "";
+    const onboardingPreferences = String(aiContext.tripBrief ?? "").trim();
+    // The server snapshot is authoritative for live trip state, while the
+    // creation-state brief carries onboarding categories and the user's custom
+    // wishes. Merge both so Alesya never loses those preferences in chat.
+    const tripContext = [
+      persistedTripContext,
+      onboardingPreferences ? `ONBOARDING PREFERENCES / USER WISHES:\n${onboardingPreferences}` : "",
+    ].filter(Boolean).join("\n\n");
     const recentThread = String(aiContext.recentThread ?? "");
 
     // Pass 1: understand the whole request with trip + dialogue context.

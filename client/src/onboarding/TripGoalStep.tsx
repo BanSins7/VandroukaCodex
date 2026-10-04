@@ -69,13 +69,13 @@ export function TripGoalStep({
           <span className={styles.customGoalTitle}>
             {t("onboarding.tripGoalCustomTitle")}
           </span>
-          <input
-            type="text"
+          <textarea
             className={styles.customGoalInput}
             value={customTripGoal}
             onChange={(e) => onCustomTripGoalChange(e.target.value)}
             placeholder={t("onboarding.tripGoalCustomPlaceholder")}
-            maxLength={180}
+            maxLength={500}
+            rows={3}
           />
         </span>
       </label>

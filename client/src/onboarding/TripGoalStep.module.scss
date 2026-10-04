@@ -119,6 +119,9 @@
   color: var(--c-text);
   font: inherit;
   font-size: $fs-15;
+  line-height: 1.45;
+  resize: vertical;
+  min-height: 58px;
 
   &::placeholder {
     color: var(--c-text-muted);

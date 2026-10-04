@@ -60,7 +60,7 @@ export type CmsSiteContentPayload = {
 
 export const DEFAULT_CMS_SITE_SETTINGS: CmsSiteSettings = {
   siteName: "BELTRIP",
-  logoUrl: "/beltrip-logo.webp",
+  logoUrl: "/beltrip-logo.png",
   contactEmail: "beltripplanner@gmail.com",
   infoEmail: "beltripplanner@gmail.com",
   supportEmail: "beltripplanner@gmail.com",
@@ -82,6 +82,16 @@ export const DEFAULT_CMS_SITE_SETTINGS: CmsSiteSettings = {
   developerName: "dioxoid.com",
   developerUrl: "https://dioxoid.com",
 };
+
+
+export function normalizeCmsLogoUrl(value: string | null | undefined): string {
+  const url = value?.trim() || DEFAULT_CMS_SITE_SETTINGS.logoUrl;
+  // Chrome on Apple Silicon has shown a white matte when decoding the legacy
+  // transparent WebP. Keep CMS overrides, but normalize the canonical BELTRIP
+  // asset to a PNG with the same alpha channel. The new URL also busts any
+  // cached WebP response from older deployments.
+  return url === "/beltrip-logo.webp" ? "/beltrip-logo.png" : url;
+}
 
 export function cmsLinksForZone(links: CmsSiteLink[], zone: CmsLinkZone) {
   return links

@@ -2,7 +2,12 @@ import type { Trip } from "@/store/tripsStore";
 
 const GOAL_LABELS: Record<string, string> = {
   culture: "культура и история",
+  castles: "замки и усадьбы",
   nature: "природа",
+  gastro: "еда и гастрономия",
+  active: "активный отдых",
+  family: "семейный отдых",
+  // Legacy aliases kept for old trips created before the current onboarding taxonomy.
   food: "еда и гастрономия",
   adventure: "активный отдых",
   relax: "спокойный отдых",
@@ -83,12 +88,12 @@ export function buildTripBriefForAlesya(trip: Trip): string {
   const stops = collectRouteStops(trip);
   if (stops.length) lines.push(`Точки маршрута: ${stops.join(" → ")}`);
 
-  const goal = cs?.selectedTripGoal;
+  const goals = (cs?.selectedTripGoals?.length ? cs.selectedTripGoals : cs?.selectedTripGoal ? [cs.selectedTripGoal] : [])
+    .map((goal) => GOAL_LABELS[goal] ?? goal)
+    .filter((goal, index, all) => Boolean(goal) && all.indexOf(goal) === index);
   const customGoal = cs?.customTripGoal?.trim();
-  if (goal || customGoal) {
-    const preset = goal ? (GOAL_LABELS[goal] ?? goal) : "";
-    lines.push(`Цель поездки: ${customGoal ? `${preset} (${customGoal})` : preset}`);
-  }
+  if (goals.length) lines.push(`Интересы и категории поездки: ${goals.join(", ")}`);
+  if (customGoal) lines.push(`Свои пожелания пользователя: ${customGoal}`);
 
   const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
   const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
@@ -147,9 +152,12 @@ export function buildTripSummaryFallback(trip: Trip): string {
   const members = trip.members?.map((m) => m.name).filter(Boolean) ?? [];
   const groupSize = Math.max(members.length, trip.participantIds?.length ?? 0, 1);
   const customGoal = cs?.customTripGoal?.trim();
-  const goal = customGoal
-    ? `${cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : ""}: ${customGoal}`
-    : cs?.selectedTripGoal ? (GOAL_LABELS[cs.selectedTripGoal] ?? cs.selectedTripGoal) : null;
+  const selectedGoals = (cs?.selectedTripGoals?.length ? cs.selectedTripGoals : cs?.selectedTripGoal ? [cs.selectedTripGoal] : [])
+    .map((item) => GOAL_LABELS[item] ?? item)
+    .filter((item, index, all) => Boolean(item) && all.indexOf(item) === index);
+  const goal = selectedGoals.length || customGoal
+    ? [selectedGoals.join(", "), customGoal].filter(Boolean).join(" · ")
+    : null;
 
   const lines: string[] = [`### ${trip.name}`, ""];
 

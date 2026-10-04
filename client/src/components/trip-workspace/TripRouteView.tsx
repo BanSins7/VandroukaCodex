@@ -22,9 +22,13 @@ import {
   Utensils,
   X,
   List,
+  GripVertical,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { DndContext, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Avatar, AvatarGroup, Badge, Button, Input, Modal, SafeImage, Loader } from "@/components/ui";
@@ -101,6 +105,74 @@ function rebuildLegsForStops(nextStops: RouteStop[], currentLegs: RouteLeg[]): R
       bookedBookingId: existing?.bookedBookingId,
     };
   });
+}
+
+function reorderStopsIntoExistingSchedule(
+  currentStops: RouteStop[],
+  activeId: string,
+  overId: string,
+): RouteStop[] | null {
+  const oldIndex = currentStops.findIndex((stop) => stop.id === activeId);
+  const newIndex = currentStops.findIndex((stop) => stop.id === overId);
+  if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return null;
+  const activeStop = currentStops[oldIndex];
+  const overStop = currentStops[newIndex];
+  if (!activeStop || !overStop || activeStop.type === "free-day" || overStop.type === "free-day") return null;
+
+  // Moving a route point means moving it into the destination schedule slot,
+  // not carrying its old day/time to a different place in the route. This
+  // keeps route order and calendar chronology identical after the server
+  // rebuilds the calendar from the direct route write.
+  const scheduleSlots = currentStops.map((stop) => ({ day: stop.day, time: stop.time }));
+  return arrayMove(currentStops, oldIndex, newIndex).map((stop, index) => ({
+    ...stop,
+    day: scheduleSlots[index]?.day ?? stop.day,
+    time: scheduleSlots[index]?.time ?? stop.time,
+    showStart: index === 0,
+  }));
+}
+
+function SortableTimelineItem({
+  stop,
+  disabled,
+  label,
+  children,
+}: {
+  stop: RouteStop;
+  disabled: boolean;
+  label: string;
+  children: ReactNode;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: stop.id,
+    disabled,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(styles.timelineItem, isDragging && styles.timelineItemDragging)}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+    >
+      {!disabled && (
+        <button
+          type="button"
+          className={styles.routeDragHandle}
+          {...attributes}
+          {...listeners}
+          aria-label={label}
+          title={label}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <GripVertical size={16} />
+        </button>
+      )}
+      {children}
+    </div>
+  );
 }
 
 function legModeIcon(mode: RouteLegMode) {
@@ -459,6 +531,11 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [draftTime, setDraftTime] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
+  const [reorderingStops, setReorderingStops] = useState(false);
+  const routeSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+  );
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -573,6 +650,53 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const stop = routeMapStops.find((item) => item.id === stopId || item.placeId === stopId);
     if (stop) setDetailStop(stop);
   }, [routeMapStops]);
+
+  const persistReorderedStops = useCallback(async (activeId: string, overId: string) => {
+    if (reorderingStops) return;
+    const nextStops = reorderStopsIntoExistingSchedule(stops, activeId, overId);
+    if (!nextStops) return;
+
+    const previousStops = stops;
+    const previousLegs = legs;
+    const rebuiltLegs = rebuildLegsForStops(nextStops, legs);
+    setReorderingStops(true);
+    setStops(nextStops);
+    setLegs(rebuiltLegs);
+    setDisplayLegs(rebuiltLegs);
+    setStopTimes(Object.fromEntries(nextStops.map((stop) => [stop.id, stop.time])));
+
+    try {
+      const nextLegs = await enrichRouteLegsWithRouting(nextStops, rebuiltLegs, i18n.language).catch(() => rebuiltLegs);
+      setLegs(nextLegs);
+      setDisplayLegs(nextLegs);
+      if (!isGuest) {
+        await ensureTripOnServer(tripId);
+        // Direct route write is canonical: the server rebuilds calendar in the
+        // same transaction and broadcasts route/calendar update events.
+        await saveTripRoute(tripId, { stops: nextStops, legs: nextLegs });
+        dispatchItineraryUpdated(tripId);
+        await Promise.all([refetch(), refetchLocations()]);
+      }
+      showToast.success(t("tripWorkspace.route.orderSaved", { defaultValue: "Порядок маршрута обновлён" }));
+    } catch {
+      setStops(previousStops);
+      setLegs(previousLegs);
+      setDisplayLegs(previousLegs);
+      setStopTimes(Object.fromEntries(previousStops.map((stop) => [stop.id, stop.time])));
+      showToast.error(t("tripWorkspace.route.orderSaveError", { defaultValue: "Не удалось изменить порядок маршрута" }));
+    } finally {
+      setReorderingStops(false);
+    }
+  }, [i18n.language, isGuest, legs, refetch, refetchLocations, reorderingStops, stops, t, tripId]);
+
+  const handleRouteDragEnd = useCallback(({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    void persistReorderedStops(String(active.id), String(over.id));
+  }, [persistReorderedStops]);
+
+  const handleMapStopReorder = useCallback((activeId: string, overId: string) => {
+    void persistReorderedStops(activeId, overId);
+  }, [persistReorderedStops]);
 
   const openRouteInExternalMap = useCallback(
     (provider: ExternalMapProvider) => {
@@ -1207,26 +1331,35 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                 </Button>
               </div>
             )}
-            {stops.map((stop, index) => (
-              <div key={stop.id} className={styles.timelineItem}>
-                <div className={styles.timelineRail} aria-hidden>
-                  <span
-                    className={cn(
-                      styles.timelineDot,
-                      stop.type === "accommodation" && styles.timelineDotAccommodation,
-                      stop.type === "restaurant" && styles.timelineDotRestaurant,
-                      stop.id === activeStopId && styles.timelineDotActive
-                    )}
-                  />
-                  {index < stops.length - 1 && <span className={styles.timelineLine} />}
-                </div>
+            <DndContext sensors={routeSensors} collisionDetection={closestCenter} onDragEnd={handleRouteDragEnd}>
+              <SortableContext items={stops.map((stop) => stop.id)} strategy={verticalListSortingStrategy}>
+                {stops.map((stop, index) => (
+                  <SortableTimelineItem
+                    key={stop.id}
+                    stop={stop}
+                    disabled={reorderingStops || stop.type === "free-day"}
+                    label={t("tripWorkspace.route.reorderStop", { defaultValue: "Перетащить точку маршрута" })}
+                  >
+                    <div className={styles.timelineRail} aria-hidden>
+                      <span
+                        className={cn(
+                          styles.timelineDot,
+                          stop.type === "accommodation" && styles.timelineDotAccommodation,
+                          stop.type === "restaurant" && styles.timelineDotRestaurant,
+                          stop.id === activeStopId && styles.timelineDotActive
+                        )}
+                      />
+                      {index < stops.length - 1 && <span className={styles.timelineLine} />}
+                    </div>
 
-                <div className={styles.timelineContent}>
-                  {renderStopCard(stop, originStop ? index + 1 : index + 1)}
-                  {displayLegs[index] && renderLegBlock(displayLegs[index]!, index)}
-                </div>
-              </div>
-            ))}
+                    <div className={styles.timelineContent}>
+                      {renderStopCard(stop, index + 1)}
+                      {displayLegs[index] && renderLegBlock(displayLegs[index]!, index)}
+                    </div>
+                  </SortableTimelineItem>
+                ))}
+              </SortableContext>
+            </DndContext>
           </div>
         </section>
 
@@ -1257,6 +1390,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               activeStopId={activeStopId}
               onStopSelect={handleMapStopSelect}
               onStopDetails={handleMapStopDetails}
+              onStopReorder={handleMapStopReorder}
               participantPlans={participantSnapshot?.plans ?? []}
             />
           )}

@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import {
   DEFAULT_CMS_SITE_SETTINGS,
+  normalizeCmsLogoUrl,
   type CmsMediaItem,
   type CmsSiteContentPayload,
   type CmsSiteLink,
@@ -45,7 +46,10 @@ export function useCmsSiteContent(): CmsSiteContentContextValue {
 export function cmsContextFromPayload(payload: CmsSiteContentPayload, loaded = true): CmsSiteContentContextValue {
   return {
     locale: payload.locale,
-    settings: payload.settings,
+    settings: {
+      ...payload.settings,
+      logoUrl: normalizeCmsLogoUrl(payload.settings.logoUrl),
+    },
     links: payload.links,
     media: payload.media ?? {},
     loaded,

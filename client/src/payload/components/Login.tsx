@@ -44,7 +44,7 @@ export default function Login() {
   return (
     <main className="vandrouka-login">
       <div className="vandrouka-login-card">
-        <img className="vandrouka-login-logo" src="/beltrip-logo.webp" alt="BELTRIP" />
+        <img className="vandrouka-login-logo" src="/beltrip-logo.png" alt="BELTRIP" />
         <h1>Панель управления</h1>
         <p>Контент, пользователи, поездки и операции BELTRIP.</p>
         <form onSubmit={submit}>

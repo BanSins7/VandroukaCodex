@@ -1984,7 +1984,10 @@
       "exportPdfEmpty": "The route is still empty",
       "exportPdfError": "Failed to export PDF",
       "freeDayTitle": "Free day: shorten the trip dates",
-      "freeDayDescription": "Shorten the trip dates."
+      "freeDayDescription": "Shorten the trip dates.",
+      "reorderStop": "Drag to reorder route point",
+      "orderSaved": "Route order updated",
+      "orderSaveError": "Could not update route order"
     },
     "budget": {
       "title": "Trip Budget",
@@ -2933,8 +2936,8 @@
     "tripGoalCultureDesc": "Museums, theaters, and historical landmarks",
     "tripGoalFamily": "Family trip",
     "tripGoalFamilyDesc": "Places that are fun for both adults and kids",
-    "tripGoalCustomTitle": "Add your own wish",
-    "tripGoalCustomPlaceholder": "Example: quiet places near water, photogenic cafes, Soviet modernism...",
+    "tripGoalCustomTitle": "Your trip wishes",
+    "tripGoalCustomPlaceholder": "For example: quiet places by the water, beautiful cafés, Soviet modernism, fewer crowds...",
     "tripNameFromPlace": "Trip to {{place}}",
     "tripNameFromGoal": "{{city}} — {{goal}}",
     "countryFallback": "Belarus",

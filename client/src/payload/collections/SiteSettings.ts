@@ -61,7 +61,7 @@ export const SiteSettings: CollectionConfig = {
               label: "Логотип",
               required: true,
               validate: (value) => validateCmsPublicAssetUrl(value, true),
-              defaultValue: "/beltrip-logo.webp",
+              defaultValue: "/beltrip-logo.png",
               custom: { uploadKind: "image" },
               admin: {
                 width: "65%",

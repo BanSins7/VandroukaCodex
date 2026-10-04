@@ -33,7 +33,7 @@ export function AuthHeroPanel() {
       {backgroundMedia?.attribution && <span className={styles.attribution}>{backgroundMedia.attribution}</span>}
       <div className={styles.heroContent}>
         <div className={styles.logo}>
-          <img src="/beltrip-logo.webp" alt="BELTRIP" />
+          <img src="/beltrip-logo.png" alt="BELTRIP" />
         </div>
         <div className={styles.copy}>
           <h2 className={styles.title}>{t("auth.heroTitle")}</h2>

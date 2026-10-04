@@ -37,9 +37,10 @@ import {
   catalogCategoryLabel,
   catalogDisplayName,
   fetchCatalogLocationsByIds,
-  fetchCatalogSuggestionsForGoal,
+  fetchCatalogSuggestionsForPreferences,
 } from "@/lib/catalogLocations";
 import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
+import { getAccessToken } from "@/lib/apiClient";
 import {
   buildOriginStop,
   ORIGIN_STOP_ID,
@@ -100,7 +101,10 @@ function uniquePlaceIds(ids: string[]) {
 interface RoutePlanningStepProps {
   departureLocation: DepartureLocation;
   selectedTripGoal: TripGoal;
+  selectedTripGoals: TripGoal[];
   customTripGoal: string;
+  paidAlesyaEnabled: boolean;
+  subscriptionResolved: boolean;
   travelDates: TravelDates;
   budgetMode: BudgetMode;
   budgetAmount: number;
@@ -316,7 +320,10 @@ function DiscoverCard({
 export function RoutePlanningStep({
   departureLocation,
   selectedTripGoal,
+  selectedTripGoals,
   customTripGoal,
+  paidAlesyaEnabled,
+  subscriptionResolved,
   travelDates,
   budgetMode,
   budgetAmount,
@@ -553,13 +560,22 @@ export function RoutePlanningStep({
     }
 
     async function loadInitialRouteFromCatalog() {
+      if (!subscriptionResolved) {
+        setInitialRouteLoading(true);
+        return;
+      }
+
       setInitialRouteLoading(true);
       setLoadingStep(0);
       try {
-        // FREE onboarding is deliberately catalog-only: no LLM/Alesya call.
-        const suggestions = await fetchCatalogSuggestionsForGoal(
-          selectedTripGoal,
-          10,
+        const goals = selectedTripGoals.length > 0 ? selectedTripGoals : [selectedTripGoal];
+        // Every plan uses all selected categories + free-text wishes to build a
+        // verified catalog pool. Paid plans additionally let Alesya rank that
+        // pool semantically, so custom wishes influence the first route.
+        const suggestions = await fetchCatalogSuggestionsForPreferences(
+          goals,
+          customTripGoal,
+          paidAlesyaEnabled ? 48 : 24,
           {
             lat: departureLocation.lat,
             lng: departureLocation.lng,
@@ -567,6 +583,72 @@ export function RoutePlanningStep({
         );
         if (cancelled || suggestions.length === 0) return;
         mergeCatalogPlaces(suggestions);
+
+        if (paidAlesyaEnabled) {
+          const token = getAccessToken();
+          if (token) {
+            try {
+              const aiResponse = await fetch("/api/ai/onboarding-route", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                  selectedTripGoals: goals,
+                  customTripGoal: customTripGoal.trim(),
+                  departure: {
+                    label: departureLocation.label,
+                    city: departureLocation.city,
+                    lat: departureLocation.lat,
+                    lng: departureLocation.lng,
+                  },
+                  dates: {
+                    startDate: travelDates.departureDate ?? travelDates.startDate,
+                    endDate: travelDates.returnDate ?? travelDates.endDate,
+                    flexible: travelDates.flexibleDates,
+                  },
+                  budget: {
+                    mode: budgetMode,
+                    amount: budgetAmount,
+                    currency: budgetCurrency,
+                    allocation: budgetAllocation,
+                  },
+                  locale,
+                  candidates: suggestions.map((place) => ({
+                    id: place.id,
+                    name: catalogDisplayName(place, locale),
+                    description: place.description,
+                    category: place.category,
+                    sourceCategory: place.sourceCategory,
+                    city: place.city,
+                    region: place.region,
+                    rating: place.rating,
+                    duration: place.duration,
+                    entryFee: place.entryFee,
+                    coordinates: place.coordinates,
+                  })),
+                }),
+              });
+              if (aiResponse.ok) {
+                const aiSelection = await aiResponse.json() as { routeIds?: string[]; recommendedIds?: string[] };
+                const allowed = new Set(suggestions.map((place) => place.id));
+                const aiRouteIds = uniquePlaceIds(aiSelection.routeIds ?? []).filter((id) => allowed.has(id)).slice(0, 5);
+                const aiRecommended = uniquePlaceIds(aiSelection.recommendedIds ?? [])
+                  .filter((id) => allowed.has(id) && !aiRouteIds.includes(id))
+                  .slice(0, 4);
+                if (aiRouteIds.length > 0) {
+                  applyGeneratedRoute(aiRouteIds, aiRecommended, []);
+                  return;
+                }
+              }
+            } catch {
+              // Alesya personalization is an enhancement. Verified catalog
+              // ordering below remains a deterministic fallback.
+            }
+          }
+        }
+
         const { route, recommended } = orderPlacesFromDeparture(
           suggestions,
           {
@@ -598,6 +680,20 @@ export function RoutePlanningStep({
     routePlanning,
     routeStops.length,
     selectedTripGoal,
+    selectedTripGoals,
+    customTripGoal,
+    paidAlesyaEnabled,
+    subscriptionResolved,
+    travelDates.departureDate,
+    travelDates.startDate,
+    travelDates.returnDate,
+    travelDates.endDate,
+    travelDates.flexibleDates,
+    budgetMode,
+    budgetAmount,
+    budgetCurrency,
+    budgetAllocation,
+    locale,
   ]);
 
   const handleLocate = useCallback(() => {
