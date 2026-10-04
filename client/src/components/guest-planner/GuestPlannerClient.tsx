@@ -16,7 +16,6 @@ import {
   MapPinned,
   RotateCcw,
   Search,
-  ShieldCheck,
   Users,
   Wallet,
 } from "lucide-react";
@@ -322,7 +321,6 @@ export function GuestPlannerClient() {
         <p className={styles.eyebrow}><Compass size={16} /> {t("guestPlanner.eyebrow")}</p>
         <h1>{t("guestPlanner.title")}</h1>
         <p>{t("guestPlanner.subtitle")}</p>
-        <div className={styles.promise}><ShieldCheck size={17} /> {t("guestPlanner.noRegistration")}</div>
       </section>
 
       <nav className={styles.stepper} aria-label={t("guestPlanner.steps.label")}>

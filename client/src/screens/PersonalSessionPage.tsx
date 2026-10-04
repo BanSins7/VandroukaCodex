@@ -32,6 +32,7 @@ import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
 import { getListedTrips } from "@/lib/tripList";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
+import { toDateInputValue } from "@/lib/dateUtils";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import styles from "./PersonalSessionPage.module.scss";
@@ -77,18 +78,33 @@ function articleIdFromPath(pathname: string): string | null {
 }
 
 function statusForTrip(trip: Trip): TripStatus {
-  const now = Date.now();
-  const start = trip.startDate ? new Date(trip.startDate).getTime() : Number.POSITIVE_INFINITY;
-  const end = trip.endDate ? new Date(trip.endDate).getTime() : Number.POSITIVE_INFINITY;
-  if (Number.isFinite(end) && end < now) return "completed";
-  if (Number.isFinite(start) && start <= now && now <= end) return "in-progress";
+  // Trip dates are PostgreSQL DATE values (calendar dates), not instants in time.
+  // Comparing YYYY-MM-DD keys prevents a participant's browser timezone from
+  // shifting the trip by one day (for example Oct 02 -> Oct 01 in UTC- timezones).
+  const today = toDateInputValue(new Date());
+  const start = toDateInputValue(trip.startDate);
+  const end = toDateInputValue(trip.endDate);
+  if (end && end < today) return "completed";
+  if (start && start <= today && (!end || today <= end)) return "in-progress";
   return "planned";
+}
+
+function calendarDate(value: string): Date | null {
+  const key = toDateInputValue(value);
+  if (!key) return null;
+  const [year, month, day] = key.split("-").map(Number);
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatDateRange(startDate: string | undefined, endDate: string | undefined, locale: string, emptyLabel: string) {
   if (!startDate && !endDate) return emptyLabel;
-  const format = (value: string) =>
-    new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit" }).format(new Date(value));
+  const format = (value: string) => {
+    const date = calendarDate(value);
+    return date
+      ? new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit" }).format(date)
+      : value;
+  };
   if (startDate && endDate) return `${format(startDate)} - ${format(endDate)}`;
   return format(startDate ?? endDate!);
 }
@@ -496,7 +512,8 @@ export function PersonalSessionPage({
    const [inviteStatus, setInviteStatus] = useState("");
    const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-   const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string } | null>(null);
+   const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string; isOwner: boolean } | null>(null);
+   const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
    const newsItems = newsArticles;
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
     initialArticleId ? newsItems.find((article) => article.id === initialArticleId) ?? null : null,
@@ -639,15 +656,23 @@ export function PersonalSessionPage({
   }
 
   function confirmDeleteTrip(tripId: string, tripName: string) {
-    setDeleteConfirmTrip({ id: tripId, name: tripName });
+    const sourceTrip = listedTrips.find((trip) => trip.id === tripId);
+    const isOwner = !sourceTrip?.ownerId || sourceTrip.ownerId === user?.id;
+    setDeleteConfirmTrip({ id: tripId, name: tripName, isOwner });
+    setDeleteAcknowledged(false);
     setDeleteConfirmOpen(true);
   }
 
-  async function handleDeleteConfirm() {
-    if (!deleteConfirmTrip) return;
-    await deleteTrip(deleteConfirmTrip.id);
+  function closeDeleteConfirm() {
     setDeleteConfirmOpen(false);
     setDeleteConfirmTrip(null);
+    setDeleteAcknowledged(false);
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deleteConfirmTrip || !deleteAcknowledged) return;
+    await deleteTrip(deleteConfirmTrip.id);
+    closeDeleteConfirm();
   }
 
   function switchView(next: View) {
@@ -765,13 +790,25 @@ export function PersonalSessionPage({
           />
         )}
         {deleteConfirmOpen && deleteConfirmTrip && (
-          <div className={styles.modalBackdrop} role="presentation" onMouseDown={() => setDeleteConfirmOpen(false)}>
+          <div className={styles.modalBackdrop} role="presentation" onMouseDown={closeDeleteConfirm}>
             <div className={styles.deleteConfirmCard} onMouseDown={(e) => e.stopPropagation()}>
               <h2>{t("personal.trips.deleteConfirm")}</h2>
-              <p>{t("personal.trips.deleteConfirmText", { name: deleteConfirmTrip.name })}</p>
+              <p>
+                {deleteConfirmTrip.isOwner
+                  ? t("personal.trips.deleteConfirmText", { name: deleteConfirmTrip.name })
+                  : t("personal.trips.leaveConfirmText", { name: deleteConfirmTrip.name })}
+              </p>
+              <label className={styles.deleteAcknowledge}>
+                <input
+                  type="checkbox"
+                  checked={deleteAcknowledged}
+                  onChange={(event) => setDeleteAcknowledged(event.target.checked)}
+                />
+                <span>{t("personal.trips.deleteAcknowledge")}</span>
+              </label>
               <div className={styles.deleteConfirmActions}>
-                <button type="button" className={styles.deleteCancelBtn} onClick={() => setDeleteConfirmOpen(false)}>{t("personal.trips.cancel")}</button>
-                <button type="button" className={styles.deleteBtn} onClick={handleDeleteConfirm}>{t("personal.trips.deleteConfirmBtn")}</button>
+                <button type="button" className={styles.deleteCancelBtn} onClick={closeDeleteConfirm}>{t("personal.trips.cancel")}</button>
+                <button type="button" className={styles.deleteBtn} disabled={!deleteAcknowledged} onClick={handleDeleteConfirm}>{t("personal.trips.deleteConfirmBtn")}</button>
               </div>
             </div>
           </div>

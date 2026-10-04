@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, isSupportedLocale, type AppLocale } from "@/i18n/locales";
@@ -34,20 +35,24 @@ export default function Header() {
         <a href={plannerUrl} className="beltrip-header-planner text-black text-sm font-bold hover:text-black/70 transition-colors hidden md:block">
           {t("header.planner")}
         </a>
-        <select
-          id="landing-language"
-          value={currentLocale}
-          disabled={pendingLocale !== null}
-          onChange={(event) => void changeLocale(event.target.value as AppLocale)}
-          className="beltrip-language-select rounded-full border border-black/15 bg-white/75 px-2 py-2 text-xs font-bold text-black sm:px-3"
-          aria-label={t("languageSwitcher.title")}
-        >
-          {SUPPORTED_LOCALES.map((code) => (
-            <option key={code} value={code}>
-              {code === "ru" ? "Русский" : code === "be" ? "Беларуская" : code === "en" ? "English" : "简体中文"}
-            </option>
-          ))}
-        </select>
+        <div className="beltrip-language-wrap">
+          <select
+            id="landing-language"
+            value={currentLocale}
+            disabled={pendingLocale !== null}
+            onChange={(event) => void changeLocale(event.target.value as AppLocale)}
+            className="beltrip-language-select rounded-full border border-black/15 bg-white/75 px-2 py-2 text-xs font-bold text-black sm:px-3"
+            aria-label={t("languageSwitcher.title")}
+            style={{ appearance: "none", WebkitAppearance: "none" }}
+          >
+            {SUPPORTED_LOCALES.map((code) => (
+              <option key={code} value={code}>
+                {code === "ru" ? "Русский" : code === "be" ? "Беларуская" : code === "en" ? "English" : "简体中文"}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="beltrip-language-chevron" size={18} aria-hidden />
+        </div>
         <a href={authUrl} className="beltrip-header-login shrink-0 rounded-full bg-black px-3 py-2 text-xs font-bold text-white transition-all hover:bg-neutral-800 sm:px-5 sm:text-sm">
           {t("header.login")}
         </a>

@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, Filter, MapPin, Search, Star } from "lucide-react";
+import { Clock, MapPin, Search, Star } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
 import styles from "./CatalogScreenClient.module.scss";
 
@@ -125,7 +125,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
   const description = item.descriptions?.[locale] || item.description;
   const location = item.address || [item.city, item.region].filter(Boolean).join(", ");
   const price = item.entryFee == null
-    ? (item.priceDetails?.trim() || t("catalog.unknownPrice"))
+    ? null
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
 
   if (!item.image || !item.photo || photoFailed) return null;
@@ -264,7 +264,6 @@ export function CatalogScreenClient() {
           <input type="search" placeholder={t("catalog.searchPlaceholder")} value={search} onChange={(event) => setSearch(event.target.value)} className={styles.searchInput} />
         </div>
         <div className={styles.filters} aria-label={t("catalog.categoryFilter")}>
-          <Filter size={14} className={styles.filterIcon} aria-hidden />
           {["all", ...categories].map((value) => (
             <button key={value} type="button" className={`${styles.filterBtn} ${category === value ? styles.active : ""}`} onClick={() => setCategory(value)} aria-pressed={category === value}>
               {value === "all" ? t("catalog.all") : t(`catalog.categories.${value}`)}

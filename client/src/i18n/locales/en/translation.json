@@ -1207,7 +1207,9 @@
     "stopLocation": "Stop broadcasting a location",
     "shareLocation": "Share location",
     "removeOption": "Remove option",
-    "addOption": "Add an option"
+    "addOption": "Add an option",
+    "memberLeftSystem": "{{name}} left the trip.",
+    "memberRemovedSystem": "{{name}} is no longer participating in the trip."
   },
   "mapViewExtra": {
     "onlineNow": "Online now",
@@ -3567,7 +3569,9 @@
       "deleteConfirm": "Are you sure?",
       "deleteConfirmText": "This will permanently delete \"{{name}}\" and all associated data. This action cannot be undone.",
       "cancel": "Cancel",
-      "deleteConfirmBtn": "Delete"
+      "deleteConfirmBtn": "Delete",
+      "deleteAcknowledge": "I confirm deleting this trip",
+      "leaveConfirmText": "“{{name}}” will be removed from your account and you will leave the group. The remaining participants will see a system message in the trip chat."
     },
     "friends": {
       "title": "Friends",

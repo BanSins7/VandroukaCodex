@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { CARTO_OSM_ATTRIBUTION, CARTO_VOYAGER_TILE_URL } from "@/lib/cartoBasemap";
 import { useTranslation } from "react-i18next";
 import {
   calculateLegSegmentRoute,
@@ -431,8 +432,8 @@ export function TripRouteMap({
     <div className={styles.wrap}>
       <MapContainer center={center} zoom={8} scrollWheelZoom className={styles.map}>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          attribution={CARTO_OSM_ATTRIBUTION}
+          url={CARTO_VOYAGER_TILE_URL}
           maxZoom={19}
           detectRetina
         />

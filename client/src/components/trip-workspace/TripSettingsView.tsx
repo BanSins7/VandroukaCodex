@@ -151,6 +151,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
@@ -274,12 +275,13 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
   };
 
   const handleDeleteTrip = async () => {
-    if (!trip || !canDeleteTrip || deleting) return;
+    if (!trip || !canDeleteTrip || deleting || !deleteAcknowledged) return;
     setDeleting(true);
     try {
       await deleteTrip(trip.id);
       showToast.success(t("trips.deleted"));
       setDeleteOpen(false);
+      setDeleteAcknowledged(false);
       router.push(withLocale("/dashboard/trips", locale));
     } catch {
       showToast.error(t("tripWorkspace.settings.deleteTripError"));
@@ -626,7 +628,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                       type="button"
                       variant="outline"
                       className={styles.dangerBtn}
-                      onClick={() => setDeleteOpen(true)}
+                      onClick={() => { setDeleteAcknowledged(false); setDeleteOpen(true); }}
                     >
                       <Trash2 size={15} aria-hidden />
                       {t("tripWorkspace.settings.deleteTripAction")}
@@ -727,7 +729,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
 
       <Modal
         open={deleteOpen}
-        onClose={() => !deleting && setDeleteOpen(false)}
+        onClose={() => { if (!deleting) { setDeleteOpen(false); setDeleteAcknowledged(false); } }}
         title={t("tripWorkspace.settings.deleteTripConfirmTitle")}
         subtitle={t(
           "tripWorkspace.settings.deleteTripConfirmMessage", { name: trip.name }
@@ -735,10 +737,10 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
         size="sm"
         footer={
           <div className={styles.modalFooter}>
-            <Button type="button" variant="outline" disabled={deleting} onClick={() => setDeleteOpen(false)}>
+            <Button type="button" variant="outline" disabled={deleting} onClick={() => { setDeleteOpen(false); setDeleteAcknowledged(false); }}>
               {t("common.cancel")}
             </Button>
-            <Button type="button" variant="danger" disabled={deleting} onClick={() => void handleDeleteTrip()}>
+            <Button type="button" variant="danger" disabled={deleting || !deleteAcknowledged} onClick={() => void handleDeleteTrip()}>
               {deleting
                 ? t("common.loading")
                 : t("tripWorkspace.settings.deleteTripConfirm")}
@@ -746,9 +748,19 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
           </div>
         }
       >
-        <span className={styles.dangerDesc}>
-          {t("tripWorkspace.settings.deleteTripDesc")}
-        </span>
+        <div className={styles.deleteConfirmBody}>
+          <span className={styles.dangerDesc}>
+            {t("tripWorkspace.settings.deleteTripDesc")}
+          </span>
+          <label className={styles.deleteAcknowledge}>
+            <input
+              type="checkbox"
+              checked={deleteAcknowledged}
+              onChange={(event) => setDeleteAcknowledged(event.target.checked)}
+            />
+            <span>{t("personal.trips.deleteAcknowledge")}</span>
+          </label>
+        </div>
       </Modal>
     </div>
   );

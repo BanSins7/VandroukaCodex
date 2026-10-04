@@ -25,7 +25,6 @@ import {
 } from "@/i18n/locales";
 import { useLocaleController } from "@/i18n/useLocaleController";
 import styles from "./PublicLayout.module.scss";
-import { PaymentMarks } from "./PaymentMarks";
 
 interface PublicLayoutProps {
   children: React.ReactNode;
@@ -33,6 +32,11 @@ interface PublicLayoutProps {
 
 function fallbackLink(id: string, zone: CmsSiteLink["zone"], label: string, href: string, position: number): CmsSiteLink {
   return { id, zone, label, href, position, external: false };
+}
+
+function legalNameAsIp(value?: string | null) {
+  if (!value) return "";
+  return value.replace(/^\s*самозанятый\s+/iu, "ИП ");
 }
 
 export function PublicLayout({ children }: PublicLayoutProps) {
@@ -62,29 +66,15 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         fallbackLink("tariffs", "primary", t("publicLayout.tariffs"), "/tariffs", 4),
       ];
 
-  const cmsProductLinks = cmsLinksForZone(links, "footer-product");
-  const productLinks = cmsProductLinks.length
-    ? cmsProductLinks
+  const cmsLegalLinks = cmsLinksForZone(links, "landing-legal").filter((item) => !item.href.includes("payment-info"));
+  const legalLinks = cmsLegalLinks.length
+    ? cmsLegalLinks
     : [
-        fallbackLink("planner", "footer-product", t("publicLayout.planner"), "/planner", 0),
-        fallbackLink("tariffs", "footer-product", t("publicLayout.tariffs"), "/tariffs", 1),
-        fallbackLink("faq", "footer-product", t("publicLayout.faq"), "/faq", 2),
-        fallbackLink("catalog", "footer-product", t("publicLayout.catalog"), "/catalog", 3),
-        fallbackLink("events", "footer-product", t("publicLayout.events"), "/events", 4),
-        fallbackLink("blog", "footer-product", t("publicLayout.blog"), "/blog", 5),
+        fallbackLink("privacy", "landing-legal", t("footer.privacy"), "/privacy", 0),
+        fallbackLink("terms", "landing-legal", t("footer.terms"), "/terms", 1),
+        fallbackLink("cooperation", "landing-legal", t("footer.cooperation"), "/cooperation", 2),
       ];
-
-  const cmsCompanyLinks = cmsLinksForZone(links, "footer-company");
-  const companyLinks = cmsCompanyLinks.length
-    ? cmsCompanyLinks
-    : [
-        fallbackLink("about", "footer-company", t("publicLayout.about"), "/about", 0),
-        fallbackLink("contacts", "footer-company", t("landing.footerContacts"), "/contacts", 1),
-        fallbackLink("cooperation", "footer-company", t("cooperation.footerLink"), "/cooperation", 2),
-        fallbackLink("privacy", "footer-company", t("landing.footerPrivacy"), "/privacy", 3),
-        fallbackLink("terms", "footer-company", t("landing.footerTerms"), "/terms", 4),
-        fallbackLink("payment", "footer-company", t("paymentInfo.footerLink"), "/payment-info", 5),
-      ];
+  const companyName = legalNameAsIp(settings.companyLegalName);
 
   const accountPath = isAuthenticated ? "/dashboard" : "/auth";
 
@@ -186,57 +176,28 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
         <footer className={styles.footer}>
           <div className={styles.footerInner}>
-            <div className={styles.footerCol}>
-              <div className={styles.footerBrand}>
+            <nav className={styles.footerLegalLinks} aria-label={t("publicLayout.company")}>
+              {legalLinks.map((item) => renderLink(item))}
+            </nav>
+
+            <div className={styles.footerRequisites}>
+              {companyName && <strong>{companyName}</strong>}
+              {settings.unp && <span>{t("contacts.unp")} {settings.unp}</span>}
+              {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
+              {(settings.legalAddress || settings.address) && <span>{settings.legalAddress || settings.address}</span>}
+              {settings.hours && <span>{settings.hours}</span>}
+            </div>
+
+            <div className={styles.footerPayments}>
+              <Link href={href("/payment-info")} className={styles.footerPaymentBlock} aria-label={t("paymentInfo.footerLink")}>
+                <img src="/payments/webpay.webp" alt="WEBPAY" className={styles.footerWebpay} />
                 <img
-                  src={settings.logoUrl}
-                  alt={settings.siteName}
-                  className={styles.footerLogoImage}
+                  src="/payments/payment-schemes-no-erip.webp"
+                  alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS"
+                  className={styles.footerSchemes}
                 />
-              </div>
-              <p className={styles.footerColText}>{t("publicLayout.tagline")}</p>
-              <p className={styles.footerProductType}>{t("publicLayout.travelTech")}</p>
+              </Link>
             </div>
-
-            <div className={styles.footerCol}>
-              <p className={styles.footerColTitle}>{t("publicLayout.product")}</p>
-              <nav className={styles.footerLinks}>
-                {productLinks.map((item) => renderLink(item))}
-              </nav>
-            </div>
-
-            <div className={styles.footerCol}>
-              <p className={styles.footerColTitle}>{t("publicLayout.company")}</p>
-              <nav className={styles.footerLinks}>
-                {companyLinks.map((item) => renderLink(item))}
-              </nav>
-            </div>
-
-            <div className={styles.footerCol}>
-              <p className={styles.footerColTitle}>{t("paymentInfo.requisitesTitle")}</p>
-              <div className={styles.footerLegal}>
-                {settings.companyLegalName && <strong>{settings.companyLegalName}</strong>}
-                {settings.unp && <span>{t("contacts.unp")}: {settings.unp}</span>}
-                {settings.phone && <a href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
-                {settings.infoEmail && <a href={`mailto:${settings.infoEmail}`}>{settings.infoEmail}</a>}
-                {(settings.legalAddress || settings.address) && <span>{settings.legalAddress || settings.address}</span>}
-                {settings.hours && <span>{settings.hours}</span>}
-                <Link href={href("/payment-info")} className={styles.footerPaymentLink}>{t("paymentInfo.footerLink")}</Link>
-                <PaymentMarks compact />
-              </div>
-            </div>
-
-            <p className={styles.footerCopy}>
-              © {new Date().getFullYear()} {settings.footerCopyright}
-              {settings.developerUrl && settings.developerName ? (
-                <>
-                  {" · "}
-                  <a href={settings.developerUrl} target="_blank" rel="noopener noreferrer">
-                    {settings.developerName}
-                  </a>
-                </>
-              ) : null}
-            </p>
           </div>
         </footer>
       </div>

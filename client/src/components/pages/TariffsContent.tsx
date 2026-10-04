@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import {
-  Check, Zap, Crown, Shield, ArrowRight, ChevronDown,
+  Check, Zap, Crown, Shield, ArrowRight,
   Infinity, Users, MapPin, FileText, MessageSquare, Bell,
   Headphones, Star,
 } from "lucide-react";
@@ -38,10 +38,6 @@ const TIER_DESCRIPTION_KEYS: Record<SubscriptionTier, string> = {
 const FEATURED_TIER = SubscriptionTier.PAID;
 
 type Billing = "monthly" | "annual";
-
-// ── FAQ data ──────────────────────────────────────────────────────────────────
-
-const FAQ_KEYS = ["trial", "payment", "cancel", "escort", "annual", "invite"] as const;
 
 // ── Feature comparison matrix ─────────────────────────────────────────────────
 
@@ -151,7 +147,6 @@ export function TariffsContent() {
   const cmsBodyEnabled = hasCmsBody(cmsPage);
   const plannerHref = withLocale("/planner", locale);
   const [billing, setBilling] = useState<Billing>("monthly");
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([]);
   const [billingProvider, setBillingProvider] = useState<BillingProviderState | null>(null);
   const annualEnabled = billingProvider?.annualEnabled === true;
@@ -164,18 +159,6 @@ export function TariffsContent() {
       })
       .catch(() => undefined);
   }, []);
-  const fallbackFaq = useMemo(() => FAQ_KEYS
-    .filter((item) => annualEnabled || item !== "annual")
-    .map((item) => ({
-      id: `pricing-${item}`,
-      question: t(`pricing.faq.${item}.q`),
-      answer: t(`pricing.faq.${item}.a`),
-      body: null,
-    })), [annualEnabled, t]);
-  const cmsFaqItems = useMemo(() => (cmsPage?.blocks ?? [])
-    .filter((block) => block.kind === "faq" && block.title?.trim())
-    .map((block) => ({ id: String(block.id), question: block.title?.trim() || "", answer: "", body: block.body ?? null })), [cmsPage?.blocks]);
-  const faqItems = cmsFaqItems.length ? cmsFaqItems : fallbackFaq;
   const nonFaqBlocks = (cmsPage?.blocks ?? []).filter((block) => block.kind !== "faq");
   const annualDiscountPercent = useMemo(() => {
     const monthly = billingPlans.find((plan) => plan.tier === SubscriptionTier.PAID && plan.period === "monthly");
@@ -190,10 +173,6 @@ export function TariffsContent() {
     <div>
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
       <section className={styles.hero}>
-        <div className={styles.heroLabel}>
-          <Crown size={13} />
-          {t("pricing.label")}
-        </div>
         <h1 className={styles.heroTitle}>
           {cmsPage?.title || t("pricing.title")}
         </h1>
@@ -207,12 +186,6 @@ export function TariffsContent() {
             <CmsRichText value={cmsPage?.body} />
           </div>
         )}
-        {billingPlans.some((plan) => plan.placeholderPrice && (plan.period === "monthly" || annualEnabled)) && (
-          <div className={styles.priceWarning}>
-            {t("pricing.testPriceNotice", { defaultValue: "До утверждения финальных тарифов отображаются предварительные цены в BYN." })}
-          </div>
-        )}
-
         {/* Annual billing remains implemented on the server but is hidden until enabled. */}
         {annualEnabled && (
           <div className={styles.billingToggle}>
@@ -362,39 +335,6 @@ export function TariffsContent() {
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
-
-      {/* ── FAQ ────────────────────────────────────────────────────────────── */}
-      <section className={styles.faqSection}>
-        <h2 className={styles.faqTitle}>
-          {t("pricing.faqTitle")}
-        </h2>
-        <div className={styles.faqList}>
-          {faqItems.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div
-                key={item.id}
-                className={cn(styles.faqItem, isOpen && styles.faqItemOpen)}
-              >
-                <button
-                  type="button"
-                  className={styles.faqTrigger}
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                >
-                  <span>{item.question}</span>
-                  <ChevronDown
-                    size={16}
-                    className={cn(styles.faqChevron, isOpen && styles.faqChevronOpen)}
-                  />
-                </button>
-                <div className={cn(styles.faqBody, isOpen && styles.faqBodyOpen)}>
-                  {item.body ? <CmsRichText value={item.body} /> : <p className={styles.faqAnswer}>{item.answer}</p>}
-                </div>
-              </div>
-            );
-          })}
         </div>
       </section>
 

@@ -12,7 +12,7 @@ import { useAuthGate } from "@/hooks/useAuthGate";
 import { useOptionalGroupChatState } from "@/contexts/GroupChatContext";
 import { useTripEstimateSummary } from "@/hooks/useTripEstimateSummary";
 import { getTripProgress } from "@/lib/groupTripProgress";
-import { formatDisplayDate } from "@/lib/dateUtils";
+import { formatDisplayDate, toDateInputValue } from "@/lib/dateUtils";
 import { cn } from "@/lib/utils";
 import type { ContextTab } from "./GroupContextPanel";
 import styles from "./GroupMessenger.module.scss";
@@ -85,10 +85,12 @@ function MessengerConnected({
 
   // Дни до поездки
   const daysLeft = useMemo(() => {
-    if (!activeTrip.endDate) return null;
-    const end = new Date(activeTrip.endDate);
-    const now = new Date();
-    const diff = Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    const endKey = toDateInputValue(activeTrip.endDate);
+    const todayKey = toDateInputValue(new Date());
+    if (!endKey || !todayKey) return null;
+    const [ey, em, ed] = endKey.split("-").map(Number);
+    const [ty, tm, td] = todayKey.split("-").map(Number);
+    const diff = Math.ceil((Date.UTC(ey, em - 1, ed) - Date.UTC(ty, tm - 1, td)) / 86_400_000);
     return diff > 0 ? diff : 0;
   }, [activeTrip.endDate]);
 

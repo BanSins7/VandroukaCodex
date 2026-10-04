@@ -11,12 +11,34 @@ import { useAuthStore } from "@/store/authStore";
 import { showToast } from "@/lib/toast";
 import { getLastChatPreview, getTripProgress } from "@/lib/groupTripProgress";
 import { cn } from "@/lib/utils";
-import { formatDisplayDate } from "@/lib/dateUtils";
+import { toDateInputValue } from "@/lib/dateUtils";
 import styles from "./GroupTripList.module.scss";
 
 interface GroupTripListProps {
   onSelectTrip?: (tripId: string) => void;
   compact?: boolean;
+}
+
+function dateKeyToUtcMs(value: string): number | null {
+  const key = toDateInputValue(value);
+  if (!key) return null;
+  const [year, month, day] = key.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+function isTripDateActive(endDate?: string): boolean {
+  if (!endDate) return true;
+  const endKey = toDateInputValue(endDate);
+  const todayKey = toDateInputValue(new Date());
+  return !endKey || endKey >= todayKey;
+}
+
+function daysUntilDate(endDate?: string): number | null {
+  if (!endDate) return null;
+  const end = dateKeyToUtcMs(endDate);
+  const today = dateKeyToUtcMs(toDateInputValue(new Date()));
+  if (end == null || today == null) return null;
+  return Math.ceil((end - today) / 86_400_000);
 }
 
 export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListProps) {
@@ -37,10 +59,8 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
 
   // Сортируем: сначала активные (с датами в будущем или текущие), потом завершенные
   const sortedTrips = useMemo(() => {
-    const now = new Date();
     const tripsWithStatus = listedTrips.map(trip => {
-      const endDate = trip.endDate ? new Date(trip.endDate) : null;
-      const isActive = !endDate || endDate >= now;
+      const isActive = isTripDateActive(trip.endDate);
       const lastActivity = trip.groupMessages?.at(-1)?.timestamp ?? trip.updatedAt ?? "";
       return { trip, isActive, lastActivity };
     });
@@ -55,13 +75,11 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
 
   // Разделяем на активные и завершенные
   const { activeTrips, pastTrips } = useMemo(() => {
-    const now = new Date();
     const active: typeof sortedTrips = [];
     const past: typeof sortedTrips = [];
 
     sortedTrips.forEach(trip => {
-      const endDate = trip.endDate ? new Date(trip.endDate) : null;
-      if (!endDate || endDate >= now) {
+      if (isTripDateActive(trip.endDate)) {
         active.push(trip);
       } else {
         past.push(trip);
@@ -156,7 +174,7 @@ export function GroupTripList({ onSelectTrip, compact = false }: GroupTripListPr
                   ];
                   const pointCount = trip.route?.points?.length ?? trip.routePoints?.length ?? 0;
                   const estimate = trip.route?.budget?.total ?? trip.totalBudget ?? 0;
-                  const daysLeft = trip.endDate ? Math.ceil((new Date(trip.endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
+                  const daysLeft = daysUntilDate(trip.endDate);
 
                   return (
                     <li key={trip.id}>

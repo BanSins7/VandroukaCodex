@@ -35,7 +35,7 @@ export default function Footer() {
   return (
     <footer className="relative z-10 mt-auto w-full overflow-hidden bg-white pb-8 pt-16 text-black md:pb-12 md:pt-24">
       <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-20">
-        <div className="mx-auto flex w-fit max-w-full flex-nowrap items-center justify-center gap-x-14 overflow-x-auto whitespace-nowrap px-2 text-center font-mono text-[10px] uppercase tracking-widest text-gray-500 md:gap-x-24 md:text-xs">
+        <div className="beltrip-footer-legal-links mx-auto flex w-fit max-w-full flex-nowrap items-center justify-center overflow-x-auto whitespace-nowrap px-2 text-center font-mono text-[10px] uppercase tracking-widest text-gray-500 md:text-xs">
           {legalLinks.map((item) => {
             const external = item.external || isExternalCmsHref(item.href);
             const href = external ? item.href : platformPageUrl(item.href, i18n.language);

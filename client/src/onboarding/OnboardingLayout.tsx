@@ -63,7 +63,6 @@ export function OnboardingLayout({
             onClick={onBack}
             disabled={backDisabled}
           />
-          <span className={styles.brand}>BELTRIP</span>
         </div>
 
         {fullscreen && (

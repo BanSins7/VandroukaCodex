@@ -1,10 +1,13 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
 import { query, withTransaction } from "../../db.js";
+import type { MessageRow } from "../../db/types.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { authorizeTrip } from "../access.js";
 import { onTripMembershipChanged } from "../../friends/sharedCount.js";
 import { hub } from "../../ws/hub.js";
+import { uuid } from "../../lib/ids.js";
+import { messageToApi } from "../mapper.js";
 import { sendMail } from "../../lib/email.js";
 import {
   GroupServiceError,
@@ -261,13 +264,23 @@ membersRouter.delete("/invites/:email", async (req: AuthedRequest, res: Response
   }
 });
 
+type MembershipRemovalResult = {
+  removed: boolean;
+  systemMessage: MessageRow | null;
+};
+
 async function removeMembership(
   tripId: string,
   actorId: string,
   memberId: string,
   eventType: "member.removed" | "member.left"
-): Promise<boolean> {
+): Promise<MembershipRemovalResult> {
   return withTransaction(async (client) => {
+    const member = await client.query<{ name: string; avatar: string | null }>(
+      "SELECT name, avatar FROM users WHERE id = $1 LIMIT 1",
+      [memberId]
+    );
+
     const deleted = await client.query<{ user_id: string }>(
       `DELETE FROM trip_members tm
        USING trips t
@@ -276,15 +289,45 @@ async function removeMembership(
        RETURNING tm.user_id`,
       [tripId, memberId]
     );
-    if (!deleted.rows[0]) return false;
+    if (!deleted.rows[0]) return { removed: false, systemMessage: null };
+
     await auditGroupMutation(client, {
       tripId,
       actorUserId: actorId,
       eventType,
       targetRef: memberId,
     });
-    return true;
+
+    const actorName = member.rows[0]?.name?.trim() || "Участник";
+    const event = eventType === "member.left" ? "member-left" : "member-removed";
+    const fallbackText = eventType === "member.left"
+      ? `${actorName} вышел(а) из поездки.`
+      : `${actorName} больше не участвует в поездке.`;
+    const messageId = uuid();
+    const inserted = await client.query<MessageRow>(
+      `INSERT INTO messages (
+         id, trip_id, user_id, user_name, user_avatar, text, type, author_role,
+         reactions_json, attachments_json, created_at
+       ) VALUES ($1, $2, $3, 'System', $4, $5, 'system', 'system', '[]'::jsonb, $6::jsonb, now())
+       RETURNING *`,
+      [
+        messageId,
+        tripId,
+        memberId,
+        member.rows[0]?.avatar ?? null,
+        fallbackText,
+        JSON.stringify([{ type: "system-event", event, actorName }]),
+      ]
+    );
+
+    await client.query("UPDATE trips SET updated_at = now() WHERE id = $1", [tripId]);
+    return { removed: true, systemMessage: inserted.rows[0] ?? null };
   });
+}
+
+function broadcastMembershipSystemMessage(tripId: string, message: MessageRow | null): void {
+  if (!message) return;
+  hub.broadcast(tripId, { type: "new_message", message: messageToApi(message) });
 }
 
 membersRouter.delete("/members/:memberId", async (req: AuthedRequest, res: Response) => {
@@ -293,14 +336,15 @@ membersRouter.delete("/members/:memberId", async (req: AuthedRequest, res: Respo
   const selfLeave = memberId === req.user!.sub;
   const access = await authorizeTrip(tripId, req.user!.sub, selfLeave ? "group:leave" : "group:manage");
   if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
-  const removed = await removeMembership(
+  const removal = await removeMembership(
     tripId,
     req.user!.sub,
     memberId,
     selfLeave ? "member.left" : "member.removed"
   );
-  if (!removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
+  if (!removal.removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
   void onTripMembershipChanged(tripId, memberId).catch((error) => console.warn("[sharedCount] recompute failed", error));
+  broadcastMembershipSystemMessage(tripId, removal.systemMessage);
   hub.broadcast(tripId, { type: selfLeave ? "member_left" : "member_removed", userId: memberId });
   hub.disconnectUser(tripId, memberId, selfLeave ? "You left the trip" : "Trip membership removed");
   return res.status(204).end();
@@ -310,8 +354,10 @@ membersRouter.post("/leave", async (req: AuthedRequest, res: Response) => {
   const tripId = req.params.tripId!;
   const access = await authorizeTrip(tripId, req.user!.sub, "group:leave");
   if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
-  const removed = await removeMembership(tripId, req.user!.sub, req.user!.sub, "member.left");
-  if (!removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
+  const removal = await removeMembership(tripId, req.user!.sub, req.user!.sub, "member.left");
+  if (!removal.removed) return res.status(400).json({ error: "Organizer cannot leave", code: "ORGANIZER_CANNOT_LEAVE" });
+  void onTripMembershipChanged(tripId, req.user!.sub).catch((error) => console.warn("[sharedCount] recompute failed", error));
+  broadcastMembershipSystemMessage(tripId, removal.systemMessage);
   hub.broadcast(tripId, { type: "member_left", userId: req.user!.sub });
   hub.disconnectUser(tripId, req.user!.sub, "You left the trip");
   return res.status(204).end();

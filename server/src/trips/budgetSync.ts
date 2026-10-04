@@ -590,6 +590,25 @@ export async function syncGeneratedRoutePlanCostsToBudget(
   const travelerCount = Math.max(1, participants.splitWith.length, plannedTravelerCount);
   const tripDays = inclusiveTripDays(tripDates?.start_date ?? null, tripDates?.end_date ?? null);
 
+  // A new trip can already have travel dates and a configured budget while the
+  // route itself is still empty. In that state there is nothing to estimate:
+  // creating accommodation/meal/reserve expenses from dates alone makes a brand
+  // new trip look overspent before the user has added a single route point.
+  const routePresence = await queryOne<{ count: string }>(
+    `SELECT COUNT(*)::text AS count
+     FROM route_stops
+     WHERE trip_id = $1
+       AND stop_type <> 'free-day'`,
+    [tripId]
+  );
+  if (Number(routePresence?.count ?? 0) === 0) {
+    await query(
+      "DELETE FROM budget_expenses WHERE trip_id = $1 AND id LIKE 'route-plan-%'",
+      [tripId]
+    );
+    return;
+  }
+
   const stops = await query<{
     id: string;
     day: number;

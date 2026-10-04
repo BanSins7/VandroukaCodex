@@ -529,6 +529,32 @@
   }
 }
 
+.deleteConfirmBody {
+  display: grid;
+  gap: $space-4;
+}
+
+.deleteAcknowledge {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  padding: $space-3 $space-4;
+  border: 1px solid var(--c-border);
+  border-radius: $radius-md;
+  color: var(--c-text);
+  font-size: $fs-13;
+  font-weight: $fw-semibold;
+  cursor: pointer;
+
+  input {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--c-danger);
+    cursor: pointer;
+  }
+}
+
 .modalFooter {
   display: flex;
   gap: $space-4;

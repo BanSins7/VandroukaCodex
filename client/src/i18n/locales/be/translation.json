@@ -1207,7 +1207,9 @@
     "stopLocation": "Спыніць трансляцыю лакацыі",
     "shareLocation": "Падзяліцца лакацыяй",
     "removeOption": "Выдаліць варыянт",
-    "addOption": "Дадаць варыянт"
+    "addOption": "Дадаць варыянт",
+    "memberLeftSystem": "{{name}} выйшаў(-ла) з паездкі.",
+    "memberRemovedSystem": "{{name}} больш не ўдзельнічае ў паездцы."
   },
   "mapViewExtra": {
     "onlineNow": "Анлайн зараз",
@@ -3575,7 +3577,9 @@
       "deleteConfirm": "Вы ўпэўнены?",
       "deleteConfirmText": "Падарожжа «{{name}}» і ўсе звязаныя даныя будуць выдалены назаўсёды. Гэта дзеянне нельга адмяніць.",
       "cancel": "Скасаваць",
-      "deleteConfirmBtn": "Выдаліць"
+      "deleteConfirmBtn": "Выдаліць",
+      "deleteAcknowledge": "Пацвярджаю выдаленне паездкі",
+      "leaveConfirmText": "«{{name}}» будзе выдалена з вашага акаўнта, а вы выйдзеце з групы. Астатнія ўдзельнікі ўбачаць сістэмнае паведамленне ў чаце паездкі."
     },
     "friends": {
       "title": "Сябры",

@@ -411,15 +411,16 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const departure = trip?.creationState?.departureLocation;
   const originStop = useMemo(() => {
-    // Registered/group trips use per-participant transport plans. The legacy
-    // shared onboarding origin is only a guest-preview convenience; rendering it
-    // for authenticated groups creates a fake common starting point.
-    if (!isGuest || !departure?.label?.trim()) return null;
+    // The departure point is a real part of a solo trip even before the user
+    // adds attractions. Group trips keep per-participant origins in transport
+    // plans, so we do not manufacture a shared group starting point.
+    if (!departure?.label?.trim()) return null;
+    if (!isGuest && trip?.creationState?.tripType === "friends") return null;
     return buildOriginStop(
       departure,
       t("tripWorkspace.route.myLocation")
     );
-  }, [departure, isGuest, t]);
+  }, [departure, isGuest, t, trip?.creationState?.tripType]);
   const firstRealStop = useMemo(
     () => stops.find((stop) => stop.type !== "free-day") ?? null,
     [stops]
@@ -1172,24 +1173,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           aria-label={t("tripWorkspace.route.timeline")}
         >
           <div className={styles.timelineInner}>
-            {stops.length === 0 && (
-              <div className={styles.emptyRouteState}>
-                <div className={styles.emptyRouteIcon} aria-hidden><MapPin size={22} /></div>
-                <div className={styles.emptyRouteCopy}>
-                  <strong>{t("tripWorkspace.route.emptyTitle", { defaultValue: "Маршрут пока пуст" })}</strong>
-                  <span>{t("tripWorkspace.route.emptyText", { defaultValue: "Добавьте первую остановку — карта и расписание обновятся автоматически." })}</span>
-                </div>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  leftIcon={<Plus size={15} />}
-                  onClick={handleAddStop}
-                >
-                  {t("tripWorkspace.route.addFirstStop")}
-                </Button>
-              </div>
-            )}
-            {originStop && stops.length > 0 && (
+            {originStop && (
               <div key={originStop.id} className={styles.timelineItem}>
                 <div className={styles.timelineRail} aria-hidden>
                   <span className={cn(styles.timelineDot, styles.timelineDotOrigin)} />
@@ -1205,6 +1189,23 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+            {stops.length === 0 && (
+              <div className={styles.emptyRouteState}>
+                <div className={styles.emptyRouteIcon} aria-hidden><MapPin size={22} /></div>
+                <div className={styles.emptyRouteCopy}>
+                  <strong>{t("tripWorkspace.route.emptyTitle", { defaultValue: "Маршрут пока пуст" })}</strong>
+                  <span>{t("tripWorkspace.route.emptyText", { defaultValue: "Добавьте первую остановку — карта и расписание обновятся автоматически." })}</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  leftIcon={<Plus size={15} />}
+                  onClick={handleAddStop}
+                >
+                  {t("tripWorkspace.route.addFirstStop")}
+                </Button>
               </div>
             )}
             {stops.map((stop, index) => (

@@ -1009,6 +1009,46 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       );
     }
 
+    if (message.type === "system" && !isTripSummarySystemMessage(message) && message.text) {
+      const previousMessage = chatMessages[index - 1];
+      const showDay =
+        !previousMessage ||
+        formatMessageDay(previousMessage.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday")) !==
+          formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"));
+      const eventAttachment = message.attachments?.find((attachment) => attachment.type === "system-event");
+      const localizedText = eventAttachment?.type === "system-event"
+        ? eventAttachment.event === "member-left"
+          ? t("groupChatExtra.memberLeftSystem", { name: eventAttachment.actorName })
+          : t("groupChatExtra.memberRemovedSystem", { name: eventAttachment.actorName })
+        : message.text;
+
+      return (
+        <div key={message.id} className={cn(styles.messageBlock, styles.messageBlockOther, styles.messageBlockSummary)}>
+          {showDay && (
+            <div className={styles.dayDivider}>
+              {formatMessageDay(message.timestamp, i18n.language, t("groupChatExtra.today"), t("groupChatExtra.yesterday"))}
+            </div>
+          )}
+          <div className={styles.message}>
+            <div className={styles.systemAvatar} aria-hidden>
+              <Info size={16} />
+            </div>
+            <div className={styles.messageContent}>
+              <span className={styles.userName}>{t("groupChatExtra.systemSender")}</span>
+              <div className={styles.messageWrapper}>
+                <div className={cn(styles.bubble, styles.otherBubble, styles.systemSummaryBubble)}>
+                  <span>{localizedText}</span>
+                </div>
+                <div className={styles.messageFooter}>
+                  <span className={styles.time}>{formatMessageTime(message.timestamp)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (isTripSummarySystemMessage(message) && activeTrip) {
       const previousMessage = chatMessages[index - 1];
       const showDay =

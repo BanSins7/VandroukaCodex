@@ -4,6 +4,7 @@ import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "rea
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { CARTO_OSM_ATTRIBUTION, CARTO_VOYAGER_TILE_URL } from "@/lib/cartoBasemap";
 import styles from "./CalendarPointPickerMap.module.scss";
 
 type CalendarPointPickerMapProps = {
@@ -66,8 +67,8 @@ export function CalendarPointPickerMap({ routeCoordinates, selected, onSelect }:
     <div className={styles.wrap}>
       <MapContainer center={center} zoom={validRouteCoordinates.length ? 10 : 7} scrollWheelZoom className={styles.map}>
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          attribution={CARTO_OSM_ATTRIBUTION}
+          url={CARTO_VOYAGER_TILE_URL}
           maxZoom={19}
           detectRetina
         />

@@ -30,6 +30,7 @@ import { useTripsStore } from "../store/tripsStore";
 import { useShallow } from "zustand/react/shallow";
 import { downloadICS } from "../lib/calendarExport";
 import { showToast } from "../lib/toast";
+import { toDateInputValue } from "../lib/dateUtils";
 import { cn } from "../lib/utils";
 import styles from "./ItineraryScreen.module.scss";
 
@@ -44,6 +45,14 @@ interface ActivityItem {
 }
 
 const UNSCHEDULED_ID = "__unscheduled__";
+
+function tripCalendarDate(value?: string | null): Date | null {
+  const key = toDateInputValue(value);
+  if (!key) return null;
+  const [year, month, day] = key.split("-").map(Number);
+  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 // ── Sortable chip ─────────────────────────────────────────────────────────────
 
@@ -164,8 +173,9 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
     if (!activeTrip?.startDate || !activeTrip?.endDate) {
       return ["day-0", "day-1", "day-2"];
     }
-    const start = new Date(activeTrip.startDate);
-    const end = new Date(activeTrip.endDate);
+    const start = tripCalendarDate(activeTrip.startDate);
+    const end = tripCalendarDate(activeTrip.endDate);
+    if (!start || !end) return ["day-0"];
     const keys: string[] = [];
     for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
       keys.push(`day-${keys.length}`);
@@ -175,7 +185,8 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
 
   const getDayLabel = (dayKey: string, index: number): string => {
     if (!activeTrip?.startDate) return t("itinerary.day", { day: index + 1 });
-    const d = new Date(activeTrip.startDate);
+    const d = tripCalendarDate(activeTrip.startDate);
+    if (!d) return t("itinerary.day", { day: index + 1 });
     d.setDate(d.getDate() + index);
     return d.toLocaleDateString(i18n.language, { day: "numeric", month: "short", weekday: "short" });
   };
@@ -314,7 +325,7 @@ export function ItineraryScreen({ activities = SAMPLE_ACTIVITIES }: { activities
     const events = dayKeys.flatMap((dayKey, index) => {
       const ids = scheduledByDay[dayKey] ?? [];
       if (ids.length === 0) return [];
-      const base = activeTrip.startDate ? new Date(activeTrip.startDate) : new Date();
+      const base = tripCalendarDate(activeTrip.startDate) ?? new Date();
       base.setDate(base.getDate() + index);
       base.setHours(10, 0, 0, 0);
       return ids.map((id, order) => {

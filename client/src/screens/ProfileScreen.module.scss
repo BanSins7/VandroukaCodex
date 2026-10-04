@@ -93,24 +93,36 @@
 }
 
 .desktopBrand {
-  display: grid;
-  gap: 2px;
+  display: inline-flex;
+  align-items: center;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--c-plum-brand-strong);
-  font-size: 25px;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  text-align: left;
   cursor: pointer;
+}
 
-  span {
-    color: var(--c-plum-text-muted);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0;
-  }
+.desktopBrandLogo {
+  display: block;
+  width: 158px;
+  height: 48px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.mobileBrand {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.mobileBrandLogo {
+  display: block;
+  width: 132px;
+  height: 42px;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .backDashboard {

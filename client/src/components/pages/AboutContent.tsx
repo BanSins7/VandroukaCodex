@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { MapPin, Sparkles, Users, Shield, Zap, Globe } from "lucide-react";
 import { useCmsPage, hasCmsBody, hasCmsBlocks } from "@/lib/useCmsPage";
@@ -29,68 +28,69 @@ export function AboutContent() {
   }));
 
   return (
-    <div className={styles.pageFull}>
-      <div className={styles.hero}>
-        <div className={styles.heroLabel}>
-          <Globe size={13} /> {t("aboutPage.label")}
+    <div className={`${styles.pageFull} ${styles.aboutPage}`}>
+      <section className={styles.aboutHero}>
+        <div className={styles.aboutHeroLabel}>
+          <Globe size={14} /> {t("aboutPage.label")}
         </div>
-        <h1 className={styles.heroTitle}>{cmsPage?.title || t("aboutPage.title")}</h1>
-        <p className={styles.heroSubtitle}>{cmsPage?.subtitle || t("aboutPage.subtitle")}</p>
-      </div>
+        <h1 className={styles.aboutHeroTitle}>{cmsPage?.title || t("aboutPage.title")}</h1>
+        <p className={styles.aboutHeroSubtitle}>{cmsPage?.subtitle || t("aboutPage.subtitle")}</p>
+      </section>
 
       {cmsBlocksEnabled ? (
-        <CmsPageBlocks blocks={cmsPage?.blocks} />
+        <div className={styles.aboutCmsPanel}>
+          <CmsPageBlocks blocks={cmsPage?.blocks} />
+        </div>
       ) : cmsBodyEnabled ? (
-        <div className={styles.prose}>
+        <div className={styles.aboutCmsPanel}>
           <CmsRichText value={cmsPage?.body} />
         </div>
       ) : (
         <>
-      <div className={styles.prose}>
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>{t("aboutPage.missionTitle")}</h2>
-          <p className={styles.sectionText}>{t("aboutPage.missionText1")}</p>
-          <p className={styles.sectionText}>{t("aboutPage.missionText2")}</p>
-        </div>
-      </div>
-
-      <div className={styles.cardsGrid}>
-        {features.map((feature) => (
-          <div key={feature.title} className={styles.card}>
-            <div className={styles.cardIcon}>{feature.icon}</div>
-            <h3 className={styles.cardTitle}>{feature.title}</h3>
-            <p className={styles.cardText}>{feature.text}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.prose}>
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>{t("aboutPage.techTitle")}</h2>
-          <p className={styles.sectionText}>{t("aboutPage.techText")}</p>
-        </div>
-
-        <div className={styles.section}>
-          <h2 className={styles.sectionTitle}>{t("aboutPage.teamTitle")}</h2>
-          {[0, 1].map((index) => (
-            <div key={index} className={styles.section}>
-              <h3 className={styles.cardTitle}>{t(`aboutPage.team.${index}.title`)}</h3>
-              <p className={styles.sectionText}>{t(`aboutPage.team.${index}.text`)}</p>
+          <section className={styles.aboutMission}>
+            <div className={styles.aboutSectionKicker}>{t("aboutPage.label")}</div>
+            <h2 className={styles.aboutSectionTitle}>{t("aboutPage.missionTitle")}</h2>
+            <div className={styles.aboutMissionCopy}>
+              <p>{t("aboutPage.missionText1")}</p>
+              <p>{t("aboutPage.missionText2")}</p>
             </div>
-          ))}
-        </div>
-      </div>
+          </section>
 
+          <section className={styles.aboutFeatureGrid}>
+            {features.map((feature, index) => (
+              <article key={feature.title} className={styles.aboutFeatureCard}>
+                <div className={styles.aboutFeatureTopline}>
+                  <span className={styles.aboutFeatureIndex}>{String(index + 1).padStart(2, "0")}</span>
+                  <span className={styles.aboutFeatureIcon}>{feature.icon}</span>
+                </div>
+                <h3>{feature.title}</h3>
+                <p>{feature.text}</p>
+              </article>
+            ))}
+          </section>
+
+          <section className={styles.aboutDetailGrid}>
+            <article className={styles.aboutDetailCard}>
+              <div className={styles.aboutDetailIcon}><Zap size={20} /></div>
+              <h2>{t("aboutPage.techTitle")}</h2>
+              <p>{t("aboutPage.techText")}</p>
+            </article>
+
+            <article className={styles.aboutDetailCard}>
+              <div className={styles.aboutDetailIcon}><Users size={20} /></div>
+              <h2>{t("aboutPage.teamTitle")}</h2>
+              <div className={styles.aboutTeamList}>
+                {[0, 1].map((index) => (
+                  <div key={index} className={styles.aboutTeamItem}>
+                    <h3>{t(`aboutPage.team.${index}.title`)}</h3>
+                    <p>{t(`aboutPage.team.${index}.text`)}</p>
+                  </div>
+                ))}
+              </div>
+            </article>
+          </section>
         </>
       )}
-
-      <div className={styles.cta}>
-        <h2 className={styles.ctaTitle}>{t("aboutPage.ctaTitle")}</h2>
-        <p className={styles.ctaText}>{t("aboutPage.ctaText")}</p>
-        <Link href="/planner" className={styles.ctaBtn}>
-          <Sparkles size={16} /> {t("aboutPage.ctaButton")}
-        </Link>
-      </div>
     </div>
   );
 }

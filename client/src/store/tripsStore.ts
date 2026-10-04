@@ -128,7 +128,8 @@ export type ChatAttachment =
       stops?: Array<{ name: string; catalogId?: string; coordinates: [number, number]; description?: string }>;
     }
   | { type: "sources"; sources: Array<{ title: string; url?: string }> }
-  | { type: "trip-summary" };
+  | { type: "trip-summary" }
+  | { type: "system-event"; event: "member-left" | "member-removed"; actorName: string };
 
 export interface GroupMessage {
   id: string;

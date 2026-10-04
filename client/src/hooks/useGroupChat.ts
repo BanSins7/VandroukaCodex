@@ -196,6 +196,7 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
                 text: msg.message.text,
                 timestamp: msg.message.created_at,
                 type: msg.message.type ?? "user",
+                authorRole: msg.message.author_role,
                 replyTo: msg.message.reply_to,
                 reactions: msg.message.reactions ?? [],
                 poll: msg.message.poll ?? undefined,
@@ -264,6 +265,7 @@ export function useGroupChat(tripId: string | null, currentUserId: string) {
             }
             break;
           case "member_joined":
+          case "member_left":
           case "member_removed":
           case "route_updated":
             if (msg.type === "route_updated" && tid && typeof window !== "undefined") {

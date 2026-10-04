@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { getListedTrips } from "@/lib/tripList";
+import { toDateInputValue } from "@/lib/dateUtils";
 import { Button } from "./ui/Button";
 import { cn } from "../lib/utils";
 import { showToast } from "../lib/toast";
@@ -87,7 +88,10 @@ export function TripSelector({ onTripChange, onNewTrip }: TripSelectorProps) {
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const key = toDateInputValue(dateString);
+    if (!key) return dateString;
+    const [year, month, day] = key.split("-").map(Number);
+    const date = new Date(year, month - 1, day, 12);
     return date.toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
   };
 

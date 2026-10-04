@@ -1207,7 +1207,9 @@
     "stopLocation": "停止广播某个位置",
     "shareLocation": "分享位置",
     "removeOption": "删除选项",
-    "addOption": "添加一个选项"
+    "addOption": "添加一个选项",
+    "memberLeftSystem": "{{name}} 已退出行程。",
+    "memberRemovedSystem": "{{name}} 已不再参与此行程。"
   },
   "mapViewExtra": {
     "onlineNow": "正在线上",
@@ -3575,7 +3577,9 @@
       "deleteConfirm": "确定要删除吗？",
       "deleteConfirmText": "这将永久删除“{{name}}”及其所有相关数据。此操作无法撤销。",
       "cancel": "取消",
-      "deleteConfirmBtn": "删除"
+      "deleteConfirmBtn": "删除",
+      "deleteAcknowledge": "我确认删除此行程",
+      "leaveConfirmText": "“{{name}}”将从你的账户中移除，你也会退出该群组。其他参与者会在行程聊天中看到系统通知。"
     },
     "friends": {
       "title": "朋友",
