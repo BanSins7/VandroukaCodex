@@ -169,6 +169,32 @@ export const SiteSettings: CollectionConfig = {
   ],
   hooks: {
     beforeValidate: [({ data }) => ({ ...(data ?? {}), singleton_key: "main" })],
+    beforeChange: [
+      ({ data, originalDoc }) => {
+        if (!data) return data;
+        const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
+        if (String(merged.status ?? "draft") !== "published") return data;
+
+        const required: Array<[string, string]> = [
+          ["site_name", "название продукта"],
+          ["logo_url", "логотип"],
+          ["contact_email", "основной email"],
+          ["privacy_email", "email для персональных данных"],
+          ["legal_email", "email для юридических вопросов"],
+          ["phone", "телефон"],
+          ["company_legal_name", "официальное наименование"],
+          ["unp", "УНП"],
+          ["default_og_image", "изображение для соцсетей"],
+          ["seo_title_ru", "SEO-заголовок RU"],
+          ["seo_description_ru", "SEO-описание RU"],
+        ];
+        const missing = required.filter(([key]) => !String(merged[key] ?? "").trim()).map(([, label]) => label);
+        if (missing.length > 0) {
+          throw new Error(`Перед публикацией настроек заполните: ${missing.join(", ")}`);
+        }
+        return data;
+      },
+    ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
         await writePayloadAudit(

@@ -1,5 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { writePayloadAudit } from "../audit";
+import { revalidatePublicContent } from "../lib/revalidatePublicContent";
 import { canDeleteContent, canManageContent, canModerateContent } from "./contentAccess";
 import { validateCmsPublicAssetUrl } from "@/lib/cmsUrl";
 
@@ -48,6 +49,18 @@ export const BlogPosts: CollectionConfig = {
             ? Math.max(2, Math.ceil(words / 180))
             : merged.reading_time || Math.max(2, Math.ceil(words / 180));
         const status = String(merged.status ?? "pending");
+        const excerpt = String(merged.excerpt ?? "").trim();
+        const coverImage = String(merged.cover_image ?? "").trim();
+        const rejectionReason = String(merged.rejection_reason ?? "").trim();
+        if (status === "approved") {
+          if (!title.trim() || !excerpt || !content.trim()) {
+            throw new Error("Перед публикацией статьи заполните заголовок, короткое описание и текст");
+          }
+          if (!coverImage) throw new Error("Перед публикацией статьи добавьте обложку");
+        }
+        if (status === "rejected" && !rejectionReason) {
+          throw new Error("При отклонении статьи укажите причину для автора");
+        }
         const publishedAt = status === "approved" && !merged.published_at
           ? new Date().toISOString()
           : merged.published_at;
@@ -62,7 +75,10 @@ export const BlogPosts: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, previousDoc, operation, req }) => {
-        if (!req.user) return doc;
+        if (!req.user) {
+          revalidatePublicContent();
+          return doc;
+        }
         const before = previousDoc ? {
           title: previousDoc.title,
           slug: previousDoc.slug,
@@ -85,6 +101,7 @@ export const BlogPosts: CollectionConfig = {
           before,
           after,
         );
+        revalidatePublicContent();
         return doc;
       },
     ],
@@ -100,6 +117,7 @@ export const BlogPosts: CollectionConfig = {
             null,
           );
         }
+        revalidatePublicContent();
         return doc;
       },
     ],

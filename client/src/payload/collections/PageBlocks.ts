@@ -21,6 +21,14 @@ function normalizedSlug(value: unknown) {
     .replace(/^-+|-+$/g, "");
 }
 
+function richTextHasContent(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const node = value as Record<string, unknown>;
+  if (typeof node.text === "string" && node.text.trim().length > 0) return true;
+  if (node.root && typeof node.root === "object" && richTextHasContent(node.root)) return true;
+  return Array.isArray(node.children) && node.children.some((child) => richTextHasContent(child));
+}
+
 
 export const PageBlocks: CollectionConfig = {
   slug: "page-blocks",
@@ -197,7 +205,28 @@ export const PageBlocks: CollectionConfig = {
         if (pageResult.docs.length === 0) {
           throw new Error(`Страница «${pageSlug}» для языка ${locale.toUpperCase()} не существует. Сначала создайте страницу.`);
         }
-        if (String(merged.kind ?? "section") === "image") {
+
+        const kind = String(merged.kind ?? "section");
+        const status = String(merged.status ?? "draft");
+        const title = String(merged.title ?? "").trim();
+        const ctaLabel = String(merged.cta_label ?? "").trim();
+        const ctaHref = String(merged.cta_href ?? "").trim();
+        const bodyHasContent = richTextHasContent(merged.body);
+
+        if (status === "published" && String((pageResult.docs[0] as { status?: unknown }).status ?? "draft") !== "published") {
+          throw new Error("Нельзя публиковать блок, пока сама страница остаётся черновиком");
+        }
+        if (status === "published" && (kind === "section" || kind === "callout") && !title && !bodyHasContent) {
+          throw new Error("Перед публикацией текстового блока добавьте заголовок или текст");
+        }
+        if (status === "published" && kind === "faq" && (!title || !bodyHasContent)) {
+          throw new Error("Перед публикацией FAQ заполните вопрос и ответ");
+        }
+        if (status === "published" && kind === "cta" && (!ctaLabel || !ctaHref)) {
+          throw new Error("Перед публикацией CTA заполните текст и ссылку кнопки");
+        }
+
+        if (kind === "image") {
           const slot = String(merged.media_slot ?? "").trim();
           if (!slot) throw new Error("Для блока с изображением выберите медиа-слот");
           const mediaResult = await req.payload.find({
@@ -209,6 +238,12 @@ export const PageBlocks: CollectionConfig = {
           });
           if (mediaResult.docs.length === 0) {
             throw new Error(`Медиа-слот «${slot}» не найден. Сначала создайте запись в «Медиатеке».`);
+          }
+          if (status === "published") {
+            const media = mediaResult.docs[0] as { status?: unknown; rights_status?: unknown; url?: unknown };
+            if (String(media.status ?? "draft") !== "published" || String(media.rights_status ?? "review") === "review" || !String(media.url ?? "").trim()) {
+              throw new Error("Для опубликованного блока выберите опубликованное медиа с проверенными правами");
+            }
           }
         }
         if (req.user) data.updated_by = (req.user as { email?: string; id?: string | number }).email ?? String((req.user as { id?: string | number }).id ?? "");

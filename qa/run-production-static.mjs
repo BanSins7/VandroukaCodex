@@ -5,6 +5,7 @@ const required = [
   "qa/verify-ui-cms-share-hotfix.mjs",
   "qa/verify-admin-cms-ux.mjs",
   "qa/verify-autodeploy-rollback.mjs",
+  "qa/verify-cms-next7.mjs",
 ];
 
 const optionalCurrentPatchChecks = [

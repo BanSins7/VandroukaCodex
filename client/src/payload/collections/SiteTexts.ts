@@ -100,8 +100,16 @@ export const SiteTexts: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data, req }) => {
+      ({ data, originalDoc, req }) => {
         if (!data) return data;
+        const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
+        if (String(merged.status ?? "draft") === "published") {
+          const hasLocalizedValue = ["value_ru", "value_be", "value_en", "value_zh"]
+            .some((key) => String(merged[key] ?? "").trim().length > 0);
+          if (!hasLocalizedValue) {
+            throw new Error("Перед публикацией текста заполните хотя бы одно языковое значение");
+          }
+        }
         if (req.user) data.updated_by = (req.user as any).email ?? String((req.user as any).id);
         return data;
       },

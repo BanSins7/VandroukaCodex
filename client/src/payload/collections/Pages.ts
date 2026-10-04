@@ -140,9 +140,63 @@ export const Pages: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, req }) => {
+      async ({ data, originalDoc, req }) => {
+        if (!data) return data;
+        const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
+        const nextSlug = normalizedSlug(merged.slug);
+        const nextLocale = String(merged.locale ?? "ru");
+
+        if (originalDoc) {
+          const previousSlug = normalizedSlug(originalDoc.slug);
+          const previousLocale = String(originalDoc.locale ?? "ru");
+          if (previousSlug !== nextSlug || previousLocale !== nextLocale) {
+            const blocks = await req.payload.find({
+              collection: "page-blocks",
+              overrideAccess: true,
+              where: {
+                and: [
+                  { page_slug: { equals: previousSlug } },
+                  { locale: { equals: previousLocale } },
+                ],
+              },
+              limit: 1,
+              pagination: false,
+            });
+            if (blocks.totalDocs > 0) {
+              throw new Error("Нельзя менять slug или язык страницы, пока к ней привязаны блоки. Сначала перенесите или удалите блоки страницы.");
+            }
+          }
+        }
+
+        if (String(merged.status ?? "draft") === "published") {
+          if (!String(merged.metaTitle ?? "").trim()) {
+            throw new Error("Перед публикацией страницы заполните SEO-заголовок");
+          }
+          if (!String(merged.metaDescription ?? "").trim()) {
+            throw new Error("Перед публикацией страницы заполните SEO-описание");
+          }
+        }
+
         if (req.user) data.updatedBy = (req.user as any).email ?? String((req.user as any).id);
         return data;
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        const page = await req.payload.findByID({ collection: "pages", id, overrideAccess: true });
+        const slug = normalizedSlug(page?.slug);
+        const locale = String(page?.locale ?? "ru");
+        if (!slug) return;
+        const blocks = await req.payload.find({
+          collection: "page-blocks",
+          overrideAccess: true,
+          where: { and: [{ page_slug: { equals: slug } }, { locale: { equals: locale } }] },
+          limit: 1,
+          pagination: false,
+        });
+        if (blocks.totalDocs > 0) {
+          throw new Error("Нельзя удалить страницу, пока к ней привязаны блоки. Сначала удалите или перенесите блоки страницы.");
+        }
       },
     ],
     afterChange: [

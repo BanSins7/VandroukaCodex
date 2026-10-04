@@ -143,9 +143,23 @@ export const Media: CollectionConfig = {
   ],
   hooks: {
     beforeChange: [
-      ({ data, originalDoc }) => {
+      async ({ data, originalDoc, req }) => {
         if (!data) return data;
         const merged = { ...(originalDoc ?? {}), ...data } as Record<string, unknown>;
+        const previousSlot = String(originalDoc?.slot_key ?? "").trim();
+        const nextSlot = String(merged.slot_key ?? "").trim();
+        if (previousSlot && previousSlot !== nextSlot) {
+          const references = await req.payload.find({
+            collection: "page-blocks",
+            overrideAccess: true,
+            where: { media_slot: { equals: previousSlot } },
+            limit: 1,
+            pagination: false,
+          });
+          if (references.totalDocs > 0) {
+            throw new Error("Нельзя менять ключ медиа, пока он используется блоком страницы");
+          }
+        }
         const status = String(merged.status ?? "draft");
         const kind = String(merged.kind ?? "image");
         const rightsStatus = String(merged.rights_status ?? "review");
@@ -175,6 +189,23 @@ export const Media: CollectionConfig = {
           source_url: sourceUrl || null,
           license_url: licenseUrl || null,
         };
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        const media = await req.payload.findByID({ collection: "site-media", id, overrideAccess: true });
+        const slot = String(media?.slot_key ?? "").trim();
+        if (!slot) return;
+        const references = await req.payload.find({
+          collection: "page-blocks",
+          overrideAccess: true,
+          where: { media_slot: { equals: slot } },
+          limit: 1,
+          pagination: false,
+        });
+        if (references.totalDocs > 0) {
+          throw new Error("Нельзя удалить медиа, пока его слот используется блоком страницы");
+        }
       },
     ],
     afterChange: [
