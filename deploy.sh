@@ -304,6 +304,14 @@ node qa/run-production-static.mjs
 
 write_state "running" "$PREVIOUS_SHA" "candidate built; entering transactional switch" 0
 
+echo "[deploy] Loading DATABASE_URL from production server environment..."
+DATABASE_URL="$(node --env-file="$SERVER_ENV_SOURCE" -e 'process.stdout.write(process.env.DATABASE_URL || "")')"
+if [ -z "$DATABASE_URL" ]; then
+  echo "[deploy] ERROR: DATABASE_URL is missing from $SERVER_ENV_SOURCE"
+  exit 1
+fi
+export DATABASE_URL
+
 echo "[deploy] Saving current PM2 definitions for automatic rollback..."
 pm2 save
 PM2_HOME_EFFECTIVE="${PM2_HOME:-$HOME/.pm2}"
