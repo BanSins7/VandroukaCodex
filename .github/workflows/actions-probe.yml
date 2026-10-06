@@ -1,0 +1,31 @@
+﻿name: Actions probe
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report Actions state to production access log
+        env:
+          PUBLIC_URL: ${{ secrets.VANDROUKA_PUBLIC_URL }}
+          DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          public_state=missing
+          token_state=missing
+
+          if [ -n "${PUBLIC_URL:-}" ]; then
+            public_state=set
+          fi
+
+          if [ -n "${DEPLOY_TOKEN:-}" ]; then
+            token_state=set
+          fi
+
+          curl -fsS \
+            "https://beltripplanner.com/remote-api/health?gha_probe=${GITHUB_SHA}&public=${public_state}&token=${token_state}"
