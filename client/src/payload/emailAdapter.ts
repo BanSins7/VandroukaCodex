@@ -1,14 +1,24 @@
-import type { EmailAdapter, SendEmailOptions } from "payload";
+import type { EmailAdapter } from "payload";
 
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
-function address(value: SendEmailOptions["to"]): string {
+function address(value: unknown): string {
   if (typeof value === "string") return value;
+
   if (Array.isArray(value)) {
-    const first = value[0];
-    return typeof first === "string" ? first : first?.address ?? "";
+    for (const item of value) {
+      const resolved = address(item);
+      if (resolved) return resolved;
+    }
+    return "";
   }
-  return value?.address ?? "";
+
+  if (value && typeof value === "object" && "address" in value) {
+    const resolved = (value as { address?: unknown }).address;
+    return typeof resolved === "string" ? resolved : "";
+  }
+
+  return "";
 }
 
 function asText(value: unknown): string {
