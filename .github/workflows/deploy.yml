@@ -85,14 +85,15 @@ jobs:
     steps:
       - name: Trigger exact-SHA deploy
         env:
-          DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
+          PUBLIC_URL: ${{ secrets.VANDROUKA_PUBLIC_URL }}
           DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
           TARGET_SHA: ${{ github.sha }}
           TARGET_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          : "${DEPLOY_URL:?Missing VANDROUKA_DEPLOY_URL secret}"
+          : "${PUBLIC_URL:?Missing VANDROUKA_PUBLIC_URL secret}"
           : "${DEPLOY_TOKEN:?Missing VANDROUKA_DEPLOY_TOKEN secret}"
+          DEPLOY_URL="${PUBLIC_URL%/}/remote-api/deploy"
           curl -fsS -X POST "${DEPLOY_URL}" \
             -H "Authorization: Bearer ${DEPLOY_TOKEN}" \
             -H "Content-Type: application/json" \
@@ -104,15 +105,16 @@ jobs:
       - name: Wait for transactional deploy result
         env:
           PUBLIC_URL: ${{ secrets.VANDROUKA_PUBLIC_URL }}
-          DEPLOY_URL: ${{ secrets.VANDROUKA_DEPLOY_URL }}
           DEPLOY_TOKEN: ${{ secrets.VANDROUKA_DEPLOY_TOKEN }}
           TARGET_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           : "${PUBLIC_URL:?Missing VANDROUKA_PUBLIC_URL secret}"
-          STATUS_URL="${DEPLOY_URL%/}/status"
-          LOG_URL="${DEPLOY_URL%/}/log"
+          : "${DEPLOY_TOKEN:?Missing VANDROUKA_DEPLOY_TOKEN secret}"
+          DEPLOY_URL="${PUBLIC_URL%/}/remote-api/deploy"
+          STATUS_URL="${DEPLOY_URL}/status"
+          LOG_URL="${DEPLOY_URL}/log"
           HEALTH_URL="${PUBLIC_URL%/}/api/health"
           SHORT_SHA="${TARGET_SHA:0:7}"
 
