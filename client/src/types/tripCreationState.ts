@@ -38,6 +38,8 @@ export interface TripRoutePlanning {
     priceLabel?: string;
   }>;
   recommendedPlaceIds: string[];
+  /** Catalog places the user explicitly removed from the translucent nearby suggestions for this trip. */
+  dismissedSuggestedPlaceIds?: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
 }
@@ -104,6 +106,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
     servicePlaceIds: [],
     selectedServiceStops: [],
     recommendedPlaceIds: [],
+    dismissedSuggestedPlaceIds: [],
     selectedPlaceModalId: null,
     lastAlesyaQuery: "",
   },

@@ -49,6 +49,7 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore } from "@/store/tripsStore";
 import {
+  addLocationSelection,
   removeLocationSelection,
   saveTripRoute,
   updateLocationSelection,
@@ -58,7 +59,7 @@ import {
 } from "@/hooks/useTripWorkspaceSections";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
-import { onTripSyncMany } from "@/lib/tripSyncBus";
+import { emitTripSync, onTripSyncMany } from "@/lib/tripSyncBus";
 import {
   buildExternalMapPlaceUrl,
   buildExternalMapRouteUrl,
@@ -78,6 +79,8 @@ import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons
 import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
 import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
 import { estimateTransportMetrics } from "@/lib/transportEstimator";
+import { buildRouteNearbySuggestions, haversineDistanceKm, type RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
+import type { TripGoal } from "@/onboarding/onboardingTypes";
 import styles from "./TripRouteView.module.scss";
 
 const TripRouteMap = dynamic(
@@ -87,6 +90,19 @@ const TripRouteMap = dynamic(
 
 interface TripRouteViewProps {
   tripId: string;
+}
+
+const VALID_TRIP_GOALS = new Set<TripGoal>([
+  "gastro",
+  "castles",
+  "nature",
+  "active",
+  "culture",
+  "family",
+]);
+
+function normalizeTripGoals(values: Array<string | null | undefined>): TripGoal[] {
+  return [...new Set(values.filter((value): value is TripGoal => Boolean(value && VALID_TRIP_GOALS.has(value as TripGoal))))];
 }
 
 function rebuildLegsForStops(nextStops: RouteStop[], currentLegs: RouteLeg[]): RouteLeg[] {
@@ -520,6 +536,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
   const [updatingLegMode, setUpdatingLegMode] = useState(false);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
+  const [routeGeometry, setRouteGeometry] = useState<[number, number][]>([]);
+  const [nearbySuggestions, setNearbySuggestions] = useState<RouteNearbySuggestion[]>([]);
+  const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
+  const [suggestionBusyId, setSuggestionBusyId] = useState<string | null>(null);
   const [mapsMenuStopId, setMapsMenuStopId] = useState<string | null>(null);
   const [routeMapsMenuOpen, setRouteMapsMenuOpen] = useState(false);
   const [stopTimes, setStopTimes] = useState<Record<string, string>>({});
@@ -635,6 +655,83 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     [originStop, stops]
   );
   const allMapExportStops = routeMapStops;
+  const selectedTripGoals = useMemo(
+    () => normalizeTripGoals([
+      ...(trip?.creationState?.selectedTripGoals ?? []),
+      trip?.creationState?.selectedTripGoal,
+    ]),
+    [trip?.creationState?.selectedTripGoal, trip?.creationState?.selectedTripGoals]
+  );
+  const customTripWish = trip?.creationState?.customTripGoal?.trim() ?? "";
+  const dismissedSuggestionIds = useMemo(
+    () => trip?.creationState?.routePlanning?.dismissedSuggestedPlaceIds ?? [],
+    [trip?.creationState?.routePlanning?.dismissedSuggestedPlaceIds]
+  );
+  const excludedSuggestionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const stop of routeMapStops) {
+      ids.add(stop.id);
+      if (stop.placeId) ids.add(stop.placeId);
+      if (stop.place_id) ids.add(stop.place_id);
+    }
+    for (const selection of tripLocations?.selected ?? []) ids.add(selection.id);
+    return [...ids];
+  }, [routeMapStops, tripLocations?.selected]);
+  const routeGeometryKey = useMemo(
+    () => routeGeometry.map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`).join(";"),
+    [routeGeometry]
+  );
+
+  const handleRouteGeometryChange = useCallback((geometry: [number, number][]) => {
+    if (geometry.length < 2) return;
+    setRouteGeometry(geometry);
+  }, []);
+
+  useEffect(() => {
+    if (!routeGeometryKey || routeGeometry.length < 2 || stops.length === 0) {
+      setNearbySuggestions([]);
+      setActiveSuggestionId(null);
+      return;
+    }
+
+    let cancelled = false;
+    void buildRouteNearbySuggestions({
+      routeGeometry,
+      goals: selectedTripGoals,
+      customWish: customTripWish,
+      locale: i18n.language,
+      excludedIds: excludedSuggestionIds,
+      dismissedIds: dismissedSuggestionIds,
+      radiusKm: 10,
+      limit: 24,
+    })
+      .then((suggestions) => {
+        if (cancelled) return;
+        setNearbySuggestions(suggestions);
+        setActiveSuggestionId((current) =>
+          current && suggestions.some((suggestion) => suggestion.id === current) ? current : null
+        );
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.warn("[route] nearby suggestion load failed", error);
+        setNearbySuggestions([]);
+        setActiveSuggestionId(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    customTripWish,
+    dismissedSuggestionIds,
+    excludedSuggestionIds,
+    i18n.language,
+    routeGeometry,
+    routeGeometryKey,
+    selectedTripGoals,
+    stops.length,
+  ]);
 
   const openStopInExternalMap = useCallback((stop: RouteStop, provider: ExternalMapProvider) => {
     const url = buildExternalMapPlaceUrl(provider, stop.coordinates);
@@ -644,12 +741,138 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const handleMapStopSelect = useCallback((stopId: string) => {
     setActiveStopId(stopId || null);
+    if (stopId) setActiveSuggestionId(null);
+  }, []);
+
+  const handleMapSuggestionSelect = useCallback((suggestionId: string) => {
+    setActiveSuggestionId(suggestionId || null);
+    if (suggestionId) setActiveStopId(null);
   }, []);
 
   const handleMapStopDetails = useCallback((stopId: string) => {
     const stop = routeMapStops.find((item) => item.id === stopId || item.placeId === stopId);
     if (stop) setDetailStop(stop);
   }, [routeMapStops]);
+
+  const handleDismissNearbySuggestion = useCallback(async (suggestion: RouteNearbySuggestion) => {
+    if (suggestionBusyId) return;
+    const previousSuggestions = nearbySuggestions;
+    const routePlanning = trip?.creationState?.routePlanning ?? {
+      routeInitialized: true,
+      selectedRouteStops: [],
+      servicePlaceIds: [],
+      selectedServiceStops: [],
+      recommendedPlaceIds: [],
+      selectedPlaceModalId: null,
+      lastAlesyaQuery: "",
+      dismissedSuggestedPlaceIds: [],
+    };
+    const nextDismissed = [...new Set([
+      ...(routePlanning.dismissedSuggestedPlaceIds ?? []),
+      suggestion.id,
+    ])];
+
+    setSuggestionBusyId(suggestion.id);
+    setNearbySuggestions((current) => current.filter((item) => item.id !== suggestion.id));
+    setActiveSuggestionId(null);
+    try {
+      await useTripsStore.getState().patchCreationState(tripId, {
+        routePlanning: {
+          ...routePlanning,
+          dismissedSuggestedPlaceIds: nextDismissed,
+        },
+      });
+      showToast.info(t("tripWorkspace.route.nearbySuggestion.dismissed", { name: suggestion.name }));
+    } catch {
+      setNearbySuggestions(previousSuggestions);
+      showToast.error(t("tripWorkspace.route.nearbySuggestion.dismissError"));
+    } finally {
+      setSuggestionBusyId(null);
+    }
+  }, [nearbySuggestions, suggestionBusyId, t, trip?.creationState?.routePlanning, tripId]);
+
+  const handleAddNearbySuggestion = useCallback(async (suggestion: RouteNearbySuggestion) => {
+    if (suggestionBusyId) return;
+    setSuggestionBusyId(suggestion.id);
+
+    try {
+      if (isGuest) {
+        const nearestIndex = stops.reduce((bestIndex, stop, index) => {
+          if (!stop.coordinates) return bestIndex;
+          if (bestIndex < 0) return index;
+          const best = stops[bestIndex];
+          if (!best) return index;
+          return haversineDistanceKm(stop.coordinates, suggestion.coordinates)
+            < haversineDistanceKm(best.coordinates, suggestion.coordinates)
+            ? index
+            : bestIndex;
+        }, -1);
+        const anchor = nearestIndex >= 0 ? stops[nearestIndex] : undefined;
+        const newStop: RouteStop = {
+          id: suggestion.id,
+          placeId: suggestion.id,
+          type: "attraction",
+          day: anchor?.day ?? 1,
+          time: anchor?.time ?? "12:00",
+          name: suggestion.name,
+          description: suggestion.description,
+          coordinates: suggestion.coordinates,
+          image: suggestion.image,
+          tags: [],
+          source: "site-places",
+        };
+        const insertionIndex = nearestIndex >= 0 ? nearestIndex + 1 : stops.length;
+        const nextStops = [
+          ...stops.slice(0, insertionIndex),
+          newStop,
+          ...stops.slice(insertionIndex),
+        ];
+        const rebuiltLegs = rebuildLegsForStops(nextStops, legs);
+        setStops(nextStops);
+        setLegs(rebuiltLegs);
+        setDisplayLegs(rebuiltLegs);
+      } else {
+        await ensureTripOnServer(tripId);
+        await addLocationSelection(
+          tripId,
+          suggestion.id,
+          "manual",
+          currentMembershipId ? [currentMembershipId] : undefined
+        );
+        emitTripSync({
+          type: "location:added",
+          tripId,
+          place: {
+            id: suggestion.id,
+            name: suggestion.name,
+            description: suggestion.description,
+            coordinates: suggestion.coordinates,
+            image: suggestion.image,
+          },
+        });
+        dispatchItineraryUpdated(tripId);
+        await Promise.all([refetch(), refetchLocations()]);
+      }
+
+      setNearbySuggestions((current) => current.filter((item) => item.id !== suggestion.id));
+      setActiveSuggestionId(null);
+      showToast.success(t("tripWorkspace.route.nearbySuggestion.added", { name: suggestion.name }));
+    } catch {
+      showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+    } finally {
+      setSuggestionBusyId(null);
+    }
+  }, [
+    currentMembershipId,
+    isGuest,
+    legs,
+    refetch,
+    refetchLocations,
+    stops,
+    suggestionBusyId,
+    t,
+    tripId,
+  ]);
 
   const persistReorderedStops = useCallback(async (activeId: string, overId: string) => {
     if (reorderingStops) return;
@@ -1392,6 +1615,13 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               onStopDetails={handleMapStopDetails}
               onStopReorder={handleMapStopReorder}
               participantPlans={participantSnapshot?.plans ?? []}
+              suggestions={nearbySuggestions}
+              activeSuggestionId={activeSuggestionId}
+              suggestionBusyId={suggestionBusyId}
+              onSuggestionSelect={handleMapSuggestionSelect}
+              onSuggestionAdd={handleAddNearbySuggestion}
+              onSuggestionDismiss={handleDismissNearbySuggestion}
+              onRouteGeometryChange={handleRouteGeometryChange}
             />
           )}
 

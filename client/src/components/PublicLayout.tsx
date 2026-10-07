@@ -77,7 +77,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
       ];
   const companyName = legalNameAsIp(settings.companyLegalName);
   const webpayLogoUrl = cmsMediaForSlot(media, "payment.webpay-logo", "/payments/webpay.webp");
-  const paymentSchemesUrl = cmsMediaForSlot(media, "payment.schemes", "/payments/payment-schemes-no-erip.webp");
+  const paymentSchemesUrl = "/payments/payment-schemes-approved.webp";
 
   const accountPath = isAuthenticated ? "/dashboard" : "/auth";
 
@@ -196,7 +196,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 <img src={webpayLogoUrl} alt="WEBPAY" className={styles.footerWebpay} />
                 <img
                   src={paymentSchemesUrl}
-                  alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS"
+                  alt="Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль"
                   className={styles.footerSchemes}
                 />
               </Link>

@@ -19,6 +19,8 @@ import { catalogCleanName } from "@/lib/catalogLocations";
 import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@/types/tripRoute";
 import styles from "./TripRouteMap.module.scss";
 import { MapPointCard } from "./MapPointCard";
+import { RouteSuggestionCard } from "./RouteSuggestionCard";
+import type { RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
 import type { ParticipantTravelPlan } from "@/types/participantTransport";
 import { PARTICIPANT_MAP_COLORS, participantMapLineStyle } from "@/lib/participantTransportMap";
 
@@ -65,6 +67,19 @@ function createLabelIcon(
     </div>`,
     iconSize: [128, 48],
     iconAnchor: [64, 48],
+  });
+}
+
+function createSuggestionIcon(name: string, active: boolean) {
+  const label = catalogCleanName(name);
+  return L.divIcon({
+    className: "",
+    html: `<div class="route-suggestion-marker ${active ? "route-suggestion-marker--active" : ""}">
+      <div class="route-suggestion-marker__dot"></div>
+      <div class="route-suggestion-marker__label">${label.replace(/"/g, String.fromCharCode(34))}</div>
+    </div>`,
+    iconSize: [116, 42],
+    iconAnchor: [58, 21],
   });
 }
 
@@ -222,6 +237,13 @@ interface TripRouteMapProps {
   onStopDetails?: (stopId: string) => void;
   onStopReorder?: (activeStopId: string, overStopId: string) => void;
   participantPlans?: ParticipantTravelPlan[];
+  suggestions?: RouteNearbySuggestion[];
+  activeSuggestionId?: string | null;
+  suggestionBusyId?: string | null;
+  onSuggestionSelect?: (suggestionId: string) => void;
+  onSuggestionAdd?: (suggestion: RouteNearbySuggestion) => void;
+  onSuggestionDismiss?: (suggestion: RouteNearbySuggestion) => void;
+  onRouteGeometryChange?: (geometry: [number, number][]) => void;
 }
 
 function participantOriginIcon(plan: ParticipantTravelPlan, index: number) {
@@ -317,6 +339,32 @@ function RouteStopMarker({
   );
 }
 
+function RouteSuggestionMarker({
+  suggestion,
+  active,
+  onSelect,
+}: {
+  suggestion: RouteNearbySuggestion;
+  active: boolean;
+  onSelect?: (suggestionId: string) => void;
+}) {
+  return (
+    <Marker
+      position={suggestion.coordinates}
+      icon={createSuggestionIcon(suggestion.name, active)}
+      zIndexOffset={-260}
+      keyboard
+      title={suggestion.name}
+      eventHandlers={{
+        click: (event) => {
+          L.DomEvent.stopPropagation(event.originalEvent);
+          onSelect?.(suggestion.id);
+        },
+      }}
+    />
+  );
+}
+
 export function TripRouteMap({
   stops,
   legs,
@@ -325,6 +373,13 @@ export function TripRouteMap({
   onStopDetails,
   onStopReorder,
   participantPlans = [],
+  suggestions = [],
+  activeSuggestionId = null,
+  suggestionBusyId = null,
+  onSuggestionSelect,
+  onSuggestionAdd,
+  onSuggestionDismiss,
+  onRouteGeometryChange,
 }: TripRouteMapProps) {
   const { t } = useTranslation();
   const geometryRequestKey = useMemo(() => buildGeometryRequestKey(stops, legs), [stops, legs]);
@@ -382,6 +437,10 @@ export function TripRouteMap({
     () => stops.find((s) => s.id === activeStopId) ?? null,
     [stops, activeStopId]
   );
+  const activeSuggestion = useMemo(
+    () => suggestions.find((suggestion) => suggestion.id === activeSuggestionId) ?? null,
+    [activeSuggestionId, suggestions]
+  );
   const markerLabelById = useMemo(() => {
     const labels = new Map<string, number>();
     let attractionIndex = 0;
@@ -416,6 +475,28 @@ export function TripRouteMap({
   }, [mapCoordinates]);
 
   const isGeometryLoading = segments.some((segment) => segment.status === "loading");
+  const resolvedRouteGeometry = useMemo<[number, number][]>(() => {
+    const points: [number, number][] = [];
+    for (const segment of segments) {
+      if (!segment.points || (segment.status !== "ready" && segment.status !== "error")) continue;
+      for (const point of segment.points) {
+        if (!isValidCoord(point[0]) || !isValidCoord(point[1])) continue;
+        const previous = points[points.length - 1];
+        if (previous && previous[0] === point[0] && previous[1] === point[1]) continue;
+        points.push(point);
+      }
+    }
+    return points;
+  }, [segments]);
+  const geometryCallbackKeyRef = useRef("");
+
+  useEffect(() => {
+    if (!onRouteGeometryChange || isGeometryLoading || resolvedRouteGeometry.length < 2) return;
+    const key = resolvedRouteGeometry.map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`).join(";");
+    if (geometryCallbackKeyRef.current === key) return;
+    geometryCallbackKeyRef.current = key;
+    onRouteGeometryChange(resolvedRouteGeometry);
+  }, [isGeometryLoading, onRouteGeometryChange, resolvedRouteGeometry]);
 
   const fetchLegGeometry = useCallback(async (leg: RouteLeg, from: RouteStop, to: RouteStop) => {
     if (leg.mode === "flight") {
@@ -653,6 +734,15 @@ export function TripRouteMap({
           return connectors;
         })()}
 
+        {suggestions.map((suggestion) => (
+          <RouteSuggestionMarker
+            key={`suggestion-${suggestion.id}`}
+            suggestion={suggestion}
+            active={suggestion.id === activeSuggestionId}
+            onSelect={onSuggestionSelect}
+          />
+        ))}
+
         {stops.filter(hasValidCoordinates).map((stop) => (
           <RouteStopMarker
             key={stop.id}
@@ -672,6 +762,16 @@ export function TripRouteMap({
             onMoreInfo={onStopDetails
               ? () => onStopDetails(activeStop.placeId ?? activeStop.id)
               : undefined}
+          />
+        ) : null}
+        {activeSuggestion && onSuggestionAdd && onSuggestionDismiss ? (
+          <RouteSuggestionCard
+            key={activeSuggestion.id}
+            suggestion={activeSuggestion}
+            busy={suggestionBusyId === activeSuggestion.id}
+            onClose={() => onSuggestionSelect?.("")}
+            onAdd={onSuggestionAdd}
+            onDismiss={onSuggestionDismiss}
           />
         ) : null}
       </MapContainer>
@@ -705,6 +805,9 @@ export function TripRouteMap({
           <span><i className={styles.legendAccommodation} />{t("tripWorkspace.route.legend.hotels")}</span>
           <span><i className={styles.legendRestaurant} />{t("tripWorkspace.route.legend.restaurants")}</span>
           <span><i className={styles.legendStart} />{t("tripWorkspace.route.legend.start")}</span>
+          {suggestions.length > 0 && (
+            <span><i className={styles.legendSuggestion} />{t("tripWorkspace.route.legend.suggestions")}</span>
+          )}
           <button
             type="button"
             className={styles.legendClose}

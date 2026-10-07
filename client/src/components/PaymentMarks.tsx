@@ -2,7 +2,6 @@
 
 import styles from "./PaymentMarks.module.scss";
 
-const WEBPAY_SCHEMES = "https://webpay.by/upload/landing/d1d/2smu15npboprc4fv7qapf6sjkiro3zvd/line_color_site_footer_1x.png";
 const WEBPAY_BANKS = {
   mtbank: "https://webpay.by/upload/landing/a88/l6rgz6m2bd9nki91l1zw61x6gv5y9n35/mtbank_icon_400_1_1x.png",
   sber: "https://webpay.by/upload/landing/073/0xdl0dv0vrv98481viedb692n8cvz28a/sber_1x.png",
@@ -33,8 +32,8 @@ export function PaymentMarks({ compact = false }: { compact?: boolean }) {
       ) : (
         <>
           <img
-            src={WEBPAY_SCHEMES}
-            alt="Visa, Mastercard, Белкарт, ЕРИП, Apple Pay и PCI DSS"
+            src="/payments/payment-schemes-approved.webp"
+            alt="Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль"
             className={styles.schemes}
             loading="lazy"
           />

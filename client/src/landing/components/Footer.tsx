@@ -32,7 +32,7 @@ export default function Footer() {
   const companyName = legalNameAsIp(settings.companyLegalName);
   const profile = webpayLogoProfile();
   const webpayLogoUrl = cmsMediaForSlot(media, "payment.webpay-logo", "/payments/webpay.webp");
-  const paymentSchemesUrl = cmsMediaForSlot(media, "payment.schemes", "/payments/payment-schemes-no-erip.webp");
+  const paymentSchemesUrl = "/payments/payment-schemes-approved.webp";
 
   return (
     <footer className="relative z-10 mt-auto w-full overflow-hidden bg-white pb-8 pt-16 text-black md:pb-12 md:pt-24">
@@ -62,7 +62,7 @@ export default function Footer() {
         <a href={platformPageUrl("/payment-info", i18n.language)} className="mx-auto flex w-full max-w-[1250px] flex-col items-center justify-center gap-5" aria-label={t("paymentInfo.footerLink")}>
           <img src={webpayLogoUrl} alt="WEBPAY" className="h-8 w-auto object-contain md:h-9" />
           <div className="flex w-full flex-wrap items-center justify-center gap-4">
-            <img src={paymentSchemesUrl} alt="Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS" className="h-auto w-full max-w-[1180px] object-contain" />
+            <img src={paymentSchemesUrl} alt="Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль" className="h-auto w-full max-w-[1180px] object-contain" />
             {profile !== "other" && <img src={WEBPAY_BANK_LOGOS[profile]} alt={profile === "mtbank" ? "МТБанк" : "Сбер Банк"} className="h-10 w-10 object-contain" />}
           </div>
         </a>

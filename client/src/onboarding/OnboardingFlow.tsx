@@ -85,6 +85,7 @@ const DEFAULT_ROUTE_PLANNING: RoutePlanningState = {
   servicePlaceIds: [],
   selectedServiceStops: [],
   recommendedPlaceIds: [],
+  dismissedSuggestedPlaceIds: [],
   selectedPlaceModalId: null,
   lastAlesyaQuery: "",
 };

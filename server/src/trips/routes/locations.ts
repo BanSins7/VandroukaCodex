@@ -269,6 +269,48 @@ const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.desc
   lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
   (lcp.catalog_id IS NOT NULL) AS has_stored_photo`;
 
+const routeSuggestionCorridorSchema = z.object({
+  routeGeometry: z.array(z.tuple([z.number(), z.number()])).min(2).max(1500),
+  radiusKm: z.number().min(0.5).max(20).default(10),
+});
+
+type RouteCoordinate = [number, number];
+
+function routeRadians(value: number): number {
+  return (value * Math.PI) / 180;
+}
+
+function routePointToSegmentDistanceKm(
+  point: RouteCoordinate,
+  start: RouteCoordinate,
+  end: RouteCoordinate,
+): number {
+  const earthRadiusKm = 6371.0088;
+  const referenceLat = routeRadians(point[0]);
+  const project = ([lat, lng]: RouteCoordinate) => ({
+    x: earthRadiusKm * routeRadians(lng - point[1]) * Math.cos(referenceLat),
+    y: earthRadiusKm * routeRadians(lat - point[0]),
+  });
+  const a = project(start);
+  const b = project(end);
+  const abX = b.x - a.x;
+  const abY = b.y - a.y;
+  const denominator = abX * abX + abY * abY;
+  if (denominator <= Number.EPSILON) return Math.hypot(a.x, a.y);
+  const t = Math.max(0, Math.min(1, (-(a.x * abX + a.y * abY)) / denominator));
+  return Math.hypot(a.x + t * abX, a.y + t * abY);
+}
+
+function routePointDistanceKm(point: RouteCoordinate, route: RouteCoordinate[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < route.length - 1; index += 1) {
+    const distance = routePointToSegmentDistanceKm(point, route[index]!, route[index + 1]!);
+    if (distance < best) best = distance;
+    if (best < 0.05) break;
+  }
+  return best;
+}
+
 catalogRouter.get("/", optionalAuth, async (req, res) => {
   const idsRaw = typeof req.query.ids === "string" ? req.query.ids : "";
   const ids = idsRaw
@@ -482,6 +524,69 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   });
 
   sendCachedJson(req, res, payload, { maxAgeSec: 600, sMaxAgeSec: 1800 });
+});
+
+catalogRouter.post("/route-suggestions", optionalAuth, async (req, res) => {
+  const parsed = routeSuggestionCorridorSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: "CATALOG_INVALID_ROUTE_CORRIDOR",
+      message: "routeGeometry must contain valid route coordinates and radiusKm must be between 0.5 and 20",
+    });
+  }
+
+  const route = parsed.data.routeGeometry as RouteCoordinate[];
+  if (route.some(([lat, lng]) => !isBelarusCoordinate(lat, lng))) {
+    return res.status(400).json({
+      error: "CATALOG_INVALID_ROUTE_COORDINATES",
+      message: "Route coordinates must be valid Belarus coordinates",
+    });
+  }
+
+  const radiusKm = parsed.data.radiusKm;
+  const lats = route.map(([lat]) => lat);
+  const lngs = route.map(([, lng]) => lng);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+  const centerLat = (minLat + maxLat) / 2;
+  const latPadding = radiusKm / 110.574;
+  const lngPadding = radiusKm / (111.32 * Math.max(0.2, Math.cos(routeRadians(centerLat))));
+
+  const rows = await query<CatalogRow>(
+    `SELECT ${PUBLIC_COLUMNS}
+     FROM location_catalog lc
+     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+     WHERE lc.is_active = true
+       AND lc.content_status = 'published'
+       AND ${PUBLIC_TOURIST_CANONICAL_SQL}
+       AND lc.lat::double precision BETWEEN $1 AND $2
+       AND lc.lng::double precision BETWEEN $3 AND $4`,
+    [
+      minLat - latPadding,
+      maxLat + latPadding,
+      minLng - lngPadding,
+      maxLng + lngPadding,
+    ],
+  );
+
+  const items = rows
+    .map((row) => {
+      const mapped = mapCatalogRow(row);
+      const routeDistanceKm = routePointDistanceKm(mapped.coordinates, route);
+      return { ...mapped, routeDistanceKm };
+    })
+    .filter((item) => Number.isFinite(item.routeDistanceKm) && item.routeDistanceKm <= radiusKm)
+    .sort((a, b) => {
+      if (Math.abs(a.routeDistanceKm - b.routeDistanceKm) > 0.02) {
+        return a.routeDistanceKm - b.routeDistanceKm;
+      }
+      return (b.rating ?? 0) - (a.rating ?? 0);
+    })
+    .slice(0, 1200);
+
+  res.json({ items, radiusKm });
 });
 
 catalogRouter.get("/:catalogId/photo.webp", optionalAuth, async (req, res) => {

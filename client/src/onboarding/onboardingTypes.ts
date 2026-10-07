@@ -101,6 +101,7 @@ export interface RoutePlanningState {
   /** Food/lodging explicitly selected by the user for a route attraction. */
   selectedServiceStops: RouteServiceStopSelection[];
   recommendedPlaceIds: string[];
+  dismissedSuggestedPlaceIds?: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
 }

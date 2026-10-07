@@ -369,3 +369,44 @@ export function buildRoutePointsFromCatalog(
     estimatedTime: place.duration?.trim() || defaultVisitDuration(locale),
   }));
 }
+
+export type RouteSuggestionCatalogLocation = CatalogLocation & {
+  routeDistanceKm?: number;
+};
+
+const routeSuggestionCatalogCache = new Map<string, Promise<RouteSuggestionCatalogLocation[]>>();
+
+/**
+ * Ask the backend for canonical catalog places inside the exact corridor around
+ * the rendered route. The backend prefilters the 2k+ catalog in one request,
+ * avoiding dozens of 48-item pagination calls in the browser.
+ */
+export function fetchCatalogLocationsForRouteSuggestions(
+  routeGeometry: [number, number][],
+  radiusKm = 10,
+): Promise<RouteSuggestionCatalogLocation[]> {
+  const key = `${radiusKm.toFixed(2)}:${routeGeometry
+    .map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`)
+    .join(";")}`;
+  const cached = routeSuggestionCatalogCache.get(key);
+  if (cached) return cached;
+
+  const request = api.post<{ items?: RouteSuggestionCatalogLocation[] }>(
+    "/locations/catalog/route-suggestions",
+    { routeGeometry, radiusKm },
+    { skipAuth: true },
+  )
+    .then((response) => response.items ?? [])
+    .catch((error) => {
+      routeSuggestionCatalogCache.delete(key);
+      throw error;
+    });
+
+  // Keep only a few recently used route geometries in a tab.
+  if (routeSuggestionCatalogCache.size >= 6) {
+    const oldestKey = routeSuggestionCatalogCache.keys().next().value as string | undefined;
+    if (oldestKey) routeSuggestionCatalogCache.delete(oldestKey);
+  }
+  routeSuggestionCatalogCache.set(key, request);
+  return request;
+}

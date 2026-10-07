@@ -1959,7 +1959,8 @@
         "attractions": "Attractions",
         "hotels": "Hotels",
         "restaurants": "Restaurants",
-        "start": "Start"
+        "start": "Start",
+        "suggestions": "Suggestions"
       },
       "servicePlaceholders": {
         "routeArea": "the route",
@@ -2000,7 +2001,18 @@
       "freeDayDescription": "Shorten the trip dates.",
       "reorderStop": "Drag to reorder route point",
       "orderSaved": "Route order updated",
-      "orderSaveError": "Could not update route order"
+      "orderSaveError": "Could not update route order",
+      "nearbySuggestion": {
+        "kicker": "Worth a stop on the way",
+        "distance": "{{distance}} km from route",
+        "reason": "Matched to your interests and located within 10 km of the route line.",
+        "add": "Add to route",
+        "dismiss": "Remove from map",
+        "added": "“{{name}}” added to the route",
+        "addError": "Could not add this place to the route",
+        "dismissed": "“{{name}}” hidden for this trip",
+        "dismissError": "Could not hide this suggestion"
+      }
     },
     "budget": {
       "title": "Trip Budget",

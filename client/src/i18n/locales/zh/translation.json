@@ -1959,7 +1959,8 @@
         "attractions": "景点",
         "hotels": "酒店",
         "restaurants": "餐厅",
-        "start": "起点"
+        "start": "起点",
+        "suggestions": "沿途推荐"
       },
       "servicePlaceholders": {
         "routeArea": "路线",
@@ -2000,7 +2001,18 @@
       "freeDayDescription": "请缩短行程日期。",
       "reorderStop": "拖动以调整路线点顺序",
       "orderSaved": "路线顺序已更新",
-      "orderSaveError": "无法更新路线顺序"
+      "orderSaveError": "无法更新路线顺序",
+      "nearbySuggestion": {
+        "kicker": "沿途可顺访",
+        "distance": "距路线 {{distance}} 公里",
+        "reason": "根据你的兴趣筛选，并且距离实际路线不超过 10 公里。",
+        "add": "加入路线",
+        "dismiss": "从地图移除",
+        "added": "“{{name}}”已加入路线",
+        "addError": "无法将该地点加入路线",
+        "dismissed": "本次行程已隐藏“{{name}}”",
+        "dismissError": "无法隐藏该推荐"
+      }
     },
     "budget": {
       "title": "行程预算",

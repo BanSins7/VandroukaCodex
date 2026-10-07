@@ -295,10 +295,27 @@ async function run() {
     { slot_key: "site.logo", title: "Логотип BELTRIP", kind: "image", url: String(settingsDoc.logo_url || "/beltrip-logo.png"), alt_ru: "BELTRIP" },
     { slot_key: "auth.hero.background", title: "Фон экрана авторизации", kind: "image", url: "/images/belarus-lakes-hero.png", alt_ru: "Озёра Беларуси" },
     { slot_key: "payment.webpay-logo", title: "Логотип WEBPAY в подвале", kind: "image", url: "/payments/webpay.webp", alt_ru: "WEBPAY" },
-    { slot_key: "payment.schemes", title: "Платёжные системы в подвале", kind: "image", url: "/payments/payment-schemes-no-erip.webp", alt_ru: "Visa, Mastercard, Белкарт, Apple Pay, Samsung Pay и PCI DSS" },
+    { slot_key: "payment.schemes", title: "Платёжные системы в подвале", kind: "image", url: "/payments/payment-schemes-approved.webp", alt_ru: "Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль" },
   ] as const;
   const existingMedia = await payload.find({ collection: "site-media", overrideAccess: true, limit: 500, pagination: false });
   const mediaSlots = new Set(existingMedia.docs.map((doc) => String((doc as any).slot_key || "")));
+  let updatedMedia = 0;
+  for (const doc of existingMedia.docs) {
+    const row = doc as any;
+    if (String(row.slot_key || "") !== "payment.schemes") continue;
+    const currentUrl = String(row.url || "");
+    if (currentUrl !== "/payments/payment-schemes-no-erip.webp") continue;
+    await payload.update({
+      collection: "site-media",
+      id: row.id,
+      overrideAccess: true,
+      data: {
+        url: "/payments/payment-schemes-approved.webp",
+        alt_ru: "Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль",
+      },
+    });
+    updatedMedia += 1;
+  }
   let createdMedia = 0;
   for (const item of mediaSeeds) {
     if (!item.url || mediaSlots.has(item.slot_key)) continue;
@@ -367,7 +384,7 @@ async function run() {
   }
 
   console.log(
-    `[cms] done: texts created=${createdTexts}, texts updated=${updatedTexts}, links created=${createdLinks}, settings=${settings.docs.length ? "kept" : "created"}, media created=${createdMedia}, page drafts created=${createdPages}`,
+    `[cms] done: texts created=${createdTexts}, texts updated=${updatedTexts}, links created=${createdLinks}, settings=${settings.docs.length ? "kept" : "created"}, media created=${createdMedia}, media updated=${updatedMedia}, page drafts created=${createdPages}`,
   );
   console.log(
     legacyBlog.available
