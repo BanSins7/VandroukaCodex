@@ -127,7 +127,7 @@ restore_database() {
 
   restore_list="$(mktemp)"
   pg_restore --list "$DB_BACKUP" \
-    | awk '!/ EXTENSION /' \
+    | awk '!/ EXTENSION / && !/ SCHEMA /' \
     > "$restore_list"
 
   pg_restore \
@@ -369,13 +369,45 @@ else
 fi
 
 cd "$RELEASE_DIR/client"
+
+run_client_production() {
+  node --env-file="$CLIENT_ENV_SOURCE" - "$@" <<'NODE'
+const { spawnSync } = require("node:child_process");
+
+const args = process.argv.slice(2);
+const command = args.shift();
+
+if (!command) {
+  process.exit(64);
+}
+
+const result = spawnSync(
+  command,
+  args,
+  {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+    },
+  },
+);
+
+process.exit(
+  typeof result.status === "number"
+    ? result.status
+    : 1,
+);
+NODE
+}
+
 echo "[deploy] Applying Payload migrations and canonical CMS sync..."
-NODE_ENV=production npm run payload:prepare-production
-NODE_ENV=production npm run payload:migrate
-NODE_ENV=production npm run payload:verify-schema
-NODE_ENV=production npm run admin:migrate-content
-NODE_ENV=production npm run admin:sync-site-content
-NODE_ENV=production npm run cms:sync-events-document
+run_client_production npm run payload:prepare-production
+run_client_production npm run payload:migrate
+run_client_production npm run payload:verify-schema
+run_client_production npm run admin:migrate-content
+run_client_production npm run admin:sync-site-content
+run_client_production npm run cms:sync-events-document
 
 echo "[deploy] Starting candidate release under PM2..."
 pm2 delete vandrouka-client vandrouka-server >/dev/null 2>&1 || true
