@@ -118,14 +118,31 @@ restore_database() {
     return 1
   fi
   echo "[rollback] Restoring pre-deploy database snapshot: $DB_BACKUP"
+
+  # Extensions (for example pgvector) can be owned by postgres while the
+  # application connects using a restricted DB role. Keep installed
+  # extensions intact during rollback and restore the rest of the dump.
+  local restore_list
+  local restore_rc
+
+  restore_list="$(mktemp)"
+  pg_restore --list "$DB_BACKUP" \
+    | awk '!/ EXTENSION /' \
+    > "$restore_list"
+
   pg_restore \
     --clean \
     --if-exists \
     --no-owner \
     --no-privileges \
     --exit-on-error \
+    --use-list="$restore_list" \
     --dbname="$database_url" \
     "$DB_BACKUP"
+
+  restore_rc=$?
+  rm -f "$restore_list"
+  return "$restore_rc"
 }
 
 restore_pm2() {
@@ -337,18 +354,18 @@ MUTATION_STARTED=1
 echo "[deploy] Applying server SQL migrations..."
 NODE_ENV=production APP_ENV=production npm run migrate
 
-echo "[deploy] Checking one-shot customer137-v3 catalog release..."
-set +e
-NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3:status
-CUSTOMER137_STATUS=$?
-set -e
-if [ "$CUSTOMER137_STATUS" -eq 0 ]; then
-  echo "[deploy] customer137-v3 already applied; skipping."
-elif [ "$CUSTOMER137_STATUS" -eq 20 ]; then
-  NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3
+echo "[deploy] Checking legacy customer137-v3 marker (informational only)..."
+if NODE_ENV=production APP_ENV=production npm run catalog:release:customer137-v3:status; then
+  echo "[deploy] customer137-v3 marker is present."
 else
-  echo "[deploy] ERROR: customer137-v3 status check failed with code $CUSTOMER137_STATUS"
-  false
+  CUSTOMER137_STATUS=$?
+
+  if [ "$CUSTOMER137_STATUS" -eq 20 ]; then
+    echo "[deploy] customer137-v3 is not applied in the current catalog; obsolete one-shot release is intentionally skipped."
+  else
+    echo "[deploy] ERROR: customer137-v3 status check failed with code $CUSTOMER137_STATUS"
+    false
+  fi
 fi
 
 cd "$RELEASE_DIR/client"
