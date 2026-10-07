@@ -5,6 +5,7 @@ const read = (file) => fs.readFileSync(file, "utf8");
 const data = JSON.parse(read("client/src/landing/data/allEvents179.json"));
 const source = read("client/src/landing/data/eventsData.ts");
 const landing = read("client/src/landing/pages/Events.tsx");
+const landingSection = read("client/src/landing/components/EventsSection.tsx");
 const detail = read("client/src/landing/pages/EventDetail.tsx");
 const dashboard = read("client/src/components/screens/DashboardEventsScreen.tsx");
 
@@ -27,6 +28,7 @@ check("all assigned local event photos exist", data.events.filter((e) => e.image
 check("public calendar reads complete snapshot", source.includes('completeDocument from "./allEvents179.json"') && source.includes("completeEvents.map"));
 check("legacy curated source remains for release QA compatibility", source.includes("const curatedEvents = curatedDocument.events"));
 check("landing cards use black fallback", landing.includes('bg-black') && landing.includes('Фото отсутствует'));
+check("landing homepage calendar uses black fallback", landingSection.includes('bg-black') && landingSection.includes('Фото отсутствует') && landingSection.includes('onError={(imageEvent)'));
 check("event detail uses black fallback", detail.includes('bg-black') && detail.includes('Фото отсутствует'));
 check("dashboard cards use black fallback", dashboard.includes("imagePlaceholder"));
 
