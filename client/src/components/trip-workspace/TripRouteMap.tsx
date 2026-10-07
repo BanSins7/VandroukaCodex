@@ -20,13 +20,25 @@ import { legMapColor, type RouteLeg, type RouteLegMode, type RouteStop } from "@
 import styles from "./TripRouteMap.module.scss";
 import { MapPointCard } from "./MapPointCard";
 import { RouteSuggestionCard } from "./RouteSuggestionCard";
-import type { RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
+import type { RouteCorridorSegment, RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
 import type { ParticipantTravelPlan } from "@/types/participantTransport";
 import { PARTICIPANT_MAP_COLORS, participantMapLineStyle } from "@/lib/participantTransportMap";
 
 function getBrandColor(): string {
   if (typeof window === "undefined") return "#4D7895";
   return getComputedStyle(document.documentElement).getPropertyValue("--c-brand").trim() || "#4D7895";
+}
+
+const HTML_ESCAPE_ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '\"': "&quot;",
+  "'": "&#39;",
+};
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPE_ENTITIES[character] ?? character);
 }
 const ROUTE_FETCH_MAX_ATTEMPTS = 2;
 
@@ -49,7 +61,7 @@ function createLabelIcon(
   isOrigin: boolean,
   stopType?: RouteStop["type"],
 ) {
-  const label = catalogCleanName(name);
+  const label = escapeHtml(catalogCleanName(name));
   const typeClass = stopType ? `route-map-marker--${stopType}` : "";
   const markerLabel =
     isOrigin
@@ -63,7 +75,7 @@ function createLabelIcon(
     className: "",
     html: `<div class="route-map-marker ${active ? "route-map-marker--active" : ""} ${isOrigin ? "route-map-marker--origin" : ""} ${typeClass}">
       <div class="route-map-marker__dot">${markerLabel}</div>
-      <div class="route-map-marker__label">${label.replace(/"/g, String.fromCharCode(34))}</div>
+      <div class="route-map-marker__label">${label}</div>
     </div>`,
     iconSize: [128, 48],
     iconAnchor: [64, 48],
@@ -71,12 +83,12 @@ function createLabelIcon(
 }
 
 function createSuggestionIcon(name: string, active: boolean) {
-  const label = catalogCleanName(name);
+  const label = escapeHtml(catalogCleanName(name));
   return L.divIcon({
     className: "",
     html: `<div class="route-suggestion-marker ${active ? "route-suggestion-marker--active" : ""}">
       <div class="route-suggestion-marker__dot"></div>
-      <div class="route-suggestion-marker__label">${label.replace(/"/g, String.fromCharCode(34))}</div>
+      <div class="route-suggestion-marker__label">${label}</div>
     </div>`,
     iconSize: [116, 42],
     iconAnchor: [58, 21],
@@ -243,7 +255,7 @@ interface TripRouteMapProps {
   onSuggestionSelect?: (suggestionId: string) => void;
   onSuggestionAdd?: (suggestion: RouteNearbySuggestion) => void;
   onSuggestionDismiss?: (suggestion: RouteNearbySuggestion) => void;
-  onRouteGeometryChange?: (geometry: [number, number][]) => void;
+  onRouteGeometryChange?: (segments: RouteCorridorSegment[]) => void;
 }
 
 function participantOriginIcon(plan: ParticipantTravelPlan, index: number) {
@@ -251,7 +263,7 @@ function participantOriginIcon(plan: ParticipantTravelPlan, index: number) {
   const initials = plan.userName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || String(index + 1);
   return L.divIcon({
     className: "",
-    html: `<div class="participant-map-origin" style="--participant-color:${color}"><span>${initials}</span></div>`,
+    html: `<div class="participant-map-origin" style="--participant-color:${color}"><span>${escapeHtml(initials)}</span></div>`,
     iconSize: [34, 34],
     iconAnchor: [17, 17],
   });
@@ -475,28 +487,54 @@ export function TripRouteMap({
   }, [mapCoordinates]);
 
   const isGeometryLoading = segments.some((segment) => segment.status === "loading");
-  const resolvedRouteGeometry = useMemo<[number, number][]>(() => {
-    const points: [number, number][] = [];
-    for (const segment of segments) {
-      if (!segment.points || (segment.status !== "ready" && segment.status !== "error")) continue;
+  const resolvedRouteSegments = useMemo<RouteCorridorSegment[]>(() => {
+    const legById = new Map(legs.map((leg) => [leg.id, leg]));
+    return segments.flatMap((segment) => {
+      // Suggestions must follow real, resolved ground geometry only. Never use
+      // unavailable semantic connectors or flight chords as a drivable corridor.
+      if (segment.status !== "ready" || segment.mode === "flight" || !segment.points) return [];
+      const leg = legById.get(segment.legId);
+      if (!leg) return [];
+
+      const points: [number, number][] = [];
       for (const point of segment.points) {
         if (!isValidCoord(point[0]) || !isValidCoord(point[1])) continue;
         const previous = points[points.length - 1];
         if (previous && previous[0] === point[0] && previous[1] === point[1]) continue;
         points.push(point);
       }
-    }
-    return points;
-  }, [segments]);
+      if (points.length < 2) return [];
+
+      return [{
+        legId: leg.id,
+        fromStopId: leg.fromStopId,
+        toStopId: leg.toStopId,
+        points,
+      } satisfies RouteCorridorSegment];
+    });
+  }, [legs, segments]);
   const geometryCallbackKeyRef = useRef("");
 
   useEffect(() => {
-    if (!onRouteGeometryChange || isGeometryLoading || resolvedRouteGeometry.length < 2) return;
-    const key = resolvedRouteGeometry.map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`).join(";");
+    if (!onRouteGeometryChange) return;
+    // Invalidate the parent corridor immediately when stops/legs change. This
+    // prevents stale recommendations from the previous route while new geometry
+    // is still loading or if routing ultimately fails.
+    geometryCallbackKeyRef.current = "";
+    onRouteGeometryChange([]);
+  }, [geometryRequestKey, onRouteGeometryChange]);
+
+  useEffect(() => {
+    if (!onRouteGeometryChange || isGeometryLoading || resolvedRouteSegments.length === 0) return;
+    const key = resolvedRouteSegments
+      .map((segment) => `${segment.legId}:${segment.points
+        .map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`)
+        .join(";")}`)
+      .join("|");
     if (geometryCallbackKeyRef.current === key) return;
     geometryCallbackKeyRef.current = key;
-    onRouteGeometryChange(resolvedRouteGeometry);
-  }, [isGeometryLoading, onRouteGeometryChange, resolvedRouteGeometry]);
+    onRouteGeometryChange(resolvedRouteSegments);
+  }, [isGeometryLoading, onRouteGeometryChange, resolvedRouteSegments]);
 
   const fetchLegGeometry = useCallback(async (leg: RouteLeg, from: RouteStop, to: RouteStop) => {
     if (leg.mode === "flight") {

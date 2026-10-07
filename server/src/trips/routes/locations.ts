@@ -269,15 +269,79 @@ const PUBLIC_COLUMNS = `lc.id, lc.name_key, lc.name, lc.description_key, lc.desc
   lcp.verified_at AS photo_verified_at, lcp.is_approved AS photo_is_approved,
   (lcp.catalog_id IS NOT NULL) AS has_stored_photo`;
 
+const routeCoordinateSchema = z.tuple([z.number(), z.number()]);
 const routeSuggestionCorridorSchema = z.object({
-  routeGeometry: z.array(z.tuple([z.number(), z.number()])).min(2).max(1500),
+  // V2 keeps independently routed legs separate so missing legs and flights
+  // can never create a fake straight-line tourist corridor. routeGeometry is
+  // retained only as a backwards-compatible single-segment input.
+  routeSegments: z.array(z.array(routeCoordinateSchema).min(2).max(600)).min(1).max(80).optional(),
+  routeGeometry: z.array(routeCoordinateSchema).min(2).max(1500).optional(),
   radiusKm: z.number().min(0.5).max(20).default(10),
+}).superRefine((value, ctx) => {
+  const segments = value.routeSegments ?? (value.routeGeometry ? [value.routeGeometry] : []);
+  if (segments.length === 0) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "routeSegments are required" });
+    return;
+  }
+  const totalPoints = segments.reduce((sum, points) => sum + points.length, 0);
+  if (totalPoints > 1500) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "route corridor is too detailed" });
+  }
 });
 
 type RouteCoordinate = [number, number];
 
+const ROUTE_SUGGESTION_CACHE_TTL_MS = cacheTtlMs("ROUTE_SUGGESTION_CACHE_TTL_MS", 30_000);
+const ROUTE_SUGGESTION_RATE_WINDOW_MS = 60_000;
+const ROUTE_SUGGESTION_RATE_MAX = 40;
+const routeSuggestionRate = new Map<string, { count: number; resetAt: number }>();
+
+function allowRouteSuggestionRequest(clientKey: string): boolean {
+  const now = Date.now();
+  const current = routeSuggestionRate.get(clientKey);
+  if (!current || current.resetAt <= now) {
+    routeSuggestionRate.set(clientKey, { count: 1, resetAt: now + ROUTE_SUGGESTION_RATE_WINDOW_MS });
+  } else {
+    current.count += 1;
+    if (current.count > ROUTE_SUGGESTION_RATE_MAX) return false;
+  }
+
+  if (routeSuggestionRate.size > 512) {
+    for (const [key, value] of routeSuggestionRate) {
+      if (value.resetAt <= now) routeSuggestionRate.delete(key);
+    }
+  }
+  return true;
+}
+
 function routeRadians(value: number): number {
   return (value * Math.PI) / 180;
+}
+
+function routeHaversineDistanceKm(a: RouteCoordinate, b: RouteCoordinate): number {
+  const earthRadiusKm = 6371.0088;
+  const lat1 = routeRadians(a[0]);
+  const lat2 = routeRadians(b[0]);
+  const dLat = lat2 - lat1;
+  const dLng = routeRadians(b[1] - a[1]);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h = sinLat * sinLat + Math.cos(lat1) * Math.cos(lat2) * sinLng * sinLng;
+  return 2 * earthRadiusKm * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+function simplifyRouteSegment(points: RouteCoordinate[], minSpacingKm = 0.8): RouteCoordinate[] {
+  if (points.length <= 2) return points;
+  const simplified: RouteCoordinate[] = [points[0]!];
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const point = points[index]!;
+    if (routeHaversineDistanceKm(simplified[simplified.length - 1]!, point) >= minSpacingKm) {
+      simplified.push(point);
+    }
+  }
+  const last = points[points.length - 1]!;
+  if (routeHaversineDistanceKm(simplified[simplified.length - 1]!, last) > 0.01) simplified.push(last);
+  return simplified;
 }
 
 function routePointToSegmentDistanceKm(
@@ -301,14 +365,22 @@ function routePointToSegmentDistanceKm(
   return Math.hypot(a.x + t * abX, a.y + t * abY);
 }
 
-function routePointDistanceKm(point: RouteCoordinate, route: RouteCoordinate[]): number {
+function routePointDistanceKm(point: RouteCoordinate, routeSegments: RouteCoordinate[][]): number {
   let best = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < route.length - 1; index += 1) {
-    const distance = routePointToSegmentDistanceKm(point, route[index]!, route[index + 1]!);
-    if (distance < best) best = distance;
-    if (best < 0.05) break;
+  for (const route of routeSegments) {
+    for (let index = 0; index < route.length - 1; index += 1) {
+      const distance = routePointToSegmentDistanceKm(point, route[index]!, route[index + 1]!);
+      if (distance < best) best = distance;
+      if (best < 0.05) return best;
+    }
   }
   return best;
+}
+
+function routeSuggestionCacheKey(routeSegments: RouteCoordinate[][], radiusKm: number): string {
+  return `catalog:route-v2:${radiusKm.toFixed(2)}:${routeSegments
+    .map((points) => points.map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`).join(";"))
+    .join("|")}`;
 }
 
 catalogRouter.get("/", optionalAuth, async (req, res) => {
@@ -527,25 +599,44 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
 });
 
 catalogRouter.post("/route-suggestions", optionalAuth, async (req, res) => {
+  const clientKey = req.ip || req.socket.remoteAddress || "unknown";
+  if (!allowRouteSuggestionRequest(clientKey)) {
+    return res.status(429).json({
+      error: "CATALOG_ROUTE_SUGGESTIONS_RATE_LIMIT",
+      message: "Too many route suggestion requests",
+    });
+  }
+
   const parsed = routeSuggestionCorridorSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({
       error: "CATALOG_INVALID_ROUTE_CORRIDOR",
-      message: "routeGeometry must contain valid route coordinates and radiusKm must be between 0.5 and 20",
+      message: "routeSegments must contain valid route coordinates and radiusKm must be between 0.5 and 20",
     });
   }
 
-  const route = parsed.data.routeGeometry as RouteCoordinate[];
-  if (route.some(([lat, lng]) => !isBelarusCoordinate(lat, lng))) {
+  const rawSegments = (parsed.data.routeSegments
+    ?? (parsed.data.routeGeometry ? [parsed.data.routeGeometry] : [])) as RouteCoordinate[][];
+  if (rawSegments.some((segment) => segment.some(([lat, lng]) => !isBelarusCoordinate(lat, lng)))) {
     return res.status(400).json({
       error: "CATALOG_INVALID_ROUTE_COORDINATES",
       message: "Route coordinates must be valid Belarus coordinates",
     });
   }
 
+  // Bound CPU work independently of browser behavior. Each routed leg stays
+  // separate; simplification never creates a segment between two different legs.
+  const routeSegments = rawSegments
+    .map((segment) => simplifyRouteSegment(segment, 0.8))
+    .filter((segment) => segment.length >= 2);
+  if (routeSegments.length === 0) {
+    return res.json({ items: [], radiusKm: parsed.data.radiusKm });
+  }
+
   const radiusKm = parsed.data.radiusKm;
-  const lats = route.map(([lat]) => lat);
-  const lngs = route.map(([, lng]) => lng);
+  const routePoints = routeSegments.flat();
+  const lats = routePoints.map(([lat]) => lat);
+  const lngs = routePoints.map(([, lng]) => lng);
   const minLat = Math.min(...lats);
   const maxLat = Math.max(...lats);
   const minLng = Math.min(...lngs);
@@ -554,39 +645,43 @@ catalogRouter.post("/route-suggestions", optionalAuth, async (req, res) => {
   const latPadding = radiusKm / 110.574;
   const lngPadding = radiusKm / (111.32 * Math.max(0.2, Math.cos(routeRadians(centerLat))));
 
-  const rows = await query<CatalogRow>(
-    `SELECT ${PUBLIC_COLUMNS}
-     FROM location_catalog lc
-     LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
-     WHERE lc.is_active = true
-       AND lc.content_status = 'published'
-       AND ${PUBLIC_TOURIST_CANONICAL_SQL}
-       AND lc.lat::double precision BETWEEN $1 AND $2
-       AND lc.lng::double precision BETWEEN $3 AND $4`,
-    [
-      minLat - latPadding,
-      maxLat + latPadding,
-      minLng - lngPadding,
-      maxLng + lngPadding,
-    ],
-  );
+  const cacheKey = routeSuggestionCacheKey(routeSegments, radiusKm);
+  const payload = await cached(cacheKey, ROUTE_SUGGESTION_CACHE_TTL_MS, async () => {
+    const rows = await query<CatalogRow>(
+      `SELECT ${PUBLIC_COLUMNS}
+       FROM location_catalog lc
+       LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
+       WHERE lc.is_active = true
+         AND lc.content_status = 'published'
+         AND ${PUBLIC_TOURIST_CANONICAL_SQL}
+         AND lc.lat::double precision BETWEEN $1 AND $2
+         AND lc.lng::double precision BETWEEN $3 AND $4`,
+      [
+        minLat - latPadding,
+        maxLat + latPadding,
+        minLng - lngPadding,
+        maxLng + lngPadding,
+      ],
+    );
 
-  const items = rows
-    .map((row) => {
-      const mapped = mapCatalogRow(row);
-      const routeDistanceKm = routePointDistanceKm(mapped.coordinates, route);
-      return { ...mapped, routeDistanceKm };
-    })
-    .filter((item) => Number.isFinite(item.routeDistanceKm) && item.routeDistanceKm <= radiusKm)
-    .sort((a, b) => {
-      if (Math.abs(a.routeDistanceKm - b.routeDistanceKm) > 0.02) {
-        return a.routeDistanceKm - b.routeDistanceKm;
-      }
-      return (b.rating ?? 0) - (a.rating ?? 0);
-    })
-    .slice(0, 1200);
+    const items = rows
+      .map((row) => {
+        const mapped = mapCatalogRow(row);
+        const routeDistanceKm = routePointDistanceKm(mapped.coordinates, routeSegments);
+        return { ...mapped, routeDistanceKm };
+      })
+      .filter((item) => Number.isFinite(item.routeDistanceKm) && item.routeDistanceKm <= radiusKm)
+      .sort((a, b) => {
+        if (Math.abs(a.routeDistanceKm - b.routeDistanceKm) > 0.02) {
+          return a.routeDistanceKm - b.routeDistanceKm;
+        }
+        return (b.rating ?? 0) - (a.rating ?? 0);
+      });
 
-  res.json({ items, radiusKm });
+    return { items, radiusKm };
+  });
+
+  return res.json(payload);
 });
 
 catalogRouter.get("/:catalogId/photo.webp", optionalAuth, async (req, res) => {
@@ -688,6 +783,7 @@ const addSelectionSchema = z.object({
   source: selectionSourceSchema.optional(),
   assigned_membership_ids: z.array(z.string()).max(8).optional(),
   assignedMembershipIds: z.array(z.string()).max(8).optional(),
+  position: z.number().int().min(0).max(80).optional(),
 });
 
 locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
@@ -713,6 +809,7 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
         assignedMembershipIds:
           parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
         maxSelections,
+        position: parsed.data.position,
       });
       await rebuildRouteFromLocationSelectionsInTx(client, tripId);
       return row;

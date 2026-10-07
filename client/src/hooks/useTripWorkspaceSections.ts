@@ -237,12 +237,14 @@ export async function addLocationSelection(
   tripId: string,
   catalogLocationId: string,
   source: "manual" | "onboarding" | "alesya" | "import" = "manual",
-  assignedMembershipIds?: string[]
+  assignedMembershipIds?: string[],
+  position?: number,
 ) {
   return api.post(`/trips/${tripId}/locations/selections`, {
     catalog_location_id: catalogLocationId,
     source,
     ...(assignedMembershipIds ? { assigned_membership_ids: assignedMembershipIds } : {}),
+    ...(Number.isInteger(position) ? { position } : {}),
   });
 }
 

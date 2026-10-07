@@ -343,6 +343,7 @@ export async function addActivitySelectionInTx(
     source: ActivitySelectionSource;
     assignedMembershipIds?: string[];
     maxSelections?: number | null;
+    position?: number;
   }
 ): Promise<ActivitySelectionRow> {
   await lockTrip(client, input.tripId);
@@ -370,6 +371,29 @@ export async function addActivitySelectionInTx(
     assignedMembershipIds: assignments,
   });
   const attribution = resolveActivityAttribution(input.actorUserId, input.source);
+  const insertionPosition = Number.isInteger(input.position)
+    ? Math.max(0, Math.min(existing.length, input.position!))
+    : existing.length;
+
+  // Route-corridor recommendations can belong in the middle of an itinerary.
+  // Shift later selections transactionally so the persisted selection order,
+  // rebuilt route and calendar all agree on the insertion point.
+  for (const current of [...existing].sort((a, b) => b.position - a.position)) {
+    if (current.position < insertionPosition) continue;
+    const shifted = await client.query<ActivitySelectionRow>(
+      `UPDATE trip_location_selections
+       SET position = position + 1, updated_by = $1, updated_at = now(), revision = revision + 1
+       WHERE trip_id = $2 AND selection_id = $3
+       RETURNING selection_id, trip_id::text, catalog_location_id, added_by::text,
+                 added_by_kind, added_at, updated_by::text, updated_at, source,
+                 status, day, start_time, assigned_membership_ids, revision,
+                 position, lat, lng, name, description, estimated_time`,
+      [input.actorUserId, input.tripId, current.selection_id]
+    );
+    const shiftedRow = shifted.rows[0];
+    if (shiftedRow) await appendAudit(client, shiftedRow, input.actorUserId, "user", "reorder");
+  }
+
   const inserted = await client.query<ActivitySelectionRow>(
     `INSERT INTO trip_location_selections (
        trip_id, catalog_location_id, selection_id, added_by, added_by_kind,
@@ -388,7 +412,7 @@ export async function addActivitySelectionInTx(
       attribution.actorKind,
       input.actorUserId,
       input.source,
-      existing.length,
+      insertionPosition,
       assignments,
       place.lat,
       place.lng,

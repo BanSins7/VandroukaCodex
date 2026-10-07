@@ -9,9 +9,10 @@ import { resolveCatalogImageSrc } from "@/lib/catalogPhoto";
 
 const EARTH_RADIUS_KM = 6371.0088;
 const DEFAULT_ROUTE_RADIUS_KM = 10;
-const DEFAULT_SUGGESTION_LIMIT = 24;
+const DEFAULT_SUGGESTION_LIMIT = 5;
+const HARD_SUGGESTION_LIMIT = 5;
 const ROUTE_GEOMETRY_THINNING_KM = 0.65;
-const MIN_SUGGESTION_SPACING_KM = 1.25;
+const MIN_SUGGESTION_SPACING_KM = 0.8;
 
 const GOAL_CATEGORY: Partial<Record<TripGoal, string>> = {
   gastro: "food",
@@ -31,6 +32,13 @@ const GOAL_KEYWORDS: Record<TripGoal, string[]> = {
   family: ["family", "children", "kids", "zoo", "park", "семейн", "дет", "зоопарк", "ребен", "сямейн", "дзец"],
 };
 
+export interface RouteCorridorSegment {
+  legId: string;
+  fromStopId: string;
+  toStopId: string;
+  points: [number, number][];
+}
+
 export interface RouteNearbySuggestion {
   id: string;
   name: string;
@@ -41,10 +49,15 @@ export interface RouteNearbySuggestion {
   distanceKm: number;
   score: number;
   matchedGoals: TripGoal[];
+  routeProgressKm: number;
+  routeProgressRatio: number;
+  nearestLegId: string;
+  anchorFromStopId: string;
+  anchorToStopId: string;
 }
 
 export interface BuildRouteNearbySuggestionsOptions {
-  routeGeometry: [number, number][];
+  routeSegments: RouteCorridorSegment[];
   goals: TripGoal[];
   customWish: string;
   locale: string;
@@ -52,6 +65,18 @@ export interface BuildRouteNearbySuggestionsOptions {
   dismissedIds?: Iterable<string>;
   radiusKm?: number;
   limit?: number;
+}
+
+interface SegmentProjection {
+  distanceKm: number;
+  t: number;
+}
+
+interface RouteProjection {
+  distanceKm: number;
+  progressKm: number;
+  progressRatio: number;
+  segment: RouteCorridorSegment;
 }
 
 function toRadians(value: number): number {
@@ -72,11 +97,11 @@ export function haversineDistanceKm(
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-function pointToSegmentDistanceKm(
+function pointToSegmentProjection(
   point: [number, number],
   start: [number, number],
   end: [number, number],
-): number {
+): SegmentProjection {
   const referenceLat = toRadians(point[0]);
   const project = ([lat, lng]: [number, number]) => ({
     x: EARTH_RADIUS_KM * toRadians(lng - point[1]) * Math.cos(referenceLat),
@@ -88,12 +113,22 @@ function pointToSegmentDistanceKm(
   const abX = b.x - a.x;
   const abY = b.y - a.y;
   const denominator = abX * abX + abY * abY;
-  if (denominator <= Number.EPSILON) return Math.hypot(a.x, a.y);
+  if (denominator <= Number.EPSILON) {
+    return { distanceKm: Math.hypot(a.x, a.y), t: 0 };
+  }
 
   const t = Math.max(0, Math.min(1, (-(a.x * abX + a.y * abY)) / denominator));
   const nearestX = a.x + t * abX;
   const nearestY = a.y + t * abY;
-  return Math.hypot(nearestX, nearestY);
+  return { distanceKm: Math.hypot(nearestX, nearestY), t };
+}
+
+function routeSegmentLengthKm(points: [number, number][]): number {
+  let total = 0;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    total += haversineDistanceKm(points[index]!, points[index + 1]!);
+  }
+  return total;
 }
 
 export function thinRouteGeometry(
@@ -116,6 +151,16 @@ export function thinRouteGeometry(
   return thinned;
 }
 
+export function thinRouteSegments(
+  segments: RouteCorridorSegment[],
+  minSpacingKm = ROUTE_GEOMETRY_THINNING_KM,
+): RouteCorridorSegment[] {
+  return segments.flatMap((segment) => {
+    const points = thinRouteGeometry(segment.points, minSpacingKm);
+    return points.length >= 2 ? [{ ...segment, points }] : [];
+  });
+}
+
 export function distanceToRouteKm(
   point: [number, number],
   routeGeometry: [number, number][],
@@ -125,10 +170,48 @@ export function distanceToRouteKm(
 
   let best = Number.POSITIVE_INFINITY;
   for (let index = 0; index < routeGeometry.length - 1; index += 1) {
-    const distance = pointToSegmentDistanceKm(point, routeGeometry[index]!, routeGeometry[index + 1]!);
+    const distance = pointToSegmentProjection(point, routeGeometry[index]!, routeGeometry[index + 1]!).distanceKm;
     if (distance < best) best = distance;
     if (best < 0.05) break;
   }
+  return best;
+}
+
+function projectPointToRoute(
+  point: [number, number],
+  routeSegments: RouteCorridorSegment[],
+): RouteProjection | null {
+  const segmentLengths = routeSegments.map((segment) => routeSegmentLengthKm(segment.points));
+  const totalRouteKm = segmentLengths.reduce((sum, length) => sum + length, 0);
+  if (totalRouteKm <= 0) return null;
+
+  let best: RouteProjection | null = null;
+  let routeOffsetKm = 0;
+
+  for (let segmentIndex = 0; segmentIndex < routeSegments.length; segmentIndex += 1) {
+    const segment = routeSegments[segmentIndex]!;
+    let withinSegmentKm = 0;
+
+    for (let pointIndex = 0; pointIndex < segment.points.length - 1; pointIndex += 1) {
+      const start = segment.points[pointIndex]!;
+      const end = segment.points[pointIndex + 1]!;
+      const edgeLengthKm = haversineDistanceKm(start, end);
+      const projection = pointToSegmentProjection(point, start, end);
+      const progressKm = routeOffsetKm + withinSegmentKm + edgeLengthKm * projection.t;
+      const candidate: RouteProjection = {
+        distanceKm: projection.distanceKm,
+        progressKm,
+        progressRatio: Math.max(0, Math.min(1, progressKm / totalRouteKm)),
+        segment,
+      };
+
+      if (!best || candidate.distanceKm < best.distanceKm) best = candidate;
+      withinSegmentKm += edgeLengthKm;
+    }
+
+    routeOffsetKm += segmentLengths[segmentIndex] ?? 0;
+  }
+
   return best;
 }
 
@@ -168,63 +251,134 @@ function wishTokens(value: string): string[] {
 function interestScore(
   place: CatalogLocation,
   goals: TripGoal[],
-  customWish: string,
-): { score: number; matchedGoals: TripGoal[] } {
+  customWishTokens: string[],
+): {
+  score: number;
+  matchedGoals: TripGoal[];
+  preferenceMatched: boolean;
+} {
   const text = normalizedSearchText(place);
   const matchedGoals: TripGoal[] = [];
-  let score = 0;
+  let relevanceScore = 0;
 
   for (const goal of goals) {
     let matched = false;
     const category = GOAL_CATEGORY[goal];
     if (category && place.category === category) {
-      score += 4;
+      relevanceScore += 4;
       matched = true;
     }
     const keywordMatches = GOAL_KEYWORDS[goal].filter((keyword) => text.includes(keyword)).length;
     if (keywordMatches > 0) {
-      score += Math.min(4, keywordMatches * 1.4);
+      relevanceScore += Math.min(4, keywordMatches * 1.4);
       matched = true;
     }
     if (matched) matchedGoals.push(goal);
   }
 
-  const tokens = wishTokens(customWish);
-  const matchedTokens = tokens.filter((token) => text.includes(token)).length;
-  if (matchedTokens > 0) score += Math.min(6, matchedTokens * 1.5);
+  const matchedWishTokens = customWishTokens.filter((token) => text.includes(token)).length;
+  if (matchedWishTokens > 0) relevanceScore += Math.min(6, matchedWishTokens * 1.5);
 
-  if (place.unescoStatus === "world-heritage") score += 1.2;
-  else if (place.unescoStatus === "tentative") score += 0.6;
-  if (place.alesyaEnabled) score += 0.35;
+  let qualityScore = 0;
+  if (place.unescoStatus === "world-heritage") qualityScore += 1.2;
+  else if (place.unescoStatus === "tentative") qualityScore += 0.6;
+  if (place.alesyaEnabled) qualityScore += 0.35;
   if (typeof place.rating === "number" && Number.isFinite(place.rating)) {
-    score += Math.max(0, Math.min(1, place.rating / 5));
+    qualityScore += Math.max(0, Math.min(1, place.rating / 5));
   }
 
-  // Trips created before multi-goal onboarding may have no stored preferences.
-  // Keep nearby quality signals useful instead of returning an empty map.
-  if (goals.length === 0 && tokens.length === 0) score += 2;
+  const hasExplicitPreferences = goals.length > 0 || customWishTokens.length > 0;
+  const preferenceMatched = matchedGoals.length > 0 || matchedWishTokens > 0;
 
-  return { score, matchedGoals };
+  // For old trips without preferences, quality is enough to produce useful
+  // corridor suggestions. With preferences, quality may rank a match higher,
+  // but it can never turn a non-match into a recommendation.
+  if (!hasExplicitPreferences) relevanceScore += 2;
+
+  return {
+    score: relevanceScore + qualityScore,
+    matchedGoals,
+    preferenceMatched,
+  };
+}
+
+function isFarEnoughFromSelected(
+  suggestion: RouteNearbySuggestion,
+  selected: RouteNearbySuggestion[],
+): boolean {
+  return selected.every(
+    (current) => haversineDistanceKm(current.coordinates, suggestion.coordinates) >= MIN_SUGGESTION_SPACING_KM,
+  );
 }
 
 function pickDistributedSuggestions(
   suggestions: RouteNearbySuggestion[],
   limit: number,
 ): RouteNearbySuggestion[] {
-  const accepted: RouteNearbySuggestion[] = [];
-  for (const suggestion of suggestions) {
-    const tooClose = accepted.some(
-      (current) => haversineDistanceKm(current.coordinates, suggestion.coordinates) < MIN_SUGGESTION_SPACING_KM,
-    );
-    if (tooClose) continue;
-    accepted.push(suggestion);
-    if (accepted.length >= limit) break;
+  if (suggestions.length <= limit) {
+    return [...suggestions].sort((a, b) => a.routeProgressRatio - b.routeProgressRatio);
   }
-  return accepted;
+
+  const selected: RouteNearbySuggestion[] = [];
+  const selectedIds = new Set<string>();
+  const bucketCount = Math.max(1, Math.min(limit, suggestions.length));
+
+  // First pass: one strong recommendation from each equal part of the route.
+  // This prevents a dense city near one end from consuming all five markers.
+  for (let bucket = 0; bucket < bucketCount; bucket += 1) {
+    const start = bucket / bucketCount;
+    const end = (bucket + 1) / bucketCount;
+    const center = (start + end) / 2;
+    const inBucket = suggestions
+      .filter((item) => {
+        const ratio = item.routeProgressRatio;
+        return ratio >= start && (bucket === bucketCount - 1 ? ratio <= end : ratio < end);
+      })
+      .filter((item) => !selectedIds.has(item.id))
+      .filter((item) => isFarEnoughFromSelected(item, selected))
+      .sort((a, b) => {
+        const aValue = a.score - Math.abs(a.routeProgressRatio - center) * 1.5;
+        const bValue = b.score - Math.abs(b.routeProgressRatio - center) * 1.5;
+        if (Math.abs(bValue - aValue) > 0.05) return bValue - aValue;
+        return a.distanceKm - b.distanceKm;
+      });
+
+    const picked = inBucket[0];
+    if (!picked) continue;
+    selected.push(picked);
+    selectedIds.add(picked.id);
+  }
+
+  // Empty route buckets are filled by the candidate furthest along the route
+  // from already selected markers, with relevance/quality as the tie breaker.
+  while (selected.length < limit) {
+    const remaining = suggestions
+      .filter((item) => !selectedIds.has(item.id))
+      .filter((item) => isFarEnoughFromSelected(item, selected));
+    if (remaining.length === 0) break;
+
+    remaining.sort((a, b) => {
+      const aCoverage = selected.length === 0
+        ? 1
+        : Math.min(...selected.map((item) => Math.abs(item.routeProgressRatio - a.routeProgressRatio)));
+      const bCoverage = selected.length === 0
+        ? 1
+        : Math.min(...selected.map((item) => Math.abs(item.routeProgressRatio - b.routeProgressRatio)));
+      if (Math.abs(bCoverage - aCoverage) > 0.01) return bCoverage - aCoverage;
+      if (Math.abs(b.score - a.score) > 0.05) return b.score - a.score;
+      return a.distanceKm - b.distanceKm;
+    });
+
+    const picked = remaining[0]!;
+    selected.push(picked);
+    selectedIds.add(picked.id);
+  }
+
+  return selected.sort((a, b) => a.routeProgressRatio - b.routeProgressRatio);
 }
 
 export async function buildRouteNearbySuggestions({
-  routeGeometry,
+  routeSegments,
   goals,
   customWish,
   locale,
@@ -233,34 +387,32 @@ export async function buildRouteNearbySuggestions({
   radiusKm = DEFAULT_ROUTE_RADIUS_KM,
   limit = DEFAULT_SUGGESTION_LIMIT,
 }: BuildRouteNearbySuggestionsOptions): Promise<RouteNearbySuggestion[]> {
-  const geometry = thinRouteGeometry(routeGeometry, 1.2);
-  if (geometry.length < 2) return [];
+  // Thin every real leg independently. Never flatten legs into one polyline:
+  // flattening creates fake straight-line bridges when a leg is unavailable or
+  // intentionally excluded (for example a flight).
+  const corridor = thinRouteSegments(routeSegments, 1.2);
+  if (corridor.length === 0) return [];
 
-  const catalog = await fetchCatalogLocationsForRouteSuggestions(geometry, radiusKm);
+  const catalog = await fetchCatalogLocationsForRouteSuggestions(corridor, radiusKm);
   const excluded = new Set(excludedIds);
   const dismissed = new Set(dismissedIds);
   const normalizedGoals = [...new Set(goals.filter((goal): goal is TripGoal => Boolean(GOAL_KEYWORDS[goal])))];
+  const customWishTokens = wishTokens(customWish);
+  const hasExplicitPreferences = normalizedGoals.length > 0 || customWishTokens.length > 0;
 
   const candidates = catalog.flatMap((place) => {
     if (!place?.id || excluded.has(place.id) || dismissed.has(place.id)) return [];
     const [lat, lng] = place.coordinates ?? [];
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
-
     if (place.category === "lodging") return [];
 
-    const distanceKm = typeof place.routeDistanceKm === "number"
-      ? place.routeDistanceKm
-      : distanceToRouteKm(place.coordinates, geometry);
-    if (!Number.isFinite(distanceKm) || distanceKm > radiusKm) return [];
+    const projection = projectPointToRoute(place.coordinates, corridor);
+    if (!projection || !Number.isFinite(projection.distanceKm) || projection.distanceKm > radiusKm) return [];
 
-    const interest = interestScore(place, normalizedGoals, customWish);
-    // With explicit interests, do not clutter the map with places that have no
-    // relation to any selected category/wish. If no preferences exist, nearby
-    // quality + distance still provide sensible suggestions.
-    const hasExplicitPreferences = normalizedGoals.length > 0 || wishTokens(customWish).length > 0;
-    if (hasExplicitPreferences && interest.score <= 0) return [];
+    const interest = interestScore(place, normalizedGoals, customWishTokens);
+    if (hasExplicitPreferences && !interest.preferenceMatched) return [];
 
-    const distancePenalty = (distanceKm / Math.max(1, radiusKm)) * 1.8;
+    const distancePenalty = (projection.distanceKm / Math.max(1, radiusKm)) * 1.8;
     return [{
       id: place.id,
       name: catalogDisplayName(place, locale),
@@ -268,9 +420,14 @@ export async function buildRouteNearbySuggestions({
       image: resolveCatalogImageSrc(place) || undefined,
       coordinates: place.coordinates,
       category: place.category,
-      distanceKm,
+      distanceKm: projection.distanceKm,
       score: interest.score - distancePenalty,
       matchedGoals: interest.matchedGoals,
+      routeProgressKm: projection.progressKm,
+      routeProgressRatio: projection.progressRatio,
+      nearestLegId: projection.segment.legId,
+      anchorFromStopId: projection.segment.fromStopId,
+      anchorToStopId: projection.segment.toStopId,
     } satisfies RouteNearbySuggestion];
   });
 
@@ -279,5 +436,6 @@ export async function buildRouteNearbySuggestions({
     return a.distanceKm - b.distanceKm;
   });
 
-  return pickDistributedSuggestions(candidates, Math.max(1, Math.min(40, limit)));
+  const resolvedLimit = Math.max(1, Math.min(HARD_SUGGESTION_LIMIT, limit));
+  return pickDistributedSuggestions(candidates, resolvedLimit);
 }

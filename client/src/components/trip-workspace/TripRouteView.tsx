@@ -79,7 +79,7 @@ import { TripRouteSkeleton } from "@/components/trip-workspace/TripPageSkeletons
 import { useParticipantTransportRealtime } from "@/hooks/useParticipantTransportRealtime";
 import type { ParticipantTransportSnapshot } from "@/types/participantTransport";
 import { estimateTransportMetrics } from "@/lib/transportEstimator";
-import { buildRouteNearbySuggestions, haversineDistanceKm, type RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
+import { buildRouteNearbySuggestions, haversineDistanceKm, type RouteCorridorSegment, type RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
 import styles from "./TripRouteView.module.scss";
 
@@ -103,6 +103,63 @@ const VALID_TRIP_GOALS = new Set<TripGoal>([
 
 function normalizeTripGoals(values: Array<string | null | undefined>): TripGoal[] {
   return [...new Set(values.filter((value): value is TripGoal => Boolean(value && VALID_TRIP_GOALS.has(value as TripGoal))))];
+}
+
+function isPrimaryRouteStop(stop: RouteStop): boolean {
+  return stop.id !== ORIGIN_STOP_ID
+    && stop.type !== "free-day"
+    && stop.type !== "accommodation"
+    && stop.type !== "restaurant";
+}
+
+function suggestionInsertionPlacement(
+  currentStops: RouteStop[],
+  suggestion: RouteNearbySuggestion,
+): { stopIndex: number; selectionPosition: number } {
+  const primary = currentStops
+    .map((stop, index) => ({ stop, index }))
+    .filter(({ stop }) => isPrimaryRouteStop(stop));
+
+  if (primary.length === 0) return { stopIndex: currentStops.length, selectionPosition: 0 };
+
+  const anchorIndex = currentStops.findIndex((stop) => stop.id === suggestion.anchorFromStopId);
+  if (anchorIndex >= 0) {
+    const selectionPosition = primary.filter(({ index }) => index <= anchorIndex).length;
+    const nextPrimary = primary.find(({ index }) => index > anchorIndex);
+    return {
+      stopIndex: nextPrimary?.index ?? currentStops.length,
+      selectionPosition,
+    };
+  }
+
+  // Fallback for a stale/missing leg anchor: insert where the additional
+  // straight-line detour is smallest. This is deterministic and much safer
+  // than "nearest stop + 1", which can append a mid-route place to the end.
+  let bestPosition = 0;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (let position = 0; position <= primary.length; position += 1) {
+    let cost = 0;
+    if (position === 0) {
+      cost = haversineDistanceKm(suggestion.coordinates, primary[0]!.stop.coordinates);
+    } else if (position === primary.length) {
+      cost = haversineDistanceKm(primary[primary.length - 1]!.stop.coordinates, suggestion.coordinates);
+    } else {
+      const before = primary[position - 1]!.stop.coordinates;
+      const after = primary[position]!.stop.coordinates;
+      cost = haversineDistanceKm(before, suggestion.coordinates)
+        + haversineDistanceKm(suggestion.coordinates, after)
+        - haversineDistanceKm(before, after);
+    }
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestPosition = position;
+    }
+  }
+
+  return {
+    stopIndex: bestPosition >= primary.length ? currentStops.length : primary[bestPosition]!.index,
+    selectionPosition: bestPosition,
+  };
 }
 
 function rebuildLegsForStops(nextStops: RouteStop[], currentLegs: RouteLeg[]): RouteLeg[] {
@@ -536,7 +593,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
   const [legPickerIndex, setLegPickerIndex] = useState<number | null>(null);
   const [updatingLegMode, setUpdatingLegMode] = useState(false);
   const [activeStopId, setActiveStopId] = useState<string | null>(null);
-  const [routeGeometry, setRouteGeometry] = useState<[number, number][]>([]);
+  const [routeSegments, setRouteSegments] = useState<RouteCorridorSegment[]>([]);
   const [nearbySuggestions, setNearbySuggestions] = useState<RouteNearbySuggestion[]>([]);
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
   const [suggestionBusyId, setSuggestionBusyId] = useState<string | null>(null);
@@ -677,18 +734,21 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     for (const selection of tripLocations?.selected ?? []) ids.add(selection.id);
     return [...ids];
   }, [routeMapStops, tripLocations?.selected]);
-  const routeGeometryKey = useMemo(
-    () => routeGeometry.map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`).join(";"),
-    [routeGeometry]
+  const routeCorridorKey = useMemo(
+    () => routeSegments
+      .map((segment) => `${segment.legId}:${segment.points
+        .map((point) => `${point[0].toFixed(5)},${point[1].toFixed(5)}`)
+        .join(";")}`)
+      .join("|"),
+    [routeSegments]
   );
 
-  const handleRouteGeometryChange = useCallback((geometry: [number, number][]) => {
-    if (geometry.length < 2) return;
-    setRouteGeometry(geometry);
+  const handleRouteGeometryChange = useCallback((segments: RouteCorridorSegment[]) => {
+    setRouteSegments(segments);
   }, []);
 
   useEffect(() => {
-    if (!routeGeometryKey || routeGeometry.length < 2 || stops.length === 0) {
+    if (!routeCorridorKey || routeSegments.length === 0 || stops.length === 0) {
       setNearbySuggestions([]);
       setActiveSuggestionId(null);
       return;
@@ -696,14 +756,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     let cancelled = false;
     void buildRouteNearbySuggestions({
-      routeGeometry,
+      routeSegments,
       goals: selectedTripGoals,
       customWish: customTripWish,
       locale: i18n.language,
       excludedIds: excludedSuggestionIds,
       dismissedIds: dismissedSuggestionIds,
       radiusKm: 10,
-      limit: 24,
+      limit: 5,
     })
       .then((suggestions) => {
         if (cancelled) return;
@@ -727,8 +787,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     dismissedSuggestionIds,
     excludedSuggestionIds,
     i18n.language,
-    routeGeometry,
-    routeGeometryKey,
+    routeCorridorKey,
+    routeSegments,
     selectedTripGoals,
     stops.length,
   ]);
@@ -796,24 +856,15 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     setSuggestionBusyId(suggestion.id);
 
     try {
+      const placement = suggestionInsertionPlacement(stops, suggestion);
       if (isGuest) {
-        const nearestIndex = stops.reduce((bestIndex, stop, index) => {
-          if (!stop.coordinates) return bestIndex;
-          if (bestIndex < 0) return index;
-          const best = stops[bestIndex];
-          if (!best) return index;
-          return haversineDistanceKm(stop.coordinates, suggestion.coordinates)
-            < haversineDistanceKm(best.coordinates, suggestion.coordinates)
-            ? index
-            : bestIndex;
-        }, -1);
-        const anchor = nearestIndex >= 0 ? stops[nearestIndex] : undefined;
+        const scheduleAnchor = placement.stopIndex > 0 ? stops[placement.stopIndex - 1] : stops[0];
         const newStop: RouteStop = {
           id: suggestion.id,
           placeId: suggestion.id,
           type: "attraction",
-          day: anchor?.day ?? 1,
-          time: anchor?.time ?? "12:00",
+          day: scheduleAnchor?.day ?? 1,
+          time: scheduleAnchor?.time ?? "12:00",
           name: suggestion.name,
           description: suggestion.description,
           coordinates: suggestion.coordinates,
@@ -821,11 +872,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           tags: [],
           source: "site-places",
         };
-        const insertionIndex = nearestIndex >= 0 ? nearestIndex + 1 : stops.length;
         const nextStops = [
-          ...stops.slice(0, insertionIndex),
+          ...stops.slice(0, placement.stopIndex),
           newStop,
-          ...stops.slice(insertionIndex),
+          ...stops.slice(placement.stopIndex),
         ];
         const rebuiltLegs = rebuildLegsForStops(nextStops, legs);
         setStops(nextStops);
@@ -837,7 +887,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           tripId,
           suggestion.id,
           "manual",
-          currentMembershipId ? [currentMembershipId] : undefined
+          currentMembershipId ? [currentMembershipId] : undefined,
+          placement.selectionPosition,
         );
         emitTripSync({
           type: "location:added",

@@ -382,18 +382,23 @@ const routeSuggestionCatalogCache = new Map<string, Promise<RouteSuggestionCatal
  * avoiding dozens of 48-item pagination calls in the browser.
  */
 export function fetchCatalogLocationsForRouteSuggestions(
-  routeGeometry: [number, number][],
+  routeSegments: Array<{ points: [number, number][] }>,
   radiusKm = 10,
 ): Promise<RouteSuggestionCatalogLocation[]> {
-  const key = `${radiusKm.toFixed(2)}:${routeGeometry
-    .map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`)
-    .join(";")}`;
+  const routeSegmentPoints = routeSegments
+    .map((segment) => segment.points)
+    .filter((points) => points.length >= 2);
+  const key = `${radiusKm.toFixed(2)}:${routeSegmentPoints
+    .map((points) => points
+      .map(([lat, lng]) => `${lat.toFixed(4)},${lng.toFixed(4)}`)
+      .join(";"))
+    .join("|")}`;
   const cached = routeSuggestionCatalogCache.get(key);
   if (cached) return cached;
 
   const request = api.post<{ items?: RouteSuggestionCatalogLocation[] }>(
     "/locations/catalog/route-suggestions",
-    { routeGeometry, radiusKm },
+    { routeSegments: routeSegmentPoints, radiusKm },
     { skipAuth: true },
   )
     .then((response) => response.items ?? [])

@@ -102,7 +102,7 @@ function selectedLocationsQuery(): string {
           LEFT JOIN location_catalog lc ON lc.id = tls.catalog_location_id
           LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
           WHERE tls.trip_id = $1
-          ORDER BY tls.created_at ASC`;
+          ORDER BY tls.position ASC, tls.created_at ASC, tls.selection_id ASC`;
 }
 
 async function loadSelectedLocations(tripId: string): Promise<SelectedRow[]> {
