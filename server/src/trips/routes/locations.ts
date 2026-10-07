@@ -38,6 +38,32 @@ import { PUBLIC_TOURIST_CANONICAL_SQL } from "../../catalog/publicPolicy.js";
 
 export const catalogRouter = Router();
 
+const HIDDEN_CALENDAR_EVENT_SQL =
+  `NOT ('calendar-event' = ANY(COALESCE(lc.theme_tags, ARRAY[]::text[])))`;
+
+const STATIC_INTERNAL_CATALOG_IMAGE_SQL =
+  `COALESCE(lc.image, '') ~ '^/catalog-static/[A-Za-z0-9._/-]+$'`;
+
+const ACTIVITY_INCLUDE_SQL = `(
+  lower(COALESCE(lc.category, '')) = 'entertainment'
+  OR lower(COALESCE(lc.source_category, '')) ~
+    '(актив|спорт|вел|байдар|каяк|лыж|поход|рафт|конн|рыбал|охот|sup|квест|adventure|sport|bike|kayak|hike|ski|rafting|horse|fishing)'
+  OR lower(COALESCE(lc.name_ru, lc.name, '')) ~
+    '(вел|байдар|каяк|лыж|поход|рафт|конн|рыбал|охот|sup|квест|актив|спорт|экстрим|прокат|маршрут)'
+  OR EXISTS (
+    SELECT 1
+    FROM unnest(COALESCE(lc.theme_tags, ARRAY[]::text[])) AS tag
+    WHERE lower(tag) ~
+      '(activ|sport|bike|kayak|hike|ski|raft|horse|fish|hunt|adventure)'
+  )
+)`;
+
+const ACTIVITY_EXCLUDE_SQL = `lower(
+  COALESCE(lc.name_ru, lc.name, '')
+  || ' ' || COALESCE(lc.description_ru, lc.description, '')
+  || ' ' || COALESCE(lc.source_category, '')
+) !~ '(могил|захорон|кладбищ|братск[[:space:]-]+могил|воинск[[:space:]-]+захорон|военн[^[:space:]]*[[:space:]-]+(могил|захорон|мемориал)|cemetery|grave|burial|war[[:space:]-]+memorial)'`;
+
 const CATALOG_PUBLIC_CACHE_TTL_MS = cacheTtlMs("CATALOG_PUBLIC_CACHE_TTL_MS", 30_000);
 
 type CatalogRow = {
@@ -143,6 +169,7 @@ function publicNonBelarusTravelUrl(value: string | null): string | null {
 }
 
 function mapCatalogRow(r: CatalogRow) {
+  const staticInternalImage = /^\/(?:events-all|catalog-static)\/[A-Za-z0-9._/-]+$/.test(r.image || "") ? r.image : "";
   const photoPublishable = Boolean(r.has_stored_photo) && isPhotoPublishable({
     approved: Boolean(r.photo_is_approved),
     attribution: r.photo_attribution,
@@ -194,7 +221,7 @@ function mapCatalogRow(r: CatalogRow) {
       source: r.duration_source,
       verifiedAt: r.duration_verified_at,
     } : null,
-    image: photoPublishable ? catalogPhotoPublicPath(r.id) : "",
+    image: photoPublishable ? catalogPhotoPublicPath(r.id) : staticInternalImage,
     hasStoredPhoto: photoPublishable,
     photo: photoPublishable ? {
       attribution: r.photo_attribution,
@@ -459,8 +486,10 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   const params: unknown[] = [];
-  const conditions = ["lc.is_active = true", "lc.content_status = 'published'", PUBLIC_TOURIST_CANONICAL_SQL];
-  if (withPhoto) conditions.push(PUBLISHABLE_PHOTO_SQL);
+  const conditions = ["lc.is_active = true", "lc.content_status = 'published'", PUBLIC_TOURIST_CANONICAL_SQL, HIDDEN_CALENDAR_EVENT_SQL];
+  if (withPhoto) {
+    conditions.push(`(${PUBLISHABLE_PHOTO_SQL} OR ${STATIC_INTERNAL_CATALOG_IMAGE_SQL})`);
+  }
 
   if (kind === "lodging") {
     conditions.push(`(
@@ -475,13 +504,18 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   }
 
   if (category && category !== "all") {
-    const group = LEGACY_CATEGORY_GROUPS[category as keyof typeof LEGACY_CATEGORY_GROUPS];
-    if (group?.length) {
-      params.push(group);
-      conditions.push(`lc.category = ANY($${params.length}::text[])`);
+    if (category === "activities") {
+      conditions.push(ACTIVITY_INCLUDE_SQL);
+      conditions.push(ACTIVITY_EXCLUDE_SQL);
     } else {
-      params.push(category);
-      conditions.push(`lc.category = $${params.length}`);
+      const group = LEGACY_CATEGORY_GROUPS[category as keyof typeof LEGACY_CATEGORY_GROUPS];
+      if (group?.length) {
+        params.push(group);
+        conditions.push(`lc.category = ANY($${params.length}::text[])`);
+      } else {
+        params.push(category);
+        conditions.push(`lc.category = $${params.length}`);
+      }
     }
   }
 

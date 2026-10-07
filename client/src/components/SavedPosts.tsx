@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
@@ -8,7 +10,7 @@ import { useBookmarksStore } from "../store/bookmarksStore";
 import { BLOG_POSTS, type BlogPost } from "../data/blogPosts";
 
 // Re-use PostCard and ArticleView from Blog.tsx via a local inline approach
-// to avoid circular imports вЂ” we duplicate the minimal card+article shell here
+// to avoid circular imports Ð²Ð‚â€ we duplicate the minimal card+article shell here
 // using the same styles from Blog.module.scss.
 import styles from "./Blog.module.scss";
 import { Badge } from "./ui/Badge";
@@ -20,7 +22,7 @@ import { type BlogCategory } from "../data/blogPosts";
 import { localizeBlogPost } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
-// в”Ђв”Ђ helpers (same as Blog.tsx) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+// Ð²â€Ð‚Ð²â€Ð‚ helpers (same as Blog.tsx) Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚
 
 function formatDate(iso: string, locale: string) {
   return new Date(iso).toLocaleDateString(locale, {
@@ -40,7 +42,7 @@ function categoryTone(cat: BlogCategory) {
   return map[cat];
 }
 
-// в”Ђв”Ђ SavedPosts в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+// Ð²â€Ð‚Ð²â€Ð‚ SavedPosts Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚
 
 export function SavedPosts() {
   const { t, i18n } = useTranslation();
@@ -72,7 +74,7 @@ export function SavedPosts() {
     [allPosts, savedIds]
   );
 
-  // в”Ђв”Ђ Article view в”Ђв”Ђ
+  // Ð²â€Ð‚Ð²â€Ð‚ Article view Ð²â€Ð‚Ð²â€Ð‚
   if (openPost) {
     const saved = isSaved(openPost.id);
     return (
@@ -119,11 +121,11 @@ export function SavedPosts() {
               <h1 className={styles.articleTitle}>{openPost.title}</h1>
               <div className={styles.articleHeroMeta}>
                 <span className={styles.articleAuthorName}>{openPost.author.name}</span>
-                <span className={styles.articleMetaDot} aria-hidden="true">·</span>
+                <span className={styles.articleMetaDot} aria-hidden="true">Â·</span>
                 <span className={styles.articleMetaItem}>
                   <Calendar size={13} aria-hidden="true" /> {formatDate(openPost.publishedAt, localeTag)}
                 </span>
-                <span className={styles.articleMetaDot} aria-hidden="true">·</span>
+                <span className={styles.articleMetaDot} aria-hidden="true">Â·</span>
                 <span className={styles.articleMetaItem}>
                   <Clock size={13} aria-hidden="true" /> {t("blog.readingTime", { n: openPost.readingTime })}
                 </span>
@@ -148,7 +150,7 @@ export function SavedPosts() {
     );
   }
 
-  // в”Ђв”Ђ List view в”Ђв”Ђ
+  // Ð²â€Ð‚Ð²â€Ð‚ List view Ð²â€Ð‚Ð²â€Ð‚
   return (
     <div className={styles.blog}>
       <header className={styles.pageHeader}>
@@ -269,9 +271,9 @@ export function SavedPosts() {
             <p className={styles.emptyHint}>
               {t("savedPosts.emptyHintBefore")} <Bookmark size={13} style={{ display: "inline", verticalAlign: "middle" }} /> {t("savedPosts.emptyHintAfter")}
             </p>
-            <a href="/dashboard/blog" className={styles.emptyReset}>
+            <Link href="/dashboard/blog" className={styles.emptyReset}>
               {t("savedPosts.goToBlog")}
-            </a>
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>

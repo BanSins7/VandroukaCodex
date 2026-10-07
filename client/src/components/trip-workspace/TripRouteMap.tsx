@@ -82,12 +82,14 @@ function createLabelIcon(
   });
 }
 
-function createSuggestionIcon(name: string, active: boolean) {
-  const label = escapeHtml(catalogCleanName(name));
+function createSuggestionIcon(suggestion: RouteNearbySuggestion, active: boolean) {
+  const label = escapeHtml(catalogCleanName(suggestion.name));
+  const eventClass = suggestion.kind === "event" ? "route-suggestion-marker--event" : "";
+  const dot = suggestion.kind === "event" ? "◆" : "";
   return L.divIcon({
     className: "",
-    html: `<div class="route-suggestion-marker ${active ? "route-suggestion-marker--active" : ""}">
-      <div class="route-suggestion-marker__dot"></div>
+    html: `<div class="route-suggestion-marker ${eventClass} ${active ? "route-suggestion-marker--active" : ""}">
+      <div class="route-suggestion-marker__dot">${dot}</div>
       <div class="route-suggestion-marker__label">${label}</div>
     </div>`,
     iconSize: [116, 42],
@@ -363,7 +365,7 @@ function RouteSuggestionMarker({
   return (
     <Marker
       position={suggestion.coordinates}
-      icon={createSuggestionIcon(suggestion.name, active)}
+      icon={createSuggestionIcon(suggestion, active)}
       zIndexOffset={-260}
       keyboard
       title={suggestion.name}

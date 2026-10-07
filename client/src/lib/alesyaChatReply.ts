@@ -120,7 +120,7 @@ async function resolveAlesyaResponse(
   currentUserId?: string,
 ): Promise<AlesyaReply> {
   const aiContext = {
-    ...buildDialogueAiContext(trip, recentMessages, currentUserId),
+    ...buildDialogueAiContext(trip, recentMessages, currentUserId, question),
     surface,
     ...(sectionTitle ? { sectionTitle } : {}),
   };

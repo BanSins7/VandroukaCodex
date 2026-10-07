@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, ExternalLink, Mail, MapPin, Phone, Plus, UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,11 +11,16 @@ import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { formatEventDate } from "../lib/calendar";
+import { useTripsStore } from "@/store/tripsStore";
+import { addCalendarEventToTrip, eventHasRouteCoordinates } from "@/lib/calendarEventRoute";
+import { showToast } from "@/lib/toast";
 
 export default function EventDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const cmsEvents = useCmsEvents(allEvents);
+  const activeTripId = useTripsStore((state) => state.activeTrip);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -26,6 +33,28 @@ export default function EventDetail({ id }: { id: string }) {
   const mapLink = event?.latitude != null && event?.longitude != null
     ? `https://yandex.ru/maps/?pt=${event.longitude},${event.latitude}&z=14&l=map`
     : null;
+
+  const addToRoute = async () => {
+    if (!sourceEvent || !eventHasRouteCoordinates(sourceEvent) || adding) {
+      return;
+    }
+    if (!activeTripId) {
+      showToast.info("Сначала выберите поездку, в маршрут которой нужно добавить событие.");
+      return;
+    }
+
+    setAdding(true);
+    try {
+      await addCalendarEventToTrip(sourceEvent, activeTripId);
+      showToast.success(
+        t("tripWorkspace.route.nearbySuggestion.added", { name: sourceEvent.title }),
+      );
+    } catch {
+      showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+    } finally {
+      setAdding(false);
+    }
+  };
 
   if (!event) {
     return (
@@ -43,11 +72,15 @@ export default function EventDetail({ id }: { id: string }) {
 
         {/* Top Image Banner */}
         <div className="w-full h-[50vh] min-h-[400px] relative">
-          <img
-            src={event.image}
-            alt={event.title}
-            className="w-full h-full object-cover"
-          />
+          {event.image ? (
+            <img
+              src={event.image}
+              alt={event.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-black" aria-label="Фото отсутствует" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-transparent"></div>
         </div>
 
@@ -75,13 +108,19 @@ export default function EventDetail({ id }: { id: string }) {
                   {event.title}
                 </h1>
               </div>
-
-              <Link
-                href={withLocale("/auth", locale)}
-                className="flex items-center gap-2 font-bold px-6 py-3 rounded-full transition-all uppercase tracking-widest text-xs md:text-sm shrink-0 border bg-transparent text-black border-black/10 hover:border-black hover:text-black"
-              >
-                <Plus className="w-4 h-4" />
-                {t("event.add")}</Link>
+              {sourceEvent && eventHasRouteCoordinates(sourceEvent) ? (
+                <button
+                  type="button"
+                  onClick={() => void addToRoute()}
+                  disabled={adding}
+                  className="flex items-center gap-2 font-bold px-6 py-3 rounded-full transition-all uppercase tracking-widest text-xs md:text-sm shrink-0 border bg-transparent text-black border-black/10 hover:border-black hover:text-black disabled:opacity-40 disabled:cursor-wait"
+                >
+                  <Plus className="w-4 h-4" />
+                  {adding
+                    ? t("common.loading")
+                    : t("tripWorkspace.locations.addToRoute")}
+                </button>
+              ) : null}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 md:gap-16 mt-8 md:mt-16">

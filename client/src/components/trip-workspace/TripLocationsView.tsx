@@ -246,7 +246,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
 
   const catalogLocations = useMemo(() => {
     if (!catalogPage?.items?.length) return [];
-    return (catalogPage.items as CatalogLocation[]).filter((place) => Boolean(place.image && place.photo));
+    return (catalogPage.items as CatalogLocation[]).filter((place) => Boolean(place.image));
   }, [catalogPage?.items]);
 
   const totalCount = catalogPage?.total ?? 0;

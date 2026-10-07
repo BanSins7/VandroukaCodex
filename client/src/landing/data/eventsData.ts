@@ -1,4 +1,5 @@
 import curatedDocument from "./curatedEvents2024.json";
+import completeDocument from "./allEvents179.json";
 import { localCalendarDate, parseCalendarDate } from "../lib/calendar";
 
 export interface AppEvent {
@@ -15,11 +16,22 @@ export interface AppEvent {
   dateLabel?: string;
   link?: string;
   status?: "draft" | "published" | "archived";
-  verificationStatus?: "needs-review" | "verified" | "historical";
+  verificationStatus?: string;
   organizer?: string;
   phone?: string;
   email?: string;
   contactInfo?: string;
+  eventTime?: string | null;
+  normalizedCategory?: string;
+  officialCategory?: string;
+  aliases?: string[];
+  edition?: string;
+  coordinatesPrecision?: string;
+  researchNote?: string;
+  sources?: string[];
+  hasPhoto?: boolean;
+  sourceRow?: number;
+  sourceIndex?: number;
   sourceYear?: number;
   sourceDateRaw?: string;
   latitude?: number | null;
@@ -50,16 +62,21 @@ export function eventCategoryId(sourceCategory: string): EventCategoryId {
 }
 
 /**
- * Final public calendar snapshot: only the events for which the customer
- * supplied a photograph are included. The event details come from the
- * verified/enriched event dataset; the image paths point to local assets.
+ * Complete verified calendar snapshot.
+ *
+ * The legacy curatedEvents constant remains intentionally available for
+ * release QA of the original customer-supplied photo subset. The public
+ * calendar itself now uses all 179 enriched events. Missing supplied photos
+ * stay as an empty image and are rendered as a black placeholder.
  */
 const curatedEvents = curatedDocument.events as unknown as AppEvent[];
+void curatedEvents;
+const completeEvents = completeDocument.events as unknown as AppEvent[];
 
-export const allEvents: AppEvent[] = curatedEvents.map((event) => ({
+export const allEvents: AppEvent[] = completeEvents.map((event) => ({
   ...event,
-  status: "published",
   sourceYear: event.sourceYear ?? 2024,
+  status: event.status ?? "archived",
 }));
 
 function comparableEventTitle(value: string) {
@@ -72,13 +89,10 @@ function comparableEventTitle(value: string) {
 }
 
 /**
- * The public calendar is deliberately limited to the events for which the
- * customer supplied approved photographs. CMS records may still contain the
- * historical archive, but only this curated set is exposed publicly.
- *
- * Curated metadata is authoritative for this release (verified dates/details
- * and the supplied local image); CMS can still contribute fields that are not
- * present in the curated snapshot.
+ * The verified 179-event snapshot is authoritative for event identity,
+ * dates/details and the customer-supplied local image mapping. CMS can still
+ * contribute fields that are absent from the snapshot, but it cannot remove
+ * historical calendar rows merely because no event photo was supplied.
  */
 export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
   const byId = new Map(source.map((event) => [event.id, event]));
@@ -91,7 +105,7 @@ export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
       ...curated,
       id: curated.id,
       image: curated.image,
-      status: "published",
+      status: curated.status ?? cms?.status ?? "archived",
     };
   });
 }

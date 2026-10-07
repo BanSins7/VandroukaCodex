@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, CalendarDays, MapPin } from "lucide-react";
+import { ChevronDown, ChevronUp, CalendarDays, MapPin, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { allEvents, CATEGORIES, eventCategoryId, eventYear, eventsForCalendarSelection, type EventCategoryId } from "@/landing/data/eventsData";
 import { useCmsEvents } from "@/landing/lib/cmsContent";
@@ -11,6 +11,9 @@ import { parseCalendarDate } from "@/landing/lib/calendar";
 import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
+import { useTripsStore } from "@/store/tripsStore";
+import { addCalendarEventToTrip, eventHasRouteCoordinates } from "@/lib/calendarEventRoute";
+import { showToast } from "@/lib/toast";
 import styles from "./DashboardEventsScreen.module.scss";
 
 const ITEM_HEIGHT = 76;
@@ -36,6 +39,28 @@ export function DashboardEventsScreen() {
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const lastWheelStepAt = useRef(0);
   const initialEventFocusDone = useRef(false);
+  const activeTripId = useTripsStore((state) => state.activeTrip);
+  const [addingEventId, setAddingEventId] = useState<string | null>(null);
+
+  const addEventToRoute = useCallback(async (event: (typeof allEvents)[number]) => {
+    if (!activeTripId) {
+      showToast.info("Сначала выберите поездку, в маршрут которой нужно добавить событие.");
+      return;
+    }
+    if (!eventHasRouteCoordinates(event) || addingEventId) return;
+
+    setAddingEventId(event.id);
+    try {
+      await addCalendarEventToTrip(event, activeTripId);
+      showToast.success(
+        t("tripWorkspace.route.nearbySuggestion.added", { name: event.title }),
+      );
+    } catch {
+      showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+    } finally {
+      setAddingEventId(null);
+    }
+  }, [activeTripId, addingEventId, t]);
 
   const handleWheel = useCallback((event: WheelEvent) => {
     event.preventDefault();
@@ -190,17 +215,47 @@ export function DashboardEventsScreen() {
           {events.length > 0 ? (
             <div className={styles.grid}>
               {events.map((event) => (
-                <Link key={event.id} href={withLocale(`/event/${event.id}`, locale)} className={styles.eventCard}>
-                  <div className={styles.imageWrap}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={event.image} alt={event.title} loading="lazy" />
-                    <span className={styles.eventCategory}>{event.category}</span>
-                  </div>
-                  <div className={styles.eventBody}>
-                    <h2>{event.title}</h2>
-                    {event.location ? <p><MapPin size={14} aria-hidden />{event.location}</p> : null}
-                  </div>
-                </Link>
+                <article key={event.id} className={styles.eventCard}>
+                  <Link
+                    href={withLocale(`/event/${event.id}`, locale)}
+                    className={styles.eventCardLink}
+                  >
+                    <div className={styles.imageWrap}>
+                      {event.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={event.image} alt={event.title} loading="lazy" />
+                      ) : (
+                        <div
+                          className={styles.imagePlaceholder}
+                          aria-label="Фото отсутствует"
+                        />
+                      )}
+                      <span className={styles.eventCategory}>{event.category}</span>
+                    </div>
+                    <div className={styles.eventBody}>
+                      <h2>{event.title}</h2>
+                      {event.location ? (
+                        <p><MapPin size={14} aria-hidden />{event.location}</p>
+                      ) : null}
+                    </div>
+                  </Link>
+
+                  {eventHasRouteCoordinates(event) ? (
+                    <div className={styles.eventActions}>
+                      <button
+                        type="button"
+                        className={styles.addToRouteBtn}
+                        disabled={addingEventId === event.id}
+                        onClick={() => void addEventToRoute(event)}
+                      >
+                        <Plus size={14} aria-hidden />
+                        {addingEventId === event.id
+                          ? t("common.loading")
+                          : t("tripWorkspace.locations.addToRoute")}
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
               ))}
             </div>
           ) : (
@@ -218,20 +273,52 @@ export function DashboardEventsScreen() {
         </div>
         <div className={styles.allEventsGrid}>
           {allFilteredEvents.map((event) => (
-            <Link key={`all-${event.id}`} href={withLocale(`/event/${event.id}`, locale)} className={styles.eventCard}>
-              <div className={styles.imageWrap}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={event.image} alt={event.title} loading="lazy" />
-                <span className={styles.eventCategory}>{event.category}</span>
-              </div>
-              <div className={styles.eventBody}>
-                <h2>{event.title}</h2>
-                <div className={styles.eventMeta}>
-                  {event.dateLabel ? <span><CalendarDays size={14} aria-hidden />{event.dateLabel}</span> : null}
-                  {event.location ? <span><MapPin size={14} aria-hidden />{event.location}</span> : null}
+            <article key={`all-${event.id}`} className={styles.eventCard}>
+              <Link
+                href={withLocale(`/event/${event.id}`, locale)}
+                className={styles.eventCardLink}
+              >
+                <div className={styles.imageWrap}>
+                  {event.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={event.image} alt={event.title} loading="lazy" />
+                  ) : (
+                    <div
+                      className={styles.imagePlaceholder}
+                      aria-label="Фото отсутствует"
+                    />
+                  )}
+                  <span className={styles.eventCategory}>{event.category}</span>
                 </div>
-              </div>
-            </Link>
+                <div className={styles.eventBody}>
+                  <h2>{event.title}</h2>
+                  <div className={styles.eventMeta}>
+                    {event.dateLabel ? (
+                      <span><CalendarDays size={14} aria-hidden />{event.dateLabel}</span>
+                    ) : null}
+                    {event.location ? (
+                      <span><MapPin size={14} aria-hidden />{event.location}</span>
+                    ) : null}
+                  </div>
+                </div>
+              </Link>
+
+              {eventHasRouteCoordinates(event) ? (
+                <div className={styles.eventActions}>
+                  <button
+                    type="button"
+                    className={styles.addToRouteBtn}
+                    disabled={addingEventId === event.id}
+                    onClick={() => void addEventToRoute(event)}
+                  >
+                    <Plus size={14} aria-hidden />
+                    {addingEventId === event.id
+                      ? t("common.loading")
+                      : t("tripWorkspace.locations.addToRoute")}
+                  </button>
+                </div>
+              ) : null}
+            </article>
           ))}
         </div>
       </section>

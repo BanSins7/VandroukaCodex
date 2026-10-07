@@ -1,4 +1,5 @@
 import type { TripGoal } from "@/onboarding/onboardingTypes";
+import type { AppEvent } from "@/landing/data/eventsData";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import {
   catalogDescription,
@@ -54,6 +55,9 @@ export interface RouteNearbySuggestion {
   nearestLegId: string;
   anchorFromStopId: string;
   anchorToStopId: string;
+  kind?: "place" | "event";
+  eventDateLabel?: string;
+  eventSourceYear?: number;
 }
 
 export interface BuildRouteNearbySuggestionsOptions {
@@ -438,4 +442,94 @@ export async function buildRouteNearbySuggestions({
 
   const resolvedLimit = Math.max(1, Math.min(HARD_SUGGESTION_LIMIT, limit));
   return pickDistributedSuggestions(candidates, resolvedLimit);
+}
+
+export interface BuildRouteEventSuggestionsOptions {
+  routeSegments: RouteCorridorSegment[];
+  events: AppEvent[];
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
+  excludedIds?: Iterable<string>;
+  radiusKm?: number;
+  limit?: number;
+}
+
+function parseIsoDay(value: string | null | undefined): Date | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
+export function eventMatchesTripDateRange(
+  event: AppEvent,
+  tripStartDate?: string | null,
+  tripEndDate?: string | null,
+): boolean {
+  const eventStart = parseIsoDay(event.eventDate);
+  if (!eventStart) return false;
+  const eventEnd = parseIsoDay(event.eventEndDate) ?? eventStart;
+  const tripStart = parseIsoDay(tripStartDate);
+  const tripEnd = parseIsoDay(tripEndDate) ?? tripStart;
+  if (!tripStart || !tripEnd) return false;
+
+  const eventLower = Math.min(eventStart.getTime(), eventEnd.getTime());
+  const eventUpper = Math.max(eventStart.getTime(), eventEnd.getTime());
+  const tripLower = Math.min(tripStart.getTime(), tripEnd.getTime());
+  const tripUpper = Math.max(tripStart.getTime(), tripEnd.getTime());
+
+  // The verified source contains historical dates. Never project a 2024 event
+  // into a later year merely because month/day match: that would present an
+  // unverified future edition as real. Alesya may still answer about the
+  // historical event and always sees sourceYear.
+  return eventLower <= tripUpper && eventUpper >= tripLower;
+}
+
+export function buildRouteEventSuggestions({
+  routeSegments,
+  events,
+  tripStartDate,
+  tripEndDate,
+  excludedIds = [],
+  radiusKm = DEFAULT_ROUTE_RADIUS_KM,
+  limit = 12,
+}: BuildRouteEventSuggestionsOptions): RouteNearbySuggestion[] {
+  const corridor = thinRouteSegments(routeSegments, 1.2);
+  if (!corridor.length || !tripStartDate) return [];
+  const excluded = new Set(excludedIds);
+
+  return events
+    .flatMap((event) => {
+      if (!event?.id || excluded.has(event.id) || event.status === "draft") return [];
+      if (!eventMatchesTripDateRange(event, tripStartDate, tripEndDate)) return [];
+      if (event.latitude == null || event.longitude == null) return [];
+      const lat = Number(event.latitude);
+      const lng = Number(event.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [];
+      const coordinates: [number, number] = [lat, lng];
+      const projection = projectPointToRoute(coordinates, corridor);
+      if (!projection || projection.distanceKm > radiusKm) return [];
+      const dateBits = [event.dateLabel, event.eventTime].filter(Boolean).join(" · ");
+      const description = [dateBits ? `Событие: ${dateBits}.` : "Событие.", event.description].filter(Boolean).join(" ");
+      return [{
+        id: event.id,
+        name: event.title,
+        description,
+        image: event.image || undefined,
+        coordinates,
+        category: "event",
+        kind: "event",
+        eventDateLabel: event.dateLabel,
+        eventSourceYear: event.sourceYear,
+        distanceKm: projection.distanceKm,
+        score: 100 - projection.distanceKm,
+        matchedGoals: [],
+        routeProgressKm: projection.progressKm,
+        routeProgressRatio: projection.progressRatio,
+        nearestLegId: projection.segment.legId,
+        anchorFromStopId: projection.segment.fromStopId,
+        anchorToStopId: projection.segment.toStopId,
+      } satisfies RouteNearbySuggestion];
+    })
+    .sort((left, right) => left.routeProgressRatio - right.routeProgressRatio || left.distanceKm - right.distanceKm)
+    .slice(0, Math.max(1, Math.min(12, limit)));
 }

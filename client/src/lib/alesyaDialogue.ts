@@ -8,6 +8,7 @@ import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBri
 import i18n from "@/i18n/config";
 import { buildAlesyaBudgetPromptBlock } from "@/lib/alesyaBudgetGuard";
 import { estimateAlesyaTripBudget } from "@/lib/alesyaBudgetGuard";
+import { buildEventKnowledgeForAlesya } from "@/lib/eventKnowledge";
 
 export type AlesyaIntent =
   | "greeting"
@@ -385,8 +386,10 @@ export function buildConversationalFallback(
   return { text: readiness.clarifyingQuestion ?? "Расскажите подробнее — уточню и предложу варианты." };
 }
 
-export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], currentUserId?: string) {
-  const tripBrief = buildTripBriefForAlesya(trip);
+export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], currentUserId?: string, question = "") {
+  const baseTripBrief = buildTripBriefForAlesya(trip);
+  const eventKnowledge = buildEventKnowledgeForAlesya(trip, question);
+  const tripBrief = `${baseTripBrief}\n\n${eventKnowledge}`;
   const currentLocation = currentUserId
     ? (trip.liveLocations ?? []).find((location) => location.userId === currentUserId)
     : undefined;
@@ -411,6 +414,7 @@ export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], cur
     places: collectPlacesForContext(trip),
     bookingsCount: trip.bookings?.length ?? 0,
     tripBrief,
+    eventKnowledge,
     budgetGuard: buildAlesyaBudgetPromptBlock(trip),
     recentThread: recentThread(messages),
     currentLat: currentLocation?.lat,

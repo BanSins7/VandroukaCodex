@@ -11,6 +11,8 @@ export function isStoredCatalogPhotoRef(image: string | undefined, catalogId: st
   return image.includes(encodeURIComponent(catalogId)) && image.includes("/locations/catalog/");
 }
 
+const SAFE_STATIC_CATALOG_IMAGE = /^\/(?:catalog-static|events-all)\/[A-Za-z0-9._/-]+$/;
+
 export function resolveCatalogImageSrc(input: {
   id: string;
   image?: string;
@@ -21,6 +23,9 @@ export function resolveCatalogImageSrc(input: {
   if (input.hasStoredPhoto || isStoredCatalogPhotoRef(input.image, input.id)) {
     return catalogPhotoApiUrl(input.id);
   }
+
+  const image = input.image?.trim() ?? "";
+  if (SAFE_STATIC_CATALOG_IMAGE.test(image)) return image;
   return "";
 }
 

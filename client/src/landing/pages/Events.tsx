@@ -230,11 +230,15 @@ export default function Events() {
                       href={withLocale(`/event/${event.id}`, locale)}
                       className="group relative aspect-square w-full overflow-hidden rounded-3xl bg-neutral-100 transition-transform duration-300 md:hover:-translate-y-2"
                     >
-                      <img
-                        src={event.image}
-                        alt={event.title}
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
+                      {event.image ? (
+                        <img
+                          src={event.image}
+                          alt={event.title}
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-black" aria-label="Фото отсутствует" />
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
 
                       <div className="absolute left-4 top-4 right-4 z-10 md:left-5 md:top-5 md:right-5">
