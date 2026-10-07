@@ -106,6 +106,17 @@ export function middleware(request: NextRequest) {
     );
   }
 
+  // Render the login screen outside Payload's RootPage. This avoids a server-side
+  // admin-view bootstrap failure from preventing authentication itself. The
+  // Payload login API remains authoritative and still uses the same admin-users
+  // collection, cookies and IP allowlist.
+  if (pathname === "/admin/login") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin-login";
+    requestHeaders.set("x-vandrouka-admin-login-rewrite", "1");
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  }
+
   if (
     pathname.startsWith("/api") ||
     pathname.startsWith("/_next") ||

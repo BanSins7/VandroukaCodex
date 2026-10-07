@@ -24,9 +24,10 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/apiClient";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
+import { localizeArticle } from "@/i18n/publicContent";
+import { articles as landingArticles, type Article, type ArticleContentBlock } from "@/landing/data/articles";
 import { useAuthStore } from "@/store/authStore";
 import { type FriendModel, type FriendRequest, useFriendsStore } from "@/store/friendsStore";
-import { type NewsItem, useNewsStore } from "@/store/newsStore";
 import { useProfileStore } from "@/store/profileStore";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useTripsStore, type Trip } from "@/store/tripsStore";
@@ -47,6 +48,64 @@ interface TripCardModel {
   endDate?: string;
   status: TripStatus;
   members: Array<{ id: string; name: string }>;
+}
+
+
+interface NewsItem {
+  id: string;
+  tag: string;
+  title: string;
+  desc: string;
+  image: string;
+  content: ArticleContentBlock[];
+}
+
+function articleToNewsItem(article: Article): NewsItem {
+  const desc =
+    article.content.find((block) => block.type === "paragraph" && block.text?.trim())?.text?.trim()
+    ?? "";
+
+  return {
+    id: article.id,
+    tag: article.tag,
+    title: article.title,
+    desc,
+    image: article.image,
+    content: article.content,
+  };
+}
+
+function renderNewsArticleBlock(block: ArticleContentBlock, index: number) {
+  if (block.type === "paragraph") {
+    return <p key={index} className={styles.articleParagraph}>{block.text}</p>;
+  }
+
+  if (block.type === "header") {
+    return <h2 key={index} className={styles.articleSectionTitle}>{block.text}</h2>;
+  }
+
+  if (block.type === "list" && block.items) {
+    return (
+      <ul key={index} className={styles.articleList}>
+        {block.items.map((item, itemIndex) => <li key={`${index}-${itemIndex}`}>{item}</li>)}
+      </ul>
+    );
+  }
+
+  if (block.type === "image" && block.src) {
+    return (
+      <figure key={index} className={styles.articleInlineImage}>
+        <img
+          src={block.src}
+          alt={block.alt || ""}
+          className={block.imagePosition || undefined}
+          loading="lazy"
+        />
+      </figure>
+    );
+  }
+
+  return null;
 }
 
 const ENDPOINTS = {
@@ -418,49 +477,88 @@ function NewsView({
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+
   if (activeArticle) {
     return (
       <article className={styles.articlePage}>
-        <button type="button" className={styles.backButton} onClick={onBack}><ArrowLeft size={18} />{t("personal.news.back")}</button>
-        <div className={styles.articleHero} style={{ backgroundImage: `linear-gradient(0deg, rgba(0,0,0,.58), rgba(0,0,0,.12)), url("${activeArticle.image}")` }}>
+        <button type="button" className={styles.backButton} onClick={onBack}>
+          <ArrowLeft size={18} />
+          {t("personal.news.back")}
+        </button>
+
+        <div
+          className={styles.articleHero}
+          style={{
+            backgroundImage: `linear-gradient(0deg, rgba(0,0,0,.58), rgba(0,0,0,.12)), url("${activeArticle.image}")`,
+          }}
+        >
           <span>{activeArticle.tag}</span>
           <h1>{activeArticle.title}</h1>
-          <p><Clock3 size={16} />{activeArticle.time}</p>
         </div>
+
         <div className={styles.articleBody}>
-          {(activeArticle.body ?? []).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+          {(activeArticle.content ?? []).map(renderNewsArticleBlock)}
         </div>
       </article>
     );
   }
 
+  const featuredArticle = articles[0] ?? null;
+  const latestArticles = featuredArticle ? articles.slice(1) : [];
+
   return (
     <>
-      <header className={styles.header}><h1>{t("personal.news.title")}</h1></header>
-      {!articles.length ? (
+      <header className={styles.header}>
+        <h1>{t("personal.news.title")}</h1>
+      </header>
+
+      {!featuredArticle ? (
         <p className={styles.emptyState}>{t("personal.news.empty")}</p>
       ) : (
         <>
-      <button type="button" className={styles.featuredNews} onClick={() => articles[0] && onOpenArticle(articles[0])}>
-        <div>
-          <span>{t("personal.news.featured")}</span>
-          <h2>{articles[0]?.title ?? t("personal.news.fallbackTitle")}</h2>
-          <p>{articles[0]?.desc ?? t("personal.news.fallbackDesc")}</p>
-        </div>
-      </button>
-      <h2 className={styles.latestTitle}>{t("personal.news.latest")}</h2>
-      <div className={styles.newsGrid}>
-        {articles.map((item) => (
-          <button key={item.id} type="button" className={styles.newsCard} onClick={() => onOpenArticle(item)}>
-            <div className={styles.newsImage} style={{ backgroundImage: `linear-gradient(135deg, rgba(116,69,109,.22), rgba(255,255,255,.1)), url("${item.image}")` }}><span>{item.tag}</span></div>
-            <div className={styles.newsBody}>
-              <h3>{item.title}</h3>
-              <p>{item.desc}</p>
-              <small><Clock3 size={15} />{item.time}</small>
+          <button
+            type="button"
+            className={styles.featuredNews}
+            style={{
+              backgroundImage: `linear-gradient(0deg, rgba(0,0,0,.58), rgba(0,0,0,.08)), url("${featuredArticle.image}")`,
+            }}
+            onClick={() => onOpenArticle(featuredArticle)}
+          >
+            <div>
+              <span>{t("personal.news.featured")}</span>
+              <h2>{featuredArticle.title}</h2>
+              <p>{featuredArticle.desc}</p>
             </div>
           </button>
-        ))}
-      </div>
+
+          {latestArticles.length > 0 && (
+            <>
+              <h2 className={styles.latestTitle}>{t("personal.news.latest")}</h2>
+              <div className={styles.newsGrid}>
+                {latestArticles.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={styles.newsCard}
+                    onClick={() => onOpenArticle(item)}
+                  >
+                    <div
+                      className={styles.newsImage}
+                      style={{
+                        backgroundImage: `linear-gradient(135deg, rgba(116,69,109,.22), rgba(255,255,255,.1)), url("${item.image}")`,
+                      }}
+                    >
+                      <span>{item.tag}</span>
+                    </div>
+                    <div className={styles.newsBody}>
+                      <h3>{item.title}</h3>
+                      <p>{item.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
     </>
@@ -505,16 +603,18 @@ export function PersonalSessionPage({
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
   const declineInvite = useFriendsStore((state) => state.declineInvite);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
-  const newsArticles = useNewsStore((state) => state.articles);
-  const loadRemoteNews = useNewsStore((state) => state.loadRemoteNews);
-  const fetchArticle = useNewsStore((state) => state.fetchArticle);
    const [friendModalOpen, setFriendModalOpen] = useState(false);
    const [inviteStatus, setInviteStatus] = useState("");
    const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
    const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string; isOwner: boolean } | null>(null);
    const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
-   const newsItems = newsArticles;
+  const newsItems = useMemo(
+    () => landingArticles
+      .map((article) => localizeArticle(article, locale))
+      .map(articleToNewsItem),
+    [locale],
+  );
   const [activeArticle, setActiveArticle] = useState<NewsItem | null>(
     initialArticleId ? newsItems.find((article) => article.id === initialArticleId) ?? null : null,
   );
@@ -554,24 +654,13 @@ export function PersonalSessionPage({
   }, [loadRemoteFriends]);
 
   useEffect(() => {
-    void loadRemoteNews();
-  }, [loadRemoteNews]);
-
-  useEffect(() => {
     const articleId = articleIdFromPath(pathname ?? "/") ?? initialArticleId ?? null;
     if (!articleId) {
       setActiveArticle(null);
       return;
     }
-    const cached = newsItems.find((article) => article.id === articleId);
-    if (cached) {
-      setActiveArticle(cached);
-      return;
-    }
-    void fetchArticle(articleId).then((article) => {
-      if (article) setActiveArticle(article);
-    });
-  }, [pathname, initialArticleId, fetchArticle, newsItems]);
+    setActiveArticle(newsItems.find((article) => article.id === articleId) ?? null);
+  }, [pathname, initialArticleId, newsItems]);
 
   const clearFriendInviteQuery = useCallback(() => {
     if (typeof window === "undefined") return;
