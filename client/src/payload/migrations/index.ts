@@ -7,6 +7,7 @@ import * as migration_20260824_110000_cms_finish_admin_auth from './20260824_110
 import * as migration_20260824_150000_events_document_import from './20260824_150000_events_document_import';
 import * as migration_20260825_120000_remove_legacy_2fa from './20260825_120000_remove_legacy_2fa';
 import * as migration_20261004_080000_cms_completeness from './20261004_080000_cms_completeness';
+import * as migration_20261007_120000_admin_auth_schema_contract from './20261007_120000_admin_auth_schema_contract';
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261004_080000_cms_completeness.up,
     down: migration_20261004_080000_cms_completeness.down,
     name: '20261004_080000_cms_completeness',
+  },
+  {
+    up: migration_20261007_120000_admin_auth_schema_contract.up,
+    down: migration_20261007_120000_admin_auth_schema_contract.down,
+    name: '20261007_120000_admin_auth_schema_contract',
   },
 ];

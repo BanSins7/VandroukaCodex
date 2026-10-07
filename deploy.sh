@@ -355,6 +355,7 @@ cd "$RELEASE_DIR/client"
 echo "[deploy] Applying Payload migrations and canonical CMS sync..."
 NODE_ENV=production npm run payload:prepare-production
 NODE_ENV=production npm run payload:migrate
+NODE_ENV=production npm run payload:verify-schema
 NODE_ENV=production npm run admin:migrate-content
 NODE_ENV=production npm run admin:sync-site-content
 NODE_ENV=production npm run cms:sync-events-document
