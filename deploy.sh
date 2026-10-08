@@ -126,21 +126,37 @@ restore_database() {
   local restore_rc
 
   restore_list="$(mktemp)"
-  pg_restore --list "$DB_BACKUP" \
+
+  if ! pg_restore --list "$DB_BACKUP" \
     | awk '!/ EXTENSION / && !/ SCHEMA /' \
     > "$restore_list"
+  then
+    echo "[rollback] ERROR: could not build restore TOC."
+    rm -f "$restore_list"
+    return 1
+  fi
 
-  pg_restore \
+  # CRITICAL SAFETY:
+  # --clean is destructive. It MUST run in one PostgreSQL transaction.
+  # If any DROP/CREATE/COPY step fails, PostgreSQL rolls the whole restore
+  # transaction back instead of leaving production half-deleted.
+  if pg_restore \
     --clean \
     --if-exists \
+    --single-transaction \
     --no-owner \
     --no-privileges \
     --exit-on-error \
     --use-list="$restore_list" \
     --dbname="$database_url" \
     "$DB_BACKUP"
+  then
+    restore_rc=0
+  else
+    restore_rc=$?
+    echo "[rollback] Database restore failed atomically; restore transaction was rolled back."
+  fi
 
-  restore_rc=$?
   rm -f "$restore_list"
   return "$restore_rc"
 }
