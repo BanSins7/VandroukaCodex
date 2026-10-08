@@ -223,12 +223,35 @@ export default function Events() {
 
             <div className="w-full flex-1">
               <div className="grid max-w-[1320px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
-                {events.length > 0 ? (
-                  events.map((event) => (
-                    <Link
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {events.map((event) => (
+                    <motion.div
+                      layout="position"
                       key={event.id}
+                      data-events-motion-card=""
+                      initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -10, scale: 0.97 }}
+                      transition={{
+                        layout: {
+                          duration: 0.34,
+                          ease: [0.22, 1, 0.36, 1],
+                        },
+                        opacity: { duration: 0.2 },
+                        y: {
+                          duration: 0.28,
+                          ease: [0.22, 1, 0.36, 1],
+                        },
+                        scale: {
+                          duration: 0.28,
+                          ease: [0.22, 1, 0.36, 1],
+                        },
+                      }}
+                      className="min-w-0"
+                    >
+                      <Link
                       href={withLocale(`/event/${event.id}`, locale)}
-                      className="group relative aspect-square w-full overflow-hidden rounded-3xl bg-neutral-100 transition-transform duration-300 md:hover:-translate-y-2"
+                      className="group relative block aspect-square h-full w-full overflow-hidden rounded-3xl bg-neutral-100 transition-transform duration-300 md:hover:-translate-y-2"
                     >
                       {event.image ? (
                         <img
@@ -252,9 +275,10 @@ export default function Events() {
                           {event.title}
                         </h3>
                       </div>
-                    </Link>
-                  ))
-                ) : null}
+                      </Link>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               </div>
             </div>
           </div>
