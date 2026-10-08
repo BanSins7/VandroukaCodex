@@ -1,0 +1,7 @@
+Vandrouka UI/runtime fixes round 2
+
+1. Landing language selector uses an explicit chevron positioned further left.
+2. Profile header BELTRIP text replaced with /beltrip-logo.webp; "Profile center" subtitle removed.
+3. BELTRIP word removed from trip-creation/onboarding header.
+4. Empty route no longer generates accommodation/meal/reserve budget expenses. Opening budget self-cleans stale route-plan-* estimates when there are no real route stops.
+5. Solo/guest trip route shows "My location" from onboarding departure data, including when no attraction stop has been added yet. Group trips retain participant-specific origins.
