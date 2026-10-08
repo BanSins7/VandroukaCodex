@@ -106,6 +106,113 @@ capture_database_url() {
     "import('./src/env.js').then(() => process.stdout.write(process.env.DATABASE_URL ?? ''))")
 }
 
+validate_database_backup() {
+  local backup="$1"
+  local database_url="$2"
+  local safe_run_id
+  local verify_db
+  local prod_counts
+  local verify_counts
+  local diff_file
+  local restore_log
+  local count_sql
+
+  safe_run_id="${RUN_ID//[^a-zA-Z0-9_]/_}"
+  verify_db="vandrouka_backup_verify_${safe_run_id}"
+  prod_counts="$(mktemp)"
+  verify_counts="$(mktemp)"
+  diff_file="$STATE_DIR/backup-verify-diff-$RUN_ID.txt"
+  restore_log="$STATE_DIR/backup-verify-$RUN_ID.log"
+
+  count_sql="
+SELECT format(
+  'SELECT %L AS table_name, count(*)::bigint AS rows FROM %I.%I;',
+  table_schema || '.' || table_name,
+  table_schema,
+  table_name
+)
+FROM information_schema.tables
+WHERE table_schema IN ('public','cms')
+  AND table_type='BASE TABLE'
+ORDER BY table_schema, table_name;
+"
+
+  echo "[deploy] Verifying backup archive integrity..."
+
+  if ! pg_restore --list "$backup" >/dev/null 2>&1; then
+    echo "[deploy] ERROR: database backup archive is unreadable."
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+
+  if ! sudo -u postgres createdb -T template0 "$verify_db"; then
+    echo "[deploy] ERROR: could not create backup verification database."
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  echo "[deploy] Restoring backup into isolated verification database..."
+
+  if ! cat "$backup" | sudo -u postgres pg_restore \
+    --no-owner \
+    --no-privileges \
+    --exit-on-error \
+    --dbname="$verify_db" \
+    >"$restore_log" 2>&1
+  then
+    echo "[deploy] ERROR: backup cannot be fully restored."
+    tail -n 40 "$restore_log" || true
+    sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  echo "[deploy] Comparing production table counts with restored snapshot..."
+
+  if ! (
+    psql "$database_url" -Atc "$count_sql" \
+      | psql "$database_url" -AtF '|' \
+      > "$prod_counts"
+  ); then
+    echo "[deploy] ERROR: could not inventory production database."
+    sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  if ! (
+    sudo -u postgres psql "$verify_db" -Atc "$count_sql" \
+      | sudo -u postgres psql "$verify_db" -AtF '|' \
+      > "$verify_counts"
+  ); then
+    echo "[deploy] ERROR: could not inventory restored backup."
+    sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  sort -o "$prod_counts" "$prod_counts"
+  sort -o "$verify_counts" "$verify_counts"
+
+  if ! diff -u "$prod_counts" "$verify_counts" > "$diff_file"; then
+    echo "[deploy] ERROR: backup does not contain the exact pre-deploy database state."
+    echo "[deploy] Backup validation diff:"
+    head -n 120 "$diff_file" || true
+
+    sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+    rm -f "$prod_counts" "$verify_counts"
+    return 1
+  fi
+
+  sudo -u postgres dropdb --if-exists "$verify_db" >/dev/null 2>&1 || true
+  rm -f "$prod_counts" "$verify_counts" "$diff_file"
+
+  echo "[deploy] Database backup verification passed."
+  return 0
+}
+
 restore_database() {
   if [ -z "$DB_BACKUP" ] || [ ! -f "$DB_BACKUP" ]; then
     echo "[rollback] No database backup is available; database restore skipped."
@@ -363,8 +470,15 @@ NODE_ENV=production APP_ENV=production npm run backup:db
 DB_BACKUP="$(ls -1t /var/backups/vandrouka/postgres/*.dump 2>/dev/null | head -1 || true)"
 if [ -z "$DB_BACKUP" ] || [ ! -f "$DB_BACKUP" ] || [ "$DB_BACKUP" = "$BACKUP_BEFORE" ]; then
   echo "[deploy] ERROR: a fresh database backup was not created"
-  exit 1
+  false
 fi
+
+echo "[deploy] Validating pre-migration database snapshot..."
+if ! validate_database_backup "$DB_BACKUP" "$DATABASE_URL"; then
+  echo "[deploy] ERROR: pre-migration database snapshot validation failed"
+  false
+fi
+
 MUTATION_STARTED=1
 
 echo "[deploy] Applying server SQL migrations..."
