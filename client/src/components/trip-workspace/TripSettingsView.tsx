@@ -11,7 +11,7 @@ import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { showToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/apiClient";
+import { api, ApiError } from "@/lib/apiClient";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type Trip, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
@@ -254,8 +254,17 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
       setBaseline(saved);
       setForm(saved);
       showToast.success(t("tripWorkspace.settings.saved"));
-    } catch {
-      showToast.error(t("tripWorkspace.settings.saveError"));
+    } catch (error) {
+      const code = error instanceof ApiError ? error.body?.code : undefined;
+      if (code === "TRIP_DATES_ROUTE_CONFLICT") {
+        showToast.error("Некоторые остановки выходят за новые даты поездки. Сначала перенесите их в маршруте.");
+      } else if (code === "TRIP_DATES_CALENDAR_CONFLICT") {
+        showToast.error("В календаре есть события за пределами новых дат. Сначала перенесите эти события.");
+      } else if (code === "TRIP_DATE_INVALID") {
+        showToast.error(t("tripWorkspace.settings.dateError"));
+      } else {
+        showToast.error(t("tripWorkspace.settings.saveError"));
+      }
     } finally {
       setSaving(false);
     }

@@ -81,7 +81,8 @@ check('Strict assistant bypasses free-text output for optimization and verifies 
   assert.match(src.slice(start, rag), /parseVerifiedReduction/);
   assert.match(src.slice(start, rag), /renderVerifiedRouteReduction/);
   assert.match(src.slice(start, rag), /routeStopsComplete === true/);
-  assert.match(src.slice(start, rag), /return Response\.json/);
+  assert.match(src.slice(start, rag), /return (?:Response\.json|answerAndOptionallyPersist)/);
+  assert.match(src.slice(start, rag), /answerAndOptionallyPersist/);
 });
 for (const file of [
  'client/src/app/api/ai/group-chat/route.ts',

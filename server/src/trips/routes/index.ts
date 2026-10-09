@@ -30,6 +30,9 @@ import { creationRouter } from "./creation.js";
 import { workspaceRouter } from "./workspace.js";
 import { participantTransportRouter } from "./participantTransport.js";
 import { getEffectiveBillingAccess } from "../../billing/service.js";
+import { strictIsoDate, inclusiveTripDays } from "../../lib/strictTripDates.js";
+import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
+import { loadTripTravelDates } from "../../lib/tripTravelDates.js";
 import {
   defaultTripCreationState,
   ensureTripCreationState,
@@ -297,8 +300,8 @@ const patchSchema = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   note: z.string().optional(),
-  startDate: z.string().optional().nullable(),
-  endDate: z.string().optional().nullable(),
+  startDate: z.string().refine(strictIsoDate).optional().nullable(),
+  endDate: z.string().refine(strictIsoDate).optional().nullable(),
   totalBudget: z.number().optional(),
   currency: z.string().optional(),
   workspaceMode: z.enum(["solo", "group"]).optional(),
@@ -314,67 +317,93 @@ tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
   const { name, description, note, startDate, endDate, totalBudget, currency, workspaceMode, route } =
     parsed.data;
   const trip = access.trip;
-  if (workspaceMode === "solo") {
-    const switched = await withTransaction(async (client) => {
-      await client.query("SELECT id FROM trips WHERE id = $1 FOR UPDATE", [trip.id]);
+  const dateFieldsProvided = startDate !== undefined || endDate !== undefined;
+  // Keep settings, creation-state dates and regenerated route calendar atomic.
+  const result = await withTransaction(async (client) => {
+    const current = await client.query<{ start_date: string | null; end_date: string | null }>(
+      "SELECT start_date::text AS start_date, end_date::text AS end_date FROM trips WHERE id = $1 FOR UPDATE",
+      [trip.id]
+    );
+    if (!current.rows[0]) return { code: "TRIP_NOT_FOUND", status: 404 };
+    const existingDates = dateFieldsProvided ? await loadTripTravelDates(client, trip.id) : null;
+    const nextStart = startDate !== undefined ? startDate : (existingDates?.startDate ?? current.rows[0].start_date);
+    const nextEnd = endDate !== undefined ? endDate : (existingDates?.endDate ?? current.rows[0].end_date);
+    const datesChanged = dateFieldsProvided && (nextStart !== (existingDates?.startDate ?? current.rows[0].start_date) || nextEnd !== (existingDates?.endDate ?? current.rows[0].end_date));
+    if (dateFieldsProvided && (!nextStart || !nextEnd || !strictIsoDate(nextStart) || !strictIsoDate(nextEnd) || nextStart > nextEnd)) {
+      return { code: "TRIP_DATE_INVALID", status: 400 };
+    }
+    if (datesChanged && nextStart && nextEnd) {
+      const maxDay = inclusiveTripDays(nextStart, nextEnd);
+      const outsideStops = await client.query<{ id: string }>(
+        "SELECT id FROM route_stops WHERE trip_id = $1 AND (day > $2 OR day < 1) LIMIT 1",
+        [trip.id, maxDay]
+      );
+      if (outsideStops.rows.length) return { code: "TRIP_DATES_ROUTE_CONFLICT", status: 409 };
+      const outsideEvents = await client.query<{ id: string }>(
+        `SELECT id FROM calendar_events
+         WHERE trip_id = $1 AND date NOT BETWEEN $2::date AND $3::date
+         AND id NOT LIKE 'cal-stop-%' AND id NOT LIKE 'cal-leg-%'
+         AND id NOT LIKE 'cal-booking-%' AND id NOT LIKE 'local-route-%' LIMIT 1`,
+        [trip.id, nextStart, nextEnd]
+      );
+      if (outsideEvents.rows.length) return { code: "TRIP_DATES_CALENDAR_CONFLICT", status: 409 };
+    }
+    if (workspaceMode === "solo") {
       const occupancy = await client.query<{ member_count: number }>(
         "SELECT count(*)::int AS member_count FROM trip_members WHERE trip_id = $1",
         [trip.id]
       );
-      if ((occupancy.rows[0]?.member_count ?? 1) > 1) return false;
-
-      // A solo trip must have no live invitation credentials. Revoke both
-      // email and link invites so previously copied URLs cannot resurrect the group.
+      if ((occupancy.rows[0]?.member_count ?? 1) > 1) return { code: "WORKSPACE_MODE_GROUP_REQUIRED", status: 409 };
       await client.query(
         `UPDATE trip_group_invites
          SET status = 'revoked', revoked_at = now(), responded_at = COALESCE(responded_at, now()), updated_at = now()
          WHERE trip_id = $1 AND status = 'pending'`,
         [trip.id]
       );
-      await client.query(
-        "UPDATE trips SET workspace_mode = 'solo', updated_at = now() WHERE id = $1",
-        [trip.id]
-      );
-      return true;
-    });
-
-    if (!switched) {
-      return res.status(409).json({
-        error: "Сначала удалите остальных участников группы, затем переключите поездку в индивидуальную",
-        code: "WORKSPACE_MODE_GROUP_REQUIRED",
-      });
     }
+    await client.query(
+      `UPDATE trips SET
+        name = COALESCE($1, name),
+        description = COALESCE($2, description),
+        note = COALESCE($3, note),
+        start_date = CASE WHEN $4::boolean THEN $5::date ELSE start_date END,
+        end_date = CASE WHEN $6::boolean THEN $7::date ELSE end_date END,
+        total_budget = COALESCE($8, total_budget),
+        currency = COALESCE($9, currency),
+        workspace_mode = COALESCE($10, workspace_mode),
+        route_json = CASE WHEN $11::jsonb IS NULL THEN route_json ELSE $11::jsonb END,
+        updated_at = now()
+       WHERE id = $12`,
+      [name ?? null, description ?? null, note ?? null, dateFieldsProvided, nextStart ?? null,
+       dateFieldsProvided, nextEnd ?? null, totalBudget ?? null, currency ?? null, workspaceMode ?? null,
+       route !== undefined ? JSON.stringify(route) : null, trip.id]
+    );
+    if (datesChanged && nextStart && nextEnd) {
+      await client.query(
+        `UPDATE trips SET creation_state_json = jsonb_set(
+           COALESCE(creation_state_json, '{}'::jsonb), '{travelDates}',
+           COALESCE(creation_state_json->'travelDates', '{}'::jsonb) ||
+           jsonb_build_object('departureDate', $2::text, 'returnDate', $3::text), true)
+         WHERE id = $1`,
+        [trip.id, nextStart, nextEnd]
+      );
+      await rebuildCalendarFromRouteInTx(client, trip.id);
+    }
+    return { code: "OK", status: 200, datesChanged };
+  });
+  if (result.code !== "OK") {
+    return res.status(result.status).json({
+      code: result.code,
+      error: result.code === "TRIP_DATES_ROUTE_CONFLICT"
+        ? "Route stops exceed the new trip dates. Reassign their days before shortening the trip."
+        : result.code === "TRIP_DATES_CALENDAR_CONFLICT"
+        ? "Calendar contains scheduled events outside the new dates. Move them first."
+        : result.code === "WORKSPACE_MODE_GROUP_REQUIRED"
+        ? "Remove other group members before switching to a solo trip."
+        : "Invalid trip date range",
+    });
   }
-
-  await query(
-    `UPDATE trips SET
-      name = COALESCE($1, name),
-      description = COALESCE($2, description),
-      note = COALESCE($3, note),
-      start_date = CASE WHEN $4::boolean THEN $5::date ELSE start_date END,
-      end_date = CASE WHEN $6::boolean THEN $7::date ELSE end_date END,
-      total_budget = COALESCE($8, total_budget),
-      currency = COALESCE($9, currency),
-      workspace_mode = COALESCE($10, workspace_mode),
-      route_json = CASE WHEN $11::jsonb IS NULL THEN route_json ELSE $11::jsonb END,
-      updated_at = now()
-     WHERE id = $12`,
-    [
-      name ?? null,
-      description ?? null,
-      note ?? null,
-      startDate !== undefined,
-      startDate ?? null,
-      endDate !== undefined,
-      endDate ?? null,
-      typeof totalBudget === "number" ? totalBudget : null,
-      currency ?? null,
-      workspaceMode ?? null,
-      route !== undefined ? JSON.stringify(route) : null,
-      trip.id,
-    ]
-  );
-
+  if (result.datesChanged) hub.broadcast(trip.id, { type: "calendar_updated" });
   const updated = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [trip.id]);
   if (!updated) return res.status(404).json({ error: "Trip not found" });
   if (route !== undefined) hub.broadcast(trip.id, { type: "route_updated" });

@@ -5,6 +5,9 @@ import { insertAiMessage, validateAttachments } from "../trips/routes/chat.js";
 import { sendEmail } from "../lib/email.js";
 import { hub } from "../ws/hub.js";
 import { createServerChatCompletion } from "../llmProvider.js";
+import { verifyAccess } from "../auth/jwt.js";
+import { authorizeTrip } from "../trips/access.js";
+import { getEffectiveBillingAccess } from "../billing/service.js";
 import { approvePhotoCandidate, listPhotoCandidates, rollbackCatalogPhoto, searchAndStorePhotoCandidates, setPhotoCandidateStatus, type PhotoProvider } from "../catalog/photoCandidates.js";
 
 export const internalRouter = Router();
@@ -117,8 +120,14 @@ const aiMessageSchema = z.object({
 
 internalRouter.post("/trips/:tripId/messages/ai", async (req, res) => {
   const tripId = req.params.tripId!;
-  const exists = await queryOne<{ id: string }>("SELECT id FROM trips WHERE id = $1", [tripId]);
-  if (!exists) return res.status(404).json({ error: "Trip not found" });
+  // Service authentication alone is not sufficient to access private trips.
+  const bearer = req.header("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const actor = bearer ? verifyAccess(bearer) : null;
+  if (!actor?.sub) return res.status(401).json({ error: "User authentication required" });
+  const access = await authorizeTrip(tripId, actor.sub, "chat:write");
+  if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
+  const billing = await getEffectiveBillingAccess(actor.sub, tripId);
+  if (billing.tier === "FREE") return res.status(402).json({ error: "Paid plan required", code: "SUBSCRIPTION_REQUIRED" });
 
   const parsed = aiMessageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });

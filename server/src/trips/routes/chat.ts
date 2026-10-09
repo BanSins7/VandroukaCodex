@@ -62,27 +62,43 @@ chatRouter.get("/", async (req: AuthedRequest, res) => {
 
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const cursor = typeof req.query.cursor === "string" ? req.query.cursor : null;
+  let before: { created_at: string; id: string } | null = null;
+  if (cursor) {
+    try {
+      const decoded = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as { t?: unknown; id?: unknown };
+      if (typeof decoded.t !== "string" || Number.isNaN(Date.parse(decoded.t)) || typeof decoded.id !== "string" || !decoded.id) {
+        return res.status(400).json({ error: "Invalid message cursor" });
+      }
+      before = { created_at: decoded.t, id: decoded.id };
+    } catch {
+      return res.status(400).json({ error: "Invalid message cursor" });
+    }
+  }
 
   let rows: MessageRow[];
-  if (cursor) {
+  if (before) {
     rows = await query<MessageRow>(
       `SELECT * FROM messages
-       WHERE trip_id = $1 AND is_deleted = false AND created_at < $2
-       ORDER BY created_at DESC LIMIT $3`,
-      [tripId, cursor, limit + 1]
+       WHERE trip_id = $1 AND is_deleted = false
+         AND (created_at, id) < ($2::timestamptz, $3::text)
+       ORDER BY created_at DESC, id DESC LIMIT $4`,
+      [tripId, before.created_at, before.id, limit + 1]
     );
   } else {
     rows = await query<MessageRow>(
       `SELECT * FROM messages
        WHERE trip_id = $1 AND is_deleted = false
-       ORDER BY created_at DESC LIMIT $2`,
+       ORDER BY created_at DESC, id DESC LIMIT $2`,
       [tripId, limit + 1]
     );
   }
 
   const hasMore = rows.length > limit;
   const page = (hasMore ? rows.slice(0, limit) : rows).reverse().map(messageToApi);
-  const nextCursor = hasMore ? page[0]?.created_at ?? null : null;
+  const oldest = page[0];
+  const nextCursor = hasMore && oldest
+    ? Buffer.from(JSON.stringify({ t: oldest.created_at, id: oldest.id })).toString("base64url")
+    : null;
   res.json({ items: page, next_cursor: nextCursor });
 });
 
@@ -193,23 +209,10 @@ chatRouter.patch("/:messageId", async (req: AuthedRequest, res) => {
   res.json(payload);
 });
 
-const aiReplySchema = z.object({
-  text: z.string().min(1).max(8000),
-  attachments: z.array(z.unknown()).optional(),
-});
-
-/** Persist an AI (Alesya) reply — broadcast to trip chat via WebSocket. */
-chatRouter.post("/ai-reply", messageRateLimit, async (req: AuthedRequest, res) => {
-  const tripId = req.params.tripId!;
-  const access = await requireChatAccess(req, res, "chat:write");
-  if (!access) return;
-
-  const parsed = aiReplySchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
-
-  const attachments = validateAttachments(parsed.data.attachments ?? []);
-  const payload = await insertAiMessage(tripId, parsed.data.text, attachments);
-  res.status(201).json(payload);
+/** Client-authored AI messages are forbidden. The Next AI server persists replies
+ * via the service-authenticated /api/internal/trips/:tripId/messages/ai path. */
+chatRouter.post("/ai-reply", (_req: AuthedRequest, res) => {
+  return res.status(403).json({ error: "AI replies must originate from the trusted AI service", code: "AI_REPLY_FORBIDDEN" });
 });
 
 chatRouter.patch("/:messageId/reactions", async (req: AuthedRequest, res) => {

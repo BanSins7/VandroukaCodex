@@ -68,7 +68,7 @@ const bookingCreateSchema = z.object({
   category: z.string(),
   title: z.string().min(1),
   description: z.string().optional(),
-  amount: z.number(),
+  amount: z.number().finite().min(0).max(1_000_000),
   currency: z.string().optional(),
   paid_by: z.string().optional(),
   paidBy: z.string().optional(),
@@ -79,6 +79,29 @@ const bookingCreateSchema = z.object({
   transport_mode: z.string().optional(),
   offer_id: z.string().optional(),
 });
+
+/** Same active-participant boundary as the group expense ledger. */
+async function validateBookingParticipants(
+  tripId: string, actorId: string, actorRole: string,
+  paidBy: string, splitWith: string[]
+): Promise<{ status: number; code: string } | null> {
+  if (actorRole === "member" && paidBy !== actorId) {
+    return { status: 403, code: "BOOKING_PAYER_FORBIDDEN" };
+  }
+  if (splitWith.length > 30 || new Set(splitWith).size !== splitWith.length) {
+    return { status: 400, code: "BOOKING_SPLIT_INVALID" };
+  }
+  const active = await query<{ user_id: string }>(
+    `SELECT user_id FROM trip_members
+     WHERE trip_id = $1 AND COALESCE(status, 'active') NOT IN ('removed','left','declined','inactive')`,
+    [tripId]
+  );
+  const memberIds = new Set(active.map((row) => row.user_id));
+  if (!memberIds.has(paidBy) || splitWith.some((id) => !memberIds.has(id))) {
+    return { status: 400, code: "BOOKING_PARTICIPANT_NOT_FOUND" };
+  }
+  return null;
+}
 
 bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
@@ -91,6 +114,11 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   const id = uuid();
   const paidBy = parsed.data.paid_by ?? parsed.data.paidBy ?? req.user!.sub;
   const splitWith = parsed.data.split_with ?? parsed.data.splitWith ?? [];
+  if ((parsed.data.status ?? "pending") === "confirmed" && parsed.data.amount <= 0) {
+    return res.status(400).json({ error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" });
+  }
+  const participantError = await validateBookingParticipants(tripId, req.user!.sub, access.role, paidBy, splitWith);
+  if (participantError) return res.status(participantError.status).json({ error: "Invalid booking participants", code: participantError.code });
 
   await query(
     `INSERT INTO trip_bookings (
@@ -149,7 +177,7 @@ const bookingPatchSchema = z.object({
   category: z.string().optional(),
   title: z.string().min(1).optional(),
   description: z.string().optional(),
-  amount: z.number().optional(),
+  amount: z.number().finite().min(0).max(1_000_000).optional(),
   currency: z.string().optional(),
   paid_by: z.string().optional(),
   paidBy: z.string().optional(),
@@ -192,6 +220,14 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
 
   const oldStatus = booking.status;
   const newStatus = parsed.data.status ?? oldStatus;
+  const effectiveAmount = parsed.data.amount ?? Number(booking.amount);
+  if (newStatus === "confirmed" && effectiveAmount <= 0) {
+    return res.status(400).json({ error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" });
+  }
+  const updatedPayer = parsed.data.paid_by ?? parsed.data.paidBy ?? booking.paid_by;
+  const updatedSplit = parsed.data.split_with ?? parsed.data.splitWith ?? booking.split_with ?? [];
+  const participantError = await validateBookingParticipants(tripId, req.user!.sub, access.role, updatedPayer, updatedSplit);
+  if (participantError) return res.status(participantError.status).json({ error: "Invalid booking participants", code: participantError.code });
 
   const setClauses: string[] = [];
   const params: unknown[] = [];

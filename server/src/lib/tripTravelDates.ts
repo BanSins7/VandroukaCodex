@@ -72,16 +72,10 @@ export async function loadTripTravelDates(
   if (cs) {
     const creationStart = resolveTravelDateString(cs.travelDates.departureDate);
     const creationEnd = resolveTravelDateString(cs.travelDates.returnDate);
-    // Once onboarding is complete, its persisted date choice is the canonical
-    // source. This repairs legacy trips whose start_date/end_date columns lagged
-    // behind the creation-state snapshot.
-    if (cs.onboardingCompleted === true) {
-      if (creationStart) startDate = creationStart;
-      if (creationEnd) endDate = creationEnd;
-    } else {
-      if (!startDate) startDate = creationStart;
-      if (!endDate) endDate = creationEnd;
-    }
+    // The trip columns are canonical after settings changes. Onboarding state
+    // is only a fallback for legacy trips that never populated those columns.
+    if (!startDate) startDate = creationStart;
+    if (!endDate) endDate = creationEnd;
   }
 
   if (!startDate) return null;

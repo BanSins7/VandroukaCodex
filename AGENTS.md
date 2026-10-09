@@ -426,3 +426,14 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - The exact Alexandria festival location is a first-class catalog card and must remain tagged for `ethno-tourism` and `event-tourism` with real coordinates.
 - Production deploy must apply server SQL migrations and Payload migrations before content sync. Keep real `.env*`/keys outside Git.
 - `scripts/release-official-content.sh` must finish with live public smoke checks for the 179-event 2024 archive, UNESCO/eco/Alexandria catalog rows, Belarus coordinates, stored-photo flags, Alexandria theme tags, and a working public WebP photo route before it prints `READY`.
+
+## Product P0–P2 integrity safeguards (2026-10-09)
+
+- Calendar upsert IDs are globally unique but writes are **trip-scoped**. A foreign trip's event ID must produce a conflict without changing any row. Batch upserts must roll back atomically if any ID belongs to another trip.
+- Only the trusted Next AI service, carrying `SERVICE_TOKEN` **and the actual user's bearer token**, may persist an AI-authored chat message through `/api/internal/trips/:tripId/messages/ai`. The browser route `/trips/:tripId/messages/ai-reply` rejects all posts; never restore browser-supplied AI author attribution. Failure to persist cannot appear as a saved AI message in the UI.
+- `trips.start_date`/`end_date` are authoritative after onboarding. Settings saves also synchronize the `travelDates` creation-state snapshot and regenerate the route-derived calendar only when dates actually change; shortening dates that would strand stops or manually scheduled events returns HTTP 409, never silently drops/relocates them.
+- Route leg metadata (`segments_json`, booked booking IDs, mode) belongs only to its exact ordered `(from_stop_id,to_stop_id)` pair; don't reuse old legs based on array positions after reordering.
+- Confirmed bookings require a positive real amount; pending zero-amount drafts are allowed, negative amounts/refunds need a dedicated workflow. Payer and participants must be trip members; members cannot record another member as payer.
+- Chat pagination uses a base64url cursor of `{t: ISO timestamp, id: message ID}` with stable PostgreSQL `(created_at,id)` descending order.
+- Poll creation/voting follows the same paid-plan gate as other group chat actions. Revisit only if product explicitly chooses a separate free-poll entitlement.
+- Run `node qa/verify-product-p0-p2-fixes.mjs`, `node qa/verify-five-targeted-fixes.mjs`, `node qa/verify-alesya-route-grounding.mjs`, full backend/frontend builds and production QA before deployment. Functional E2E and two-user PostgreSQL tests are still required for release acceptance.

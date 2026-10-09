@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query } from "../../db.js";
+import { query, withTransaction } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, authorizeTrip } from "../access.js";
 import { touchTrip } from "../onboarding.js";
@@ -11,6 +11,8 @@ import { toDateKey } from "../../lib/dates.js";
 import { syncRouteFromCalendar } from "../routeFromCalendar.js";
 import { catalogPhotoPublicPath } from "../../catalog/photos.js";
 import { ensureCalendarMatchesRoute } from "../calendarFromRoute.js";
+import { loadTripTravelDates } from "../../lib/tripTravelDates.js";
+import { strictIsoDate } from "../../lib/strictTripDates.js";
 
 export const calendarRouter = Router({ mergeParams: true });
 
@@ -152,7 +154,7 @@ calendarRouter.get("/", async (req: AuthedRequest, res) => {
 
 const eventSchema = z.object({
   id: z.string().optional(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().refine(strictIsoDate),
   type: z.enum(["flight", "hotel", "activity", "walk", "route-stop", "restaurant", "fuel", "transport"]),
   title: z.string().trim().min(1).max(200),
   title_key: z.string().optional(),
@@ -165,6 +167,14 @@ const eventSchema = z.object({
   position: z.number().int().min(0).max(500).optional(),
 });
 
+/** Prevent user-added events from silently expanding the committed travel window. */
+async function eventDatesWithinTrip(tripId: string, dates: string[]): Promise<boolean> {
+  return withTransaction(async (client) => {
+    const window = await loadTripTravelDates(client, tripId);
+    return !window || dates.every((date) => date >= window.startDate && date <= window.endDate);
+  });
+}
+
 calendarRouter.put("/events", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub, "calendar:write");
@@ -173,8 +183,11 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
   const parsed = eventSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
+  if (!(await eventDatesWithinTrip(tripId, [parsed.data.date]))) {
+    return res.status(409).json({ error: "Event is outside trip dates", code: "CALENDAR_DATE_OUT_OF_RANGE" });
+  }
   const id = parsed.data.id ?? uuid();
-  await query(
+  const saved = await query<{ id: string }>(
     `INSERT INTO calendar_events (id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, start_time, position)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12::time, $13)
      ON CONFLICT (id) DO UPDATE SET
@@ -188,7 +201,9 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
        image = EXCLUDED.image,
        booking_id = EXCLUDED.booking_id,
        start_time = EXCLUDED.start_time,
-       position = EXCLUDED.position`,
+       position = EXCLUDED.position
+     WHERE calendar_events.trip_id = EXCLUDED.trip_id
+     RETURNING id`,
     [
       id,
       tripId,
@@ -205,6 +220,7 @@ calendarRouter.put("/events", async (req: AuthedRequest, res) => {
       parsed.data.position ?? 0,
     ]
   );
+  if (saved.length !== 1) return res.status(409).json({ error: "Event belongs to another trip", code: "CALENDAR_EVENT_ID_CONFLICT" });
 
   await touchTrip(tripId);
   hub.broadcast(tripId, { type: "calendar_updated" });
@@ -219,6 +235,14 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
   const parsed = z.object({ events: z.array(eventSchema).min(1).max(200) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
+  if (!(await eventDatesWithinTrip(tripId, parsed.data.events.map((event) => event.date)))) {
+    return res.status(409).json({ error: "Events are outside trip dates", code: "CALENDAR_DATE_OUT_OF_RANGE" });
+  }
+  // Duplicated IDs and foreign-trip IDs must not partially update the batch.
+  const requestedIds = parsed.data.events.map((event) => event.id).filter((id): id is string => Boolean(id));
+  if (new Set(requestedIds).size !== requestedIds.length) {
+    return res.status(400).json({ error: "Duplicate event IDs", code: "CALENDAR_DUPLICATE_IDS" });
+  }
   const values: unknown[] = [];
   const tuples = parsed.data.events.map((event, index) => {
     const offset = index * 13;
@@ -240,7 +264,16 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
     return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}::jsonb, $${offset + 10}, $${offset + 11}, $${offset + 12}::time, $${offset + 13})`;
   });
 
-  await query(
+  const saved = await withTransaction(async (client) => {
+    // Lock any existing rows, then block cross-trip conflicts before any upsert.
+    if (requestedIds.length > 0) {
+      const existing = await client.query<{ id: string; trip_id: string }>(
+        `SELECT id, trip_id FROM calendar_events WHERE id = ANY($1::text[]) FOR UPDATE`,
+        [requestedIds]
+      );
+      if (existing.rows.some((event) => event.trip_id !== tripId)) return null;
+    }
+    const result = await client.query<{ id: string }>(
     `INSERT INTO calendar_events (
        id, trip_id, date, type, title_key, title, tag_key, tag, lines_json, image, booking_id, start_time, position
      )
@@ -256,9 +289,19 @@ calendarRouter.put("/events/batch", async (req: AuthedRequest, res) => {
        image = EXCLUDED.image,
        booking_id = EXCLUDED.booking_id,
        start_time = EXCLUDED.start_time,
-       position = EXCLUDED.position`,
+       position = EXCLUDED.position
+     WHERE calendar_events.trip_id = EXCLUDED.trip_id
+     RETURNING id`,
     values,
-  );
+    );
+    if (result.rows.length !== parsed.data.events.length) throw new Error("Calendar event upsert failed");
+    return result.rows;
+  });
+  if (!saved) {
+    // In PostgreSQL a conflicting row can be skipped by ON CONFLICT WHERE.
+    // Pre-checking conflicts in a transaction prevents any partial writes.
+    return res.status(409).json({ error: "Event belongs to another trip", code: "CALENDAR_EVENT_ID_CONFLICT" });
+  }
 
   await touchTrip(tripId);
   hub.broadcast(tripId, { type: "calendar_updated" });

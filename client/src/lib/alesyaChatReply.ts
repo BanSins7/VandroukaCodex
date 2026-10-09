@@ -1,6 +1,6 @@
 import type { GroupMessage, Trip } from "@/store/tripsStore";
 import { useTripsStore } from "@/store/tripsStore";
-import { api, getAccessToken } from "@/lib/apiClient";
+import { getAccessToken } from "@/lib/apiClient";
 import { ALESYA_ID, ALESYA_MENTION, stripAlesyaMention } from "@/lib/alesyaMentions";
 import { createAlesyaMessage, type AlesyaReply } from "@/lib/alesyaMessage";
 import { buildDialogueAiContext } from "@/lib/alesyaDialogue";
@@ -30,6 +30,7 @@ interface FetchAiResult {
   webUsed: boolean;
   sources: Array<{ title: string; url?: string }>;
   scopeBlocked?: boolean;
+  savedMessage?: Record<string, unknown>;
 }
 
 function cleanVisibleAlesyaText(text: string, question = ""): string {
@@ -83,6 +84,7 @@ async function fetchAiText(question: string, aiContext: Record<string, unknown>)
       webUsed?: boolean;
       sources?: Array<{ title: string; url?: string }>;
       scopeBlocked?: boolean;
+      savedMessage?: Record<string, unknown>;
     };
     const rawText = data.reply?.trim();
     if (!rawText) return null;
@@ -91,6 +93,7 @@ async function fetchAiText(question: string, aiContext: Record<string, unknown>)
       webUsed: Boolean(data.webUsed),
       sources: Array.isArray(data.sources) ? data.sources : [],
       scopeBlocked: data.scopeBlocked,
+      savedMessage: data.savedMessage,
     };
   } catch {
     return null;
@@ -118,10 +121,12 @@ async function resolveAlesyaResponse(
   surface: AlesyaSurface,
   sectionTitle?: string,
   currentUserId?: string,
-): Promise<AlesyaReply> {
+  livePersist = false,
+): Promise<AlesyaReply & { savedMessage?: Record<string, unknown> }> {
   const aiContext = {
     ...buildDialogueAiContext(trip, recentMessages, currentUserId, question),
     surface,
+    persistToGroupChat: livePersist && surface === "group-chat",
     ...(sectionTitle ? { sectionTitle } : {}),
   };
   const result = await fetchAiText(question, aiContext);
@@ -130,39 +135,35 @@ async function resolveAlesyaResponse(
     text: result.text,
     webUsed: result.webUsed,
     sources: result.sources,
+    savedMessage: result.savedMessage,
   };
 }
 
 async function persistAlesyaResponse(
   tripId: string,
-  response: AlesyaReply,
+  response: AlesyaReply & { savedMessage?: Record<string, unknown> },
   livePersist: boolean,
   addLocalMessage: (message: GroupMessage) => void
 ): Promise<void> {
-  const fallback = createAlesyaMessage(tripId, response);
   if (!livePersist) {
-    addLocalMessage(fallback);
+    addLocalMessage(createAlesyaMessage(tripId, response));
     return;
   }
-
-  try {
-    const saved = await api.post<Record<string, unknown>>(`/trips/${tripId}/messages/ai-reply`, {
-      text: response.text,
-      attachments: fallback.attachments ?? [],
-    });
-    addLocalMessage(mapApiMessageToGroup(saved));
+  // The browser never supplies authoritative AI text to the backend. Only the
+  // server-confirmed message returned by the trusted Next AI endpoint is shown.
+  if (response.savedMessage?.id && response.savedMessage.type === "ai") {
+    addLocalMessage(mapApiMessageToGroup(response.savedMessage));
     void useTripsStore.getState().fetchGroupMessages(tripId);
-  } catch (err) {
-    console.warn("[Alesya] persist failed:", err);
-    showToast.error("Ответ Алеси не сохранён для группы");
-    addLocalMessage({
-      ...fallback,
-      id: `ai-persist-failed-${tripId}-${Date.now()}`,
-      type: "system",
-      text: "Ответ Алеси не сохранён для группы. Проверьте соединение и повторите запрос.",
-      attachments: undefined,
-    });
+    return;
   }
+  showToast.error("Ответ Алеси не сохранён для группы");
+  addLocalMessage({
+    ...createAlesyaMessage(tripId, response),
+    id: `ai-persist-failed-${tripId}-${Date.now()}`,
+    type: "system",
+    text: "Ответ Алеси не сохранён для группы. Проверьте соединение и повторите запрос.",
+    attachments: undefined,
+  });
 }
 
 export interface TriggerAlesyaReplyOptions {
@@ -189,7 +190,7 @@ export async function triggerAlesyaReply({
   onTypingChange(true);
   try {
     const freshTrip = await resolveTripForAlesya(trip, livePersist);
-    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, "group-chat", undefined, currentUserId);
+    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, "group-chat", undefined, currentUserId, livePersist);
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] reply failed:", err);
@@ -210,12 +211,17 @@ export interface InvokeAlesyaWidgetOptions {
 }
 
 export async function postAlesyaQuickReply({ tripId, text, livePersist }: { tripId: string; text: string; livePersist: boolean }): Promise<void> {
-  await persistAlesyaResponse(
-    tripId,
-    { text },
-    livePersist,
-    (message) => useTripsStore.getState().addGroupMessage(tripId, message)
-  );
+  if (!livePersist) {
+    useTripsStore.getState().addGroupMessage(tripId, createAlesyaMessage(tripId, { text }));
+    return;
+  }
+  const trip = useTripsStore.getState().trips.find((item) => item.id === tripId);
+  if (!trip) {
+    showToast.error("Поездка недоступна. Ответ Алеси не сохранён.");
+    return;
+  }
+  const response = await resolveAlesyaResponse(text, trip, [], "group-chat", undefined, undefined, true);
+  await persistAlesyaResponse(tripId, response, true, (message) => useTripsStore.getState().addGroupMessage(tripId, message));
 }
 
 export async function invokeAlesyaWidget({
@@ -232,7 +238,7 @@ export async function invokeAlesyaWidget({
   onTypingChange(true);
   try {
     const freshTrip = await resolveTripForAlesya(trip, livePersist);
-    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, "group-chat", undefined, currentUserId);
+    const response = await resolveAlesyaResponse(question, freshTrip, recentMessages, "group-chat", undefined, currentUserId, livePersist);
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] widget invoke failed:", err);

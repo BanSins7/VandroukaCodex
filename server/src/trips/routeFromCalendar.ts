@@ -136,7 +136,7 @@ export async function syncRouteFromCalendarInTx(
   for (let i = 0; i < orderedIds.length - 1; i += 1) {
     const fromId = orderedIds[i]!;
     const toId = orderedIds[i + 1]!;
-    const prev = legByPair.get(`${fromId}:${toId}`) ?? oldLegs.rows[i] ?? null;
+    const prev = legByPair.get(`${fromId}:${toId}`) ?? null;
     const mode = routeMode(prev?.mode);
     const fromMeta = stopMeta.get(fromId);
     const toMeta = stopMeta.get(toId);

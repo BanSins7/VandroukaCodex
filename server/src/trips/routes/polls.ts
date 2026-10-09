@@ -5,6 +5,7 @@ import type { MessageRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
+import { getEffectiveBillingAccess } from "../../billing/service.js";
 import { getUser } from "../onboarding.js";
 import { messageToApi, safeJSON } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
@@ -20,6 +21,8 @@ pollsRouter.post("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
+  const billing = await getEffectiveBillingAccess(req.user!.sub, tripId);
+  if (billing.tier === "FREE") return res.status(402).json({ error: "Group polls require a paid plan", code: "SUBSCRIPTION_REQUIRED" });
 
   const parsed = pollCreateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -50,6 +53,8 @@ pollsRouter.post("/:messageId/vote", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
+  const billing = await getEffectiveBillingAccess(req.user!.sub, tripId);
+  if (billing.tier === "FREE") return res.status(402).json({ error: "Group polls require a paid plan", code: "SUBSCRIPTION_REQUIRED" });
 
   const optionId = z.string().min(1).safeParse(req.body?.optionId ?? req.body?.option_id);
   if (!optionId.success) return res.status(400).json({ error: "Invalid payload" });

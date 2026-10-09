@@ -198,11 +198,8 @@ export async function rebuildCalendarFromRouteInTx(
     [tripId]
   );
 
-  const lastVisibleRouteDay = stopsRes.rows
-    .filter((stop) => stop.stop_type !== "free-day")
-    .reduce((max, stop) => Math.max(max, Math.max(1, stop.day)), 1);
-  const routeEndDate = calendarDateFromTripDay(tripStartDate, lastVisibleRouteDay);
-  const tripEndDate = routeEndDate > travelDates.endDate ? routeEndDate : travelDates.endDate;
+  // The committed travel window is authoritative. Never extend it from stale stops.
+  const tripEndDate = travelDates.endDate;
   const withinTripDates = (date: string) => date >= tripStartDate && date <= tripEndDate;
 
   const bookingsRes = await client.query<BookingRow>(

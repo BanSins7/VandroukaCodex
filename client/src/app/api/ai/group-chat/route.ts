@@ -344,6 +344,51 @@ function currentLocationFromContext(aiContext: Record<string, unknown> | undefin
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : undefined;
 }
 
+/** Trusted persistence of a generated reply. Never accept the reply text from a browser. */
+async function answerAndOptionallyPersist(
+  req: NextRequest,
+  tripId: string | undefined,
+  aiContext: Record<string, unknown>,
+  payload: Record<string, unknown>,
+): Promise<Response> {
+  if (aiContext.persistToGroupChat !== true || aiContext.surface === "trip-section") {
+    return Response.json(payload);
+  }
+  if (payload.degraded === true || payload.providerUnavailable === true) {
+    return Response.json(payload);
+  }
+  const reply = typeof payload.reply === "string" ? payload.reply.trim() : "";
+  const secret = process.env.SERVICE_TOKEN?.trim();
+  const authorization = req.headers.get("authorization");
+  if (!secret || !authorization?.startsWith("Bearer ") || !tripId || !reply || reply.length > 8000) {
+    return Response.json({ error: "AI response cannot be saved safely", code: "AI_PERSIST_UNAVAILABLE" }, { status: 503 });
+  }
+  try {
+    const response = await fetch(
+      `${backendOrigin()}/api/internal/trips/${encodeURIComponent(tripId)}/messages/ai`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-service-token": secret,
+          Authorization: authorization,
+        },
+        body: JSON.stringify({ text: reply }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!response.ok) {
+      return Response.json({ error: "AI reply was not saved", code: "AI_PERSIST_FAILED" }, { status: 503 });
+    }
+    const savedMessage = await response.json();
+    return Response.json({ ...payload, savedMessage });
+  } catch (error) {
+    console.error("[group-chat AI] trusted persistence failed", error);
+    return Response.json({ error: "AI reply was not saved", code: "AI_PERSIST_FAILED" }, { status: 503 });
+  }
+}
+
 export async function POST(req: NextRequest) {
   if (!isAiConfigured()) {
     return Response.json({ error: "AI API key not configured" }, { status: 500 });
@@ -392,7 +437,7 @@ export async function POST(req: NextRequest) {
     applyDeterministicStateCheck(analysis, userMessage, aiContext);
 
     if (analysis.scope === "off-topic" || analysis.scope === "outside-belarus") {
-      return Response.json({
+      return answerAndOptionallyPersist(req, tripId, aiContext, {
         reply: scopedRefusal(analysis.scope, language),
         webUsed: false,
         sources: [],
@@ -444,7 +489,7 @@ ${persistedTripContext.slice(0, 9500)}`;
           console.warn("[group-chat AI] route-reduction proposal failed:", error);
         }
       }
-      return Response.json({
+      return answerAndOptionallyPersist(req, tripId, aiContext, {
         reply: renderVerifiedRouteReduction(language, stops, candidates),
         actions: [],
         webUsed: false,
@@ -540,7 +585,7 @@ ${persistedTripContext.slice(0, 9500)}`;
     const data = await aiRes.json();
     const reply = String(data.choices?.[0]?.message?.content ?? "").trim() || providerFailureFallback(language);
 
-    return Response.json({
+    return answerAndOptionallyPersist(req, tripId, aiContext, {
       reply,
       webUsed: ragResult.webUsed,
       sources: ragResult.sources,
