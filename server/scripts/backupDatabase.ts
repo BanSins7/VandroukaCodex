@@ -17,7 +17,7 @@ const offsiteDir = process.env.DB_BACKUP_OFFSITE_DIR?.trim() || "";
 const requireOffsite = /^(1|true|yes)$/i.test(process.env.DB_BACKUP_REQUIRE_OFFSITE ?? "false");
 const pgDumpBin = process.env.DB_BACKUP_PG_DUMP_BIN?.trim() || "pg_dump";
 const pgRestoreBin = process.env.DB_BACKUP_PG_RESTORE_BIN?.trim() || "pg_restore";
-const excludedTableData = (process.env.DB_BACKUP_EXCLUDE_TABLE_DATA ?? "public.knowledge_chunks")
+const excludedTableData = (process.env.DB_BACKUP_EXCLUDE_TABLE_DATA ?? "")
   .split(",")
   .map((value) => value.trim())
   .filter(Boolean);
