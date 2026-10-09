@@ -1,6 +1,7 @@
 import ResourceBrowser from "./ResourceBrowser";
+import AdminChromeFallback from "./AdminChromeFallback";
 
-/** @payloadcms/next already owns the route shell, nav and header. */
+/** RootPage owns the shell where available. Custom route fallback fills gaps only. */
 export default function AdminDataView() {
-  return <ResourceBrowser />;
+  return <><AdminChromeFallback /><ResourceBrowser /></>;
 }

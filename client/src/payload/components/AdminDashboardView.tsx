@@ -1,6 +1,7 @@
 import Dashboard from "./Dashboard";
+import AdminChromeFallback from "./AdminChromeFallback";
 
-/** @payloadcms/next already owns the route shell, nav and header. */
+/** Use native Payload chrome if present; otherwise render missing navigation. */
 export default function AdminDashboardView() {
-  return <Dashboard />;
+  return <><AdminChromeFallback /><Dashboard /></>;
 }

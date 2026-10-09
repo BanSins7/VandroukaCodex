@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
 import { formatVisitDuration, visitMinutes } from "@/lib/catalogVisit";
+import AdminRelationshipGroups from "./AdminRelationshipGroups";
 
 const resources: Record<string, { title: string; description: string }> = {
   users: { title: "Пользователи", description: "Живые аккаунты без паролей, токенов и закрытых security-полей." },
   trips: { title: "Поездки", description: "Основные данные поездки и полная карточка маршрута, бюджета, календаря, задач и участников." },
   messages: { title: "Сообщения", description: "Личные данные. Доступ только администраторам и модераторам; удаление мягкое." },
   members: { title: "Участники поездок", description: "Роли и статусы участников поездок." },
-  invites: { title: "Приглашения", description: "Приглашения в поездки и их текущий статус." },
   friends: { title: "Друзья", description: "Связи пользователей без приватных профилей. Изменение дружбы выполняется через пользовательский flow, чтобы сохранить двустороннюю консистентность." },
   bookings: { title: "Бронирования", description: "Бронирования поездок. Записи доступны для диагностики; изменение выполняется через поездку, потому что подтверждение синхронизируется с бюджетом и календарём." },
   notifications: { title: "Уведомления", description: "Системные и пользовательские уведомления. Можно просмотреть доставку и состояние прочтения." },
@@ -64,7 +64,7 @@ const sectionLabels: Record<string, string> = {
 };
 
 const preferredColumns: Record<string, string[]> = {
-  users: ["email", "name", "is_verified", "profile_complete", "onboarding_step", "created_at"],
+  users: ["email", "name", "is_verified", "profile_complete", "created_at"],
   trips: ["name", "owner_email", "start_date", "end_date", "members", "route_stops", "total_budget", "currency", "workspace_mode"],
   messages: ["trip", "author", "author_email", "text", "type", "is_deleted", "created_at"],
   members: ["trip", "email", "name", "role", "status", "location", "joined_at"],
@@ -141,10 +141,7 @@ const PROTECTED_OPTIONS: FieldOption[] = [
 ];
 
 const editorSections: Record<string, EditorSection[]> = {
-  users: [
-    { key: "profile", title: "Профиль" },
-    { key: "state", title: "Состояние аккаунта", description: "Системные флаги меняйте только когда понимаете последствия для входа и онбординга." },
-  ],
+  // User fields are rendered flat, without redundant section cards.
   trips: [
     { key: "main", title: "Основное" },
     { key: "dates", title: "Даты поездки" },
@@ -168,10 +165,8 @@ const editorSections: Record<string, EditorSection[]> = {
 
 const editorFields: Record<string, EditorField[]> = {
   users: [
-    { key: "name", label: "Имя", section: "profile", wide: true },
-    { key: "onboarding_step", label: "Шаг онбординга", section: "profile", type: "number", min: 0 },
-    { key: "is_verified", label: "Email подтверждён", section: "state", type: "toggle", description: "Разрешает обычный вход без повторной верификации email." },
-    { key: "profile_complete", label: "Профиль заполнен", section: "state", type: "toggle", description: "Определяет, завершён ли обязательный профиль пользователя." },
+    { key: "name", label: "Имя", section: "main", wide: true },
+    { key: "is_verified", label: "Email подтверждён", section: "main", type: "toggle", wide: true, description: "Разрешает обычный вход без повторной верификации email." },
   ],
   trips: [
     { key: "name", label: "Название", section: "main", wide: true },
@@ -388,7 +383,7 @@ const statusLabels: Record<string, string> = {
   rejected: "Отклонено", archived: "Архив", verified: "Проверено", "needs-review": "Нужно проверить",
   historical: "Архив 2024", new: "Новая", processing: "В работе", done: "Выполнена", closed: "Закрыта",
   active: "Активна", cancelled: "Отменена", paid: "Оплачено", refunded: "Возвращено",
-  indexed: "В индексе", error: "Ошибка", solo: "Личная", group: "Групповая",
+  indexed: "В индексе", error: "Ошибка", solo: "Личная", group: "Групповая", planning: "Planning",
 };
 
 function statusTone(value: string): string {
@@ -446,8 +441,6 @@ function patchBody(resource: string, row: Row, isNew = false) {
   if (resource === "users") return {
     name: row.name,
     isVerified: Boolean(row.is_verified),
-    profileComplete: Boolean(row.profile_complete),
-    onboardingStep: Number(row.onboarding_step),
   };
   if (resource === "trips") return {
     name: row.name,
@@ -723,6 +716,7 @@ export default function ResourceBrowser() {
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState<{ message: string; version: number } | null>(null);
   const [notice, setNotice] = useState("");
   const [pendingRagId, setPendingRagId] = useState("");
   const [busy, setBusy] = useState("");
@@ -730,6 +724,16 @@ export default function ResourceBrowser() {
   const [editing, setEditing] = useState<Row | null>(null);
   const [catalogPhotoFile, setCatalogPhotoFile] = useState<File | null>(null);
   const [catalogPhotoPreview, setCatalogPhotoPreview] = useState("");
+
+  function showToast(message: string) {
+    setToast((current) => ({ message, version: (current?.version ?? 0) + 1 }));
+  }
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 5500);
+    return () => window.clearTimeout(timeout);
+  }, [toast?.version]);
 
   useEffect(() => {
     if (!catalogPhotoFile) {
@@ -774,6 +778,11 @@ export default function ResourceBrowser() {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    if (resource === "members" || resource === "friends") {
+      setResult(null);
+      setLoading(false);
+      return () => controller.abort();
+    }
     setError("");
     setLoading(true);
     // Keep filter option metadata available, but hide the previous rows while this request is in flight.
@@ -844,6 +853,14 @@ export default function ResourceBrowser() {
           ? "Пользователь сохранён."
           : "Поездка сохранена.";
 
+    if (resource === "trips") {
+      const start = adminTripDate(editing.start_date);
+      const end = adminTripDate(editing.end_date);
+      if (start && end && end < start) {
+        showToast("Дата окончания не может быть раньше даты начала");
+        return;
+      }
+    }
     if (resource === "catalog") {
       const unit = editing.duration_unit_input === "hours" ? "hours" : "minutes";
       const from = visitMinutes(editing.duration_min_input, unit);
@@ -909,7 +926,7 @@ export default function ResourceBrowser() {
       setCatalogPhotoFile(null);
       setReload((value) => value + 1);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось сохранить");
+      showToast(caught instanceof Error ? caught.message : "Не удалось сохранить");
     } finally {
       setBusy("");
     }
@@ -953,13 +970,13 @@ export default function ResourceBrowser() {
     })}>Изменить</button></div>;
     if (resource === "messages") return <button className={`vandrouka-button ${row.is_deleted ? "is-secondary" : "is-danger-ghost"} is-small`} type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/moderation/messages/${encodeURIComponent(id)}`, { isDeleted: !row.is_deleted }, row.is_deleted ? "Сообщение восстановлено." : "Сообщение скрыто.")}>{row.is_deleted ? "Восстановить" : "Скрыть"}</button>;
     if (resource === "escort-requests") return <select className="vandrouka-inline-select" value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/escort-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="done">Выполнена</option><option value="closed">Закрыта</option></select>;
-    if (resource === "partner-requests") return <div className="vandrouka-action-group"><button className="vandrouka-button is-secondary is-small" type="button" onClick={() => showRowDetails(row)}>Подробнее</button><select className="vandrouka-inline-select" value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/partner-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус партнёрской заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="approved">Одобрена</option><option value="rejected">Отклонена</option><option value="closed">Закрыта</option></select></div>;
+    if (resource === "partner-requests") return <div className="vandrouka-action-group"><button className="vandrouka-button is-secondary is-small" type="button" onClick={() => showRowDetails(row)}>JSON</button><select className="vandrouka-inline-select" value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/partner-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус партнёрской заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="approved">Одобрена</option><option value="rejected">Отклонена</option><option value="closed">Закрыта</option></select></div>;
     if (resource === "catalog") {
       const archived = String(row.content_status ?? "") === "archived";
       return <div className="vandrouka-action-group"><button className="vandrouka-button is-primary is-small" type="button" onClick={() => setEditing(prepareEditingRow(resource, row))}>Изменить</button><button className={`vandrouka-button ${archived ? "is-secondary" : "is-danger-ghost"} is-small`} type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/content/catalog/${encodeURIComponent(id)}`, archived ? { isActive: false, contentStatus: "draft" } : { isActive: false, contentStatus: "archived" }, archived ? "Место возвращено в черновики." : "Место отправлено в архив.")}>{archived ? "В черновик" : "В архив"}</button></div>;
     }
     if (editorFields[resource]) return <button className="vandrouka-button is-primary is-small" type="button" onClick={() => setEditing(prepareEditingRow(resource, row))}>Изменить</button>;
-    return <button className="vandrouka-button is-secondary is-small" type="button" onClick={() => showRowDetails(row)}>Подробнее</button>;
+    return <button className="vandrouka-button is-secondary is-small" type="button" onClick={() => showRowDetails(row)}>JSON</button>;
   }
 
   function catalogCard(row: Row, index: number) {
@@ -1092,6 +1109,7 @@ export default function ResourceBrowser() {
     {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
     {notice && <div className="vandrouka-admin-notice"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
     {loading && !error && <p className="vandrouka-loading" role="status">Обновляем данные…</p>}
+    {(resource === "members" || resource === "friends") && <AdminRelationshipGroups key={resource} resource={resource} search={submitted} />}
     {result && !loading && <>
       {resource === "catalog"
         ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
@@ -1129,17 +1147,23 @@ export default function ResourceBrowser() {
             <div><strong>{catalogPhotoFile.name}</strong><small>{Math.max(1, Math.round(catalogPhotoFile.size / 1024))} КБ</small><button type="button" className="vandrouka-button is-secondary is-small" onClick={() => setCatalogPhotoFile(null)}>Убрать фото</button></div>
           </div>}
         </section>}
-        <div className="vandrouka-editor-sections">{(editorSections[resource] ?? [{ key: "main", title: "Данные" }]).map((section) => {
+        {resource === "users" ? <div className="vandrouka-user-editor-flat">
+          {activeEditorFields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} />)}
+        </div> : <div className="vandrouka-editor-sections">{(editorSections[resource] ?? [{ key: "main", title: "Данные" }]).map((section) => {
           const fields = activeEditorFields.filter((field) => field.section === section.key);
           if (fields.length === 0) return null;
           return <section className="vandrouka-editor-section" key={section.key}>
             <div className="vandrouka-editor-section-heading"><h3>{section.title}</h3>{section.description && <p>{section.description}</p>}</div>
             <div className="vandrouka-editor-grid">{fields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} />)}</div>
           </section>;
-        })}</div>
+        })}</div>}
         <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
       </form>
       {resource === "catalog" && !isNew && editing.id && <CatalogCurrentPhoto row={editing} />}
     </aside></div>}
+    {toast && <div className="vandrouka-admin-toast" role="alert" aria-live="assertive">
+      <span>{toast.message}</span>
+      <button type="button" onClick={() => setToast(null)} aria-label="Закрыть уведомление">×</button>
+    </div>}
   </main>;
 }

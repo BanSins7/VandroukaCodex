@@ -1463,3 +1463,64 @@ header *:has(> .vandrouka-admin-icon-wrap) {
 @media(min-width:1024px) { .nav { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; } }
 @media(max-width:840px) { .vandrouka-account-grid { grid-template-columns: 1fr; } .vandrouka-account-role-panel { flex-wrap: wrap; } .vandrouka-account-role-current { min-width: 100%; margin: 4px 0 0; padding: 12px 0 0; border-left: 0; border-top: 1px solid #cbd5e1; } }
 @media(max-width:480px) { .vandrouka-duration-fields { grid-template-columns: 1fr 1fr minmax(90px,1fr); gap: 6px; } .vandrouka-duration-fields label { font-size: 11px; } .vandrouka-account-card { padding: 18px !important; } .app-header a[href*="/account"]::after { content: ""; } }
+
+/* Wave 5A: compact user editor and error popup above all Payload drawers */
+.vandrouka-user-editor-flat { display: grid; gap: 22px; padding: 12px 2px 20px; }
+.vandrouka-user-editor-flat .vandrouka-editor-field { width: 100%; }
+.vandrouka-admin-toast {
+  position: fixed; z-index: 12000; top: 78px; right: 24px;
+  display: flex; align-items: center; gap: 24px;
+  width: min(440px, calc(100vw - 32px)); min-height: 58px;
+  padding: 14px 15px 14px 18px; border: 1px solid #fecaca;
+  border-radius: 12px; background: #fff6f5; color: #991b1b;
+  box-shadow: 0 12px 38px rgb(15 23 42 / 23%); font-size: 14px; font-weight: 650;
+}
+.vandrouka-admin-toast span { flex: 1; line-height: 1.4; overflow-wrap: anywhere; }
+.vandrouka-admin-toast button { flex: none; cursor: pointer; font-size: 23px; line-height: 1;
+  min-width: 32px; min-height: 32px; border: 0; border-radius: 7px;
+  background: transparent; color: #991b1b; }
+.vandrouka-admin-toast button:hover, .vandrouka-admin-toast button:focus-visible { background: #fee2e2; }
+@media (max-width: 600px) { .vandrouka-admin-toast { top: 64px; right: 16px; } }
+
+/* Wave 5B — accessible expandable admin collections (no nested tables). */
+.vandrouka-relationship-groups { width: 100%; max-width: 1300px; display: grid; gap: 12px; }
+.vandrouka-relationship-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; color: var(--theme-text-dim); font-size: 14px; margin-bottom: 8px; }
+.vandrouka-relationship-summary small { font-size: 12px; }
+.vandrouka-relationship-group { overflow: hidden; margin: 0 !important; border: 1px solid var(--theme-elevation-150); border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgb(15 23 42 / 3%); }
+.vandrouka-relationship-trigger { display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; border: 0; background: #f8fafc; padding: 18px 20px; cursor: pointer; color: #0f172a; }
+.vandrouka-relationship-trigger:hover, .vandrouka-relationship-trigger:focus-visible { background: #eff6ff; outline-offset: -3px; }
+.vandrouka-relationship-arrow { display: inline-block; font-size: 28px; font-weight: 600; line-height: 1; color: #2563eb; transform: rotate(0deg); transition: transform .18s ease; }
+.vandrouka-relationship-arrow.is-open { transform: rotate(90deg); }
+.vandrouka-relationship-headline { display: grid; gap: 5px; flex: 1; min-width: 0; }
+.vandrouka-relationship-headline strong { font-size: 16px; overflow-wrap: anywhere; }
+.vandrouka-relationship-headline small { color: #64748b; font-size: 12px; }
+.vandrouka-relationship-count { background: #e2e8f0; border-radius: 999px; padding: 5px 9px; white-space: nowrap; font-size: 12px; font-weight: 700; }
+.vandrouka-relationship-content { border-top: 1px solid var(--theme-elevation-150); padding: 8px 16px; }
+.vandrouka-relationship-child { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 4px; border-bottom: 1px solid #e2e8f0; }
+.vandrouka-relationship-child:last-child { border-bottom: none; }
+.vandrouka-relationship-person { display: grid; gap: 5px; min-width: 150px; flex: 1; overflow-wrap: anywhere; }
+.vandrouka-relationship-person strong { font-size: 14px; }
+.vandrouka-relationship-person span, .vandrouka-relationship-details small { color: #64748b; font-size: 12px; }
+.vandrouka-relationship-details { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.vandrouka-relationship-current { font-size: 12px; font-weight: 650; color: #15803d; }
+@media (max-width: 720px) { .vandrouka-relationship-trigger { padding: 14px 12px; gap: 9px; } .vandrouka-relationship-content { padding: 4px 12px; } .vandrouka-relationship-child { align-items: flex-start; flex-direction: column; gap: 10px; } .vandrouka-relationship-count { font-size: 11px; } }
+
+/* Custom Payload view fallback: render only native chrome pieces that are absent. */
+.vandrouka-fallback-header { position: sticky; top: 0; z-index: 101; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; border-bottom: 1px solid #e2e8f0; background: #fff; padding: 12px 24px; }
+.vandrouka-fallback-header strong { font-size: 16px; }
+.vandrouka-fallback-header a, .vandrouka-fallback-home { text-decoration: none; color: #1d4ed8; font-weight: 650; }
+.vandrouka-fallback-sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; width: 250px; overflow-y: auto; background: #fff; border-right: 1px solid #e2e8f0; padding: 22px 10px; box-shadow: 2px 0 12px rgb(15 23 42 / 4%); }
+.vandrouka-fallback-sidebar .vandrouka-fallback-home { display: block; padding: 10px 12px; }
+.vandrouka-fallback-menu-button { display: none; border: 1px solid #cbd5e1; background: #fff; border-radius: 7px; min-width: 38px; min-height: 38px; cursor: pointer; }
+.vandrouka-fallback-scrim { display: none; }
+@media (min-width: 1024px) {
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav) .vandrouka-admin-page,
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav) .vandrouka-admin-dashboard { margin-left: 250px; max-width: calc(100% - 250px); }
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav) .vandrouka-fallback-header { margin-left: 250px; }
+}
+@media (max-width: 1023px) {
+  .vandrouka-fallback-sidebar { z-index: 301; transform: translateX(-100%); transition: transform .2s ease; }
+  .vandrouka-fallback-sidebar.is-open { transform: none; }
+  .vandrouka-fallback-menu-button { display: inline-grid; place-items: center; }
+  .vandrouka-fallback-scrim { display: block; position: fixed; inset: 0; background: rgb(15 23 42 / 55%); border: 0; z-index: 300; }
+}
