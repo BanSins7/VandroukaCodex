@@ -10,6 +10,12 @@ import {
   type AlesyaLanguage,
 } from "@/lib/alesyaLocalization";
 import {
+  isRouteReductionRequest,
+  parseVerifiedReduction,
+  renderVerifiedRouteReduction,
+  verifiedTripStops,
+} from "@/lib/alesyaRouteOptimization";
+import {
   appendRagToSystemPromptWithMeta,
   fetchAlesyaTripSnapshot,
   type RagPromptResult,
@@ -392,6 +398,57 @@ export async function POST(req: NextRequest) {
         sources: [],
         actions: [],
         scopeBlocked: true,
+        analysis,
+      });
+    }
+
+    // Route-reduction advice is special: free-form model text must never
+    // invent a POI and claim it is part of the trip to be removed. Instead,
+    // the model chooses stop IDs from a SERVER-VERIFIED inventory, and the
+    // displayed stop names and reasons are rendered deterministically.
+    if (isRouteReductionRequest(userMessage)) {
+      const stops = tripSnapshot?.routeStopsComplete === true
+        ? verifiedTripStops(tripSnapshot.routeStops)
+        : [];
+      let candidates: ReturnType<typeof parseVerifiedReduction> = null;
+      if (stops.length > 0) {
+        const stopInventory = JSON.stringify(stops.map((stop) => ({
+          stopId: stop.id, title: stop.name, day: stop.day, time: stop.time,
+        })));
+        const plannerPrompt = `Ты оцениваешь, какие УЖЕ СОХРАНЁННЫЕ остановки пользователь может рассмотреть для исключения из поездки. Не изменяй данные.
+Единственный разрешённый список остановок приведён ниже в JSON из сервера. Не считай места из переписки, RAG, путеводителей, заметок и других разделов частью маршрута. Названия даже в одном городе НЕ взаимозаменяемы.
+Выбери от 0 до 3 кандидатов ТОЛЬКО по stopId из этого списка. При отсутствии уверенных оснований верни пустой список.
+Разрешённые reason: busy_day (день может быть перегружен), lower_priority (если менее приоритетно для пользователя), time_check (нужно проверить время), detour_check (нужно проверить возможный объезд). Причины — гипотезы, а не подтверждённые факты.
+Ответ ТОЛЬКО JSON: {"candidates":[{"stopId":"точный ID из списка","reason":"busy_day|lower_priority|time_check|detour_check"}]}. Не включай текст, названия объектов или другие поля.
+АКТУАЛЬНЫЕ ОСТАНОВКИ ПОЕЗДКИ: ${stopInventory}
+Контекст для оценки загрузки дней и переездов (это не дополнительный список остановок):
+${persistedTripContext.slice(0, 9500)}`;
+        try {
+          const proposal = await createChatCompletion({
+            task: "chat",
+            messages: [
+              { role: "system", content: plannerPrompt },
+              { role: "user", content: userMessage.slice(0, 3000) },
+            ],
+            temperature: 0.05,
+            max_tokens: 350,
+            stream: false,
+          });
+          if (proposal.ok) {
+            const json = await proposal.json();
+            candidates = parseVerifiedReduction(
+              String(json.choices?.[0]?.message?.content ?? ""), stops
+            );
+          }
+        } catch (error) {
+          console.warn("[group-chat AI] route-reduction proposal failed:", error);
+        }
+      }
+      return Response.json({
+        reply: renderVerifiedRouteReduction(language, stops, candidates),
+        actions: [],
+        webUsed: false,
+        sources: [],
         analysis,
       });
     }

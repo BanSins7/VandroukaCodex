@@ -10,6 +10,9 @@ export interface AlesyaCurrentLocation {
 export interface AlesyaTripContextSnapshot {
   context: string;
   currentCity: string | null;
+  /** Server-side route_stops, not AI/RAG guesses or browser-supplied places. */
+  routeStops: Array<{ id: string; name: string; day: number; time: string | null }>;
+  routeStopsComplete: boolean;
 }
 
 function cityFromAddress(address?: Record<string, string>): string | null {
@@ -397,8 +400,21 @@ export async function fetchTripContextSnapshot(
   if (!context) return null;
   const currentCityLine = context.split("\n").find((line) => line.startsWith("Текущий город пользователя:"));
   const raw = currentCityLine?.slice("Текущий город пользователя:".length).trim() ?? "";
+  // Return an explicit, finite authoritative inventory for route reductions.
+  // Request one extra row to detect truncation and fail closed if incomplete.
+  const stopRows = await query<{
+    id: string; name: string; day: number; time: string | null;
+  }>(
+    `SELECT id::text, name, day, time::text FROM route_stops
+     WHERE trip_id = $1 ORDER BY day, position LIMIT 101`,
+    [tripId]
+  );
   return {
     context,
     currentCity: raw && !raw.startsWith("не определён") ? raw : null,
+    routeStops: stopRows.slice(0, 100).map((stop) => ({
+      id: stop.id, name: stop.name, day: Number(stop.day), time: stop.time,
+    })),
+    routeStopsComplete: stopRows.length <= 100,
   };
 }

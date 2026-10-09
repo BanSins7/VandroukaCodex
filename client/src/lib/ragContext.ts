@@ -35,6 +35,8 @@ function backendOrigin(): string {
 export interface AlesyaTripSnapshot {
   context: string;
   currentCity: string | null;
+  routeStops?: Array<{ id: string; name: string; day: number; time: string | null }>;
+  routeStopsComplete?: boolean;
 }
 
 export async function fetchAlesyaTripSnapshot(
