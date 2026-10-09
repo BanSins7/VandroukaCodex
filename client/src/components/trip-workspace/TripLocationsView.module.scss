@@ -729,8 +729,33 @@
 
 // ── List / map presentation switch ───────────────────────────────────────────
 .viewSwitch {
+  // BELTRIP_MAP_SWITCH_CHEVRON
+  position: relative;
   width: 156px;
   flex: 0 0 auto;
+
+  > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  select {
+    appearance: none;
+    padding-right: 42px;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid var(--c-text-muted);
+    border-bottom: 1.5px solid var(--c-text-muted);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
 }
 
 .mapSection {

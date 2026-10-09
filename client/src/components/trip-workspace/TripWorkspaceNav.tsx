@@ -57,7 +57,7 @@ export function TripWorkspaceNav({ tripId, onNavigate, className }: TripWorkspac
             onNavigate?.();
           }}
         >
-          <strong>BELTRIP</strong>
+          <strong>BELTRIPPLANNER</strong>
           <span>{t("tripWorkspace.nav.subtitle")}</span>
         </button>
 

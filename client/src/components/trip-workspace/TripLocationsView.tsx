@@ -798,7 +798,6 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
         <div className={styles.mapSection}>
           <div className={styles.mapSummary}>
             <span>{t("tripWorkspace.locations.mapCount", { count: mapLocations.length })}</span>
-            {mapLoading && <span>{t("tripWorkspace.locations.mapLoading")}</span>}
           </div>
           {mapError ? (
             <div className={styles.empty}><p>{mapError}</p></div>
