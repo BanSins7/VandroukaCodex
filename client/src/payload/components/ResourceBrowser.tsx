@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
+import { formatVisitDuration, visitMinutes } from "@/lib/catalogVisit";
 
 const resources: Record<string, { title: string; description: string }> = {
   users: { title: "Пользователи", description: "Живые аккаунты без паролей, токенов и закрытых security-полей." },
@@ -107,7 +108,7 @@ type EditorField = {
   key: string;
   label: string;
   section: string;
-  type?: "text" | "number" | "date" | "datetime-local" | "select" | "toggle" | "textarea" | "multiselect";
+  type?: "text" | "number" | "date" | "datetime-local" | "select" | "toggle" | "textarea" | "multiselect" | "duration-range";
   options?: FieldOption[];
   description?: string;
   placeholder?: string;
@@ -158,7 +159,7 @@ const editorSections: Record<string, EditorSection[]> = {
     { key: "main", title: "Основная информация", description: "Полное содержимое карточки на всех поддерживаемых языках." },
     { key: "taxonomy", title: "Тематики и Алеся", description: "Тематики, fallback локалей и участие карточки в RAG Алеси." },
     { key: "location", title: "Местоположение", description: "Адрес, координаты и источник геокодинга." },
-    { key: "visit", title: "Посещение", description: "Рейтинг, стоимость, длительность и режим работы вместе с источниками и датами проверки." },
+    { key: "visit", title: "Посещение", description: "Оценка из 5, цены в четырёх валютах и время посещения." },
     { key: "source", title: "Источник данных", description: "Происхождение карточки и сроки актуальности данных." },
     { key: "photoRights", title: "Источник и лицензия фото", description: "Проверьте страницу-источник, атрибуцию, лицензию и дату проверки перед публикацией фотографии." },
     { key: "publication", title: "Публикация", description: "Опубликованная карточка должна иметь координаты, источник, локали/fallback и подтверждённое фото." },
@@ -227,26 +228,13 @@ const editorFields: Record<string, EditorField[]> = {
     { key: "address", label: "Адрес", section: "location", wide: true },
     { key: "lat", label: "Широта", section: "location", type: "number", min: 51.2, max: 56.3, step: 0.000001 },
     { key: "lng", label: "Долгота", section: "location", type: "number", min: 23.1, max: 32.8, step: 0.000001 },
-    { key: "geocoding_source", label: "Источник координат", section: "location", wide: true },
 
-    { key: "rating", label: "Рейтинг", section: "visit", type: "number", min: 0, max: 10, step: 0.1 },
-    { key: "rating_source_url", label: "Источник рейтинга", section: "visit", wide: true, placeholder: "https://..." },
-    { key: "rating_scale", label: "Шкала рейтинга", section: "visit", type: "number", min: 1, max: 100, step: 0.1 },
-    { key: "rating_count", label: "Количество оценок", section: "visit", type: "number", min: 0, step: 1 },
-    { key: "rating_verified_at", label: "Рейтинг проверен", section: "visit", type: "datetime-local" },
-    { key: "price", label: "Цена (текст)", section: "visit" },
+    { key: "rating", label: "Рейтинг из 5", section: "visit", type: "number", min: 0, max: 5, step: 0.1, description: "Введите число от 0 до 5 вручную, например 4.7. Ноль означает отсутствие рейтинга." },
     { key: "entry_fee", label: "Вход, BYN", section: "visit", type: "number", min: 0, step: 0.01 },
-    { key: "entry_fee_source_url", label: "Источник цены входа", section: "visit", wide: true, placeholder: "https://..." },
-    { key: "entry_fee_source_reference", label: "Примечание к источнику цены", section: "visit", wide: true },
-    { key: "entry_fee_verified_at", label: "Цена проверена", section: "visit", type: "datetime-local" },
-    { key: "duration", label: "Рекомендуемая длительность", section: "visit", placeholder: "Например: 1-2 часа" },
-    { key: "duration_minutes", label: "Длительность, минут", section: "visit", type: "number", min: 1, max: 10080, step: 1 },
-    { key: "duration_source", label: "Источник длительности", section: "visit", wide: true },
-    { key: "duration_verified_at", label: "Длительность проверена", section: "visit", type: "datetime-local" },
-    { key: "working_hours", label: "Режим работы", section: "visit", type: "textarea", wide: true },
-    { key: "working_hours_source_url", label: "Источник режима работы", section: "visit", wide: true, placeholder: "https://..." },
-    { key: "working_hours_source_reference", label: "Примечание к режиму работы", section: "visit", wide: true },
-    { key: "working_hours_verified_at", label: "Режим работы проверен", section: "visit", type: "datetime-local" },
+    { key: "entry_fee_usd", label: "Вход, USD", section: "visit", type: "number", min: 0, step: 0.01 },
+    { key: "entry_fee_eur", label: "Вход, EUR", section: "visit", type: "number", min: 0, step: 0.01 },
+    { key: "entry_fee_cny", label: "Вход, CNY", section: "visit", type: "number", min: 0, step: 0.01 },
+    { key: "duration_range", label: "Время посещения", section: "visit", type: "duration-range", wide: true, description: "Диапазон: «от» и «до» в одной единице. Например, 60–90 минут → 1 час – 1 час 30 минут." },
 
     { key: "source_reference", label: "Источник / примечание", section: "source", wide: true },
     { key: "source_url", label: "URL источника", section: "source", wide: true, placeholder: "https://..." },
@@ -325,6 +313,10 @@ function prepareEditingRow(resource: string, row: Row): Row {
       source_url: row.source_url || "",
       working_hours: row.working_hours || "",
       address: row.address || "",
+      duration_min_input: row.duration_minutes ?? "",
+      duration_max_input: row.duration_max_minutes ?? "",
+      duration_unit_input: "minutes",
+      duration_touched: false,
     };
     for (const key of dateKeys) prepared[key] = toDateTimeInput(row[key]);
     return prepared;
@@ -487,13 +479,16 @@ function patchBody(resource: string, row: Row, isNew = false) {
       city: nullText(row.city),
       region: nullText(row.region),
       address: nullText(row.address),
-      geocodingSource: nullText(row.geocoding_source),
+
       themeTags: csvValues(row.theme_tags),
       aliases: csvValues(row.aliases),
       unescoStatus: row.unesco_status && row.unesco_status !== "none" ? row.unesco_status : null,
       protectedAreaTags: csvValues(row.protected_area_tags),
       alesyaEnabled: Boolean(row.alesya_enabled),
       rating: row.rating === "" || row.rating == null ? 0 : Number(row.rating),
+      entryFeeUsd: nullableNumber(row.entry_fee_usd),
+      entryFeeEur: nullableNumber(row.entry_fee_eur),
+      entryFeeCny: nullableNumber(row.entry_fee_cny),
       ratingSourceUrl: nullText(row.rating_source_url),
       ratingScale: nullableNumber(row.rating_scale),
       ratingCount: nullableNumber(row.rating_count),
@@ -503,8 +498,10 @@ function patchBody(resource: string, row: Row, isNew = false) {
       entryFeeSourceUrl: nullText(row.entry_fee_source_url),
       entryFeeSourceReference: nullText(row.entry_fee_source_reference),
       entryFeeVerifiedAt: toIsoOrNull(row.entry_fee_verified_at),
-      duration: String(row.duration ?? ""),
-      durationMinutes: nullableNumber(row.duration_minutes),
+      duration: !row.duration_touched ? String(row.duration ?? "")
+        : formatVisitDuration(visitMinutes(row.duration_min_input, row.duration_unit_input === "hours" ? "hours" : "minutes"), visitMinutes(row.duration_max_input, row.duration_unit_input === "hours" ? "hours" : "minutes")),
+      durationMinutes: !row.duration_touched ? nullableNumber(row.duration_minutes) : visitMinutes(row.duration_min_input, row.duration_unit_input === "hours" ? "hours" : "minutes"),
+      durationMaxMinutes: !row.duration_touched ? nullableNumber(row.duration_max_minutes) : visitMinutes(row.duration_max_input, row.duration_unit_input === "hours" ? "hours" : "minutes"),
       durationSource: nullText(row.duration_source),
       durationVerifiedAt: toIsoOrNull(row.duration_verified_at),
       workingHours: nullText(row.working_hours),
@@ -641,7 +638,10 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
           onClick={() => {
             const next = new Set(selected);
             if (active) next.delete(option.value); else next.add(option.value);
-            setEditing({ ...editing, [field.key]: Array.from(next) });
+            const newTags = Array.from(next);
+            const possibleStatus = String(editing.unesco_status ?? "");
+            const statusTag = `unesco-${possibleStatus}`;
+            setEditing({ ...editing, [field.key]: newTags, ...(field.key === "theme_tags" && possibleStatus !== "none" && !newTags.includes(statusTag) ? { unesco_status: "none" } : {}) });
           }}
         >{option.label}</button>;
       })}</div>
@@ -650,8 +650,35 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
 
   const common = {
     value: String(value ?? ""),
-    onChange: (next: string) => setEditing({ ...editing, [field.key]: next }),
+    onChange: (next: string) => {
+      if (field.key === "unesco_status") {
+        const tags = csvValues(editing.theme_tags).filter((tag) => !["unesco-intangible", "unesco-tentative", "unesco-world-heritage"].includes(tag));
+        if (next !== "none" && next) tags.push(`unesco-${next}`);
+        setEditing({ ...editing, unesco_status: next, theme_tags: tags });
+      } else setEditing({ ...editing, [field.key]: next });
+    },
   };
+  if (field.type === "duration-range") {
+    const unit = editing.duration_unit_input === "hours" ? "hours" : "minutes";
+    const start = visitMinutes(editing.duration_min_input, unit);
+    const end = visitMinutes(editing.duration_max_input, unit);
+    const changeUnit = (next: "hours" | "minutes") => {
+      const factor = next === "hours" ? 1 / 60 : 60;
+      const converted = (value: unknown) => value == null || value === "" ? "" : String(Math.round(Number(value) * factor * 100) / 100);
+      setEditing({ ...editing, duration_touched: true, duration_unit_input: next, duration_min_input: converted(editing.duration_min_input), duration_max_input: converted(editing.duration_max_input) });
+    };
+    return <div className="vandrouka-editor-field is-wide vandrouka-duration-editor">
+      <span className="vandrouka-field-label">{field.label}</span>
+      <small>{field.description}</small>
+      <div className="vandrouka-duration-fields">
+        <label>От<input type="number" inputMode="decimal" min="0" step={unit === "hours" ? "0.5" : "1"} value={String(editing.duration_min_input ?? "")} placeholder="От" onChange={(event) => setEditing({ ...editing, duration_touched: true, duration_min_input: event.target.value })} /></label>
+        <label>До<input type="number" inputMode="decimal" min="0" step={unit === "hours" ? "0.5" : "1"} value={String(editing.duration_max_input ?? "")} placeholder="До" onChange={(event) => setEditing({ ...editing, duration_touched: true, duration_max_input: event.target.value })} /></label>
+        <label>Единица<select value={unit} onChange={(event) => changeUnit(event.target.value as "hours" | "minutes")}><option value="minutes">Минуты</option><option value="hours">Часы</option></select></label>
+      </div>
+      {start != null && end != null && end < start && <small role="alert" className="vandrouka-inline-upload-error">Значение «до» должно быть не меньше значения «от»</small>}
+      <small className="vandrouka-duration-preview">{formatVisitDuration(start, end) || "Продолжительность не указана"}</small>
+    </div>;
+  }
   return <div className={`vandrouka-editor-field ${field.wide ? "is-wide" : ""}`}>
     <span className="vandrouka-field-label">{field.label}</span>
     {field.description && <small>{field.description}</small>}
@@ -664,6 +691,7 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
           min={field.min}
           max={field.max}
           step={field.step ?? (field.type === "number" ? "any" : undefined)}
+          inputMode={field.type === "number" ? "decimal" : undefined}
           value={common.value}
           placeholder={field.placeholder}
           onChange={(event) => common.onChange(event.target.value)}
@@ -816,6 +844,17 @@ export default function ResourceBrowser() {
           ? "Пользователь сохранён."
           : "Поездка сохранена.";
 
+    if (resource === "catalog") {
+      const unit = editing.duration_unit_input === "hours" ? "hours" : "minutes";
+      const from = visitMinutes(editing.duration_min_input, unit);
+      const to = visitMinutes(editing.duration_max_input, unit);
+      const rawFrom = String(editing.duration_min_input ?? "").trim();
+      const rawTo = String(editing.duration_max_input ?? "").trim();
+      if ((rawFrom && from == null) || (rawTo && to == null) || (from != null && to != null && to < from)) {
+        setError("Укажите корректную длительность (от 1 минуты до 7 дней; «до» не меньше «от»).");
+        return;
+      }
+    }
     setBusy(path);
     setError("");
     setNotice("");
@@ -934,8 +973,9 @@ export default function ResourceBrowser() {
     const description = String(row.description ?? "").trim();
     const publication = String(row.content_status ?? "draft");
     const rag = String(row.rag_status ?? "").trim();
-    const unesco = String(row.unesco_status ?? "").trim();
-    const rating = Number(row.rating);
+    const storedUnesco = String(row.unesco_status ?? "").trim();
+    const tags = csvValues(row.theme_tags);
+    const unesco = tags.includes(`unesco-${storedUnesco}`) ? storedUnesco : "";
     const image = Boolean(row.has_photo) && id ? catalogPhotoApiUrl(id) : "";
 
     const openEditor = () => {
@@ -965,7 +1005,6 @@ export default function ResourceBrowser() {
           loading="lazy"
           onError={(event) => { event.currentTarget.style.display = "none"; }}
         />}
-        {Number.isFinite(rating) && rating > 0 && <span className="vandrouka-catalog-card-rating">★ {rating.toFixed(1)}</span>}
         <span className="vandrouka-catalog-card-category">{category}</span>
       </div>
       <div className="vandrouka-catalog-card-body">
@@ -1007,7 +1046,7 @@ export default function ResourceBrowser() {
             city: "", region: "", address: "", geocoding_source: "", lat: "", lng: "",
             rating: 0, rating_source_url: "", rating_scale: "", rating_count: "", rating_verified_at: "",
             price: "", entry_fee: "", entry_fee_source_url: "", entry_fee_source_reference: "", entry_fee_verified_at: "",
-            duration: "1-2 часа", duration_minutes: "", duration_source: "", duration_verified_at: "",
+            duration: "", duration_minutes: "", duration_max_minutes: "", duration_min_input: "", duration_max_input: "", duration_unit_input: "minutes", entry_fee_usd: "", entry_fee_eur: "", entry_fee_cny: "", duration_source: "", duration_verified_at: "",
             working_hours: "", working_hours_source_url: "", working_hours_source_reference: "", working_hours_verified_at: "",
             source_reference: "admin-manual", source_url: "", source_fetched_at: "", source_verified_at: "", last_verified_at: "", stale_after: "",
             photo_source_url: "", photo_attribution: "", photo_license_code: "", photo_license_url: "", photo_verified_at: "", photo_approved: false,

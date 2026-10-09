@@ -187,7 +187,7 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
                     l.locale_fallbacks, l.category, l.source_category, l.city, l.region, l.address,
                     l.theme_tags, l.aliases, l.unesco_status, l.protected_area_tags, l.alesya_enabled, l.catalog_version,
                     l.geocoding_source, l.rating,
-                    l.price, l.entry_fee, l.duration, l.image, l.lat, l.lng, l.is_active,
+                    l.price, l.entry_fee, l.entry_fee_usd, l.entry_fee_eur, l.entry_fee_cny, l.duration, l.duration_max_minutes, l.image, l.lat, l.lng, l.is_active,
                     l.content_status, l.source_url, l.source_reference, l.source_fetched_at,
                     l.source_verified_at, l.last_verified_at, l.stale_after,
                     l.rag_status, l.rag_indexed_at, l.moderated_by, l.moderated_at,

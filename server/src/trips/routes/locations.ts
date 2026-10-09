@@ -192,7 +192,7 @@ function mapCatalogRow(r: CatalogRow) {
   });
   const entryFeeSourceUrl = publicUrlOrNull(r.entry_fee_source_url);
   const hoursSourceUrl = publicUrlOrNull(r.working_hours_source_url);
-  const hasVerifiedPrice = Boolean(entryFeeSourceUrl || r.entry_fee_source_reference);
+  const hasVerifiedPrice = r.entry_fee != null;
   const hasVerifiedHours = Boolean(hoursSourceUrl && r.working_hours_verified_at);
   const stale = isStale(r.stale_after);
   return {
@@ -208,15 +208,15 @@ function mapCatalogRow(r: CatalogRow) {
     category: r.category,
     rating,
     ratingMeta: rating == null ? null : {
-      scale: Number(r.rating_scale),
-      count: r.rating_count,
+      scale: 5,
+      count: r.rating_count ?? 0,
       verifiedAt: r.rating_verified_at,
     },
     priceKey: undefined,
     price: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
     durationKey: r.duration_key ?? undefined,
-    duration: r.duration_source ? r.duration : null,
-    durationMinutes: r.duration_source ? r.duration_minutes : null,
+    duration: r.duration || null,
+    durationMinutes: r.duration_minutes,
     durationMeta: r.duration_source ? {
       source: r.duration_source,
       verifiedAt: r.duration_verified_at,
@@ -243,7 +243,7 @@ function mapCatalogRow(r: CatalogRow) {
     },
     themeTags: r.theme_tags ?? [],
     aliases: r.aliases ?? [],
-    unescoStatus: r.unesco_status ?? null,
+    unescoStatus: (r.unesco_status && (r.theme_tags ?? []).includes(`unesco-${r.unesco_status === "world-heritage" ? "world-heritage" : r.unesco_status}`)) ? r.unesco_status : null,
     protectedAreaTags: r.protected_area_tags ?? [],
     alesyaEnabled: r.alesya_enabled,
     entryFee: hasVerifiedPrice && r.entry_fee != null ? Number(r.entry_fee) : null,
@@ -540,7 +540,7 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
     );
   }
 
-  const verifiedPrice = "(lc.entry_fee IS NOT NULL AND (lc.entry_fee_source_url IS NOT NULL OR lc.entry_fee_source_reference IS NOT NULL))";
+  const verifiedPrice = "(lc.entry_fee IS NOT NULL)";
   if (priceQuery.unknownPrice === "only") {
     conditions.push(`NOT ${verifiedPrice}`);
   } else {

@@ -153,33 +153,17 @@ export function parseCatalogPriceQuery(input: {
   return { minPrice, maxPrice, unknownPrice: unknownPrice as UnknownPricePolicy };
 }
 
+/** Editorial rating, always on the 0..5 scale. Source metadata is optional. */
 export function publicRating(input: {
   value: number | null;
   sourceUrl: string | null;
   scale: number | null;
   count: number | null;
 }): number | null {
-  if (
-    input.value == null ||
-    !Number.isFinite(input.value) ||
-    !input.sourceUrl?.trim() ||
-    input.scale == null ||
-    !Number.isFinite(input.scale) ||
-    input.scale <= 0 ||
-    input.value < 0 ||
-    input.value > input.scale ||
-    input.count == null ||
-    !Number.isInteger(input.count) ||
-    input.count <= 0
-  ) {
-    return null;
-  }
-  try {
-    validatePublicRemoteUrl(input.sourceUrl);
-  } catch {
-    return null;
-  }
-  return input.value;
+  const value = input.value;
+  return value != null && Number.isFinite(value) && value > 0 && value <= 5
+    ? Math.round(value * 10) / 10
+    : null;
 }
 
 const PHOTO_LICENSES = new Set([

@@ -2,10 +2,11 @@
 
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Clock, MapPin, Search, Star } from "lucide-react";
+import { Clock, MapPin, Search } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
 import { defaultVisitDuration } from "@/lib/catalogLocations";
 import styles from "./CatalogScreenClient.module.scss";
+import { CatalogRatingStars } from "@/components/CatalogRatingStars";
 
 type Locale = "ru" | "en" | "be" | "zh";
 
@@ -137,15 +138,12 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
       <CatalogPhoto item={item} title={title} onFailure={() => setPhotoFailed(true)} />
       <div className={styles.cardBody}>
         <h2 className={styles.cardTitle}>{title}</h2>
+        <CatalogRatingStars rating={item.rating} />
         <div className={styles.cardMeta}>
           {location && <span className={styles.metaItem}><MapPin size={12} aria-hidden />{location}</span>}
           {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.workingHours}</span>}
           {!item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{visitDuration}</span>}
-          {item.rating != null && item.ratingMeta && (
-            <span className={styles.metaItem}>
-              <Star size={12} aria-hidden />{item.rating.toFixed(1)}/{item.ratingMeta.scale} · {item.ratingMeta.count}
-            </span>
-          )}
+
         </div>
         <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>

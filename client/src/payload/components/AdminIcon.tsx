@@ -1,9 +1,5 @@
 "use client";
 
 export default function AdminIcon() {
-  return (
-    <span className="vandrouka-admin-icon-wrap" aria-label="BELTRIP">
-      <img className="vandrouka-admin-icon" src="/beltrip-logo.png" alt="BELTRIP" />
-    </span>
-  );
+  return <span className="vandrouka-admin-wordmark" aria-label="Панель управления">Администрирование</span>;
 }

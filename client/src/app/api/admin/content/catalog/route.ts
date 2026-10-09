@@ -50,7 +50,7 @@ const schema = z.object({
   unescoStatus: z.enum(["world-heritage", "tentative", "intangible"]).nullable().default(null),
   protectedAreaTags: z.array(protectedTag).max(10).default([]),
   alesyaEnabled: z.boolean().default(true),
-  rating: z.number().min(0).max(10).default(0),
+  rating: z.number().min(0).max(5).default(0),
   price: z.string().trim().max(120).default(""),
   entryFee: z.number().min(0).max(1_000_000).nullable().optional(),
   duration: z.string().trim().max(120).default(""),

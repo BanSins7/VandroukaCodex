@@ -71,18 +71,22 @@ const schema = z.object({
   unescoStatus: z.enum(["world-heritage", "tentative", "intangible"]).nullable().optional(),
   protectedAreaTags: z.array(protectedTag).max(10).optional(),
   alesyaEnabled: z.boolean().optional(),
-  rating: z.number().min(0).max(10).optional(),
+  rating: z.number().min(0).max(5).optional(),
   ratingSourceUrl: nullableUrl.optional(),
   ratingScale: z.number().positive().max(100).nullable().optional(),
   ratingCount: z.number().int().min(0).nullable().optional(),
   ratingVerifiedAt: nullableDate.optional(),
   price: z.string().trim().max(120).optional(),
   entryFee: z.number().min(0).max(1_000_000).nullable().optional(),
+  entryFeeUsd: z.number().min(0).max(1_000_000).nullable().optional(),
+  entryFeeEur: z.number().min(0).max(1_000_000).nullable().optional(),
+  entryFeeCny: z.number().min(0).max(1_000_000).nullable().optional(),
   entryFeeSourceUrl: nullableUrl.optional(),
   entryFeeSourceReference: z.string().trim().max(500).nullable().optional(),
   entryFeeVerifiedAt: nullableDate.optional(),
   duration: z.string().trim().max(120).optional(),
   durationMinutes: z.number().int().min(1).max(10080).nullable().optional(),
+  durationMaxMinutes: z.number().int().min(1).max(10080).nullable().optional(),
   durationSource: z.string().trim().max(300).nullable().optional(),
   durationVerifiedAt: nullableDate.optional(),
   workingHours: z.string().trim().max(500).nullable().optional(),
@@ -110,9 +114,8 @@ const schema = z.object({
   if (value.photoApproved && (!value.photoSourceUrl || !value.photoAttribution || !value.photoLicenseCode || !value.photoVerifiedAt)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Для публикации фото нужны источник, авторство, лицензия и дата проверки" });
   }
-  const ratingParts = [value.ratingSourceUrl, value.ratingScale, value.ratingCount, value.ratingVerifiedAt];
-  if (ratingParts.some((part) => part !== undefined && part !== null) && ratingParts.some((part) => part == null)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, message: "Метаданные рейтинга должны быть заполнены полностью" });
+  if (value.durationMinutes != null && value.durationMaxMinutes != null && value.durationMaxMinutes < value.durationMinutes) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Окончание длительности не может быть раньше начала" });
   }
   if (value.contentStatus === "published" && value.sourceUrl === null && !value.sourceReference) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "Для публикации нужен URL или внутренний идентификатор источника" });
@@ -127,9 +130,9 @@ const fieldMap = {
   address: "address", geocodingSource: "geocoding_source",
   themeTags: "theme_tags", aliases: "aliases", unescoStatus: "unesco_status", protectedAreaTags: "protected_area_tags", alesyaEnabled: "alesya_enabled",
   rating: "rating", ratingSourceUrl: "rating_source_url", ratingScale: "rating_scale", ratingCount: "rating_count",
-  ratingVerifiedAt: "rating_verified_at", price: "price", entryFee: "entry_fee", entryFeeSourceUrl: "entry_fee_source_url",
+  ratingVerifiedAt: "rating_verified_at", price: "price", entryFee: "entry_fee", entryFeeUsd: "entry_fee_usd", entryFeeEur: "entry_fee_eur", entryFeeCny: "entry_fee_cny", entryFeeSourceUrl: "entry_fee_source_url",
   entryFeeSourceReference: "entry_fee_source_reference", entryFeeVerifiedAt: "entry_fee_verified_at", duration: "duration",
-  durationMinutes: "duration_minutes", durationSource: "duration_source", durationVerifiedAt: "duration_verified_at",
+  durationMinutes: "duration_minutes", durationMaxMinutes: "duration_max_minutes", durationSource: "duration_source", durationVerifiedAt: "duration_verified_at",
   workingHours: "working_hours", workingHoursSourceUrl: "working_hours_source_url",
   workingHoursSourceReference: "working_hours_source_reference", workingHoursVerifiedAt: "working_hours_verified_at",
   image: "image", photoSourceUrl: "photo_source_url", photoAttribution: "photo_attribution", photoLicenseCode: "photo_license_code",
@@ -174,10 +177,7 @@ function validateMergedCatalogRow(row: Record<string, unknown>) {
       throw new AdminHttpError(400, "Для публикации фото нужны безопасный источник, авторство, лицензия и дата проверки");
     }
   }
-  const ratingMetadata = [row.rating_source_url, row.rating_scale, row.rating_count, row.rating_verified_at];
-  if (ratingMetadata.some((part) => part != null) && ratingMetadata.some((part) => part == null)) {
-    throw new AdminHttpError(400, "Метаданные рейтинга должны быть заполнены полностью");
-  }
+
 }
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
@@ -198,6 +198,22 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         merged[column] = value;
         values.push(value);
         assignments.push(`${column}=$${values.length}`);
+      }
+      // Theme is the source of truth for visible UNESCO status; old rows may carry stale status.
+      if (Object.prototype.hasOwnProperty.call(body, "themeTags") || Object.prototype.hasOwnProperty.call(body, "unescoStatus")) {
+        const tags = Array.isArray(merged.theme_tags) ? merged.theme_tags : [];
+        const statusToTag: Record<string, string> = {
+          intangible: "unesco-intangible", tentative: "unesco-tentative", "world-heritage": "unesco-world-heritage",
+        };
+        const status = String(merged.unesco_status ?? "");
+        const normalizedStatus = status && tags.includes(statusToTag[status]) ? status : null;
+        merged.unesco_status = normalizedStatus;
+        const pos = assignments.indexOf(assignments.find((item) => item.startsWith("unesco_status=")) ?? "");
+        if (pos >= 0) values[pos] = normalizedStatus;
+        else { values.push(normalizedStatus); assignments.push(`unesco_status=$${values.length}`); }
+      }
+      if (merged.duration_minutes != null && merged.duration_max_minutes != null && Number(merged.duration_max_minutes) < Number(merged.duration_minutes)) {
+        throw new AdminHttpError(400, "Окончание длительности раньше начала");
       }
       validateMergedCatalogRow(merged);
       const photoRightsTouched = [

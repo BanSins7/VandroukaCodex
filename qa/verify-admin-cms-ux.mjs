@@ -26,7 +26,7 @@ check("Operational booleans use explicit switch controls", browser.includes('cla
 check("Catalog themes use multi-select chips", browser.includes("const THEME_OPTIONS") && browser.includes("vandrouka-choice-grid"));
 check("Editor actions are grouped in a sticky action bar", browser.includes("vandrouka-editor-actions") && css.includes(".vandrouka-editor-actions"));
 check("Catalog publication is a single status control", browser.includes("Статус «Опубликовано» автоматически включает карточку") && !browser.includes('key: "is_active", label: "Показывать карточку пользователям"'));
-check("Catalog editor exposes full location and source data", browser.includes('key: "address"') && browser.includes('key: "working_hours"') && browser.includes('key: "source_reference"') && browser.includes('key: "source_url"'));
+check("Catalog editor keeps address/source while simplifying visiting data", browser.includes('key: "address"') && browser.includes('key: "duration_range"') && browser.includes('key: "source_reference"') && browser.includes('key: "source_url"') && !browser.includes('key: "geocoding_source", label: "Источник координат"'));
 check("Catalog editor shows current photo", browser.includes("function CatalogCurrentPhoto"));
 check("Catalog create API accepts full manual card fields", catalogRoute.includes("address:") && catalogRoute.includes("workingHours:") && catalogRoute.includes("sourceReference:") && catalogRoute.includes("sourceUrl:"));
 const catalogPatch = read("client/src/app/api/admin/content/catalog/[id]/route.ts");

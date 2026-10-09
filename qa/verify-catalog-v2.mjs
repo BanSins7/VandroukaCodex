@@ -114,7 +114,7 @@ check("photo download retains SSRF/IP pinning", has(storedPhotos, "resolvePublic
 
 const publicApi = read("server/src/trips/routes/locations.ts");
 check("public catalog supports theme filter", has(publicApi, "req.query.theme") && has(publicApi, "lc.theme_tags &&"));
-check("public catalog exposes product taxonomy", has(publicApi, "themeTags: r.theme_tags") && has(publicApi, "unescoStatus: r.unesco_status"));
+check("public catalog exposes theme-derived UNESCO taxonomy", has(publicApi, "themeTags: r.theme_tags") && has(publicApi, "unescoStatus: (r.unesco_status") && has(publicApi, "r.theme_tags ?? []"));
 check("public catalog does not serialize raw source tags", !/sourceTags\s*:/.test(publicApi));
 check("public catalog suppresses belarus.travel URLs", has(publicApi, "publicNonBelarusTravelUrl") && has(publicApi, 'host === "belarus.travel"'));
 

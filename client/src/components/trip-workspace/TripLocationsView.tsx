@@ -10,7 +10,6 @@ import {
   MessageSquare,
   Plus,
   Search,
-  Star,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -46,6 +45,7 @@ import { emitTripSync } from "@/lib/tripSyncBus";
 import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 import { TripLocationsSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
 import styles from "./TripLocationsView.module.scss";
+import { CatalogRatingStars } from "@/components/CatalogRatingStars";
 
 interface TripLocationsViewProps {
   tripId: string;
@@ -858,16 +858,12 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                     return next;
                   })}
                 />
-                {place.rating != null && (
-                  <span className={styles.ratingBadge}>
-                    <Star size={12} fill="currentColor" aria-hidden />
-                    {place.rating.toFixed(1)}
-                  </span>
-                )}
+
               </div>
 
               <div className={styles.cardBody}>
                 <h2 className={styles.cardTitle}>{name}</h2>
+                <CatalogRatingStars rating={place.rating} />
                 <p className={styles.cardDescription}>{description}</p>
                 {selection && (
                   <p className={styles.attribution}>
@@ -1036,18 +1032,12 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
                 variant="hero"
               />
               <div className={styles.sheetHeroOverlay} aria-hidden />
-              <div className={styles.sheetHeroBadges}>
-                {detailPlace.rating != null && (
-                  <span className={styles.sheetRating}>
-                    <Star size={12} fill="currentColor" aria-hidden />
-                    {detailPlace.rating.toFixed(1)}
-                  </span>
-                )}
-              </div>
+
             </div>
 
             <div className={styles.sheetContent}>
               <h2 className={styles.sheetTitle}>{catalogDisplayName(detailPlace, locale)}</h2>
+              <CatalogRatingStars rating={detailPlace.rating} />
               <p className={styles.sheetDescription}>
                 {t(detailPlace.descriptionKey, detailPlace.description)}
               </p>

@@ -120,46 +120,35 @@ export default function Account() {
   return (
     <main className="vandrouka-admin-page vandrouka-account-page">
       <header className="vandrouka-admin-heading vandrouka-account-heading">
-        <div>
-          <h1>Мой аккаунт</h1>
-          <p>Личные данные и пароль администратора BELTRIP.</p>
-        </div>
-        <span className="vandrouka-role-badge">{roleLabel}</span>
+        <div><p className="vandrouka-account-eyebrow">Управление профилем</p><h1>Мой аккаунт</h1><p>Профиль, безопасность и текущая сессия администратора.</p></div>
       </header>
-
+      <section className="vandrouka-account-role-panel" aria-label="Текущая роль">
+        <div className="vandrouka-account-role-avatar" aria-hidden="true">{(admin.name || admin.email || "A").trim().slice(0, 1).toUpperCase()}</div>
+        <div className="vandrouka-account-role-info">
+          <span>Вы вошли как</span><strong>{admin.name || admin.email}</strong><small>{admin.email}</small>
+        </div>
+        <div className="vandrouka-account-role-current"><span>Текущая роль</span><strong>{roleLabel}</strong></div>
+      </section>
       {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
-
       <div className="vandrouka-account-grid">
         <section className="vandrouka-account-card">
-          <div className="vandrouka-account-card-heading">
-            <div><h2>Личные данные</h2><p>Имя и email, используемые в панели управления.</p></div>
-          </div>
+          <div className="vandrouka-account-card-heading"><div><h2>Личные данные</h2><p>Основная информация вашего административного аккаунта.</p></div></div>
           <form onSubmit={saveProfile} className="vandrouka-account-form">
             <label>Имя<input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required /></label>
             <label>Email<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
-            <div className="vandrouka-account-actions">
-              <button type="submit" disabled={profileState === "saving"}>{profileState === "saving" ? "Сохраняем…" : profileState === "saved" ? "Сохранено" : "Сохранить"}</button>
-            </div>
+            <div className="vandrouka-account-actions"><button type="submit" disabled={profileState === "saving"}>{profileState === "saving" ? "Сохраняем…" : profileState === "saved" ? "Сохранено" : "Сохранить изменения"}</button></div>
           </form>
         </section>
-
         <section className="vandrouka-account-card">
-          <div className="vandrouka-account-card-heading">
-            <div><h2>Пароль</h2><p>Изменение пароля текущего администратора.</p></div>
-          </div>
+          <div className="vandrouka-account-card-heading"><div><h2>Безопасность</h2><p>Смена пароля для входа в административную панель.</p></div></div>
           <form onSubmit={changePassword} className="vandrouka-account-form">
-            <label>Новый пароль<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" minLength={8} autoComplete="new-password" /></label>
-            <label>Повторите пароль<input value={passwordConfirm} onChange={(event) => setPasswordConfirm(event.target.value)} type="password" minLength={8} autoComplete="new-password" /></label>
-            <div className="vandrouka-account-actions">
-              <button type="submit" disabled={passwordState === "saving" || !password}>{passwordState === "saving" ? "Меняем…" : passwordState === "saved" ? "Пароль изменён" : "Сменить пароль"}</button>
-            </div>
+            <label>Новый пароль<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" minLength={8} autoComplete="new-password" placeholder="Не менее 8 символов" /></label>
+            <label>Повторите новый пароль<input value={passwordConfirm} onChange={(event) => setPasswordConfirm(event.target.value)} type="password" minLength={8} autoComplete="new-password" placeholder="Повторите пароль" /></label>
+            <div className="vandrouka-account-actions"><button type="submit" disabled={passwordState === "saving" || !password}>{passwordState === "saving" ? "Меняем…" : passwordState === "saved" ? "Пароль изменён" : "Изменить пароль"}</button></div>
           </form>
         </section>
-
         <section className="vandrouka-account-card vandrouka-account-session">
-          <div className="vandrouka-account-card-heading">
-            <div><h2>Сессия</h2><p>{admin.email}</p></div>
-          </div>
+          <div className="vandrouka-account-card-heading"><div><h2>Текущая сессия</h2><p>Аккаунт: {admin.email}</p></div></div>
           <button type="button" className="vandrouka-account-logout" onClick={logout}>Выйти из аккаунта</button>
         </section>
       </div>
