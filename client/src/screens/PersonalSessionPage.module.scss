@@ -453,7 +453,8 @@
 
 .createCard,
 .tripCard {
-  min-height: 240px;
+  height: 260px;
+  min-height: 260px;
 }
 
 .createCard {
@@ -631,7 +632,9 @@
   display: grid;
   grid-template-rows: auto auto minmax(38px, 1fr);
   gap: 12px;
-  min-height: 240px;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   padding: var(--trip-card-padding);
 
   h2 {
@@ -649,7 +652,12 @@
 
   h2 {
     min-width: 0;
+    overflow: hidden;
     overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
   }
 }
 
@@ -1507,13 +1515,13 @@
   .tripCard {
     --trip-card-padding: 28px;
 
-    min-height: auto;
+    min-height: 260px;
     border-radius: 18px;
     box-shadow: var(--shadow-sm);
   }
 
   .tripBody {
-    min-height: 220px;
+    min-height: 0;
 
     h2 {
       color: var(--c-plum-text);
@@ -1766,8 +1774,9 @@
   }
 
   .tripGrid { gap: 16px; }
+  .createCard, .tripCard { height: 240px; min-height: 240px; }
   .tripCard { --trip-card-padding: 18px; }
-  .tripBody { min-height: 188px; }
+  .tripBody { min-height: 0; }
   .tripBody h2 { font-size: 21px; }
   .tripDate { font-size: 16px; }
 

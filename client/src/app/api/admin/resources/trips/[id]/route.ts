@@ -9,7 +9,9 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     const { id } = await context.params;
     const db = adminPool();
     const trip = await db.query(
-      `SELECT t.id, t.name, t.description, t.start_date, t.end_date, t.total_budget, t.currency,
+      `SELECT t.id, t.name, t.description,
+              to_char(t.start_date::date, 'YYYY-MM-DD') AS start_date,
+              to_char(t.end_date::date, 'YYYY-MM-DD') AS end_date, t.total_budget, t.currency,
               t.workspace_mode, t.settings_json, t.created_at, t.updated_at,
               u.id AS owner_id, u.email AS owner_email, u.name AS owner_name
        FROM public.trips t JOIN public.users u ON u.id=t.owner_id WHERE t.id=$1`, [id],

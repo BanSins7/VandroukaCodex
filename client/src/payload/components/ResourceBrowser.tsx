@@ -339,6 +339,10 @@ function render(value: unknown) {
   if (typeof value === "object") return JSON.stringify(value);
   const text = String(value);
   if (looksLikeCorruptedText(text)) return "⚠ Повреждённый текст";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    const [year, month, day] = text.split("-");
+    return `${day}.${month}.${year}`;
+  }
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) {
     const date = new Date(text);
     if (!Number.isNaN(date.getTime())) return new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short" }).format(date);
@@ -403,13 +407,19 @@ function statusTone(value: string): string {
   return "is-neutral";
 }
 
-function renderCell(column: string, value: unknown) {
+function renderCell(column: string, value: unknown, resource: string) {
+  if (resource === "trips" && (column === "start_date" || column === "end_date")) {
+    const day = adminTripDate(value);
+    if (!day) return "—";
+    const [year, month, date] = day.split("-");
+    return `${date}.${month}.${year}`;
+  }
   if (typeof value === "boolean") {
     return <span className={`vandrouka-status-pill ${value ? "is-success" : "is-muted"}`}>{value ? "Да" : "Нет"}</span>;
   }
   const raw = String(value ?? "");
   if (["status", "content_status", "rag_status", "workspace_mode"].includes(column) && raw) {
-    return <span className={`vandrouka-status-pill ${statusTone(raw)}`}>{statusLabels[raw] ?? raw}</span>;
+    return <span className={`vandrouka-status-pill ${statusTone(raw)}`}>{resource === "members" && column === "status" && raw === "ready" ? "Finished" : (statusLabels[raw] ?? raw)}</span>;
   }
   if (column === "unesco_status" && raw) {
     const label = raw === "world-heritage" ? "World Heritage" : raw === "tentative" ? "Tentative" : raw === "intangible" ? "Intangible" : raw;
@@ -432,6 +442,14 @@ function localizeDetails(value: unknown): unknown {
   return value;
 }
 
+/** PostgreSQL DATE is a calendar day, not a local/UTC timestamp. */
+function adminTripDate(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  const text = String(value);
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T.*)?$/.exec(text);
+  return match?.[1] ?? null;
+}
+
 function patchBody(resource: string, row: Row, isNew = false) {
   if (resource === "users") return {
     name: row.name,
@@ -441,8 +459,8 @@ function patchBody(resource: string, row: Row, isNew = false) {
   };
   if (resource === "trips") return {
     name: row.name,
-    startDate: row.start_date || null,
-    endDate: row.end_date || null,
+    startDate: adminTripDate(row.start_date),
+    endDate: adminTripDate(row.end_date),
     totalBudget: Number(row.total_budget),
     currency: row.currency,
     workspaceMode: row.workspace_mode,
@@ -889,10 +907,10 @@ export default function ResourceBrowser() {
 
   function actions(row: Row) {
     const id = String(row.id ?? "");
-    if (resource === "trips") return <div className="vandrouka-action-group"><button className="vandrouka-button is-secondary is-small" type="button" disabled={busy === id} onClick={() => openTrip(id)}>Подробнее</button><button className="vandrouka-button is-primary is-small" type="button" onClick={() => setEditing({
+    if (resource === "trips") return <div className="vandrouka-action-group"><button className="vandrouka-button is-secondary is-small" type="button" disabled={busy === id} onClick={() => openTrip(id)}>JSON</button><button className="vandrouka-button is-primary is-small" type="button" onClick={() => setEditing({
       ...row,
-      start_date: String(row.start_date ?? "").slice(0, 10),
-      end_date: String(row.end_date ?? "").slice(0, 10),
+      start_date: adminTripDate(row.start_date) ?? "",
+      end_date: adminTripDate(row.end_date) ?? "",
     })}>Изменить</button></div>;
     if (resource === "messages") return <button className={`vandrouka-button ${row.is_deleted ? "is-secondary" : "is-danger-ghost"} is-small`} type="button" disabled={Boolean(busy)} onClick={() => mutate(`/api/admin/moderation/messages/${encodeURIComponent(id)}`, { isDeleted: !row.is_deleted }, row.is_deleted ? "Сообщение восстановлено." : "Сообщение скрыто.")}>{row.is_deleted ? "Восстановить" : "Скрыть"}</button>;
     if (resource === "escort-requests") return <select className="vandrouka-inline-select" value={String(row.status)} disabled={Boolean(busy)} onChange={(event) => mutate(`/api/admin/operations/escort-requests/${encodeURIComponent(id)}`, { status: event.target.value }, "Статус заявки обновлён.")}><option value="new">Новая</option><option value="processing">В работе</option><option value="done">Выполнена</option><option value="closed">Закрыта</option></select>;
@@ -1038,7 +1056,7 @@ export default function ResourceBrowser() {
     {result && !loading && <>
       {resource === "catalog"
         ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
-        : <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column])}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
+        : <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column], resource)}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
       <footer className="vandrouka-pagination"><span>Всего: {result.total}</span><button className="vandrouka-button is-secondary is-small" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Назад</button><span>{page} / {pages}</span><button className="vandrouka-button is-secondary is-small" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Вперёд</button></footer>
     </>}
 

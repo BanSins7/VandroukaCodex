@@ -37,6 +37,7 @@ workspaceRouter.get("/", async (req: AuthedRequest, res) => {
     return res.status(403).json({ error: "Curator section is not available", code: "CURATOR_SCOPE_FORBIDDEN" });
   }
 
+  res.setHeader("Cache-Control", "private, no-store");
   const results = await Promise.allSettled(
     sections.map(async (section) => {
       const raw = await sectionLoaders[section](tripId, userId, access.trip);
@@ -67,14 +68,13 @@ workspaceRouter.get("/", async (req: AuthedRequest, res) => {
       payload[result.value[0]] = result.value[1];
       return;
     }
-    const message =
-      result.reason instanceof Error ? result.reason.message : String(result.reason);
-    errors[section] = message;
+    // SQL, connection strings, and internal stack details stay in server logs.
+    errors[section] = "Section temporarily unavailable";
     console.error(`[workspace] section ${section} failed for trip ${tripId}:`, result.reason);
   });
 
   if (Object.keys(payload).length === 0) {
-    return res.status(500).json({ error: "Failed to load workspace", details: errors });
+    return res.status(500).json({ error: "Failed to load workspace", code: "WORKSPACE_UNAVAILABLE", details: errors });
   }
 
   if (Object.keys(errors).length > 0) {

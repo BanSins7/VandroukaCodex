@@ -13,6 +13,8 @@ export function isTripListedInDashboard(trip: Trip): boolean {
   const cs = trip.creationState;
   if (!cs) return true;
   if (cs.onboardingCompleted === true) return true;
+  // Never show a draft marked explicitly unfinished, even after dates are entered.
+  if (cs.onboardingCompleted === false && cs.tripType != null && cs.step !== "placeholder") return false;
   // Trips with real content created outside onboarding (chat, quick create).
   if (hasTripDashboardContent(trip)) return true;
   // Legacy trips that finished the wizard before onboardingCompleted existed.
@@ -34,7 +36,7 @@ export function isUnfinishedTripShell(trip: Trip): boolean {
 
 export function findIncompleteOnboardingDraft(trips: Trip[]): Trip | undefined {
   return trips
-    .filter((trip) => isOnboardingCreationState(trip.creationState))
+    .filter((trip) => isOnboardingCreationState(trip.creationState) && !isTripListedInDashboard(trip))
     .sort(
       (a, b) =>
         new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
@@ -42,7 +44,8 @@ export function findIncompleteOnboardingDraft(trips: Trip[]): Trip | undefined {
 }
 
 export function isOnboardingCreationState(cs: TripCreationState | undefined): boolean {
-  if (!cs || cs.onboardingCompleted === true) return false;
+  // Missing marker is a legacy trip, not an authorization to overwrite its name.
+  if (!cs || cs.onboardingCompleted !== false) return false;
   if (cs.tripType == null) return false;
   if (cs.onboardingCompleted !== false && cs.step === "placeholder") return false;
   return true;

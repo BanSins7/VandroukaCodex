@@ -100,6 +100,7 @@ function toCreationState(state: OnboardingState): TripCreationState {
   const startDate = state.travelDates.departureDate ?? state.travelDates.startDate;
   const endDate = state.travelDates.returnDate ?? state.travelDates.endDate;
   return {
+    onboardingCompleted: false,
     step: state.step,
     tripType: state.tripType,
     selectedFriends: state.selectedFriends,
@@ -377,7 +378,13 @@ export function OnboardingFlow() {
       if (invalidDraftIdsRef.current.has(candidateId)) continue;
       if (!validatedDraftIdsRef.current.has(candidateId)) {
         try {
-          await api.get(`/trips/${candidateId}`);
+          const candidate = await api.get<{ creationState?: TripCreationState; creation_state?: TripCreationState }>(`/trips/${candidateId}`);
+          const serverCreation = candidate.creationState ?? candidate.creation_state;
+          // A completed/legacy trip must never be commandeered by a new wizard.
+          if (!isOnboardingCreationState(serverCreation)) {
+            invalidateDraftTrip(candidateId);
+            continue;
+          }
           validatedDraftIdsRef.current.add(candidateId);
         } catch (error) {
           if (!(error instanceof ApiError) || error.status !== 404) throw error;
@@ -449,7 +456,7 @@ export function OnboardingFlow() {
   }, [sendInvites]);
 
   const saveSnapshot = useCallback(async (snapshot: OnboardingState, options?: { completing?: boolean }) => {
-    if (!isAuthenticated || !shouldPersistOnboarding(snapshot)) return null;
+    if (!isAuthenticated || !shouldPersistOnboarding(snapshot) || (isCompletingRef.current && !options?.completing)) return null;
     const startDate = snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate ?? undefined;
     const endDate = snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate ?? undefined;
     const creationPatch = options?.completing

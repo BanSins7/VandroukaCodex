@@ -450,3 +450,20 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - Maintain consistent Russian/Belarusian/English/Chinese notices for unconfirmed annual-event dates across public and dashboard event cards.
 - New required offline regression: `node qa/verify-wave2.mjs`; original `qa/verify-cms-event-integrity.mjs` is retained. Live E2E and restore tests are separate release gates.
 - Payment processing, billing, WebPay, and associated business rules are explicitly outside this wave.
+
+## Wave 3 — Server Integrity (2026-10-09)
+
+- Full `PUT /trips/:tripId/route` validates every leg endpoint against stop IDs in the same submitted graph; stop IDs must be unique. Foreign or dangling stop IDs are rejected with 400 *before* route deletion. Route replacement obtains a `trips` row `FOR UPDATE` lock inside its PostgreSQL transaction, serializing full replacements for the same trip. This prevents interleaved DELETE/INSERT; it does **not** implement stale-client revision conflict detection.
+- `PATCH /trips/:tripId/creation` merges against the latest state inside a row-locked transaction, protecting independent simultaneous partial edits. Lazy initial-state creation uses compare-and-set to avoid overwriting state saved by another request. Existing full `PUT` still needs revision-precondition design for stale snapshots.
+- Authenticated `/trips/:tripId/workspace` hides SQL/internal exceptions behind sanitized section errors; details remain server-side. Responses use `private, no-store`.
+- Run `node qa/verify-wave3-server-integrity.mjs`, `node qa/verify-wave2.mjs`, `npm --prefix server run type-check`, `npm --prefix server run build`, plus client type-check/build before deploying. Validate conflicts with a real isolated PostgreSQL and multi-user Playwright E2E before considering Wave 3 fully production-proven. Payments excluded.
+
+## Wave 3: CMS / Trip UI correctness (2026-10-09)
+
+- Payload `RootLayout` is the sole admin chrome. Custom AdminDashboardView/AdminDataView/AdminAccountView return their page content without a nested `DefaultTemplate`, to avoid duplicate nav/header.
+- `server/src/trips/mapper.ts` serializes PostgreSQL `DATE` with `tripCalendarDay` into calendar-only `YYYY-MM-DD`; never pass a pg Date directly to JSON for trip start/end, which shifts days in some server timezones.
+- Admin resource trip dates are SQL `to_char(...::date,'YYYY-MM-DD')` strings. Admin date editor validates actual calendar days, and writes explicit `::date`. Avoid `new Date(YYYY-MM-DD).toISOString()` for calendar-day persistence.
+- Onboarding draft reuse requires explicit `onboardingCompleted: false` and server verification before updating a trip. Finished/legacy trips are never auto-selected as new-wizard drafts. Keep autosave from overriding completion.
+- My Trips cards have equal fixed height and title clamping; expose the full trip name in the title tooltip.
+- Admin trip button labeled `JSON` retains JSON viewer, and member-only `ready` presentation is `Finished`; these do not change persisted statuses.
+- Run `node qa/verify-wave3-ui-admin-trips.mjs` and previous Wave 2 / Wave 3 QA, followed by client/server type-check and builds before any release. Do not push or deploy without explicit user approval.

@@ -6,7 +6,7 @@ import { touchTrip } from "../onboarding.js";
 import { hub } from "../../ws/hub.js";
 import {
   ensureTripCreationState,
-  mergeCreationState,
+  patchTripCreationState,
   saveTripCreationState,
   tripCreationStateSchema,
 } from "../creationState.js";
@@ -54,9 +54,7 @@ creationRouter.patch("/", async (req: AuthedRequest, res) => {
   const patch = z.record(z.unknown()).safeParse(req.body);
   if (!patch.success) return res.status(400).json({ error: "Invalid payload" });
 
-  const current = await ensureTripCreationState(tripId);
-  const merged = mergeCreationState(current, patch.data);
-  const saved = await saveTripCreationState(tripId, merged);
+  const saved = await patchTripCreationState(tripId, patch.data);
   await touchTrip(tripId);
   hub.broadcast(
     tripId,

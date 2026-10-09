@@ -46,7 +46,9 @@ export const RESOURCE_DEFINITIONS: Record<AdminResource, ResourceDefinition> = {
   },
   trips: {
     roles: RESOURCE_ROLE_POLICY["trips"],
-    select: `SELECT t.id, t.name, u.email AS owner_email, t.start_date, t.end_date,
+    select: `SELECT t.id, t.name, u.email AS owner_email,
+                    to_char(t.start_date::date, 'YYYY-MM-DD') AS start_date,
+                    to_char(t.end_date::date, 'YYYY-MM-DD') AS end_date,
                     t.total_budget, t.currency, t.workspace_mode, t.created_at, t.updated_at,
                     (SELECT count(*)::int FROM public.trip_members m WHERE m.trip_id=t.id) AS members,
                     (SELECT count(*)::int FROM public.route_stops s WHERE s.trip_id=t.id) AS route_stops,

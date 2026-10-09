@@ -4,7 +4,11 @@ import { z } from "zod";
 import { ROLE_SETS } from "@/admin/rolePolicy";
 import { AdminHttpError, adminErrorResponse, requireAdmin, withTransaction, writeAdminAudit } from "@/admin/server";
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((text) => {
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(year!, month! - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() + 1 === month && date.getUTCDate() === day;
+}, "Некорректная календарная дата").nullable();
 const schema = z.object({
   name: z.string().trim().min(1).max(240).optional(),
   startDate: dateSchema.optional(),
@@ -21,7 +25,8 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     const { id } = await context.params;
     const row = await withTransaction(async (client) => {
       const before = await client.query(
-        `SELECT id, name, start_date, end_date, total_budget, currency, workspace_mode
+        `SELECT id, name, to_char(start_date::date, 'YYYY-MM-DD') AS start_date,
+                to_char(end_date::date, 'YYYY-MM-DD') AS end_date, total_budget, currency, workspace_mode
          FROM public.trips WHERE id=$1 FOR UPDATE`,
         [id],
       );
@@ -34,10 +39,11 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
       }
       const updated = await client.query(
         `UPDATE public.trips
-         SET name=$1, start_date=$2, end_date=$3, total_budget=$4, currency=$5,
+         SET name=$1, start_date=$2::date, end_date=$3::date, total_budget=$4, currency=$5,
              workspace_mode=$6, updated_at=now()
          WHERE id=$7
-         RETURNING id, name, start_date, end_date, total_budget, currency, workspace_mode, updated_at`,
+         RETURNING id, name, to_char(start_date::date, 'YYYY-MM-DD') AS start_date,
+                   to_char(end_date::date, 'YYYY-MM-DD') AS end_date, total_budget, currency, workspace_mode, updated_at`,
         [
           body.name ?? current.name,
           startDate,

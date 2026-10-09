@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { query, queryOne } from "../db.js";
+import { query, queryOne, withTransaction } from "../db.js";
 
 export const budgetAllocationSchema = z.object({
   transport: z.number(),
@@ -159,11 +159,23 @@ export async function ensureTripCreationState(tripId: string): Promise<TripCreat
   if (existing) return existing;
 
   const created = defaultTripCreationState();
-  await query("UPDATE trips SET creation_state_json = $1::jsonb, updated_at = now() WHERE id = $2", [
-    JSON.stringify(created),
-    tripId,
-  ]);
-  return created;
+  // A concurrent PATCH/PUT may have saved a real state after the SELECT.
+  // Compare-and-set avoids resetting that state from a stale GET initializer.
+  const seed = await queryOne<{ creation_state_json: unknown }>(
+    `UPDATE trips
+     SET creation_state_json = $1::jsonb, updated_at = now()
+     WHERE id = $2 AND coalesce(creation_state_json, 'null'::jsonb) = coalesce($3::jsonb, 'null'::jsonb)
+     RETURNING creation_state_json`,
+    [JSON.stringify(created), tripId, row.creation_state_json == null ? null : JSON.stringify(row.creation_state_json)]
+  );
+  if (seed) return created;
+  const latest = await queryOne<{ creation_state_json: unknown }>(
+    "SELECT creation_state_json FROM trips WHERE id = $1",
+    [tripId]
+  );
+  const concurrent = parseCreationState(latest?.creation_state_json);
+  if (concurrent) return concurrent;
+  throw new Error("Trip creation state changed concurrently; retry");
 }
 
 export async function saveTripCreationState(
@@ -176,4 +188,29 @@ export async function saveTripCreationState(
     tripId,
   ]);
   return normalized;
+}
+
+/** Atomically merges a partial onboarding update under a trip row lock.
+ * Concurrent PATCH requests no longer merge from the same stale snapshot.
+ * Full PUT replacements remain last-write-wins until revision preconditions
+ * are wired through every existing client; do not claim PUT concurrency safety.
+ */
+export async function patchTripCreationState(
+  tripId: string,
+  patch: Record<string, unknown>
+): Promise<TripCreationState> {
+  return withTransaction(async (client) => {
+    const locked = await client.query<{ creation_state_json: unknown }>(
+      "SELECT creation_state_json FROM trips WHERE id = $1 FOR UPDATE",
+      [tripId]
+    );
+    if (!locked.rows[0]) throw new Error("Trip not found");
+    const current = parseCreationState(locked.rows[0].creation_state_json) ?? defaultTripCreationState();
+    const merged = mergeCreationState(current, patch);
+    await client.query(
+      "UPDATE trips SET creation_state_json = $1::jsonb, updated_at = now() WHERE id = $2",
+      [JSON.stringify(merged), tripId]
+    );
+    return merged;
+  });
 }

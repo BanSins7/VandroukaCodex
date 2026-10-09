@@ -186,6 +186,17 @@ export async function tripLocationPreviewsByTripIds(
   return result;
 }
 
+/** PostgreSQL DATE is a calendar day; never serialize a pg Date as UTC ISO. */
+export function tripCalendarDay(value: string | Date | null | undefined): string | null {
+  if (value == null) return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+  }
+  const match = /^(\d{4}-\d{2}-\d{2})(?:$|T| )/.exec(value.trim());
+  return match?.[1] ?? null;
+}
+
 export function tripToApi(row: TripRow, permissions?: TripPermissions) {
   return {
     id: row.id,
@@ -193,8 +204,8 @@ export function tripToApi(row: TripRow, permissions?: TripPermissions) {
     name: row.name,
     description: row.description ?? "",
     note: row.note ?? "",
-    start_date: row.start_date,
-    end_date: row.end_date,
+    start_date: tripCalendarDay(row.start_date),
+    end_date: tripCalendarDay(row.end_date),
     created_at: row.created_at,
     updated_at: row.updated_at,
     total_budget: Number(row.total_budget ?? 0),

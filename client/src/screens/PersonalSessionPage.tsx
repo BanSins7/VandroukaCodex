@@ -216,7 +216,7 @@ function TripCard({ trip, onOpen, onDelete }: { trip: TripCardModel; onOpen: (tr
       >
         <div className={styles.tripBody}>
           <div className={styles.tripTitleRow}>
-            <h2>{trip.name}</h2>
+            <h2 title={trip.name}>{trip.name}</h2>
             {trip.members.length > 0 && (
               <div className={styles.avatarStack}>
                 {trip.members.slice(0, 2).map((member) => <span key={member.id} className={styles.avatarMini}>{initials(member.name)}</span>)}

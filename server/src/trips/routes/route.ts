@@ -11,6 +11,7 @@ import { uuid } from "../../lib/ids.js";
 import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
 import { getEffectiveBillingAccess } from "../../billing/service.js";
 import { estimateLocalTransportBetweenCoordinates } from "../transportEstimator.js";
+import { routeGraphIssues } from "../routeGraphValidation.js";
 
 export const routeRouter = Router({ mergeParams: true });
 
@@ -69,6 +70,10 @@ const legSchema = z.object({
 const routePutSchema = z.object({
   stops: z.array(stopSchema),
   legs: z.array(legSchema),
+}).superRefine((route, ctx) => {
+  for (const issue of routeGraphIssues(route)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: issue.path, message: issue.code });
+  }
 });
 
 function countedRoutePointCount(stops: z.infer<typeof stopSchema>[]): number {
@@ -137,6 +142,10 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
   const stopMetaById = new Map<string, { coordinates: [number, number]; type: string }>();
 
   await withTransaction(async (client) => {
+    // Serialize full route replacements for this trip. This prevents two requests
+    // from interleaving DELETE/INSERT operations across their transactions.
+    const locked = await client.query("SELECT id FROM trips WHERE id = $1 FOR UPDATE", [tripId]);
+    if (!locked.rowCount) throw new Error("Trip not found during route save");
     await client.query("DELETE FROM route_legs WHERE trip_id = $1", [tripId]);
     await client.query("DELETE FROM route_stops WHERE trip_id = $1", [tripId]);
 
@@ -186,8 +195,10 @@ routeRouter.put("/", async (req: AuthedRequest, res) => {
     for (const [idx, leg] of parsed.data.legs.entries()) {
       const fromRaw = leg.from_stop_id ?? leg.fromStopId ?? "";
       const toRaw = leg.to_stop_id ?? leg.toStopId ?? "";
-      const fromId = stopIdMap.get(fromRaw) ?? fromRaw;
-      const toId = stopIdMap.get(toRaw) ?? toRaw;
+      // Never use arbitrary client-provided route_stops IDs as foreign keys.
+      // Both endpoints must come from the stops in this same submission.
+      const fromId = stopIdMap.get(fromRaw)!;
+      const toId = stopIdMap.get(toRaw)!;
       const legId = uuid();
       const fromMeta = stopMetaById.get(fromId);
       const toMeta = stopMetaById.get(toId);
