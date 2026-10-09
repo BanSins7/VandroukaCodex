@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import { allEvents, CATEGORIES, eventsForCalendarSelectionAcrossYears, type EventCategoryId } from "../data/eventsData";
+import { allEvents, CATEGORIES, eventsForCalendarSelectionAcrossYears, isAnnualSourceEvent, eventDateConfirmedForYear, annualEventDateNotice, type EventCategoryId } from "../data/eventsData";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
@@ -266,6 +266,11 @@ export default function Events() {
                         <span className="inline-flex max-w-full rounded-full border border-white/40 bg-white/20 px-4 py-1.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md md:text-xs">
                           {event.category}
                         </span>
+                          {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
+                            <span className="mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
+                              {annualEventDateNotice(locale)}
+                            </span>
+                          ) : null}
                       </div>
 
                       <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">

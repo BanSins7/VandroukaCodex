@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronUp, ChevronDown, ChevronDown as ChevronDropdown } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { allEvents, eventsForCalendarSelectionAcrossYears } from "../data/eventsData";
+import { allEvents, eventsForCalendarSelectionAcrossYears, isAnnualSourceEvent, eventDateConfirmedForYear, annualEventDateNotice } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
@@ -209,6 +209,11 @@ export default function EventsSection() {
                       <span className="rounded-full border border-white/40 bg-white/20 px-4 py-1.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md md:text-xs">
                         {event.category}
                       </span>
+                            {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
+                              <span className="mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
+                                {annualEventDateNotice(locale)}
+                              </span>
+                            ) : null}
                     </div>
 
                     <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">

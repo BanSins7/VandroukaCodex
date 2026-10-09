@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, CalendarDays, MapPin, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { allEvents, CATEGORIES, eventCategoryId, eventsForCalendarSelectionAcrossYears, type EventCategoryId } from "@/landing/data/eventsData";
+import { allEvents, CATEGORIES, eventCategoryId, eventsForCalendarSelectionAcrossYears, isAnnualSourceEvent, eventDateConfirmedForYear, annualEventDateNotice, type EventCategoryId } from "@/landing/data/eventsData";
 import { useCmsEvents } from "@/landing/lib/cmsContent";
 import { useLandingCalendar } from "@/landing/lib/useLandingCalendar";
 import { parseCalendarDate } from "@/landing/lib/calendar";
@@ -55,8 +55,12 @@ export function DashboardEventsScreen() {
       showToast.success(
         t("tripWorkspace.route.nearbySuggestion.added", { name: event.title }),
       );
-    } catch {
-      showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+    } catch (error) {
+      if (error instanceof Error && error.message === "EVENT_OUTSIDE_TRIP") {
+        showToast.info("Дата данного выпуска не входит в поездку. Для другого года уточните расписание мероприятия.");
+      } else {
+        showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+      }
     } finally {
       setAddingEventId(null);
     }
@@ -204,7 +208,7 @@ export function DashboardEventsScreen() {
         <div className={styles.eventsPanel}>
           <div className={styles.eventsHead}>
             <div>
-              <span>{t("events.onSelectedDay")}</span>
+              <span>{selection.mode === "seasonal" ? annualEventDateNotice(locale) : t("events.onSelectedDay")}</span>
               <strong>{new Intl.DateTimeFormat(localeTag, { day: "numeric", month: "long" }).format(visibleDate)}</strong>
             </div>
             <Link href={withLocale("/events", locale)} className={styles.openAll}>{t("events.viewAll")}</Link>
@@ -232,6 +236,9 @@ export function DashboardEventsScreen() {
                     </div>
                     <div className={styles.eventBody}>
                       <h2>{event.title}</h2>
+                      {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
+                        <p>{annualEventDateNotice(locale)}</p>
+                      ) : null}
                       {event.location ? (
                         <p><MapPin size={14} aria-hidden />{event.location}</p>
                       ) : null}

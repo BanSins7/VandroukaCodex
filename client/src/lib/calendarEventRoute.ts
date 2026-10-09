@@ -7,8 +7,12 @@ import { useTripsStore } from "@/store/tripsStore";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 
 export function eventHasRouteCoordinates(event: AppEvent | null | undefined): event is AppEvent {
-  return Boolean(event && event.latitude != null && event.longitude != null
-    && Number.isFinite(Number(event.latitude)) && Number.isFinite(Number(event.longitude)));
+  if (!event || event.latitude == null || event.longitude == null) return false;
+  const lat = Number(event.latitude);
+  const lng = Number(event.longitude);
+  // Calendar events are Belarus tourism POIs, not arbitrary world coordinates.
+  return Number.isFinite(lat) && Number.isFinite(lng)
+    && lat >= 51 && lat <= 57 && lng >= 22 && lng <= 34;
 }
 
 /** Create a custom geographic stop and let the route API rebuild the calendar.

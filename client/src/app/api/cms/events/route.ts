@@ -33,7 +33,10 @@ function toEvent(doc: unknown) {
     ? parsedMonth
     : Number(row.month_index ?? 0);
   const rawLink = getText(row.link).trim();
-  const status = getText(row.status) === "archived" ? "archived" : "published";
+  // Never reinterpret draft/unknown statuses as published, even when the
+  // database filter is changed or a malformed row reaches this serializer.
+  const rawStatus = getText(row.status);
+  const status = rawStatus === "published" ? "published" : rawStatus === "archived" ? "archived" : "draft";
   const verificationStatus = getText(row.verification_status);
 
   return {
@@ -85,7 +88,8 @@ export async function GET() {
       {
         events: result.docs.map(toEvent).filter((event) => event.status === "published"
           ? event.verificationStatus === "verified"
-          : event.verificationStatus === "verified" || event.verificationStatus === "historical"),
+          : event.status === "archived"
+            && (event.verificationStatus === "verified" || event.verificationStatus === "historical")),
         available: true,
       },
       { headers: { "Cache-Control": "no-store" } },

@@ -179,11 +179,18 @@ async function run() {
   const bySourceKey = new Map(existing.docs.map((doc: any) => [String(doc.source_key ?? ""), doc]));
 
   let created = 0;
-  let updated = 0;
+  let skippedExisting = 0;
   let catalogPhotos = 0;
   let fallbackPhotos = 0;
 
   for (const event of sourceEvents) {
+    // Deploy invokes this import on every release. Seed missing rows only:
+    // never overwrite editorial CMS changes with the legacy 2024 snapshot.
+    const current: any = bySourceKey.get(event.sourceKey);
+    if (current) {
+      skippedExisting += 1;
+      continue;
+    }
     const match = matchCatalogPlace(event, catalog.rows);
     if (match) catalogPhotos += 1;
     else fallbackPhotos += 1;
@@ -225,19 +232,13 @@ async function run() {
       source_date_raw: event.sourceDateRaw || event.dateLabel || null,
     };
 
-    const current: any = bySourceKey.get(event.sourceKey);
-    if (current) {
-      await payload.update({ collection: "events", id: current.id, overrideAccess: true, data });
-      updated += 1;
-    } else {
-      await payload.create({ collection: "events", overrideAccess: true, data });
-      created += 1;
-    }
+    await payload.create({ collection: "events", overrideAccess: true, data });
+    created += 1;
   }
 
   await pool.end();
   console.log(`[events] source=${sourceFile}`);
-  console.log(`[events] imported=${sourceEvents.length} created=${created} updated=${updated}`);
+  console.log(`[events] imported=${sourceEvents.length} created=${created} skippedExisting=${skippedExisting}`);
   console.log(`[events] photo-from-catalog=${catalogPhotos} beltrip-fallback=${fallbackPhotos}`);
   console.log("[events] all source rows remain status=archived, sourceYear=2024; no date shifting performed");
 }

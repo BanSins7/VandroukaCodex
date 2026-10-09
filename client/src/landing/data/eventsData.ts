@@ -316,36 +316,95 @@ export function eventsForCalendarSelection(
 }
 
 
-/** Combine current-year CMS events with historic calendar data, without
- * pretending an event from 2024 is an occurrence in 2026. Current year first. */
+/**
+ * A source card in the verified set of 179 describes an annual EVENT SERIES.
+ * Its historic eventDate is evidence about that edition, never evidence that
+ * the same calendar day is confirmed in a later year.
+ */
+export function isAnnualSourceEvent(event: AppEvent): boolean {
+  const index = Number(event.sourceIndex ?? event.sourceRow);
+  return Number.isInteger(index) && index >= 1 && index <= 179;
+}
+
+export function eventDateConfirmedForYear(event: AppEvent, year: number): boolean {
+  return eventYear(event) === year && parseCalendarDate(event.eventDate) !== null;
+}
+
+/**
+ * Month(s) of an historic edition are only a SEASONAL hint for later years.
+ * In particular, this does not transfer its day of month to the selected year.
+ */
+function historicSeasonMonths(event: AppEvent): number[] {
+  const start = parseCalendarDate(event.eventDate);
+  if (!start) return broadMonthIndexes(event);
+  const end = parseCalendarDate(event.eventEndDate);
+  if (!end || end.getTime() < start.getTime()) return [start.getMonth()];
+  const months = new Set<number>();
+  const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+  const last = new Date(end.getFullYear(), end.getMonth(), 1);
+  for (let index = 0; cursor <= last && index < 12; index++) {
+    months.add(cursor.getMonth());
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+  return [...months];
+}
+
+/**
+ * The public date wheel shows confirmed events on their real dates and
+ * recurring source events as seasonal discovery. It must never imply that
+ * 2024-10-12 has automatically become the 2027-10-12 occurrence.
+ */
 export function eventsForCalendarSelectionAcrossYears(
   source: AppEvent[],
   selectedDate: Date,
   categories: EventCategoryId[] = [],
   limit = 12,
 ) {
+  if (limit <= 0) return { events: [] as AppEvent[], mode: "empty" as const };
   const year = selectedDate.getFullYear();
-  const years = [year, ...new Set(source.map(eventYear).filter((value): value is number => value != null))
-    .values()].filter((value, index, list) => list.indexOf(value) === index);
-  const matched: AppEvent[] = [];
-  const seen = new Set<string>();
-  let anyExact = false;
-  for (const sourceYear of years) {
-    const date = new Date(sourceYear, selectedDate.getMonth(), selectedDate.getDate(), 12);
-    const exact = filterEventsForDay(source, date, categories, source.length);
-    const broad = broadDateEventsForMonth(source, sourceYear, selectedDate.getMonth(), categories, source.length);
-    if (exact.length) anyExact = true;
-    for (const event of combineExactAndBroad(exact, broad, source.length)) {
-      if (!seen.has(event.id)) { matched.push(event); seen.add(event.id); }
-    }
+  const month = selectedDate.getMonth();
+  const belongsToCategory = (event: AppEvent) => categories.length === 0 || categories.includes(eventCategoryId(event.category));
+
+  // Day-precise cards belong ONLY to their verified edition year.
+  const confirmed = filterEventsForDay(source, selectedDate, categories, source.length);
+  const broad = broadDateEventsForMonth(source, year, month, categories, source.length);
+  const exact = combineExactAndBroad(confirmed, broad, source.length);
+  const seen = new Set(exact.map((event) => event.id));
+  // If the CMS publishes a real edition this year, suppress the old edition
+  // of that same annual series in seasonal recommendations.
+  const confirmedSeries = new Set(source
+    .filter((event) => eventDateConfirmedForYear(event, year))
+    .map((event) => Number(event.sourceIndex ?? event.sourceRow))
+    .filter((index) => Number.isInteger(index) && index >= 1 && index <= 179));
+
+  const seasonal = source
+    .filter((event) => isAnnualSourceEvent(event) && eventYear(event) !== year && belongsToCategory(event)
+      && !confirmedSeries.has(Number(event.sourceIndex ?? event.sourceRow))
+      && historicSeasonMonths(event).includes(month))
+    .sort((a, b) => (parseCalendarDate(a.eventDate)?.getDate() ?? 32) - (parseCalendarDate(b.eventDate)?.getDate() ?? 32)
+      || a.title.localeCompare(b.title, "ru"))
+    .filter((event) => {
+      if (seen.has(event.id)) return false;
+      seen.add(event.id);
+      return true;
+    });
+
+  const events = [...exact, ...seasonal].slice(0, limit);
+  if (events.length) {
+    const mode = confirmed.length ? ("day" as const) : broad.length ? ("broad" as const) : ("seasonal" as const);
+    return { events, mode };
   }
-  if (matched.length) return { events: matched.slice(0, limit), mode: anyExact ? ("day" as const) : ("broad" as const) };
-  for (const sourceYear of years) {
-    const date = new Date(sourceYear, selectedDate.getMonth(), selectedDate.getDate(), 12);
-    const selection = eventsForCalendarSelection(source, date, categories, limit);
-    if (selection.events.length) return selection;
-  }
+  const nearest = nearestEvents(source, selectedDate, categories, limit, year);
+  if (nearest.length) return { events: nearest, mode: "nearest" as const };
   return { events: [] as AppEvent[], mode: "empty" as const };
+}
+
+/** Public wording for annually recurring series with an unconfirmed edition date. */
+export function annualEventDateNotice(locale: string): string {
+  if (locale.startsWith("en")) return "Annual event · date to be confirmed";
+  if (locale.startsWith("be")) return "Штогадовая падзея · дата ўдакладняецца";
+  if (locale.startsWith("zh")) return "年度活动 · 日期待确认";
+  return "Ежегодное событие · дата уточняется";
 }
 
 export function filterEventsForMonth(

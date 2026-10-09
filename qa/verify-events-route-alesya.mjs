@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import vm from "node:vm";
 
 const read = (file) => fs.readFileSync(file, "utf8");
 const data = JSON.parse(read("client/src/landing/data/allEvents179.json"));
@@ -117,10 +118,39 @@ check(
   migration.includes("alesya_enabled=false"),
 );
 
+// Execute the actual TypeScript coordinate guard in isolation. String checks for
+// "!= null" would reject valid refactors that fail closed on missing coordinates.
 check(
   "null event coordinates never become 0,0 route points",
-  read("client/src/lib/calendarEventRoute.ts").includes("event.latitude != null")
-    && read("client/src/lib/calendarEventRoute.ts").includes("event.longitude != null"),
+  (() => {
+    const source = read("client/src/lib/calendarEventRoute.ts");
+    const matched = source.match(/export function eventHasRouteCoordinates\([\s\S]*?\n\}/);
+    if (!matched) return false;
+    const javascript = matched[0].replace(
+      "export function eventHasRouteCoordinates(event: AppEvent | null | undefined): event is AppEvent {",
+      "function eventHasRouteCoordinates(event) {",
+    );
+    try {
+      const guard = vm.runInNewContext(`(${javascript})`, Object.create(null), { timeout: 1000 });
+      const cases = [
+        [null, false],
+        [undefined, false],
+        [{ latitude: null, longitude: 27.5 }, false],
+        [{ latitude: 53.9, longitude: null }, false],
+        [{ latitude: 0, longitude: 0 }, false],
+        [{ latitude: "", longitude: 27.5 }, false],
+        [{ latitude: "not-a-number", longitude: 27.5 }, false],
+        [{ latitude: 59, longitude: 27.5 }, false],
+        [{ latitude: 53.9, longitude: 12 }, false],
+        [{ latitude: 53.9, longitude: 27.56 }, true],
+        [{ latitude: "53.9", longitude: "27.56" }, true],
+      ];
+      return cases.every(([input, expected]) => guard(input) === expected);
+    } catch (error) {
+      console.error("Coordinate guard runtime test failed:", error);
+      return false;
+    }
+  })(),
 );
 
 if (process.exitCode) process.exit(process.exitCode);

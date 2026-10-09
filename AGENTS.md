@@ -441,3 +441,12 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - Chat pagination uses a base64url cursor of `{t: ISO timestamp, id: message ID}` with stable PostgreSQL `(created_at,id)` descending order.
 - Poll creation/voting follows the same paid-plan gate as other group chat actions. Revisit only if product explicitly chooses a separate free-poll entitlement.
 - Run `node qa/verify-product-p0-p2-fixes.mjs`, `node qa/verify-five-targeted-fixes.mjs`, `node qa/verify-alesya-route-grounding.mjs`, full backend/frontend builds and production QA before deployment. Functional E2E and two-user PostgreSQL tests are still required for release acceptance.
+
+## 2026-10-09 — Wave 2 CMS publication and annual-event calendar
+
+- Public `GET /api/cms/events` is allowlist-filtered *after* serialization: published + verified or archived + verified/historical only. A draft/unknown CMS status must never be mapped to `published`.
+- All 179 historical source rows are annual event **series**, not automatically confirmed dates for subsequent years. The public date wheel may use their months as seasonal discovery only; exact matching of day requires a verified edition in the selected year. Never mutate route dates to fake a future edition.
+- For a confirmed new edition using the same `sourceRow`, suppress redundant seasonal baseline selection for that annual series.
+- Maintain consistent Russian/Belarusian/English/Chinese notices for unconfirmed annual-event dates across public and dashboard event cards.
+- New required offline regression: `node qa/verify-wave2.mjs`; original `qa/verify-cms-event-integrity.mjs` is retained. Live E2E and restore tests are separate release gates.
+- Payment processing, billing, WebPay, and associated business rules are explicitly outside this wave.

@@ -6,7 +6,7 @@ import { ArrowLeft, CalendarDays, ExternalLink, Mail, MapPin, Phone, Plus, UserR
 import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
-import { allEvents } from "../data/eventsData";
+import { allEvents, isAnnualSourceEvent, annualEventDateNotice } from "../data/eventsData";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
@@ -30,7 +30,7 @@ export default function EventDetail({ id }: { id: string }) {
   const event = sourceEvent ? localizeEvent(sourceEvent, locale) : null;
   const formattedDate = event ? formatEventDate(event, BROWSER_LOCALE_TAGS[locale]) : "";
   const officialLink = event?.link && /^https?:\/\//i.test(event.link) ? event.link : null;
-  const mapLink = event?.latitude != null && event?.longitude != null
+  const mapLink = eventHasRouteCoordinates(sourceEvent)
     ? `https://yandex.ru/maps/?pt=${event.longitude},${event.latitude}&z=14&l=map`
     : null;
 
@@ -49,8 +49,12 @@ export default function EventDetail({ id }: { id: string }) {
       showToast.success(
         t("tripWorkspace.route.nearbySuggestion.added", { name: sourceEvent.title }),
       );
-    } catch {
-      showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+    } catch (error) {
+      if (error instanceof Error && error.message === "EVENT_OUTSIDE_TRIP") {
+        showToast.info("Дата данного выпуска не входит в поездку. Для другого года уточните расписание мероприятия.");
+      } else {
+        showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
+      }
     } finally {
       setAdding(false);
     }
@@ -98,9 +102,13 @@ export default function EventDetail({ id }: { id: string }) {
                   <span className="bg-transparent border border-black/10 text-black/80 text-[10px] md:text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
                     {event.category}
                   </span>
-                  {event.status === "archived" ? (
+                  {isAnnualSourceEvent(sourceEvent) ? (
                     <span className="bg-neutral-100 border border-black/10 text-black/60 text-[10px] md:text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
-                      {t("event.archive", { defaultValue: "Архив 2024" })}
+                      {annualEventDateNotice(locale)}
+                    </span>
+                  ) : event.status === "archived" ? (
+                    <span className="bg-neutral-100 border border-black/10 text-black/60 text-[10px] md:text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
+                      {t("event.archive", { defaultValue: "Архив" })}
                     </span>
                   ) : null}
                 </div>
