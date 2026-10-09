@@ -5,6 +5,7 @@ import {
   classifyAlesyaScope,
 } from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
+import { buildAnnualEventKnowledgeForAlesya, needsAnnualEventKnowledge } from "@/lib/eventKnowledge";
 import { browserAccessToken, requireTripReadAccess } from "@/lib/alesyaTripAccess";
 import {
   detectAlesyaLanguage,
@@ -72,6 +73,12 @@ export async function POST(req: NextRequest) {
       { accessToken: browserAccessToken(req) }
     );
     systemPrompt = ragResult.prompt;
+    if (needsAnnualEventKnowledge(userMessage)) {
+      systemPrompt += `\n\n--- Ежегодные мероприятия BELTRIP ---\n${buildAnnualEventKnowledgeForAlesya(userMessage, {
+        startDate: typeof context?.group?.startDate === "string" ? context.group.startDate : undefined,
+        endDate: typeof context?.group?.endDate === "string" ? context.group.endDate : undefined,
+      })}`;
+    }
 
     const aiRes = await createChatCompletion({
       task: "chat",

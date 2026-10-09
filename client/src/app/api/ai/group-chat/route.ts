@@ -15,6 +15,7 @@ import {
   renderVerifiedRouteReduction,
   verifiedTripStops,
 } from "@/lib/alesyaRouteOptimization";
+import { buildAnnualEventKnowledgeForAlesya, needsAnnualEventKnowledge, findAnnualEventMatches } from "@/lib/eventKnowledge";
 import {
   appendRagToSystemPromptWithMeta,
   fetchAlesyaTripSnapshot,
@@ -539,6 +540,30 @@ ${persistedTripContext.slice(0, 9500)}`;
         { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired, accessToken: req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") }
       );
       systemPrompt = ragResult.prompt;
+    }
+
+    // The 179 annually recurring event series form a separate curated source.
+    // Retrieve by event title/theme/season even when the semantic RAG planner
+    // mistakenly skips location RAG. This does NOT replace Express RAG.
+    const eventQuery = [userMessage, analysis.resolvedQuestion, analysis.retrievalQuery]
+      .filter((value): value is string => Boolean(value && value.trim()))
+      .join(" ");
+    if (needsAnnualEventKnowledge(eventQuery)) {
+      const matches = findAnnualEventMatches(eventQuery, {
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        destination: trip.destination,
+        currentCity: trip.currentCity,
+      });
+      systemPrompt += `\n\n--- Ежегодные мероприятия BELTRIP (проверенные карточки) ---\n${buildAnnualEventKnowledgeForAlesya(eventQuery, {
+        startDate: trip.startDate,
+        endDate: trip.endDate,
+        destination: trip.destination,
+        currentCity: trip.currentCity,
+      })}`;
+      if (matches.length > 0) {
+        systemPrompt += "\nУказанные фестивали/мероприятия разрешено рекомендовать как события, отдельно от списка разрешённых POI. Не превращай их в несуществующие остановки маршрута и не утверждай неподтверждённые даты будущих выпусков.";
+      }
     }
 
     const groundedPoiNames = Array.from(new Set([

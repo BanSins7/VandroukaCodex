@@ -5,10 +5,10 @@ import {
 } from "@/lib/alesyaCardAssets";
 import type { AlesyaReply } from "@/lib/alesyaMessage";
 import { buildTripBriefForAlesya, buildTripSummaryFallback } from "@/lib/tripBriefForAlesya";
+import { buildEventKnowledgeForAlesya } from "@/lib/eventKnowledge";
 import i18n from "@/i18n/config";
 import { buildAlesyaBudgetPromptBlock } from "@/lib/alesyaBudgetGuard";
 import { estimateAlesyaTripBudget } from "@/lib/alesyaBudgetGuard";
-import { buildEventKnowledgeForAlesya } from "@/lib/eventKnowledge";
 
 export type AlesyaIntent =
   | "greeting"
@@ -388,7 +388,9 @@ export function buildConversationalFallback(
 
 export function buildDialogueAiContext(trip: Trip, messages: GroupMessage[], currentUserId?: string, question = "") {
   const baseTripBrief = buildTripBriefForAlesya(trip);
-  const eventKnowledge = buildEventKnowledgeForAlesya(trip, question);
+  // Brief annual-event guidelines accompany the conversation for compatibility.
+  // The trusted Next.js API independently retrieves detailed event cards.
+  const eventKnowledge = buildEventKnowledgeForAlesya(trip, question).split("\n").slice(0, 4).join("\n");
   const tripBrief = `${baseTripBrief}\n\n${eventKnowledge}`;
   const currentLocation = currentUserId
     ? (trip.liveLocations ?? []).find((location) => location.userId === currentUserId)
