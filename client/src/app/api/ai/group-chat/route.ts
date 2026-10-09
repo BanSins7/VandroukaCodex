@@ -366,8 +366,7 @@ export async function POST(req: NextRequest) {
     const billingBlock = await assertPaidAlesyaAccess(req, tripId);
     if (billingBlock) return billingBlock;
 
-    const currentUserId = typeof aiContext.currentUserId === "string" ? aiContext.currentUserId : undefined;
-    const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext), currentUserId);
+    const tripSnapshot = await fetchAlesyaTripSnapshot(tripId, currentLocationFromContext(aiContext), req.headers.get("authorization")?.replace(/^Bearer\s+/i, ""));
     const persistedTripContext = tripSnapshot?.context?.trim() ?? "";
     const onboardingPreferences = String(aiContext.tripBrief ?? "").trim();
     // The server snapshot is authoritative for live trip state, while the
@@ -435,7 +434,7 @@ export async function POST(req: NextRequest) {
         systemPrompt,
         analysis.retrievalQuery || analysis.resolvedQuestion || userMessage,
         tripId,
-        { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired, currentUserId }
+        { allowLiveTransport: false, forceWebSearch: analysis.freshnessRequired, accessToken: req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") }
       );
       systemPrompt = ragResult.prompt;
     }

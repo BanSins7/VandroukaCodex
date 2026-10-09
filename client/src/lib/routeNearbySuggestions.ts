@@ -57,6 +57,9 @@ export interface RouteNearbySuggestion {
   anchorToStopId: string;
   kind?: "place" | "event";
   eventDateLabel?: string;
+  eventStartDate?: string | null;
+  eventEndDate?: string | null;
+  eventTime?: string | null;
   eventSourceYear?: number;
 }
 
@@ -519,6 +522,9 @@ export function buildRouteEventSuggestions({
         category: "event",
         kind: "event",
         eventDateLabel: event.dateLabel,
+        eventStartDate: event.eventDate,
+        eventEndDate: event.eventEndDate,
+        eventTime: event.eventTime,
         eventSourceYear: event.sourceYear,
         distanceKm: projection.distanceKm,
         score: 100 - projection.distanceKm,

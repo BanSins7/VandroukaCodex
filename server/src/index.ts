@@ -33,6 +33,7 @@ import { ragRouter } from "./rag/routes.js";
 import { backfillAllSharedCounts } from "./friends/sharedCount.js";
 import { validateServerEnv } from "./env.js";
 import { emailDeliveryStatus, verifyEmailTransport } from "./lib/email.js";
+import { pool } from "./db.js";
 import { backfillMissingRoutesFromSelections } from "./trips/routeFromSelections.js";
 import { guestPlannerRouter } from "./guestPlanner/routes.js";
 import { transportRouter } from "./routes/transport.js";
@@ -71,7 +72,28 @@ app.use("/api/guest-planner", express.json({ limit: "32kb" }), guestPlannerRoute
 app.use(express.json({ limit: "5mb" }));
 app.use("/uploads", express.static(uploadsRoot, { maxAge: "30d" }));
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, email: emailDeliveryStatus() }));
+app.get("/api/health/live", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ ok: true });
+});
+
+const readiness = async (_req: express.Request, res: express.Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    // pg supports per-query timeouts at runtime, although @types/pg does not
+    // declare query_timeout in QueryConfig. Avoid excess-property checks by
+    // passing the same runtime configuration as a named object.
+    const readinessQuery = { text: "SELECT 1", query_timeout: 3000 };
+    await pool.query(readinessQuery);
+    res.json({ ok: true, database: "ready", email: emailDeliveryStatus() });
+  } catch (err) {
+    console.error("[health] PostgreSQL readiness failed:", err);
+    res.status(503).json({ ok: false, database: "unavailable" });
+  }
+};
+// Keep the legacy endpoint for existing deploy probes, but make it readiness-aware.
+app.get("/api/health/ready", readiness);
+app.get("/api/health", readiness);
 app.use("/api", deployRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/trips", tripsRouter);

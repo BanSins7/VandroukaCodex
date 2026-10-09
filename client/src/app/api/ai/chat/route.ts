@@ -5,6 +5,7 @@ import {
   classifyAlesyaScope,
 } from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
+import { browserAccessToken, requireTripReadAccess } from "@/lib/alesyaTripAccess";
 import {
   detectAlesyaLanguage,
   localizedAlesyaUnavailable,
@@ -22,6 +23,12 @@ export async function POST(req: NextRequest) {
     const { message, conversationHistory, context } = await req.json();
     const userMessage = String(message ?? "").trim();
     const surface = context?.surface === "dashboard" ? "dashboard" : "legacy-chat";
+    const tripId = typeof context?.tripId === "string" && context.tripId.trim()
+      ? context.tripId.trim() : undefined;
+    if (tripId) {
+      const denied = await requireTripReadAccess(req, tripId);
+      if (denied) return denied;
+    }
 
     const scope = await classifyAlesyaScope(userMessage, surface);
     if (!scope.allowed && scope.reply) {
@@ -40,7 +47,7 @@ export async function POST(req: NextRequest) {
       surface,
       mode: "reply",
       trip: {
-        tripId: context?.tripId,
+        tripId,
         dashboardView: context?.view,
         memberCount: context?.group?.memberCount,
         startDate: context?.group?.startDate,
@@ -61,7 +68,8 @@ export async function POST(req: NextRequest) {
     const ragResult = await appendRagToSystemPromptWithMeta(
       systemPrompt,
       userMessage,
-      context?.tripId as string | undefined
+      tripId,
+      { accessToken: browserAccessToken(req) }
     );
     systemPrompt = ragResult.prompt;
 

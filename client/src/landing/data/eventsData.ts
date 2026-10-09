@@ -88,26 +88,34 @@ function comparableEventTitle(value: string) {
     .trim();
 }
 
-/**
- * The verified 179-event snapshot is authoritative for event identity,
- * dates/details and the customer-supplied local image mapping. CMS can still
- * contribute fields that are absent from the snapshot, but it cannot remove
- * historical calendar rows merely because no event photo was supplied.
- */
+/** Keep historic snapshot rows, apply CMS editorial changes, and append new published events.
+ * An event with the same title but a different year is a distinct edition. */
 export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
   const byId = new Map(source.map((event) => [event.id, event]));
-  const byTitle = new Map(source.map((event) => [comparableEventTitle(event.title), event]));
-
-  return allEvents.map((curated) => {
-    const cms = byId.get(curated.id) ?? byTitle.get(comparableEventTitle(curated.title));
+  const usedIds = new Set<string>();
+  const merged = allEvents.map((historic) => {
+    const cms = byId.get(historic.id) ?? source.find((candidate) =>
+      comparableEventTitle(candidate.title) === comparableEventTitle(historic.title)
+      && eventYear(candidate) === eventYear(historic)
+    );
+    if (!cms) return historic;
+    usedIds.add(cms.id);
     return {
-      ...(cms ?? {}),
-      ...curated,
-      id: curated.id,
-      image: curated.image,
-      status: curated.status ?? cms?.status ?? "archived",
+      ...historic,
+      ...cms,
+      id: historic.id,
+      image: cms.image || historic.image,
+      status: cms.status ?? historic.status,
     };
   });
+  const historicIds = new Set(allEvents.map((event) => event.id));
+  for (const cms of source) {
+    if (!cms.id || !cms.title?.trim() || cms.status !== "published") continue;
+    if (usedIds.has(cms.id) || historicIds.has(cms.id)) continue;
+    merged.push(cms);
+    usedIds.add(cms.id);
+  }
+  return merged;
 }
 
 export function eventYear(event: AppEvent): number | null {
@@ -286,6 +294,39 @@ export function eventsForCalendarSelection(
   const nearest = nearestEvents(source, selectedDate, categories, limit, selectedDate.getFullYear());
   if (nearest.length) return { events: nearest, mode: "nearest" as const };
 
+  return { events: [] as AppEvent[], mode: "empty" as const };
+}
+
+
+/** Combine current-year CMS events with historic calendar data, without
+ * pretending an event from 2024 is an occurrence in 2026. Current year first. */
+export function eventsForCalendarSelectionAcrossYears(
+  source: AppEvent[],
+  selectedDate: Date,
+  categories: EventCategoryId[] = [],
+  limit = 12,
+) {
+  const year = selectedDate.getFullYear();
+  const years = [year, ...new Set(source.map(eventYear).filter((value): value is number => value != null))
+    .values()].filter((value, index, list) => list.indexOf(value) === index);
+  const matched: AppEvent[] = [];
+  const seen = new Set<string>();
+  let anyExact = false;
+  for (const sourceYear of years) {
+    const date = new Date(sourceYear, selectedDate.getMonth(), selectedDate.getDate(), 12);
+    const exact = filterEventsForDay(source, date, categories, source.length);
+    const broad = broadDateEventsForMonth(source, sourceYear, selectedDate.getMonth(), categories, source.length);
+    if (exact.length) anyExact = true;
+    for (const event of combineExactAndBroad(exact, broad, source.length)) {
+      if (!seen.has(event.id)) { matched.push(event); seen.add(event.id); }
+    }
+  }
+  if (matched.length) return { events: matched.slice(0, limit), mode: anyExact ? ("day" as const) : ("broad" as const) };
+  for (const sourceYear of years) {
+    const date = new Date(sourceYear, selectedDate.getMonth(), selectedDate.getDate(), 12);
+    const selection = eventsForCalendarSelection(source, date, categories, limit);
+    if (selection.events.length) return selection;
+  }
   return { events: [] as AppEvent[], mode: "empty" as const };
 }
 

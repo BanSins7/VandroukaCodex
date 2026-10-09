@@ -102,6 +102,7 @@ export interface RoutePlanningState {
   selectedServiceStops: RouteServiceStopSelection[];
   recommendedPlaceIds: string[];
   dismissedSuggestedPlaceIds?: string[];
+  dismissedSuggestedEventIds?: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
 }

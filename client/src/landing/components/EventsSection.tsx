@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ChevronUp, ChevronDown, ChevronDown as ChevronDropdown } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { allEvents, eventYear, eventsForCalendarSelection } from "../data/eventsData";
+import { allEvents, eventsForCalendarSelectionAcrossYears } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
@@ -67,9 +67,7 @@ export default function EventsSection() {
   // are matched by month/day so the UI does not need a year/archive switch.
   const visibleDate = yearDays[scrollIndex]?.value ?? new Date();
   const sourceEvents = cmsEvents.filter((event) => event.status !== "draft");
-  const sourceYear = sourceEvents.map(eventYear).find((value): value is number => value != null) ?? visibleDate.getFullYear();
-  const sourceDate = new Date(sourceYear, visibleDate.getMonth(), visibleDate.getDate(), 12, 0, 0, 0);
-  const selection = eventsForCalendarSelection(sourceEvents, sourceDate, [], 3);
+  const selection = eventsForCalendarSelectionAcrossYears(sourceEvents, visibleDate, [], 3);
   const events = selection.events.map((event) => localizeEvent(event, locale));
 
   return (

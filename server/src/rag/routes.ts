@@ -6,6 +6,8 @@ import { retrieveRoutePlacesOnly } from "./routePlaces.js";
 import { fetchTransportBetween, formatTransportContext } from "./transportContext.js";
 import { searchLiveServices } from "./liveServices.js";
 import { fetchTripContextSnapshot } from "./tripContext.js";
+import { verifyAccess } from "../auth/jwt.js";
+import { authorizeTrip } from "../trips/access.js";
 
 export const ragRouter = Router();
 
@@ -23,7 +25,6 @@ const contextSchema = z.object({
   tripId: z.string().optional(),
   allowLiveTransport: z.boolean().optional(),
   forceWebSearch: z.boolean().optional(),
-  currentUserId: z.string().min(1).max(120).optional(),
 });
 
 const tripContextSchema = z.object({
@@ -32,7 +33,6 @@ const tripContextSchema = z.object({
     lat: z.number().finite(),
     lng: z.number().finite(),
   }).optional(),
-  currentUserId: z.string().min(1).max(120).optional(),
 });
 
 const routePlacesSchema = z.object({
@@ -51,6 +51,35 @@ const liveServicesSchema = z.object({
 });
 
 
+/** A trusted service may request trip data only on behalf of a verified trip reader.
+ * Never authorize using a client-supplied currentUserId or the service token alone. */
+async function authorizedTripUser(req: Request, res: Response, tripId: string): Promise<string | null> {
+  const bearer = req.header("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const user = bearer ? verifyAccess(bearer) : null;
+  if (!user?.sub) {
+    res.status(401).json({ error: "Authentication required", code: "AUTH_REQUIRED" });
+    return null;
+  }
+  const access = await authorizeTrip(tripId, user.sub, "trip:read");
+  if (!access.ok) {
+    res.status(access.status).json({ error: access.error, code: access.code });
+    return null;
+  }
+  return user.sub;
+}
+
+ragRouter.post("/authorize-trip", requireServiceAuth, async (req, res) => {
+  const parsed = tripContextSchema.pick({ tripId: true }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  try {
+    const userId = await authorizedTripUser(req, res, parsed.data.tripId);
+    if (userId) res.json({ ok: true });
+  } catch (err) {
+    console.error("[rag] trip authorization failed:", err);
+    res.status(503).json({ error: "Access verification unavailable" });
+  }
+});
+
 ragRouter.post("/trip-context", requireServiceAuth, async (req, res) => {
   const parsed = tripContextSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -58,9 +87,11 @@ ragRouter.post("/trip-context", requireServiceAuth, async (req, res) => {
   }
 
   try {
+    const userId = await authorizedTripUser(req, res, parsed.data.tripId);
+    if (!userId) return;
     const snapshot = await fetchTripContextSnapshot(parsed.data.tripId, {
       currentLocation: parsed.data.currentLocation,
-      currentUserId: parsed.data.currentUserId,
+      currentUserId: userId,
     });
     if (!snapshot) return res.status(404).json({ error: "Trip not found" });
     return res.json(snapshot);
@@ -77,11 +108,15 @@ ragRouter.post("/context", requireServiceAuth, async (req, res) => {
   }
 
   try {
+    const userId = parsed.data.tripId
+      ? await authorizedTripUser(req, res, parsed.data.tripId)
+      : null;
+    if (parsed.data.tripId && !userId) return;
     const result = await retrieveRagContext(parsed.data.query, {
       tripId: parsed.data.tripId,
       allowLiveTransport: parsed.data.allowLiveTransport,
       forceWebSearch: parsed.data.forceWebSearch,
-      currentUserId: parsed.data.currentUserId,
+      currentUserId: userId ?? undefined,
     });
     res.json(result);
   } catch (err) {

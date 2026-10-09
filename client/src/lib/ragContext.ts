@@ -40,7 +40,7 @@ export interface AlesyaTripSnapshot {
 export async function fetchAlesyaTripSnapshot(
   tripId: string | undefined,
   currentLocation?: { lat: number; lng: number },
-  currentUserId?: string
+  accessToken?: string
 ): Promise<AlesyaTripSnapshot | null> {
   if (!tripId) return null;
   const token = process.env.SERVICE_TOKEN;
@@ -52,8 +52,9 @@ export async function fetchAlesyaTripSnapshot(
       headers: {
         "Content-Type": "application/json",
         "x-service-token": token,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: JSON.stringify({ tripId, currentLocation, currentUserId }),
+      body: JSON.stringify({ tripId, currentLocation }),
       signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) return null;
@@ -67,7 +68,7 @@ export async function fetchAlesyaTripSnapshot(
 export async function fetchRagContext(
   query: string,
   tripId?: string,
-  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; currentUserId?: string } = {}
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; accessToken?: string } = {}
 ): Promise<RagContextPayload | null> {
   const token = process.env.SERVICE_TOKEN;
   if (!token) {
@@ -84,13 +85,13 @@ export async function fetchRagContext(
       headers: {
         "Content-Type": "application/json",
         "x-service-token": token,
+        ...(options.accessToken ? { Authorization: `Bearer ${options.accessToken}` } : {}),
       },
       body: JSON.stringify({
         query,
         tripId,
         allowLiveTransport: options.allowLiveTransport,
         forceWebSearch: options.forceWebSearch,
-        currentUserId: options.currentUserId,
       }),
       signal: AbortSignal.timeout(12000),
     });
@@ -128,7 +129,7 @@ export async function appendRagToSystemPromptWithMeta(
   basePrompt: string,
   userMessage: string,
   tripId?: string,
-  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; currentUserId?: string } = {}
+  options: { allowLiveTransport?: boolean; forceWebSearch?: boolean; accessToken?: string } = {}
 ): Promise<RagPromptResult> {
   const rag = await fetchRagContext(userMessage, tripId, options);
   if (!rag || rag.ragSkipped) {

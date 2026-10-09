@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import { allEvents, CATEGORIES, eventYear, eventsForCalendarSelection, type EventCategoryId } from "../data/eventsData";
+import { allEvents, CATEGORIES, eventsForCalendarSelectionAcrossYears, type EventCategoryId } from "../data/eventsData";
 import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
@@ -80,9 +80,7 @@ export default function Events() {
   // the public calendar matches events by the selected month/day.
   const visibleDate = yearDays[scrollIndex]?.value ?? new Date();
   const sourceEvents = cmsEvents.filter((event) => event.status !== "draft");
-  const sourceYear = sourceEvents.map(eventYear).find((value): value is number => value != null) ?? visibleDate.getFullYear();
-  const sourceDate = new Date(sourceYear, visibleDate.getMonth(), visibleDate.getDate(), 12, 0, 0, 0);
-  const selection = eventsForCalendarSelection(sourceEvents, sourceDate, selectedCategories, 9);
+  const selection = eventsForCalendarSelectionAcrossYears(sourceEvents, visibleDate, selectedCategories, 9);
   const events = selection.events.map((event) => localizeEvent(event, locale));
 
   return (

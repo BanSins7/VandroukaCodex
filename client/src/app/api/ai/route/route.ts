@@ -190,11 +190,11 @@ async function selectRouteIds(userMessage: string, places: RoutePlace[], context
     ? `\n- User prefers "${transportPref}" transport. Prioritize places reachable by ${transportPref} when possible (e.g., cities with railway stations for train, major roads for car).`
     : "";
 
-  const tripId = ctx.tripId as string | undefined;
+  // Public route generation is catalog-only. A client-supplied tripId is not proof of access.
   const ragResult = await appendRagToSystemPromptWithMeta(
     "You are a Belarus travel route planner for BELTRIP.",
     userMessage,
-    tripId
+    undefined
   );
 
   const ragBlock = ragResult.ragSkipped ? "" : `\nKnowledge base:\n${ragResult.prompt}`;

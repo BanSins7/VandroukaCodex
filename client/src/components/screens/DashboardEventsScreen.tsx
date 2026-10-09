@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronUp, CalendarDays, MapPin, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { allEvents, CATEGORIES, eventCategoryId, eventYear, eventsForCalendarSelection, type EventCategoryId } from "@/landing/data/eventsData";
+import { allEvents, CATEGORIES, eventCategoryId, eventsForCalendarSelectionAcrossYears, type EventCategoryId } from "@/landing/data/eventsData";
 import { useCmsEvents } from "@/landing/lib/cmsContent";
 import { useLandingCalendar } from "@/landing/lib/useLandingCalendar";
 import { parseCalendarDate } from "@/landing/lib/calendar";
@@ -79,14 +79,12 @@ export function DashboardEventsScreen() {
 
   const visibleDate = yearDays[scrollIndex]?.value ?? new Date();
   const sourceEvents = useMemo(() => cmsEvents.filter((event) => event.status !== "draft"), [cmsEvents]);
-  const sourceYear = sourceEvents.map(eventYear).find((value): value is number => value != null) ?? visibleDate.getFullYear();
-  const sourceDate = new Date(sourceYear, visibleDate.getMonth(), visibleDate.getDate(), 12, 0, 0, 0);
-  const selection = eventsForCalendarSelection(sourceEvents, sourceDate, selectedCategories, 9);
+  const selection = eventsForCalendarSelectionAcrossYears(sourceEvents, visibleDate, selectedCategories, 9);
   const events = selection.events.map((event) => localizeEvent(event, locale));
 
   useEffect(() => {
     if (initialEventFocusDone.current || !sourceEvents.length || !yearDays.length) return;
-    if (eventsForCalendarSelection(sourceEvents, sourceDate, [], 1).events.length > 0) {
+    if (eventsForCalendarSelectionAcrossYears(sourceEvents, visibleDate, [], 1).events.length > 0) {
       initialEventFocusDone.current = true;
       return;
     }
@@ -106,7 +104,7 @@ export function DashboardEventsScreen() {
     );
     if (targetIndex >= 0) setScrollIndex(targetIndex);
     initialEventFocusDone.current = true;
-  }, [setScrollIndex, sourceDate, sourceEvents, yearDays]);
+  }, [setScrollIndex, visibleDate, sourceEvents, yearDays]);
 
   const allFilteredEvents = useMemo(
     () => sourceEvents

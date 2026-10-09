@@ -81,6 +81,7 @@ import type { ParticipantTransportSnapshot } from "@/types/participantTransport"
 import { estimateTransportMetrics } from "@/lib/transportEstimator";
 import { buildRouteEventSuggestions, buildRouteNearbySuggestions, haversineDistanceKm, type RouteCorridorSegment, type RouteNearbySuggestion } from "@/lib/routeNearbySuggestions";
 import { allEvents } from "@/landing/data/eventsData";
+import { useCmsEvents } from "@/landing/lib/cmsContent";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
 import styles from "./TripRouteView.module.scss";
 
@@ -722,6 +723,11 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     [trip?.creationState?.selectedTripGoal, trip?.creationState?.selectedTripGoals]
   );
   const customTripWish = trip?.creationState?.customTripGoal?.trim() ?? "";
+  const cmsEvents = useCmsEvents(allEvents);
+  const dismissedEventIds = useMemo(
+    () => trip?.creationState?.routePlanning?.dismissedSuggestedEventIds ?? [],
+    [trip?.creationState?.routePlanning?.dismissedSuggestedEventIds]
+  );
   const dismissedSuggestionIds = useMemo(
     () => trip?.creationState?.routePlanning?.dismissedSuggestedPlaceIds ?? [],
     [trip?.creationState?.routePlanning?.dismissedSuggestedPlaceIds]
@@ -730,6 +736,10 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     const ids = new Set<string>();
     for (const stop of routeMapStops) {
       ids.add(stop.id);
+      if (stop.id.startsWith("route-event-")) ids.add(stop.id.slice("route-event-".length));
+      for (const tag of stop.tags ?? []) {
+        if (typeof tag?.id === "string" && tag.id.startsWith("route-event:")) ids.add(tag.id.slice("route-event:".length));
+      }
       if (stop.placeId) ids.add(stop.placeId);
       if (stop.place_id) ids.add(stop.place_id);
     }
@@ -806,14 +816,14 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
     setEventSuggestions(buildRouteEventSuggestions({
       routeSegments,
-      events: allEvents,
+      events: cmsEvents,
       tripStartDate: tripStartForEvents,
       tripEndDate: tripEndForEvents,
-      excludedIds: excludedSuggestionIds,
+      excludedIds: [...excludedSuggestionIds, ...dismissedEventIds],
       radiusKm: 10,
       limit: 12,
     }));
-  }, [excludedSuggestionIds, routeCorridorKey, routeSegments, tripEndForEvents, tripStartForEvents]);
+  }, [cmsEvents, dismissedEventIds, excludedSuggestionIds, routeCorridorKey, routeSegments, tripEndForEvents, tripStartForEvents]);
 
   const mapSuggestions = useMemo(
     () => [...nearbySuggestions, ...eventSuggestions]
@@ -844,12 +854,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
   const handleDismissNearbySuggestion = useCallback(async (suggestion: RouteNearbySuggestion) => {
     if (suggestionBusyId) return;
-    if (suggestion.kind === "event") {
-      setEventSuggestions((current) => current.filter((item) => item.id !== suggestion.id));
-      setActiveSuggestionId(null);
-      return;
-    }
-    const previousSuggestions = nearbySuggestions;
+    const isEvent = suggestion.kind === "event";
+    const previousSuggestions = isEvent ? eventSuggestions : nearbySuggestions;
     const routePlanning = trip?.creationState?.routePlanning ?? {
       routeInitialized: true,
       selectedRouteStops: [],
@@ -859,30 +865,34 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
       selectedPlaceModalId: null,
       lastAlesyaQuery: "",
       dismissedSuggestedPlaceIds: [],
+      dismissedSuggestedEventIds: [],
     };
+    const key = isEvent ? "dismissedSuggestedEventIds" : "dismissedSuggestedPlaceIds";
     const nextDismissed = [...new Set([
-      ...(routePlanning.dismissedSuggestedPlaceIds ?? []),
+      ...(routePlanning[key] ?? []),
       suggestion.id,
     ])];
 
     setSuggestionBusyId(suggestion.id);
-    setNearbySuggestions((current) => current.filter((item) => item.id !== suggestion.id));
+    if (isEvent) setEventSuggestions((current) => current.filter((item) => item.id !== suggestion.id));
+    else setNearbySuggestions((current) => current.filter((item) => item.id !== suggestion.id));
     setActiveSuggestionId(null);
     try {
       await useTripsStore.getState().patchCreationState(tripId, {
         routePlanning: {
           ...routePlanning,
-          dismissedSuggestedPlaceIds: nextDismissed,
+          [key]: nextDismissed,
         },
       });
       showToast.info(t("tripWorkspace.route.nearbySuggestion.dismissed", { name: suggestion.name }));
     } catch {
-      setNearbySuggestions(previousSuggestions);
+      if (isEvent) setEventSuggestions(previousSuggestions);
+      else setNearbySuggestions(previousSuggestions);
       showToast.error(t("tripWorkspace.route.nearbySuggestion.dismissError"));
     } finally {
       setSuggestionBusyId(null);
     }
-  }, [nearbySuggestions, suggestionBusyId, t, trip?.creationState?.routePlanning, tripId]);
+  }, [eventSuggestions, nearbySuggestions, suggestionBusyId, t, trip?.creationState?.routePlanning, tripId]);
 
   const handleAddNearbySuggestion = useCallback(async (suggestion: RouteNearbySuggestion) => {
     if (suggestionBusyId) return;
@@ -890,7 +900,49 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
 
     try {
       const placement = suggestionInsertionPlacement(stops, suggestion);
-      if (isGuest) {
+      if (suggestion.kind === "event") {
+        // CMS event IDs are not catalog POI IDs. Save an explicit custom route
+        // stop; the existing route API will rebuild its calendar entry atomically.
+        const eventStart = suggestion.eventStartDate?.slice(0, 10);
+        const eventEnd = suggestion.eventEndDate?.slice(0, 10) || eventStart;
+        const tripStart = tripStartForEvents?.slice(0, 10);
+        const tripEnd = tripEndForEvents?.slice(0, 10) || tripStart;
+        if (!eventStart || !eventEnd || !tripStart || !tripEnd) throw new Error("EVENT_DATE_MISSING");
+        const date = eventStart > tripStart ? eventStart : tripStart;
+        if (date > eventEnd || date > tripEnd) throw new Error("EVENT_OUTSIDE_TRIP");
+        const dayNumber = (value: string) => {
+          const [y, m, d] = value.split("-").map(Number);
+          return Date.UTC(y!, m! - 1, d!);
+        };
+        const day = Math.max(1, Math.round((dayNumber(date) - dayNumber(tripStart)) / 86400000) + 1);
+        const scheduleAnchor = placement.stopIndex > 0 ? stops[placement.stopIndex - 1] : stops[0];
+        const eventTime = suggestion.eventTime?.match(/\b([01]\d|2[0-3]):([0-5]\d)\b/);
+        const newStop: RouteStop = {
+          id: `route-event-${suggestion.id}`,
+          type: "custom",
+          day,
+          time: eventTime ? `${eventTime[1]}:${eventTime[2]}` : scheduleAnchor?.time ?? "12:00",
+          name: suggestion.name,
+          description: suggestion.description,
+          coordinates: suggestion.coordinates,
+          image: suggestion.image,
+          tags: [{ id: `route-event:${suggestion.id}`, labelKey: "tripWorkspace.calendar.types.activity" }],
+          source: "user-choice",
+        };
+        if (excludedSuggestionIds.includes(suggestion.id)) throw new Error("EVENT_ALREADY_ADDED");
+        const nextStops = [...stops.slice(0, placement.stopIndex), newStop, ...stops.slice(placement.stopIndex)];
+        const nextLegs = rebuildLegsForStops(nextStops, legs);
+        if (isGuest) {
+          setStops(nextStops);
+          setLegs(nextLegs);
+          setDisplayLegs(nextLegs);
+        } else {
+          await ensureTripOnServer(tripId);
+          await saveTripRoute(tripId, { stops: nextStops, legs: nextLegs });
+          dispatchItineraryUpdated(tripId);
+          await refetch();
+        }
+      } else if (isGuest) {
         const scheduleAnchor = placement.stopIndex > 0 ? stops[placement.stopIndex - 1] : stops[0];
         const newStop: RouteStop = {
           id: suggestion.id,
@@ -905,15 +957,11 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
           tags: [],
           source: "site-places",
         };
-        const nextStops = [
-          ...stops.slice(0, placement.stopIndex),
-          newStop,
-          ...stops.slice(placement.stopIndex),
-        ];
-        const rebuiltLegs = rebuildLegsForStops(nextStops, legs);
+        const nextStops = [...stops.slice(0, placement.stopIndex), newStop, ...stops.slice(placement.stopIndex)];
+        const nextLegs = rebuildLegsForStops(nextStops, legs);
         setStops(nextStops);
-        setLegs(rebuiltLegs);
-        setDisplayLegs(rebuiltLegs);
+        setLegs(nextLegs);
+        setDisplayLegs(nextLegs);
       } else {
         await ensureTripOnServer(tripId);
         await addLocationSelection(
@@ -952,6 +1000,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     }
   }, [
     currentMembershipId,
+    excludedSuggestionIds,
     isGuest,
     legs,
     refetch,
@@ -959,6 +1008,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
     stops,
     suggestionBusyId,
     t,
+    tripEndForEvents,
+    tripStartForEvents,
     tripId,
   ]);
 

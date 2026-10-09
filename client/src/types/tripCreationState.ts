@@ -40,6 +40,8 @@ export interface TripRoutePlanning {
   recommendedPlaceIds: string[];
   /** Catalog places the user explicitly removed from the translucent nearby suggestions for this trip. */
   dismissedSuggestedPlaceIds?: string[];
+  /** Event IDs removed from route corridor recommendations, persisted per trip. */
+  dismissedSuggestedEventIds?: string[];
   selectedPlaceModalId: string | null;
   lastAlesyaQuery: string;
 }
@@ -107,6 +109,7 @@ export const DEFAULT_TRIP_CREATION_STATE: TripCreationState = {
     selectedServiceStops: [],
     recommendedPlaceIds: [],
     dismissedSuggestedPlaceIds: [],
+    dismissedSuggestedEventIds: [],
     selectedPlaceModalId: null,
     lastAlesyaQuery: "",
   },

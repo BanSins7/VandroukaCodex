@@ -28,6 +28,8 @@ export const routePlanningSchema = z.object({
   selectedRouteStops: z.array(z.unknown()),
   servicePlaceIds: z.array(z.string()).optional().default([]),
   recommendedPlaceIds: z.array(z.string()),
+  dismissedSuggestedPlaceIds: z.array(z.string().max(160)).max(1000).optional().default([]),
+  dismissedSuggestedEventIds: z.array(z.string().max(160)).max(1000).optional().default([]),
   selectedPlaceModalId: z.string().nullable(),
   lastAlesyaQuery: z.string(),
 });
@@ -95,6 +97,8 @@ export function defaultTripCreationState(
       selectedRouteStops: [],
       servicePlaceIds: [],
       recommendedPlaceIds: [],
+      dismissedSuggestedPlaceIds: [],
+      dismissedSuggestedEventIds: [],
       selectedPlaceModalId: null,
       lastAlesyaQuery: "",
     },

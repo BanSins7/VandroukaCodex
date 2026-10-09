@@ -420,6 +420,8 @@ async function insertImportedTrip(
       })),
       servicePlaceIds: [],
       recommendedPlaceIds: places.map((place) => place.id),
+      dismissedSuggestedPlaceIds: [],
+      dismissedSuggestedEventIds: [],
       selectedPlaceModalId: null,
       lastAlesyaQuery: "",
     },
