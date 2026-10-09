@@ -6,6 +6,8 @@ import {
 } from "@/lib/alesyaCore";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 import { buildAnnualEventKnowledgeForAlesya, needsAnnualEventKnowledge } from "@/lib/eventKnowledge";
+import { readAlesyaPublishedEvents } from "@/lib/alesyaCmsEventContext";
+import { safeAlesyaConversationHistory } from "@/lib/alesyaConversationHistory";
 import { browserAccessToken, requireTripReadAccess } from "@/lib/alesyaTripAccess";
 import {
   detectAlesyaLanguage,
@@ -22,7 +24,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const { message, conversationHistory, context } = await req.json();
-    const userMessage = String(message ?? "").trim();
+    const userMessage = typeof message === "string" ? message.trim() : "";
+    if (!userMessage || userMessage.length > 3000) {
+      return Response.json({ error: "Invalid message", code: "INVALID_CHAT_MESSAGE" }, { status: 400 });
+    }
     const surface = context?.surface === "dashboard" ? "dashboard" : "legacy-chat";
     const tripId = typeof context?.tripId === "string" && context.tripId.trim()
       ? context.tripId.trim() : undefined;
@@ -73,8 +78,10 @@ export async function POST(req: NextRequest) {
       { accessToken: browserAccessToken(req) }
     );
     systemPrompt = ragResult.prompt;
-    if (needsAnnualEventKnowledge(userMessage)) {
+    const publishedEvents = await readAlesyaPublishedEvents();
+    if (needsAnnualEventKnowledge(userMessage, publishedEvents)) {
       systemPrompt += `\n\n--- Ежегодные мероприятия BELTRIP ---\n${buildAnnualEventKnowledgeForAlesya(userMessage, {
+        events: publishedEvents,
         startDate: typeof context?.group?.startDate === "string" ? context.group.startDate : undefined,
         endDate: typeof context?.group?.endDate === "string" ? context.group.endDate : undefined,
       })}`;
@@ -84,7 +91,7 @@ export async function POST(req: NextRequest) {
       task: "chat",
       messages: [
         { role: "system", content: systemPrompt },
-        ...(conversationHistory || []),
+        ...safeAlesyaConversationHistory(conversationHistory),
         { role: "user", content: userMessage },
       ],
       temperature: 0.8,

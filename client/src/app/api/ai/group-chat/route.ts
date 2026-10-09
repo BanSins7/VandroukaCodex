@@ -16,6 +16,7 @@ import {
   verifiedTripStops,
 } from "@/lib/alesyaRouteOptimization";
 import { buildAnnualEventKnowledgeForAlesya, needsAnnualEventKnowledge, findAnnualEventMatches } from "@/lib/eventKnowledge";
+import { readAlesyaPublishedEvents } from "@/lib/alesyaCmsEventContext";
 import {
   appendRagToSystemPromptWithMeta,
   fetchAlesyaTripSnapshot,
@@ -548,14 +549,17 @@ ${persistedTripContext.slice(0, 9500)}`;
     const eventQuery = [userMessage, analysis.resolvedQuestion, analysis.retrievalQuery]
       .filter((value): value is string => Boolean(value && value.trim()))
       .join(" ");
-    if (needsAnnualEventKnowledge(eventQuery)) {
+    const publishedEvents = await readAlesyaPublishedEvents();
+    if (needsAnnualEventKnowledge(eventQuery, publishedEvents)) {
       const matches = findAnnualEventMatches(eventQuery, {
+        events: publishedEvents,
         startDate: trip.startDate,
         endDate: trip.endDate,
         destination: trip.destination,
         currentCity: trip.currentCity,
       });
       systemPrompt += `\n\n--- Ежегодные мероприятия BELTRIP (проверенные карточки) ---\n${buildAnnualEventKnowledgeForAlesya(eventQuery, {
+        events: publishedEvents,
         startDate: trip.startDate,
         endDate: trip.endDate,
         destination: trip.destination,

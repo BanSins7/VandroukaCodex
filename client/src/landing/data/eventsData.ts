@@ -66,8 +66,8 @@ export function eventCategoryId(sourceCategory: string): EventCategoryId {
  *
  * The legacy curatedEvents constant remains intentionally available for
  * release QA of the original customer-supplied photo subset. The public
- * calendar itself now uses all 179 enriched events. Missing supplied photos
- * stay as an empty image and are rendered as a black placeholder.
+ * calendar itself now uses all 179 enriched events. Local photo paths must
+ * be checked for real file existence; a populated URL alone is insufficient.
  */
 const curatedEvents = curatedDocument.events as unknown as AppEvent[];
 void curatedEvents;
@@ -92,14 +92,32 @@ function comparableEventTitle(value: string) {
  * An event with the same title but a different year is a distinct edition. */
 export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
   const byId = new Map(source.map((event) => [event.id, event]));
+  const bySourceRow = Object.fromEntries(source
+    .filter((event) => Number.isInteger(event.sourceRow) && Number.isInteger(event.sourceYear)
+      && (!event.eventDate || eventYear(event) === event.sourceYear))
+    .map((event) => [`${event.sourceYear}:${event.sourceRow}`, event]));
   const usedIds = new Set<string>();
   const merged = allEvents.map((historic) => {
-    const cms = byId.get(historic.id) ?? source.find((candidate) =>
+    const cms = byId.get(historic.id)
+      ?? bySourceRow[`${historic.sourceYear}:${historic.sourceRow}`]
+      ?? source.find((candidate) =>
       comparableEventTitle(candidate.title) === comparableEventTitle(historic.title)
       && eventYear(candidate) === eventYear(historic)
     );
     if (!cms) return historic;
     usedIds.add(cms.id);
+    // Automatic CMS bootstrap imports the OLD 2024 document. It is an archive
+    // fallback, not an editorial override of the verified 179-event snapshot.
+    // Deliberately verified/published CMS edits may supersede that snapshot.
+    const legacyCmsSeed = cms.status === "archived" && cms.verificationStatus === "historical";
+    if (legacyCmsSeed) {
+      return {
+        ...cms,
+        ...historic,
+        id: historic.id,
+        image: historic.image || cms.image,
+      };
+    }
     return {
       ...historic,
       ...cms,

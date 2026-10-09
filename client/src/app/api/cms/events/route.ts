@@ -15,6 +15,7 @@ function getNullableText(value: unknown) {
 }
 
 function getNullableNumber(value: unknown) {
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim())) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -54,6 +55,7 @@ function toEvent(doc: unknown) {
     phone: getText(row.phone),
     email: getText(row.email),
     contactInfo: getText(row.contact_info),
+    sourceRow: getNullableNumber(row.source_row),
     sourceYear: getNullableNumber(row.source_year),
     sourceDateRaw: getText(row.source_date_raw),
     latitude: getNullableNumber(row.latitude),
@@ -80,7 +82,12 @@ export async function GET() {
       pagination: false,
     });
     return NextResponse.json(
-      { events: result.docs.map(toEvent), available: true },
+      {
+        events: result.docs.map(toEvent).filter((event) => event.status === "published"
+          ? event.verificationStatus === "verified"
+          : event.verificationStatus === "verified" || event.verificationStatus === "historical"),
+        available: true,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

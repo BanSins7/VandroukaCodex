@@ -12,6 +12,8 @@ export interface AnnualEventSearchOptions {
   destination?: string | null;
   currentCity?: string | null;
   limit?: number;
+  /** Already published CMS events merged with the 179 source cards, when available. */
+  events?: AppEvent[];
 }
 
 const IGNORED_QUERY_WORDS = new Set([
@@ -101,7 +103,7 @@ export function findAnnualEventMatches(question: string, options: AnnualEventSea
   const explicitEventIntent = /(?:событи|мероприят|фестивал|праздник|концерт|ярмарк|обряд|форум|конкурс|бал\b|выставк|календар|афиш|event|festival|concert)/iu.test(question);
   const hasMonthIntent = requestedMonths.size > 0 && explicitEventIntent;
   const genericEventRequest = explicitEventIntent && words.length === 0;
-  const ranked = allEvents.map((event) => {
+  const ranked = (options.events ?? allEvents).map((event) => {
     const title = normalized(`${event.title} ${(event.aliases ?? []).join(" ")}`);
     const titleTokens = significantTokens(title);
     const ownLocationTokens = significantTokens(event.location ?? "");
@@ -162,15 +164,15 @@ function renderEvent(event: AppEvent): string {
   ].filter(Boolean).join(" | ");
 }
 
-export function needsAnnualEventKnowledge(question: string): boolean {
+export function needsAnnualEventKnowledge(question: string, events: AppEvent[] = allEvents): boolean {
   return /(?:событи|мероприят|фестивал|праздник|концерт|ярмарк|обряд|форум|конкурс|бал\b|выставк|календар|афиш|event|festival|concert)/iu.test(question)
-    || findAnnualEventMatches(question, { limit: 1 }).some((match) => match.score >= 19);
+    || findAnnualEventMatches(question, { limit: 1, events }).some((match) => match.score >= 19);
 }
 
 export function buildAnnualEventKnowledgeForAlesya(question: string, options: AnnualEventSearchOptions = {}): string {
   const matches = findAnnualEventMatches(question, options);
   const preface = [
-    "СОБЫТИЙНЫЙ КАЛЕНДАРЬ BELTRIP: имеются 179 исследованных карточек мероприятий, рассматриваемых как ежегодные серии.",
+    "СОБЫТИЙНЫЙ КАЛЕНДАРЬ BELTRIP: имеются 179 исследованных карточек мероприятий, рассматриваемых как ежегодные серии, плюс проверенные опубликованные дополнения CMS, если доступны.",
     "Важно: не переносить историческую дату на будущий год автоматически. Источники (часто 2024) описывают конкретные выпуски, но НЕ подтверждают точную дату, программу, цену или факт проведения выпуска в 2026/2027/будущем году. Не называй такую дату подтверждённой для года поездки без актуального источника.",
     "Можно рассказывать об истории, обычной тематике и вероятном сезоне мероприятий; для будущего выпуска предупреждай о необходимости уточнить сроки у организатора.",
     "Не говори, что мероприятие неактуально только из-за архивного года источника. При этом не обещай проведение конкретного выпуска без подтверждения.",

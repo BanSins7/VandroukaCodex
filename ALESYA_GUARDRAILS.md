@@ -75,6 +75,10 @@ Rules:
 
 Regex/keyword detection may be used only as a failure fallback/hint, never as the authoritative classifier on the normal path.
 
+### Annual events and live CMS publication
+
+The baseline of 179 annually recurring Belarus events is a source of historic edition facts, not automatic confirmation of future dates. For event-related questions, both Next AI routes fetch current verified public CMS publications on each request and merge them with the 179 baseline events by stable source identity before retrieval. Draft/unverified CMS rows and non-public fields are excluded. If CMS/DB is unavailable, retain the baseline, do not claim a fresh publication check succeeded. Do not send event identities to the POI route mutation mechanism as arbitrary catalog IDs. Express location RAG continues to operate independently. Legacy client-supplied conversation history must never provide system/developer roles and is strictly bounded before forwarding to a model.
+
 ### Retrieval
 
 Use the semantic `retrievalQuery`, not a single extracted keyword.
