@@ -1,7 +1,6 @@
 import ResourceBrowser from "./ResourceBrowser";
-import AdminChromeFallback from "./AdminChromeFallback";
 
-/** RootPage owns the shell where available. Custom route fallback fills gaps only. */
+/** Payload RootPage renders the one shared native header and sidebar. */
 export default function AdminDataView() {
-  return <><AdminChromeFallback /><ResourceBrowser /></>;
+  return <ResourceBrowser />;
 }

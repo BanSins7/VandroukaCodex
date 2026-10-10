@@ -3,6 +3,17 @@ import { NextRequest } from "next/server";
 import { RESOURCE_ROLE_POLICY } from "@/admin/rolePolicy";
 import { AdminHttpError, adminErrorResponse, adminPool, requireAdmin } from "@/admin/server";
 
+const AUDIT_PUBLIC_FIELDS = new Set([
+  "id", "name", "title", "description", "start_date", "end_date", "workspace_mode",
+  "total_budget", "currency", "content_status", "is_active", "is_verified", "is_deleted",
+  "status", "owner_id", "organizer_id", "tag", "summary", "position", "is_published",
+  "city", "region", "address", "rating", "role", "alesya_enabled", "email", "trip_id",
+]);
+function safeAuditSnapshot(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => AUDIT_PUBLIC_FIELDS.has(key)));
+}
+
 /**
  * Admin-only grouped read model. Parents are paginated independently from the
  * child records; expanding one row loads that single parent's children.
@@ -11,11 +22,58 @@ import { AdminHttpError, adminErrorResponse, adminPool, requireAdmin } from "@/a
 export async function GET(req: NextRequest, context: { params: Promise<{ resource: string }> }) {
   try {
     const { resource } = await context.params;
-    if (resource !== "members" && resource !== "friends" && resource !== "messages") throw new AdminHttpError(404, "Раздел не найден");
+    if (resource !== "members" && resource !== "friends" && resource !== "messages" && resource !== "audit") throw new AdminHttpError(404, "Раздел не найден");
     await requireAdmin(req.headers, RESOURCE_ROLE_POLICY[resource]);
 
     const rawId = (req.nextUrl.searchParams.get("id") ?? "").trim();
     const db = adminPool();
+    if (resource === "audit") {
+      // Only the superadministrator may browse the complete audit timeline.
+      const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
+      const rawPage = Number.parseInt(req.nextUrl.searchParams.get("page") ?? "1", 10);
+      const page = Number.isFinite(rawPage) ? Math.min(Math.max(rawPage, 1), 1000000) : 1;
+      const limit = rawId ? 40 : 30;
+      const offset = (page - 1) * limit;
+      if (rawId) {
+        if (rawId.length > 200) throw new AdminHttpError(400, "Некорректный администратор");
+        const clauses = ["lower(admin_email) = lower($1)"];
+        const values: (string | number)[] = [rawId];
+        if (q) {
+          values.push(`%${q}%`);
+          clauses.push(`(action ILIKE $2 OR resource ILIKE $2 OR resource_id ILIKE $2)`);
+        }
+        const where = `WHERE ${clauses.join(" AND ")}`;
+        const [data, total] = await Promise.all([
+          db.query(
+            `SELECT id::text, admin_email, admin_role, action, resource, resource_id,
+                    before_json, after_json, created_at
+             FROM public.admin_audit_log ${where}
+             ORDER BY created_at DESC, id DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+            [...values, limit, offset],
+          ),
+          db.query(`SELECT count(*)::int AS total FROM public.admin_audit_log ${where}`, values),
+        ]);
+        const safeRows = data.rows.map(({ before_json, after_json, ...item }) => ({
+          ...item, before_json: safeAuditSnapshot(before_json), after_json: safeAuditSnapshot(after_json),
+        }));
+        return Response.json({ rows: safeRows, total: Number(total.rows[0]?.total ?? 0), page, limit }, { headers: { "Cache-Control": "no-store" } });
+      }
+      const where = q ? `WHERE (admin_email ILIKE $1 OR action ILIKE $1 OR resource ILIKE $1 OR resource_id ILIKE $1)` : "";
+      const values = q ? [`%${q}%`] : [];
+      const [data, total] = await Promise.all([
+        db.query(
+          `SELECT admin_email AS id, admin_email AS title,
+                  max(admin_role) AS subtitle, count(*)::int AS count,
+                  max(created_at) AS last_action_at
+           FROM public.admin_audit_log ${where}
+           GROUP BY admin_email ORDER BY last_action_at DESC, admin_email ASC
+           LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+          [...values, limit, offset],
+        ),
+        db.query(`SELECT count(DISTINCT admin_email)::int AS total FROM public.admin_audit_log ${where}`, values),
+      ]);
+      return Response.json({ rows: data.rows, total: Number(total.rows[0]?.total ?? 0), page, limit }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (resource === "messages") {
       const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
       const rawPage = Number.parseInt(req.nextUrl.searchParams.get("page") ?? "1", 10);

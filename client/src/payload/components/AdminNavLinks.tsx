@@ -17,7 +17,6 @@ const groups = [
       ["Платежи", "billing-payments"],
       ["Подписки", "billing-subscriptions"],
       ["Заявки сопровождения", "escort-requests"],
-      ["Состояние RAG", "rag-health"],
     ],
   },
   {

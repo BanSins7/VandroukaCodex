@@ -61,7 +61,7 @@ check('Transfer endpoint restricted to operations admins, strict IDs, validates 
  assert.match(transfer,/requireAdmin\(req\.headers, ROLE_SETS\.operations\)/);
  assert.match(transfer,/\.strict\(\)/);
  assert.match(transfer,/workspace_mode !== "group"/);
- assert.match(transfer,/target\.status !== "ready"/);
+ assert.doesNotMatch(transfer,/target\.status !== "ready"/);
 });
 check('Transfer locks trip and demotes before promoting under transaction',()=>{
  assert.match(transfer,/withTransaction\(/);
@@ -71,21 +71,18 @@ check('Transfer locks trip and demotes before promoting under transaction',()=>{
  assert.match(transfer,/SET owner_id=\$1, updated_at=now\(\)/);
  assert.match(transfer,/writeAdminAudit/);
 });
-check('All custom routes use fallback only for absent native nav/header',()=>{
- assert.match(fallback,/!document.querySelector\("\.nav"\)/);
- assert.match(fallback,/!document.querySelector\("\.app-header"\)/);
- assert.match(fallback,/if \(!missing\.nav && !missing\.header\) return null/);
- assert.match(fallback,/aria-label="Навигация CMS"/);
- assert.match(view,/AdminChromeFallback/);
- assert.match(dashboard,/AdminChromeFallback/);
- assert.doesNotMatch(view,/DefaultTemplate/);
+check('All custom routes rely on the same Payload RootPage native nav/header',()=>{
+ assert.match(view,/Payload RootPage/);
+ assert.match(dashboard,/Payload RootPage/);
+ assert.doesNotMatch(view,/AdminChromeFallback|DefaultTemplate/);
+ assert.doesNotMatch(dashboard,/AdminChromeFallback|DefaultTemplate/);
  assert.match(existing,/setNavOpen/);
+
 });
-check('Fallback mobile nav handles close and responsive layout without second native shell',()=>{
- assert.match(fallback,/aria-expanded=\{sidebarVisible\}/);
- assert.match(fallback,/setSidebarOpen\(false\)/);
- assert.match(css,/vandrouka-fallback-sidebar\.is-open/);
- assert.match(css,/body:has\(\.vandrouka-chrome-fallback\.has-fallback-nav\)/);
+check('Deprecated fallback does not render a second navbar',()=>{
+ assert.match(fallback,/return null/);
+ assert.doesNotMatch(fallback,/aria-expanded|vandrouka-fallback-sidebar/);
+
 });
 check('Payment files and migrations untouched by Wave 5B code',()=>{
  const forbidden=['billing','webpay','payment'];
@@ -171,8 +168,8 @@ const dynamicTests=[
  ['Unknown member rejected without modifying roles',async()=>{
   const {state,response}=await scenario({target:'outsider'});assert.equal(response.status,409);assert.equal(state.owner,'u1');assert.deepEqual(state.members.map(m=>m.role),['organizer','member']);
  }],
- ['Unready member rejected',async()=>{
-  const {state,response}=await scenario({members:[{user_id:'u1',role:'organizer',status:'ready'},{user_id:'u2',role:'member',status:'planning'}]});assert.equal(response.status,409);assert.equal(state.owner,'u1');
+ ['Accepted member planning may become organizer',async()=>{
+  const {state,response}=await scenario({members:[{user_id:'u1',role:'organizer',status:'ready'},{user_id:'u2',role:'member',status:'planning'}]});assert.equal(response.status,200);assert.equal(state.owner,'u2');assert.deepEqual(state.members.map(m=>m.role),['member','organizer']);
  }],
  ['Solo trip rejected',async()=>{
   const {state,response}=await scenario({mode:'solo'});assert.equal(response.status,409);assert.equal(state.owner,'u1');

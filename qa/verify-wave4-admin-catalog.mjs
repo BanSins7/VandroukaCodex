@@ -22,7 +22,7 @@ const nav = read('client/src/payload/components/AdminNavController.tsx');
 const editorStart = browser.indexOf('  catalog: [', browser.indexOf('const editorFields'));
 const part = browser.slice(editorStart, browser.indexOf('\n  ],', editorStart));
 const visitPart = part.split('section: "visit"').slice(1);
-check('Header logos replaced with accessible text and native admin chrome retained', !logo.includes('<img') && !icon.includes('<img') && logo.includes('Панель управления') && read('client/src/payload/components/AdminDataView.tsx').includes('AdminChromeFallback') && !read('client/src/payload/components/AdminDataView.tsx').includes('DefaultTemplate'));
+check('Header logos replaced with accessible text and native admin chrome retained', !logo.includes('<img') && !icon.includes('<img') && logo.includes('Панель управления') && !read('client/src/payload/components/AdminDataView.tsx').includes('AdminChromeFallback') && !read('client/src/payload/components/AdminDataView.tsx').includes('DefaultTemplate'));
 check('Account takes full available width and highlights signed-in role', account.includes('Текущая роль') && account.includes('{roleLabel}') && adminCss.includes('max-width: none !important'));
 check('Account profile/password/logout retain their authenticated operations', account.includes('`/api/admin-users/${admin.id}`') && account.includes('/api/admin-users/logout') && account.includes('type="password"'));
 check('Header account affordance and sticky top chrome', adminCss.includes('content: "Мой аккаунт"') && adminCss.includes('.app-header { position: sticky'));

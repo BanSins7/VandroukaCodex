@@ -1,7 +1,6 @@
 import Dashboard from "./Dashboard";
-import AdminChromeFallback from "./AdminChromeFallback";
 
-/** Use native Payload chrome if present; otherwise render missing navigation. */
+/** Payload RootPage renders the one shared native header and sidebar. */
 export default function AdminDashboardView() {
-  return <><AdminChromeFallback /><Dashboard /></>;
+  return <Dashboard />;
 }

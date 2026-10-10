@@ -7,6 +7,7 @@ import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
 import { formatVisitDuration, visitMinutes } from "@/lib/catalogVisit";
 import AdminRelationshipGroups from "./AdminRelationshipGroups";
 import AdminMessageGroups from "./AdminMessageGroups";
+import AdminAuditGroups from "./AdminAuditGroups";
 import { AdminToast, useAdminToast } from "./AdminToast";
 
 const resources: Record<string, { title: string; description: string }> = {
@@ -158,8 +159,6 @@ const editorSections: Record<string, EditorSection[]> = {
     { key: "taxonomy", title: "Тематики и Алеся", description: "Тематики, fallback локалей и участие карточки в RAG Алеси." },
     { key: "location", title: "Местоположение", description: "Адрес, координаты и источник геокодинга." },
     { key: "visit", title: "Посещение", description: "Оценка из 5, цены в четырёх валютах и время посещения." },
-    { key: "source", title: "Источник данных", description: "Происхождение карточки и сроки актуальности данных." },
-    { key: "photoRights", title: "Источник и лицензия фото", description: "Проверьте страницу-источник, атрибуцию, лицензию и дату проверки перед публикацией фотографии." },
     { key: "publication", title: "Публикация", description: "Опубликованная карточка должна иметь координаты, источник, локали/fallback и подтверждённое фото." },
   ],
 };
@@ -205,7 +204,6 @@ const editorFields: Record<string, EditorField[]> = {
       { label: "Культура", value: "culture" }, { label: "Еда", value: "food" },
       { label: "Природа", value: "nature" }, { label: "Развлечения", value: "entertainment" },
     ] },
-    { key: "source_category", label: "Категория источника", section: "main", description: "Служебная исходная классификация объекта." },
 
     { key: "theme_tags", label: "Тематические коллекции", section: "taxonomy", type: "multiselect", options: THEME_OPTIONS, wide: true },
     { key: "aliases", label: "Другие названия", section: "taxonomy", wide: true, description: "Через запятую: исторические названия и варианты написания." },
@@ -231,20 +229,6 @@ const editorFields: Record<string, EditorField[]> = {
     { key: "entry_fee_eur", label: "Вход, EUR", section: "visit", type: "number", min: 0, step: 0.01 },
     { key: "entry_fee_cny", label: "Вход, CNY", section: "visit", type: "number", min: 0, step: 0.01 },
     { key: "duration_range", label: "Время посещения", section: "visit", type: "duration-range", wide: true, description: "Диапазон: «от» и «до» в одной единице. Например, 60–90 минут → 1 час – 1 час 30 минут." },
-
-    { key: "source_reference", label: "Источник / примечание", section: "source", wide: true },
-    { key: "source_url", label: "URL источника", section: "source", wide: true, placeholder: "https://..." },
-    { key: "source_fetched_at", label: "Источник получен", section: "source", type: "datetime-local" },
-    { key: "source_verified_at", label: "Источник проверен", section: "source", type: "datetime-local" },
-    { key: "last_verified_at", label: "Карточка проверена", section: "source", type: "datetime-local" },
-    { key: "stale_after", label: "Считать устаревшей после", section: "source", type: "datetime-local" },
-
-    { key: "photo_source_url", label: "Страница-источник фото", section: "photoRights", wide: true, placeholder: "https://..." },
-    { key: "photo_attribution", label: "Атрибуция", section: "photoRights", wide: true },
-    { key: "photo_license_code", label: "Код лицензии", section: "photoRights", placeholder: "cc-by-sa-4.0 / proprietary-approved" },
-    { key: "photo_license_url", label: "Ссылка на лицензию", section: "photoRights", wide: true, placeholder: "https://..." },
-    { key: "photo_verified_at", label: "Права проверены", section: "photoRights", type: "datetime-local" },
-    { key: "photo_approved", label: "Фото подтверждено", section: "photoRights", type: "toggle", wide: true },
 
     { key: "content_status", label: "Статус публикации", section: "publication", type: "select", hideOnCreate: true, wide: true, description: "Статус «Опубликовано» автоматически включает карточку на сайте; остальные статусы скрывают её из публичного каталога.", options: [
       { label: "Черновик", value: "draft" }, { label: "На проверке", value: "pending" },
@@ -562,20 +546,20 @@ function DetailsPanel({ title, data, onClose }: { title: string; data: unknown; 
   </aside></div>, document.body);
 }
 
-function CatalogCurrentPhoto({ row }: { row: Row }) {
+function CatalogCurrentPhoto({ row, file, preview, onSelect, onRemove }: { row: Row; file: File | null; preview: string; onSelect: (file: File | null) => void; onRemove: () => void }) {
   const id = String(row.id ?? "").trim();
-  const image = Boolean(row.has_photo) && id ? catalogPhotoApiUrl(id) : "";
-  const source = String(row.photo_source_url ?? "").trim();
-  return <section className="vandrouka-current-photo">
-    <div className="vandrouka-editor-section-heading"><h3>Текущая фотография</h3><p>Превью фотографии, которая сейчас привязана к карточке.</p></div>
-    {image ? <div className="vandrouka-current-photo-card">
-      <img src={image} alt={String(row.name ?? "Фото объекта")} />
-      <div>
-        <strong>{String(row.photo_license_code ?? "Лицензия не указана")}</strong>
-        <small>{String(row.photo_attribution ?? "Атрибуция не указана")}</small>
-        {source && <a href={source} target="_blank" rel="noopener noreferrer">Открыть источник ↗</a>}
-      </div>
-    </div> : <div className="vandrouka-photo-empty">У карточки пока нет фотографии.</div>}
+  const image = !row._new && Boolean(row.has_photo) && id ? catalogPhotoApiUrl(id) : "";
+  return <section className="vandrouka-current-photo" aria-label="Фотография карточки">
+    <div className="vandrouka-editor-section-heading"><h3>Фотография</h3><p>Текущее изображение и загрузка нового фото с компьютера. JPG, PNG или WebP, до 15 МБ.</p></div>
+    <div className="vandrouka-photo-editor-preview">
+      {preview ? <img src={preview} alt="Новое выбранное фото" /> : image ? <img src={image} alt={String(row.name ?? "Фото объекта")} /> : <p>У карточки пока нет фотографии.</p>}
+    </div>
+    <div className="vandrouka-photo-editor-controls">
+      <label className="vandrouka-button is-secondary is-small">{file ? "Выбрать другое фото" : image ? "Заменить фотографию" : "Загрузить фотографию"}
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { onSelect(event.currentTarget.files?.[0] ?? null); event.currentTarget.value = ""; }} />
+      </label>
+      {file && <><span>{file.name}</span><button type="button" className="vandrouka-button is-secondary is-small" onClick={onRemove}>Отменить выбор</button></>}
+    </div>
   </section>;
 }
 
@@ -671,7 +655,7 @@ function EditorFieldControl({ field, editing, setEditing, onError }: { field: Ed
       <small className="vandrouka-duration-preview">{formatVisitDuration(start, end) || "Продолжительность не указана"}</small>
     </div>;
   }
-  return <div className={`vandrouka-editor-field ${field.wide ? "is-wide" : ""}`}>
+  return <div className={`vandrouka-editor-field ${field.wide ? "is-wide" : ""} ${field.key === "content_status" ? "vandrouka-publication-select" : ""}`}>
     <span className="vandrouka-field-label">{field.label}</span>
     {field.description && <small>{field.description}</small>}
     {field.type === "select"
@@ -893,7 +877,7 @@ export default function ResourceBrowser() {
         }
       }
 
-      if (resource === "catalog" && isNewRecord && catalogPhotoFile && createdId) {
+      if (resource === "catalog" && catalogPhotoFile && createdId) {
         const form = new FormData();
         form.set("photo", catalogPhotoFile);
         const photoResponse = await fetch(`/api/admin/content/catalog/${encodeURIComponent(createdId)}/photo`, {
@@ -904,8 +888,7 @@ export default function ResourceBrowser() {
         if (!photoResponse.ok) {
           setError(`${success} Фото не загрузилось: ${photoPayload.error ?? "ошибка загрузки"}`);
           setPendingRagId(payload.rag === "pending" ? createdId : "");
-          setEditing(null);
-          setCatalogPhotoFile(null);
+          if (isNewRecord) { setEditing(null); setCatalogPhotoFile(null); }
           setReload((value) => value + 1);
           return;
         }
@@ -1102,8 +1085,9 @@ export default function ResourceBrowser() {
     {notice && <div className="vandrouka-admin-notice"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
     {loading && !error && <p className="vandrouka-loading" role="status">Обновляем данные…</p>}
     {(resource === "members" || resource === "friends") && <AdminRelationshipGroups key={resource} resource={resource} search={submitted} />}
+    {resource === "audit" && <AdminAuditGroups search={submitted} />}
     {resource === "messages" && <AdminMessageGroups key={resource} search={submitted} />}
-    {result && !loading && <>
+    {resource !== "audit" && result && !loading && <>
       {resource === "catalog"
         ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
         : <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column], resource)}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
@@ -1119,27 +1103,6 @@ export default function ResourceBrowser() {
       }}>
         {Boolean(editing._corruptedName) && <div className="vandrouka-editor-warning">Имя в этой старой записи было повреждено кодировкой. Введите корректное имя и сохраните запись. При следующем входе через Google имя также восстановится автоматически.</div>}
         {isNew && resource === "catalog" && <div className="vandrouka-editor-info">Сначала сохраните карточку как черновик. После проверки данных её можно перевести в публикацию.</div>}
-        {isNew && resource === "catalog" && <section className="vandrouka-catalog-photo-upload">
-          <div className="vandrouka-editor-section-heading">
-            <h3>Фото карточки</h3>
-            <p>Можно сразу выбрать своё изображение. Оно загрузится после создания черновика. JPG, PNG или WebP, до 15 МБ.</p>
-          </div>
-          <label className="vandrouka-catalog-photo-upload-control">
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => {
-                setCatalogPhotoFile(event.target.files?.[0] ?? null);
-                event.currentTarget.value = "";
-              }}
-            />
-            <span>{catalogPhotoFile ? "Выбрать другое фото" : "Выбрать фото"}</span>
-          </label>
-          {catalogPhotoFile && <div className="vandrouka-catalog-photo-upload-preview">
-            {catalogPhotoPreview && <img src={catalogPhotoPreview} alt="Предпросмотр выбранного фото" />}
-            <div><strong>{catalogPhotoFile.name}</strong><small>{Math.max(1, Math.round(catalogPhotoFile.size / 1024))} КБ</small><button type="button" className="vandrouka-button is-secondary is-small" onClick={() => setCatalogPhotoFile(null)}>Убрать фото</button></div>
-          </div>}
-        </section>}
         {resource === "users" ? <div className="vandrouka-user-editor-flat">
           {activeEditorFields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} onError={showToast} />)}
         </div> : <div className="vandrouka-editor-sections">{(editorSections[resource] ?? [{ key: "main", title: "Данные" }]).map((section) => {
@@ -1150,9 +1113,9 @@ export default function ResourceBrowser() {
             <div className="vandrouka-editor-grid">{fields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} onError={showToast} />)}</div>
           </section>;
         })}</div>}
+        {resource === "catalog" && <CatalogCurrentPhoto row={editing} file={catalogPhotoFile} preview={catalogPhotoPreview} onSelect={setCatalogPhotoFile} onRemove={() => setCatalogPhotoFile(null)} />}
         <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
       </form>
-      {resource === "catalog" && !isNew && editing.id && <CatalogCurrentPhoto row={editing} />}
     </aside></div>, document.body)}
   </main>;
 }

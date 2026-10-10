@@ -30,7 +30,8 @@ export async function POST(req: NextRequest) {
       );
       const target = currentMembers.rows.find((member) => member.user_id === userId);
       if (!target) throw new AdminHttpError(409, "Новый организатор должен быть участником этой поездки");
-      if (target.status !== "ready") throw new AdminHttpError(409, "Участник ещё не завершил присоединение к поездке");
+      // Invite acceptance inserts an actual member with status="planning".
+      // Membership, not the user journey stage, determines eligibility.
       const oldOwner = trip.owner_id;
       const oldOwnerMember = currentMembers.rows.find((member) => member.user_id === oldOwner);
       if (!oldOwnerMember) throw new AdminHttpError(409, "Текущий владелец отсутствует среди участников; требуется исправить данные");

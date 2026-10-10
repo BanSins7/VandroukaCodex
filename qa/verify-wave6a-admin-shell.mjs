@@ -28,9 +28,10 @@ check("Whole-history range starts with earliest real activity", () => overview.i
 check("Booking/notification links gone from operations sidebar", () => !navlinks.includes('["Бронирования", "bookings"]') && !navlinks.includes('["Уведомления", "notifications"]'));
 check("Hidden CMS resource views retain backend contracts", () => !browser.includes('bookings: { title:') && !browser.includes('notifications: { title:') && adminApi.includes('  bookings: {') && adminApi.includes('  notifications: {'));
 check("Native nav preserves user-collapsed state across routes", () => !navCtrl.includes('pathname, resource') && navCtrl.includes('setNavOpen(media.matches)'));
-check("Fallback never duplicates a present native chrome", () => fallback.includes('!document.querySelector(".nav")') && fallback.includes('!document.querySelector(".app-header")') && fallback.includes('if (!missing.nav && !missing.header) return null'));
-check("Custom sidebar toggles and can be reopened on desktop", () => fallback.includes('setSidebarOpen((previous) => !previous)') && fallback.includes('vandrouka-fallback-reopen') && style.includes('.is-collapsed .vandrouka-fallback-sidebar'));
-check("Custom header retains account action", () => fallback.includes('href="/admin/account"') && fallback.includes('vandrouka-fallback-account') && !fallback.includes('<strong>Панель управления</strong>'));
+check("Native Payload shell has no duplicate fallback", () => fallback.includes("return null") && !fallback.includes('vandrouka-fallback-header'));
+check("Custom pages use Payload RootPage directly", () => read("client/src/payload/components/AdminDataView.tsx").includes("Payload RootPage") && read("client/src/payload/components/AdminDashboardView.tsx").includes("Payload RootPage"));
+
+
 check("Drawers use body-level React portals above native header", () => browser.includes('createPortal(') && browser.includes('document.body)') && style.includes('.vandrouka-drawer-backdrop { z-index: 4000; }'));
 check("Admin errors use one dismissible, body-portaled toast", () => toast.includes('createPortal(') && toast.includes('document.body') && toast.includes('aria-label="Закрыть уведомление"') && style.includes('.vandrouka-admin-toast { z-index: 12000; }'));
 check("Repeated identical toast updates version and refreshes timer", () => toast.includes('version: (previous?.version ?? 0) + 1') && toast.includes('window.clearTimeout(id)') && toast.includes('[toast]'));

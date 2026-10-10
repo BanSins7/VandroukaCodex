@@ -472,3 +472,12 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - My Trips cards have equal fixed height and title clamping; expose the full trip name in the title tooltip.
 - Admin trip button labeled `JSON` retains JSON viewer, and member-only `ready` presentation is `Finished`; these do not change persisted statuses.
 - Run `node qa/verify-wave3-ui-admin-trips.mjs` and previous Wave 2 / Wave 3 QA, followed by client/server type-check and builds before any release. Do not push or deploy without explicit user approval.
+
+## CMS Wave 7: native chrome, organizer transfer, catalog photo, audit
+
+- Payload `RootPage` alone owns the native admin header and navigation on Dashboard and Data custom views. Do not reintroduce `AdminChromeFallback` markup or a parallel sidebar. Verify `/admin` and `/admin/data?resource=...` in browser before deployment.
+- An accepted invite writes a real `trip_members` row with status `planning`; do not confuse trip-preparation status with membership. Organizer transfer checks actual membership and runs row-locked demotion/promotion/`trips.owner_id` update/audit in one transaction.
+- The catalog editor hides legacy source/rights fields but preserves their database values. The inline photo preview/upload uses the existing secured `/api/admin/content/catalog/:id/photo` endpoint; no URL or licensing fields are exposed in the editor.
+- `/api/admin/resources/grouped/audit` is superadmin-only and returns paginated groups by admin email; its child records contain *sanitized* JSON snapshot fields only. Never leak credential hashes, tokens or session metadata through audit UI.
+- Operations navigation hides `rag-health`; the underlying RAG service and role-protected API are not removed.
+- Run `node qa/verify-wave7-cms-cleanup.mjs` alongside prior Wave 6/5/4 suites, client/server type-check and build, and visual QA for native sidebar and photo editor. No financial/payment code or SQL migration should be touched by this change.

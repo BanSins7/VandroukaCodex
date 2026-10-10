@@ -1595,3 +1595,23 @@ header *:has(> .vandrouka-admin-icon-wrap) {
 .vandrouka-message-text { margin: 9px 0 0 !important; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 .vandrouka-message-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
 @media (max-width: 720px) { .vandrouka-message-row { flex-direction: column; gap: 10px; } .vandrouka-message-actions { width: 100%; } }
+
+/* Wave 7: photo editing sits in the form before the sticky Save actions. */
+.vandrouka-publication-select select { appearance: none; padding-right: 58px; background-color: var(--theme-bg); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 25px center; background-size: 18px; }
+.vandrouka-photo-editor-preview { width: 100%; border: 1px solid var(--theme-border-color); border-radius: 12px; background: var(--theme-elevation-50); overflow: hidden; display: flex; justify-content: center; align-items: center; min-height: 150px; }
+.vandrouka-photo-editor-preview img { display: block; max-width: 100%; max-height: 350px; width: auto; height: auto; object-fit: contain; }
+.vandrouka-photo-editor-preview p { color: var(--theme-text-dim); padding: 24px; }
+.vandrouka-photo-editor-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.vandrouka-photo-editor-controls label { position: relative; cursor: pointer; }
+.vandrouka-photo-editor-controls input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.vandrouka-photo-editor-controls span { font-size: 13px; overflow-wrap: anywhere; }
+.vandrouka-current-photo { margin: 0 0 24px; }
+
+/* Audit history: human-readable per-admin timeline, backed by the original audit log. */
+.vandrouka-audit-event { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 16px 8px; border-bottom: 1px solid var(--theme-border-color); }
+.vandrouka-audit-event:last-child { border-bottom: 0; }
+.vandrouka-audit-event > div { display: grid; gap: 6px; min-width: 0; }
+.vandrouka-audit-event strong { font-size: 14px; }
+.vandrouka-audit-event small, .vandrouka-audit-event p, .vandrouka-audit-event li { font-size: 12px; color: var(--theme-text-dim); overflow-wrap: anywhere; }
+.vandrouka-audit-event ul { margin: 2px 0 0; padding-left: 20px; }
+@media (max-width: 600px) { .vandrouka-audit-event { flex-direction: column; } }
