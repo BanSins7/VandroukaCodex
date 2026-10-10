@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Clock, MapPin, Search } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
 import { defaultVisitDuration } from "@/lib/catalogLocations";
+import { catalogLanguage, catalogLocalizedName, catalogLocalizedDescription, catalogLocalizedMeta, catalogLocalizedCityLabel, matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
 import styles from "./CatalogScreenClient.module.scss";
 import { CatalogRatingStars } from "@/components/CatalogRatingStars";
 
@@ -98,12 +99,7 @@ function dedupeCatalogItems(items: CatalogApiItem[]): CatalogApiItem[] {
   return [...byKey.values()];
 }
 
-function localeCode(language: string): Locale {
-  if (language.startsWith("en")) return "en";
-  if (language.startsWith("be")) return "be";
-  if (language.startsWith("zh")) return "zh";
-  return "ru";
-}
+const localeCode = catalogLanguage;
 
 const CatalogPhoto = memo(function CatalogPhoto({ item, title, onFailure }: { item: CatalogApiItem; title: string; onFailure: () => void }) {
   const [failed, setFailed] = useState(false);
@@ -123,9 +119,12 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
   const { t, i18n } = useTranslation();
   const [photoFailed, setPhotoFailed] = useState(false);
   const locale = localeCode(i18n.language);
-  const title = item.names?.[locale] || item.name;
-  const description = item.descriptions?.[locale] || item.description;
-  const location = item.address || [item.city, item.region].filter(Boolean).join(", ");
+  const title = catalogLocalizedName(item, locale);
+  const description = catalogLocalizedDescription(item, locale);
+  const cityRegion = [catalogLocalizedMeta(item, "city", locale), catalogLocalizedMeta(item, "region", locale)].filter(Boolean).join(", ");
+  // Preserve the original street address: it cannot be safely translated from a city dictionary.
+  const location = locale === "ru" ? (item.address || cityRegion)
+    : [cityRegion, item.address && !cityRegion.includes(item.address) ? item.address : ""].filter(Boolean).join(" · ");
   const price = item.entryFee == null
     ? null
     : `${item.entryFee} BYN${item.entryFeeMeta?.stale ? ` · ${t("catalog.stale")}` : ""}`;
@@ -141,14 +140,14 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
         <CatalogRatingStars rating={item.rating} />
         <div className={styles.cardMeta}>
           {location && <span className={styles.metaItem}><MapPin size={12} aria-hidden />{location}</span>}
-          {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{item.workingHours}</span>}
+          {item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{catalogLocalizedMeta(item, "workingHours", locale)}</span>}
           {!item.workingHours && <span className={styles.metaItem}><Clock size={12} aria-hidden />{visitDuration}</span>}
 
         </div>
         <p className={styles.cardDesc}>{description}</p>
         <div className={styles.cardFooter}>
           {price && <span className={styles.cardPrice} title={item.priceDetails || undefined}>{price}</span>}
-          {item.bestSeason && <span className={styles.cardSeason}>{item.bestSeason}</span>}
+          {item.bestSeason && <span className={styles.cardSeason}>{catalogLocalizedMeta(item, "bestSeason", locale)}</span>}
         </div>
       </div>
     </article>
@@ -156,7 +155,7 @@ const CatalogCard = memo(function CatalogCard({ item }: { item: CatalogApiItem }
 });
 
 export function CatalogScreenClient() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [items, setItems] = useState<CatalogApiItem[]>([]);
   const [cities, setCities] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -186,11 +185,15 @@ export function CatalogScreenClient() {
     const themeQuery = themeCollections.find((item) => item.value === theme)?.query;
     if (themeQuery) params.set("theme", themeQuery);
     if (city) params.set("city", city);
-    if (debouncedSearch) params.set("q", debouncedSearch);
+    if (debouncedSearch) {
+      params.set("q", debouncedSearch);
+      const ids = matchingCatalogTranslatedIds(debouncedSearch, i18n.language);
+      if (ids.length) params.set("localizedIds", ids.join(","));
+    }
     if (minPrice) params.set("minPrice", minPrice);
     if (maxPrice) params.set("maxPrice", maxPrice);
     return params;
-  }, [category, city, debouncedSearch, maxPrice, minPrice, theme, unknownPrice]);
+  }, [category, city, debouncedSearch, i18n.language, maxPrice, minPrice, theme, unknownPrice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -272,7 +275,7 @@ export function CatalogScreenClient() {
         </div>
         <div className={styles.advancedFilters}>
           <label><span>{t("catalog.collectionFilter")}</span><select value={theme} onChange={(event) => setTheme(event.target.value)}><option value="">{t("catalog.allCollections")}</option>{themeCollections.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}</select></label>
-          <label><span>{t("catalog.city")}</span><select value={city} onChange={(event) => setCity(event.target.value)}><option value="">{t("catalog.allCities")}</option>{cities.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          <label><span>{t("catalog.city")}</span><select value={city} onChange={(event) => setCity(event.target.value)}><option value="">{t("catalog.allCities")}</option>{cities.map((value) => <option key={value} value={value}>{catalogLocalizedCityLabel(value, i18n.language)}</option>)}</select></label>
           <label><span>{t("catalog.minPrice")}</span><input type="number" min="0" max="1000000" step="1" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} /></label>
           <label><span>{t("catalog.maxPrice")}</span><input type="number" min="0" max="1000000" step="1" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} /></label>
           <label><span>{t("catalog.unknownPrices")}</span><select value={unknownPrice} onChange={(event) => setUnknownPrice(event.target.value)}><option value="include">{t("catalog.unknownInclude")}</option><option value="exclude">{t("catalog.unknownExclude")}</option><option value="only">{t("catalog.unknownOnly")}</option></select></label>

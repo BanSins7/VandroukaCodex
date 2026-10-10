@@ -4358,5 +4358,16 @@
     "qaPaid": "Платны",
     "qaPlanToggleError": "Не ўдалося змяніць тарыф.",
     "webpayPendingAction": "Аплата падключаецца"
+  },
+  "publicUi": {
+    "photoUnavailable": "Фота адсутнічае",
+    "selectTripBeforeEvent": "Спачатку выберыце паездку, у маршрут якой трэба дадаць падзею.",
+    "ratingOutOfFive": "Ацэнка {{rating}} з 5",
+    "brandDescription": "AI-планіроўшчык падарожжаў па Беларусі",
+    "eventDateOutsideTrip": "Дата гэтага правядзення падзеі не ўваходзіць у даты паездкі. Для іншага года ўдакладніце расклад мерапрыемства.",
+    "chooseMonth": "Выбраць месяц",
+    "previousDate": "Папярэдні дзень",
+    "nextDate": "Наступны дзень",
+    "general": "Агульнае"
   }
 }

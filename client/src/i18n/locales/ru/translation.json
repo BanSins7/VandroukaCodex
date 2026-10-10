@@ -4358,5 +4358,16 @@
     "qaPaid": "Платный",
     "qaPlanToggleError": "Не удалось изменить тариф.",
     "webpayPendingAction": "Оплата подключается"
+  },
+  "publicUi": {
+    "photoUnavailable": "Фото отсутствует",
+    "selectTripBeforeEvent": "Сначала выберите поездку, в маршрут которой нужно добавить событие.",
+    "ratingOutOfFive": "Рейтинг {{rating}} из 5",
+    "brandDescription": "AI-планировщик путешествий по Беларуси",
+    "eventDateOutsideTrip": "Дата этого выпуска не входит в даты поездки. Для другого года уточните расписание мероприятия.",
+    "chooseMonth": "Выбрать месяц",
+    "previousDate": "Предыдущий день",
+    "nextDate": "Следующий день",
+    "general": "Общее"
   }
 }

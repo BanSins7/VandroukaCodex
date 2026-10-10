@@ -14,8 +14,6 @@ interface TourStep {
   target: string;
   titleKey: string;
   bodyKey: string;
-  fallbackTitle: string;
-  fallbackBody: string;
 }
 
 const STEPS: TourStep[] = [
@@ -24,48 +22,36 @@ const STEPS: TourStep[] = [
     target: "trip-switcher",
     titleKey: "tour.switcherTitle",
     bodyKey: "tour.switcherBody",
-    fallbackTitle: "Ваши поездки",
-    fallbackBody: "Здесь переключаетесь между путешествиями. Нажмите «Новая», чтобы начать с чистого листа.",
   },
   {
     id: "composer",
     target: "chat-composer",
     titleKey: "tour.composerTitle",
     bodyKey: "tour.composerBody",
-    fallbackTitle: "Расскажите AI-гиду",
-    fallbackBody: "Опишите поездку: куда едете, на сколько дней, какой бюджет — AI-гид соберёт маршрут.",
   },
   {
     id: "chips",
     target: "chat-chips",
     titleKey: "tour.chipsTitle",
     bodyKey: "tour.chipsBody",
-    fallbackTitle: "Быстрые подсказки",
-    fallbackBody: "Чипы помогают быстро добавить бюджет, дни, интересы и другие детали в ваше сообщение.",
   },
   {
     id: "planner",
     target: "sidebar-planner",
     titleKey: "tour.plannerTitle",
     bodyKey: "tour.plannerBody",
-    fallbackTitle: "Планировщик",
-    fallbackBody: "Каталог достопримечательностей с фильтрами по городам и категориям.",
   },
   {
     id: "map",
     target: "sidebar-map",
     titleKey: "tour.mapTitle",
     bodyKey: "tour.mapBody",
-    fallbackTitle: "Карта",
-    fallbackBody: "Маршрут на карте с точками, временем и расстояниями между ними.",
   },
   {
     id: "estimates",
     target: "sidebar-estimates",
     titleKey: "tour.estimatesTitle",
     bodyKey: "tour.estimatesBody",
-    fallbackTitle: "Смета",
-    fallbackBody: "Бюджет поездки с разбивкой по категориям и расходам участников.",
   },
 ];
 
@@ -239,9 +225,9 @@ export function OnboardingTour({ open, onClose }: OnboardingTourProps) {
           <span className={styles.stepNum}>
             {safeIndex + 1} / {effectiveSteps.length}
           </span>
-          <h3 className={styles.title}>{t(currentEffectiveStep.titleKey, currentEffectiveStep.fallbackTitle)}</h3>
+          <h3 className={styles.title}>{t(currentEffectiveStep.titleKey)}</h3>
         </div>
-        <p className={styles.body}>{t(currentEffectiveStep.bodyKey, currentEffectiveStep.fallbackBody)}</p>
+        <p className={styles.body}>{t(currentEffectiveStep.bodyKey)}</p>
 
         <div className={styles.progress} aria-hidden="true">
           {effectiveSteps.map((s, i) => (

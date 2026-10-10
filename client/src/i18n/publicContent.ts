@@ -9,6 +9,7 @@ import type { Attraction } from "@/constants/attractions";
 import type { BlogPost } from "@/data/blogPosts";
 import content from "./publicContent.json";
 import { normalizeAppLocale, type AppLocale } from "./locales";
+import { localizeVerifiedCalendarEvent, translateEventCategory } from "./eventLocalization179";
 
 type TranslationMap = Record<string, Record<string, unknown>>;
 type PublicContent = {
@@ -35,22 +36,17 @@ export function localizeArticle(article: Article, locale?: string | null): Artic
 }
 
 export function localizeEvent(event: AppEvent, locale?: string | null): AppEvent {
-  return { ...event, ...entry("events", event.id, locale) } as AppEvent;
+  const withLegacyTranslation = { ...event, ...entry("events", event.id, locale) } as AppEvent;
+  return localizeVerifiedCalendarEvent(withLegacyTranslation, locale);
 }
 
 export function localizedEventCategory(
   category: EventCategoryId,
   locale?: string | null,
 ): string {
-  const sourceCategory = EVENT_CATEGORY_SOURCE[category];
-  const sourceEvents = localizedContent.ru.events;
-  const eventId = Object.keys(sourceEvents).find(
-    (id) => sourceEvents[id]?.category === sourceCategory,
-  );
-  const translated = eventId
-    ? localizedContent[normalizeAppLocale(locale)]?.events?.[eventId]?.category
-    : null;
-  return String(translated ?? sourceCategory);
+  // Fixed, reviewed taxonomy: event identity must never depend on the 96 old
+  // calendar IDs or on which historic event happens to use a category.
+  return translateEventCategory(EVENT_CATEGORY_SOURCE[category], locale);
 }
 
 export function localizeLandingPlace(place: Place, locale?: string | null): Place {

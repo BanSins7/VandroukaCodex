@@ -26,7 +26,7 @@ export default function Header() {
       <Link href={homeUrl} className="flex min-w-0 items-center gap-2 cursor-pointer group" aria-label={settings.siteName}>
         <img
           src={settings.logoUrl}
-          alt={`${settings.siteName} — AI travel planner for Belarus`}
+          alt={`${settings.siteName} — ${t("publicUi.brandDescription")}`}
           className="beltrip-header-logo block max-w-[112px] object-contain sm:max-w-[190px]"
         />
       </Link>

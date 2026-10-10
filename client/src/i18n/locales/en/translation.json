@@ -4358,5 +4358,16 @@
     "qaPaid": "Paid",
     "qaPlanToggleError": "Could not change the plan.",
     "webpayPendingAction": "Payment setup in progress"
+  },
+  "publicUi": {
+    "photoUnavailable": "Photo unavailable",
+    "selectTripBeforeEvent": "Select a trip before adding this event to its route.",
+    "ratingOutOfFive": "Rating {{rating}} out of 5",
+    "brandDescription": "AI-powered trip planner for Belarus",
+    "eventDateOutsideTrip": "This edition of the event falls outside your trip dates. Check the schedule for another year.",
+    "chooseMonth": "Choose month",
+    "previousDate": "Previous day",
+    "nextDate": "Next day",
+    "general": "General"
   }
 }

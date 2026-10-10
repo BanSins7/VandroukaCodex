@@ -4358,5 +4358,16 @@
     "qaPaid": "付费",
     "qaPlanToggleError": "无法更改套餐。",
     "webpayPendingAction": "支付接入中"
+  },
+  "publicUi": {
+    "photoUnavailable": "暂无照片",
+    "selectTripBeforeEvent": "请先选择一个行程，再将此活动添加到路线中。",
+    "ratingOutOfFive": "评分：{{rating}} / 5",
+    "brandDescription": "白俄罗斯 AI 旅行规划助手",
+    "eventDateOutsideTrip": "本届活动的日期不在您的行程范围内。请查看其他年份的活动安排。",
+    "chooseMonth": "选择月份",
+    "previousDate": "上一天",
+    "nextDate": "下一天",
+    "general": "通用"
   }
 }

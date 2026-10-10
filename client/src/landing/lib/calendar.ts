@@ -1,4 +1,5 @@
 import type { AppEvent } from "../data/eventsData";
+import { normalizeAppLocale } from "@/i18n/locales";
 
 export type CalendarDay = {
   index: number;
@@ -80,11 +81,24 @@ export function eventMonthAndYear(event: AppEvent) {
 }
 
 export function formatEventDate(event: AppEvent, localeTag: string) {
-  if (event.dateLabel?.trim()) return event.dateLabel.trim();
+  // Preserve the original Russian editorial label. For other languages prefer
+  // an explicitly translated date note (e.g. "edition unconfirmed") over
+  // reducing it to a misleading calendar date.
+  const locale = normalizeAppLocale(localeTag);
+  if (locale === "ru" && event.dateLabel?.trim()) return event.dateLabel.trim();
+  if (locale !== "ru" && event.dateLabel?.trim()) {
+    const note = event.dateLabel.trim();
+    // Human-reviewed editorial notes are not the same as a plain ISO date.
+    if (!/^\d{1,2}(?:[–—-]\d{1,2})?\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+\d{4})?$/.test(note)) {
+      // Editorial qualifications take precedence even when a date is present;
+      // they may say "date inferred" or "end date unconfirmed".
+      return note;
+    }
+  }
 
   const start = parseCalendarDate(event.eventDate);
   const end = parseCalendarDate(event.eventEndDate);
-  if (!start) return "";
+  if (!start) return event.dateLabel?.trim() || "";
 
   const full = new Intl.DateTimeFormat(localeTag, {
     day: "numeric",
@@ -92,12 +106,10 @@ export function formatEventDate(event: AppEvent, localeTag: string) {
     year: "numeric",
   });
   if (!end || start.getTime() === end.getTime()) return full.format(start);
-
   if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
     const day = new Intl.DateTimeFormat(localeTag, { day: "numeric" });
     const monthYear = new Intl.DateTimeFormat(localeTag, { month: "long", year: "numeric" });
     return `${day.format(start)}–${day.format(end)} ${monthYear.format(end)}`;
   }
-
   return `${full.format(start)} — ${full.format(end)}`;
 }

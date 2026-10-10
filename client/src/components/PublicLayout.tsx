@@ -110,10 +110,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
       <div className={styles.wrap}>
         <header className={styles.header}>
           <div className={styles.headerInner}>
-            <Link href={href("/")} className={styles.logo} aria-label={`${settings.siteName} — AI travel planner for Belarus`}>
+            <Link href={href("/")} className={styles.logo} aria-label={`${settings.siteName} — ${t("publicUi.brandDescription")}`}>
               <img
                 src={settings.logoUrl}
-                alt={`${settings.siteName} — AI travel planner for Belarus`}
+                alt={`${settings.siteName} — ${t("publicUi.brandDescription")}`}
                 className={styles.logoImage}
               />
             </Link>

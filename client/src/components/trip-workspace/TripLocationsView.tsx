@@ -18,7 +18,8 @@ import { useTranslation } from "react-i18next";
 import { Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
-import { catalogDisplayName, defaultVisitDuration } from "@/lib/catalogLocations";
+import { catalogDisplayName, catalogDescription, defaultVisitDuration } from "@/lib/catalogLocations";
+import { catalogLocalizedCityLabel, matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -27,7 +28,7 @@ import {
 import { showToast } from "@/lib/toast";
 import { api, ApiError } from "@/lib/apiClient";
 import { cn } from "@/lib/utils";
-import { DEFAULT_LOCALE, getLocaleFromPath, withLocale } from "@/i18n/locales";
+import { getLocaleFromPath, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { useTripsStore } from "@/store/tripsStore";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -100,11 +101,11 @@ function LocationImage({
 }
 
 export function TripLocationsView({ tripId }: TripLocationsViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
+  const locale = getLocaleFromPath(pathname) ?? normalizeAppLocale(i18n.language);
   const { isGuest, isHydrated, user } = useAuthStore();
 
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
@@ -153,12 +154,16 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     else if (category === "sightseeing") params.set("theme", "sightseeing");
     else if (category === "unesco") params.set("theme", "unesco-world-heritage,unesco-tentative,unesco-intangible");
     else if (category !== "all") params.set("category", category);
-    if (debouncedQuery) params.set("q", debouncedQuery);
+    if (debouncedQuery) {
+      params.set("q", debouncedQuery);
+      const ids = matchingCatalogTranslatedIds(debouncedQuery, locale);
+      if (ids.length) params.set("localizedIds", ids.join(","));
+    }
     if (city) params.set("city", city);
     if (!invalidPriceRange && minPrice !== undefined) params.set("minPrice", String(minPrice));
     if (!invalidPriceRange && maxPrice !== undefined) params.set("maxPrice", String(maxPrice));
     return params;
-  }, [category, city, debouncedQuery, invalidPriceRange, maxPrice, minPrice]);
+  }, [category, city, debouncedQuery, invalidPriceRange, locale, maxPrice, minPrice]);
 
   useEffect(() => {
     if (viewMode !== "map" || !invalidPriceRange) return;
@@ -228,6 +233,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     category,
     page,
     q: debouncedQuery,
+    locale,
     city,
     minPrice: invalidPriceRange ? undefined : minPrice,
     maxPrice: invalidPriceRange ? undefined : maxPrice,
@@ -344,7 +350,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
           places.push({
             id: cached.id,
             name: label?.name ?? catalogDisplayName(cached, locale),
-            description: label?.description ?? cached.description,
+            description: label?.description ?? catalogDescription(cached, locale),
             coordinates: cached.coordinates,
             image: cached.image,
           });
@@ -488,7 +494,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     e?.stopPropagation();
     placeCacheRef.current.set(place.id, place);
     const name = catalogDisplayName(place, locale);
-    const description = t(place.descriptionKey, place.description);
+    const description = catalogDescription(place, locale);
     const previousIds = new Set(routePointIds);
     const labels = new Map<string, { name: string; description: string }>();
     for (const id of previousIds) {
@@ -504,7 +510,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
       if (source) {
         labels.set(id, {
           name: cached ? catalogDisplayName(cached, locale) : source.name,
-          description: t(cached?.descriptionKey ?? "", source.description),
+          description: cached ? catalogDescription(cached, locale) : source.description,
         });
       }
     }
@@ -737,7 +743,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             >
               <option value="">{t("tripWorkspace.locations.allCities")}</option>
               {cities.map((item) => (
-                <option key={item} value={item}>{item}</option>
+                <option key={item} value={item}>{catalogLocalizedCityLabel(item, locale)}</option>
               ))}
             </Select>
           </div>
@@ -825,7 +831,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
             !isGuest && currentMembershipId && selection && effectiveAssignments(selection).includes(currentMembershipId)
           );
           const name = catalogDisplayName(place, locale);
-          const description = truncateDescription(t(place.descriptionKey, place.description));
+          const description = truncateDescription(catalogDescription(place, locale));
           const priceLabel = place.entryFee != null
             ? `${place.entryFee} BYN${place.entryFeeMeta?.stale ? ` · ${t("tripWorkspace.locations.stale")}` : ""}`
             : null;
@@ -1039,7 +1045,7 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
               <h2 className={styles.sheetTitle}>{catalogDisplayName(detailPlace, locale)}</h2>
               <CatalogRatingStars rating={detailPlace.rating} />
               <p className={styles.sheetDescription}>
-                {t(detailPlace.descriptionKey, detailPlace.description)}
+                {catalogDescription(detailPlace, locale)}
               </p>
               {detailSelection && (
                 <p className={styles.attribution}>

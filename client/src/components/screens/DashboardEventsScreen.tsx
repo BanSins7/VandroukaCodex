@@ -44,7 +44,7 @@ export function DashboardEventsScreen() {
 
   const addEventToRoute = useCallback(async (event: (typeof allEvents)[number]) => {
     if (!activeTripId) {
-      showToast.info("Сначала выберите поездку, в маршрут которой нужно добавить событие.");
+      showToast.info(t("publicUi.selectTripBeforeEvent"));
       return;
     }
     if (!eventHasRouteCoordinates(event) || addingEventId) return;
@@ -53,18 +53,18 @@ export function DashboardEventsScreen() {
     try {
       await addCalendarEventToTrip(event, activeTripId);
       showToast.success(
-        t("tripWorkspace.route.nearbySuggestion.added", { name: event.title }),
+        t("tripWorkspace.route.nearbySuggestion.added", { name: localizeEvent(event, locale).title }),
       );
     } catch (error) {
       if (error instanceof Error && error.message === "EVENT_OUTSIDE_TRIP") {
-        showToast.info("Дата данного выпуска не входит в поездку. Для другого года уточните расписание мероприятия.");
+        showToast.info(t("publicUi.eventDateOutsideTrip"));
       } else {
         showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
       }
     } finally {
       setAddingEventId(null);
     }
-  }, [activeTripId, addingEventId, t]);
+  }, [activeTripId, addingEventId, locale, t]);
 
   const handleWheel = useCallback((event: WheelEvent) => {
     event.preventDefault();
@@ -229,7 +229,7 @@ export function DashboardEventsScreen() {
                       ) : (
                         <div
                           className={styles.imagePlaceholder}
-                          aria-label="Фото отсутствует"
+                          role="img" aria-label={t("publicUi.photoUnavailable")}
                         />
                       )}
                       <span className={styles.eventCategory}>{event.category}</span>
@@ -290,7 +290,7 @@ export function DashboardEventsScreen() {
                   ) : (
                     <div
                       className={styles.imagePlaceholder}
-                      aria-label="Фото отсутствует"
+                      role="img" aria-label={t("publicUi.photoUnavailable")}
                     />
                   )}
                   <span className={styles.eventCategory}>{event.category}</span>

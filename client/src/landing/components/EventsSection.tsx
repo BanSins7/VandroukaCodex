@@ -83,6 +83,8 @@ export default function EventsSection() {
           <div className="relative flex w-full shrink-0 flex-col items-center lg:w-[300px] lg:items-start">
             <div className="relative z-20 mb-6 w-full md:mb-8">
               <button
+                aria-label={t("publicUi.chooseMonth")}
+                aria-expanded={isDropdownOpen}
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="relative flex h-14 w-full items-center justify-end overflow-hidden rounded-full border border-black/10 bg-white/50 px-8 backdrop-blur-md transition-colors hover:border-black/50 md:h-16"
               >
@@ -128,12 +130,14 @@ export default function EventsSection() {
             <div className="flex items-center gap-3 md:gap-4">
               <div className="mr-2 flex h-[280px] flex-col justify-between gap-3 text-black/30 md:mr-4 md:h-[500px] md:gap-8">
                 <button
+                  aria-label={t("publicUi.previousDate")}
                   onClick={() => setScrollIndex((prev) => Math.max(0, prev - 1))}
                   className="p-2 transition-colors hover:text-black"
                 >
                   <ChevronUp className="h-8 w-8 md:h-10 md:w-10" />
                 </button>
                 <button
+                  aria-label={t("publicUi.nextDate")}
                   onClick={() => setScrollIndex((prev) => Math.min(yearDays.length - 1, prev + 1))}
                   className="p-2 transition-colors hover:text-black"
                 >
@@ -167,7 +171,7 @@ export default function EventsSection() {
                         className="absolute left-0 right-0 flex h-[100px] cursor-pointer flex-col items-center justify-center font-medium"
                         onClick={() => setScrollIndex(day.index)}
                         aria-current={day.index === todayIndex ? "date" : undefined}
-                        title={day.index === todayIndex ? t("events.today", { defaultValue: "Сегодня" }) : undefined}
+                        title={day.index === todayIndex ? t("events.today") : undefined}
                       >
                         <span className={`event-date-number -mb-3 text-5xl leading-none md:text-6xl ${isActive ? "event-date-number--active" : ""}`}>
                           {day.date < 10 ? `0${day.date}` : day.date}
@@ -191,7 +195,7 @@ export default function EventsSection() {
                     className="group relative aspect-square w-full overflow-hidden rounded-3xl bg-neutral-100 transition-transform duration-300 md:hover:-translate-y-2"
                   >
                     <div className="absolute inset-0 bg-black">
-                      {!event.image ? <span className="sr-only">Фото отсутствует</span> : null}
+                      {!event.image ? <span className="sr-only">{t("publicUi.photoUnavailable")}</span> : null}
                     </div>
                     {event.image ? (
                       <img

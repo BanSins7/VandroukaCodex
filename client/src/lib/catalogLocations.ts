@@ -4,7 +4,7 @@ import type { RoutePlaceInput } from "@/lib/tripLocationRouteSync";
 import type { CatalogLocation, CatalogLocale, CatalogNames, LocationCategory } from "@/types/tripLocationsCatalog";
 import type { TripGoal } from "@/onboarding/onboardingTypes";
 import type { Trip } from "@/store/tripsStore";
-import { localizedCatalogFields } from "@/i18n/publicContent";
+import { catalogLanguage, catalogLocalizedName, catalogLocalizedDescription } from "@/lib/catalogLocalization";
 
 export type ApiRoutePlace = {
   id: string;
@@ -57,12 +57,7 @@ const GOAL_TO_CATALOG_CATEGORY: Record<TripGoal, LocationCategory> = {
   family: "entertainment",
 };
 
-function catalogLocale(locale: string): CatalogLocale {
-  if (locale.startsWith("en")) return "en";
-  if (locale.startsWith("be")) return "be";
-  if (locale.startsWith("zh")) return "zh";
-  return "ru";
-}
+const catalogLocale = catalogLanguage;
 
 export function defaultVisitDuration(locale = "ru"): string {
   switch (catalogLocale(locale)) {
@@ -115,30 +110,11 @@ export function catalogCleanName(value: string | null | undefined, fallbackId?: 
 }
 
 export function catalogDisplayName(place: CatalogLocation, locale: string): string {
-  const generatedTranslation = localizedCatalogFields(place.id, locale);
-  if (generatedTranslation.name) {
-    return catalogCleanName(generatedTranslation.name, place.id);
-  }
-  const lang = catalogLocale(locale);
-  const localized =
-    place.names?.[lang] ||
-    (lang === "ru" ? place.nameRu : null) ||
-    (lang === "en" ? place.nameEn : null) ||
-    (lang === "be" ? place.nameBe : null) ||
-    (lang === "zh" ? place.nameZh : null) ||
-    place.displayName ||
-    place.nameEn ||
-    place.nameRu ||
-    place.name;
-
-  return catalogCleanName(localized, place.id);
+  return catalogCleanName(catalogLocalizedName(place, locale), place.id);
 }
 
 export function catalogDescription(place: CatalogLocation, locale: string): string {
-  const lang = catalogLocale(locale);
-  return String(
-    localizedCatalogFields(place.id, locale).description ?? place.descriptions?.[lang] ?? place.description,
-  );
+  return catalogLocalizedDescription(place, locale);
 }
 
 export function catalogCategoryLabel(place: CatalogLocation): string {
@@ -365,7 +341,7 @@ export function buildRoutePointsFromCatalog(
     id: place.id,
     name: catalogDisplayName(place, locale),
     coordinates: place.coordinates,
-    description: place.description,
+    description: catalogDescription(place, locale),
     estimatedTime: place.duration?.trim() || defaultVisitDuration(locale),
   }));
 }

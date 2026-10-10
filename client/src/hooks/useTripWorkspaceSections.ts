@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/apiClient";
+import { matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
 import { tripQueryKeys } from "@/lib/tripQueryKeys";
 import type {
   ParticipantTransportSnapshot,
@@ -125,6 +126,7 @@ export function useLocationCatalog(options?: {
   category?: string;
   page?: number;
   q?: string;
+  locale?: string;
   city?: string;
   minPrice?: number;
   maxPrice?: number;
@@ -154,7 +156,11 @@ export function useLocationCatalog(options?: {
   } else if (category && category !== "all") {
     params.set("category", category);
   }
-  if (q) params.set("q", q);
+  if (q) {
+    params.set("q", q);
+    const ids = matchingCatalogTranslatedIds(q, options?.locale || "ru");
+    if (ids.length) params.set("localizedIds", ids.join(","));
+  }
   if (city) params.set("city", city);
   if (typeof minPrice === "number" && Number.isFinite(minPrice) && minPrice >= 0) params.set("minPrice", String(minPrice));
   if (typeof maxPrice === "number" && Number.isFinite(maxPrice) && maxPrice >= 0) params.set("maxPrice", String(maxPrice));

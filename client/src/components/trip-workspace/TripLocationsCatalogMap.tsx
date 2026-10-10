@@ -6,6 +6,7 @@ import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-le
 import "leaflet/dist/leaflet.css";
 import { CARTO_OSM_ATTRIBUTION, CARTO_VOYAGER_TILE_URL } from "@/lib/cartoBasemap";
 import { catalogDisplayName } from "@/lib/catalogLocations";
+import { catalogLocalizedCityLabel } from "@/lib/catalogLocalization";
 import type { CatalogLocation } from "@/types/tripLocationsCatalog";
 import styles from "./TripLocationsCatalogMap.module.scss";
 
@@ -71,7 +72,7 @@ export function TripLocationsCatalogMap({
             >
               <Tooltip direction="top" offset={[0, -8]} opacity={1}>
                 <strong>{catalogDisplayName(place, locale)}</strong>
-                {place.city ? <><br />{place.city}</> : null}
+                {place.city ? <><br />{catalogLocalizedCityLabel(place.city, locale)}</> : null}
               </Tooltip>
             </CircleMarker>
           );

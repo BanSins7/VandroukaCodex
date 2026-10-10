@@ -37,7 +37,7 @@ export function FaqContent() {
       .filter((block) => block.kind === "faq" && block.title?.trim())
       .map((block) => ({
         id: String(block.id),
-        category: block.eyebrow?.trim() || t("common.general", { defaultValue: "Общее" }),
+        category: block.eyebrow?.trim() || t("publicUi.general"),
         question: block.title?.trim() || "",
         body: block.body,
       })), [cmsPage?.blocks, t]);

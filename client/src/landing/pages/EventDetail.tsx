@@ -39,7 +39,7 @@ export default function EventDetail({ id }: { id: string }) {
       return;
     }
     if (!activeTripId) {
-      showToast.info("Сначала выберите поездку, в маршрут которой нужно добавить событие.");
+      showToast.info(t("publicUi.selectTripBeforeEvent"));
       return;
     }
 
@@ -47,11 +47,11 @@ export default function EventDetail({ id }: { id: string }) {
     try {
       await addCalendarEventToTrip(sourceEvent, activeTripId);
       showToast.success(
-        t("tripWorkspace.route.nearbySuggestion.added", { name: sourceEvent.title }),
+        t("tripWorkspace.route.nearbySuggestion.added", { name: event?.title ?? sourceEvent.title }),
       );
     } catch (error) {
       if (error instanceof Error && error.message === "EVENT_OUTSIDE_TRIP") {
-        showToast.info("Дата данного выпуска не входит в поездку. Для другого года уточните расписание мероприятия.");
+        showToast.info(t("publicUi.eventDateOutsideTrip"));
       } else {
         showToast.error(t("tripWorkspace.route.nearbySuggestion.addError"));
       }
@@ -83,7 +83,7 @@ export default function EventDetail({ id }: { id: string }) {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="absolute inset-0 bg-black" aria-label="Фото отсутствует" />
+            <div className="absolute inset-0 bg-black" role="img" aria-label={t("publicUi.photoUnavailable")} />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-transparent"></div>
         </div>
@@ -108,7 +108,7 @@ export default function EventDetail({ id }: { id: string }) {
                     </span>
                   ) : event.status === "archived" ? (
                     <span className="bg-neutral-100 border border-black/10 text-black/60 text-[10px] md:text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider inline-block">
-                      {t("event.archive", { defaultValue: "Архив" })}
+                      {t("event.archive")}
                     </span>
                   ) : null}
                 </div>
@@ -143,7 +143,7 @@ export default function EventDetail({ id }: { id: string }) {
                 {formattedDate ? (
                   <div>
                     <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">
-                      {t("event.date", { defaultValue: "Дата" })}
+                      {t("event.date")}
                     </h4>
                     <p className="flex items-start gap-2 text-lg md:text-xl font-bold text-black leading-tight">
                       <CalendarDays className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
@@ -159,13 +159,13 @@ export default function EventDetail({ id }: { id: string }) {
                   </p>
                   {mapLink ? (
                     <a href={mapLink} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest underline underline-offset-4">
-                      {t("event.openMap", { defaultValue: "Открыть на карте" })}<ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                      {t("event.openMap")}<ExternalLink className="h-3.5 w-3.5" aria-hidden />
                     </a>
                   ) : null}
                 </div>
                 {event.organizer ? (
                   <div>
-                    <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">{t("event.organizer", { defaultValue: "Организатор" })}</h4>
+                    <h4 className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2 md:mb-3">{t("event.organizer")}</h4>
                     <p className="flex items-start gap-2 text-base md:text-lg font-bold text-black leading-tight"><UserRound className="mt-0.5 h-5 w-5 shrink-0" aria-hidden /><span>{event.organizer}</span></p>
                   </div>
                 ) : null}
@@ -188,7 +188,7 @@ export default function EventDetail({ id }: { id: string }) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-full border border-black/15 px-5 py-3 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:border-black"
                   >
-                    {t("event.officialLink", { defaultValue: "Официальная страница" })}
+                    {t("event.officialLink")}
                     <ExternalLink className="h-4 w-4" aria-hidden />
                   </a>
                 ) : null}
