@@ -72,9 +72,8 @@ check('Transfer locks trip and demotes before promoting under transaction',()=>{
  assert.match(transfer,/writeAdminAudit/);
 });
 check('All custom routes use fallback only for absent native nav/header',()=>{
- assert.match(fallback,/getBoundingClientRect\(\)/);
- assert.match(fallback,/!visible\("\.nav"\)/);
- assert.match(fallback,/!visible\("\.app-header"\)/);
+ assert.match(fallback,/!document.querySelector\("\.nav"\)/);
+ assert.match(fallback,/!document.querySelector\("\.app-header"\)/);
  assert.match(fallback,/if \(!missing\.nav && !missing\.header\) return null/);
  assert.match(fallback,/aria-label="Навигация CMS"/);
  assert.match(view,/AdminChromeFallback/);
@@ -83,8 +82,8 @@ check('All custom routes use fallback only for absent native nav/header',()=>{
  assert.match(existing,/setNavOpen/);
 });
 check('Fallback mobile nav handles close and responsive layout without second native shell',()=>{
- assert.match(fallback,/aria-expanded=\{mobileOpen\}/);
- assert.match(fallback,/setMobileOpen\(false\)/);
+ assert.match(fallback,/aria-expanded=\{sidebarVisible\}/);
+ assert.match(fallback,/setSidebarOpen\(false\)/);
  assert.match(css,/vandrouka-fallback-sidebar\.is-open/);
  assert.match(css,/body:has\(\.vandrouka-chrome-fallback\.has-fallback-nav\)/);
 });

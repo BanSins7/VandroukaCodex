@@ -2,11 +2,13 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) { if (message) showToast(message); }
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function Login() {
         <form onSubmit={submit}>
           <label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           <label>Пароль<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-          {error && <div className="vandrouka-admin-error">{error}</div>}
+          <AdminToast toast={toast} onClose={dismissToast} />
           <button disabled={loading} type="submit">{loading ? "Входим…" : "Войти"}</button>
         </form>
         <Link href="/admin/forgot">Забыли пароль?</Link>

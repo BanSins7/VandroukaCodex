@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@payloadcms/ui";
 import Link from "next/link";
@@ -20,9 +20,11 @@ import {
 
 import "@/i18n/config";
 import { ROLE_SETS } from "@/admin/rolePolicy";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 type Range = "7d" | "30d" | "90d" | "365d" | "all";
 type Overview = {
+  period: { start: string; end: string };
   totals: Record<string, number>;
   timeline: Array<Record<string, string | number>>;
   distributions: {
@@ -37,6 +39,11 @@ type QuickAction = {
   href: string;
   roles: string[];
 };
+
+function formatPeriod(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("ru-RU", { timeZone: "Europe/Minsk", day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+}
 
 const COLORS = ["#2563eb", "#7c3aed", "#0891b2", "#16a34a", "#f59e0b", "#db2777"];
 
@@ -69,7 +76,12 @@ export default function Dashboard() {
   const role = String((user as { role?: string } | null)?.role ?? "");
   const [range, setRange] = useState<Range>("30d");
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [error, setError] = useState("");
+  const [error, setErrorState] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) {
+    setErrorState(message);
+    if (message) showToast(message);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,8 +98,6 @@ export default function Dashboard() {
     return () => controller.abort();
   }, [range, t]);
 
-  const verifiedPercent = useMemo(() => overview?.totals.users
-    ? Math.round((overview.totals.verified_users / overview.totals.users) * 100) : 0, [overview]);
   const quickActions = QUICK_ACTIONS.filter((action) => action.roles.includes(role));
 
   return <main className="vandrouka-admin-page">
@@ -98,14 +108,13 @@ export default function Dashboard() {
       </select></label>
     </header>
 
-    {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
+    <AdminToast toast={toast} onClose={dismissToast} />
     {!overview && !error && <p>{t("adminDashboard.loading")}</p>}
 
     {overview && <>
-      <section><h2>{t("adminDashboard.platform")}</h2><div className="vandrouka-stat-grid">
-        <Card title={t("adminDashboard.totalUsers")} value={overview.totals.users} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_users })} />
-        <Card title={t("adminDashboard.verifiedUsers")} value={`${verifiedPercent}%`} />
-        <Card title={t("adminDashboard.trips")} value={overview.totals.trips} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_trips })} />
+      <section className="vandrouka-dashboard-metrics"><div className="vandrouka-stat-grid">
+        <Card title={t("adminDashboard.totalUsers")} value={overview.totals.users} note={`+${overview.totals.new_users} · ${formatPeriod(overview.period.start)} — ${formatPeriod(overview.period.end)}`} />
+        <Card title={t("adminDashboard.trips")} value={overview.totals.trips} note={`+${overview.totals.new_trips} · ${formatPeriod(overview.period.start)} — ${formatPeriod(overview.period.end)}`} />
         <Card title={t("adminDashboard.chatMessages")} value={overview.totals.messages} note={t("adminDashboard.newForPeriod", { count: overview.totals.new_messages })} />
         <Card title={t("adminDashboard.activePlaces")} value={`${overview.totals.active_catalog}/${overview.totals.catalog}`} note={t("adminDashboard.withPhotos", { count: overview.totals.catalog_with_photos })} />
       </div></section>

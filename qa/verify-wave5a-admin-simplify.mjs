@@ -6,6 +6,7 @@ const browser=read('client/src/payload/components/ResourceBrowser.tsx');
 const nav=read('client/src/payload/components/AdminNavLinks.tsx');
 const icon=read('client/src/payload/components/AdminIcon.tsx');
 const css=read('client/src/payload/styles/admin.css');
+const toast=read('client/src/payload/components/AdminToast.tsx');
 const backend=read('client/src/app/api/admin/operations/users/[id]/route.ts');
 const def=read('client/src/admin/resources.ts');
 const tests=[
@@ -19,8 +20,8 @@ const tests=[
 ['All JSON detail actions relabeled', !browser.includes('>Подробнее</button>') && browser.includes('>JSON</button>')],
 ['Admin top-left cropped wordmark removed', icon.includes('return null;') && !icon.includes('Администрирование')],
 ['Date ordering prevalidated before network writes', browser.includes('if (start && end && end < start)') && browser.includes('showToast("Дата окончания не может быть раньше даты начала")')],
-['Toast refreshes timer for repeated invalid submissions', browser.includes('version: (current?.version ?? 0) + 1') && browser.includes('window.clearTimeout(timeout)') && browser.includes('[toast?.version]')],
-['Toast dismissible and above edit drawer', browser.includes('aria-label="Закрыть уведомление"') && css.includes('z-index: 12000') && css.includes('.vandrouka-admin-toast')],
+['Toast refreshes timer for repeated invalid submissions', browser.includes('useAdminToast()') && toast.includes('version: (previous?.version ?? 0) + 1') && toast.includes('window.clearTimeout(id)') && toast.includes('[toast]')],
+['Toast dismissible and above edit drawer', toast.includes('aria-label="Закрыть уведомление"') && toast.includes('createPortal') && css.includes('z-index: 12000') && css.includes('.vandrouka-admin-toast')],
 ];
 let failed=0;
 for(const [name,ok] of tests){console.log(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failed++;}

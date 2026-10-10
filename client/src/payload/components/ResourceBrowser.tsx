@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
 import { formatVisitDuration, visitMinutes } from "@/lib/catalogVisit";
 import AdminRelationshipGroups from "./AdminRelationshipGroups";
+import AdminMessageGroups from "./AdminMessageGroups";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 const resources: Record<string, { title: string; description: string }> = {
   users: { title: "Пользователи", description: "Живые аккаунты без паролей, токенов и закрытых security-полей." },
@@ -12,8 +15,6 @@ const resources: Record<string, { title: string; description: string }> = {
   messages: { title: "Сообщения", description: "Личные данные. Доступ только администраторам и модераторам; удаление мягкое." },
   members: { title: "Участники поездок", description: "Роли и статусы участников поездок." },
   friends: { title: "Друзья", description: "Связи пользователей без приватных профилей. Изменение дружбы выполняется через пользовательский flow, чтобы сохранить двустороннюю консистентность." },
-  bookings: { title: "Бронирования", description: "Бронирования поездок. Записи доступны для диагностики; изменение выполняется через поездку, потому что подтверждение синхронизируется с бюджетом и календарём." },
-  notifications: { title: "Уведомления", description: "Системные и пользовательские уведомления. Можно просмотреть доставку и состояние прочтения." },
   "escort-requests": { title: "Заявки сопровождения", description: "Заявки на сопровождение поездок и их рабочие статусы." },
   "partner-requests": { title: "Заявки партнёров", description: "Заявки на добавление объектов в каталог и мероприятий в календарь." },
   "billing-payments": { title: "Платежи", description: "Неизменяемый финансовый журнал: тариф, способ, сумма, статус и связанный пользователь или поездка. Ручное редактирование банковской истории намеренно запрещено." },
@@ -552,13 +553,13 @@ function patchBody(resource: string, row: Row, isNew = false) {
 }
 
 function DetailsPanel({ title, data, onClose }: { title: string; data: unknown; onClose: () => void }) {
-  return <div className="vandrouka-drawer-backdrop" onMouseDown={onClose}><aside className="vandrouka-drawer" onMouseDown={(event) => event.stopPropagation()}>
+  return createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={onClose}><aside className="vandrouka-drawer" onMouseDown={(event) => event.stopPropagation()}>
     <header><h2>{title}</h2><button className="vandrouka-button is-secondary" type="button" onClick={onClose}>Закрыть</button></header>
     {data && typeof data === "object" && Object.entries(data as Row).map(([section, value]) => <section key={section}>
       <h3>{sectionLabels[section] ?? columnLabels[section] ?? section.replaceAll("_", " ")}</h3>
       <pre>{JSON.stringify(localizeDetails(value), null, 2)}</pre>
     </section>)}
-  </aside></div>;
+  </aside></div>, document.body);
 }
 
 function CatalogCurrentPhoto({ row }: { row: Row }) {
@@ -578,16 +579,14 @@ function CatalogCurrentPhoto({ row }: { row: Row }) {
   </section>;
 }
 
-function EditorFieldControl({ field, editing, setEditing }: { field: EditorField; editing: Row; setEditing: (row: Row) => void }) {
+function EditorFieldControl({ field, editing, setEditing, onError }: { field: EditorField; editing: Row; setEditing: (row: Row) => void; onError: (message: string) => void }) {
   const value = editing[field.key];
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
-  const [uploadError, setUploadError] = useState("");
 
   async function uploadFieldFile() {
     if (!uploadFile || !field.uploadKind) return;
     setUploadBusy(true);
-    setUploadError("");
     try {
       const body = new FormData();
       body.set("file", uploadFile);
@@ -597,7 +596,7 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
       setEditing({ ...editing, [field.key]: String(payload.url ?? "") });
       setUploadFile(null);
     } catch (caught) {
-      setUploadError(caught instanceof Error ? caught.message : "Не удалось загрузить файл");
+      onError(caught instanceof Error ? caught.message : "Не удалось загрузить файл");
     } finally {
       setUploadBusy(false);
     }
@@ -668,7 +667,7 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
         <label>До<input type="number" inputMode="decimal" min="0" step={unit === "hours" ? "0.5" : "1"} value={String(editing.duration_max_input ?? "")} placeholder="До" onChange={(event) => setEditing({ ...editing, duration_touched: true, duration_max_input: event.target.value })} /></label>
         <label>Единица<select value={unit} onChange={(event) => changeUnit(event.target.value as "hours" | "minutes")}><option value="minutes">Минуты</option><option value="hours">Часы</option></select></label>
       </div>
-      {start != null && end != null && end < start && <small role="alert" className="vandrouka-inline-upload-error">Значение «до» должно быть не меньше значения «от»</small>}
+
       <small className="vandrouka-duration-preview">{formatVisitDuration(start, end) || "Продолжительность не указана"}</small>
     </div>;
   }
@@ -698,7 +697,6 @@ function EditorFieldControl({ field, editing, setEditing }: { field: EditorField
       />
       <button className="vandrouka-button is-secondary is-small" type="button" disabled={!uploadFile || uploadBusy} onClick={() => void uploadFieldFile()}>{uploadBusy ? "Загрузка…" : "Загрузить"}</button>
       {uploadFile && <small>{uploadFile.name}</small>}
-      {uploadError && <small className="vandrouka-inline-upload-error">{uploadError}</small>}
     </span>}
   </div>;
 }
@@ -715,8 +713,12 @@ export default function ResourceBrowser() {
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [toast, setToast] = useState<{ message: string; version: number } | null>(null);
+  const [error, setErrorState] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) {
+    setErrorState(message);
+    if (message) showToast(message);
+  }
   const [notice, setNotice] = useState("");
   const [pendingRagId, setPendingRagId] = useState("");
   const [busy, setBusy] = useState("");
@@ -724,16 +726,6 @@ export default function ResourceBrowser() {
   const [editing, setEditing] = useState<Row | null>(null);
   const [catalogPhotoFile, setCatalogPhotoFile] = useState<File | null>(null);
   const [catalogPhotoPreview, setCatalogPhotoPreview] = useState("");
-
-  function showToast(message: string) {
-    setToast((current) => ({ message, version: (current?.version ?? 0) + 1 }));
-  }
-
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(null), 5500);
-    return () => window.clearTimeout(timeout);
-  }, [toast?.version]);
 
   useEffect(() => {
     if (!catalogPhotoFile) {
@@ -778,7 +770,7 @@ export default function ResourceBrowser() {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    if (resource === "members" || resource === "friends") {
+    if (resource === "members" || resource === "friends" || resource === "messages") {
       setResult(null);
       setLoading(false);
       return () => controller.abort();
@@ -1106,10 +1098,11 @@ export default function ResourceBrowser() {
       </div>
     </section>}
 
-    {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
+    <AdminToast toast={toast} onClose={dismissToast} />
     {notice && <div className="vandrouka-admin-notice"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
     {loading && !error && <p className="vandrouka-loading" role="status">Обновляем данные…</p>}
     {(resource === "members" || resource === "friends") && <AdminRelationshipGroups key={resource} resource={resource} search={submitted} />}
+    {resource === "messages" && <AdminMessageGroups key={resource} search={submitted} />}
     {result && !loading && <>
       {resource === "catalog"
         ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
@@ -1118,7 +1111,7 @@ export default function ResourceBrowser() {
     </>}
 
     {details && <DetailsPanel title={details.title} data={details.data} onClose={() => setDetails(null)} />}
-    {editing && <div className="vandrouka-drawer-backdrop" onMouseDown={() => { setEditing(null); setCatalogPhotoFile(null); }}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
+    {editing && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={() => { setEditing(null); setCatalogPhotoFile(null); }}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
       <header><div><h2>{isNew ? (resource === "catalog" ? "Новое место" : resource === "news" ? "Новая новость" : "Добавить запись") : "Изменить запись"}</h2><p>{resource === "catalog" ? "Заполните карточку по разделам. Технические поля и источники не показываются посетителю сайта." : meta.title}</p></div><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Закрыть</button></header>
       <form onSubmit={(event) => {
         event.preventDefault();
@@ -1148,22 +1141,18 @@ export default function ResourceBrowser() {
           </div>}
         </section>}
         {resource === "users" ? <div className="vandrouka-user-editor-flat">
-          {activeEditorFields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} />)}
+          {activeEditorFields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} onError={showToast} />)}
         </div> : <div className="vandrouka-editor-sections">{(editorSections[resource] ?? [{ key: "main", title: "Данные" }]).map((section) => {
           const fields = activeEditorFields.filter((field) => field.section === section.key);
           if (fields.length === 0) return null;
           return <section className="vandrouka-editor-section" key={section.key}>
             <div className="vandrouka-editor-section-heading"><h3>{section.title}</h3>{section.description && <p>{section.description}</p>}</div>
-            <div className="vandrouka-editor-grid">{fields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} />)}</div>
+            <div className="vandrouka-editor-grid">{fields.map((field) => <EditorFieldControl key={field.key} field={field} editing={editing} setEditing={setEditing} onError={showToast} />)}</div>
           </section>;
         })}</div>}
         <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
       </form>
       {resource === "catalog" && !isNew && editing.id && <CatalogCurrentPhoto row={editing} />}
-    </aside></div>}
-    {toast && <div className="vandrouka-admin-toast" role="alert" aria-live="assertive">
-      <span>{toast.message}</span>
-      <button type="button" onClick={() => setToast(null)} aria-label="Закрыть уведомление">×</button>
-    </div>}
+    </aside></div>, document.body)}
   </main>;
 }

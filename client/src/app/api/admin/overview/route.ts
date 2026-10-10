@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     const timeline = timelineQuery(days);
     const hasPhoto = hasPublishableCatalogPhotoSql("l", "p");
 
-    const [totals, timelineResult, tripModes, catalogCategories, queue, pendingBlog] = await Promise.all([
+    const [totals, timelineResult, tripModes, catalogCategories, queue, pendingBlog, periodBounds] = await Promise.all([
       db.query(`SELECT
         (SELECT count(*)::int FROM public.users) AS users,
         (SELECT count(*)::int FROM public.users WHERE is_verified) AS verified_users,
@@ -79,10 +79,17 @@ export async function GET(req: NextRequest) {
         (SELECT count(*)::int FROM public.location_catalog l WHERE l.is_active AND NOT ${hasPhoto}) AS places_without_photos`),
       db.query("SELECT count(*)::int AS pending_blog FROM cms.blog_posts WHERE status='pending'")
         .catch(() => ({ rows: [{ pending_blog: null }] })),
+      db.query(`SELECT now() AS end_at,
+        CASE WHEN $1::int IS NULL THEN LEAST(
+          COALESCE((SELECT min(created_at) FROM public.users), now()),
+          COALESCE((SELECT min(created_at) FROM public.trips), now()),
+          COALESCE((SELECT min(created_at) FROM public.messages), now())
+        ) ELSE now() - make_interval(days => $1::int) END AS start_at`, [days]),
     ]);
 
     return Response.json({
       range,
+      period: { start: periodBounds.rows[0].start_at, end: periodBounds.rows[0].end_at },
       totals: totals.rows[0],
       timeline: timelineResult.rows,
       distributions: { tripModes: tripModes.rows, catalogCategories: catalogCategories.rows },

@@ -1524,3 +1524,74 @@ header *:has(> .vandrouka-admin-icon-wrap) {
   .vandrouka-fallback-menu-button { display: inline-grid; place-items: center; }
   .vandrouka-fallback-scrim { display: block; position: fixed; inset: 0; background: rgb(15 23 42 / 55%); border: 0; z-index: 300; }
 }
+
+
+/* Wave 6A — consistent Payload-like header and collapsible navigation on custom views */
+.vandrouka-dashboard-metrics { margin-top: 0 !important; }
+.vandrouka-dashboard-metrics .vandrouka-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vandrouka-dashboard-metrics .vandrouka-stat-card small { line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .vandrouka-dashboard-metrics .vandrouka-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .vandrouka-dashboard-metrics .vandrouka-stat-grid { grid-template-columns: 1fr; } }
+
+.vandrouka-fallback-header {
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center;
+  justify-content: space-between; gap: 16px; height: 64px; min-height: 64px;
+  padding: 8px 28px; border-bottom: 1px solid #e2e8f0; background: #fff;
+}
+.vandrouka-fallback-menu-button, .vandrouka-fallback-collapse, .vandrouka-fallback-reopen {
+  display: inline-grid; place-items: center; width: 36px; height: 36px;
+  border: 1px solid #e2e8f0; background: #fff; border-radius: 6px;
+  font-size: 22px; color: #0f172a; cursor: pointer;
+}
+.vandrouka-fallback-menu-button:hover, .vandrouka-fallback-collapse:hover, .vandrouka-fallback-reopen:hover { background: #eff6ff; }
+.vandrouka-fallback-header .vandrouka-fallback-account {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+  padding: 6px 14px 6px 8px; border: 1px solid #cbd5e1;
+  border-radius: 999px; color: #0f172a; text-decoration: none;
+  background: #f8fafc; font-weight: 700; font-size: 13px;
+}
+.vandrouka-fallback-avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #cbd5e1; color: #fff; }
+.vandrouka-fallback-sidebar { position: fixed; z-index: 39; width: 306px; top: 0; bottom: 0; padding: 14px 16px 20px; overflow-y: auto; }
+.vandrouka-fallback-nav-top { display: flex; align-items: center; justify-content: flex-start; height: 52px; margin-bottom: 6px; }
+.vandrouka-fallback-home { display: block; margin: 6px 0 18px; padding: 10px 12px; font-size: 13px; }
+.vandrouka-fallback-sidebar .vandrouka-nav-groups { padding: 0; }
+.vandrouka-fallback-sidebar .vandrouka-nav-groups a { padding: 10px 12px; }
+.vandrouka-fallback-sidebar .vandrouka-nav-groups strong { padding: 8px 12px; }
+.vandrouka-fallback-reopen { position: fixed; z-index: 43; left: 12px; top: 13px; }
+.vandrouka-fallback-header:has(+ .vandrouka-fallback-sidebar) { padding-left: 28px; }
+@media (min-width: 1024px) {
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-expanded) .vandrouka-admin-page,
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-expanded) .vandrouka-admin-dashboard { margin-left: 306px; max-width: calc(100% - 306px); }
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-collapsed) .vandrouka-admin-page,
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-collapsed) .vandrouka-admin-dashboard { margin-left: 0; max-width: 100%; }
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-expanded) .vandrouka-fallback-header { margin-left: 306px; }
+  body:has(.vandrouka-chrome-fallback.has-fallback-nav.is-collapsed) .vandrouka-fallback-header { margin-left: 0; }
+  .vandrouka-chrome-fallback.is-collapsed .vandrouka-fallback-sidebar { display: none; }
+  .vandrouka-fallback-menu-button { visibility: visible; }
+  .vandrouka-chrome-fallback.is-expanded .vandrouka-fallback-menu-button { visibility: hidden; }
+}
+@media (max-width: 1023px) {
+  .vandrouka-fallback-sidebar { z-index: 310; transform: translateX(-102%); width: min(306px, 86vw); }
+  .vandrouka-fallback-sidebar.is-open { transform: translateX(0); }
+  .vandrouka-fallback-header { padding: 8px 16px; }
+  .vandrouka-fallback-menu-button { display: inline-grid; }
+  .vandrouka-fallback-scrim { z-index: 309; }
+}
+/* Editor and JSON drawers always cover both native and fallback headers. */
+.vandrouka-drawer-backdrop { z-index: 4000; }
+.vandrouka-drawer > header { z-index: 1; }
+.vandrouka-admin-toast { z-index: 12000; }
+
+/* Wave 6B: private group chat moderation, grouped by trip. */
+.vandrouka-message-groups { max-width: 1400px; }
+.vandrouka-message-list { padding: 4px 16px; }
+.vandrouka-message-row { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid #e2e8f0; padding: 16px 4px; }
+.vandrouka-message-row:last-of-type { border-bottom: 0; }
+.vandrouka-message-row.is-deleted { background: #fffafb; }
+.vandrouka-message-main { flex: 1; min-width: 0; }
+.vandrouka-message-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; font-size: 12px; }
+.vandrouka-message-meta strong { font-size: 14px; }
+.vandrouka-message-meta small, .vandrouka-message-meta time { font-size: 12px; color: #64748b; }
+.vandrouka-message-text { margin: 9px 0 0 !important; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.vandrouka-message-actions { display: flex; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+@media (max-width: 720px) { .vandrouka-message-row { flex-direction: column; gap: 10px; } .vandrouka-message-actions { width: 100%; } }

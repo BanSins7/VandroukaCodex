@@ -11,11 +11,65 @@ import { AdminHttpError, adminErrorResponse, adminPool, requireAdmin } from "@/a
 export async function GET(req: NextRequest, context: { params: Promise<{ resource: string }> }) {
   try {
     const { resource } = await context.params;
-    if (resource !== "members" && resource !== "friends") throw new AdminHttpError(404, "Раздел не найден");
+    if (resource !== "members" && resource !== "friends" && resource !== "messages") throw new AdminHttpError(404, "Раздел не найден");
     await requireAdmin(req.headers, RESOURCE_ROLE_POLICY[resource]);
 
     const rawId = (req.nextUrl.searchParams.get("id") ?? "").trim();
     const db = adminPool();
+    if (resource === "messages") {
+      const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 120);
+      const rawPage = Number.parseInt(req.nextUrl.searchParams.get("page") ?? "1", 10);
+      const page = Number.isFinite(rawPage) ? Math.min(Math.max(rawPage, 1), 1000000) : 1;
+      const limit = rawId ? 50 : 30;
+      const offset = (page - 1) * limit;
+      const searchWhere = q
+        ? ` AND (t.name ILIKE $1 OR m.text ILIKE $1 OR m.user_name ILIKE $1 OR COALESCE(u.email, '') ILIKE $1)`
+        : "";
+      const searchValues = q ? [`%${q}%`] : [];
+      if (rawId) {
+        if (rawId.length > 200) throw new AdminHttpError(400, "Некорректный идентификатор");
+        // Newest first; stable tie-breaker avoids duplicate/omitted messages on ties.
+        const where = `WHERE m.trip_id = $${searchValues.length + 1}${searchWhere}`;
+        const values = [...searchValues, rawId];
+        const [data, total] = await Promise.all([
+          db.query(
+            `SELECT m.id::text, m.trip_id::text, m.user_name AS author, u.email AS author_email,
+                    m.text, m.type, m.is_deleted, m.created_at, m.edited_at
+             FROM public.messages m
+             JOIN public.trips t ON t.id=m.trip_id
+             LEFT JOIN public.users u ON u.id=m.user_id
+             ${where}
+             ORDER BY m.created_at DESC, m.id DESC
+             LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+            [...values, limit, offset],
+          ),
+          db.query(
+            `SELECT count(*)::int AS total FROM public.messages m
+             JOIN public.trips t ON t.id=m.trip_id
+             LEFT JOIN public.users u ON u.id=m.user_id ${where}`,
+            values,
+          ),
+        ]);
+        return Response.json({ rows: data.rows, total: Number(total.rows[0]?.total ?? 0), page, limit }, { headers: { "Cache-Control": "no-store" } });
+      }
+      const joins = `FROM public.messages m
+             JOIN public.trips t ON t.id=m.trip_id
+             LEFT JOIN public.users u ON u.id=m.user_id`;
+      const where = q ? `WHERE (t.name ILIKE $1 OR m.text ILIKE $1 OR m.user_name ILIKE $1 OR COALESCE(u.email, '') ILIKE $1)` : "";
+      const [data, total] = await Promise.all([
+        db.query(
+          `SELECT t.id::text AS id, t.name AS title, count(m.id)::int AS count,
+                  max(m.created_at) AS last_message_at
+           ${joins} ${where}
+           GROUP BY t.id, t.name
+           ORDER BY last_message_at DESC, t.id ASC
+           LIMIT $${searchValues.length + 1} OFFSET $${searchValues.length + 2}`,
+          [...searchValues, limit, offset],
+        ),
+        db.query(`SELECT count(DISTINCT m.trip_id)::int AS total ${joins} ${where}`, searchValues),
+      ]);
+      return Response.json({ rows: data.rows, total: Number(total.rows[0]?.total ?? 0), page, limit }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (rawId) {
       if (rawId.length > 200) throw new AdminHttpError(400, "Некорректный идентификатор");
       const rows = resource === "members"

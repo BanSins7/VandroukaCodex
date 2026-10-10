@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@payloadcms/ui";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 const ROLE_LABELS: Record<string, string> = {
   superadmin: "Суперадминистратор",
@@ -34,7 +35,8 @@ export default function Account() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [profileState, setProfileState] = useState<"idle" | "saving" | "saved">("idle");
   const [passwordState, setPasswordState] = useState<"idle" | "saving" | "saved">("idle");
-  const [error, setError] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) { if (message) showToast(message); }
 
   useEffect(() => {
     setName(admin?.name ?? "");
@@ -47,7 +49,7 @@ export default function Account() {
   );
 
   if (!admin?.id) {
-    return <main className="vandrouka-admin-page"><div className="vandrouka-admin-error">Сессия администратора не найдена. Войдите заново.</div></main>;
+    return <main className="vandrouka-admin-page"><p>Сессия администратора не найдена. Войдите заново.</p></main>;
   }
 
   async function saveProfile(event: FormEvent) {
@@ -129,7 +131,7 @@ export default function Account() {
         </div>
         <div className="vandrouka-account-role-current"><span>Текущая роль</span><strong>{roleLabel}</strong></div>
       </section>
-      {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
+      <AdminToast toast={toast} onClose={dismissToast} />
       <div className="vandrouka-account-grid">
         <section className="vandrouka-account-card">
           <div className="vandrouka-account-card-heading"><div><h2>Личные данные</h2><p>Основная информация вашего административного аккаунта.</p></div></div>

@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useField } from "@payloadcms/ui";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 type Props = {
   path?: string;
@@ -19,7 +20,8 @@ export default function UploadableUrlField({ path, field, readOnly }: Props) {
   const { value, setValue } = useField<string>({ path: resolvedPath });
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) { if (message) showToast(message); }
   const inputRef = useRef<HTMLInputElement>(null);
   const mode = field?.custom?.uploadKind ?? "media";
   const accept = mode === "image"
@@ -81,7 +83,7 @@ export default function UploadableUrlField({ path, field, readOnly }: Props) {
           ? <video src={preview.url} controls preload="metadata" />
           : <img src={preview.url} alt="Предпросмотр" />}
       </div>}
-      {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
+      <AdminToast toast={toast} onClose={dismissToast} />
     </div>
   );
 }

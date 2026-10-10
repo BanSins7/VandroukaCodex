@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminToast, useAdminToast } from "./AdminToast";
 
 type Resource = "members" | "friends";
 type Parent = { id: string; title: string; subtitle: string; count: number };
@@ -23,7 +24,8 @@ export default function AdminRelationshipGroups({ resource, search }: { resource
   const [loading, setLoading] = useState(false);
   const [loadingChild, setLoadingChild] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const { toast, showToast, dismissToast } = useAdminToast();
+  function setError(message: string) { if (message) showToast(message); }
   const [notice, setNotice] = useState("");
 
   useEffect(() => { setPage(1); setExpanded(null); setChildren({}); }, [resource, search]);
@@ -97,7 +99,7 @@ export default function AdminRelationshipGroups({ resource, search }: { resource
       <span>{resource === "members" ? "Поездок с участниками" : "Пользователей с друзьями"}: <strong>{count}</strong></span>
       <small>Выберите строку со стрелкой, чтобы открыть список.</small>
     </div>
-    {error && <div className="vandrouka-admin-error" role="alert">{error}</div>}
+    <AdminToast toast={toast} onClose={dismissToast} />
     {notice && <div className="vandrouka-admin-notice" role="status">{notice}</div>}
     {loading && <p role="status">Загрузка…</p>}
     {!loading && groups?.rows.length === 0 && <p className="vandrouka-empty">По этому запросу записей нет.</p>}

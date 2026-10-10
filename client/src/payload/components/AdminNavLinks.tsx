@@ -14,8 +14,6 @@ const groups = [
       ["Поездки", "trips"],
       ["Участники поездок", "members"],
       ["Друзья", "friends"],
-      ["Бронирования", "bookings"],
-      ["Уведомления", "notifications"],
       ["Платежи", "billing-payments"],
       ["Подписки", "billing-subscriptions"],
       ["Заявки сопровождения", "escort-requests"],
