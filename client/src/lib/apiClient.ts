@@ -4,6 +4,7 @@
  */
 
 import { getPublicApiBase } from "./backendUrl";
+import { getLocaleFromPath, readStoredLocale } from "@/i18n/locales";
 
 function getApiBase(): string {
   return getPublicApiBase();
@@ -228,6 +229,15 @@ export async function apiFetch<T = any>(
     "Content-Type": "application/json",
     ...(fetchOptions.headers as Record<string, string>),
   };
+
+  // Recipient-facing backend notifications/e-mails must use the selected UI locale,
+  // not the browser's unrelated OS language. This is a standard request header.
+  if (!Object.keys(headers).some((key) => key.toLowerCase() === "accept-language")) {
+    const selectedLocale = typeof window !== "undefined"
+      ? getLocaleFromPath(window.location.pathname) ?? readStoredLocale()
+      : null;
+    if (selectedLocale) headers["Accept-Language"] = selectedLocale;
+  }
 
   if (!skipAuth && accessToken) {
     headers["Authorization"] = `Bearer ${accessToken}`;

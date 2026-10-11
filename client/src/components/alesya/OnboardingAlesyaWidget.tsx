@@ -9,19 +9,6 @@ interface OnboardingAlesyaWidgetProps {
   hideFab?: boolean;
 }
 
-function fallbackReply(errorText: string, language: string) {
-  if (language.startsWith("en")) {
-    return "I am here, but the AI service did not answer right now. Try again in a moment, or keep filling the trip details and I will use them for the route.";
-  }
-  if (language.startsWith("be")) {
-    return "Я тут, але AI-сэрвіс цяпер не адказаў. Паспрабуйце яшчэ раз праз момант або працягвайце запаўняць паездку.";
-  }
-  if (language.startsWith("zh")) {
-    return "我在这里，但 AI 服务暂时没有响应。请稍后再试，或继续填写旅行信息。";
-  }
-  return errorText || "Я здесь, но AI-сервис сейчас не ответил. Попробуйте ещё раз через пару секунд или продолжайте заполнять поездку.";
-}
-
 export function OnboardingAlesyaWidget({ onboardingContext, hideFab }: OnboardingAlesyaWidgetProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -123,7 +110,7 @@ export function OnboardingAlesyaWidget({ onboardingContext, hideFab }: Onboardin
         {
           id: `fallback-${Date.now()}`,
           role: "assistant",
-          content: fallbackReply(t("onboarding.alesyaError"), i18n.language),
+          content: t("onboarding.alesyaError"),
         },
       ]);
     } finally {

@@ -5,7 +5,8 @@ import { ALESYA_ID, ALESYA_MENTION, stripAlesyaMention } from "@/lib/alesyaMenti
 import { createAlesyaMessage, type AlesyaReply } from "@/lib/alesyaMessage";
 import { buildDialogueAiContext } from "@/lib/alesyaDialogue";
 import type { AlesyaSurface } from "@/lib/alesyaCore";
-import { detectAlesyaLanguage } from "@/lib/alesyaLocalization";
+import { detectAlesyaLanguage, localizedAlesyaUnavailable } from "@/lib/alesyaLocalization";
+import i18n from "@/i18n/config";
 import { showToast } from "@/lib/toast";
 
 export function messageMentionsAlesya(text: string): boolean {
@@ -56,7 +57,7 @@ function cleanVisibleAlesyaText(text: string, question = ""): string {
     be: "Не ўдалося пацвердзіць такую інфармацыю.",
     en: "I couldn't verify that information.",
     zh: "未能确认该信息。",
-  }[detectAlesyaLanguage(question)];
+  }[detectAlesyaLanguage(question, i18n.language)];
   cleaned = cleaned
     .replace(/[^.!?\n]*(?:нет|не\s+найден\w*|не\s+содерж\w*|отсутств\w*)[^.!?\n]*(?:в\s+)?(?:наш(?:ем|ей)\s+)?(?:каталог\w*|базе(?:\s+данных)?)[^.!?\n]*[.!?]?/giu, coverageFallback)
     .replace(/(?:в\s+)?(?:наш(?:ем|ей)\s+)?(?:каталог\w*|базе(?:\s+данных)?)[^.!?\n]*(?:нет|не\s+найден\w*|не\s+содерж\w*|отсутств\w*)[^.!?\n]*[.!?]?/giu, coverageFallback)
@@ -110,8 +111,9 @@ async function resolveTripForAlesya(trip: Trip, livePersist: boolean): Promise<T
   return useTripsStore.getState().trips.find((t) => t.id === trip.id) ?? trip;
 }
 
-function safeFallbackText(): string {
-  return "Сейчас не удалось получить ответ Алеси. Повторите вопрос через минуту — данные поездки не изменены.";
+function safeFallbackText(question: string): string {
+  const locale = detectAlesyaLanguage(question, i18n.language);
+  return localizedAlesyaUnavailable(locale);
 }
 
 async function resolveAlesyaResponse(
@@ -130,7 +132,7 @@ async function resolveAlesyaResponse(
     ...(sectionTitle ? { sectionTitle } : {}),
   };
   const result = await fetchAiText(question, aiContext);
-  if (!result) return { text: safeFallbackText() };
+  if (!result) return { text: safeFallbackText(question) };
   return {
     text: result.text,
     webUsed: result.webUsed,
@@ -194,7 +196,7 @@ export async function triggerAlesyaReply({
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] reply failed:", err);
-    await persistAlesyaResponse(trip.id, { text: safeFallbackText() }, livePersist, addLocalMessage);
+    await persistAlesyaResponse(trip.id, { text: safeFallbackText(question) }, livePersist, addLocalMessage);
   } finally {
     onTypingChange(false);
   }
@@ -242,7 +244,7 @@ export async function invokeAlesyaWidget({
     await persistAlesyaResponse(freshTrip.id, response, livePersist, addLocalMessage);
   } catch (err) {
     console.warn("[Alesya] widget invoke failed:", err);
-    await persistAlesyaResponse(trip.id, { text: safeFallbackText() }, livePersist, addLocalMessage);
+    await persistAlesyaResponse(trip.id, { text: safeFallbackText(question) }, livePersist, addLocalMessage);
   } finally {
     onTypingChange(false);
   }

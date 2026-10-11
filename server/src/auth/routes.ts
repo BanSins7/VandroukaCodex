@@ -12,6 +12,7 @@ import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
 import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
+import { emailVerificationCopy, passwordResetEmailCopy, normalizePublicMessageLocale, userMessageLocale, escapeMessageHtml, type PublicMessageLocale } from "../lib/publicMessageCopy.js";
 
 export const authRouter = Router();
 
@@ -169,10 +170,11 @@ async function completeEmailVerification(userId: string) {
 
 async function deliverRegistrationVerification(
   email: string,
-  verification: Awaited<ReturnType<typeof storeVerificationCode>>
+  verification: Awaited<ReturnType<typeof storeVerificationCode>>,
+  locale: PublicMessageLocale = "ru"
 ): Promise<boolean> {
   if (temporaryVerificationCode()) return false;
-  await sendVerificationEmail(email, verification.code, "verify", verification.token);
+  await sendVerificationEmail(email, verification.code, "verify", verification.token, locale);
   return true;
 }
 
@@ -277,7 +279,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
         ]
       );
       const verification = await storeVerificationCode(existing.id, normalizedEmail, true);
-      const delivered = await deliverRegistrationVerification(normalizedEmail, verification);
+      const delivered = await deliverRegistrationVerification(normalizedEmail, verification, normalizePublicMessageLocale(req.get("accept-language")));
       return res.status(202).json({
         ok: true,
         verificationRequired: true,
@@ -316,7 +318,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
 
     if (shouldVerifyEmail()) {
       const verification = await storeVerificationCode(id, normalizedEmail, true);
-      const delivered = await deliverRegistrationVerification(normalizedEmail, verification);
+      const delivered = await deliverRegistrationVerification(normalizedEmail, verification, normalizePublicMessageLocale(req.get("accept-language")));
       return res.status(201).json({
         ok: true,
         verificationRequired: true,
@@ -376,7 +378,7 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
     if (!isEmailDeliveryConfigured() && !temporaryVerificationCode()) return emailDeliveryError(res);
     const verification = await storeVerificationCode(user.id, user.email, true);
     try {
-      const delivered = await deliverRegistrationVerification(user.email, verification);
+      const delivered = await deliverRegistrationVerification(user.email, verification, userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language")));
       return res.status(403).json({
         error: delivered
           ? "Подтвердите email кодом из письма."
@@ -415,7 +417,8 @@ authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
           user.email,
           verification.code,
           user.is_verified ? "login" : "verify",
-          verification.token
+          verification.token,
+          userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language"))
         );
       }
     } catch (err) {
@@ -486,8 +489,8 @@ authRouter.post("/forgot-password", async (req, res) => {
   const email = z.string().email().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
   const normalizedEmail = email.data.trim().toLowerCase();
-  const user = await queryOne<{ id: string; email: string }>(
-    "SELECT id, email FROM users WHERE lower(email) = $1",
+  const user = await queryOne<{ id: string; email: string; profile_json: unknown }>(
+    "SELECT id, email, profile_json FROM users WHERE lower(email) = $1",
     [normalizedEmail]
   );
   if (user) {
@@ -499,11 +502,8 @@ authRouter.post("/forgot-password", async (req, res) => {
       user.id,
     ]);
     const appUrl = publicFrontendUrl();
-    await sendMail({
-      to: user.email,
-      subject: "Сброс пароля BELTRIP",
-      text: `Перейдите по ссылке для сброса пароля: ${appUrl}/reset-password?token=${token}`,
-    }).catch((err) => console.warn("[auth] forgot-password email failed:", err));
+    const resetCopy = passwordResetEmailCopy(userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language")), `${appUrl}/reset-password?token=${token}`);
+    await sendMail({ to: user.email, ...resetCopy }).catch((err) => console.warn("[auth] forgot-password email failed:", err));
     if (process.env.NODE_ENV !== "production") {
       console.log("[auth] reset token (dev):", token);
     }
@@ -539,39 +539,27 @@ async function sendVerificationEmail(
   email: string,
   code: string,
   purpose: EmailCodePurpose = "verify",
-  token?: string
+  token?: string,
+  locale: PublicMessageLocale = "ru"
 ) {
   const appUrl = publicFrontendUrl();
   const verifyUrl = token
     ? `${appUrl}/verify-email?token=${encodeURIComponent(token)}`
     : `${appUrl}/verify-email?email=${encodeURIComponent(email)}`;
   const ttlMinutes = Math.round(EMAIL_VERIFICATION_CODE_TTL_MS / 60000);
-  const isLogin = purpose === "login";
-  const subject = isLogin ? "Код для входа в BELTRIP" : "Код подтверждения BELTRIP";
-  const title = isLogin ? "Вход в BELTRIP" : "Подтвердите email";
-  const intro = isLogin
-    ? "Введите этот код на странице входа, чтобы открыть свой аккаунт."
-    : "Введите этот код, чтобы завершить регистрацию и активировать аккаунт.";
+  const copy = emailVerificationCopy(locale, purpose === "login", ttlMinutes);
+  const safeUrl = escapeMessageHtml(verifyUrl);
   const sent = await sendMail({
     to: email,
-    subject,
-    text: `${title}\n\n${intro}\n\nКод: ${code}\n\nОткрыть страницу: ${verifyUrl}\nКод действует ${ttlMinutes} минут.`,
-    html: `
-      <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
-        <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#ffffff;overflow:hidden">
-          <div style="padding:24px 28px;background:#274c3f;color:#ffffff">
-            <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">BELTRIP</div>
-            <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">${title}</h1>
-          </div>
-          <div style="padding:28px">
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">${intro}</p>
-            <div style="margin:0 0 18px;padding:18px;border:1px solid #d8e2dc;border-radius:14px;background:#f8fbf9;text-align:center;font-size:34px;line-height:1;font-weight:800;letter-spacing:8px;color:#274c3f">${code}</div>
-            <p style="margin:0 0 20px;font-size:13px;line-height:1.55;color:#68776f">Код действует ${ttlMinutes} минут. Если это были не вы, письмо можно просто проигнорировать.</p>
-            <a href="${verifyUrl}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#ffffff;text-decoration:none;font-weight:700">Открыть BELTRIP</a>
-          </div>
-        </div>
-      </div>
-    `,
+    subject: copy.subject,
+    text: `${copy.title}\n\n${copy.intro}\n\n${copy.code}: ${code}\n\n${copy.page}: ${verifyUrl}\n${copy.footer}`,
+    html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#23312b">
+      <h2>BELTRIP</h2><h3>${escapeMessageHtml(copy.title)}</h3>
+      <p>${escapeMessageHtml(copy.intro)}</p>
+      <div style="font-size:30px;font-weight:bold;letter-spacing:6px">${escapeMessageHtml(code)}</div>
+      <p>${escapeMessageHtml(copy.footer)}</p>
+      <p><a href="${safeUrl}">${escapeMessageHtml(copy.action)}</a></p>
+    </div>`,
   });
   if (!sent) throw new EmailDeliveryUnavailableError();
 }
@@ -582,12 +570,12 @@ authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req
 
   const user = req.user?.sub
     ? await queryOne<UserRow & { is_verified: boolean }>(
-        "SELECT id, email, is_verified FROM users WHERE id = $1",
+        "SELECT id, email, is_verified, profile_json FROM users WHERE id = $1",
         [req.user.sub]
       )
     : email.data
       ? await queryOne<UserRow & { is_verified: boolean }>(
-          "SELECT id, email, is_verified FROM users WHERE lower(email) = $1",
+          "SELECT id, email, is_verified, profile_json FROM users WHERE lower(email) = $1",
           [email.data.trim().toLowerCase()]
         )
       : null;
@@ -596,7 +584,7 @@ authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req
 
   const verification = await storeVerificationCode(user.id, user.email, true);
   try {
-    const delivered = await deliverRegistrationVerification(user.email, verification);
+    const delivered = await deliverRegistrationVerification(user.email, verification, userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language")));
     return res.json({
       ok: true,
       temporaryVerification: !delivered,

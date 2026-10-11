@@ -4,6 +4,7 @@ import { execute, query, queryOne } from "../db.js";
 import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import { uuid } from "../lib/ids.js";
 import { sendMail } from "../lib/email.js";
+import { actionEmailHtml, friendRequestEmailCopy, normalizePublicMessageLocale } from "../lib/publicMessageCopy.js";
 import { ensureFriendship } from "./service.js";
 import { recomputeSharedCountsForUser } from "./sharedCount.js";
 
@@ -41,15 +42,7 @@ function initials(name: string) {
     .join("");
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[char]!);
-}
+
 
 function friendToApi(row: FriendRow) {
   return {
@@ -155,18 +148,13 @@ async function sendFriendRequestEmail(input: {
   to: string;
   inviterName: string;
   requestUrl: string;
+  language: string | null;
 }) {
-  const subject = `BELTRIP — заявка в друзья от ${input.inviterName}`;
-  const text = `${input.inviterName} хочет добавить вас в друзья на BELTRIP.\n\nОткройте раздел «Друзья», чтобы принять или отклонить заявку: ${input.requestUrl}`;
-  const safeName = escapeHtml(input.inviterName);
-  const safeUrl = escapeHtml(input.requestUrl);
-  const html = `
-    <div style="font-family:Inter,Arial,sans-serif;color:#22313f;line-height:1.6">
-      <h2>BELTRIP</h2>
-      <p><strong>${safeName}</strong> хочет добавить вас в друзья.</p>
-      <p><a href="${safeUrl}">Открыть заявку</a></p>
-    </div>`;
-  return sendMail({ to: input.to, subject, text, html });
+  const copy = friendRequestEmailCopy(normalizePublicMessageLocale(input.language), input.inviterName, input.requestUrl);
+  return sendMail({
+    to: input.to, subject: copy.subject, text: copy.text,
+    html: actionEmailHtml(copy.subject, copy.intro, copy.action, input.requestUrl),
+  });
 }
 
 friendsRouter.get("/", async (req: AuthedRequest, res) => {
@@ -276,6 +264,7 @@ async function createAddressedFriendRequest(req: AuthedRequest, res: Response) {
       to: email,
       inviterName: inviter.name,
       requestUrl,
+      language: invitee.language,
     });
   } catch (error) {
     console.warn("[friends] request email delivery failed", error);

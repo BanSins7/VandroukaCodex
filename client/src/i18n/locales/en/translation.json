@@ -808,7 +808,8 @@
     "legTrain": "Train",
     "legFlight": "Flight",
     "legWalk": "Walk",
-    "legTransit": "Transit"
+    "legTransit": "Transit",
+    "cjkFontRequired": "Chinese PDF export is temporarily unavailable. Please contact BELTRIP support."
   },
   "estimates": {
     "title": "Trip Budget",
@@ -1694,7 +1695,9 @@
       "shareRouteTitle": "Public route link",
       "shareRouteDesc": "Create a read-only link or QR code. Recipients cannot join the group or edit the trip.",
       "copyRouteLink": "Copy route link",
-      "routeQr": "Route QR code"
+      "routeQr": "Route QR code",
+      "routeDateConflict": "Some stops fall outside the new trip dates. Move them in the route first.",
+      "calendarDateConflict": "Some calendar events fall outside the new trip dates. Move those events first."
     },
     "group": {
       "title": "Trip group",
@@ -2012,7 +2015,9 @@
         "addError": "Could not add this place to the route",
         "dismissed": "“{{name}}” hidden for this trip",
         "dismissError": "Could not hide this suggestion"
-      }
+      },
+      "emptyTitle": "Your route is empty",
+      "emptyText": "Add your first stop. The map and schedule will update automatically."
     },
     "budget": {
       "title": "Trip Budget",
@@ -2350,7 +2355,11 @@
       "addForDay": "Add event for {{date}} ? soon",
       "createEventTypeLabel": "Event type",
       "mapPointHint": "Choose a point on the map. The map opens near the current trip stops.",
-      "mapPointRequired": "Choose a point on the map first."
+      "mapPointRequired": "Choose a point on the map first.",
+      "manualRouteWalk": "Walk",
+      "manualRouteFood": "Food",
+      "manualRouteOther": "Other",
+      "manualRoutePoint": "Stop"
     },
     "booking": {
       "title": "Transport Booking",
@@ -2715,7 +2724,9 @@
     "you": "You",
     "connected": "Connected",
     "replyTo": "Reply to {{name}}",
-    "onlineCount": "{{online}} online of {{total}}"
+    "onlineCount": "{{online}} online of {{total}}",
+    "reactionLabel": "Reaction {{emoji}}",
+    "addReactionLabel": "React with {{emoji}}"
   },
   "group": {
     "namePlaceholder": "Group name",

@@ -264,13 +264,18 @@ function routeStopFromManualEvent(
   kind: NewCalendarEventKind,
   baseWeekStart: string,
   currentStops: RouteStop[],
-  pickedCoordinates: [number, number] | null
+  pickedCoordinates: [number, number] | null,
+  localizeKind: (key: string) => string
 ): RouteStop | null {
   const type = routeStopTypeForEventKind(kind);
   const day = dayNumberFromBaseDate(baseWeekStart, event.date);
   if (!pickedCoordinates) return null;
-  const namePrefix =
-    kind === "walk" ? "Прогулка" : kind === "restaurant" ? "Еда" : kind === "fuel" ? "Прочее" : "Точка";
+  const namePrefix = localizeKind(
+    kind === "walk" ? "tripWorkspace.calendar.manualRouteWalk"
+      : kind === "restaurant" ? "tripWorkspace.calendar.manualRouteFood"
+        : kind === "fuel" ? "tripWorkspace.calendar.manualRouteOther"
+          : "tripWorkspace.calendar.manualRoutePoint"
+  );
   return {
     id: `manual-${kind}-${event.id.replace(/^cal-manual-/, "")}`,
     type,
@@ -1076,7 +1081,8 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         addEventKind,
         baseWeekStart,
         routeStops,
-        addEventCoordinates
+        addEventCoordinates,
+        t
       );
       if (routeStop) {
         const nextStops = [...routeStops, routeStop]

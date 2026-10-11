@@ -16,6 +16,10 @@ const optionalCurrentPatchChecks = [
   "qa/verify-friends-events-cms.mjs",
   "qa/verify-localization-wave4.mjs",
   "qa/verify-localization-wave5.mjs",
+  "qa/verify-localization-wave6.mjs",
+  "qa/verify-localization-wave7.mjs",
+  "qa/verify-localization-wave7b.mjs",
+  "qa/verify-localization-wave6b7c.mjs",
 ];
 
 for (const file of required) {

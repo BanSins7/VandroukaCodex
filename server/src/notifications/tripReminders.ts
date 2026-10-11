@@ -216,10 +216,11 @@ export async function dispatchDueTripReminders(options: {
     if (!sendEmails || !emailEnabled(row.notifications_json)) continue;
 
     const publicOrigin = (process.env.PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+    const localizedActionUrl = `/${reminderLocale(row.profile_json)}${actionUrl}`;
     const delivered = await sendMail({
       to: row.user_email,
       subject: copy.title,
-      text: `${copy.message}\n\n${publicOrigin}${actionUrl}`,
+      text: `${copy.message}\n\n${publicOrigin}${localizedActionUrl}`,
     });
 
     if (delivered) {

@@ -808,7 +808,8 @@
     "legTrain": "火车",
     "legFlight": "飞机",
     "legWalk": "步行",
-    "legTransit": "公共交通"
+    "legTransit": "公共交通",
+    "cjkFontRequired": "中文 PDF 导出暂时不可用，请联系 BELTRIP 客服。"
   },
   "estimates": {
     "title": "旅行预算",
@@ -1694,7 +1695,9 @@
       "shareRouteTitle": "公开路线链接",
       "shareRouteDesc": "创建只读链接或二维码。接收者无法加入团队或修改行程。",
       "copyRouteLink": "复制路线链接",
-      "routeQr": "路线二维码"
+      "routeQr": "路线二维码",
+      "routeDateConflict": "部分停靠点不在新的旅行日期范围内。请先在路线中调整这些停靠点。",
+      "calendarDateConflict": "日历中的部分活动不在新的旅行日期范围内。请先调整这些活动。"
     },
     "group": {
       "title": "行程群组",
@@ -2012,7 +2015,9 @@
         "addError": "无法将该地点加入路线",
         "dismissed": "本次行程已隐藏“{{name}}”",
         "dismissError": "无法隐藏该推荐"
-      }
+      },
+      "emptyTitle": "路线暂时为空",
+      "emptyText": "添加第一个停靠点后，地图和行程安排将自动更新。"
     },
     "budget": {
       "title": "行程预算",
@@ -2350,7 +2355,11 @@
       "addForDay": "{{date}} 添加事件——即将推出",
       "createEventTypeLabel": "事件类型",
       "mapPointHint": "请在地图上选择一个点。地图会自动定位到当前行程地点附近。",
-      "mapPointRequired": "请先在地图上选择一个点。"
+      "mapPointRequired": "请先在地图上选择一个点。",
+      "manualRouteWalk": "散步",
+      "manualRouteFood": "餐饮",
+      "manualRouteOther": "其他",
+      "manualRoutePoint": "停靠点"
     },
     "booking": {
       "title": "交通预订",
@@ -2715,7 +2724,9 @@
     "you": "我",
     "connected": "已连接",
     "replyTo": "回复 {{name}}",
-    "onlineCount": "{{online}}/{{total}} 在线"
+    "onlineCount": "{{online}}/{{total}} 在线",
+    "reactionLabel": "表情回应 {{emoji}}",
+    "addReactionLabel": "添加 {{emoji}} 表情回应"
   },
   "group": {
     "namePlaceholder": "群组名称",

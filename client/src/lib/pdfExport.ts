@@ -7,6 +7,7 @@ import { showToast } from "./toast";
 import i18n from "../i18n/config";
 import { normalizeAppLocale, type SupportedDateLocale } from "./dateUtils";
 import { buildTripJoinLink } from "./tripInviteLink";
+import { DEFAULT_LOCALE, getLocaleFromPath, readStoredLocale, withLocale } from "@/i18n/locales";
 import { api } from "./apiClient";
 import { copyTextToClipboard } from "./clipboard";
 
@@ -49,11 +50,13 @@ type PdfDocument = {
 };
 type PdfMakeInstance = {
   addVirtualFileSystem?: (vfs: Record<string, string>) => void;
-  setFonts?: (fonts: Record<string, typeof ROBOTO_FONTS>) => void;
+  setFonts?: (fonts: Record<string, PdfFontFamily>) => void;
   vfs?: Record<string, string>;
-  fonts?: Record<string, typeof ROBOTO_FONTS>;
+  fonts?: Record<string, PdfFontFamily>;
   createPdf: (docDefinition: unknown) => PdfDocument;
 };
+
+type PdfFontFamily = { normal: string; bold: string; italics: string; bolditalics: string };
 
 const ROBOTO_FONTS = {
   normal: "Roboto-Regular.ttf",
@@ -64,7 +67,70 @@ const ROBOTO_FONTS = {
 
 const REQUIRED_ROBOTO_FILES = Object.values(ROBOTO_FONTS);
 
+// The project owner may install a licensed TrueType font with Simplified Chinese glyphs
+// at client/public/fonts/beltrip-cjk-regular.ttf. Do not ship third-party font binaries
+// inside a source patch; a missing font must fail instead of producing unreadable squares.
+const CJK_FONT_FILE = "BELTRIP-CJK-Regular.ttf";
+const CJK_FONT_URL = "/fonts/beltrip-cjk-regular.ttf";
+const CJK_FONT_FAMILY = "BeltripCJK";
+const CJK_FONT_ERROR = "BELTRIP_CJK_FONT_REQUIRED";
 let pdfMakePromise: Promise<PdfMakeInstance> | null = null;
+let cjkFontPromise: Promise<void> | null = null;
+
+function toBase64(bytes: Uint8Array): string {
+  const chunks: string[] = [];
+  for (let i = 0; i < bytes.length; i += 0x4000) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + 0x4000)));
+  }
+  return btoa(chunks.join(""));
+}
+
+async function prepareChinesePdfFont(pdfMake: PdfMakeInstance): Promise<void> {
+  if (!cjkFontPromise) {
+    cjkFontPromise = (async () => {
+      const response = await fetch(CJK_FONT_URL, { cache: "force-cache" }).catch(() => null);
+      if (!response?.ok) throw new Error(CJK_FONT_ERROR);
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength < 1024 || buffer.byteLength > 40 * 1024 * 1024) {
+        throw new Error(CJK_FONT_ERROR);
+      }
+      const bytes = new Uint8Array(buffer);
+      // This path is intentionally TrueType-only. HTML error pages, WOFF2 and
+      // broken fonts must never be accepted as PDF font data.
+      if (!(bytes[0] === 0 && bytes[1] === 1 && bytes[2] === 0 && bytes[3] === 0)) {
+        throw new Error(CJK_FONT_ERROR);
+      }
+      const encoded = toBase64(bytes);
+      const nextVfs = { ...pdfMake.vfs, [CJK_FONT_FILE]: encoded };
+      const fonts: Record<string, PdfFontFamily> = {
+        ...pdfMake.fonts,
+        Roboto: ROBOTO_FONTS,
+        [CJK_FONT_FAMILY]: {
+          normal: CJK_FONT_FILE, bold: CJK_FONT_FILE,
+          italics: CJK_FONT_FILE, bolditalics: CJK_FONT_FILE,
+        },
+      };
+      if (pdfMake.addVirtualFileSystem) pdfMake.addVirtualFileSystem({ [CJK_FONT_FILE]: encoded });
+      pdfMake.vfs = nextVfs;
+      if (pdfMake.setFonts) pdfMake.setFonts(fonts);
+      else pdfMake.fonts = fonts;
+    })().catch((error) => {
+      cjkFontPromise = null; // permit retry after a font asset is installed
+      throw error;
+    });
+  }
+  await cjkFontPromise;
+}
+
+function pdfDefaultFont(locale?: PdfExportLocale): string {
+  return pdfLocale(locale) === "zh" ? CJK_FONT_FAMILY : "Roboto";
+}
+
+function pdfExportErrorMessage(error: unknown, locale?: PdfExportLocale): string {
+  return error instanceof Error && error.message === CJK_FONT_ERROR
+    ? tr("cjkFontRequired", locale)
+    : tr("pdfCreateError", locale);
+}
 
 const BROWSER_DATE_LOCALES: Record<SupportedDateLocale, string> = {
   ru: "ru-BY",
@@ -151,7 +217,7 @@ function resolvePdfFontsVfs(module: unknown): Record<string, string> {
 
 // ── pdfmake helper ────────────────────────────────────────────────────────────
 
-async function getPdfMake() {
+async function getPdfMake(locale?: PdfExportLocale) {
   if (!pdfMakePromise) {
     pdfMakePromise = (async () => {
       const pdfMake = resolvePdfMakeModule(await import("pdfmake/build/pdfmake"));
@@ -174,7 +240,9 @@ async function getPdfMake() {
     })();
   }
 
-  return pdfMakePromise;
+  const pdfMake = await pdfMakePromise;
+  if (pdfLocale(locale) === "zh") await prepareChinesePdfFont(pdfMake);
+  return pdfMake;
 }
 
 async function pdfDocumentToBlob(doc: PdfDocument): Promise<Blob> {
@@ -354,7 +422,7 @@ function generateRoutePDFDefinition(
       pointMeta: { fontSize: 9, color: "#6b7280" },
       tableCell: { fontSize: 10, margin: [5, 5, 5, 5] },
     },
-    defaultStyle: { font: "Roboto" },
+    defaultStyle: { font: pdfDefaultFont(locale) },
     pageMargins: [40, 40, 40, 40],
   };
 }
@@ -471,7 +539,7 @@ function generateTripRoutePlanPDFDefinition(
       legMeta: { fontSize: 9, color: "#6b7280", italics: true },
       tableCell: { fontSize: 10, margin: [5, 5, 5, 5] },
     },
-    defaultStyle: { font: "Roboto" },
+    defaultStyle: { font: pdfDefaultFont(locale) },
     pageMargins: [40, 40, 40, 40],
   };
 }
@@ -539,7 +607,7 @@ function generateActivitiesPDFDefinition(
       tableHeader: { fontSize: 10, margin: [5, 5, 5, 5], color: "#1f2937" },
       tableCell: { fontSize: 10, margin: [5, 5, 5, 5] },
     },
-    defaultStyle: { font: "Roboto" },
+    defaultStyle: { font: pdfDefaultFont(locale) },
     pageMargins: [40, 40, 40, 40],
   };
 }
@@ -550,7 +618,7 @@ export async function exportRouteToPDF(route: TravelRoute, mapEl?: HTMLElement |
   const toastId = showToast.loading(tr("generatingPdf", locale));
   try {
     const mapImageDataUrl = await captureMapImage(mapEl);
-    const pdfMake = await getPdfMake();
+    const pdfMake = await getPdfMake(locale);
     const docDefinition = generateRoutePDFDefinition(route, mapImageDataUrl, locale);
     await downloadPdfDocument(
       pdfMake.createPdf(docDefinition as any),
@@ -561,7 +629,7 @@ export async function exportRouteToPDF(route: TravelRoute, mapEl?: HTMLElement |
   } catch (error) {
     console.error("PDF export error:", error);
     showToast.dismiss(toastId);
-    showToast.error(tr("pdfCreateError", locale));
+    showToast.error(pdfExportErrorMessage(error, locale));
   }
 }
 
@@ -573,7 +641,7 @@ export async function exportTripRoutePlanToPDF(
   const toastId = showToast.loading(tr("generatingPdf", locale));
   try {
     const mapImageDataUrl = await captureMapImage(mapEl);
-    const pdfMake = await getPdfMake();
+    const pdfMake = await getPdfMake(locale);
     const docDefinition = generateTripRoutePlanPDFDefinition(plan, mapImageDataUrl, locale);
     await downloadPdfDocument(
       pdfMake.createPdf(docDefinition as any),
@@ -584,7 +652,7 @@ export async function exportTripRoutePlanToPDF(
   } catch (error) {
     console.error("PDF export error:", error);
     showToast.dismiss(toastId);
-    showToast.error(tr("pdfCreateError", locale));
+    showToast.error(pdfExportErrorMessage(error, locale));
   }
 }
 
@@ -596,7 +664,7 @@ export async function exportActivitiesToPDF(
 ): Promise<void> {
   const toastId = showToast.loading(tr("generatingPdf", locale));
   try {
-    const pdfMake = await getPdfMake();
+    const pdfMake = await getPdfMake(locale);
     const docDefinition = generateActivitiesPDFDefinition(activities, tripName, totalBudget, locale);
     await downloadPdfDocument(
       pdfMake.createPdf(docDefinition as any),
@@ -607,12 +675,12 @@ export async function exportActivitiesToPDF(
   } catch (error) {
     console.error("PDF export error:", error);
     showToast.dismiss(toastId);
-    showToast.error(tr("pdfCreateError", locale));
+    showToast.error(pdfExportErrorMessage(error, locale));
   }
 }
 
 export async function previewRoutePDF(route: TravelRoute, locale?: PdfExportLocale): Promise<string> {
-  const pdfMake = await getPdfMake();
+  const pdfMake = await getPdfMake(locale);
   const docDefinition = generateRoutePDFDefinition(route, undefined, locale);
   const doc = pdfMake.createPdf(docDefinition as any);
 
@@ -626,12 +694,13 @@ export async function previewRoutePDF(route: TravelRoute, locale?: PdfExportLoca
 
 export async function openRoutePDFInNewTab(route: TravelRoute, locale?: PdfExportLocale): Promise<void> {
   try {
-    const pdfMake = await getPdfMake();
+    const pdfMake = await getPdfMake(locale);
     const docDefinition = generateRoutePDFDefinition(route, undefined, locale);
     pdfMake.createPdf(docDefinition as any).open();
   } catch (error) {
     console.error("PDF open error:", error);
-    showToast.error(tr("pdfOpenError", locale));
+    showToast.error(error instanceof Error && error.message === CJK_FONT_ERROR
+      ? tr("cjkFontRequired", locale) : tr("pdfOpenError", locale));
   }
 }
 
@@ -799,16 +868,33 @@ export function generateShareLink(token: string): string {
   return buildTripJoinLink(token);
 }
 
+/** Preserve the server-issued token/host and add only the viewer's language prefix. */
+function localizeGeneratedShareUrl(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return value;
+    const path = url.pathname;
+    if (!/^\/(?:(?:ru|be|en|zh)\/)?(?:join|shared-trip)(?:\/|$)/.test(path)) return value;
+    const selectedLocale = typeof window !== "undefined"
+      ? getLocaleFromPath(window.location.pathname) ?? readStoredLocale() ?? DEFAULT_LOCALE
+      : DEFAULT_LOCALE;
+    url.pathname = withLocale(path, selectedLocale);
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
 /** Invitation credential: grants access only through the group invite lifecycle. */
 export async function requestInviteShareLink(tripId: string): Promise<string> {
   const result = await api.post<{ url: string }>(`/trips/${tripId}/invite-link`, {});
-  return result.url;
+  return localizeGeneratedShareUrl(result.url);
 }
 
 /** Public read-only route snapshot. It never grants membership or edit rights. */
 export async function requestReadonlyShareLink(tripId: string): Promise<string> {
   const result = await api.post<{ url: string }>(`/trips/${tripId}/share-link`, {});
-  return result.url;
+  return localizeGeneratedShareUrl(result.url);
 }
 
 export async function copyShareLink(tripId: string): Promise<void> {

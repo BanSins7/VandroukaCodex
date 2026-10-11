@@ -9,6 +9,7 @@ import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
 import { messageToApi } from "../mapper.js";
 import { sendMail } from "../../lib/email.js";
+import { actionEmailHtml, tripInviteEmailCopy, normalizePublicMessageLocale } from "../../lib/publicMessageCopy.js";
 import {
   GroupServiceError,
   auditGroupMutation,
@@ -31,15 +32,7 @@ function groupError(res: Response, error: unknown) {
   return res.status(500).json({ error: "Group operation failed", code: "GROUP_OPERATION_FAILED" });
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[char]!);
-}
+
 
 function joinUrl(token: string): string {
   const appUrl = (process.env.PUBLIC_APP_URL ?? process.env.FRONTEND_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -107,28 +100,13 @@ async function sendTripInviteEmail(opts: {
   tripName: string;
   inviterName: string;
   url: string;
+  language?: string | null;
 }): Promise<void> {
-  const tripName = escapeHtml(opts.tripName);
-  const sender = escapeHtml(opts.inviterName);
-  const url = escapeHtml(opts.url);
-  const subject = `Приглашение в поездку «${opts.tripName}» на BELTRIP`;
-  const text = `Здравствуйте!\n\n${opts.inviterName} приглашает вас в поездку «${opts.tripName}» на BELTRIP.\n\nПринять или отклонить приглашение: ${opts.url}`;
-  const html = `
-    <div style="margin:0;padding:28px;background:#f4f7f5;font-family:Inter,Arial,sans-serif;color:#23312b">
-      <div style="max-width:560px;margin:0 auto;border:1px solid #d8e2dc;border-radius:18px;background:#fff;overflow:hidden">
-        <div style="padding:24px 28px;background:#274c3f;color:#fff">
-          <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.78">BELTRIP</div>
-          <h1 style="margin:10px 0 0;font-size:24px;line-height:1.2">Приглашение в поездку</h1>
-        </div>
-        <div style="padding:28px">
-          <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#4c5f55">
-            ${sender} приглашает вас в поездку <strong>«${tripName}»</strong>.
-          </p>
-          <a href="${url}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#274c3f;color:#fff;text-decoration:none;font-weight:700">Посмотреть приглашение</a>
-        </div>
-      </div>
-    </div>`;
-  const delivered = await sendMail({ to: opts.to, subject, text, html });
+  const copy = tripInviteEmailCopy(normalizePublicMessageLocale(opts.language), opts.inviterName, opts.tripName, opts.url);
+  const delivered = await sendMail({
+    to: opts.to, subject: copy.subject, text: copy.text,
+    html: actionEmailHtml(copy.subject, copy.intro, copy.action, opts.url),
+  });
   if (!delivered) throw new Error("Invite email delivery failed");
 }
 
@@ -136,7 +114,8 @@ async function deliverInvites(
   tripId: string,
   tripName: string,
   actorId: string,
-  invites: CreatedInvite[]
+  invites: CreatedInvite[],
+  requestLanguage?: string | null
 ): Promise<Array<Record<string, unknown>>> {
   const sender = await inviterName(actorId);
   return Promise.all(invites.map(async (invite) => {
@@ -153,7 +132,14 @@ async function deliverInvites(
       return { id: invite.id, email: null, status: "pending", url, expiresAt: invite.expiresAt };
     }
     try {
-      await sendTripInviteEmail({ to: invite.email, tripName, inviterName: sender, url });
+      // For registered recipients, respect their saved language; for unregistered
+      // invitees use the language selected by the sender when the email was sent.
+      const recipients = await query<{ language: string | null }>(
+        `SELECT profile_json ->> 'language' AS language FROM users WHERE lower(email) = lower($1) LIMIT 1`,
+        [invite.email],
+      );
+      await sendTripInviteEmail({ to: invite.email, tripName, inviterName: sender, url,
+        language: recipients[0]?.language || requestLanguage });
       return { id: invite.id, email: invite.email, status: "pending", url, expiresAt: invite.expiresAt };
     } catch (error) {
       console.warn("[invite] delivery failed", error);
@@ -174,7 +160,7 @@ async function createAddressedInvites(req: AuthedRequest, res: Response) {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload", code: "INVALID_PAYLOAD" });
   try {
     const created = await createGroupInvites(tripId, req.user!.sub, parsed.data.emails);
-    const results = await deliverInvites(tripId, created.tripName, req.user!.sub, created.invites);
+    const results = await deliverInvites(tripId, created.tripName, req.user!.sub, created.invites, req.get("accept-language"));
     hub.broadcast(tripId, { type: "group_invites_updated" });
     return res.status(201).json({ results });
   } catch (error) {
@@ -234,7 +220,7 @@ membersRouter.post("/invites/:inviteId/resend", async (req: AuthedRequest, res: 
   if (!access.ok) return res.status(access.status).json({ error: access.error, code: access.code });
   try {
     const invite = await resendGroupInvite(tripId, req.params.inviteId!, req.user!.sub);
-    const delivered = await deliverInvites(tripId, access.access.trip.name, req.user!.sub, [invite]);
+    const delivered = await deliverInvites(tripId, access.access.trip.name, req.user!.sub, [invite], req.get("accept-language"));
     hub.broadcast(tripId, { type: "group_invites_updated" });
     return res.json(delivered[0]);
   } catch (error) {

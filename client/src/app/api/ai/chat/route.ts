@@ -12,12 +12,14 @@ import { browserAccessToken, requireTripReadAccess } from "@/lib/alesyaTripAcces
 import {
   detectAlesyaLanguage,
   localizedAlesyaUnavailable,
+  localizedAlesyaScopeReply,
 } from "@/lib/alesyaLocalization";
 
 export async function POST(req: NextRequest) {
+  const interfaceLocale = req.cookies.get("vandrouka.language")?.value ?? req.headers.get("accept-language") ?? "ru";
   if (!isAiConfigured()) {
     return new Response(
-      JSON.stringify({ error: "AI API key not configured" }),
+      JSON.stringify({ error: localizedAlesyaUnavailable(detectAlesyaLanguage("", interfaceLocale)) }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
@@ -25,8 +27,9 @@ export async function POST(req: NextRequest) {
   try {
     const { message, conversationHistory, context } = await req.json();
     const userMessage = typeof message === "string" ? message.trim() : "";
+    const outputLanguage = detectAlesyaLanguage(userMessage, typeof context?.locale === "string" ? context.locale : typeof context?.language === "string" ? context.language : interfaceLocale);
     if (!userMessage || userMessage.length > 3000) {
-      return Response.json({ error: "Invalid message", code: "INVALID_CHAT_MESSAGE" }, { status: 400 });
+      return Response.json({ error: {ru:"Некорректное сообщение",be:"Некарэктнае паведамленне",en:"Invalid message",zh:"消息无效"}[outputLanguage], code: "INVALID_CHAT_MESSAGE" }, { status: 400 });
     }
     const surface = context?.surface === "dashboard" ? "dashboard" : "legacy-chat";
     const tripId = typeof context?.tripId === "string" && context.tripId.trim()
@@ -38,7 +41,8 @@ export async function POST(req: NextRequest) {
 
     const scope = await classifyAlesyaScope(userMessage, surface);
     if (!scope.allowed && scope.reply) {
-      const refusal = scope.reply;
+      const refusal = scope.type === "off-topic" || scope.type === "outside-belarus"
+        ? localizedAlesyaScopeReply(scope.type, outputLanguage) : scope.reply;
       const streamBody = `data: ${JSON.stringify({ choices: [{ delta: { content: refusal } }] })}\n\ndata: [DONE]\n\n`;
       return new Response(streamBody, {
         headers: {
@@ -60,6 +64,8 @@ export async function POST(req: NextRequest) {
         endDate: context?.group?.endDate,
         destination: context?.currentRoute,
         places: context?.routePoints,
+        locale: typeof context?.locale === "string" ? context.locale : typeof context?.language === "string" ? context.language : interfaceLocale,
+        outputLanguage,
       },
     });
 
@@ -117,7 +123,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Chat error:", error);
     const fallbackMsg = localizedAlesyaUnavailable(
-      detectAlesyaLanguage("", req.headers.get("accept-language") ?? ""),
+      detectAlesyaLanguage("", interfaceLocale),
     );
     return new Response(
       `data: ${JSON.stringify({ choices: [{ delta: { content: fallbackMsg } }] })}\n\ndata: [DONE]\n\n`,

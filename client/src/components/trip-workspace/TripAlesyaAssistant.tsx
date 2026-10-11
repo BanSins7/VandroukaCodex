@@ -94,7 +94,7 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
           ...messages.map((message) => ({
             id: message.id,
             userId: message.role === "assistant" ? "alesya" : "local-user",
-            userName: message.role === "assistant" ? "Алеся" : "Пользователь",
+            userName: message.role === "assistant" ? t("tripWorkspace.alesyaAssistant") : t("groupChat.participant"),
             text: message.content,
             timestamp: now,
             type: message.role === "assistant" ? "ai" as const : "user" as const,
@@ -103,7 +103,7 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
           {
             id: `current-${Date.now()}`,
             userId: "local-user",
-            userName: "Пользователь",
+            userName: t("groupChat.participant"),
             text,
             timestamp: now,
             type: "user" as const,
@@ -139,15 +139,15 @@ export function TripAlesyaAssistant({ tripId, embedded = false }: TripAlesyaAssi
     return (
       <div className={styles.paywall}>
         <div className={styles.paywallCard}>
-          <h2>{t("subscription.alesyaPaidTitle", { defaultValue: "Алеся доступна на платном тарифе" })}</h2>
+          <h2>{t("subscription.alesyaPaidTitle")}</h2>
           <p>
             {organizerPending
-              ? t("subscription.groupPaymentPending", { defaultValue: "Организатор выбрал оплату всей группы. Доступ появится после подтверждения оплаты организатором." })
-              : t("subscription.alesyaPaidDesc", { defaultValue: "Оплатите подписку, чтобы пользоваться ИИ-гидом Алесей в этой поездке." })}
+              ? t("subscription.groupPaymentPending")
+              : t("subscription.alesyaPaidDesc")}
           </p>
           {!organizerPending && (
             <Link className={styles.paywallLink} href={withLocale(`/dashboard/profile/billing?tripId=${encodeURIComponent(tripId)}`, locale)}>
-              {t("subscription.goToBilling", { defaultValue: "Перейти к оплате" })}
+              {t("subscription.goToBilling")}
             </Link>
           )}
         </div>

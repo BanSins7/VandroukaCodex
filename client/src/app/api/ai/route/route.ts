@@ -2,10 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { createChatCompletion, isAiConfigured } from "@/lib/aiProvider";
 import { appendRagToSystemPromptWithMeta } from "@/lib/ragContext";
 
+type RouteLocale = "ru" | "be" | "en" | "zh";
+
+function routeLocale(value: unknown): RouteLocale {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (/^be(?:-|$)/.test(raw)) return "be";
+  if (/^zh(?:-|$)/.test(raw)) return "zh";
+  if (/^en(?:-|$)/.test(raw)) return "en";
+  return "ru";
+}
+
 type RoutePlace = {
   id: string;
   name: string;
   nameEn?: string | null;
+  names?: Partial<Record<RouteLocale, string>>;
   description: string;
   category: string;
   sourceCategory?: string | null;
@@ -235,30 +246,33 @@ ${routePlacePromptBlock(budgetFilteredPlaces)}`;
   return selected.length ? selected : [];
 }
 
-function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: unknown = {}, isEnglish = false) {
-  const t = (ru: string, en: string) => isEnglish ? en : ru;
+function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: unknown = {}, locale: RouteLocale = "ru") {
+  const t = (ru: string, en: string, be: string, zh: string) => ({ru,en,be,zh})[locale];
+  const displayName = (place: RoutePlace) => place.names?.[locale]?.trim()
+    || (locale === "en" ? place.nameEn?.trim() : undefined)
+    || place.name;
   const destination = selectedPlaces.length
-    ? selectedPlaces.map((place) => place.city || place.name).filter(Boolean).slice(0, 3).join(" → ")
+    ? selectedPlaces.map((place) => place.city || displayName(place)).filter(Boolean).slice(0, 3).join(" → ")
     : "";
 
   return {
     destination,
     description: selectedPlaces.length
       ? [
-          t("Маршрут построен только из проверенных мест каталога BELTRIP.", "Route built only from verified places in BELTRIP catalog."),
+          t("Маршрут построен только из проверенных мест каталога BELTRIP.", "Route built only from verified places in BELTRIP catalog.", "Маршрут пабудаваны толькі з правераных месцаў каталога BELTRIP.", "路线仅使用 BELTRIP 中已核实的地点。"),
           budgetByn(context) === 0
-            ? t("Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены.", "Budget 0 BYN: only free places selected; paid transfers/hotels/tickets not included.")
+            ? t("Бюджет 0 BYN: выбраны только бесплатные места; платные переезды/отели/билеты не добавлены.", "Budget 0 BYN: only free places selected; paid transfers/hotels/tickets not included.", "Бюджэт 0 BYN: выбраны толькі бясплатныя месцы; платныя пераезды, гатэлі і білеты не дададзены.", "预算为 0 BYN：仅选择免费地点，未添加付费交通、酒店或门票。")
             : null,
           hasReturnHome(context, userMessage)
-            ? t("Финальный переезд обратно к месту отправления нужно учесть в транспорте и времени.", "Final transfer back to departure point must be accounted in transport and time.")
-            : t("Если нужно возвращаться домой, уточните место возвращения — добавлю обратный плечо.", "If you need to return home, specify the return point — I'll add the return leg."),
-          t("Время и цены — оценка, проверяйте расписания, часы работы и источники перед поездкой.", "Time and prices are estimates — verify schedules, opening hours and sources before traveling."),
+            ? t("Финальный переезд обратно к месту отправления нужно учесть в транспорте и времени.", "Final transfer back to departure point must be accounted in transport and time.", "Вяртанне да месца адпраўлення трэба ўлічыць у транспарце і часе.", "返回出发地的交通和所需时间仍需纳入计划。")
+            : t("Если нужно возвращаться домой, уточните место возвращения — добавлю обратный маршрут.", "If you need to return home, specify the return point — I'll add the return leg.", "Калі трэба вяртацца дадому, удакладніце пункт вяртання — дадам зваротны маршрут.", "如需返程，请说明返回地点，我会补充返程路线。"),
+          t("Время и цены — оценка, проверяйте расписания, часы работы и источники перед поездкой.", "Time and prices are estimates — verify schedules, opening hours and sources before traveling.", "Час і кошты прыблізныя — праверце расклады, гадзіны працы і крыніцы перад паездкай.", "时间和价格均为估算值，请在出发前核对时刻表、营业时间及信息来源。"),
         ].filter(Boolean).join(" ")
-      : t("Не удалось подобрать подходящие места из каталога. Попробуйте уточнить запрос — например, «замки Беларуси» или «природа Браславских озёр».", "Could not find suitable places from the catalog. Try refining your request — for example, \"castles of Belarus\" or \"nature of Braslav Lakes\"."),
-    totalDuration: selectedPlaces.length <= 3 ? (isEnglish ? "1 day" : "1 день") : (isEnglish ? "2–3 days" : "2–3 дня"),
+      : t("Не удалось подобрать подходящие места из каталога. Уточните запрос, например: замки Беларуси или Браславские озёра.", "No suitable places found. Try a more specific request, such as castles in Belarus or Braslav Lakes.", "Не знайшлося падыходных месцаў. Удакладніце запыт, напрыклад: замкі Беларусі або Браслаўскія азёры.", "未找到合适地点。请尝试更具体的搜索，例如白俄罗斯城堡或布拉斯拉夫湖群。"),
+    totalDuration: selectedPlaces.length <= 3 ? t("1 день", "1 day", "1 дзень", "1 天") : t("2–3 дня", "2–3 days", "2–3 дні", "2–3 天"),
     points: selectedPlaces.map((place) => ({
       id: place.id,
-      name: place.name,
+      name: displayName(place),
       description: place.description,
       coordinates: place.coordinates,
       category: place.sourceCategory || place.category,
@@ -273,20 +287,24 @@ function buildRoute(userMessage: string, selectedPlaces: RoutePlace[], context: 
 }
 
 export async function POST(req: NextRequest) {
+  const fallbackLocale = routeLocale(req.cookies.get("vandrouka.language")?.value ?? req.headers.get("accept-language"));
   try {
     const { userMessage = "", context } = await req.json();
     const acceptLang = req.headers.get("accept-language") ?? "";
-    const isEnglish = acceptLang.startsWith("en") || String((context as Record<string, unknown> | null)?.language ?? "").startsWith("en");
+    const languageHint = (context as { language?: unknown; locale?: unknown } | null)?.language
+      ?? (context as { locale?: unknown } | null)?.locale
+      ?? req.cookies.get("vandrouka.language")?.value ?? acceptLang;
+    const locale = routeLocale(languageHint);
     const places = await fetchRoutePlaces(userMessage, extractCurrentRouteIds(context));
     const selectedIds = await selectRouteIds(userMessage, places, context);
     const selectedSet = new Set(selectedIds);
     const selectedPlaces = places.filter((place) => selectedSet.has(place.id));
 
-    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces, context, isEnglish) });
+    return NextResponse.json({ route: buildRoute(userMessage, selectedPlaces, context, locale) });
   } catch (error) {
     console.error("Route generation error:", error);
     return NextResponse.json({
-      route: buildRoute("", []),
+      route: buildRoute("", [], {}, fallbackLocale),
     });
   }
 }

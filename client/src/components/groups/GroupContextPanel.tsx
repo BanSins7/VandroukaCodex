@@ -103,7 +103,6 @@ export function GroupContextPanel({
 
   const aiQuickActions = (t("groupsMessenger.aiQuickActions", {
     returnObjects: true,
-    defaultValue: ["Оптимизировать маршрут", "Учесть диеты", "Разбить бюджет"],
   }) as string[]) ?? [];
 
   if (!trip) {

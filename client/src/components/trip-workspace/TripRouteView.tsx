@@ -295,11 +295,7 @@ function formatDayTime(
   time: string,
   t: (key: string, options?: Record<string, unknown>) => string
 ) {
-  return t("tripWorkspace.route.dayTime", {
-    defaultValue: "День {{day}} • {{time}}",
-    day,
-    time,
-  });
+  return t("tripWorkspace.route.dayTime", { day, time });
 }
 
 const MAP_PROVIDER_OPTIONS: Array<{
@@ -1039,13 +1035,13 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
         dispatchItineraryUpdated(tripId);
         await Promise.all([refetch(), refetchLocations()]);
       }
-      showToast.success(t("tripWorkspace.route.orderSaved", { defaultValue: "Порядок маршрута обновлён" }));
+      showToast.success(t("tripWorkspace.route.orderSaved"));
     } catch {
       setStops(previousStops);
       setLegs(previousLegs);
       setDisplayLegs(previousLegs);
       setStopTimes(Object.fromEntries(previousStops.map((stop) => [stop.id, stop.time])));
-      showToast.error(t("tripWorkspace.route.orderSaveError", { defaultValue: "Не удалось изменить порядок маршрута" }));
+      showToast.error(t("tripWorkspace.route.orderSaveError"));
     } finally {
       setReorderingStops(false);
     }
@@ -1680,8 +1676,8 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
               <div className={styles.emptyRouteState}>
                 <div className={styles.emptyRouteIcon} aria-hidden><MapPin size={22} /></div>
                 <div className={styles.emptyRouteCopy}>
-                  <strong>{t("tripWorkspace.route.emptyTitle", { defaultValue: "Маршрут пока пуст" })}</strong>
-                  <span>{t("tripWorkspace.route.emptyText", { defaultValue: "Добавьте первую остановку — карта и расписание обновятся автоматически." })}</span>
+                  <strong>{t("tripWorkspace.route.emptyTitle")}</strong>
+                  <span>{t("tripWorkspace.route.emptyText")}</span>
                 </div>
                 <Button
                   size="sm"
@@ -1700,7 +1696,7 @@ export function TripRouteView({ tripId }: TripRouteViewProps) {
                     key={stop.id}
                     stop={stop}
                     disabled={reorderingStops || stop.type === "free-day"}
-                    label={t("tripWorkspace.route.reorderStop", { defaultValue: "Перетащить точку маршрута" })}
+                    label={t("tripWorkspace.route.reorderStop")}
                   >
                     <div className={styles.timelineRail} aria-hidden>
                       <span

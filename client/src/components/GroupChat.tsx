@@ -521,7 +521,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
       return;
     }
     if (AI_GUIDE_MENTION.test(text) && !canTriggerAlesya) {
-      showToast.error(t("subscription.alesyaPaidOnly", { defaultValue: "Алеся доступна на платном тарифе." }));
+      showToast.error(t("subscription.alesyaPaidOnly"));
       return;
     }
     const asksAlesya = canTriggerAlesya && AI_GUIDE_MENTION.test(text);
@@ -1248,7 +1248,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                           type="button"
                           className={cn(styles.reactionBadge, reaction.userIds.includes(currentUserId) && styles.active)}
                           onClick={() => handleAddReaction(message.id, reaction.emoji)}
-                          aria-label={`Реакция ${reaction.emoji}`}
+                          aria-label={t("groupChat.reactionLabel", { emoji: reaction.emoji })}
                         >
                           <span>{reaction.emoji}</span>
                           <span className={styles.reactionCount}>{reaction.userIds.length}</span>
@@ -1326,7 +1326,7 @@ export function GroupChat({ groupId, currentUserId, isOpen, onClose, onOpen, var
                         type="button"
                         onClick={() => handleAddReaction(message.id, emoji)}
                         className={styles.reactionButton}
-                        aria-label={`Поставить ${emoji}`}
+                        aria-label={t("groupChat.addReactionLabel", { emoji })}
                       >
                         {emoji}
                       </button>

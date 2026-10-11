@@ -207,7 +207,9 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
     let cancelled = false;
     const refreshRemote = async () => {
       try {
-        const response = await api.get<RemoteNotificationResponse>("/notifications?limit=50");
+        const response = await api.get<RemoteNotificationResponse>("/notifications?limit=50", {
+          headers: { "Accept-Language": i18n.language },
+        });
         if (!cancelled) setRemoteNotifications(response.items ?? []);
       } catch {
         // Keep the last known list during a transient network failure.
@@ -231,7 +233,7 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [onUnreadCountChange, user?.id]);
+  }, [i18n.language, onUnreadCountChange, user?.id]);
 
   function persistCenterState(nextReadIds: Set<string>, nextDeletedIds: Set<string>) {
     void api.put<NotificationCenterState>("/notifications/state", {

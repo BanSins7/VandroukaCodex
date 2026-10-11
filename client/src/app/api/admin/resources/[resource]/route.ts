@@ -37,7 +37,12 @@ function catalogConditions(req: NextRequest, params: unknown[]) {
 
   const unesco = trimmedFilter(req, "unesco", 64);
   if (unesco === "none") conditions.push(`(l.unesco_status IS NULL OR btrim(l.unesco_status) = '' OR l.unesco_status = 'none')`);
-  else if (unesco) conditions.push(`l.unesco_status = ${add(unesco)}`);
+  else if (unesco) {
+    conditions.push(`l.unesco_status = ${add(unesco)}`);
+    // Imported calendar route points are not UNESCO heritage entries.
+    // Keep them editable in the full catalog, but exclude them from UNESCO facets.
+    conditions.push(`NOT (l.id LIKE 'event-2024-%' AND ('calendar-event' = ANY(COALESCE(l.theme_tags, ARRAY[]::text[])) OR l.source_tags @> ARRAY['event','calendar']::text[]))`);
+  }
 
   const contentStatus = trimmedFilter(req, "contentStatus", 40);
   if (["draft", "pending", "published", "rejected", "archived"].includes(contentStatus)) {

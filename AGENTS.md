@@ -489,3 +489,39 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - `/api/admin/resources/grouped/audit` is superadmin-only and returns paginated groups by admin email; its child records contain *sanitized* JSON snapshot fields only. Never leak credential hashes, tokens or session metadata through audit UI.
 - Operations navigation hides `rag-health`; the underlying RAG service and role-protected API are not removed.
 - Run `node qa/verify-wave7-cms-cleanup.mjs` alongside prior Wave 6/5/4 suites, client/server type-check and build, and visual QA for native sidebar and photo editor. No financial/payment code or SQL migration should be touched by this change.
+
+### Localization Wave 6 and calendar event taxonomy (2026-10-11)
+
+- User-visible trip settings conflict errors, group-chat reaction accessibility labels,
+  generated manual-calendar route stop prefixes, and Alesya onboarding fallback text
+  must use the four language dictionaries rather than hardcoded Russian or English.
+- Migrated calendar route points are synthetic `location_catalog` entries bearing
+  `event-2024-*` IDs and `calendar-event` theme tags. They must **not** be
+  classified as UNESCO Intangible Cultural Heritage. Migration 094 removes only
+  erroneous intangible UNESCO taxonomy from these synthetic points, while
+  preserving their IDs, coordinates, media, calendar routing and all CMS events.
+  Real UNESCO catalog entries must retain their verified status.
+- Inspect with `qa/sql/inspect-calendar-unesco.sql`; never bulk-remove UNESCO
+  tags from the entire catalog or modify the 179 `cms.events` records to fix a
+  catalog taxonomy error.
+- Validate with `node qa/verify-localization-wave6.mjs`, the existing production
+  QA, both TypeScript checks and both production builds before push.
+
+### User-facing transactional localization — Wave 7A (2026-10-11)
+
+For email verification/login, password reset, trip invitations and friend requests, use `server/src/lib/publicMessageCopy.ts`. Resolve recipient locale from `profile_json.language` if present; otherwise use the selected interface locale in the request's `Accept-Language` header. Do not translate user-generated trip names, personal messages, or alter invite token handling. Escape names/URLs in outbound HTML. The assistant fallback follows the language of the current message or selected interface. Readonly and group-invite links stay distinct; locale changes only their URL prefix, not tokens or permissions. PDF export has unresolved simplified-Chinese font coverage (Roboto VFS); do not claim it is fully localized until verified. QA: `node qa/verify-localization-wave7.mjs`.
+
+## Localization Wave 7B (2026-10-11, prepared not deployed)
+
+System trip reminders in `GET /notifications` are re-rendered on each read from authoritative calendar and trip data in the caller's `Accept-Language` locale (RU/BE/EN/ZH). Other stored notifications retain authored text; when the original reminder's source row is gone, fall back to the stored snapshot. NotificationCenter re-fetches on language switch. Reminder emails link to the saved recipient locale.
+
+Chinese pdfmake exports require an authorized local TrueType file at `client/public/fonts/beltrip-cjk-regular.ttf`; the binary is not shipped with source patches. PDF rendering must fail with localized actionable text instead of silently emitting unsupported glyphs when it is absent. Do not download fonts from arbitrary third-party CDNs in the client. Maintain all three PDF export templates. Validate via `qa/verify-localization-wave7b.mjs`, QA runner, two typechecks and two builds before publication.
+
+
+### Localization Waves 6B + 7C (2026-10-11, prepared for local review)
+
+- User-facing API errors with an exact known system string are localized via `server/src/lib/publicApiLocalization.ts` on ordinary-user `/api/...` endpoints. Keep `code`, status and other fields unchanged. Never translate arbitrary server exceptions or user-written text.
+- Alesya `/api/ai/route` returns four-language route summary and known localized place names from RAG `names` fields; do not fabricate localized descriptions not present in source data. Chat refuses out-of-scope questions on the user's selected language and includes locale in its system prompt.
+- Friend-request, accepted-request and trip-invite notifications are relocalized at read-time from structured invitation records, without overwriting stored text or attempting to translate user chat messages.
+- Chinese PDF remains dependent on an approved TrueType font in `client/public/fonts/beltrip-cjk-regular.ttf`. The optional user-controlled installation helper is `tools/install-beltrip-cjk-font.ps1`. No font binaries are distributed in the patch.
+- Do not run migrations, stage, commit, push, or deploy automatically from installer. Run `qa/verify-localization-wave6b7c.mjs` and production QA, both type-check and both production builds on Windows before staging.

@@ -14,7 +14,7 @@ export function detectAlesyaLanguage(message: string, locale?: string): AlesyaLa
   // This is important for foreign travelers using an RU interface.
   if (CHINESE_RE.test(text)) return "zh";
   if (BELARUSIAN_RE.test(text)) return "be";
-  if (CYRILLIC_RE.test(text)) return "ru";
+  if (CYRILLIC_RE.test(text)) return normalizedLocale.startsWith("be") ? "be" : "ru";
 
   const latinWords = text.match(LATIN_WORD_RE) ?? [];
   if (latinWords.length >= 3 || ENGLISH_SIGNAL_RE.test(text)) return "en";
@@ -85,4 +85,17 @@ export function localizedAlesyaUnavailable(language: AlesyaLanguage): string {
     en: "Sorry, the service is temporarily unavailable. Please try again.",
     zh: "抱歉，服务暂时不可用。请稍后重试。",
   }[language];
+}
+
+/** Localized refusal for disallowed requests (without changing the scope decision). */
+export function localizedAlesyaScopeReply(
+  type: "off-topic" | "outside-belarus", language: AlesyaLanguage,
+): string {
+  const messages = {
+    ru: { "off-topic": "Я — Алеся, гид BELTRIP. Помогу с маршрутами, местами и поездками по Беларуси.", "outside-belarus": "Я помогаю планировать поездки по Беларуси. Могу предложить маршрут и достопримечательности нашей страны." },
+    be: { "off-topic": "Я — Алеся, гід BELTRIP. Дапамагу з маршрутамі, месцамі і паездкамі па Беларусі.", "outside-belarus": "Я дапамагаю планаваць паездкі па Беларусі. Магу прапанаваць маршрут і славутасці нашай краіны." },
+    en: { "off-topic": "I'm Alesya, BELTRIP's travel guide. I can help with routes, places and trips in Belarus.", "outside-belarus": "I help plan trips in Belarus. I can suggest routes and attractions within the country." },
+    zh: { "off-topic": "我是 BELTRIP 旅行向导阿列霞，可以帮助您规划白俄罗斯的路线、景点和行程。", "outside-belarus": "我专门帮助规划白俄罗斯境内的旅行，可以推荐当地路线和景点。" },
+  } as const;
+  return messages[language][type];
 }

@@ -257,9 +257,9 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
     } catch (error) {
       const code = error instanceof ApiError ? error.body?.code : undefined;
       if (code === "TRIP_DATES_ROUTE_CONFLICT") {
-        showToast.error("Некоторые остановки выходят за новые даты поездки. Сначала перенесите их в маршруте.");
+        showToast.error(t("tripWorkspace.settings.routeDateConflict"));
       } else if (code === "TRIP_DATES_CALENDAR_CONFLICT") {
-        showToast.error("В календаре есть события за пределами новых дат. Сначала перенесите эти события.");
+        showToast.error(t("tripWorkspace.settings.calendarDateConflict"));
       } else if (code === "TRIP_DATE_INVALID") {
         showToast.error(t("tripWorkspace.settings.dateError"));
       } else {
