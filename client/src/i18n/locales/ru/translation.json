@@ -1184,10 +1184,10 @@
     "pollValidationError": "Добавьте вопрос и минимум два варианта ответа",
     "pollCreateError": "Не удалось создать опрос",
     "quickMessages": [
-      "When is everyone arriving?",
-      "Check the budget?",
-      "I booked it",
-      "Need help with the route"
+      "Когда все приезжают?",
+      "Проверим бюджет?",
+      "Всё забронировано",
+      "Нужна помощь с маршрутом"
     ],
     "fullscreen": "На весь экран",
     "exitFullscreen": "Свернуть",
@@ -3669,34 +3669,34 @@
     "subtitle": "Ответы о BELTRIP, планах, аккаунтах и планировании путешествий.",
     "items": [
       {
-        "category": "General",
-        "q": "What is BELTRIP?",
-        "a": "BELTRIP is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+        "category": "Общие вопросы",
+        "q": "Что такое BELTRIP?",
+        "a": "BELTRIP — ИИ-планировщик путешествий по Беларуси. Он помогает составлять маршруты, оценивать бюджет и организовывать групповые поездки."
       },
       {
-        "category": "General",
-        "q": "Who is it for?",
-        "a": "For solo travelers, families, friend groups and guests who want a clear Belarus itinerary."
+        "category": "Общие вопросы",
+        "q": "Для кого подходит BELTRIP?",
+        "a": "Для самостоятельных путешественников, семей, компаний друзей и гостей Беларуси, которым нужен понятный маршрут по стране."
       },
       {
-        "category": "Account",
-        "q": "Do I need an account?",
-        "a": "Guest mode lets you create a small route. An account is needed for history, groups and shared planning."
+        "category": "Учётная запись",
+        "q": "Нужна ли учётная запись?",
+        "a": "В гостевом режиме можно составить небольшой маршрут. Для истории поездок, групп и совместного планирования нужна учётная запись."
       },
       {
-        "category": "Routes",
-        "q": "How does AI build a route?",
-        "a": "Describe where you want to go, how many days you have and your interests. AI suggests stops, order, timing and budget."
+        "category": "Маршруты",
+        "q": "Как ИИ составляет маршрут?",
+        "a": "Расскажите, куда хотите поехать, сколько у вас дней и что вам интересно. ИИ предложит остановки, порядок посещения, примерное время и бюджет."
       },
       {
-        "category": "Groups",
-        "q": "Can I invite other travelers?",
-        "a": "Yes. The organizer creates a trip, invites participants and everyone can discuss and choose places together."
+        "category": "Группы",
+        "q": "Можно ли пригласить других путешественников?",
+        "a": "Да. Организатор создаёт поездку, приглашает участников, после чего все могут обсуждать маршрут и вместе выбирать места для посещения."
       },
       {
-        "category": "Payment",
-        "q": "What is included in the paid plans?",
-        "a": "Paid plans add larger routes, organizer tools, group features and optional trip escort services."
+        "category": "Оплата",
+        "q": "Что входит в платные тарифы?",
+        "a": "Платные тарифы позволяют создавать более длинные маршруты и пользоваться дополнительными инструментами организатора, групповыми функциями и доступными услугами сопровождения поездки."
       }
     ]
   },
@@ -3878,7 +3878,7 @@
   "fromDate": "С {{date}}",
   "untilDate": "По {{date}}",
   "flexibleDates": "Гибкие даты",
-  "duration": "{{days}} days · {{nights}} nights",
+  "duration": "{{days}} дн. · {{nights}} ноч.",
   "budgetValue": "~{{amount}} {{currency}}",
   "budgetTracked": "Отслежено {{amount}} {{currency}}",
   "routeEmpty": "Добавьте остановки в Маршрут — Алеся обновит сводку",

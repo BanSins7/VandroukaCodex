@@ -169,7 +169,7 @@ async function loadCmsSeoContext(locale: AppLocale): Promise<CmsSeoContext> {
       const row = doc as Record<string, unknown>;
       const key = textValue(row.key);
       if (!key) continue;
-      const localized = textValue(row[valueField]) || textValue(row.value_ru);
+      const localized = textValue(row[valueField]) || (locale === "ru" ? textValue(row.value_ru) : "");
       if (localized) translations[key] = localized;
     }
 
@@ -178,11 +178,11 @@ async function loadCmsSeoContext(locale: AppLocale): Promise<CmsSeoContext> {
       siteName: textValue(settings?.site_name) || undefined,
       defaultTitle:
         textValue(settings?.[`seo_title_${locale}`]) ||
-        textValue(settings?.seo_title_ru) ||
+        (locale === "ru" ? textValue(settings?.seo_title_ru) : "") ||
         undefined,
       defaultDescription:
         textValue(settings?.[`seo_description_${locale}`]) ||
-        textValue(settings?.seo_description_ru) ||
+        (locale === "ru" ? textValue(settings?.seo_description_ru) : "") ||
         undefined,
       defaultOgImage: publishableCmsMediaUrl(ogMedia) || textValue(settings?.default_og_image) || undefined,
       companyLegalName: textValue(settings?.company_legal_name) || undefined,

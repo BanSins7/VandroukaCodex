@@ -1091,7 +1091,7 @@
     "resetFilters": "重置筛选",
     "newsletterTitle": "订阅更新",
     "newsletterText": "每周一次发送新路线、建议和故事，无垃圾邮件。",
-    "newsletterPlaceholder": "你的@email.com",
+    "newsletterPlaceholder": "your@email.com",
     "newsletterEmailLabel": "订阅邮箱",
     "newsletterBtn": "订阅",
     "allFilter": "全部",
@@ -1184,10 +1184,10 @@
     "pollValidationError": "请添加问题和至少两个选项",
     "pollCreateError": "无法创建投票",
     "quickMessages": [
-      "When is everyone arriving?",
-      "Check the budget?",
-      "I booked it",
-      "Need help with the route"
+      "大家什么时候到？",
+      "核对一下预算？",
+      "已经预订好了",
+      "需要帮忙规划路线"
     ],
     "fullscreen": "全屏",
     "exitFullscreen": "缩小",
@@ -2748,8 +2748,8 @@
     "documents": "文档",
     "lastUpdated": "最后更新：{{date}}",
     "dateValue": "2026 年 1 月 1 日",
-    "emailPrivacy": "隐私@vandrouka.by",
-    "emailLegal": "法律@vandrouka.by"
+    "emailPrivacy": "privacy@vandrouka.by",
+    "emailLegal": "legal@vandrouka.by"
   },
   "privacy": {
     "title": "隐私政策",
@@ -3323,7 +3323,7 @@
     "sendAnother": "再发送一个",
     "name": "名称",
     "namePlaceholder": "你的名字",
-    "emailPlaceholder": "你的@email.com",
+    "emailPlaceholder": "your@email.com",
     "subject": "主题",
     "subjectPlaceholder": "请求主题",
     "message": "留言",
@@ -3396,7 +3396,7 @@
       "linkCreating": "创建链接中...",
       "linkCreatingHint": "正在生成邀请链接，请稍候...",
       "namePlaceholder": "米拉·罗西",
-      "emailPlaceholder": "朋友@example.com",
+      "emailPlaceholder": "friend@example.com",
       "sendInvite": "发送邀请"
     },
     "stats": {
@@ -3622,7 +3622,7 @@
       "linkCreating": "创建链接中...",
       "linkCreatingHint": "正在生成邀请链接，请稍候...",
       "namePlaceholder": "米拉·罗西",
-      "emailPlaceholder": "朋友@example.com",
+      "emailPlaceholder": "friend@example.com",
       "sendInvite": "发送邀请",
       "searchPlaceholder": "找朋友...",
       "addFriend": "添加好友",
@@ -3669,34 +3669,34 @@
     "subtitle": "关于 BELTRIP、计划、账户和旅行计划的答案。",
     "items": [
       {
-        "category": "General",
-        "q": "What is BELTRIP?",
-        "a": "BELTRIP is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+        "category": "常见问题",
+        "q": "BELTRIP 是什么？",
+        "a": "BELTRIP 是一款面向白俄罗斯旅行的 AI 行程规划工具，可帮助规划路线、估算预算并组织团队旅行。"
       },
       {
-        "category": "General",
-        "q": "Who is it for?",
-        "a": "For solo travelers, families, friend groups and guests who want a clear Belarus itinerary."
+        "category": "常见问题",
+        "q": "BELTRIP 适合哪些人？",
+        "a": "适合独自旅行者、家庭、朋友团体，以及希望轻松规划白俄罗斯行程的游客。"
       },
       {
-        "category": "Account",
-        "q": "Do I need an account?",
-        "a": "Guest mode lets you create a small route. An account is needed for history, groups and shared planning."
+        "category": "账户",
+        "q": "需要注册账户吗？",
+        "a": "访客模式可以创建简短路线。若要保存行程历史、使用团队功能或共同规划，则需要注册账户。"
       },
       {
-        "category": "Routes",
-        "q": "How does AI build a route?",
-        "a": "Describe where you want to go, how many days you have and your interests. AI suggests stops, order, timing and budget."
+        "category": "路线",
+        "q": "AI 如何规划路线？",
+        "a": "告诉 AI 您想去哪里、计划玩几天以及感兴趣的内容。AI 会建议沿途停靠点、游览顺序、所需时间和预算。"
       },
       {
-        "category": "Groups",
-        "q": "Can I invite other travelers?",
-        "a": "Yes. The organizer creates a trip, invites participants and everyone can discuss and choose places together."
+        "category": "团队出行",
+        "q": "可以邀请其他旅行者吗？",
+        "a": "可以。组织者创建行程并邀请成员，大家就能一起讨论路线、选择想去的地点。"
       },
       {
-        "category": "Payment",
-        "q": "What is included in the paid plans?",
-        "a": "Paid plans add larger routes, organizer tools, group features and optional trip escort services."
+        "category": "付费服务",
+        "q": "付费套餐包含哪些功能？",
+        "a": "付费套餐提供更长的路线、更多组织者工具和团队功能，并可选择可用的行程陪同服务。"
       }
     ]
   },
@@ -3878,7 +3878,7 @@
   "fromDate": "来自 {{date}}",
   "untilDate": "直到 {{date}}",
   "flexibleDates": "灵活的日期",
-  "duration": "{{days}} 天 {{nights}} 夜",
+  "duration": "{{days}} 天 · {{nights}} 晚",
   "budgetValue": "~{{amount}} {{currency}}",
   "budgetTracked": "{{amount}} {{currency}} 跟踪",
   "routeEmpty": "在路线中添加停靠点 — Alesya 将更新摘要",

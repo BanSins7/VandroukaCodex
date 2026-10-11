@@ -303,11 +303,13 @@ const PAGE_SIZE = 10;
 type Filter = typeof ALL | BlogCategory;
 
 export function Blog() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
   const { user, isAuthenticated, isGuest } = useAuthStore();
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<Filter>(ALL);
   const [openPost, setOpenPost] = useState<BlogPost | null>(null);
+  const [contentLocale, setContentLocale] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [remotePosts, setRemotePosts] = useState<BlogPost[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -329,20 +331,23 @@ export function Blog() {
     })),
   ];
 
-  const allPosts = useMemo(() => remotePosts, [remotePosts]);
+  const allPosts = useMemo(() => contentLocale === locale ? remotePosts : [], [remotePosts, contentLocale, locale]);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/blog/posts", { cache: "no-store" })
+    setOpenPost(null); // A post opened in another language must not linger after switching.
+    setRemotePosts([]);
+    setContentLocale(null);
+    fetch(`/api/blog/posts?locale=${locale}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (alive && Array.isArray(data.posts)) setRemotePosts(data.posts);
+        if (alive && Array.isArray(data.posts)) { setRemotePosts(data.posts); setContentLocale(locale); }
       })
       .catch(() => {
         if (alive) setRemotePosts([]);
       });
     return () => { alive = false; };
-  }, []);
+  }, [locale]);
 
   const featured = useMemo(() => allPosts.filter((p) => p.featured), [allPosts]);
 
@@ -403,11 +408,11 @@ export function Blog() {
         },
         body: JSON.stringify({
           ...draft,
+          locale,
           tags: draft.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t("blogExtra.submitFailed"));
+      if (!res.ok) throw new Error(res.status === 401 ? t("blogExtra.loginRequired") : t("blogExtra.submitFailed"));
 
       showToast.success(t("blogExtra.submitted"));
       setDraft({
@@ -427,7 +432,7 @@ export function Blog() {
   }
 
   // ── Article view ──
-  if (openPost) {
+  if (openPost && contentLocale === locale) {
     return (
       <AnimatePresence mode="wait">
         <ArticleView

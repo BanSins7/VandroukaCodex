@@ -128,6 +128,7 @@ async function syncLegacyBlog(payload: Awaited<ReturnType<typeof getPayload>>) {
         overrideAccess: true,
         data: {
           status: ["pending", "approved", "rejected"].includes(post.status) ? post.status : "pending",
+          source_locale: "ru",
           featured: Boolean(post.featured),
           category: allowedCategory as "routes" | "tips" | "culture" | "nature" | "food" | "history",
           title: post.title,

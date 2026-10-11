@@ -68,6 +68,7 @@ async function main() {
         overrideAccess: true,
         data: {
           status: post.status,
+          source_locale: "ru",
           featured: post.featured,
           category: post.category as "routes" | "tips" | "culture" | "nature" | "food" | "history",
           title: post.title,

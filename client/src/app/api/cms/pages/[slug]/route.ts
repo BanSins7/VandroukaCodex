@@ -83,11 +83,8 @@ export async function GET(
     const localized = await findContent(locale);
     if (localized) return response({ page: localized });
 
-    if (locale !== "ru") {
-      const fallback = await findContent("ru");
-      if (fallback) return response({ page: fallback, fallbackLocale: "ru" });
-    }
-
+    // Never put an unreviewed Russian CMS page on a BE/EN/ZH route.
+    // Built-in public pages already have complete i18n fallbacks.
     return response({ page: null }, 404);
   } catch (error) {
     console.error("[api/cms/pages/[slug]]", error);

@@ -140,6 +140,20 @@ export const BlogPosts: CollectionConfig = {
       },
     },
     {
+      name: "source_locale",
+      type: "select",
+      label: "Язык оригинала",
+      required: true,
+      defaultValue: "ru",
+      options: [
+        { label: "Русский", value: "ru" },
+        { label: "Беларуская", value: "be" },
+        { label: "English", value: "en" },
+        { label: "简体中文", value: "zh" },
+      ],
+      admin: { position: "sidebar", description: "Материал показывается на языке оригинала до подтверждения других переводов." },
+    },
+    {
       name: "featured",
       type: "checkbox",
       label: "Показывать в избранном",
@@ -229,6 +243,21 @@ export const BlogPosts: CollectionConfig = {
       ],
     },
 
+    {
+      type: "collapsible",
+      label: "Переводы BE / EN / ZH / RU",
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: "translations",
+          type: "json",
+          label: "Проверенные языковые версии",
+          admin: {
+            description: "Объект по кодам языков. Каждая версия: title, excerpt, content, tags, authorRole и sourceDigest. Не публикуется без полного текста и совпадающего SHA-256 оригинала. Пользовательские тексты не переводятся автоматически.",
+          },
+        },
+      ],
+    },
     {
       type: "collapsible",
       label: "Оформление и метаданные",

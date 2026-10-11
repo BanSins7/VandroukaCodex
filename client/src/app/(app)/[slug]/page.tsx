@@ -53,7 +53,7 @@ async function loadPage(slug: string): Promise<CmsPage | null> {
     return JSON.parse(JSON.stringify({ ...page, blocks: blocksResult.docs })) as CmsPage;
   }
 
-  return (await findForLocale(locale)) ?? (locale === "ru" ? null : await findForLocale("ru"));
+  return findForLocale(locale); // Only publish a dynamic page on languages with approved content.
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {

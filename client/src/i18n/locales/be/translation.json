@@ -1184,10 +1184,10 @@
     "pollValidationError": "Дадайце пытанне і мінімум два варыянты адказу",
     "pollCreateError": "Не ўдалося стварыць апытанне",
     "quickMessages": [
-      "When is everyone arriving?",
-      "Check the budget?",
-      "I booked it",
-      "Need help with the route"
+      "Калі ўсе прыязджаюць?",
+      "Праверым бюджэт?",
+      "Усё забраніравана",
+      "Патрэбна дапамога з маршрутам"
     ],
     "fullscreen": "Поўны экран",
     "exitFullscreen": "Згарнуць",
@@ -3669,34 +3669,34 @@
     "subtitle": "Адказы пра BELTRIP, планы, уліковыя запісы і планаванне падарожжаў.",
     "items": [
       {
-        "category": "General",
-        "q": "What is BELTRIP?",
-        "a": "BELTRIP is an AI travel planner for Belarus. It helps build routes, estimate budgets and organize group trips."
+        "category": "Агульныя пытанні",
+        "q": "Што такое BELTRIP?",
+        "a": "BELTRIP — ШІ-планавальнік падарожжаў па Беларусі. Ён дапамагае складаць маршруты, ацэньваць бюджэт і арганізоўваць групавыя паездкі."
       },
       {
-        "category": "General",
-        "q": "Who is it for?",
-        "a": "For solo travelers, families, friend groups and guests who want a clear Belarus itinerary."
+        "category": "Агульныя пытанні",
+        "q": "Каму падыходзіць BELTRIP?",
+        "a": "Для самастойных падарожнікаў, сем’яў, кампаній сяброў і гасцей Беларусі, якім патрэбны зразумелы маршрут па краіне."
       },
       {
-        "category": "Account",
-        "q": "Do I need an account?",
-        "a": "Guest mode lets you create a small route. An account is needed for history, groups and shared planning."
+        "category": "Уліковы запіс",
+        "q": "Ці патрэбны ўліковы запіс?",
+        "a": "У гасцявым рэжыме можна скласці невялікі маршрут. Для гісторыі паездак, груп і сумеснага планавання патрэбны ўліковы запіс."
       },
       {
-        "category": "Routes",
-        "q": "How does AI build a route?",
-        "a": "Describe where you want to go, how many days you have and your interests. AI suggests stops, order, timing and budget."
+        "category": "Маршруты",
+        "q": "Як ШІ складае маршрут?",
+        "a": "Раскажыце, куды хочаце паехаць, колькі ў вас дзён і што вас цікавіць. ШІ прапануе прыпынкі, парадак наведвання, прыкладны час і бюджэт."
       },
       {
-        "category": "Groups",
-        "q": "Can I invite other travelers?",
-        "a": "Yes. The organizer creates a trip, invites participants and everyone can discuss and choose places together."
+        "category": "Групы",
+        "q": "Ці можна запрасіць іншых падарожнікаў?",
+        "a": "Так. Арганізатар стварае паездку, запрашае ўдзельнікаў, пасля чаго ўсе могуць абмяркоўваць маршрут і разам выбіраць месцы для наведвання."
       },
       {
-        "category": "Payment",
-        "q": "What is included in the paid plans?",
-        "a": "Paid plans add larger routes, organizer tools, group features and optional trip escort services."
+        "category": "Аплата",
+        "q": "Што ўваходзіць у платныя тарыфы?",
+        "a": "Платныя тарыфы дазваляюць ствараць даўжэйшыя маршруты і карыстацца дадатковымі інструментамі арганізатара, групавымі функцыямі і даступнымі паслугамі суправаджэння паездкі."
       }
     ]
   },

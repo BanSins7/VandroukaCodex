@@ -9,6 +9,8 @@ import * as migration_20260825_120000_remove_legacy_2fa from './20260825_120000_
 import * as migration_20261004_080000_cms_completeness from './20261004_080000_cms_completeness';
 import * as migration_20261007_120000_admin_auth_schema_contract from './20261007_120000_admin_auth_schema_contract';
 
+import * as migration_20261011_080000_blog_localization from './20261011_080000_blog_localization';
+
 export const migrations = [
   {
     up: migration_20260714_225551_payload_admin_foundation.up,
@@ -59,5 +61,10 @@ export const migrations = [
     up: migration_20261007_120000_admin_auth_schema_contract.up,
     down: migration_20261007_120000_admin_auth_schema_contract.down,
     name: '20261007_120000_admin_auth_schema_contract',
+  },
+  {
+    up: migration_20261011_080000_blog_localization.up,
+    down: migration_20261011_080000_blog_localization.down,
+    name: '20261011_080000_blog_localization',
   },
 ];

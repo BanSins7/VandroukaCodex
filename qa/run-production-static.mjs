@@ -14,6 +14,8 @@ const optionalCurrentPatchChecks = [
   "qa/verify-preferences-route-sync.mjs",
   "qa/verify-location-map-events-ui.mjs",
   "qa/verify-friends-events-cms.mjs",
+  "qa/verify-localization-wave4.mjs",
+  "qa/verify-localization-wave5.mjs",
 ];
 
 for (const file of required) {

@@ -331,6 +331,7 @@ export interface BlogPost {
   /**
    * Выделяет материал среди обычных публикаций.
    */
+  source_locale: 'ru' | 'be' | 'en' | 'zh';
   featured?: boolean | null;
   /**
    * Если оставить пустым, рассчитается автоматически.
@@ -357,6 +358,15 @@ export interface BlogPost {
    */
   tags?: string | null;
   author_role?: string | null;
+  translations?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Укажите конкретно, что нужно исправить автору.
    */
@@ -773,6 +783,7 @@ export interface SiteTextsSelect<T extends boolean = true> {
  */
 export interface BlogPostsSelect<T extends boolean = true> {
   status?: T;
+  source_locale?: T;
   featured?: T;
   reading_time?: T;
   published_at?: T;
@@ -787,6 +798,7 @@ export interface BlogPostsSelect<T extends boolean = true> {
   cover_image?: T;
   tags?: T;
   author_role?: T;
+  translations?: T;
   rejection_reason?: T;
   updatedAt?: T;
   createdAt?: T;

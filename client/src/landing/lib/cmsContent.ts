@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { normalizeAppLocale } from "@/i18n/locales";
 import type { Article } from "../data/articles";
 import { curateCalendarEvents, type AppEvent } from "../data/eventsData";
 
@@ -51,22 +53,25 @@ export function useCmsEvents(fallback: AppEvent[]) {
 }
 
 export function useCmsArticles(fallback: Article[]) {
-  const [articles, setArticles] = useState<Article[]>(fallback);
+  const { i18n } = useTranslation();
+  const locale = normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
+  const [state, setState] = useState<{ locale: string; articles: Article[] } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/blog/posts", { cache: "no-store", signal: controller.signal })
+    setState(null);
+    fetch(`/api/blog/posts?locale=${locale}`, { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
         if (Array.isArray(payload?.posts) && payload.posts.length > 0) {
-          setArticles(payload.posts.map((post: BlogPost) => postToArticle(post)));
+          setState({ locale, articles: payload.posts.map((post: BlogPost) => postToArticle(post)) });
         }
       })
       .catch((error) => {
         if (error instanceof Error && error.name !== "AbortError") console.warn("[landing/journal] CMS fallback", error);
       });
     return () => controller.abort();
-  }, []);
+  }, [fallback, locale]);
 
-  return articles;
+  return state?.locale === locale ? state.articles : fallback;
 }

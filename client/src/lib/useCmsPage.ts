@@ -68,11 +68,11 @@ export function hasCmsBlocks(page: CmsPage | null): boolean {
 export function useCmsPage(slug: string) {
   const { i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
-  const [page, setPage] = useState<CmsPage | null>(null);
+  const [pageState, setPageState] = useState<{ locale: AppLocale; page: CmsPage | null } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    setPage(null);
+    setPageState(null);
 
     fetch(`/api/cms/pages/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`, {
       cache: "no-store",
@@ -85,7 +85,7 @@ export function useCmsPage(slug: string) {
       })
       .then((payload) => {
         if (payload?.page && typeof payload.page === "object") {
-          setPage(payload.page as CmsPage);
+          setPageState({ locale, page: payload.page as CmsPage });
         }
       })
       .catch((error) => {
@@ -97,5 +97,6 @@ export function useCmsPage(slug: string) {
     return () => controller.abort();
   }, [locale, slug]);
 
-  return page;
+  // Guard against a one-frame flash of the previous language before effects run.
+  return pageState?.locale === locale ? pageState.page : null;
 }

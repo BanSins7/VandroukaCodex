@@ -20,13 +20,15 @@ for(const event of source){
   const missing=[];
   if(!entry || entry.source.title!==event.title)stale++;
   for(const field of visibleFields){
+   // A missing Russian field is not a translation gap: do not invent venues/organisers.
+   if(typeof event[field] !== 'string' || !event[field].trim())continue;
    const translated=entry?.translations[language]?.[field];
    const expected=entry?.source[field];
    if(!translated || typeof translated!=='string' || !translated.trim() || expected!==event[field])missing.push(field);
   }
   const sourceNote=entry?.source?.dateLabel;
   if(sourceNote!==undefined && (sourceNote!==event.dateLabel || !entry?.translations[language]?.dateLabel))missing.push('dateLabel');
-  all.push({sourceIndex:event.sourceIndex,id:event.id,locale:language,sourceTitle:event.title,missingFields:missing,translatedFields:visibleFields.filter(f=>!missing.includes(f))});
+  all.push({sourceIndex:event.sourceIndex,id:event.id,locale:language,sourceTitle:event.title,missingFields:missing,translatedFields:visibleFields.filter(f=>typeof event[f]==='string' && event[f].trim() && !missing.includes(f))});
  }
 }
 const byLang=Object.fromEntries(languages.map(lang=>{
@@ -35,10 +37,10 @@ const byLang=Object.fromEntries(languages.map(lang=>{
   cards:subset.length,
   fullyTranslatedDetails:subset.filter(e=>e.missingFields.length===0).length,
   missingDetails:subset.filter(e=>e.missingFields.length>0).length,
-  titles:subset.filter(e=>!e.missingFields.includes('title')).length,
-  descriptions:subset.filter(e=>!e.missingFields.includes('description')).length,
-  locations:subset.filter(e=>!e.missingFields.includes('location')).length,
-  organizers:subset.filter(e=>!e.missingFields.includes('organizer')).length,
+  titles:subset.filter(e=>e.translatedFields.includes('title')).length,
+  descriptions:subset.filter(e=>e.translatedFields.includes('description')).length,
+  locations:subset.filter(e=>e.translatedFields.includes('location')).length,
+  organizers:subset.filter(e=>e.translatedFields.includes('organizer')).length,
   localizedEditorialDates:subset.filter(e=>translations[e.id]?.source.dateLabel!==undefined && !e.missingFields.includes('dateLabel')).length,
  }];
 }));

@@ -58,8 +58,9 @@ function replaceLegacyDefault(value: unknown, legacyValues: string[], fallback: 
   return result;
 }
 
-function localized(row: Row, field: string, fallbackField: string) {
-  return nonEmptyText(row[field], stringValue(row[fallbackField]));
+function localized(row: Row, field: string, fallbackField: string, locale: AppLocale) {
+  // Non-Russian translations must be explicitly approved in this language.
+  return nonEmptyText(row[field], locale === "ru" ? stringValue(row[fallbackField]) : "");
 }
 
 function publicAssetUrl(value: unknown, fallback: string) {
@@ -86,8 +87,8 @@ function toSettings(doc: unknown, locale: AppLocale): CmsSiteSettings {
     heroSummerVideo: publicAssetUrl(row.hero_summer_video, DEFAULT_CMS_SITE_SETTINGS.heroSummerVideo),
     heroWinterVideo: publicAssetUrl(row.hero_winter_video, DEFAULT_CMS_SITE_SETTINGS.heroWinterVideo),
     defaultOgImage: publicAssetUrl(row.default_og_image, DEFAULT_CMS_SITE_SETTINGS.defaultOgImage),
-    seoTitle: localized(row, `seo_title_${locale}`, "seo_title_ru"),
-    seoDescription: localized(row, `seo_description_${locale}`, "seo_description_ru"),
+    seoTitle: localized(row, `seo_title_${locale}`, "seo_title_ru", locale),
+    seoDescription: localized(row, `seo_description_${locale}`, "seo_description_ru", locale),
     footerCopyright: replaceLegacyDefault(row.footer_copyright, ["beltrip · tic belarus"], DEFAULT_CMS_SITE_SETTINGS.footerCopyright),
     developerName: stringValue(row.developer_name).trim(),
     developerUrl: publicAssetUrl(row.developer_url, ""),
@@ -98,7 +99,7 @@ function toLink(doc: unknown, locale: AppLocale): CmsSiteLink | null {
   const row = doc && typeof doc === "object" ? (doc as Row) : {};
   const href = normalizeSafeCmsActionHref(row.href) ?? "";
   const zone = stringValue(row.zone) as CmsLinkZone;
-  const label = localized(row, LOCALE_LABEL_FIELD[locale], "label_ru").trim();
+  const label = localized(row, LOCALE_LABEL_FIELD[locale], "label_ru", locale).trim();
   if (!href || !label || !LINK_ZONES.has(zone)) return null;
 
   return {
@@ -132,7 +133,7 @@ function toMedia(doc: unknown, locale: AppLocale): CmsMediaItem | null {
     slotKey,
     kind,
     url,
-    alt: localized(row, LOCALE_ALT_FIELD[locale], "alt_ru").trim(),
+    alt: localized(row, LOCALE_ALT_FIELD[locale], "alt_ru", locale).trim(),
     ...(author ? { author } : {}),
     ...(license ? { license } : {}),
     ...(attribution ? { attribution } : {}),
@@ -211,7 +212,7 @@ export async function GET(request: NextRequest) {
       const row = doc as unknown as Row;
       const key = stringValue(row.key).trim();
       if (!key || !isCmsEditableSiteTextKey(key)) continue;
-      const value = localized(row, valueField, "value_ru");
+      const value = localized(row, valueField, "value_ru", locale);
       if (value.trim().length > 0) translations[key] = value;
     }
 
