@@ -262,3 +262,37 @@
   }
 
 }
+
+
+// Mobile onboarding shell: keep progress/navigation reachable at 320px,
+// and scroll inner content when the virtual keyboard shrinks the viewport.
+.root { min-width: 0; }
+.content { min-width: 0; scroll-padding-block: 18px 28px; overscroll-behavior: contain; }
+.contentInner, .stepContent, .progressWrap { min-width: 0; }
+@media (max-width: $bp-md) {
+  .header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .headerLeft { flex: 0 0 auto; }
+  .headerRight { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+  .headerRight button, .headerLeft button { min-height: 44px; max-width: 100%; white-space: normal; }
+  .headerCenter { flex: 1 1 100%; min-width: 0; max-width: 100%; order: 3; }
+  .content:not(.contentFullscreen) {
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 16px clamp(10px, 4vw, 22px) calc(28px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+  .content:not(.contentFullscreen) .contentInner {
+    align-items: stretch; flex: 0 0 auto; max-width: 100%;
+  }
+  .content:not(.contentFullscreen) .stepContent { flex: 0 0 auto; justify-content: flex-start; }
+  .content :is(input, select, textarea) { font-size: 16px; }
+  .progressWrap { padding-bottom: 14px; }
+}
+@media (max-width: 400px) {
+  .header { min-height: 52px; }
+  .headerRight { gap: 4px; }
+  .headerRight button { padding-inline: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab { transition: none; }
+}

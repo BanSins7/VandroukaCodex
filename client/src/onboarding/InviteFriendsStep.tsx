@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Link2, Loader2, Mail, Search, Send, X } from "lucide-react";
 import { Input, Avatar } from "@/components/ui";
 import type { OnboardingEmailInvite, OnboardingParticipant } from "./onboardingTypes";
 import { useFriendsStore, type FriendModel } from "@/store/friendsStore";
 import styles from "./InviteFriendsStep.module.scss";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 
 interface InviteFriendsStepProps {
   selectedFriends: OnboardingParticipant[];
@@ -32,6 +33,7 @@ export function InviteFriendsStep({
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
   const [searchQuery, setSearchQuery] = useState("");
   const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const emailModalRef = useRef<HTMLDivElement>(null);
   const [emailValue, setEmailValue] = useState("");
   const [emailError, setEmailError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
@@ -88,6 +90,12 @@ export function InviteFriendsStep({
     setEmailError("");
     setEmailSent(false);
   };
+
+  useAccessibleOverlay({
+    open: emailModalOpen,
+    containerRef: emailModalRef,
+    onClose: closeEmailModal,
+  });
 
   const copyInviteLink = useCallback(async () => {
     if (isCreatingLink) return;
@@ -266,6 +274,8 @@ export function InviteFriendsStep({
           }}
         >
           <div
+            ref={emailModalRef}
+            tabIndex={-1}
             className={styles.emailModal}
             role="dialog"
             aria-modal="true"

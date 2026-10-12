@@ -30,3 +30,13 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 620px) { .facts { grid-template-columns: 1fr; } .actions { align-items: stretch; flex-direction: column-reverse; } .primary, .secondary { width: 100%; } .error { align-items: flex-start; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+@media (max-width: 1024px) {
+  .card, .facts, .places, .notice { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .actions > button { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .page, .state { padding-inline: 10px; }
+  .card { padding: 18px 14px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+}

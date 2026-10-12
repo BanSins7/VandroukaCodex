@@ -420,3 +420,15 @@
     flex-basis: 64px;
   }
 }
+
+
+@media (max-width: $bp-md) {
+  .wrap, .budgetCard, .modeCards, .allocationRows { min-width: 0; max-width: 100%; }
+  .amountInput, .allocationInput { font-size: 16px; }
+  .currencyOption { min-height: 44px; }
+  .allocationRow { min-height: 44px; height: auto; }
+}
+@media (max-width: 420px) {
+  .allocName { min-width: 0; width: 72px; overflow-wrap: anywhere; }
+  .allocInputWrap { min-width: 0; }
+}

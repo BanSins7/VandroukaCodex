@@ -185,6 +185,15 @@ export function GuestPlannerClient() {
     }
   }, [form, mounted, step, t]);
 
+  const stepperRef = useRef<HTMLElement>(null);
+  const previousStepRef = useRef(step);
+  useEffect(() => {
+    if (previousStepRef.current !== step) {
+      previousStepRef.current = step;
+      stepperRef.current?.scrollIntoView({ block: "start", behavior: "auto" });
+    }
+  }, [step]);
+
   const goToStep = useCallback((next: Step) => {
     setStep(next);
     const hash = ["details", "places", "preview", "transport"][next - 1];
@@ -323,11 +332,11 @@ export function GuestPlannerClient() {
         <p>{t("guestPlanner.subtitle")}</p>
       </section>
 
-      <nav className={styles.stepper} aria-label={t("guestPlanner.steps.label")}>
+      <nav ref={stepperRef} className={styles.stepper} aria-label={t("guestPlanner.steps.label")}>
         {stepLabels.map((label, index) => {
           const value = (index + 1) as Step;
           return (
-            <button key={label} type="button" className={step === value ? styles.stepActive : step > value ? styles.stepDone : ""} onClick={() => value < step && goToStep(value)} disabled={value > step}>
+            <button key={label} type="button" aria-current={step === value ? "step" : undefined} className={step === value ? styles.stepActive : step > value ? styles.stepDone : ""} onClick={() => value < step && goToStep(value)} disabled={value > step}>
               <span>{step > value ? <Check size={15} /> : value}</span>
               {label}
             </button>

@@ -309,3 +309,11 @@
     height: 48px;
   }
 }
+
+
+@media (max-width: $bp-md) {
+  .wrap, .columns, .leftCol, .rightCol { min-width: 0; max-width: 100%; }
+  .searchInput { font-size: 16px; min-height: 48px; }
+  .geoBtn { min-height: 52px; }
+  .locationInfo { overflow-wrap: anywhere; }
+}

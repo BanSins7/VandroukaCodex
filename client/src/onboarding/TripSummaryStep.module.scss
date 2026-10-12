@@ -354,3 +354,9 @@
     min-width: 0;
   }
 }
+
+@media (max-width: $bp-md) {
+  .root, .detailsCard, .cta, .loadingProgress { min-width: 0; max-width: 100%; }
+  .heroText, .detailRow { overflow-wrap: anywhere; }
+  .cta { min-height: 52px; }
+}
