@@ -181,3 +181,61 @@
     }
   }
 }
+
+
+// Shared overlay hardening: prevent clipping, preserve reachability with
+// iOS safe-areas, and keep dismiss controls comfortably touch-sized.
+.overlay {
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.modal {
+  min-width: 0;
+  max-height: calc(100dvh - 24px);
+}
+
+.closeBtn {
+  width: 44px;
+  height: 44px;
+}
+
+.body {
+  min-height: 0;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: $bp-md) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modal {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+  }
+
+  .header,
+  .footer {
+    padding-inline: clamp(12px, 3vw, 22px);
+  }
+
+  .body {
+    padding-inline: clamp(12px, 3vw, 22px);
+  }
+
+  .footer {
+    flex-wrap: wrap;
+
+    > * {
+      min-height: 44px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .modal {
+    animation: none;
+  }
+}
