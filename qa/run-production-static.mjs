@@ -6,6 +6,7 @@ const required = [
   "qa/verify-admin-cms-ux.mjs",
   "qa/verify-autodeploy-rollback.mjs",
   "qa/verify-cms-next7.mjs",
+  "qa/verify-catalog-translations-2365.mjs",
 ];
 
 const optionalCurrentPatchChecks = [

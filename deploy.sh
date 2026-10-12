@@ -442,6 +442,10 @@ echo "[deploy] Running production static QA shipped with the candidate..."
 cd "$RELEASE_DIR"
 node qa/run-production-static.mjs
 
+echo "[deploy] Preflight 2365 catalog source texts BEFORE any production downtime..."
+cd "$RELEASE_DIR/server"
+NODE_ENV=production APP_ENV=production node --env-file="$SERVER_ENV_SOURCE" scripts/preflightCatalogTranslations2365.mjs
+
 write_state "running" "$PREVIOUS_SHA" "candidate built; entering transactional switch" 0
 
 echo "[deploy] Loading DATABASE_URL from production server environment..."
