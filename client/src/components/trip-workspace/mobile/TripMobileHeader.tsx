@@ -33,6 +33,8 @@ export function TripMobileHeader({ tripId, hidden }: TripMobileHeaderProps) {
         className={styles.menuBtn}
         onClick={mobile.openNav}
         aria-label={t("tripWorkspace.nav.menu")}
+        aria-expanded={mobile.navOpen}
+        aria-controls="trip-workspace-navigation"
       >
         <Menu size={20} />
       </button>

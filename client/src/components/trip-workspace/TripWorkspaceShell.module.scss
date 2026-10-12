@@ -97,3 +97,39 @@
     min-width: 0;
   }
 }
+
+
+// A touch-accessible close action in the off-canvas trip navigation.
+.tripNavClose {
+  display: none;
+}
+
+@media (max-width: $bp-md) {
+  .tripNavClose {
+    position: absolute;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--c-plum-border);
+    border-radius: 12px;
+    background: var(--c-plum-bg);
+    color: var(--c-plum-brand-strong);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--c-plum-brand-strong);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tripSidebar {
+    transition: none;
+  }
+}

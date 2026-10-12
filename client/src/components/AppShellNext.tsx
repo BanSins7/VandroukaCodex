@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useState, type MouseEvent } from "react";
+import { ReactNode, useCallback, useEffect, useState, useRef, type MouseEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -30,7 +30,8 @@ import { useTripsStore } from "@/store/tripsStore";
 import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { cn } from "@/lib/utils";
 import { useHotkey } from "@/hooks/useHotkey";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import styles from "@/app/(app)/AppShell.module.scss";
 
 export function AppShellNext({ children }: { children: ReactNode }) {
@@ -46,7 +47,8 @@ export function AppShellNext({ children }: { children: ReactNode }) {
       ? normalizedPathname === href
       : normalizedPathname === href || normalizedPathname.startsWith(href + "/");
   }, [normalizedPathname]);
-  const isMobile = useIsMobile();
+  // Match the SCSS sidebar cutoff (1024px inclusive).
+  const compactNav = useMediaQuery("(max-width: 1024px)");
   const { user } = useAuthStore();
   const { isGuest } = useAuthStore();
   const profileAvatar = useProfileStore((s) => s.profile.avatar);
@@ -82,6 +84,15 @@ export function AppShellNext({ children }: { children: ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreDrawerRef = useRef<HTMLDivElement>(null);
+  useAccessibleOverlay({
+    open: compactNav && moreOpen,
+    containerRef: moreDrawerRef,
+    onClose: () => setMoreOpen(false),
+  });
+  useEffect(() => {
+    if (!compactNav) setMoreOpen(false);
+  }, [compactNav]);
   const [isNavigating, setIsNavigating] = useState(false);
 
   useEffect(() => {
@@ -211,7 +222,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className={cn(styles.shell, collapsed && styles.collapsed, keyboardOpen && isMobile && styles.keyboardOpen)}
+      className={cn(styles.shell, collapsed && styles.collapsed, keyboardOpen && compactNav && styles.keyboardOpen)}
       onClickCapture={handleShellClick}
     >
       {/* Sidebar */}
@@ -400,7 +411,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
         </main>
 
         {/* Mobile tabbar */}
-        {isMobile && !keyboardOpen && (
+        {compactNav && !keyboardOpen && (
           <nav className={styles.mobileTabbar} aria-label={t("appShell.mobileNav")}>
             {MOBILE_NAV.slice(0, 2).map((item) => {
               const Icon = item.icon;
@@ -457,6 +468,9 @@ export function AppShellNext({ children }: { children: ReactNode }) {
               className={cn(styles.tabBtn, moreOpen && styles.active)}
               onClick={() => setMoreOpen((v) => !v)}
               aria-label={t("nav.more")}
+              aria-expanded={moreOpen}
+              aria-controls="dashboard-more-drawer"
+              aria-haspopup="dialog"
             >
               <MoreHorizontal />
             </button>
@@ -465,7 +479,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
 
         {/* More drawer */}
         <AnimatePresence>
-          {isMobile && moreOpen && (
+          {compactNav && moreOpen && (
             <>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -475,6 +489,12 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 onClick={() => setMoreOpen(false)}
               />
               <motion.div
+                ref={moreDrawerRef}
+                id="dashboard-more-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t("nav.more")}
+                tabIndex={-1}
                 initial={{ y: "100%" }}
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
@@ -490,6 +510,7 @@ export function AppShellNext({ children }: { children: ReactNode }) {
                 <div className={styles.moreHandle} />
                 <div className={styles.moreHeader}>
                   <span>{t("nav.more")}</span>
+                  <button type="button" className={styles.moreClose} onClick={() => setMoreOpen(false)} aria-label={t("common.close")}><X size={18} /></button>
                 </div>
 
                 {/* Профиль/вход — доступен с мобильного через шапку drawer'а.

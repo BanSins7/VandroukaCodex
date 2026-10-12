@@ -525,3 +525,17 @@ Chinese pdfmake exports require an authorized local TrueType file at `client/pub
 - Friend-request, accepted-request and trip-invite notifications are relocalized at read-time from structured invitation records, without overwriting stored text or attempting to translate user chat messages.
 - Chinese PDF remains dependent on an approved TrueType font in `client/public/fonts/beltrip-cjk-regular.ttf`. The optional user-controlled installation helper is `tools/install-beltrip-cjk-font.ps1`. No font binaries are distributed in the patch.
 - Do not run migrations, stage, commit, push, or deploy automatically from installer. Run `qa/verify-localization-wave6b7c.mjs` and production QA, both type-check and both production builds on Windows before staging.
+
+
+// Responsive foundation contract (2026-10-12)
+// - Global AppShellNext sidebar is hidden through 1024px inclusive; compact
+//   navigation AND More dialog must be available at 320–1024px.
+// - Trip workspace sidebar becomes an accessible off-canvas dialog through
+//   768px inclusive. The TripWorkspaceMobileContext breakpoint must match CSS.
+// - Shared Modal/Drawer/compact navigation use useAccessibleOverlay for topmost
+//   Escape/Tab trapping, body scroll locking and trigger focus restoration.
+// - Preserve the other agent's map/route UI ownership: don't alter Leaflet or
+//   trip-route blocks while fixing global responsive shell.
+// - Run node qa/verify-responsive-foundation.mjs for every shared-shell change;
+//   browser UX matrix: qa/e2e/responsive-foundation.spec.mjs with disposable
+//   QA credentials (and QA_RESPONSIVE_TRIP_ID for trip navigation).

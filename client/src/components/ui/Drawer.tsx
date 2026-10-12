@@ -1,11 +1,12 @@
 "use client";
 
-import { forwardRef, HTMLAttributes, ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "../../lib/utils";
 import styles from "./Drawer.module.scss";
 import { useTranslation } from "react-i18next";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 
 export interface DrawerProps {
   open: boolean;
@@ -39,35 +40,20 @@ export function Drawer({
   const { t } = useTranslation();
   const drawerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    drawerRef.current?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (closeOnEscape && e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, closeOnEscape, onClose]);
+  const titleId = useId();
+  useAccessibleOverlay({ open, onClose, closeOnEscape, containerRef: drawerRef });
 
   if (!open) return null;
 
   return createPortal(
-    <div className={styles.overlay} onClick={closeOnOverlay ? onClose : undefined}>
+    <div className={styles.overlay} role="presentation" onClick={closeOnOverlay ? onClose : undefined}>
       <div
         ref={drawerRef}
         tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={!title ? "BELTRIP panel" : undefined}
         className={cn(
           styles.drawer,
           styles[side],
@@ -79,7 +65,7 @@ export function Drawer({
         {title && (
           <div className={styles.header}>
             <div className={styles.titleBlock}>
-              <div className={styles.title}>{title}</div>
+              <div id={titleId} className={styles.title}>{title}</div>
               {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
             </div>
             <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t("common.close")}>

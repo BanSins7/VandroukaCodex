@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useCallback, useEffect, useState } from "react";
+import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { TripWorkspaceNav } from "./TripWorkspaceNav";
 import { TripMobileHeader } from "./mobile/TripMobileHeader";
@@ -13,6 +13,8 @@ import { stripLocaleFromPath } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import styles from "./TripWorkspaceShell.module.scss";
 import { useTranslation } from "react-i18next";
+import { X } from "lucide-react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 
 interface TripWorkspaceShellProps {
   tripId: string;
@@ -23,6 +25,12 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
   const { t } = useTranslation();
   const pathname = usePathname();
   const mobile = useTripWorkspaceMobile();
+  const sidebarRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({
+    open: Boolean(mobile?.isMobile && mobile.navOpen),
+    containerRef: sidebarRef,
+    onClose: () => mobile?.closeNav(),
+  });
 
   const normalizedPath = stripLocaleFromPath(pathname);
   const activeSection = resolveActiveTripNavKey(normalizedPath, tripId);
@@ -38,7 +46,17 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
   return (
     <div className={styles.page}>
       <div className={styles.chrome}>
-        <aside className={cn(styles.tripSidebar, mobile.navOpen && styles.tripNavOpen)}>
+        <aside
+          ref={sidebarRef}
+          id="trip-workspace-navigation"
+          className={cn(styles.tripSidebar, mobile.navOpen && styles.tripNavOpen)}
+          aria-label={t("tripWorkspace.nav.label")}
+          role={mobile.isMobile && mobile.navOpen ? "dialog" : undefined}
+          aria-modal={mobile.isMobile && mobile.navOpen ? true : undefined}
+          tabIndex={mobile.isMobile ? -1 : undefined}
+          inert={mobile.isMobile && !mobile.navOpen}
+        >
+          <button type="button" data-responsive-nav-close className={styles.tripNavClose} aria-label={t("common.close")} onClick={mobile.closeNav}><X size={20} /></button>
           <TripWorkspaceNav tripId={tripId} onNavigate={mobile.closeNav} />
         </aside>
 
@@ -50,7 +68,7 @@ function TripWorkspaceShellInner({ tripId, children }: TripWorkspaceShellProps) 
         </div>
       </div>
 
-      {mobile.navOpen && (
+      {mobile.isMobile && mobile.navOpen && (
         <button
           type="button"
           className={styles.backdrop}

@@ -17,6 +17,11 @@
 
 .shell.collapsed {
   grid-template-columns: 76px minmax(0, 1fr);
+
+  // Sidebar is hidden on tablets, so its collapsed rail must not reserve space.
+  @media (max-width: $bp-lg) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 // Trip workspace: no global sidebar, full viewport for trip session UI
@@ -518,7 +523,7 @@
 .mobileTabbar {
   display: none;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     position: fixed;
     left: 12px;
     right: 12px;
@@ -613,7 +618,7 @@
 .moreOverlay {
   display: none;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: block;
     position: fixed;
     inset: 0;
@@ -625,7 +630,7 @@
 .moreDrawer {
   display: none;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: flex;
     flex-direction: column;
     position: fixed;
@@ -662,8 +667,8 @@
 }
 
 .moreClose {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 14px;
   display: flex;
   align-items: center;
@@ -960,5 +965,55 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+
+// Responsive foundation: at 769–1024px the desktop sidebar is hidden,
+// therefore the same accessible compact navigation is required as on phones.
+@media (min-width: 769px) and (max-width: $bp-lg) {
+  .content {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .keyboardOpen .content {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .mobileTabbar {
+    left: 50%;
+    right: auto;
+    width: min(640px, calc(100% - 24px));
+    transform: translateX(-50%);
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .moreDrawer {
+    left: max(12px, calc(50% - 280px));
+    right: max(12px, calc(50% - 280px));
+  }
+
+  .mobileAvatarBtn {
+    display: flex;
+  }
+}
+
+@media (max-width: $bp-lg) {
+  .moreDrawer {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobileTabbar .tabBtn:focus-visible,
+  .moreDrawer :is(button, a):focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routeProgress::before {
+    animation: none;
   }
 }

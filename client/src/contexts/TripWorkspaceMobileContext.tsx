@@ -6,7 +6,7 @@ import { stripLocaleFromPath } from "@/i18n/locales";
 import type { TripNavKey } from "@/components/trip-workspace/tripWorkspaceNavConfig";
 import { resolveActiveTripNavKey } from "@/components/trip-workspace/tripWorkspaceNavConfig";
 import { useMobileKeyboardInset } from "@/hooks/useMobileKeyboardInset";
-import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export interface TripWorkspaceMobileContextValue {
   isMobile: boolean;
@@ -31,7 +31,8 @@ export function TripWorkspaceMobileProvider({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const isMobile = useIsMobile();
+  // Trip sidebar uses @media(max-width: 768px) inclusive.
+  const isMobile = useMediaQuery("(max-width: 768px)");
   const { keyboardOpen } = useMobileKeyboardInset(isMobile);
 
   const activeSection = useMemo(() => {
