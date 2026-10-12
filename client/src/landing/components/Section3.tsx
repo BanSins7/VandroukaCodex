@@ -26,8 +26,14 @@ export default function Section3() {
   const features = t('section3.features', { returnObjects: true }) as any[];
 
   return (
-    <section className="relative w-full bg-white text-black" ref={containerRef}>
-      <div className="h-[400vh]">
+    <section className="beltrip-landing-features relative w-full bg-white text-black" ref={containerRef}>
+      <div className="beltrip-features-mobile">
+        <h2>{t("section3.title1")} {t("section3.title2")}</h2>
+        <ol>{features?.map((feature, index) => (
+          <li key={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><div><h3>{feature.title}</h3><p>{feature.description}</p></div></li>
+        ))}</ol>
+      </div>
+      <div className="beltrip-features-desktop h-[400vh]">
         <div className="sticky top-0 h-[100dvh] w-full flex flex-col overflow-hidden px-6 lg:px-20 max-w-[1440px] mx-auto">
           
           <div className="relative z-10 flex flex-col h-full justify-center pt-24 md:pt-32 pb-8 md:pb-12 min-h-0">

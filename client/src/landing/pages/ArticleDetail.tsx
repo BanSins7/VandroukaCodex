@@ -29,7 +29,7 @@ export default function ArticleDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="bg-white min-h-screen text-black font-sans flex flex-col">
+    <div data-beltrip-page="article" className="bg-white min-h-screen text-black font-sans flex flex-col">
       <Header />
       
       <main className="flex-1 w-full flex flex-col items-center">

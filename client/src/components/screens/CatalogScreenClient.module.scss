@@ -322,3 +322,25 @@
     gap: 10px;
   }
 }
+
+.page, .controls, .searchBox, .grid { min-width: 0; }
+.cardTitle, .cardMeta, .cardFooter { overflow-wrap: anywhere; }
+.cardFooter { gap: 10px; flex-wrap: wrap; }
+@media (max-width: $bp-lg) {
+  .filterBtn { min-height: 44px; height: auto; padding: 10px 14px; }
+  .searchInput, .advancedFilters input, .advancedFilters select {
+    min-height: 44px; font-size: 16px;
+  }
+  .searchInput { height: 44px; }
+}
+@media (max-width: $bp-sm) {
+  .page { padding: 24px 12px 40px; }
+  .header { margin-bottom: 24px; }
+  .title { font-size: clamp(23px, 7vw, 30px); overflow-wrap: anywhere; }
+  .filters { gap: 8px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .advancedFilters { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardImage img, .filterBtn, .spinner { transition: none; animation: none; }
+}

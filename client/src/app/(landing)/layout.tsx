@@ -14,6 +14,7 @@ export default async function LandingLayout({ children }: { children: ReactNode 
     <html lang={locale} suppressHydrationWarning>
       <head>
         <link rel="stylesheet" href="/landing/landing.css" />
+        <link rel="stylesheet" href="/landing/public-responsive.css" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

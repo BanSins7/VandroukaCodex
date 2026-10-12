@@ -10,6 +10,7 @@ import { useCmsEvents } from "../lib/cmsContent";
 import { localizeEvent } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { useLandingCalendar } from "../lib/useLandingCalendar";
+import { useLandingDateSwipe } from "../lib/useLandingDateSwipe";
 
 const ITEM_HEIGHT = 100;
 const WHEEL_STEP_DELAY_MS = 300;
@@ -31,6 +32,7 @@ export default function EventsSection() {
   } = useLandingCalendar(localeTag);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const lastWheelStepAt = useRef(0);
+  const dateSwipe = useLandingDateSwipe(setScrollIndex, yearDays.length);
 
   const handleWheel = useCallback((e: WheelEvent) => {
     e.preventDefault();
@@ -71,7 +73,7 @@ export default function EventsSection() {
   const events = selection.events.map((event) => localizeEvent(event, locale));
 
   return (
-    <section className="relative z-10 w-full bg-white px-4 py-16 text-black md:px-6 md:py-32">
+    <section className="beltrip-landing-events relative z-10 w-full bg-white px-4 py-16 text-black md:px-6 md:py-32">
       <div className="mx-auto w-full">
         <div className="mb-12">
           <h2 className="text-[40px] font-black uppercase tracking-tight text-black md:text-[80px]">
@@ -147,7 +149,11 @@ export default function EventsSection() {
 
               <div
                 ref={timelineRef}
-                className="relative flex h-[280px] w-28 justify-center overflow-hidden md:h-[500px] md:w-32"
+                  onTouchStart={dateSwipe.onTouchStart}
+                  onTouchEnd={dateSwipe.onTouchEnd}
+                  onTouchCancel={dateSwipe.onTouchCancel}
+                  style={{ touchAction: "pan-x" }}
+                className="beltrip-date-wheel relative flex h-[280px] w-28 justify-center overflow-hidden md:h-[500px] md:w-32"
               >
                 <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-white to-transparent" />
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-16 bg-gradient-to-t from-white to-transparent" />
@@ -169,6 +175,10 @@ export default function EventsSection() {
                           opacity: isActive ? 1 : Math.max(0.1, 1 - Math.abs(diff) * 0.3),
                         }}
                         className="absolute left-0 right-0 flex h-[100px] cursor-pointer flex-col items-center justify-center font-medium"
+                        role="button"
+                        tabIndex={isActive ? 0 : -1}
+                        aria-label={day.value.toLocaleDateString(localeTag, { day: "numeric", month: "long" })}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setScrollIndex(day.index); } }}
                         onClick={() => setScrollIndex(day.index)}
                         aria-current={day.index === todayIndex ? "date" : undefined}
                         title={day.index === todayIndex ? t("events.today") : undefined}

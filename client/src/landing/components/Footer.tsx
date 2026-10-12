@@ -35,9 +35,9 @@ export default function Footer() {
   const paymentSchemesUrl = "/payments/payment-schemes-approved.webp";
 
   return (
-    <footer className="relative z-10 mt-auto w-full overflow-hidden bg-white pb-8 pt-16 text-black md:pb-12 md:pt-24">
+    <footer className="beltrip-landing-footer relative z-10 mt-auto w-full overflow-hidden bg-white pb-8 pt-16 text-black md:pb-12 md:pt-24">
       <div className="mx-auto w-full max-w-[1440px] px-6 lg:px-20">
-        <div className="beltrip-footer-legal-links mx-auto flex w-fit max-w-full flex-nowrap items-center justify-center overflow-x-auto whitespace-nowrap px-2 text-center font-mono text-[10px] uppercase tracking-widest text-gray-500 md:text-xs">
+        <div className="beltrip-footer-legal-links mx-auto flex w-fit max-w-full flex-wrap items-center justify-center px-2 text-center font-mono text-[10px] uppercase tracking-widest text-gray-500 md:text-xs">
           {legalLinks.map((item) => {
             const external = item.external || isExternalCmsHref(item.href);
             const href = external ? item.href : platformPageUrl(item.href, i18n.language);
@@ -45,15 +45,11 @@ export default function Footer() {
           })}
         </div>
 
-        <div className="mx-auto mt-12 w-fit max-w-full overflow-x-auto whitespace-nowrap px-2 pb-1 text-center text-xs text-gray-600 sm:text-sm">
+        <div className="beltrip-footer-requisites mx-auto mt-12 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-5 gap-y-2 px-2 pb-1 text-center text-xs text-gray-600 sm:text-sm">
           {companyName && <strong className="font-semibold text-black">{companyName}</strong>}
-          {companyName && settings.unp && <span aria-hidden="true">{"\u00A0".repeat(8)}</span>}
           {settings.unp && <span>{t("contacts.unp")} {settings.unp}</span>}
-          {settings.unp && settings.phone && <span aria-hidden="true">{"\u00A0".repeat(8)}</span>}
           {settings.phone && <a className="transition-colors hover:text-black" href={`tel:${settings.phone.replace(/\s+/g, "")}`}>{settings.phone}</a>}
-          {settings.phone && (settings.legalAddress || settings.address) && <span aria-hidden="true">{"\u00A0".repeat(8)}</span>}
           {(settings.legalAddress || settings.address) && <span>{settings.legalAddress || settings.address}</span>}
-          {(settings.legalAddress || settings.address) && settings.hours && <span aria-hidden="true">{"\u00A0".repeat(8)}</span>}
           {settings.hours && <span>{settings.hours}</span>}
         </div>
       </div>

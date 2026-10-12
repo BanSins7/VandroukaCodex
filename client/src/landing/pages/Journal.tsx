@@ -21,7 +21,7 @@ export default function Journal() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white w-full flex flex-col">
+    <div data-beltrip-page="journal" className="min-h-screen bg-white w-full flex flex-col">
       <main className="flex-1 w-full mx-auto px-4 md:px-6 pt-24 pb-16 md:pt-32 md:pb-24 text-black">
         {/* Back Button */}
         <Link href={withLocale("/", locale)} className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest hover:text-black transition-colors mb-12">
@@ -38,7 +38,7 @@ export default function Journal() {
         </div>
 
         {/* Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
+        <div className="beltrip-landing-journal-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
           {localizedArticles.map((article) => (
             <Link 
               key={article.id} 
