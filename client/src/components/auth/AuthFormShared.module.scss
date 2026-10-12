@@ -242,3 +242,24 @@
   color: var(--c-text-subtle);
   font-size: $fs-12;
 }
+
+
+// Long localized labels, verification addresses and saved accounts must not
+// become horizontally clipped on a 320px phone.
+.formStack, .inlineActions, .recentAccounts, .recentAccountIdentity { min-width: 0; }
+.codeIntro, .emailPill { max-width: 100%; overflow-wrap: anywhere; }
+.emailPill span { min-width: 0; overflow-wrap: anywhere; }
+.noticeError, .noticeSuccess { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .forgotLink { min-height: 44px; display: inline-flex; align-items: center; }
+  .recentAccountMain { min-height: 52px; }
+  .recentAccountRemove { width: 44px; flex-basis: 44px; min-height: 48px; }
+  .inlineActions > * { min-height: 44px; }
+}
+@media (max-width: 360px) {
+  .inlineActions { align-items: stretch; flex-direction: column; }
+  .inlineActions > * { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recentAccountSpinner { animation: none; }
+}

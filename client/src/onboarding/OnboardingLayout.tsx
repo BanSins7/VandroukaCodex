@@ -1,6 +1,7 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
+import { useMobileFieldVisibility } from "@/hooks/useMobileFieldVisibility";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { IconButton, Button, ThemeToggle } from "@/components/ui";
@@ -50,6 +51,11 @@ export function OnboardingLayout({
   scrollFromTop,
 }: OnboardingLayoutProps) {
   const { t } = useTranslation();
+  const scrollRef = useRef<HTMLElement>(null);
+  useMobileFieldVisibility(scrollRef);
+  useEffect(() => {
+    if (scrollRef.current && !fullscreen) scrollRef.current.scrollTop = 0;
+  }, [currentStep, fullscreen]);
 
   return (
     <div className={styles.root}>
@@ -95,7 +101,7 @@ export function OnboardingLayout({
         </div>
       </header>
 
-      <main className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""} ${scrollFromTop ? styles.contentScrollFromTop : ""}`}>
+      <main ref={scrollRef} className={`${styles.content} ${fullscreen ? styles.contentFullscreen : ""} ${extraWide ? styles.contentExtraWide : ""} ${scrollFromTop ? styles.contentScrollFromTop : ""}`}>
         {!fullscreen && (
           <div className={styles.progressWrap}>
             <OnboardingProgress

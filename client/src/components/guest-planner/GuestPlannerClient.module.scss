@@ -176,3 +176,38 @@
   .loadingState > span, .mapLoading { animation: none; }
   .placeCard:hover { transform: none; }
 }
+
+
+// Guest-first planner form and step progression at compact breakpoints.
+// Route map geometry and feature interactions are deliberately untouched.
+.page, .hero, .sheet, .stepper, .previewGrid, .routeSummary { min-width: 0; max-width: 100%; }
+.sheetHeading h2, .hero h1, .routeList strong, .routeList small { overflow-wrap: anywhere; }
+.stepper { scroll-margin-top: 80px; }
+.stepper button { overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .field input, .field select, .catalogSearch input, .catalogCity select {
+    font-size: 16px;
+  }
+  .interests button, .catalogCategories button { min-height: 44px; }
+  .primaryButton, .secondaryButton { min-height: 48px; white-space: normal; text-align: center; }
+  .conversion { flex-wrap: wrap; }
+  .conversion .primaryButton { min-width: 0; max-width: 100%; }
+}
+@media (max-width: 600px) {
+  .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stepper button {
+    min-width: 0; min-height: 52px; padding: 10px 6px; font-size: 12px;
+    justify-content: flex-start; text-align: left;
+  }
+  .stepper button:nth-child(2) { border-right: 0; }
+  .stepper button:nth-child(-n + 2) { border-bottom: 1px solid rgba(21,45,67,.12); }
+  .sheet { padding: 20px 12px; }
+  .actionsEnd, .actionsSplit { flex-direction: column-reverse; align-items: stretch; }
+  .actionsEnd > *, .actionsSplit > * { width: 100%; min-width: 0; }
+  .conversion .primaryButton { width: 100%; }
+  .sheetHeading { gap: 12px; }
+}
+@media (max-width: 360px) {
+  .stepper button { font-size: 11px; flex-direction: row; }
+  .stepper button > span { flex-shrink: 0; }
+}

@@ -53,3 +53,11 @@
   display: grid;
   gap: $space-10;
 }
+
+
+@media (max-width: 767px) {
+  .sessionCard, .identity { min-width: 0; max-width: 100%; }
+  .sessionCard h1, .description { overflow-wrap: anywhere; }
+  .identity { padding: 18px 14px; }
+  .actions > * { width: 100%; min-height: 44px; white-space: normal; }
+}

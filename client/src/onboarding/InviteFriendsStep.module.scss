@@ -576,3 +576,29 @@
     min-width: 0;
   }
 }
+
+
+// Email-invite dialog shares keyboard/focus behavior with platform overlays.
+.modalOverlay {
+  z-index: $z-modal;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+}
+.emailModal {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.modalClose { width: 44px; height: 44px; }
+.emailField input { font-size: 16px; }
+.inviteActions, .friendRow, .friendIdentity { min-width: 0; }
+@media (max-width: $bp-md) {
+  .actionButton, .invitePill, .modalSubmit { min-height: 44px; }
+  .chipX { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+}
+@media (max-width: 480px) {
+  .inviteActions { grid-template-columns: minmax(0, 1fr); }
+  .emailModal { width: 100%; padding: 20px 14px; }
+  .friendName, .friendHandle, .chipText { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emailModal, .linkSpinner { animation: none; }
+}

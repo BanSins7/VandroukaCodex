@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
+import { useMobileFieldVisibility } from "@/hooks/useMobileFieldVisibility";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft } from "lucide-react";
 import { Button, IconButton, ThemeToggle } from "@/components/ui";
@@ -44,6 +46,8 @@ export function AuthExperienceShell({
   wide,
 }: AuthExperienceShellProps) {
   const { t } = useTranslation();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useMobileFieldVisibility(contentRef);
   const isWizard = currentStep != null && totalSteps != null && stepLabel != null;
 
   return (
@@ -100,7 +104,7 @@ export function AuthExperienceShell({
           </div>
         )}
 
-        <div className={`${styles.content} ${wide ? styles.contentWide : ""}`}>
+        <div ref={contentRef} className={`${styles.content} ${wide ? styles.contentWide : ""}`}>
           <div className={`${styles.formCard} ${wide ? styles.formCardWide : ""}`}>
             {children}
           </div>

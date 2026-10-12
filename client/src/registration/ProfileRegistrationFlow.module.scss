@@ -413,3 +413,24 @@
   }
 }
 
+
+
+// Registration steps: forms are single-column through phone landscape.
+.stepPanel, .formGrid, .formGridTwoCol, .stepIntro,
+.verificationPanel, .welcomePanel, .identity { min-width: 0; }
+.stepIntro h1, .welcomeIntro h1 { overflow-wrap: anywhere; }
+.verificationBadge { border-radius: $radius-md; }
+.submitRow > * { min-height: 44px; }
+@media (max-width: 767px) {
+  .formGridTwoCol { grid-template-columns: minmax(0, 1fr); }
+  .stepPanel { padding: clamp(12px, 3vw, 24px); }
+  .toggleRow { min-height: 52px; }
+  .avatarPicker { min-height: 100px; }
+  .stepPanel :is(input, select, textarea) { min-width: 0; max-width: 100%; font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .stepPanel { padding: 12px; }
+  .submitRow { display: grid; }
+  .submitRow > * { width: 100%; }
+  .verificationBadge { width: 100%; }
+}

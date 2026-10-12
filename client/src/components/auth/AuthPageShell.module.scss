@@ -173,3 +173,39 @@
 @media (max-width: 400px) {
   .mobileLogo img { width: 108px; }
 }
+
+
+// Auth/registration/verify/reset: one contained scroll surface, readable input
+// controls and unobstructed action buttons above the mobile virtual keyboard.
+.formPanel, .formCard, .progressWrap { min-width: 0; }
+.formCard { overflow-wrap: anywhere; }
+.content { overscroll-behavior: contain; scroll-padding-block: 18px 32px; }
+@media (max-width: $bp-lg - 1) {
+  .page { min-width: 0; }
+  .formPanel { min-width: 0; }
+  .header { gap: 8px; padding-inline: clamp(10px, 3vw, 18px); }
+  .headerLeft, .headerRight { min-width: 0; }
+  .headerRight { flex-wrap: wrap; justify-content: flex-end; }
+  .progressWrap { padding-inline: 14px; }
+  .content {
+    min-width: 0;
+    padding: clamp(16px, 4vw, 28px) clamp(12px, 4vw, 28px) calc(28px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+  .formCard { margin-block: auto; padding-block: 4px; }
+  .formPanel :is(input, textarea, select) { font-size: 16px; }
+  .formPanel :is(button, a):focus-visible { outline-offset: 3px; }
+}
+@media (max-width: 480px) {
+  .page { grid-template-rows: auto minmax(0, 1fr); }
+  .formPanel { min-height: max(0px, calc(100dvh - 140px)); }
+  .header { min-height: 52px; }
+  .headerRight > button { min-height: 44px; }
+  .heading { font-size: clamp(21px, 6vw, 26px); overflow-wrap: anywhere; }
+  .mobileLogo img { width: min(108px, 29vw); }
+  .formCard { gap: 16px; }
+}
+@media (max-height: 580px) and (max-width: $bp-lg - 1) {
+  .page { grid-template-rows: 0 minmax(0, 1fr); }
+  .content { padding-top: 12px; }
+}

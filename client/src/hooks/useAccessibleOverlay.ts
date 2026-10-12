@@ -42,7 +42,7 @@ export function useAccessibleOverlay({
 
     const focusFrame = requestAnimationFrame(() => {
       const element = containerRef.current;
-      if (element) element.focus({ preventScroll: true });
+      if (element && !element.contains(document.activeElement)) element.focus({ preventScroll: true });
     });
 
     const onKeydown = (event: KeyboardEvent) => {

@@ -161,8 +161,8 @@ function VerifyEmailInner() {
             />
           </div>
 
-          {state === "error" && errorMsg && <p className={formStyles.noticeError}>{errorMsg}</p>}
-          {sendAgainMsg && <p className={formStyles.noticeSuccess}>{sendAgainMsg}</p>}
+          {state === "error" && errorMsg && <p className={formStyles.noticeError} role="alert">{errorMsg}</p>}
+          {sendAgainMsg && <p className={formStyles.noticeSuccess} role="status">{sendAgainMsg}</p>}
 
           <Button type="submit" variant="primary" size="md" block disabled={state === "loading" || code.length !== 6}>
             {state === "loading" ? t("common.loading") : t("auth.verifyCodeSubmit")}

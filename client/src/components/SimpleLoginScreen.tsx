@@ -296,7 +296,7 @@ export function SimpleLoginScreen() {
               autoComplete="email"
               required
             />
-            {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+            {status === "error" && <p className={formStyles.noticeError} role="alert">{message}</p>}
             <Button type="submit" variant="primary" size="lg" block isLoading={isLoading || status === "sending"}>
               {t("auth.sendResetLink")}
             </Button>
@@ -428,7 +428,7 @@ export function SimpleLoginScreen() {
           >
             {t("auth.forgotPassword")}
           </button>
-          {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+          {status === "error" && <p className={formStyles.noticeError} role="alert">{message}</p>}
           <Button
             type="submit"
             variant="primary"
@@ -484,8 +484,8 @@ export function SimpleLoginScreen() {
               />
             </>
           )}
-          {status === "sent" && <p className={formStyles.noticeSuccess}>{message}</p>}
-          {status === "error" && <p className={formStyles.noticeError}>{message}</p>}
+          {status === "sent" && <p className={formStyles.noticeSuccess} role="status">{message}</p>}
+          {status === "error" && <p className={formStyles.noticeError} role="alert">{message}</p>}
           <Button
             type="submit"
             variant="primary"

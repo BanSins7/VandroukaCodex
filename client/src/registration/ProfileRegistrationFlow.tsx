@@ -462,7 +462,7 @@ export function ProfileRegistrationFlow() {
               {verificationMessage && <p className={formStyles.noticeSuccess}>{verificationMessage}</p>}
             </div>
           )}
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error} role="alert">{error}</p>}
           {!verificationPending ? (
             <div className={styles.submitRow}>
               <Button
@@ -589,7 +589,7 @@ export function ProfileRegistrationFlow() {
               />
             </div>
           </div>
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
       )}
 
@@ -646,7 +646,7 @@ export function ProfileRegistrationFlow() {
               </Select>
             </div>
           </div>
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
       )}
 
@@ -675,7 +675,7 @@ export function ProfileRegistrationFlow() {
             <CheckCircle2 size={18} />
             {t("registration.welcomeHint")}
           </p>
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
       )}
     </AuthExperienceShell>

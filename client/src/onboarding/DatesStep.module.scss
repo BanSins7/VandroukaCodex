@@ -446,3 +446,19 @@
     height: 24px;
   }
 }
+
+
+// Seven-column calendar must remain tappable and readable on narrow phones.
+@media (max-width: $bp-md) {
+  .monthNav { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .monthChevron { width: 44px; height: 44px; }
+  .dateCell { min-height: 44px; font-size: $fs-13; }
+  .dateGridWrap { min-width: 0; }
+  .weekdays, .dateGrid { gap: 2px; }
+}
+@media (max-width: 380px) {
+  .calendarCard { padding: 6px; }
+  .dateCell { min-height: 42px; font-size: 12px; }
+  .weekdayCell { font-size: 10px; }
+  .selectionSummary { min-width: 0; }
+}
