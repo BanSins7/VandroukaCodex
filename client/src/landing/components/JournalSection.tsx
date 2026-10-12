@@ -14,13 +14,13 @@ export default function JournalSection() {
     .map((article) => localizeArticle(article, locale));
 
   return (
-    <section className="w-full bg-white py-24 md:py-32 px-4 md:px-6 text-black relative z-10">
+    <section className="beltrip-landing-journal w-full bg-white py-24 md:py-32 px-4 md:px-6 text-black relative z-10">
       <div className="w-full mx-auto">
         <h2 className="text-[40px] md:text-[80px] font-black uppercase tracking-tight mb-12 text-black">
           {t('journal.title')}
         </h2>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8 mb-12">
+        <div className="beltrip-landing-journal-grid grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8 mb-12">
           {displayArticles.map((article) => (
             <Link 
               key={article.id} 

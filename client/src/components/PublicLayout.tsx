@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Globe, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
 import { Providers } from "@/components/Providers";
@@ -48,6 +48,25 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const { isAuthenticated } = useAuthStore();
   const { changeLocale, pendingLocale } = useLocaleController();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const publicHeaderRef = useRef<HTMLElement>(null);
+  useEffect(() => setMobileMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileMenuOpen(false);
+        menuToggleRef.current?.focus({ preventScroll: true });
+      }
+    };
+    const onPointerdown = (event: PointerEvent) => {
+      if (!publicHeaderRef.current?.contains(event.target as Node)) setMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKeydown);
+    document.addEventListener("pointerdown", onPointerdown);
+    return () => { document.removeEventListener("keydown", onKeydown); document.removeEventListener("pointerdown", onPointerdown); };
+  }, [mobileMenuOpen]);
 
   const locale = getLocaleFromPath(pathname) ?? normalizeAppLocale(i18n.resolvedLanguage ?? i18n.language);
   const href = (path: string) => withLocale(path, locale);
@@ -108,7 +127,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   return (
     <Providers>
       <div className={styles.wrap}>
-        <header className={styles.header}>
+        <header ref={publicHeaderRef} className={styles.header}>
           <div className={styles.headerInner}>
             <Link href={href("/")} className={styles.logo} aria-label={`${settings.siteName} — ${t("publicUi.brandDescription")}`}>
               <img
@@ -151,6 +170,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
               <button
                 type="button"
+                ref={menuToggleRef}
                 className={styles.menuButton}
                 onClick={() => setMobileMenuOpen((open) => !open)}
                 aria-expanded={mobileMenuOpen}

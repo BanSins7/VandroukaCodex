@@ -644,3 +644,18 @@
     justify-content: center;
   }
 }
+
+.hero, .comparisonSection, .faqSection, .bottomCta,
+.pricingGrid, .pricingCard { min-width: 0; max-width: 100%; }
+.heroTitle, .cardDesc, .featureItem, .bottomCtaTitle { overflow-wrap: anywhere; }
+@media (max-width: $bp-md) {
+  .billingToggle { max-width: calc(100vw - 24px); }
+  .billingOption { min-height: 44px; padding: 10px 12px; }
+  .cardCta, .bottomCtaBtn { min-height: 44px; }
+  .comparisonTableWrapper { max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .billingToggle { width: calc(100% - 24px); }
+  .billingOption { flex: 1 1 0; min-width: 0; white-space: normal; }
+  .pricingCard { padding: 16px; }
+}

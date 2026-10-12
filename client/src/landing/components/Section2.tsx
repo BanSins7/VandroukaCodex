@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type TouchEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { places } from "../data/places";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ export default function Section2() {
   );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCards, setVisibleCards] = useState(3);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -28,11 +29,25 @@ export default function Section2() {
 
   const maxIndex = Math.max(0, localizedPlaces.length - visibleCards);
 
+  useEffect(() => setCurrentIndex(prev => Math.min(prev, maxIndex)), [maxIndex]);
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+    const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    setCurrentIndex(prev => Math.max(0, Math.min(maxIndex, prev + (dx < 0 ? 1 : -1))));
+  };
   const next = () => setCurrentIndex(prev => Math.min(prev + 1, maxIndex));
   const prev = () => setCurrentIndex(prev => Math.max(prev - 1, 0));
 
   return (
-    <section className="relative w-full min-h-screen bg-white flex flex-col justify-center py-16 md:py-24 overflow-hidden">
+    <section className="beltrip-landing-places relative w-full min-h-screen bg-white flex flex-col justify-center py-16 md:py-24 overflow-hidden">
       {/* Subtle Background Element */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-black/10 blur-[140px] rounded-full pointer-events-none z-0"></div>
 
@@ -50,7 +65,7 @@ export default function Section2() {
       </div>
 
       {/* Slider */}
-      <div className="relative w-full overflow-hidden flex-1 flex flex-col justify-center z-10">
+      <div className="relative w-full overflow-hidden flex-1 flex flex-col justify-center z-10" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onTouchCancel={() => { touchStart.current = null; }} style={{ touchAction: "pan-y" }}>
         <div
           className="flex transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
           style={{ transform: `translateX(-${currentIndex * (100 / visibleCards)}%)` }}
@@ -91,6 +106,7 @@ export default function Section2() {
       <div className="flex items-center justify-center gap-6 mt-10 md:mt-16 px-6 z-10">
         <button
           onClick={prev}
+          aria-label={t("publicUi.previousDate")}
           disabled={currentIndex === 0}
           className="w-16 h-16 rounded-full border border-black/10 flex items-center justify-center text-black hover:bg-black hover:text-white transition-all duration-300 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-black shrink-0 cursor-pointer"
         >
@@ -98,6 +114,7 @@ export default function Section2() {
         </button>
         <button
           onClick={next}
+          aria-label={t("publicUi.nextDate")}
           disabled={currentIndex >= maxIndex}
           className="w-16 h-16 rounded-full border border-black/10 flex items-center justify-center text-black hover:bg-black hover:text-white transition-all duration-300 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-black shrink-0 cursor-pointer"
         >

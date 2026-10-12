@@ -13,6 +13,17 @@ export default function Hero() {
   const { settings } = useCmsSiteContent();
   const [videoSrc, setVideoSrc] = useState(settings.heroSummerVideo);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [preferStillImage, setPreferStillImage] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ?? false;
+      setPreferStillImage(media.matches || saveData);
+    };
+    update();
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
 
   useEffect(() => {
     setVideoFailed(false);
@@ -24,9 +35,9 @@ export default function Hero() {
   }, [settings.heroSummerVideo, settings.heroWinterVideo]);
 
   return (
-    <section className="relative h-[58svh] min-h-[420px] w-full overflow-hidden md:h-[85svh] md:min-h-[600px]" aria-label={t("hero.ariaLabel")}>
+    <section className="beltrip-landing-hero relative h-[58svh] min-h-[420px] w-full overflow-hidden md:h-[85svh] md:min-h-[600px]" aria-label={t("hero.ariaLabel")}>
       <div className="absolute inset-0 z-0">
-        {videoFailed ? (
+        {videoFailed || preferStillImage ? (
           <img
             src="/images/belarus-lakes-hero.png"
             alt=""
@@ -38,6 +49,8 @@ export default function Hero() {
             key={videoSrc}
             src={videoSrc}
             autoPlay
+            preload="none"
+            poster="/images/belarus-lakes-hero.png"
             loop
             muted
             playsInline

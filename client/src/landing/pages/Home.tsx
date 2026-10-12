@@ -7,7 +7,7 @@ import Footer from "../components/Footer";
 
 export default function Home() {
   return (
-    <main>
+    <main data-beltrip-page="home">
       <Hero />
       <Section2 />
       <Section3 />

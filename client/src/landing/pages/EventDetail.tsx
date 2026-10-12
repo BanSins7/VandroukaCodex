@@ -69,7 +69,7 @@ export default function EventDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="bg-white min-h-screen text-black font-sans flex flex-col">
+    <div data-beltrip-page="event-detail" className="bg-white min-h-screen text-black font-sans flex flex-col">
       <Header />
 
       <main className="flex-1 w-full pt-24 md:pt-32 pb-24">

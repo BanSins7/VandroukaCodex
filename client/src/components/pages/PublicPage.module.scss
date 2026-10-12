@@ -1103,3 +1103,30 @@
   .aboutFeatureCard { min-height: 190px; }
   .aboutTeamList { grid-template-columns: 1fr; }
 }
+
+.page, .pageFull, .prose, .cmsRichText, .cmsBlock, .section,
+.paymentPartnerCard, .sampleReceipt, .contactGrid, .requisitesGrid {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+.prose, .cmsRichText {
+  img, video, iframe { max-width: 100%; height: auto; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  pre { max-width: 100%; overflow-x: auto; }
+}
+.cmsBlockButton, .ctaBtn, .formBtn {
+  max-width: 100%; min-height: 44px; white-space: normal;
+  text-align: center; overflow-wrap: anywhere;
+}
+@media (max-width: $bp-md) {
+  .formInput, .formTextarea { width: 100%; min-height: 44px; font-size: 16px; }
+  .faqAccordionTrigger, .faqCategoryBtn { min-height: 44px; }
+  .cmsBlock, .sampleReceipt { padding: clamp(12px, 3vw, 24px); }
+}
+@media (max-width: $bp-sm) {
+  .heroTitle { overflow-wrap: anywhere; }
+  .faqCategoryNav { gap: 8px; }
+  .faqAccordionTrigger { padding: 14px 12px; }
+  .faqAccordionBody { padding-inline: 12px; }
+  .paymentPartnerCard { padding: 16px; }
+  .requisiteRow { grid-template-columns: minmax(0, 1fr); }
+}
