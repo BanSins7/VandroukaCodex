@@ -280,3 +280,41 @@
   }
 }
 
+
+
+// Accessible notification drawer on phones and tablets.
+.panel { max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+.content { min-height: 0; overscroll-behavior: contain; }
+.header { gap: 8px; }
+.headerTitle, .headerActions { min-width: 0; }
+.headerTitle h2 { overflow-wrap: anywhere; }
+.closeButton { width: 44px; height: 44px; flex: 0 0 44px; display: inline-grid; place-items: center; }
+.markAllButton { min-height: 44px; overflow-wrap: anywhere; }
+.itemOpen:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; border-radius: 10px; }
+@media (max-width: $bp-lg) {
+  .panel { top: 0; right: 0; width: min(420px,100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .header { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
+  .list { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .deleteButton { width: 44px; height: 44px; display: grid; place-items: center; }
+}
+@media (max-width: 420px) {
+  .header { flex-wrap: wrap; }
+  .markAllButton { min-height: 44px; }
+  .item { min-width: 0; }
+  .itemTitle, .itemMessage { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .item { transition: none; }
+}
+
+.itemOpen {
+  min-width: 0; flex: 1; display: flex; gap: $space-8; align-items: flex-start;
+  padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.item { cursor: default; }
+.itemOpen .itemContent { min-width: 0; }
+.deleteButton:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
+@media (hover: none) { .deleteButton { opacity: 1; } }
+
+.itemOpen .itemTitle, .itemOpen .itemMessage, .itemOpen .itemTime { display: block; }

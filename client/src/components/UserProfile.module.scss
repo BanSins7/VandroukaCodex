@@ -660,3 +660,18 @@
     }
   }
 }
+
+
+// Legacy user-profile popup: retain reachability at short viewport heights.
+.overlay { padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+.modal { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px); overscroll-behavior: contain; }
+.closeButton, .cameraButton { min-width: 44px; min-height: 44px; }
+@media (max-width: $bp-md) {
+  .content, .infoSection, .statsGrid, .groupList { min-width: 0; }
+  .nameInput, .emailInput, .bioTextarea { font-size: 16px; max-width: 100%; }
+  .editActions, .routeActions, .guestActions { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .modal { width: 100%; border-radius: 16px; }
+  .statsGrid, .achievementsGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

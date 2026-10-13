@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { useTranslation } from "react-i18next";
 import {
   X, Plus, Mail, Check, Clock, Edit2,
@@ -94,6 +95,7 @@ export function GroupManagement({
 
   // ── Invite state ──────────────────────────────────────────────────────────
   const [internalInviteOpen, setInternalInviteOpen] = useState(false);
+  const invitePanelRef = useRef<HTMLDivElement>(null);
   const showInvitePanel = controlledInviteOpen ?? internalInviteOpen;
   const setShowInvitePanel = (open: boolean) => {
     onInvitePanelChange?.(open);
@@ -116,6 +118,12 @@ export function GroupManagement({
   const isOrganizer = activeTrip?.ownerId
     ? activeTrip.ownerId === user?.id
     : allMembers.find((m) => m.id === user?.id)?.role === "organizer";
+
+  useAccessibleOverlay({
+    open: Boolean(isOrganizer && showInvitePanel),
+    containerRef: invitePanelRef,
+    onClose: () => setShowInvitePanel(false),
+  });
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
@@ -734,6 +742,11 @@ export function GroupManagement({
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              ref={invitePanelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("groupsExtra.inviteTitle")}
+              tabIndex={-1}
               className={styles.invitePanel}
               onClick={(e) => e.stopPropagation()}
             >

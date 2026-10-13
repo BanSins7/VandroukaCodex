@@ -647,3 +647,22 @@
     padding: 12px;
   }
 }
+
+
+// Estimates: charts reflow and the finance table scrolls locally.
+.screen, .header, .headerActions, .chartCard, .tableWrapper { min-width: 0; max-width: 100%; }
+.tableWrapper { overscroll-behavior-x: contain; }
+.table { min-width: 500px; }
+@media (max-width: $bp-lg) {
+  .header { align-items: flex-start; flex-wrap: wrap; }
+  .headerActions { flex-wrap: wrap; }
+  .chartToggleBtn, .sortBtn { min-height: 44px; }
+  .pieChartContainer { height: clamp(220px, 45vw, 300px); }
+}
+@media (max-width: $bp-sm) {
+  .headerActions { width: 100%; }
+  .headerActions > * { max-width: 100%; }
+  .summaryGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tableWrapper { padding-bottom: 4px; }
+}
+@media (max-width: 360px) { .summaryGrid { grid-template-columns: minmax(0,1fr); } }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -51,6 +51,7 @@ interface GroupContextPanelProps {
   onClose?: () => void;
   onAskAlisa?: (prompt: string) => void;
   variant?: "sidebar" | "sheet";
+  overlayRef?: RefObject<HTMLElement | null>;
 }
 
 export function GroupContextPanel({
@@ -62,6 +63,7 @@ export function GroupContextPanel({
   onClose,
   onAskAlisa,
   variant = "sidebar",
+  overlayRef,
 }: GroupContextPanelProps) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -107,7 +109,7 @@ export function GroupContextPanel({
 
   if (!trip) {
     return (
-      <aside className={cn(styles.panel, variant === "sheet" && styles.sheet)}>
+      <aside ref={variant === "sheet" ? overlayRef : undefined} role={variant === "sheet" ? "dialog" : undefined} aria-modal={variant === "sheet" ? true : undefined} aria-label={t("groupsMessenger.contextPanel")} tabIndex={variant === "sheet" ? -1 : undefined} className={cn(styles.panel, variant === "sheet" && styles.sheet)}>
         <div className={styles.empty}>{t("groupsMessenger.noTripTitle")}</div>
       </aside>
     );
@@ -115,6 +117,10 @@ export function GroupContextPanel({
 
   return (
     <aside
+      ref={variant === "sheet" ? overlayRef : undefined}
+      role={variant === "sheet" ? "dialog" : undefined}
+      aria-modal={variant === "sheet" ? true : undefined}
+      tabIndex={variant === "sheet" ? -1 : undefined}
       className={cn(styles.panel, variant === "sheet" && styles.sheet)}
       aria-label={t("groupsMessenger.contextPanel")}
     >

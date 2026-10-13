@@ -20,7 +20,7 @@
   overflow: hidden;
   background: var(--c-plum-bg);
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     height: auto;
     min-height: 100dvh;
     grid-template-columns: 1fr;
@@ -43,7 +43,7 @@
   border: 1px solid var(--c-plum-border);
   background: var(--c-cornflower-sidebar);
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: none;
   }
 }
@@ -376,7 +376,7 @@
   overflow: auto;
   padding: clamp(28px, 4vh, 42px) clamp(28px, 3vw, 48px) 96px;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     height: auto;
     overflow: visible;
     padding: 112px 18px 120px;
@@ -474,7 +474,7 @@
     font-size: 22px;
   }
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: none;
   }
 }
@@ -1398,7 +1398,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: $bp-md) {
+@media (max-width: $bp-lg) {
   .page {
     background: var(--c-plum-bg);
   }
@@ -1952,4 +1952,61 @@
     grid-template-columns: 1fr 1fr;
     margin-top: 4px;
   }
+}
+
+
+// Tablet/phone personal dashboard contract: all five original 768px
+// layout switches now match the inclusive 1024px shell transition.
+@media (max-width: $bp-lg) {
+  .chrome { min-width: 0; }
+  .content {
+    min-width: 0; width: 100%;
+    padding-top: calc(98px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobileHeader {
+    min-height: calc(72px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .mobileBrand, .mobileIcon { min-height: 44px; }
+  .mobileIcon { width: 44px; }
+  .mobileControls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mobileDropdown { width: min(320px, calc(100vw - 32px)); }
+  .mobileDropdown button { min-height: 44px; }
+  .mobileBottomNav { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .mobileBottomNav button { min-height: 48px; min-width: 0; overflow-wrap: anywhere; }
+  .tripGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(14px, 3vw, 26px);
+  }
+  .modalBackdrop {
+    padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .modalCard, .deleteConfirmCard {
+    min-width: 0; max-width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .modalCard input { font-size: 16px; }
+  .modalHeader button { width: 44px; height: 44px; }
+  .copyInviteBtn, .deleteCancelBtn, .deleteBtn, .requestActions button { min-height: 44px; }
+  .requestActions { max-width: 100%; }
+}
+@media (max-width: $bp-sm) {
+  .tripGrid { grid-template-columns: minmax(0, 1fr); }
+  .content {
+    padding-inline: clamp(10px, 3vw, 18px);
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobileBottomNav button { font-size: clamp(10px, 2.8vw, 13px); }
+  .friendCard, .requestCard { min-width: 0; }
+  .deleteConfirmActions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .deleteCancelBtn, .deleteBtn { width: 100%; min-width: 0; white-space: normal; }
+}
+@media (max-width: 420px) {
+  .content { padding-top: calc(88px + env(safe-area-inset-top, 0px)); }
+  .mobileBottomNav button { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modalCard, .linkSpinner { animation: none; }
 }

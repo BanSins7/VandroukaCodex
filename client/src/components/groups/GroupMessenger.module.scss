@@ -42,7 +42,7 @@
   cursor: pointer;
   flex-shrink: 0;
 
-  @media (max-width: 1023px) {
+  @media (max-width: 1024px) {
     display: flex;
   }
 }
@@ -226,7 +226,7 @@
   flex-direction: column;
   padding: 0;
 
-  @media (max-width: 1023px) {
+  @media (max-width: 1024px) {
     padding-bottom: env(safe-area-inset-bottom, 0);
   }
 }
@@ -378,4 +378,16 @@
     width: 100%;
     min-width: 0;
   }
+}
+
+@media (max-width: 1024px) {
+  .messenger, .header, .headerInfo { min-width: 0; }
+  .tripSwitchBtn, .avatarBtn { min-width: 44px; min-height: 44px; }
+  .actionBtn { min-height: 44px; }
+  .header { gap: 8px; padding: 10px 12px; }
+  .chatArea { overscroll-behavior: contain; }
+}
+@media (max-width: 480px) {
+  .headerTitle { font-size: 14px; }
+  .statsStrip { overscroll-behavior-x: contain; }
 }

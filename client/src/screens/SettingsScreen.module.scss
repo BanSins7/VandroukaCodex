@@ -724,3 +724,45 @@
     width: 100%;
   }
 }
+
+
+// Settings: compact navigation, touch-sized controls, and safe dialog sheets.
+.screen, .layout, .main, .section, .settingRow, .settingInfo { min-width: 0; max-width: 100%; }
+.settingInfo, .contentTitle, .sectionDesc, .dialogMessage { overflow-wrap: anywhere; }
+@media (max-width: $bp-lg) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: static; min-width: 0; }
+  .navGroup { display: none; }
+  .mobileTabs {
+    display: flex; max-width: 100%; overflow-x: auto;
+    overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobileTab { min-height: 44px; flex: 0 0 auto; scroll-snap-align: start; }
+  .passwordForm { min-width: 0; }
+  .input { min-height: 44px; font-size: 16px; }
+  .eyeBtn { width: 44px; height: 44px; right: 0; justify-content: center; }
+  .saveBtn, .cancelBtn, .dialogCancel, .dialogConfirm { min-height: 44px; }
+  .dialogOverlay {
+    padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  .dialog {
+    min-width: 0; max-width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .settingControl { min-width: 0; }
+}
+@media (max-width: 480px) {
+  .settingRow { align-items: stretch; flex-direction: column; }
+  .settingControl, .settingControlWide { width: 100%; }
+  .dialog { padding: 20px 14px; }
+  .dialogActions { flex-wrap: wrap; }
+  .dialogActions > * { flex: 1 1 120px; }
+  .passwordActions { flex-wrap: wrap; }
+  .passwordActions > * { min-width: 0; flex: 1 1 120px; }
+  .accentGrid { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog, .dialogOverlay { transition: none; }
+}

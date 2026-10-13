@@ -6,6 +6,7 @@ const required = [
   "qa/verify-responsive-foundation.mjs",
   "qa/verify-public-responsive.mjs",
   "qa/verify-auth-onboarding-responsive.mjs",
+  "qa/verify-dashboard-responsive.mjs",
   "qa/verify-admin-cms-ux.mjs",
   "qa/verify-autodeploy-rollback.mjs",
   "qa/verify-cms-next7.mjs",

@@ -1493,3 +1493,45 @@
     min-height: 48px;
   }
 }
+
+
+// Profile navigation, long personal data, touch controls and iOS inputs.
+.page, .canvas, .content, .contentGrid, .formGrid, .supportGrid { min-width: 0; }
+.pageTitle, .infoGrid, .accountLinks, .card, .dangerCard { overflow-wrap: anywhere; }
+.field :is(input, textarea, select) { min-width: 0; max-width: 100%; }
+@media (max-width: $bp-lg) {
+  .mobileTop {
+    padding-top: env(safe-area-inset-top, 0px);
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
+  }
+  .mobileBottom {
+    min-height: 72px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mobileBottom button {
+    min-width: 0; min-height: 48px; white-space: normal;
+    line-height: 1.1; overflow-wrap: anywhere;
+  }
+  .canvas { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .heroText h1, .heroText p {
+    white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
+  }
+  .contentGrid { min-width: 0; }
+  .field :is(input, textarea, select) { font-size: 16px; min-height: 44px; }
+  .formActions { flex-wrap: wrap; gap: 10px; }
+  .formActions > * { min-height: 44px; }
+  .friendModal {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 420px) {
+  .mobileBottom { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+  .mobileBottom button { font-size: 10px; }
+  .contentGrid { padding-inline: 12px; }
+  .heroBody { grid-template-columns: 64px minmax(0, 1fr); }
+  .heroThemeToggle { grid-column: 1 / -1; justify-self: end; }
+  .heroText h1 { font-size: 19px; }
+  .statsGrid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}

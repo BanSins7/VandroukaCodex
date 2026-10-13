@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "motion/react";
 import { useMemo, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { useRouter, usePathname } from "next/navigation";
 import {
   Camera,
@@ -44,6 +45,8 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const profileDialogRef = useRef<HTMLDivElement>(null);
+  useAccessibleOverlay({ open: isOpen, containerRef: profileDialogRef, onClose });
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const trips = useTripsStore((s) => s.trips);
@@ -137,6 +140,11 @@ export function UserProfile({ isOpen, onClose }: UserProfileProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             onClick={(e) => e.stopPropagation()}
+            ref={profileDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("personal.profile.view")}
+            tabIndex={-1}
             className={styles.modal}
           >
             {/* Header */}

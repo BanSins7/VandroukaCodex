@@ -67,3 +67,13 @@
 .qaSwitchKnob { display:block; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.22); transform:translateX(0); transition:transform .18s ease; }
 .qaSwitchOn .qaSwitchKnob { transform:translateX(24px); }
 @media (max-width:640px){ .qaPlanHeader{align-items:stretch;flex-direction:column}.qaPlanToggle{justify-content:flex-start} }
+
+.root, .summary, .card, .paymentRow { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.choice, .choiceActive, .plan, .planActive, .pill, .activePill { min-height: 44px; }
+.secretRow input { min-height: 44px; font-size: 16px; }
+@media (max-width: 600px) {
+  .paymentRow { align-items: flex-start; flex-direction: column; }
+  .paymentRow > div:last-child { text-align: left; }
+  .plan, .planActive { min-width: 0; grid-template-columns: minmax(0,1fr) auto auto; }
+  .qaPlanHeader { flex-direction: column; }
+}

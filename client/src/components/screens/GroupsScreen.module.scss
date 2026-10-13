@@ -27,3 +27,13 @@
     max-height: 60vh;
   }
 }
+
+@media (max-width: 1024px) {
+  .messengerLayout {
+    min-width: 0; width: 100%; margin: 0;
+    height: calc(100dvh - var(--app-topbar-height, 56px) - 84px - env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+  }
+  .mobileTripPicker { min-width: 0; max-width: 100%; }
+  .mobileTripPicker :global(aside) { max-height: min(70dvh, 540px); }
+}

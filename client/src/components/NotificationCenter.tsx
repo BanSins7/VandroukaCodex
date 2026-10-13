@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { Bell, X, Clock, MapPin, Users, CreditCard, Check, Trash2, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "next/navigation";
@@ -190,6 +191,8 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
   // state for derived notifications is persisted per user on the backend as well,
   // so reopening the panel or reloading the app does not resurrect them.
   const [remoteNotifications, setRemoteNotifications] = useState<Notification[]>([]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useAccessibleOverlay({ open: isOpen, containerRef: panelRef, onClose });
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
   const [centerStateLoaded, setCenterStateLoaded] = useState(false);
@@ -313,7 +316,12 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
             initial={{ opacity: 0, x: 20, scale: 0.95 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 20, scale: 0.95 }}
+            ref={panelRef}
             className={styles.panel}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("notifications.title")}
+            tabIndex={-1}
           >
             <div className={styles.header}>
               <div className={styles.headerTitle}>
@@ -355,30 +363,35 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className={cn(styles.item, !notification.read && styles.unread)}
-                      onClick={() => {
-                        markAsRead(notification.id);
-                        if (notification.actionUrl) {
-                          onClose();
-                          router.push(notification.actionUrl);
-                        }
-                      }}
                     >
-                      <div
+                      <button
+                        type="button"
+                        className={styles.itemOpen}
+                        onClick={() => {
+                          markAsRead(notification.id);
+                          if (notification.actionUrl) {
+                            onClose();
+                            router.push(notification.actionUrl);
+                          }
+                        }}
+                      >
+                        <span
                         className={styles.itemIcon}
                         style={getNotificationIconStyle(notification.type)}
                       >
                         {getNotificationIcon(notification.type)}
-                      </div>
-                      <div className={styles.itemContent}>
-                        <h4 className={styles.itemTitle}>{notification.title}</h4>
-                        <p className={styles.itemMessage}>{notification.message}</p>
+                      </span>
+                      <span className={styles.itemContent}>
+                        <span className={styles.itemTitle}>{notification.title}</span>
+                        <span className={styles.itemMessage}>{notification.message}</span>
                         <span className={styles.itemTime}>
                           {formatDistanceToNow(new Date(notification.timestamp), {
                             addSuffix: true,
                             locale: dateLocale,
                           })}
                         </span>
-                      </div>
+                      </span>
+                      </button>
                       <button
                         type="button"
                         className={styles.deleteButton}
