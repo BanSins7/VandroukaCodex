@@ -1429,3 +1429,38 @@
     gap: 10px;
   }
 }
+
+
+/* Budget workspace: amount controls, ledger and participant splits. */
+.root, .grid, .card, .header, .totalCard, .categoryLimitsList, .ledgerCard { min-width: 0; }
+@media (max-width: $bp-lg) {
+  .root { min-width: 0; max-width: 100%; overflow-y: auto; }
+  .header { flex-wrap: wrap; min-width: 0; }
+  .title, .subtitle, .totalAmount, .totalSpent { overflow-wrap: anywhere; }
+  .headerActions { flex-wrap: wrap; max-width: 100%; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .iconBtn, .totalLimitBtn, .budgetQuickBtn, .budgetStepBtn,
+  .categoryRow, .balanceRow, .linkBtn, .restoreExpense, .dismissExpense {
+    min-height: 44px;
+  }
+  .iconBtn, .dismissExpense { min-width: 44px; width: 44px; }
+  .categoryLimitRow input, .formStack :is(input, textarea, select) {
+    min-width: 0; max-width: 100%; font-size: 16px; min-height: 44px;
+  }
+  .modalFooter { flex-wrap: wrap; }
+  .modalFooter > * { min-height: 44px; }
+  .placeMain, .balanceMain, .ledgerRow, .ledgerPreviewRow { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 540px) {
+  .grid { gap: 12px; }
+  .categoryLimitRow { grid-template-columns: minmax(0, 1fr); }
+  .categoryLimitRow input { width: 100%; }
+  .ledgerRow { align-items: flex-start; flex-direction: column; }
+  .ledgerAmount, .balanceAmount { white-space: normal; overflow-wrap: anywhere; }
+  .modalFooter { flex-direction: column-reverse; }
+  .modalFooter > * { width: 100%; }
+}
+@media (max-width: 360px) {
+  .budgetQuickPair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .budgetQuickPair > * { min-width: 0; justify-content: center; }
+}

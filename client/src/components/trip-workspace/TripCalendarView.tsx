@@ -1375,6 +1375,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         <div
           key={weekOffset}
           className={styles.weekGrid}
+          role="region"
+          aria-label={monthLabel}
+          tabIndex={0}
           data-alesya-target="calendar-grid"
           style={{ "--calendar-columns": Math.max(1, days.length) } as CSSProperties}
         >

@@ -34,7 +34,7 @@ for (const width of [767, 768, 820, 1023, 1024, 1025]) {
   });
 }
 
-for (const width of [767, 768, 820]) {
+for (const width of [767, 768, 820, 1024, 1025]) {
   test(`trip workspace drawer boundary at ${width}px`, async ({ page }) => {
     test.skip(!email || !password || !tripId, "Disposable QA account and trip required");
     await page.setViewportSize({ width, height: 900 });
@@ -42,7 +42,7 @@ for (const width of [767, 768, 820]) {
     await page.goto(`/ru/dashboard/trip/${tripId}/route`, { waitUntil: "domcontentloaded" });
     const menu = page.locator('[aria-controls="trip-workspace-navigation"]');
     const sidebar = page.locator("#trip-workspace-navigation");
-    if (width <= 768) {
+    if (width <= 1024) {
       await expect(menu).toBeVisible();
       await expect(sidebar).toHaveAttribute("inert", "");
       await menu.click();

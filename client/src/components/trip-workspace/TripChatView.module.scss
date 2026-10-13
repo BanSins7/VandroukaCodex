@@ -160,3 +160,16 @@
     padding-inline: 8px;
   }
 }
+
+@media (max-width: $bp-lg) {
+  .root, .body, .chatColumn { min-width: 0; width: 100%; }
+  .chatHeader { min-width: 0; padding: 10px 12px; }
+  .menuBtn, .participantsBtn { min-width: 44px; min-height: 44px; }
+  .chatColumn { overflow: hidden; }
+  .liveLocationsBar { min-width: 0; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .paywall { max-width: 100%; padding: 24px 14px; overflow-wrap: anywhere; }
+}
+@media (max-width: 420px) {
+  .chatHeader { gap: 6px; }
+  .liveLocationsNames { min-width: 0; max-width: 100%; }
+}

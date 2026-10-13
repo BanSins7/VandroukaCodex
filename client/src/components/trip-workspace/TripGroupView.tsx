@@ -574,7 +574,7 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
             {inviteEmails.map((email) => (
               <li key={email}>
                 <span>{email}</span>
-                <button type="button" onClick={() => setInviteEmails((prev) => prev.filter((e) => e !== email))}>
+                <button type="button" aria-label={`${t("common.delete")}: ${email}`} onClick={() => setInviteEmails((prev) => prev.filter((e) => e !== email))}>
                   <X size={14} />
                 </button>
               </li>

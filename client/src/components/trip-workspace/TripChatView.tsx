@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { LockKeyhole, MapPin, Menu } from "lucide-react";
 import { AvatarGroup, Avatar } from "@/components/ui";
 import { GroupChatProvider } from "@/contexts/GroupChatContext";
@@ -37,6 +38,8 @@ export function TripChatView({ tripId }: TripChatViewProps) {
   const mobile = useTripWorkspaceMobile();
   const [toolbarPortal, setToolbarPortal] = useState<HTMLElement | null>(null);
   const [participantsOpen, setParticipantsOpen] = useState(false);
+  const participantsSheetRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({ open: participantsOpen && Boolean(mobile?.isMobile), containerRef: participantsSheetRef, onClose: () => setParticipantsOpen(false) });
   const [composePrefill, setComposePrefill] = useState<string | null>(null);
 
   const liveLocations = trip?.liveLocations ?? [];
@@ -237,6 +240,7 @@ export function TripChatView({ tripId }: TripChatViewProps) {
             open={participantsOpen}
             onClose={closeParticipantsPanel}
             variant="sheet"
+            overlayRef={participantsSheetRef}
             onMessageMember={handleMessageMember}
           />
         </>

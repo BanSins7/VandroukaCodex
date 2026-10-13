@@ -717,3 +717,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Trip settings: multi-section forms are readable and reachable on tablets. */
+.root, .layout, .main, .section, .settingRow, .settingInfo { min-width: 0; max-width: 100%; }
+@media (max-width: $bp-lg) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { min-width: 0; position: static; }
+  .navGroup { display: none; }
+  .mobileTabs {
+    display: flex; min-width: 0; max-width: 100%; overflow-x: auto;
+    overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mobileTab { min-height: 44px; scroll-snap-align: start; }
+  .contentHeader, .headerActions { flex-wrap: wrap; min-width: 0; }
+  .headerActions > * { min-height: 44px; }
+  .settingControl, .settingControlWide { min-width: 0; }
+  .iconBtn, .pendingRow button, .dangerBtn { min-width: 44px; min-height: 44px; }
+  .settingControl :is(input, textarea, select), .datePair :is(input,select) {
+    min-width: 0; max-width: 100%; font-size: 16px; min-height: 44px;
+  }
+  .settingInfo, .settingDesc, .contentTitle { overflow-wrap: anywhere; }
+}
+@media (max-width: 600px) {
+  .root { padding: 14px clamp(10px, 3vw, 20px) calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .settingRow { align-items: stretch; flex-direction: column; }
+  .settingControl, .settingControlWide { width: 100%; }
+  .datePair { grid-template-columns: minmax(0, 1fr); }
+  .dangerZone { flex-direction: column; align-items: stretch; }
+  .memberRow, .pendingRow { flex-wrap: wrap; }
+  .modalFooter { flex-direction: column-reverse; }
+  .modalFooter > * { width: 100%; min-height: 44px; }
+}

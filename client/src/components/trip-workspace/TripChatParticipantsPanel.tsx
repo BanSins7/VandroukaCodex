@@ -1,7 +1,7 @@
 "use client";
 
 import { Crown, Users, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar, Badge, ProgressBar } from "@/components/ui";
 import { useOptionalGroupChatState } from "@/contexts/GroupChatContext";
@@ -18,6 +18,7 @@ interface TripChatParticipantsPanelProps {
   open: boolean;
   onClose: () => void;
   variant?: "sidebar" | "sheet";
+  overlayRef?: RefObject<HTMLElement | null>;
   onMessageMember?: (memberName: string) => void;
 }
 
@@ -26,6 +27,7 @@ export function TripChatParticipantsPanel({
   open,
   onClose,
   variant = "sidebar",
+  overlayRef,
   onMessageMember,
 }: TripChatParticipantsPanelProps) {
   const { t } = useTranslation();
@@ -71,6 +73,10 @@ export function TripChatParticipantsPanel({
   return (
     <>
       <aside
+        ref={variant === "sheet" ? overlayRef : undefined}
+        role={variant === "sheet" ? "dialog" : undefined}
+        aria-modal={variant === "sheet" ? true : undefined}
+        tabIndex={variant === "sheet" ? -1 : undefined}
         className={cn(styles.panel, variant === "sheet" && styles.sheet, open && styles.open)}
         aria-label={t("tripWorkspace.chat.participantsPanel.title")}
       >

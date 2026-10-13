@@ -275,3 +275,9 @@
     flex-shrink: 0;
   }
 }
+
+@media (max-width: $bp-lg) {
+  .tripCurrent, .newTripButton, .link, .backLink, .inviteBtn, .tripItem { min-height: 44px; }
+  .sidebarTop, .links, .nav { min-width: 0; }
+  .links { overscroll-behavior-y: contain; }
+}

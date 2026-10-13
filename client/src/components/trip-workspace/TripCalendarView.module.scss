@@ -692,3 +692,37 @@
     justify-content: center;
   }
 }
+
+
+/* Block 4: touch-first weekly scheduling; preserve dnd-kit semantics. */
+@media (max-width: $bp-lg) {
+  .root { min-width: 0; padding: clamp(8px, 1.8vw, 22px); overflow-x: hidden; }
+  .header { min-width: 0; gap: 10px; flex-wrap: wrap; }
+  .monthTitle { min-width: 0; font-size: clamp(17px, 2.7vw, 23px); overflow-wrap: anywhere; }
+  .headerActions { margin-left: auto; gap: 8px; }
+  .navBtn { width: 44px; height: 44px; flex: 0 0 44px; }
+  .weekGrid {
+    min-width: 0;
+    grid-template-columns: repeat(var(--calendar-columns, 7), minmax(150px, 1fr));
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  }
+  .dayColumn { scroll-snap-align: start; }
+  .dayHeader { min-height: 54px; }
+  .eventDelete { width: 44px; height: 44px; opacity: 1; }
+  .eventCard { min-width: 0; overflow-wrap: anywhere; }
+  .addEventBtn, .alesyaPill, .dropPlaceholder { min-height: 44px; }
+  .eventTypeSelect { min-height: 44px; font-size: 16px; }
+  .modalActions > * { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .root { padding-inline: 8px; }
+  .weekGrid {
+    grid-template-columns: repeat(var(--calendar-columns, 7), calc(100vw - 36px));
+    scroll-snap-type: x mandatory;
+  }
+  .eventDelete { top: 4px; left: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eventCard, .eventDragHandle, .dayColumn { transition: none; }
+}

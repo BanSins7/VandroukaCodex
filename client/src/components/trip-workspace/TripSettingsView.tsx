@@ -392,7 +392,18 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                 type="button"
                 role="tab"
                 aria-selected={activeSection === key}
+                tabIndex={activeSection === key ? 0 : -1}
                 className={activeSection === key ? `${styles.mobileTab} ${styles.mobileTabActive}` : styles.mobileTab}
+                onKeyDown={(event) => {
+                  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                  event.preventDefault();
+                  const current = navItems.findIndex((item) => item.key === key);
+                  const next = event.key === "Home" ? 0 : event.key === "End" ? navItems.length - 1
+                    : (current + (event.key === "ArrowRight" ? 1 : -1) + navItems.length) % navItems.length;
+                  setActiveSection(navItems[next].key);
+                  const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                  tabs?.[next]?.focus();
+                }}
                 onClick={() => setActiveSection(key)}
               >
                 <Icon size={14} aria-hidden />
