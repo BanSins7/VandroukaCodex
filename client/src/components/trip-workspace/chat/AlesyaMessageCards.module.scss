@@ -862,3 +862,67 @@
   background: var(--c-brand);
   flex-shrink: 0;
 }
+
+
+// Block 5: AI recommendation widgets should fit inside narrow chat bubbles,
+// not force the surrounding chat or document to scroll horizontally.
+.cards, .widget, .productCard, .productBody, .widgetBody,
+.hotelWidget, .hotelGridWrap, .hotelGrid, .budgetList, .voteList,
+.activityGrid, .routeList, .sourcesList { min-width: 0; max-width: 100%; }
+.productTitle, .productDesc, .productPrice, .hotelName, .hotelMeta,
+.hotelPrice, .budgetAmount, .voteMain, .votePrice, .eventTitle,
+.summary, .sourceTitle { overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .hotelGrid {
+    overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    scroll-padding-inline: 2px;
+  }
+  .hotelCard, .activityCard, .voteOption, .budgetRow, .quickCard {
+    min-height: 44px; touch-action: manipulation;
+  }
+  .hotelCard:focus-visible, .activityCard:focus-visible,
+  .voteOption:focus-visible, .budgetRow:focus-visible,
+  .quickCard:focus-visible, .sourcesLink:focus-visible {
+    outline: 2px solid var(--c-brand); outline-offset: 2px;
+  }
+  .sourcesLink { min-height: 44px; max-width: 100%; }
+  .productFooter, .budgetFooter, .compactFooter { flex-wrap: wrap; }
+  .productFooter button, .budgetFooter button, .compactFooter button {
+    min-height: 44px; white-space: normal;
+  }
+  .widgetBody, .productBody { min-width: 0; }
+}
+@media (max-width: 600px) {
+  .productFooter, .compactFooter { flex-direction: column; align-items: stretch; gap: 10px; }
+  .productFooter button, .compactFooter button { width: 100%; justify-content: center; }
+  .hotelGridWrap { padding: 10px; }
+  .hotelCard { flex: 0 0 min(85%, 320px); width: min(85%, 320px); min-width: min(210px, 85%); }
+  .hotelFooter { flex-wrap: wrap; align-items: flex-start; }
+  .hotelPriceBlock { min-width: 0; }
+  .voteWithImage { grid-template-columns: 56px minmax(0, 1fr); }
+  .voteWithImage .voteThumb { width: 56px; height: 56px; }
+  .activityGrid, .quickGrid { grid-template-columns: minmax(0, 1fr); }
+  .budgetTotal, .budgetFooter { align-items: flex-start; flex-wrap: wrap; }
+  .budgetRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .budgetRow > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .budgetShare { grid-column: 1 / -1; text-align: left; }
+  .eventList, .routeList { padding-inline: 10px; }
+  .routeList li { align-items: flex-start; }
+  .sourcesTitle { max-width: calc(100% - 34px); }
+}
+@media (max-width: 360px) {
+  .hotelCard { flex-basis: 92%; width: 92%; min-width: 0; }
+  .productBody, .widgetBody { padding-inline: 10px; }
+  .hotelPrice, .budgetTotal strong { font-size: 16px; }
+  .voteWithImage { grid-template-columns: 48px minmax(0, 1fr); gap: 8px; }
+  .voteWithImage .voteThumb { width: 48px; height: 48px; }
+  .voteHead h4 { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hotelCard, .activityCard, .voteOption, .quickCard, .sourcesLink {
+    transition: none; transform: none;
+  }
+}

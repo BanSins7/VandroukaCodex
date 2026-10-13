@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import styles from "./AlesyaWidget.module.scss";
 
 export interface AlesyaWidgetMessage {
@@ -75,40 +76,63 @@ export function AlesyaWidget({
   const panelId = panelIdProp ?? `alesya-panel-${autoId}`;
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scrollPinnedRef = useRef(true);
+  const wasOpenRef = useRef(false);
+  useAccessibleOverlay({
+    open: open && !embedded,
+    containerRef: panelRef,
+    onClose: () => onOpenChange(false),
+  });
 
   const isMobile = layout === "mobile";
   const isOnboarding = layout === "onboarding";
 
+  // The virtual keyboard shrinks the visual viewport without reliably changing
+  // CSS viewport units on iOS. Inset only floating panels; embedded panels
+  // must continue participating in their parent flex layout.
   useEffect(() => {
-    if (!open) return;
-
-    let frame = 0;
-    const scrollToLatest = (behavior: ScrollBehavior = "smooth") => {
-      const node = scrollRef.current;
-      if (!node) return;
-      node.scrollTo({ top: node.scrollHeight, behavior });
+    if (!open || embedded) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const viewport = window.visualViewport;
+    const update = () => {
+      const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+      root.style.setProperty("--alesya-keyboard-inset", `${Math.round(inset)}px`);
     };
+    update();
+    viewport?.addEventListener("resize", update);
+    viewport?.addEventListener("scroll", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      viewport?.removeEventListener("scroll", update);
+      root.style.removeProperty("--alesya-keyboard-inset");
+    };
+  }, [open, embedded]);
 
-    frame = window.requestAnimationFrame(() => {
-      scrollToLatest();
-      window.requestAnimationFrame(() => scrollToLatest("auto"));
-    });
-    const timer = window.setTimeout(() => scrollToLatest(), 90);
+  useEffect(() => {
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
 
+    const firstOpen = !wasOpenRef.current;
+    wasOpenRef.current = true;
+    // Do not pull the user away from an earlier answer while they are reading.
+    if (!firstOpen && !scrollPinnedRef.current) return;
+
+    const scrollToLatest = () => {
+      const node = scrollRef.current;
+      if (node) node.scrollTop = node.scrollHeight;
+    };
+    const frame = window.requestAnimationFrame(scrollToLatest);
+    const timer = window.setTimeout(scrollToLatest, 90);
     return () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(timer);
     };
   }, [messages.length, typing, open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onOpenChange(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onOpenChange, open]);
 
   const rootClass = cn(
     styles.root,
@@ -119,7 +143,7 @@ export function AlesyaWidget({
   );
 
   return (
-    <div className={rootClass}>
+    <div ref={rootRef} className={rootClass}>
       {open && (isMobile || isOnboarding) && (
         <button
           type="button"
@@ -131,7 +155,11 @@ export function AlesyaWidget({
 
       {open && (
         <aside
+          ref={panelRef}
           id={panelId}
+          role={embedded ? "region" : "dialog"}
+          aria-modal={!embedded ? true : undefined}
+          tabIndex={!embedded ? -1 : undefined}
           className={cn(styles.panel, isMobile && styles.panelMobile, embedded && styles.panelEmbedded)}
           aria-label={t("tripWorkspace.assistant.title")}
         >
@@ -157,7 +185,18 @@ export function AlesyaWidget({
 
           {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
 
-          <div ref={scrollRef} className={styles.messages}>
+          <div
+            ref={scrollRef}
+            className={styles.messages}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+            aria-label={t("tripWorkspace.assistant.title")}
+            onScroll={(event) => {
+              const node = event.currentTarget;
+              scrollPinnedRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 90;
+            }}
+          >
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -183,7 +222,7 @@ export function AlesyaWidget({
                 </div>
               </div>
             )}
-            {error && <div className={styles.errorMsg}>{error}</div>}
+            {error && <div className={styles.errorMsg} role="alert">{error}</div>}
           </div>
 
           {quickPrompts && quickPrompts.length > 0 && (
@@ -193,7 +232,10 @@ export function AlesyaWidget({
                   key={prompt.id}
                   type="button"
                   className={styles.quickBtn}
-                  onClick={prompt.onClick}
+                  onClick={() => {
+                    scrollPinnedRef.current = true;
+                    prompt.onClick();
+                  }}
                 >
                   {prompt.label}
                 </button>
@@ -205,6 +247,7 @@ export function AlesyaWidget({
             className={styles.inputRow}
             onSubmit={(e) => {
               e.preventDefault();
+              scrollPinnedRef.current = true;
               onSubmit();
             }}
           >
@@ -216,6 +259,8 @@ export function AlesyaWidget({
               placeholder={placeholder ?? t("tripWorkspace.assistant.placeholder")}
               aria-label={placeholder ?? t("tripWorkspace.assistant.placeholder")}
               disabled={loading}
+              enterKeyHint="send"
+              autoComplete="off"
             />
             <button type="submit" disabled={loading || !draft.trim()} aria-label={t("common.send")}>
               <Send size={16} />

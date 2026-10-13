@@ -44,3 +44,13 @@
     min-width: 0;
   }
 }
+
+@media (max-width: 1024px) {
+  .root { min-width: 0; width: 100%; }
+  .header { padding: 14px clamp(12px, 3vw, 24px); }
+  .header h1 { font-size: clamp(19px, 3vw, 24px); overflow-wrap: anywhere; }
+  .assistant { min-width: 0; width: 100%; }
+}
+@media (max-width: 420px) {
+  .header { padding: 10px 12px 8px; }
+}
