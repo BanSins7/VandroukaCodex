@@ -36,6 +36,7 @@ import { subscriptionTierName } from "@/lib/subscriptionI18n";
 import { toDateInputValue } from "@/lib/dateUtils";
 import { Avatar } from "@/components/ui/Avatar";
 import { NotificationCenter } from "@/components/NotificationCenter";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import styles from "./PersonalSessionPage.module.scss";
 
 type View = "trips" | "news" | "friends";
@@ -285,6 +286,8 @@ function AddFriendModal({
   const [requestStatus, setRequestStatus] = useState("");
   const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const friendDialogRef = useRef<HTMLFormElement>(null);
+  useAccessibleOverlay({ open: true, containerRef: friendDialogRef, onClose });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -341,7 +344,7 @@ function AddFriendModal({
 
   return (
     <div className={styles.modalBackdrop} role="presentation" onMouseDown={onClose}>
-      <form className={styles.modalCard} onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+      <form ref={friendDialogRef} role="dialog" aria-modal="true" aria-label={t("personal.friends.addTravelBuddy")} tabIndex={-1} className={styles.modalCard} onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
         <div className={styles.modalHeader}>
           <h2>{t("personal.friends.addTravelBuddy")}</h2>
           <button type="button" onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
@@ -607,6 +610,7 @@ export function PersonalSessionPage({
    const [inviteStatus, setInviteStatus] = useState("");
    const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const deleteDialogRef = useRef<HTMLDivElement>(null);
    const [deleteConfirmTrip, setDeleteConfirmTrip] = useState<{ id: string; name: string; isOwner: boolean } | null>(null);
    const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
   const newsItems = useMemo(
@@ -764,6 +768,12 @@ export function PersonalSessionPage({
     closeDeleteConfirm();
   }
 
+  useAccessibleOverlay({
+    open: deleteConfirmOpen,
+    containerRef: deleteDialogRef,
+    onClose: () => setDeleteConfirmOpen(false),
+  });
+
   function switchView(next: View) {
     setActiveArticle(null);
     router.push(
@@ -880,7 +890,7 @@ export function PersonalSessionPage({
         )}
         {deleteConfirmOpen && deleteConfirmTrip && (
           <div className={styles.modalBackdrop} role="presentation" onMouseDown={closeDeleteConfirm}>
-            <div className={styles.deleteConfirmCard} onMouseDown={(e) => e.stopPropagation()}>
+            <div ref={deleteDialogRef} role="dialog" aria-modal="true" aria-label={t("personal.trips.deleteConfirm")} tabIndex={-1} className={styles.deleteConfirmCard} onMouseDown={(e) => e.stopPropagation()}>
               <h2>{t("personal.trips.deleteConfirm")}</h2>
               <p>
                 {deleteConfirmTrip.isOwner
@@ -902,7 +912,7 @@ export function PersonalSessionPage({
             </div>
           </div>
         )}
-        <nav className={styles.mobileBottomNav}>
+        <nav className={styles.mobileBottomNav} aria-label={t("personal.trips.title")}>
           <button type="button" className={view === "news" ? styles.active : undefined} onClick={() => switchView("news")}><Newspaper size={22} /><span>{t("personal.news.title")}</span></button>
           <button type="button" className={view === "trips" ? styles.active : undefined} onClick={() => switchView("trips")}><Compass size={22} /><span>{t("personal.trips.title")}</span></button>
           <button type="button" className={view === "friends" ? styles.active : undefined} onClick={() => switchView("friends")}><UsersRound size={22} /><span>{t("personal.friends.title")}</span></button>

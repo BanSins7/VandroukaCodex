@@ -13,12 +13,12 @@
   &.compact {
     width: 260px;
 
-    @media (max-width: 1023px) {
+    @media (max-width: 1024px) {
       display: none;
     }
   }
 
-  @media (max-width: 1023px) {
+  @media (max-width: 1024px) {
     display: none;
   }
 }
@@ -339,4 +339,10 @@
       color: var(--c-text);
     }
   }
+}
+
+@media (max-width: 1024px) {
+  .sidebar { min-width: 0; }
+  .newBtn, .deleteBtn { min-width: 44px; min-height: 44px; }
+  .itemName { overflow-wrap: anywhere; }
 }

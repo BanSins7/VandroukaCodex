@@ -360,3 +360,14 @@
 
   &:hover { background: var(--c-surface); color: var(--c-text); }
 }
+
+@media (max-width: $bp-md) {
+  .container, .tripsList, .tripCard { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .tripActions, .deleteActions { flex-wrap: wrap; }
+  .iconBtn, .deleteConfirmBtn, .deleteCancelBtn { min-width: 44px; min-height: 44px; }
+  .modal {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+  }
+  .formGroup :is(input,textarea,select) { font-size: 16px; }
+}

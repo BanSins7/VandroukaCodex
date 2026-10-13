@@ -215,3 +215,13 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+@media (max-width: $bp-lg) {
+  .trigger, .newBtn { min-height: 44px; }
+  .tripSelect, .tripDelete, .confirmCancel, .confirmOk { min-height: 44px; }
+  .tripDelete { width: 44px; }
+  .popover {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 36px);
+  }
+}

@@ -1135,3 +1135,26 @@
     min-width: 0;
   }
 }
+
+
+// Member/invite administration: keyboard-safe, scrollable touch sheet.
+.container, .header, .membersGrid, .memberCard, .pendingItem { min-width: 0; max-width: 100%; }
+@media (max-width: $breakpoint-md) {
+  .invitePanel {
+    max-width: min(520px, 100vw); max-height: 100dvh; height: 100dvh;
+    overflow: hidden; overscroll-behavior: contain;
+  }
+  .panelHeader { padding: 18px 14px; }
+  .panelContent { min-height: 0; overflow-y: auto; padding: 16px 14px; }
+  .panelFooter { padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .closeBtn, .removeBtn, .removeChipBtn { min-width: 44px; min-height: 44px; }
+  .emailInput, .nameInput { min-height: 44px; font-size: 16px; }
+}
+@media (max-width: $breakpoint-sm) {
+  .invitePanel {
+    top: auto; bottom: 0; left: 0; right: 0; height: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+  }
+  .memberInfo, .pendingInfo, .panelContent { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) { .invitePanel { transition: none; } }

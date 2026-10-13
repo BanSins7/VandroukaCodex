@@ -12,6 +12,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "@/store/authStore";
 import { Modal } from "@/components/ui/Modal";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import styles from "./GroupsScreen.module.scss";
 import sheetStyles from "@/components/groups/GroupContextPanel.module.scss";
 
@@ -29,6 +30,8 @@ export function GroupsScreenClient() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [mobileTripPickerOpen, setMobileTripPickerOpen] = useState(false);
   const alisaPromptRef = useRef<((prompt: string) => void) | null>(null);
+  const contextSheetRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({ open: contextSheetOpen, containerRef: contextSheetRef, onClose: () => setContextSheetOpen(false) });
 
   const activeTrip = trips.find((tr) => tr.id === activeTripId) ?? null;
 
@@ -60,7 +63,7 @@ export function GroupsScreenClient() {
 
   const handleOpenContext = useCallback((tab: ContextTab = "plan") => {
     setContextTab(tab);
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
       setContextSheetOpen(true);
     }
   }, []);
@@ -68,14 +71,14 @@ export function GroupsScreenClient() {
   const handleInvite = useCallback(() => {
     setContextTab("group");
     setInviteOpen(true);
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
       setContextSheetOpen(true);
     }
   }, []);
 
   const handleAskAlisa = useCallback((prompt: string) => {
     alisaPromptRef.current?.(`@AI Гид, ${prompt}`);
-    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
       setContextSheetOpen(false);
     }
   }, []);
@@ -138,6 +141,7 @@ export function GroupsScreenClient() {
             onAskAlisa={activeTrip ? handleAskAlisa : undefined}
             onClose={() => setContextSheetOpen(false)}
             variant="sheet"
+            overlayRef={contextSheetRef}
           />
         </>
       )}
