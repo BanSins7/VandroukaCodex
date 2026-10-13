@@ -44,3 +44,13 @@
   place-items: center;
   color: var(--c-plum-text-muted);
 }
+
+@media (max-width: 1024px) {
+  .paywall, .paywallCard { min-width: 0; max-width: 100%; }
+  .paywall { padding: clamp(10px, 3vw, 28px); }
+  .paywallCard { overflow-wrap: anywhere; }
+  .paywallLink { min-height: 44px; white-space: normal; text-align: center; }
+}
+@media (max-width: 420px) {
+  .paywallCard { padding: 22px 14px; }
+}

@@ -474,3 +474,61 @@ $tabbar-offset: 100px;
     transform: translateY(-3px);
   }
 }
+
+
+// Block 5: shared assistant, both embedded and floating, across 320-1024px.
+// VisualViewport-driven --alesya-keyboard-inset keeps mobile sheets clear
+// of the virtual keyboard. Embedded chat remains part of the parent flexbox.
+.root, .rootEmbedded, .panel, .panelEmbedded, .messages, .msg, .messageContent,
+.toolbar, .quickRow, .inputRow { min-width: 0; }
+.panelHeaderText strong, .panelHeaderText span { overflow-wrap: anywhere; }
+.messageContent :is(pre, code, table) { max-width: 100%; }
+.messageContent pre, .messageContent table { overflow-x: auto; overscroll-behavior-x: contain; }
+.messageContent :is(a, p, li) { overflow-wrap: anywhere; }
+.messages { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; scroll-padding-bottom: 14px; }
+@media (max-width: $bp-lg) {
+  .rootAvoidMobileBottomNav { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .panel:not(.panelEmbedded) {
+    max-width: calc(100vw - 20px);
+    max-height: min(700px, calc(100dvh - var(--alesya-keyboard-inset, 0px) - env(safe-area-inset-top, 0px) - 24px));
+  }
+  .panelHeader { padding: 12px 14px; }
+  .panelCloseBtn { width: 44px; height: 44px; }
+  .quickRow, .toolbar {
+    flex-wrap: nowrap; min-width: 0; overflow-x: auto;
+    overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .quickRow { padding: 8px 12px 10px; }
+  .quickBtn, .chipBtn { min-height: 44px; flex: 0 0 auto; max-width: min(78vw, 330px); white-space: normal; scroll-snap-align: start; }
+  .inputRow { gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); align-items: center; }
+  .inputRow input { min-width: 0; min-height: 44px; max-width: 100%; font-size: 16px; }
+  .inputRow button { flex: 0 0 44px; min-width: 44px; width: 44px; height: 44px; }
+  .messages { padding: clamp(12px, 3vw, 20px); }
+}
+@media (max-width: $bp-sm) {
+  .rootMobile, .rootOnboarding { right: 0; left: 0; bottom: 0; }
+  .rootMobile .panel:not(.panelEmbedded),
+  .rootOnboarding .panel:not(.panelEmbedded) {
+    position: fixed; left: 0; right: 0;
+    bottom: var(--alesya-keyboard-inset, 0px);
+    width: 100%; max-width: 100%;
+    height: min(640px, calc(100dvh - var(--alesya-keyboard-inset, 0px) - env(safe-area-inset-top, 0px) - 8px));
+    max-height: calc(100dvh - var(--alesya-keyboard-inset, 0px) - env(safe-area-inset-top, 0px) - 8px);
+    border-radius: 18px 18px 0 0;
+  }
+  .rootEmbedded .panelEmbedded { position: relative; inset: auto; height: 100%; max-height: none; border-radius: 0; }
+  .panelHeaderText span { white-space: normal; overflow: visible; text-overflow: clip; }
+  .inputRow { padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .quickBtn { max-width: 84vw; }
+  .messageContent { overflow-wrap: anywhere; }
+}
+@media (max-height: 520px) and (max-width: $bp-lg) {
+  .panel:not(.panelEmbedded) { max-height: calc(100dvh - var(--alesya-keyboard-inset, 0px) - 8px); }
+  .panelHeader { padding-block: 8px; }
+  .quickRow { padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .panelMobile, .typingDots i { animation: none; }
+  .fab, .quickBtn, .chipBtn { transition: none; }
+}
