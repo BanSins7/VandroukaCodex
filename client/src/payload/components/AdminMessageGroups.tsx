@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { createPortal } from "react-dom";
 import { AdminToast, useAdminToast } from "./AdminToast";
 
@@ -37,6 +38,8 @@ export default function AdminMessageGroups({ search }: { search: string }) {
   const [loadingChild, setLoadingChild] = useState(false);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
   const [selectedJson, setSelectedJson] = useState<Message | null>(null);
+  const jsonDrawerRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({ open: Boolean(selectedJson), containerRef: jsonDrawerRef, onClose: () => setSelectedJson(null) });
   const [notice, setNotice] = useState("");
   const { toast, showToast, dismissToast } = useAdminToast();
 
@@ -165,7 +168,7 @@ export default function AdminMessageGroups({ search }: { search: string }) {
       <span>{page} / {groupPages}</span>
       <button type="button" className="vandrouka-button is-secondary is-small" disabled={page >= groupPages} onClick={() => switchTripPage(page + 1)}>Вперёд</button>
     </footer>}
-    {selectedJson && typeof document !== "undefined" && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={() => setSelectedJson(null)}><aside className="vandrouka-drawer" role="dialog" aria-modal="true" aria-label="Данные сообщения JSON" onMouseDown={(event) => event.stopPropagation()}>
+    {selectedJson && typeof document !== "undefined" && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedJson(null); }}><aside ref={jsonDrawerRef} tabIndex={-1} className="vandrouka-drawer" role="dialog" aria-modal="true" aria-label="Данные сообщения JSON" onMouseDown={(event) => event.stopPropagation()}>
       <header><h2>JSON сообщения</h2><button type="button" className="vandrouka-button is-secondary" onClick={() => setSelectedJson(null)}>Закрыть</button></header>
       <section><pre>{JSON.stringify(selectedJson, null, 2)}</pre></section>
     </aside></div>, document.body)}

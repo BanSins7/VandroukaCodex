@@ -49,7 +49,7 @@ export default function Login() {
         <img className="vandrouka-login-logo" src="/beltrip-logo.png" alt="BELTRIP" />
         <h1>Панель управления</h1>
         <p>Контент, пользователи, поездки и операции BELTRIP.</p>
-        <form onSubmit={submit}>
+        <form onSubmit={submit} aria-label="Вход администратора">
           <label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
           <label>Пароль<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
           <AdminToast toast={toast} onClose={dismissToast} />

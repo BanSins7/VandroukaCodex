@@ -9,6 +9,7 @@ const required = [
   "qa/verify-dashboard-responsive.mjs",
   "qa/verify-trip-workspace-responsive.mjs",
   "qa/verify-alesya-responsive.mjs",
+  "qa/verify-admin-responsive.mjs",
   "qa/verify-admin-cms-ux.mjs",
   "qa/verify-autodeploy-rollback.mjs",
   "qa/verify-cms-next7.mjs",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { createPortal } from "react-dom";
 import { AdminToast, useAdminToast } from "./AdminToast";
 
@@ -60,6 +61,8 @@ export default function AdminAuditGroups({ search }: { search: string }) {
   const [loading, setLoading] = useState(false);
   const [loadingChild, setLoadingChild] = useState(false);
   const [json, setJson] = useState<AuditEvent | null>(null);
+  const jsonDrawerRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({ open: Boolean(json), containerRef: jsonDrawerRef, onClose: () => setJson(null) });
   const { toast, showToast, dismissToast } = useAdminToast();
 
   useEffect(() => { setPage(1); setExpanded(null); setEvents(null); }, [search]);
@@ -123,7 +126,7 @@ export default function AdminAuditGroups({ search }: { search: string }) {
       <span>{page} / {totalPages}</span>
       <button type="button" className="vandrouka-button is-secondary is-small" disabled={page >= totalPages} onClick={() => { setPage((value) => value + 1); setExpanded(null); }}>Вперёд</button>
     </footer>}
-    {json && typeof document !== "undefined" && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={() => setJson(null)}><aside className="vandrouka-drawer" role="dialog" aria-modal="true" aria-label="Подробности действия" onMouseDown={(event) => event.stopPropagation()}>
+    {json && typeof document !== "undefined" && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setJson(null); }}><aside ref={jsonDrawerRef} tabIndex={-1} className="vandrouka-drawer" role="dialog" aria-modal="true" aria-label="Подробности действия" onMouseDown={(event) => event.stopPropagation()}>
       <header><h2>Подробности изменения</h2><button type="button" className="vandrouka-button is-secondary" onClick={() => setJson(null)}>Закрыть</button></header>
       <section><pre>{JSON.stringify(json, null, 2)}</pre></section>
     </aside></div>, document.body)}
