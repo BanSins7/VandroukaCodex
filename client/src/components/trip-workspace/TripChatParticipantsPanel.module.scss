@@ -15,7 +15,7 @@
     opacity $dur-base $ease-out,
     transform $dur-base $ease-out;
 
-  @media (max-width: $bp-lg - 1) {
+  @media (max-width: $bp-lg) {
     display: none;
   }
 }
@@ -35,7 +35,7 @@
   z-index: 1100;
   animation: sheet-up 240ms $ease-out both;
 
-  @media (min-width: $bp-lg) {
+  @media (min-width: 1025px) {
     display: none;
   }
 }
@@ -250,7 +250,23 @@
   z-index: 1099;
   cursor: pointer;
 
-  @media (min-width: $bp-lg) {
+  @media (min-width: 1025px) {
     display: none;
   }
 }
+
+@media (max-width: $bp-lg) {
+  .sheet {
+    max-height: min(86dvh, 680px); padding-bottom: env(safe-area-inset-bottom, 0px);
+    overscroll-behavior: contain;
+  }
+  .closeBtn { width: 44px; height: 44px; }
+  .memberRow { min-height: 52px; }
+  .body { -webkit-overflow-scrolling: touch; }
+  .footer { padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 420px) {
+  .sheet { max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 16px); }
+  .header { gap: 8px; } .summary { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }

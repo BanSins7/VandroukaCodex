@@ -942,3 +942,39 @@
     background: var(--c-border);
   }
 }
+
+
+/* Group workspace: participant cards and invite/approval actions. */
+.root, .layout, .main, .sidebar, .memberGrid, .memberCard, .pendingRow { min-width: 0; max-width: 100%; }
+@media (max-width: $bp-lg) {
+  .root { min-width: 0; overflow-y: auto; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .memberGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memberNameRow, .memberFooter, .pendingHead { flex-wrap: wrap; min-width: 0; }
+  .memberNameRow h3, .memberEmail, .memberLocation, .pendingRow span {
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  .removeBtn, .sheetClose, .emailList li button { width: 44px; height: 44px; flex: 0 0 44px; }
+  .datesBtn, .textBtn, .pendingActions button, .friendPickerRow { min-height: 44px; }
+  .inviteSheet {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .emailRow { grid-template-columns: minmax(0, 1fr) auto; }
+  .emailRow input, .dateFields input { font-size: 16px; min-height: 44px; }
+  .emailList li { min-width: 0; }
+  .emailList li span { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: $bp-sm) {
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .memberGrid { grid-template-columns: minmax(0, 1fr); }
+  .pendingRow { flex-wrap: wrap; align-items: flex-start; }
+  .pendingActions { flex-wrap: wrap; max-width: 100%; }
+  .emailRow, .dateFields { grid-template-columns: minmax(0, 1fr); }
+  .sheetHeader, .sheetBody { padding-inline: 14px; }
+  .modalFooter { flex-direction: column-reverse; }
+  .modalFooter > * { width: 100%; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .friendPickerRow { transition: none; } }

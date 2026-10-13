@@ -31,8 +31,8 @@ export function TripWorkspaceMobileProvider({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  // Trip sidebar uses @media(max-width: 768px) inclusive.
-  const isMobile = useMediaQuery("(max-width: 768px)");
+  // Compact trip workspace follows the platform breakpoint through 1024px.
+  const isMobile = useMediaQuery("(max-width: 1024px)");
   const { keyboardOpen } = useMobileKeyboardInset(isMobile);
 
   const activeSection = useMemo(() => {

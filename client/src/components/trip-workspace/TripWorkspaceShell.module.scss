@@ -14,7 +14,7 @@
   grid-template-columns: clamp(230px, 18vw, 300px) minmax(0, 1fr);
   overflow: hidden;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     grid-template-columns: 1fr;
   }
 }
@@ -22,7 +22,7 @@
 .tripSidebar {
   @include dp.dashboard-sidebar;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     position: fixed;
     left: 0;
     top: 0;
@@ -37,7 +37,7 @@
 }
 
 .tripNavOpen {
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     transform: translateX(0);
   }
 }
@@ -73,7 +73,7 @@
 .backdrop {
   display: none;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: block;
     position: fixed;
     inset: 0;
@@ -104,7 +104,7 @@
   display: none;
 }
 
-@media (max-width: $bp-md) {
+@media (max-width: $bp-lg) {
   .tripNavClose {
     position: absolute;
     top: calc(12px + env(safe-area-inset-top, 0px));
@@ -133,3 +133,16 @@
     transition: none;
   }
 }
+
+@media (max-width: $bp-lg) {
+  .page, .chrome, .content, .centerBody { min-width: 0; max-width: 100%; }
+  .chrome { grid-template-columns: minmax(0, 1fr); }
+  .tripSidebar {
+    width: min(332px, 90vw); height: 100dvh; overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+  }
+  .content, .centerBody { min-height: 0; }
+}
+@media (max-width: 420px) { .tripSidebar { width: min(300px, 92vw); } }

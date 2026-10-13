@@ -4,7 +4,7 @@
 .header {
   display: none;
 
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -67,7 +67,7 @@
 }
 
 .headerHidden {
-  @media (max-width: $bp-md) {
+  @media (max-width: $bp-lg) {
     display: none;
   }
 }
@@ -76,4 +76,13 @@
 .menuBtn:focus-visible {
   outline: 2px solid var(--c-plum-brand-strong);
   outline-offset: 2px;
+}
+
+@media (max-width: $bp-lg) {
+  .header {
+    min-width: 0; padding-inline: clamp(10px, 2.6vw, 20px);
+    min-height: calc(64px + env(safe-area-inset-top, 0px));
+  }
+  .tripName, .sectionName { overflow-wrap: anywhere; }
+  .menuBtn { min-width: 44px; min-height: 44px; }
 }
