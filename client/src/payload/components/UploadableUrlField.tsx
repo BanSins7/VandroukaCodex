@@ -71,11 +71,11 @@ export default function UploadableUrlField({ path, field, readOnly }: Props) {
       />
       {!readOnly && !field?.admin?.readOnly && (
         <div className="vandrouka-uploadable-url-actions">
-          <input ref={inputRef} type="file" accept={accept} disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+          <input ref={inputRef} type="file" accept={accept} aria-label={`Выбрать файл: ${String(field?.label ?? "Файл")}`} disabled={busy} onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
           <button type="button" className="btn btn--style-secondary btn--size-small" disabled={!file || busy} onClick={() => void upload()}>
             {busy ? "Загрузка…" : "Загрузить файл"}
           </button>
-          {file && <small>{file.name} · {Math.max(1, Math.round(file.size / 1024))} КБ</small>}
+          {file && <small aria-live="polite">{file.name} · {Math.max(1, Math.round(file.size / 1024))} КБ</small>}
         </div>
       )}
       {preview.url && <div className="vandrouka-uploadable-url-preview">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAccessibleOverlay } from "@/hooks/useAccessibleOverlay";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { catalogPhotoApiUrl } from "@/lib/catalogPhoto";
@@ -537,7 +538,9 @@ function patchBody(resource: string, row: Row, isNew = false) {
 }
 
 function DetailsPanel({ title, data, onClose }: { title: string; data: unknown; onClose: () => void }) {
-  return createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={onClose}><aside className="vandrouka-drawer" onMouseDown={(event) => event.stopPropagation()}>
+  const drawerRef = useRef<HTMLElement>(null);
+  useAccessibleOverlay({ open: true, containerRef: drawerRef, onClose });
+  return createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside ref={drawerRef} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="vandrouka-drawer" onMouseDown={(event) => event.stopPropagation()}>
     <header><h2>{title}</h2><button className="vandrouka-button is-secondary" type="button" onClick={onClose}>Закрыть</button></header>
     {data && typeof data === "object" && Object.entries(data as Row).map(([section, value]) => <section key={section}>
       <h3>{sectionLabels[section] ?? columnLabels[section] ?? section.replaceAll("_", " ")}</h3>
@@ -710,6 +713,9 @@ export default function ResourceBrowser() {
   const [editing, setEditing] = useState<Row | null>(null);
   const [catalogPhotoFile, setCatalogPhotoFile] = useState<File | null>(null);
   const [catalogPhotoPreview, setCatalogPhotoPreview] = useState("");
+  const editorDrawerRef = useRef<HTMLElement>(null);
+  const closeEditor = () => { setEditing(null); setCatalogPhotoFile(null); };
+  useAccessibleOverlay({ open: Boolean(editing), containerRef: editorDrawerRef, onClose: closeEditor });
 
   useEffect(() => {
     if (!catalogPhotoFile) {
@@ -1050,8 +1056,8 @@ export default function ResourceBrowser() {
     </header>
 
     <div className="vandrouka-toolbar-row">
-      <form className="vandrouka-search" onSubmit={(event) => { event.preventDefault(); setPage(1); setSubmitted(query.trim()); }}>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Поиск: ${meta.title.toLowerCase()}`} />
+      <form role="search" className="vandrouka-search" onSubmit={(event) => { event.preventDefault(); setPage(1); setSubmitted(query.trim()); }}>
+        <input aria-label={`Поиск: ${meta.title.toLowerCase()}`} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Поиск: ${meta.title.toLowerCase()}`} />
         <button className="vandrouka-button is-primary" type="submit">Найти</button>
         {submitted && <button className="vandrouka-button is-secondary" type="button" onClick={() => { setQuery(""); setSubmitted(""); setPage(1); }}>Сбросить поиск</button>}
       </form>
@@ -1082,7 +1088,7 @@ export default function ResourceBrowser() {
     </section>}
 
     <AdminToast toast={toast} onClose={dismissToast} />
-    {notice && <div className="vandrouka-admin-notice"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
+    {notice && <div className="vandrouka-admin-notice" role="status"><span>{notice}</span>{pendingRagId && <button className="vandrouka-button is-success" type="button" disabled={busy === "rag"} onClick={retryRag}>Повторить RAG</button>}</div>}
     {loading && !error && <p className="vandrouka-loading" role="status">Обновляем данные…</p>}
     {(resource === "members" || resource === "friends") && <AdminRelationshipGroups key={resource} resource={resource} search={submitted} />}
     {resource === "audit" && <AdminAuditGroups search={submitted} />}
@@ -1090,13 +1096,13 @@ export default function ResourceBrowser() {
     {resource !== "audit" && result && !loading && <>
       {resource === "catalog"
         ? <div className="vandrouka-catalog-card-grid">{result.rows.map((row, index) => catalogCard(row, index))}{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>
-        : <div className="vandrouka-table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column], resource)}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
+        : <div className="vandrouka-table-wrap" role="region" aria-label={`Таблица: ${meta.title}`} tabIndex={0}><table><thead><tr>{columns.map((column) => <th key={column}>{columnLabels[column] ?? column.replaceAll("_", " ")}</th>)}<th className="vandrouka-actions-column">Действия</th></tr></thead><tbody>{result.rows.map((row, index) => <tr key={String(row.id ?? row.trip_id ?? `${page}-${index}`)}>{columns.map((column) => <td key={column} title={typeof row[column] === "string" ? String(row[column]) : undefined}>{renderCell(column, row[column], resource)}</td>)}<td className="vandrouka-row-action">{actions(row)}</td></tr>)}</tbody></table>{result.rows.length === 0 && <p className="vandrouka-empty">Записей нет</p>}</div>}
       <footer className="vandrouka-pagination"><span>Всего: {result.total}</span><button className="vandrouka-button is-secondary is-small" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Назад</button><span>{page} / {pages}</span><button className="vandrouka-button is-secondary is-small" disabled={page >= pages} onClick={() => setPage((value) => value + 1)}>Вперёд</button></footer>
     </>}
 
     {details && <DetailsPanel title={details.title} data={details.data} onClose={() => setDetails(null)} />}
-    {editing && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={() => { setEditing(null); setCatalogPhotoFile(null); }}><aside className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
-      <header><div><h2>{isNew ? (resource === "catalog" ? "Новое место" : resource === "news" ? "Новая новость" : "Добавить запись") : "Изменить запись"}</h2><p>{resource === "catalog" ? "Заполните карточку по разделам. Технические поля и источники не показываются посетителю сайта." : meta.title}</p></div><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Закрыть</button></header>
+    {editing && createPortal(<div className="vandrouka-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeEditor(); }}><aside ref={editorDrawerRef} role="dialog" aria-modal="true" aria-label={isNew ? "Создание записи" : "Редактирование записи"} tabIndex={-1} className="vandrouka-drawer vandrouka-editor" onMouseDown={(event) => event.stopPropagation()}>
+      <header><div><h2>{isNew ? (resource === "catalog" ? "Новое место" : resource === "news" ? "Новая новость" : "Добавить запись") : "Изменить запись"}</h2><p>{resource === "catalog" ? "Заполните карточку по разделам. Технические поля и источники не показываются посетителю сайта." : meta.title}</p></div><button className="vandrouka-button is-secondary" type="button" onClick={closeEditor}>Закрыть</button></header>
       <form onSubmit={(event) => {
         event.preventDefault();
         void saveEditor();
@@ -1114,7 +1120,7 @@ export default function ResourceBrowser() {
           </section>;
         })}</div>}
         {resource === "catalog" && <CatalogCurrentPhoto row={editing} file={catalogPhotoFile} preview={catalogPhotoPreview} onSelect={setCatalogPhotoFile} onRemove={() => setCatalogPhotoFile(null)} />}
-        <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={() => { setEditing(null); setCatalogPhotoFile(null); }}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
+        <div className="vandrouka-editor-actions"><button className="vandrouka-button is-secondary" type="button" onClick={closeEditor}>Отмена</button><button className="vandrouka-button is-primary" type="submit" disabled={Boolean(busy)}>{busy ? "Сохраняем…" : isNew ? "Сохранить черновик" : "Сохранить изменения"}</button></div>
       </form>
     </aside></div>, document.body)}
   </main>;

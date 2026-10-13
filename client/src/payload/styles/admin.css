@@ -1615,3 +1615,214 @@ header *:has(> .vandrouka-admin-icon-wrap) {
 .vandrouka-audit-event small, .vandrouka-audit-event p, .vandrouka-audit-event li { font-size: 12px; color: var(--theme-text-dim); overflow-wrap: anywhere; }
 .vandrouka-audit-event ul { margin: 2px 0 0; padding-left: 20px; }
 @media (max-width: 600px) { .vandrouka-audit-event { flex-direction: column; } }
+
+
+/* =============================================================
+ * Responsive block 6 — BELTRIP administration and Payload CMS.
+ * Do not hide global overflow: large data tables scroll inside
+ * their own labelled viewport, while editor actions stay reachable.
+ * ============================================================= */
+.vandrouka-admin-page,
+.vandrouka-admin-page > section,
+.vandrouka-admin-heading,
+.vandrouka-admin-heading > div,
+.vandrouka-catalog-filters,
+.vandrouka-catalog-filter-grid,
+.vandrouka-toolbar-row,
+.vandrouka-account-card,
+.vandrouka-editor-section,
+.vandrouka-editor-grid,
+.vandrouka-relationship-group,
+.vandrouka-message-main,
+.vandrouka-audit-event,
+.collection-list,
+.collection-edit,
+.collection-edit .document-fields__main,
+.vandrouka-uploadable-url-field { min-width: 0; max-width: 100%; }
+.vandrouka-admin-heading h1,
+.vandrouka-admin-heading p,
+.vandrouka-stat-card,
+.vandrouka-relationship-headline,
+.vandrouka-account-role-info,
+.vandrouka-account-role-current,
+.vandrouka-photo-card-body,
+.vandrouka-editor-section-heading,
+.vandrouka-message-text,
+.vandrouka-audit-event,
+.vandrouka-admin-notice { overflow-wrap: anywhere; }
+.vandrouka-admin-page :where(img,video),
+.collection-edit :where(img,video) { max-width: 100%; }
+.vandrouka-admin-page :where(button,a,input,select,textarea):focus-visible,
+.vandrouka-drawer :where(button,a,input,select,textarea):focus-visible,
+.vandrouka-uploadable-url-field :where(button,input):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+.vandrouka-drawer-backdrop { overscroll-behavior: contain; }
+.vandrouka-drawer { min-width: 0; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.vandrouka-drawer:focus-visible { outline: none; }
+.vandrouka-drawer pre {
+  max-width: 100%; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.vandrouka-table-wrap,
+.collection-list .table-wrap,
+.collection-list .collection-list__wrap {
+  max-width: 100%; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 8px;
+}
+.vandrouka-table-wrap:focus-visible,
+.collection-list .table-wrap:focus-within {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.vandrouka-uploadable-url-preview,
+.vandrouka-catalog-photo-upload-preview,
+.vandrouka-current-photo-card { max-width: 100%; }
+.vandrouka-uploadable-url-actions input[type="file"],
+.vandrouka-inline-upload input[type="file"] { min-width: 0; max-width: 100%; }
+.vandrouka-uploadable-url-actions small,
+.vandrouka-inline-upload span { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 1024px) {
+  .vandrouka-admin-page {
+    width: 100%; max-width: 100%; padding: clamp(14px, 2.8vw, 28px);
+  }
+  .vandrouka-admin-heading { flex-wrap: wrap; gap: 12px; }
+  .vandrouka-admin-heading > div:first-child { flex: 1 1 280px; }
+  .vandrouka-admin-heading h1 { font-size: clamp(23px, 3.4vw, 30px); }
+  .vandrouka-admin-heading-actions { justify-content: flex-start; }
+  .vandrouka-admin-heading select,
+  .vandrouka-search input,
+  .vandrouka-catalog-filter select,
+  .vandrouka-inline-select,
+  .vandrouka-editor :is(input:not([type="checkbox"]), select, textarea),
+  .vandrouka-account-form input,
+  .vandrouka-login-card input,
+  .vandrouka-uploadable-url-field input[type="text"],
+  .collection-edit .field-type :is(input, textarea, select) {
+    font-size: 16px; min-height: 44px; max-width: 100%;
+  }
+  .vandrouka-button,
+  .vandrouka-button.is-small,
+  .vandrouka-inline-select,
+  .vandrouka-search button,
+  .vandrouka-pagination button,
+  .vandrouka-photo-manager button,
+  .vandrouka-photo-actions button,
+  .vandrouka-catalog-photo-upload-control span,
+  .vandrouka-account-actions button,
+  .vandrouka-account-logout,
+  .vandrouka-admin-toast button,
+  .vandrouka-row-action button,
+  .vandrouka-row-action select,
+  .vandrouka-message-actions button,
+  .vandrouka-relationship-trigger,
+  .vandrouka-relationship-details button,
+  .vandrouka-uploadable-url-actions button,
+  .collection-edit .doc-controls__controls button,
+  .collection-edit .doc-controls__controls .btn,
+  .collection-edit .document-controls button,
+  .collection-edit .document-controls .btn {
+    min-height: 44px;
+  }
+  .vandrouka-admin-links a,
+  .vandrouka-resource-tabs a,
+  .vandrouka-nav-groups a { min-height: 44px; display: inline-flex; align-items: center; }
+  .vandrouka-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vandrouka-catalog-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vandrouka-editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vandrouka-drawer { height: 100dvh; max-height: 100dvh; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .vandrouka-drawer > header {
+    padding-top: max(16px, env(safe-area-inset-top, 0px));
+    flex-wrap: wrap;
+  }
+  .vandrouka-editor-actions {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .vandrouka-editor-actions .vandrouka-button { flex: 1 1 160px; min-width: 0; }
+  .vandrouka-pagination { flex-wrap: wrap; justify-content: flex-end; }
+  .vandrouka-pagination > span:first-child { flex: 1 1 100%; }
+  .vandrouka-relationship-details { min-width: 0; }
+  .vandrouka-message-row { min-width: 0; }
+  .vandrouka-chart-card { min-width: 0; }
+  .vandrouka-chart { height: clamp(240px, 34vw, 310px); }
+  .vandrouka-account-role-info strong, .vandrouka-account-role-info small { overflow-wrap: anywhere; }
+  .vandrouka-uploadable-url-actions .btn { min-height: 44px; }
+  /* Native Payload content forms, save toolbar and list filters */
+  .collection-edit .doc-header,
+  .collection-edit .document-controls { position: relative; }
+  .collection-edit .document-fields__sidebar { border-left: 0; }
+  .collection-edit .doc-controls__controls,
+  .collection-edit .doc-controls__controls-right { flex-wrap: wrap; min-width: 0; }
+  .collection-list .table-wrap { overflow-x: auto; }
+  .collection-list table { min-width: max-content; }
+}
+@media (max-width: 700px) {
+  .vandrouka-admin-page { padding: 16px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .vandrouka-stat-grid,
+  .vandrouka-dashboard-metrics .vandrouka-stat-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .vandrouka-chart-grid, .vandrouka-distribution-grid { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-admin-heading { flex-direction: column; align-items: stretch; }
+  .vandrouka-admin-heading > div:first-child { flex-basis: auto; }
+  .vandrouka-admin-heading label { flex-wrap: wrap; white-space: normal; }
+  .vandrouka-admin-heading-actions,
+  .vandrouka-toolbar-row,
+  .vandrouka-photo-manager-heading { flex-wrap: wrap; width: 100%; align-items: stretch; }
+  .vandrouka-toolbar-row .vandrouka-search { width: 100%; }
+  .vandrouka-catalog-filter-grid,
+  .vandrouka-editor-grid { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-editor-field.is-wide { grid-column: auto; }
+  .vandrouka-current-photo-card,
+  .vandrouka-catalog-photo-upload-preview { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-current-photo-card > div { padding: 12px; }
+  .vandrouka-drawer { width: 100%; max-width: 100%; padding: 18px 14px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .vandrouka-drawer > header { top: -18px; margin: -18px -14px 16px; padding-inline: 14px; }
+  .vandrouka-drawer > header h2 { min-width: 0; font-size: clamp(18px, 5vw, 24px); overflow-wrap: anywhere; }
+  .vandrouka-editor-actions { bottom: -18px; margin: 18px -14px -18px; padding-inline: 14px; }
+  .vandrouka-relationship-trigger { min-width: 0; }
+  .vandrouka-message-row, .vandrouka-audit-event { flex-direction: column; align-items: stretch; }
+  .vandrouka-message-actions, .vandrouka-relationship-details { flex-wrap: wrap; max-width: 100%; }
+  .vandrouka-photo-grid { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-login { min-height: 100dvh; padding: max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, env(safe-area-inset-bottom, 0px)); }
+  .vandrouka-login-card { width: 100%; max-width: 410px; padding: 24px 18px; }
+  .vandrouka-account-grid { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-account-role-panel { padding: 18px 14px; gap: 12px; flex-wrap: wrap; }
+  .vandrouka-account-role-current { min-width: 100%; border-left: none; border-top: 1px solid #cbd5e1; padding: 12px 0 0; margin-left: 0; }
+  .vandrouka-uploadable-url-actions { align-items: stretch; flex-direction: column; }
+  .vandrouka-uploadable-url-actions input[type="file"],
+  .vandrouka-uploadable-url-actions button { width: 100%; max-width: 100%; }
+}
+@media (max-width: 420px) {
+  .vandrouka-admin-page { padding-inline: 10px; }
+  .vandrouka-stat-grid,
+  .vandrouka-dashboard-metrics .vandrouka-stat-grid { grid-template-columns: minmax(0,1fr); }
+  .vandrouka-admin-heading h1 { font-size: 23px; }
+  .vandrouka-admin-heading-actions { flex-direction: column; }
+  .vandrouka-admin-heading-actions > *,
+  .vandrouka-admin-links a,
+  .vandrouka-search > *,
+  .vandrouka-editor-actions .vandrouka-button { width: 100%; }
+  .vandrouka-search { flex-direction: column; }
+  .vandrouka-toolbar-row .vandrouka-search { flex-direction: column; }
+  .vandrouka-drawer > header { align-items: flex-start; }
+  .vandrouka-drawer > header button { flex: 0 0 auto; }
+  .vandrouka-duration-fields { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .vandrouka-duration-fields label:last-of-type { grid-column: 1/-1; }
+  .vandrouka-relationship-count { white-space: normal; text-align: center; }
+  .vandrouka-account-card { padding: 16px !important; }
+  .vandrouka-account-actions > button, .vandrouka-account-logout { width: 100%; }
+  .vandrouka-pagination { gap: 6px; }
+  .vandrouka-pagination button { flex: 1 1 80px; }
+  .collection-edit .doc-controls__controls .btn,
+  .collection-edit .document-controls .btn { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vandrouka-button,
+  .vandrouka-catalog-card,
+  .vandrouka-relationship-arrow,
+  .vandrouka-photo-card,
+  .collection-list tbody tr { transition: none !important; }
+}

@@ -103,7 +103,7 @@ export default function Dashboard() {
   return <main className="vandrouka-admin-page">
     <header className="vandrouka-admin-heading">
       <div><h1>{t("adminDashboard.title")}</h1><p>{t("adminDashboard.operationsSubtitle")}</p></div>
-      <label>{t("adminDashboard.period")}<select value={range} onChange={(event) => setRange(event.target.value as Range)}>
+      <label>{t("adminDashboard.period")}<select aria-label={t("adminDashboard.period")} value={range} onChange={(event) => setRange(event.target.value as Range)}>
         <option value="7d">7</option><option value="30d">30</option><option value="90d">90</option><option value="365d">365</option><option value="all">{t("adminDashboard.allTime")}</option>
       </select></label>
     </header>
