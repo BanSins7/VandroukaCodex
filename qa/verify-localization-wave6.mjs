@@ -51,7 +51,7 @@ test('calendar manual route stop type translated at creation',()=>{
  const src=read('client/src/components/trip-workspace/TripCalendarView.tsx');
  for(const key of ['manualRouteWalk','manualRouteFood','manualRouteOther','manualRoutePoint'])assert.ok(src.includes(`"tripWorkspace.calendar.${key}"`));
  assert.ok(!src.includes('kind === "walk" ? "Прогулка"'));
- assert.ok(src.includes('addEventCoordinates,\n        t'));
+ assert.match(src, /routeStopFromManualEvent\s*\(\s*event,\s*addEventKind,\s*baseWeekStart,\s*routeStops,\s*addEventCoordinates,\s*t\s*\)/, "Manual route stop must receive translated labels");
 });
 test('assistant and other trip route fallbacks use translated keys',()=>{
  const assistant=read('client/src/components/trip-workspace/TripAlesyaAssistant.tsx');
