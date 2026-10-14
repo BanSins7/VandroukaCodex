@@ -144,7 +144,6 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
         parsed.data.offer_id ?? null,
       ]
     );
-  
     const result = await client.query<{
       id: string;
       type: string;
@@ -226,7 +225,7 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
   ]);
   if (!booking) return res.status(404).json({ error: "Booking not found" });
 
-  const newStatus = parsed.data.status ?? oldStatus;
+  const newStatus = parsed.data.status ?? booking.status;
   const effectiveAmount = parsed.data.amount ?? Number(booking.amount);
   if (newStatus === "confirmed" && effectiveAmount <= 0) {
     return res.status(400).json({ error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" });
@@ -271,7 +270,6 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
         params
       );
     }
-  
     const updatedResult = await client.query<{
       id: string;
       type: string;

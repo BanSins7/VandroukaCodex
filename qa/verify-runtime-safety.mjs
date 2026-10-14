@@ -42,6 +42,8 @@ includes("server/src/billing/service.ts",
   "Local subscription shortcut must fail closed in production");
 
 const bookingRoutes = source("server/src/trips/routes/bookings.ts");
+check(!bookingRoutes.includes("?? oldStatus"),
+  "Booking PATCH must read a defined current status before validating");
 check((bookingRoutes.match(/await withTransaction\(/g) ?? []).length === 3,
   "Booking create/edit/delete must be wrapped in transactions");
 includes("server/src/trips/routes/bookings.ts", "rebuildCalendarFromRouteInTx(client, tripId)",
