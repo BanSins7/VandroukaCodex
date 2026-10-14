@@ -31,7 +31,11 @@ export async function POST(req: NextRequest) {
       recentMessages?: GroupMessage[];
     };
 
-    const question = message?.trim() ?? "";
+    const question = typeof message === "string" ? message.trim() : "";
+    // Bound paid classifier requests without affecting normal short user prompts.
+    if (question.length > 3000) {
+      return NextResponse.json({ error: "Message too long", code: "AI_MESSAGE_TOO_LONG" }, { status: 400 });
+    }
     if (!question) {
       return NextResponse.json({ intent: "unknown", widgetKind: null, ready: false });
     }

@@ -1,4 +1,4 @@
-import { query, queryOne } from "../db.js";
+import { query, withTransaction, type DbClient } from "../db.js";
 
 const BUDGET_CATEGORY_MAP: Record<string, string> = {
   transport: "transport",
@@ -26,11 +26,10 @@ function resolveBudgetCategory(bookingCategory: string, bookingType: string): st
   return "other";
 }
 
-async function ensureBudgetCategory(tripId: string, categoryId: string): Promise<void> {
-  await query(
+async function ensureBudgetCategoryInTx(client: DbClient, tripId: string, categoryId: string): Promise<void> {
+  await client.query(
     `INSERT INTO budget_categories (trip_id, id, limit_amount, spent_amount)
-     VALUES ($1, $2, 0, 0)
-     ON CONFLICT DO NOTHING`,
+     VALUES ($1, $2, 0, 0) ON CONFLICT DO NOTHING`,
     [tripId, categoryId]
   );
 }
@@ -47,61 +46,56 @@ type BookingBudgetRow = {
   status: string;
 };
 
-/** Idempotent: confirmed booking → budget_expenses + category spent. */
-export async function syncConfirmedBookingToBudget(
-  tripId: string,
-  booking: BookingBudgetRow
+/** Atomically sync booking and its expense when called inside the booking transaction. */
+export async function syncConfirmedBookingToBudgetInTx(
+  client: DbClient, tripId: string, booking: BookingBudgetRow
 ): Promise<void> {
   if (booking.status !== "confirmed") return;
-
   const amount = Number(booking.amount);
   if (!Number.isFinite(amount) || amount <= 0) return;
-
-  const expenseId = bookingBudgetExpenseId(booking.id);
-  const existing = await queryOne<{ id: string }>(
-    "SELECT id FROM budget_expenses WHERE id = $1",
-    [expenseId]
-  );
-  if (existing) return;
-
   const categoryId = resolveBudgetCategory(booking.category, booking.type);
-
-  await ensureBudgetCategory(tripId, categoryId);
-  await query(
+  await ensureBudgetCategoryInTx(client, tripId, categoryId);
+  const inserted = await client.query<{ id: string }>(
     `INSERT INTO budget_expenses (id, trip_id, category_id, title, amount, currency, paid_by, split_with)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [
-      expenseId,
-      tripId,
-      categoryId,
-      booking.title,
-      amount,
-      booking.currency,
-      booking.paid_by,
-      booking.split_with ?? [],
-    ]
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ON CONFLICT (id) DO NOTHING RETURNING id`,
+    [bookingBudgetExpenseId(booking.id), tripId, categoryId, booking.title, amount,
+      booking.currency, booking.paid_by, booking.split_with ?? []]
   );
-  await query(
-    `UPDATE budget_categories SET spent_amount = spent_amount + $1
-     WHERE trip_id = $2 AND id = $3`,
-    [amount, tripId, categoryId]
-  );
+  if (inserted.rowCount) {
+    await client.query(
+      `UPDATE budget_categories SET spent_amount = spent_amount + $1
+       WHERE trip_id = $2 AND id = $3`,
+      [amount, tripId, categoryId]
+    );
+  }
 }
 
-export async function removeBookingBudgetExpense(tripId: string, bookingId: string): Promise<void> {
-  const expenseId = bookingBudgetExpenseId(bookingId);
-  const expense = await queryOne<{ amount: string; category_id: string }>(
-    "SELECT amount, category_id FROM budget_expenses WHERE id = $1 AND trip_id = $2",
-    [expenseId, tripId]
+export async function removeBookingBudgetExpenseInTx(
+  client: DbClient, tripId: string, bookingId: string
+): Promise<void> {
+  const deleted = await client.query<{ amount: string; category_id: string }>(
+    "DELETE FROM budget_expenses WHERE id = $1 AND trip_id = $2 RETURNING amount, category_id",
+    [bookingBudgetExpenseId(bookingId), tripId]
   );
+  const expense = deleted.rows[0];
   if (!expense) return;
-
-  await query("DELETE FROM budget_expenses WHERE id = $1", [expenseId]);
-  await query(
+  await client.query(
     `UPDATE budget_categories SET spent_amount = GREATEST(0, spent_amount - $1)
      WHERE trip_id = $2 AND id = $3`,
     [Number(expense.amount), tripId, expense.category_id]
   );
+}
+
+/** Keep standalone sync/backfill atomic too. */
+export async function syncConfirmedBookingToBudget(
+  tripId: string, booking: BookingBudgetRow
+): Promise<void> {
+  await withTransaction(async (client) => syncConfirmedBookingToBudgetInTx(client, tripId, booking));
+}
+
+export async function removeBookingBudgetExpense(tripId: string, bookingId: string): Promise<void> {
+  await withTransaction(async (client) => removeBookingBudgetExpenseInTx(client, tripId, bookingId));
 }
 
 /** Backfill expenses for tickets bought before budget sync existed. */

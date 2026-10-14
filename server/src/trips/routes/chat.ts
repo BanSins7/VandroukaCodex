@@ -170,7 +170,13 @@ chatRouter.post("/read", async (req: AuthedRequest, res) => {
     `INSERT INTO message_reads (trip_id, user_id, last_read_message_id, last_read_at)
      VALUES ($1, $2, $3, now())
      ON CONFLICT (trip_id, user_id)
-     DO UPDATE SET last_read_message_id = EXCLUDED.last_read_message_id, last_read_at = now()`,
+     DO UPDATE SET last_read_message_id = EXCLUDED.last_read_message_id, last_read_at = now()
+     WHERE EXCLUDED.last_read_message_id IS NOT NULL
+       AND (
+         message_reads.last_read_message_id IS NULL
+         OR (SELECT (created_at, id) FROM messages WHERE id = EXCLUDED.last_read_message_id)
+            > (SELECT (created_at, id) FROM messages WHERE id = message_reads.last_read_message_id)
+       )`,
     [tripId, req.user!.sub, resolvedLastReadId]
   );
   res.status(204).end();

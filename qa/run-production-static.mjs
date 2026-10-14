@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 
 const required = [
   "qa/verify-ui-cms-share-hotfix.mjs",
+  "qa/verify-runtime-safety.mjs",
   "qa/verify-responsive-foundation.mjs",
   "qa/verify-public-responsive.mjs",
   "qa/verify-auth-onboarding-responsive.mjs",

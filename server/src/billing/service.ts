@@ -694,6 +694,8 @@ export async function getPaymentForUser(userId: string, paymentId: string) {
 }
 
 export function localPaidShortcutAvailable(): boolean {
+  // Never grant paid access from a development shortcut in any production runtime.
+  if (process.env.APP_ENV?.trim().toLowerCase() === "production" || process.env.NODE_ENV === "production") return false;
   const appEnv = (process.env.APP_ENV ?? "").trim().toLowerCase();
   const localRuntimeHints = [
     process.env.FRONTEND_URL,

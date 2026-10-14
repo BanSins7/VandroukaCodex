@@ -152,6 +152,9 @@ interface AuthState {
   expireRejectedSession: () => void;
 }
 
+// Reject stale session restoration after a logout or account switch.
+let authSessionVersion = 0;
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -165,6 +168,7 @@ export const useAuthStore = create<AuthState>()(
       resetEmail: null,
 
       login: async (email, password) => {
+        authSessionVersion += 1;
         set({ isLoading: true });
         try {
           const data = await browserAuthSession<{ user: User; accessToken: string }>("login", { email, password });
@@ -188,6 +192,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       register: async (email, password, name) => {
+        authSessionVersion += 1;
         set({ isLoading: true });
         try {
           const data = await browserAuthSession<RegisterResult>("register", { email, password, name });
@@ -217,6 +222,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       loginWithOAuth: ({ accessToken, user }) => {
+        authSessionVersion += 1;
         initTokens(accessToken);
         rememberAccount(user);
         clearPersistedTripsForAuth();
@@ -231,6 +237,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       loginAsGuest: () => {
+        authSessionVersion += 1;
         const guestId = `guest-${Date.now()}`;
         set({
           user: {
@@ -248,6 +255,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       loginAsDevUser: async () => {
+        authSessionVersion += 1;
         if (process.env.NEXT_PUBLIC_QA_MODE === "true") {
           get().loginAsGuest();
           return;
@@ -277,6 +285,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async () => {
+        authSessionVersion += 1;
         // Clear local identity first. Network cleanup must never leave another
         // account visible or let an in-flight refresh restore this session.
         clearTokens();
@@ -372,6 +381,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       expireRejectedSession: () => {
+        authSessionVersion += 1;
         clearTokens();
         clearPersistedTripsForAuth();
         set({
@@ -397,6 +407,7 @@ export const useAuthStore = create<AuthState>()(
       // Вызывается один раз при старте приложения. Refresh token никогда не читается JS:
       // сессию восстанавливает BFF из Secure HttpOnly cookie.
       initializeAuth: async () => {
+        const versionAtStart = authSessionVersion;
         const current = get();
         if (current.isHydrated && current.isAuthenticated && !current.isGuest && getAccessToken()) {
           return;
@@ -418,12 +429,14 @@ export const useAuthStore = create<AuthState>()(
 
           try {
             const res = await fetch("/api/auth/session", { credentials: "include", cache: "no-store" });
+            if (versionAtStart !== authSessionVersion) return;
             if (res.status >= 500) {
               // Временная проблема сервера не должна стирать persisted UI-сессию.
               set({ isHydrated: true });
               return;
             }
             const data = await res.json().catch(() => ({}));
+            if (versionAtStart !== authSessionVersion) return;
             if (res.ok && data.accessToken && data.user) {
               initTokens(data.accessToken);
               rememberAccount(data.user);
@@ -437,10 +450,11 @@ export const useAuthStore = create<AuthState>()(
               return;
             }
           } catch {
-            set({ isHydrated: true });
+            if (versionAtStart === authSessionVersion) set({ isHydrated: true });
             return;
           }
 
+          if (versionAtStart !== authSessionVersion) return;
           clearTokens();
           set({
             user: null,
@@ -451,7 +465,7 @@ export const useAuthStore = create<AuthState>()(
           });
         } finally {
           clearTimeout(hardKick);
-          if (!get().isHydrated) set({ isHydrated: true });
+          if (versionAtStart === authSessionVersion && !get().isHydrated) set({ isHydrated: true });
         }
       },
     }),
