@@ -219,7 +219,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
   const { user, isGuest } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
   const updateBudget = useTripsStore((s) => s.updateBudget);
-  const updateTrip = useTripsStore((s) => s.updateTrip);
   const { data: apiBudget, isLoading, hasLoaded, refetch } = useTripBudget(tripId);
 
   const [budget, setBudget] = useState<TripBudgetSnapshot>(() => createEmptyBudgetState());
@@ -584,8 +583,16 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               spent: category.spent,
             })),
           });
-          await updateTrip(tripId, { totalBudget: nextBudget.totalBudget, currency: draftCurrency });
-          await refetch();
+          // PATCH /budget updates the trips row (currency + total) in one server transaction.
+          // A second PATCH /trips could fail after the budget was already committed.
+          useTripsStore.setState((state) => ({
+            trips: state.trips.map((item) =>
+              item.id === tripId
+                ? { ...item, totalBudget: nextBudget.totalBudget, currency: draftCurrency }
+                : item
+            ),
+          }));
+          void refetch().catch(() => undefined);
         } catch {
           setBudget(previous);
           updateBudget(tripId, previous.totalBudget);

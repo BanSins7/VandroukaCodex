@@ -21,7 +21,11 @@ export type TripCapability =
   | "calendar:read"
   | "calendar:write"
   | "budget:read"
-  | "budget:write";
+  | "budget:write"
+  | "tasks:write"
+  | "bookings:write"
+  | "polls:write"
+  | "creation:write";
 
 const ROLE_CAPABILITIES: Record<Exclude<TripRole, "outsider">, ReadonlySet<TripCapability>> = {
   organizer: new Set([
@@ -42,6 +46,10 @@ const ROLE_CAPABILITIES: Record<Exclude<TripRole, "outsider">, ReadonlySet<TripC
     "calendar:write",
     "budget:read",
     "budget:write",
+    "tasks:write",
+    "bookings:write",
+    "polls:write",
+    "creation:write",
   ]),
   member: new Set([
     "trip:read",
@@ -57,6 +65,10 @@ const ROLE_CAPABILITIES: Record<Exclude<TripRole, "outsider">, ReadonlySet<TripC
     "calendar:write",
     "budget:read",
     "budget:write",
+    "tasks:write",
+    "bookings:write",
+    "polls:write",
+    "creation:write",
   ]),
   curator: new Set([
     "trip:read",
@@ -79,6 +91,10 @@ const ACTIVE_GROUP_CAPABILITIES = new Set<TripCapability>([
   "participant-transport:write",
   "calendar:write",
   "budget:write",
+  "tasks:write",
+  "bookings:write",
+  "polls:write",
+  "creation:write",
 ]);
 
 export type TripAccess = {

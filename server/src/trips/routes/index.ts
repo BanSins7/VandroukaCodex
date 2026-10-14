@@ -310,8 +310,9 @@ const patchSchema = z.object({
 
 // ── PATCH /trips/:id ───────────────────────────────────────────────────────────
 tripsRouter.patch("/:tripId", async (req: AuthedRequest, res) => {
-  const access = await assertTripMember(req.params.tripId!, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(req.params.tripId!, req.user!.sub, "trip:settings");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
+  const access = authorization.access;
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
   const { name, description, note, startDate, endDate, totalBudget, currency, workspaceMode, route } =

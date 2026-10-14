@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query, queryOne } from "../../db.js";
+import { query, queryOne, withTransaction } from "../../db.js";
 import type { TaskRow } from "../../db/types.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
+import { assertTripMember, authorizeTrip } from "../access.js";
 import { getUser } from "../onboarding.js";
 import { taskToApi } from "../mapper.js";
 import { hub } from "../../ws/hub.js";
@@ -43,8 +43,8 @@ const taskCreateSchema = z.object({
 
 tasksRouter.post("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, req.user!.sub, "tasks:write");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
 
   const parsed = taskCreateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -57,25 +57,28 @@ tasksRouter.post("/", async (req: AuthedRequest, res) => {
   if (assigneeId && !assignee) return res.status(400).json({ error: "Assignee not found" });
   const id = uuid();
 
-  const nextPos = await queryOne<{ m: number | null }>(
-    "SELECT MAX(position) AS m FROM tasks WHERE trip_id = $1",
-    [tripId]
-  );
-
-  await query(
-    `INSERT INTO tasks (id, trip_id, title, description, assignee_id, assignee_name, created_by, completed, position, created_at, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,false,$8,now(),now())`,
-    [
-      id,
-      tripId,
-      parsed.data.title,
-      parsed.data.description ?? "",
-      assignee?.id ?? null,
-      assignee?.name ?? null,
-      req.user!.sub,
-      (nextPos?.m ?? 0) + 1,
-    ]
-  );
+  await withTransaction(async (client) => {
+    // Serialize placement so concurrent users cannot assign the same position.
+    await client.query("SELECT id FROM trips WHERE id = $1 FOR UPDATE", [tripId]);
+    const nextPos = await client.query<{ m: number | null }>(
+      "SELECT MAX(position) AS m FROM tasks WHERE trip_id = $1",
+      [tripId]
+    );
+    await client.query(
+      `INSERT INTO tasks (id, trip_id, title, description, assignee_id, assignee_name, created_by, completed, position, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,false,$8,now(),now())`,
+      [
+        id,
+        tripId,
+        parsed.data.title,
+        parsed.data.description ?? "",
+        assignee?.id ?? null,
+        assignee?.name ?? null,
+        req.user!.sub,
+        (nextPos.rows[0]?.m ?? 0) + 1,
+      ]
+    );
+  });
 
   const row = await queryOne<TaskRow>("SELECT * FROM tasks WHERE id = $1", [id]);
   const payload = taskToApi(row!);
@@ -94,8 +97,8 @@ const taskPatchSchema = z.object({
 
 tasksRouter.patch("/:taskId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, req.user!.sub, "tasks:write");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
 
   const parsed = taskPatchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
@@ -148,8 +151,8 @@ tasksRouter.patch("/:taskId", async (req: AuthedRequest, res) => {
 
 tasksRouter.delete("/:taskId", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, req.user!.sub, "tasks:write");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
 
   const row = await queryOne<{ id: string }>("SELECT id FROM tasks WHERE id = $1 AND trip_id = $2", [
     req.params.taskId,

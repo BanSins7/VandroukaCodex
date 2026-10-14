@@ -138,12 +138,17 @@ async function fetchWithTimeout(
   timeoutMs: number,
 ): Promise<Response> {
   const controller = new AbortController();
+  const external = options.signal;
+  const onExternalAbort = () => controller.abort(external?.reason);
+  if (external?.aborted) onExternalAbort();
+  else external?.addEventListener("abort", onExternalAbort, { once: true });
   const timeout = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(url, { ...options, signal: controller.signal });
   } finally {
     globalThis.clearTimeout(timeout);
+    external?.removeEventListener("abort", onExternalAbort);
   }
 }
 
@@ -160,6 +165,8 @@ async function fetchWithNetworkRetry(
       return await fetchWithTimeout(url, options, timeoutMs);
     } catch (error) {
       lastError = error;
+      // Caller-initiated cancellation must not retry after route navigation.
+      if (options.signal?.aborted) throw error;
       if (attempt >= retryCount) break;
       await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)] ?? 900);
     }
@@ -256,6 +263,7 @@ export async function apiFetch<T = any>(
       timeoutMs ?? REQUEST_TIMEOUT_MS,
     );
   } catch (error) {
+    if (fetchOptions.signal?.aborted) throw error;
     throw makeNetworkError(error, url);
   }
 

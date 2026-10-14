@@ -4,7 +4,7 @@ import { query, queryOne, withTransaction } from "../../db.js";
 import type { MessageRow } from "../../db/types.js";
 import { uuid } from "../../lib/ids.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { assertTripMember } from "../access.js";
+import { assertTripMember, authorizeTrip } from "../access.js";
 import { getEffectiveBillingAccess } from "../../billing/service.js";
 import { getUser } from "../onboarding.js";
 import { messageToApi, safeJSON } from "../mapper.js";
@@ -19,8 +19,8 @@ const pollCreateSchema = z.object({
 
 pollsRouter.post("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, req.user!.sub, "polls:write");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
   const billing = await getEffectiveBillingAccess(req.user!.sub, tripId);
   if (billing.tier === "FREE") return res.status(402).json({ error: "Group polls require a paid plan", code: "SUBSCRIPTION_REQUIRED" });
 
@@ -51,8 +51,8 @@ pollsRouter.post("/", async (req: AuthedRequest, res) => {
 
 pollsRouter.post("/:messageId/vote", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
-  const access = await assertTripMember(tripId, req.user!.sub);
-  if (!access) return res.status(404).json({ error: "Trip not found" });
+  const authorization = await authorizeTrip(tripId, req.user!.sub, "polls:write");
+  if (!authorization.ok) return res.status(authorization.status).json({ error: authorization.error, code: authorization.code });
   const billing = await getEffectiveBillingAccess(req.user!.sub, tripId);
   if (billing.tier === "FREE") return res.status(402).json({ error: "Group polls require a paid plan", code: "SUBSCRIPTION_REQUIRED" });
 

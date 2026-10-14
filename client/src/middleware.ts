@@ -23,6 +23,16 @@ const PAYLOAD_API_PREFIXES = [
 
 function checkAiRateLimit(ip: string): boolean {
   const now = Date.now();
+  // Bound the in-memory fallback limiter even when unique clients stop visiting.
+  if (aiRateMap.size >= 4096) {
+    for (const [key, value] of aiRateMap) {
+      if (value.resetAt <= now) aiRateMap.delete(key);
+    }
+    if (aiRateMap.size >= 4096) {
+      const oldest = aiRateMap.keys().next().value;
+      if (oldest !== undefined) aiRateMap.delete(oldest);
+    }
+  }
   const entry = aiRateMap.get(ip);
   if (!entry || now > entry.resetAt) {
     aiRateMap.set(ip, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
@@ -91,13 +101,19 @@ function isAdminSecuritySurface(pathname: string): boolean {
     || isPayloadApi(pathname);
 }
 
+function securityPath(pathname: string): string {
+  const [first] = pathname.split("/").filter(Boolean);
+  if (!SUPPORTED_LOCALES.includes(first as (typeof SUPPORTED_LOCALES)[number])) return pathname;
+  return pathname.slice(first.length + 1) || "/";
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const requestHeaders = new Headers(request.headers);
 
   // Admin UI and Payload/admin APIs are protected by the production IP allowlist.
   // 2FA is intentionally not part of BELTRIP Admin authentication.
-  if (isAdminSecuritySurface(pathname) && !adminIpAllowed(request)) {
+  if (isAdminSecuritySurface(securityPath(pathname)) && !adminIpAllowed(request)) {
     return new NextResponse(
       process.env.NODE_ENV === "production" && !(process.env.ADMIN_ALLOWED_IPS ?? "").trim()
         ? "Admin access is disabled until ADMIN_ALLOWED_IPS is configured"
