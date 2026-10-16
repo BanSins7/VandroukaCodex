@@ -9,6 +9,8 @@ const events = read("client/src/landing/components/EventsSection.tsx");
 const allEvents = read("client/src/landing/pages/Events.tsx");
 const chat = read("client/src/components/GroupChat.module.scss");
 const nav = read("client/src/components/trip-workspace/TripWorkspaceShell.module.scss");
+const dashboard = read("client/src/components/screens/DashboardEventsScreen.tsx");
+const dashboardCss = read("client/src/components/screens/DashboardEventsScreen.module.scss");
 const brand = read("client/src/screens/PersonalSessionPage.tsx");
 const brandStyle = read("client/src/screens/PersonalSessionPage.module.scss");
 const checks = [
@@ -18,6 +20,7 @@ const checks = [
   [[events, allEvents].every((s) => s.includes("beltrip-date-selector") && s.includes("beltrip-date-weekday")), "Both mobile date selectors"],
   [[events, allEvents].every((s) => s.includes("beltrip-event-cards")), "Both event grids"],
   [[events, allEvents].every((s) => s.includes("beltrip-annual-date-badge")) && landing.includes(".beltrip-annual-date-badge { display: none !important; }"), "Annual badge hidden only on phones"],
+  [dashboard.includes("className={styles.mobileAnnualNotice}") && dashboardCss.includes(".mobileAnnualNotice { display: none; }"), "Dashboard event annual badge hidden on phones"],
   [brand.includes("BELTRIPPLANNER</span>") && brandStyle.includes(".phoneBrand { display: inline; }"), "Phone-only BELTRIPPLANNER"],
   [chat.includes(".tripMessenger .emojiPickerPopup") && chat.includes("position: fixed;") && chat.includes("max-height: min(440px, 60dvh)"), "Emoji picker fits phone"],
   [chat.includes(".tripMessenger .textarea") && chat.includes("align-self: center"), "Composer centered"],

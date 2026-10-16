@@ -237,7 +237,7 @@ export function DashboardEventsScreen() {
                     <div className={styles.eventBody}>
                       <h2>{event.title}</h2>
                       {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
-                        <p>{annualEventDateNotice(locale)}</p>
+                        <p className={styles.mobileAnnualNotice}>{annualEventDateNotice(locale)}</p>
                       ) : null}
                       {event.location ? (
                         <p><MapPin size={14} aria-hidden />{event.location}</p>
