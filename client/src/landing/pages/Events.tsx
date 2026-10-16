@@ -167,8 +167,8 @@ export default function Events() {
                 </AnimatePresence>
               </div>
 
-              <div className="flex items-center gap-3 md:gap-4">
-                <div className="mr-2 flex h-[280px] flex-col justify-between gap-3 text-black/30 md:mr-4 md:h-[500px] md:gap-8">
+              <div className="beltrip-date-selector flex items-center gap-3 md:gap-4">
+                <div className="beltrip-date-arrow-controls mr-2 flex h-[280px] flex-col justify-between gap-3 text-black/30 md:mr-4 md:h-[500px] md:gap-8">
                   <button
                     aria-label={t("publicUi.previousDate")}
                     onClick={() => setScrollIndex((prev) => Math.max(0, prev - 1))}
@@ -224,7 +224,7 @@ export default function Events() {
                           <span className={`event-date-number -mb-3 text-5xl leading-none md:text-6xl ${isActive ? "event-date-number--active" : ""}`}>
                             {day.date < 10 ? `0${day.date}` : day.date}
                           </span>
-                          <span className="text-sm uppercase text-gray-600 md:text-base">{weekday(day.value)}</span>
+                          <span className="beltrip-date-weekday text-sm uppercase text-gray-600 md:text-base">{weekday(day.value)}</span>
                         </motion.div>
                       );
                     })}
@@ -234,7 +234,7 @@ export default function Events() {
             </div>
 
             <div className="w-full flex-1">
-              <div className="grid max-w-[1320px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
+              <div className="beltrip-event-cards grid max-w-[1320px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {events.map((event) => (
                     <motion.div
@@ -281,7 +281,7 @@ export default function Events() {
                           {event.category}
                         </span>
                           {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
-                            <span className="mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
+                            <span className="beltrip-annual-date-badge mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
                               {annualEventDateNotice(locale)}
                             </span>
                           ) : null}

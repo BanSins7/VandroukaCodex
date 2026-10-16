@@ -60,6 +60,7 @@ export default function Hero() {
         )}
         <div className="absolute inset-0 bg-black/40 z-10 block" />
       </div>
+      <img className="beltrip-mobile-hero-logo" src={settings.logoUrl} alt="BELTRIPPLANNER" />
     </section>
   );
 }

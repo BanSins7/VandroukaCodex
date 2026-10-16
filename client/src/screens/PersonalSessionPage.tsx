@@ -801,7 +801,7 @@ export function PersonalSessionPage({
     <main className={styles.page}>
       <div className={styles.chrome}>
         <header className={styles.mobileHeader}>
-          <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}>BELTRIP</button>
+          <button type="button" className={styles.mobileBrand} onClick={() => router.push(hrefFor(ENDPOINTS.trips))}><span className={styles.phoneBrand}>BELTRIPPLANNER</span><span className={styles.tabletBrand}>BELTRIP</span></button>
           <button type="button" aria-label={t("notifications.title")} className={styles.mobileIcon} onClick={() => setNotificationsOpen(true)}><Bell size={22} />{reminderUnreadCount > 0 && <span className={styles.notificationBadge}>{reminderUnreadCount > 99 ? "99+" : reminderUnreadCount}</span>}</button>
         </header>
         <aside className={styles.sidebar}>

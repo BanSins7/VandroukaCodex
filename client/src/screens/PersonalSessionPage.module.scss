@@ -2010,3 +2010,18 @@
 @media (prefers-reduced-motion: reduce) {
   .modalCard, .linkSpinner { animation: none; }
 }
+
+/* iPhone/mobile brand: retain the existing tablet title and sizing. */
+.phoneBrand { display: none; }
+.tabletBrand { display: inline; }
+@media (max-width: 480px) {
+  .phoneBrand { display: inline; }
+  .tabletBrand { display: none; }
+  .mobileBrand {
+    min-width: 0;
+    font-size: clamp(16px, 5.2vw, 21px);
+    line-height: 1.1;
+    white-space: nowrap;
+    letter-spacing: -0.045em;
+  }
+}

@@ -120,3 +120,155 @@ html { -webkit-text-size-adjust: 100%; }
   .beltrip-landing-journal *, .beltrip-landing-events *,
   .beltrip-landing-menu * { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* Phone-only refinement of the landing header, date wheel and event cards. */
+.beltrip-mobile-hero-logo { display: none; }
+@media (max-width: 480px) {
+  .beltrip-landing-header {
+    width: 100%;
+    max-width: 100vw;
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .beltrip-landing-header .beltrip-header-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 5px !important;
+    margin-left: auto !important;
+  }
+  .beltrip-landing-header .beltrip-header-logo {
+    width: 86px !important;
+    height: 32px !important;
+    max-width: 86px !important;
+  }
+  .beltrip-landing-header-home > a:first-of-type { display: none; }
+  .beltrip-landing-header .beltrip-language-wrap {
+    min-width: 0;
+    flex: 0 0 auto !important;
+  }
+  .beltrip-landing-header .beltrip-language-select {
+    width: 78px !important;
+    max-width: 78px !important;
+    min-width: 78px !important;
+    height: 38px;
+    padding: 0 23px 0 9px !important;
+    font-size: 11px;
+  }
+  .beltrip-landing-header .beltrip-language-chevron {
+    width: 14px;
+    height: 14px;
+    right: 7px !important;
+  }
+  .beltrip-landing-header .beltrip-header-login {
+    min-height: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    padding: 0 9px;
+    font-size: 11px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .beltrip-landing-header .beltrip-landing-menu-toggle {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    touch-action: manipulation;
+  }
+  .beltrip-landing-hero > div:first-child > img,
+  .beltrip-landing-hero > div:first-child > video {
+    opacity: 1 !important;
+    filter: none !important;
+    mix-blend-mode: normal !important;
+  }
+  .beltrip-landing-hero > div:first-child > div:last-child {
+    background: rgba(0, 0, 0, 0.40) !important;
+    opacity: 1 !important;
+    mix-blend-mode: normal !important;
+  }
+  .beltrip-mobile-hero-logo {
+    display: block;
+    position: absolute;
+    top: 83px;
+    left: 16px;
+    z-index: 12;
+    width: clamp(150px, 42vw, 184px);
+    height: auto;
+    max-width: calc(100vw - 32px);
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+    object-fit: contain;
+  }
+  .beltrip-landing-events .beltrip-date-selector,
+  [data-beltrip-page="events"] .beltrip-date-selector {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(100%, 300px);
+    padding: 12px 18px;
+    margin-inline: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 24px;
+    background: #fafafa;
+  }
+  .beltrip-landing-events .beltrip-date-arrow-controls,
+  [data-beltrip-page="events"] .beltrip-date-arrow-controls {
+    margin-right: 0;
+    width: 48px;
+    align-items: center;
+  }
+  .beltrip-date-arrow-controls button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    touch-action: manipulation;
+  }
+  .beltrip-landing-events .beltrip-date-wheel,
+  [data-beltrip-page="events"] .beltrip-date-wheel {
+    width: 136px;
+    max-width: 100%;
+    justify-self: center;
+    overflow: hidden;
+  }
+  .beltrip-date-wheel .event-date-number {
+    display: block;
+    margin-bottom: 0 !important;
+    font-size: 46px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .beltrip-date-wheel .beltrip-date-weekday {
+    display: block;
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+  }
+  .beltrip-landing-events .beltrip-event-cards,
+  [data-beltrip-page="events"] .beltrip-event-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px !important;
+    row-gap: 20px !important;
+  }
+  .beltrip-event-cards > [data-events-motion-card] {
+    min-width: 0;
+    width: 100%;
+  }
+  .beltrip-event-cards > [data-events-motion-card] > a {
+    display: block;
+    width: 100%;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
+  }
+  .beltrip-annual-date-badge { display: none !important; }
+}
