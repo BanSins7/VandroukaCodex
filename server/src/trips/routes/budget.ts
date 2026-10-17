@@ -316,7 +316,7 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
       return refreshed.rows[0]!;
     });
     hub.broadcast(tripId, { type: "budget_updated" });
-    return res.json(await loadBudgetSection(tripId, req.user!.sub, trip));
+    return res.json({ ok: true });
   } catch (error) {
     return sendBudgetError(res, error);
   }

@@ -30,6 +30,7 @@ const checks = [
   ["Only own ledgers returned", server.includes("expense.paid_by === req.user!.sub && expense.sourceKind")],
   ["Payer, split, update and delete protected", server.includes("BUDGET_OWN_EXPENSE_ONLY") && server.includes("BUDGET_PAYER_FORBIDDEN") && (server.match(/existing\.created_by !== req\.user!\.sub \|\| existing\.paid_by !== req\.user!\.sub/g) || []).length === 2],
   ["Personal mutation authenticated", server.includes('budgetRouter.patch("/personal"') && server.includes("access.role === \"curator\"")],
+  ["Organizer shared PATCH never leaks the ledger", !server.includes("return res.json(await loadBudgetSection(tripId, req.user!.sub, trip))")],
   ["Additive migration", migration.includes("CREATE TABLE IF NOT EXISTS trip_personal_budgets") && !/\bDROP TABLE\b|\bDELETE FROM\b/i.test(migration)],
 ];
 for (const [name, pass] of checks) { assert.ok(pass, name); console.log("PASS", name); }
