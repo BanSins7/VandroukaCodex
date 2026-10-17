@@ -660,8 +660,6 @@ function SortableEventCard({
       ref={setNodeRef}
       style={style}
       className={styles.eventCardWrap}
-      {...attributes}
-      {...(!disabled ? listeners : {})}
     >
       <article
         className={cn(
@@ -688,9 +686,9 @@ function SortableEventCard({
           </button>
         )}
         {!disabled && (
-          <span className={styles.eventDragHandle} aria-hidden>
-            <GripVertical size={12} />
-          </span>
+          <button type="button" className={styles.eventDragHandle} {...attributes} {...listeners} aria-label={t("tripWorkspace.calendar.dragToReorder", "Переместить событие")} onClick={(e) => e.stopPropagation()}>
+            <GripVertical size={17} aria-hidden />
+          </button>
         )}
         <EventCardContent event={event} />
       </article>
@@ -832,6 +830,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const dateLocale = DATE_LOCALES[normalizeAppLocale(i18n.language)];
+  const skipCoordinatesLabel = { ru: "Пропустить", be: "Прапусціць", en: "Skip", zh: "跳过" }[normalizeAppLocale(i18n.language)];
   const { isGuest } = useAuthStore();
   const { ensureAuth, gate } = useAuthGate(
     t("tripWorkspace.calendar.guestCreateHint")
@@ -983,6 +982,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     [locale, tripId]
   );
 
+  // With phone navigation buttons hidden, an edge swipe moves between weeks.
+  const weekSwipeRef = useRef<{ x: number; y: number; atStart: boolean; atEnd: boolean } | null>(null);
+
   const handleToday = () => {
     setDirection(0);
     setWeekOffset(0);
@@ -1026,7 +1028,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     setAddEventCoordinates(null);
   };
 
-  const handleSaveNewEvent = async () => {
+  const handleSaveNewEvent = async (skipCoordinates = false) => {
     if (!addEventDate) return;
     const title = addEventTitle.trim();
     if (!title) {
@@ -1035,12 +1037,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     }
 
     const addsRoutePoint = true;
-    if (addsRoutePoint && !addEventMapStep) {
+    if (addsRoutePoint && !addEventMapStep && !skipCoordinates) {
       setAddEventMapStep(true);
       setAddEventCoordinates(null);
       return;
     }
-    if (addsRoutePoint && !addEventCoordinates) {
+    if (addsRoutePoint && !addEventCoordinates && !skipCoordinates) {
       showToast.info(t("tripWorkspace.calendar.mapPointRequired"));
       return;
     }
@@ -1375,6 +1377,28 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         <div
           key={weekOffset}
           className={styles.weekGrid}
+          onTouchStart={(event) => {
+            if (!window.matchMedia("(max-width: 480px)").matches || activeId) return;
+            const touch = event.touches[0];
+            const grid = event.currentTarget;
+            if (!touch) return;
+            weekSwipeRef.current = {
+              x: touch.clientX, y: touch.clientY,
+              atStart: grid.scrollLeft <= 5,
+              atEnd: grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 5,
+            };
+          }}
+          onTouchEnd={(event) => {
+            const start = weekSwipeRef.current;
+            weekSwipeRef.current = null;
+            const touch = event.changedTouches[0];
+            if (!touch || !start || activeId) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dx) < 85 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+            if (dx < 0 && start.atEnd) handleNext();
+            else if (dx > 0 && start.atStart) handlePrev();
+          }}
           role="region"
           aria-label={monthLabel}
           tabIndex={0}
@@ -1503,7 +1527,13 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             >
               {addEventMapStep ? t("common.back") : t("common.cancel")}
             </Button>
+            {addEventMapStep && (
+              <Button variant="outline" onClick={() => void handleSaveNewEvent(true)} disabled={savingEvent}>
+                {skipCoordinatesLabel}
+              </Button>
+            )}
             <Button
+              className={styles.addEventSaveButton}
               onClick={() => void handleSaveNewEvent()}
               disabled={savingEvent || (addEventMapStep && !addEventCoordinates)}
             >

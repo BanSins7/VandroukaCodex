@@ -211,6 +211,10 @@ export async function saveParticipantTravelPlan(
   );
 }
 
+export async function saveTripPersonalBudget(tripId: string, payload: Record<string, unknown>) {
+  return api.patch(`/trips/${tripId}/budget/personal`, payload);
+}
+
 export async function saveTripBudget(tripId: string, payload: Record<string, unknown>) {
   return api.patch(`/trips/${tripId}/budget`, payload);
 }

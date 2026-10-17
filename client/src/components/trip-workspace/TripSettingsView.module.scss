@@ -750,3 +750,6 @@
   .modalFooter { flex-direction: column-reverse; }
   .modalFooter > * { width: 100%; min-height: 44px; }
 }
+
+/* Keep organizer-only hint comfortably separated from the following section. */
+.readOnlyHint { margin: 0 0 26px; padding: 14px 18px; line-height: 1.5; }

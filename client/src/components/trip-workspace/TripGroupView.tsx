@@ -33,11 +33,6 @@ import {
   type TripMember,
 } from "@/store/tripsStore";
 import { TripMemberProfileModal } from "./TripMemberProfileModal";
-import {
-  memberStatusLabel,
-  readinessScore,
-  statusTone,
-} from "./tripGroupMemberUtils";
 import styles from "./TripGroupView.module.scss";
 import { GroupBillingModePicker } from "./GroupBillingModePicker";
 import { TripFriendsInvitePicker } from "./TripFriendsInvitePicker";
@@ -73,7 +68,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
 
   const [selectedMember, setSelectedMember] = useState<TripMember | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<{ id: string; name: string } | null>(null);
-  const [readinessOpen, setReadinessOpen] = useState(false);
   const [pendingOpen, setPendingOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [editDatesOpen, setEditDatesOpen] = useState(false);
@@ -99,10 +93,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
   const allInvites = trip?.pendingInvites ?? [];
   const pendingInvites = allInvites.filter((i) => i.status === "pending");
 
-  const avgReadiness = members.length
-    ? Math.round(members.reduce((sum, m) => sum + readinessScore(m.status), 0) / members.length)
-    : 0;
-
   const role = trip?.permissions?.role ?? members.find((m) => m.id === user?.id)?.role;
   const isOrganizer = role === "organizer" || trip?.ownerId === user?.id;
   const isMember = role === "member";
@@ -120,8 +110,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         : null;
 
   const chatHref = withLocale(`/dashboard/trip/${tripId}`, locale);
-
-  const statusLabel = (status: TripMember["status"] | undefined) => memberStatusLabel(status, t);
 
   const scrollToMembers = () => {
     membersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -347,11 +335,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
             <span className={styles.statLabel}>{t("tripWorkspace.group.statsMembers")}</span>
             <strong className={styles.statValue}>{usedSlots} / 8</strong>
           </button>
-          <button type="button" className={styles.statCard} onClick={() => setReadinessOpen(true)}>
-            <span className={styles.statLabel}>{t("tripWorkspace.participants.readiness")}</span>
-            <strong className={styles.statValue}>{avgReadiness}%</strong>
-            <ProgressBar value={avgReadiness} size="sm" className={styles.statBar} />
-          </button>
           <button
             type="button"
             className={styles.statCard}
@@ -421,9 +404,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
                   </div>
 
                   <div className={styles.memberFooter}>
-                    <Badge tone={statusTone(member.status)} size="sm">
-                      {statusLabel(member.status)}
-                    </Badge>
                     {isOrganizer && member.role !== "organizer" && member.id !== user?.id && (
                       <span
                         role="button"
@@ -609,27 +589,6 @@ export function TripGroupContent({ tripId }: TripGroupContentProps) {
         }
       >
         <p>{t("tripWorkspace.group.confirmRemoveBody", { name: confirmRemove?.name ?? "" })}</p>
-      </Modal>
-
-      {/* Readiness breakdown */}
-      <Modal
-        open={readinessOpen}
-        onClose={() => setReadinessOpen(false)}
-        title={t("tripWorkspace.participants.readiness")}
-        subtitle={`${avgReadiness}%`}
-      >
-        <ul className={styles.readinessList}>
-          {members.map((member) => (
-            <li key={member.id} className={styles.readinessRow}>
-              <Avatar src={member.avatar} name={member.name} size="sm" />
-              <div className={styles.readinessMain}>
-                <span>{member.name}</span>
-                <ProgressBar value={readinessScore(member.status)} size="sm" />
-              </div>
-              <span className={styles.readinessPct}>{readinessScore(member.status)}%</span>
-            </li>
-          ))}
-        </ul>
       </Modal>
 
       {/* Pending invites modal */}

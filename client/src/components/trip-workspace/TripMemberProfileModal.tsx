@@ -9,13 +9,6 @@ import { cn } from "@/lib/utils";
 import { useAuthGate } from "@/hooks/useAuthGate";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
-import {
-  memberStatusLabel,
-  readinessScore,
-  STATUS_OPTIONS,
-  statusTone,
-  type MemberStatus,
-} from "./tripGroupMemberUtils";
 import styles from "./TripGroupView.module.scss";
 
 interface TripMemberProfileModalProps {
@@ -35,7 +28,6 @@ export function TripMemberProfileModal({
   const { t, i18n } = useTranslation();
   const { user } = useAuthStore();
   const trip = useTripsStore((s) => s.trips.find((tr) => tr.id === tripId));
-  const updateTrip = useTripsStore((s) => s.updateTrip);
   const removeMember = useTripsStore((s) => s.removeMember);
   const { ensureAuth, gate } = useAuthGate(
     t("authGate.descGroup")
@@ -45,22 +37,12 @@ export function TripMemberProfileModal({
   const isOrganizer =
     trip?.ownerId === user?.id || members.find((m) => m.id === user?.id)?.role === "organizer";
 
-  const statusLabel = (status: TripMember["status"] | undefined) =>
-    memberStatusLabel(status, t);
-
   const handleCopyMemberEmail = (email: string) => {
     void navigator.clipboard?.writeText(email).then(() => {
       showToast.success(t("tripWorkspace.group.memberEmailCopied"));
     }).catch(() => {
       showToast.error(t("tripWorkspace.group.linkCopyError"));
     });
-  };
-
-  const updateMemberStatus = async (memberId: string, status: MemberStatus) => {
-    if (!trip) return;
-    const nextMembers = trip.members.map((m) => (m.id === memberId ? { ...m, status } : m));
-    await updateTrip(trip.id, { members: nextMembers });
-    showToast.success(t("tripWorkspace.group.statusUpdated"));
   };
 
   const handleRemoveMember = async (memberId: string) => {
@@ -118,9 +100,6 @@ export function TripMemberProfileModal({
             </div>
 
             <div className={styles.memberProfileMeta}>
-              <Badge tone={statusTone(member.status)} size="sm">
-                {statusLabel(member.status)}
-              </Badge>
               {member.location && (
                 <span className={styles.memberProfileMetaItem}>
                   <MapPin size={13} aria-hidden />
@@ -130,11 +109,6 @@ export function TripMemberProfileModal({
               <span className={styles.memberProfileMetaItem}>
                 {t("tripWorkspace.group.memberJoined", {
                   date: formatDisplayDate(member.joinedAt, i18n.language),
-                })}
-              </span>
-              <span className={styles.memberProfileMetaItem}>
-                {t("tripWorkspace.group.memberReadiness", {
-                  percent: readinessScore(member.status),
                 })}
               </span>
             </div>
@@ -153,24 +127,6 @@ export function TripMemberProfileModal({
                     {member.preferences.bringing}
                   </p>
                 )}
-              </div>
-            )}
-
-            {member.id === user?.id && (
-              <div className={styles.memberProfileStatus}>
-                <span className={styles.fieldLabel}>{t("tripWorkspace.group.myStatus")}</span>
-                <div className={styles.statusPicker}>
-                  {STATUS_OPTIONS.map((status) => (
-                    <button
-                      key={status}
-                      type="button"
-                      className={cn(styles.statusOption, member.status === status && styles.statusOptionActive)}
-                      onClick={() => void updateMemberStatus(member.id, status)}
-                    >
-                      {statusLabel(status)}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 

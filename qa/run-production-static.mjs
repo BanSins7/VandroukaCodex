@@ -8,6 +8,8 @@ const required = [
   "qa/verify-auth-onboarding-responsive.mjs",
   "qa/verify-dashboard-responsive.mjs",
   "qa/verify-trip-workspace-responsive.mjs",
+  "qa/verify-mobile-iphone16-nine-fixes.mjs",
+  "qa/verify-trip-mobile-calendar-personal-budget.mjs",
   "qa/verify-alesya-responsive.mjs",
   "qa/verify-admin-responsive.mjs",
   "qa/verify-admin-cms-ux.mjs",

@@ -1897,3 +1897,55 @@ $chat-bubble-tail-radius: 14px;
   .tripMessenger .messageBlockOther, .tripMessenger .messageBlockOwn .messageContent.own { max-width: 94%; }
 }
 @media (prefers-reduced-motion: reduce) { .tripMessenger .sendButton { transition: none; } }
+
+/* Phone composer and emoji picker: isolated from tablet/desktop. */
+@media (max-width: 480px) {
+  .tripMessenger .inputWrapper {
+    min-width: 0;
+    align-items: center;
+    min-height: 58px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .tripMessenger .textarea {
+    flex: 1 1 auto;
+    align-self: center;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 1px;
+    line-height: 1.35;
+    font-size: 16px;
+    overflow-y: auto;
+  }
+  .tripMessenger .mentionButton,
+  .tripMessenger .sendButton,
+  .tripMessenger .emojiPickerWrapper .iconBtn {
+    flex: 0 0 40px;
+    width: 40px;
+    min-width: 40px;
+    height: 44px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    align-self: center;
+  }
+  .tripMessenger .emojiPickerPopup {
+    position: fixed;
+    z-index: 2000;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: min(440px, 60dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .tripMessenger .emojiPickerPopup :global(em-emoji-picker) {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: min(420px, 58dvh);
+  }
+}

@@ -726,3 +726,16 @@
 @media (prefers-reduced-motion: reduce) {
   .eventCard, .eventDragHandle, .dayColumn { transition: none; }
 }
+
+/* Drag only from the explicit grip; dragging the card no longer intercepts scrolling. */
+.eventCardWrap { touch-action: pan-y; cursor: auto; }
+.eventDragHandle { opacity: 1; width: 38px; height: 38px; touch-action: none; cursor: grab; border: 0; }
+.eventDragHandle:focus-visible { outline: 2px solid var(--c-brand); outline-offset: 2px; }
+.addEventSaveButton { background: var(--c-brand) !important; color: var(--c-text-inverse) !important; }
+.addEventSaveButton:hover { background: var(--c-brand-hover) !important; }
+@media (max-width: 480px) {
+  .headerActions { display: none; }
+  .eventCardWrap { touch-action: pan-y; }
+  .eventDragHandle { opacity: 1; width: 44px; height: 44px; }
+  .dayDropArea { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+}

@@ -20,6 +20,7 @@ import { useTripsStore } from "@/store/tripsStore";
 import {
   createTripBudgetExpense,
   saveTripBudget,
+  saveTripPersonalBudget,
   useTripBudget,
 } from "@/hooks/useTripWorkspaceSections";
 import { TripBudgetSkeleton } from "@/components/trip-workspace/TripPageSkeletons";
@@ -306,7 +307,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       balances: data.balances ?? [],
     }));
     setBudgetWarnings(data.warnings ?? []);
-    setBudgetView(data.view ?? "organizer");
+    setBudgetView("member");
     setMyTotal(Number(data.my_total ?? 0));
     setParticipantTotals(data.participant_totals ?? []);
     setLedger(
@@ -330,6 +331,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     );
   }, [apiBudget, isGuest, trip?.currency, trip?.creationState?.budgetCurrency]);
 
+  const isOrganizer = trip?.ownerId === user?.id || trip?.permissions?.role === "organizer";
   const spentPercent = budget.totalBudget > 0 ? Math.round((budget.totalSpent / budget.totalBudget) * 100) : 0;
   const remaining = budget.totalBudget - budget.totalSpent;
   const statusTone = budgetStatusTone(spentPercent, budget.categories);
@@ -339,7 +341,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
     setExpenseTitle("");
     setExpenseAmount("");
     const participants = (trip?.members ?? []).filter((member) => member.membershipId);
-    const own = participants.find((member) => member.id === user?.id) ?? participants[0];
+    const own = participants.find((member) => member.id === user?.id);
     setExpenseSplitPolicy("individual");
     setExpenseAllocations(Object.fromEntries(participants.map((member) => [
       member.membershipId!,
@@ -361,7 +363,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       totalBudget: safeTotal,
       categories: nextCategories,
     }));
-    updateBudget(tripId, safeTotal);
+    if (isGuest) updateBudget(tripId, safeTotal);
 
     if (isGuest) {
       showToast.success(successMessage);
@@ -370,20 +372,16 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
     setSavingBudget(true);
     try {
-      await saveTripBudget(tripId, {
+      await saveTripPersonalBudget(tripId, {
         total_budget: safeTotal,
-        categories: nextCategories.map((c) => ({
-          id: c.id,
-          limit: c.limit,
-          spent: c.spent,
-        })),
+        categories: nextCategories.map((c) => ({ id: c.id, limit: c.limit })),
       });
       await refetch();
       showToast.success(successMessage);
       return true;
     } catch {
       setBudget(previous);
-      updateBudget(tripId, previous.totalBudget);
+      if (isGuest) updateBudget(tripId, previous.totalBudget);
       showToast.error(t("tripWorkspace.budget.budgetSaveError"));
       return false;
     } finally {
@@ -420,22 +418,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         limit: Number.isFinite(limit) && limit >= 0 ? limit : c.limit,
       };
     });
-
-    // Also persist allocation percentages to creationState so Alesya can see them
-    if (!isGuest && trip) {
-      try {
-        await useTripsStore.getState().patchCreationState(tripId, {
-          budgetAllocation: draftAllocation,
-        });
-      } catch {
-        // non-critical — just log
-        console.warn("[TripBudget] failed to persist allocation to creationState");
-      }
-    } else if (isGuest && trip) {
-      useTripsStore.getState().patchCreationState(tripId, {
-        budgetAllocation: draftAllocation,
-      });
-    }
 
     const ok = await persistBudget(
       nextTotal,
@@ -479,34 +461,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       showToast.error(t("tripWorkspace.budget.expenseInvalid"));
       return;
     }
-    const selectedAllocations = Object.entries(expenseAllocations)
-      .filter(([, value]) => value.selected)
-      .map(([membershipId, value]) => ({
-        membershipId,
-        amount: value.amount.trim() === "" ? undefined : Number.parseFloat(value.amount.replace(",", ".")),
-        percentage: value.percentage.trim() === "" ? undefined : Number.parseFloat(value.percentage.replace(",", ".")),
-      }));
-    if (!isGuest && (selectedAllocations.length === 0 || (expenseSplitPolicy === "individual" && selectedAllocations.length !== 1))) {
-      showToast.error(t("tripWorkspace.budget.splitParticipantsInvalid"));
-      return;
-    }
-    if (
-      !isGuest &&
-      expenseSplitPolicy === "exact" &&
-      Math.abs(selectedAllocations.reduce((sum, allocation) => sum + (allocation.amount ?? 0), 0) - amount) > 0.001
-    ) {
-      showToast.error(t("tripWorkspace.budget.splitExactInvalid"));
-      return;
-    }
-    if (
-      !isGuest &&
-      expenseSplitPolicy === "percentage" &&
-      Math.abs(selectedAllocations.reduce((sum, allocation) => sum + (allocation.percentage ?? 0), 0) - 100) > 0.001
-    ) {
-      showToast.error(t("tripWorkspace.budget.splitPercentageInvalid"));
-      return;
-    }
-
     if (!isGuest) {
       try {
         await createTripBudgetExpense(tripId, {
@@ -515,8 +469,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           amount,
           currency: budget.currency,
           paid_by: user?.id,
-          split_policy: expenseSplitPolicy,
-          allocations: selectedAllocations,
+          split_policy: "individual",
         });
         refetch();
       } catch {
@@ -575,20 +528,11 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
       if (!isGuest) {
         try {
-          await saveTripBudget(tripId, {
-            total_budget: nextBudget.totalBudget,
-            currency: draftCurrency,
-            categories: nextBudget.categories.map((category) => ({
-              id: category.id,
-              limit: category.limit,
-              spent: category.spent,
-            })),
-          });
-          await updateTrip(tripId, { totalBudget: nextBudget.totalBudget, currency: draftCurrency });
+          await saveTripBudget(tripId, { currency: draftCurrency });
           await refetch();
         } catch {
           setBudget(previous);
-          updateBudget(tripId, previous.totalBudget);
+          if (isGuest) updateBudget(tripId, previous.totalBudget);
           showToast.error(t("tripWorkspace.budget.budgetSaveError"));
           return;
         }
@@ -599,7 +543,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       return;
     }
     if (!isGuest) {
-      await saveTripBudget(tripId, { total_budget: budget.totalBudget }).catch(() => undefined);
+      // No shared-budget write when a participant keeps their current currency.
     }
     setBudget((prev) => ({ ...prev, currency: draftCurrency }));
     setCurrencyOpen(false);
@@ -635,7 +579,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
         </div>
 
         <div className={styles.headerActions}>
-          {budgetView === "organizer" && (
+          {(
             <>
               <Button
                 size="sm"
@@ -646,7 +590,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               >
                 {t("tripWorkspace.budget.editBudget")}
               </Button>
-              <Button
+              {isOrganizer && <Button
                 size="sm"
                 variant="outline"
                 leftIcon={<RefreshCw size={15} />}
@@ -656,7 +600,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                 }}
               >
                 {t("tripWorkspace.budget.changeCurrency")}
-              </Button>
+              </Button>}
             </>
           )}
           <Button
@@ -686,7 +630,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           <div className={styles.cardHead}>
             <h2>{budgetView === "member" ? t("tripWorkspace.budget.myBudget") : t("tripWorkspace.budget.totalEstimatedCost")}</h2>
             <div className={styles.totalHeadActions}>
-              {budgetView === "organizer" && (
+              {(
                 <button
                   type="button"
                   className={styles.iconBtn}
@@ -701,15 +645,13 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
           </div>
 
           <div className={styles.totalAmount}>
-            <span className={styles.totalSpent}>{formatBudgetAmount(budgetView === "member" ? myTotal : budget.totalSpent, budget.currency)}</span>
-            {budgetView === "organizer" && (
-              <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
-                / {formatBudgetAmount(budget.totalBudget, budget.currency)}
-              </button>
-            )}
+            <span className={styles.totalSpent}>{formatBudgetAmount(budget.totalSpent, budget.currency)}</span>
+            <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
+              {budget.totalBudget > 0 ? `/ ${formatBudgetAmount(budget.totalBudget, budget.currency)}` : t("tripWorkspace.budget.editBudget")}
+            </button>
           </div>
 
-          <div className={styles.totalBar} aria-hidden>
+          {budget.totalBudget > 0 && <div className={styles.totalBar} aria-hidden>
             <span
               className={cn(
                 styles.totalBarFill,
@@ -718,44 +660,17 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               )}
               style={{ width: `${Math.min(100, spentPercent)}%` }}
             />
-          </div>
+          </div>}
 
           <div className={styles.totalFooter}>
-            <span>{t("tripWorkspace.budget.percentSpent", { percent: spentPercent })}</span>
-            <span>
+            {budget.totalBudget > 0 && <span>{t("tripWorkspace.budget.percentSpent", { percent: spentPercent })}</span>}
+            {budget.totalBudget > 0 && <span>
               {t("tripWorkspace.budget.remaining", {
                 amount: formatBudgetAmount(remaining, budget.currency),
               })}
-            </span>
+            </span>}
           </div>
         </section>
-
-        {participantTotals.length > 0 && (
-          <section className={cn(styles.card, styles.ledgerCard)}>
-            <div className={styles.cardHead}>
-              <h2>{t("tripWorkspace.budget.participantBreakdown")}</h2>
-            </div>
-            <ul className={styles.ledgerList}>
-              {participantTotals.map((participant) => (
-                <li key={participant.userId} className={styles.ledgerRow}>
-                  <div>
-                    <strong>{participant.name}</strong>
-                    <span>
-                      {participant.categories.length > 0
-                        ? participant.categories.map((category) =>
-                            `${expenseCategoryLabel(category.categoryId as BudgetCategoryId)}: ${formatBudgetAmount(category.amount, budget.currency)}`
-                          ).join(" · ")
-                        : formatBudgetAmount(0, budget.currency)}
-                    </span>
-                  </div>
-                  <div className={styles.ledgerAmount}>
-                    <span>{formatBudgetAmount(participant.amount, budget.currency)}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         <section className={cn(styles.card, styles.categoriesCard)}>
           <div className={styles.cardHead}>
@@ -765,17 +680,17 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
             </button>
           </div>
           <div className={styles.chartPanel}>
-            <div
+            {budget.totalSpent > 0 && <div
               className={styles.donutChart}
               style={{ background: chartGradient }}
               role="img"
               aria-label={t("tripWorkspace.budget.categoryChart")}
             >
               <div className={styles.donutCenter}>
-                <strong>{spentPercent}%</strong>
+                <strong>{formatBudgetAmount(budget.totalSpent, budget.currency)}</strong>
                 <span>{t("tripWorkspace.budget.spent")}</span>
               </div>
-            </div>
+            </div>}
             <div className={styles.chartLegend}>
               {chartSegments.length ? chartSegments.slice(0, 6).map((segment) => (
                 <button
@@ -788,9 +703,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
                   <span>{t(segment.category.labelKey)}</span>
                   <strong>{formatBudgetAmount(segment.value, budget.currency)}</strong>
                 </button>
-              )) : (
-                <p>{t("tripWorkspace.budget.chartEmpty")}</p>
-              )}
+              )) : null}
             </div>
           </div>
           <div className={styles.categoryList}>
@@ -887,81 +800,6 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               </option>
             ))}
           </Select>
-          <Select
-            label={t("tripWorkspace.budget.splitPolicy")}
-            value={expenseSplitPolicy}
-            onChange={(event) => {
-              const next = event.target.value as typeof expenseSplitPolicy;
-              setExpenseSplitPolicy(next);
-              if (next === "individual") {
-                const selected = Object.entries(expenseAllocations).find(([, value]) => value.selected)?.[0]
-                  ?? Object.keys(expenseAllocations)[0];
-                setExpenseAllocations((current) => Object.fromEntries(
-                  Object.entries(current).map(([id, value]) => [id, { ...value, selected: id === selected }])
-                ));
-              }
-            }}
-          >
-            <option value="individual">{t("tripWorkspace.budget.splitPolicies.individual")}</option>
-            <option value="equal">{t("tripWorkspace.budget.splitPolicies.equal")}</option>
-            <option value="exact">{t("tripWorkspace.budget.splitPolicies.exact")}</option>
-            <option value="percentage">{t("tripWorkspace.budget.splitPolicies.percentage")}</option>
-          </Select>
-          <div className={styles.formStack} role="group" aria-label={t("tripWorkspace.budget.splitParticipants")}>
-            {(trip?.members ?? []).filter((member) => member.membershipId).map((member) => {
-              const membershipId = member.membershipId!;
-              const allocation = expenseAllocations[membershipId] ?? { selected: false, amount: "", percentage: "" };
-              return (
-                <div key={membershipId} className={styles.categoryLimitRow}>
-                  <label>
-                    <input
-                      type={expenseSplitPolicy === "individual" ? "radio" : "checkbox"}
-                      name="expense-participant"
-                      checked={allocation.selected}
-                      onChange={(event) => {
-                        setExpenseAllocations((current) => {
-                          if (expenseSplitPolicy === "individual") {
-                            return Object.fromEntries(Object.entries(current).map(([id, value]) => [
-                              id,
-                              { ...value, selected: id === membershipId },
-                            ]));
-                          }
-                          return { ...current, [membershipId]: { ...allocation, selected: event.target.checked } };
-                        });
-                      }}
-                    />{" "}{member.name}
-                  </label>
-                  {allocation.selected && expenseSplitPolicy === "exact" && (
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      aria-label={t("tripWorkspace.budget.splitAmountFor", { name: member.name })}
-                      value={allocation.amount}
-                      onChange={(event) => setExpenseAllocations((current) => ({
-                        ...current,
-                        [membershipId]: { ...allocation, amount: event.target.value },
-                      }))}
-                    />
-                  )}
-                  {allocation.selected && expenseSplitPolicy === "percentage" && (
-                    <Input
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.01"
-                      aria-label={t("tripWorkspace.budget.splitPercentageFor", { name: member.name })}
-                      value={allocation.percentage}
-                      onChange={(event) => setExpenseAllocations((current) => ({
-                        ...current,
-                        [membershipId]: { ...allocation, percentage: event.target.value },
-                      }))}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
         </div>
       </Modal>
 

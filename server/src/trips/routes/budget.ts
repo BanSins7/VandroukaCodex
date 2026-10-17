@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { withTransaction, type DbClient } from "../../db.js";
+import { query, withTransaction, type DbClient } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, authorizeTrip } from "../access.js";
@@ -115,19 +115,71 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
     const { currency, total_budget, total_spent, traveler_count, warnings, categories } = payload;
     return res.json({ currency, total_budget, total_spent, traveler_count, warnings, categories, read_only: true });
   }
-  if (authorization.access.role === "member") {
-    // Every trip member may see the shared expense ledger and per-participant
-    // totals. Editing the shared budget remains organizer-only. Previously the
-    // response stripped participant_totals and other members' allocations, so
-    // invited participants saw only their own spending even though the trip is
-    // collaborative.
-    return res.json({
-      ...payload,
-      view: "member",
-      can_edit_shared: false,
-    });
+
+  // Return only the requesting participant's manual expenses and personal limits.
+  // The shared ledger remains intact in storage but is not exposed to other participants.
+  const personalRows = await query<{ total_limit: string; category_limits_json: Record<string, number> }>(
+    "SELECT total_limit, category_limits_json FROM trip_personal_budgets WHERE trip_id = $1 AND user_id = $2",
+    [tripId, req.user!.sub]
+  );
+  const saved = personalRows[0];
+  const ownExpenses = payload.expenses.filter((expense) =>
+    expense.paid_by === req.user!.sub && expense.sourceKind === "manual"
+  );
+  const limits = saved?.category_limits_json ?? {};
+  const total = ownExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const ownCategories = payload.categories.map((category) => ({
+    ...category,
+    limit: Number(limits[category.id] ?? 0),
+    spent: ownExpenses.filter((expense) => expense.categoryId === category.id)
+      .reduce((sum, expense) => sum + expense.amount, 0),
+  }));
+  return res.json({
+    currency: payload.currency,
+    total_budget: Number(saved?.total_limit ?? 0),
+    total_spent: total,
+    my_total: total,
+    traveler_count: 1,
+    warnings: [],
+    categories: ownCategories,
+    balances: [],
+    expenses: ownExpenses,
+    participant_totals: [],
+    view: "member",
+    can_edit_shared: false,
+  });
+});
+
+const personalBudgetSchema = z.object({
+  total_budget: z.number().finite().min(0).max(1_000_000),
+  categories: z.array(z.object({
+    id: z.string().min(1).max(70),
+    limit: z.number().finite().min(0).max(1_000_000),
+  })).max(30),
+});
+
+budgetRouter.patch("/personal", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "budget:write");
+  if (!access || access.role === "curator") return res.status(403).json({ error: "Budget access forbidden" });
+  const parsed = personalBudgetSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid personal budget" });
+  const { total_budget, categories } = parsed.data;
+  if (new Set(categories.map((category) => category.id)).size !== categories.length) {
+    return res.status(400).json({ error: "Duplicate category limits" });
   }
-  res.json({ ...payload, view: "organizer", can_edit_shared: true });
+  try {
+    await query(
+      `INSERT INTO trip_personal_budgets (trip_id, user_id, total_limit, category_limits_json)
+       VALUES ($1, $2, $3, $4::jsonb)
+       ON CONFLICT (trip_id, user_id)
+       DO UPDATE SET total_limit = EXCLUDED.total_limit,
+         category_limits_json = EXCLUDED.category_limits_json, updated_at = NOW()`,
+      [tripId, req.user!.sub, total_budget, JSON.stringify(Object.fromEntries(categories.map((category) => [category.id, category.limit])))]
+    );
+    hub.broadcast(tripId, { type: "budget_updated" });
+    return res.json({ ok: true });
+  } catch (error) { return sendBudgetError(res, error); }
 });
 
 const budgetPatchSchema = z.object({
@@ -208,6 +260,27 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
             );
           }
         }
+        // Convert personal caps atomically when the organizer changes currency.
+        const personalRows = await client.query<{
+          user_id: string; total_limit: string; category_limits_json: Record<string, number>;
+        }>(
+          "SELECT user_id, total_limit, category_limits_json FROM trip_personal_budgets WHERE trip_id = $1 FOR UPDATE",
+          [tripId]
+        );
+        for (const personal of personalRows.rows) {
+          const nextCategories = Object.fromEntries(
+            Object.entries(personal.category_limits_json ?? {}).map(([id, limit]) => [
+              id, convertCurrency(Number(limit), currentCurrency, nextCurrency),
+            ])
+          );
+          await client.query(
+            `UPDATE trip_personal_budgets
+             SET total_limit = $1, category_limits_json = $2::jsonb, updated_at = NOW()
+             WHERE trip_id = $3 AND user_id = $4`,
+            [convertCurrency(Number(personal.total_limit), currentCurrency, nextCurrency),
+              JSON.stringify(nextCategories), tripId, personal.user_id]
+          );
+        }
         if (!parsed.data.categories) {
           const categories = await client.query<{ id: string; limit_amount: string }>(
             "SELECT id, limit_amount FROM budget_categories WHERE trip_id = $1 FOR UPDATE",
@@ -275,8 +348,8 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
   const categoryId = parsed.data.category_id ?? parsed.data.categoryId ?? "other";
   const paidBy = parsed.data.paid_by ?? parsed.data.paidBy ?? req.user!.sub;
   const currency = parsed.data.currency ?? access.trip.currency ?? "BYN";
-  if (access.role === "member" && paidBy !== req.user!.sub) {
-    return res.status(403).json({ error: "Members can record only expenses they paid", code: "BUDGET_PAYER_FORBIDDEN" });
+  if (paidBy !== req.user!.sub) {
+    return res.status(403).json({ error: "You may only record your own expenses", code: "BUDGET_PAYER_FORBIDDEN" });
   }
   try {
     const created = await withTransaction(async (client) => {
@@ -284,14 +357,19 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
       if (!participants.some((participant) => participant.userId === paidBy)) {
         throw new BudgetAllocationError(400, "BUDGET_PAYER_INVALID", "Payer is not an active trip member");
       }
-      const allocationInput = normalizedAllocations(parsed.data.allocations);
-      const legacyUserIds = parsed.data.split_with ?? parsed.data.splitWith;
-      const membershipIds = allocationInput?.map((allocation) => allocation.membershipId)
-        ?? (legacyUserIds
-          ? await membershipIdsFromLegacyUsers(client, tripId, legacyUserIds)
-          : [participants.find((participant) => participant.userId === paidBy)!.membershipId]);
-      const splitPolicy = (parsed.data.split_policy ?? parsed.data.splitPolicy
-        ?? (membershipIds.length === 1 ? "individual" : "equal")) as BudgetSplitPolicy;
+      const own = participants.find((person) => person.userId === req.user!.sub);
+      if (!own) throw new BudgetAllocationError(403, "BUDGET_OWN_EXPENSE_ONLY", "Not an active member");
+      const requested = normalizedAllocations(parsed.data.allocations);
+      const legacyUsers = parsed.data.split_with ?? parsed.data.splitWith;
+      if ((requested && requested.some((entry) => entry.membershipId !== own.membershipId))
+        || (legacyUsers && legacyUsers.some((id) => id !== req.user!.sub))
+        || (parsed.data.split_policy && parsed.data.split_policy !== "individual")
+        || (parsed.data.splitPolicy && parsed.data.splitPolicy !== "individual")) {
+        throw new BudgetAllocationError(403, "BUDGET_OWN_EXPENSE_ONLY", "Expenses cannot be assigned to someone else");
+      }
+      const allocationInput = undefined;
+      const membershipIds = [own.membershipId];
+      const splitPolicy: BudgetSplitPolicy = "individual";
       const id = uuid();
       await client.query(
         `INSERT INTO budget_expenses (
@@ -398,15 +476,14 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
         throw new BudgetAllocationError(409, "BUDGET_REVISION_CONFLICT", "Expense changed", existing);
       }
       if (
-        access.role === "member" &&
-        (existing.source_kind !== "manual" || (existing.created_by !== req.user!.sub && existing.paid_by !== req.user!.sub))
+        (existing.source_kind !== "manual" || existing.created_by !== req.user!.sub || existing.paid_by !== req.user!.sub)
       ) {
         throw new BudgetAllocationError(403, "BUDGET_EXPENSE_FORBIDDEN", "Members can edit only their own manual expenses");
       }
 
       const paidBy = parsed.data.paid_by ?? parsed.data.paidBy ?? existing.paid_by;
-      if (access.role === "member" && paidBy !== req.user!.sub) {
-        throw new BudgetAllocationError(403, "BUDGET_PAYER_FORBIDDEN", "Members cannot assign another payer");
+      if (paidBy !== req.user!.sub) {
+        throw new BudgetAllocationError(403, "BUDGET_PAYER_FORBIDDEN", "You cannot assign another payer");
       }
       const participants = await loadBudgetParticipantsInTx(client, tripId, true);
       if (!participants.some((participant) => participant.userId === paidBy)) {
@@ -415,32 +492,19 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
 
       const amount = parsed.data.amount ?? Number(existing.amount);
       const currency = parsed.data.currency ?? existing.currency;
-      const splitPolicy = (parsed.data.split_policy ?? parsed.data.splitPolicy ?? existing.split_policy) as BudgetSplitPolicy;
-      const allocationInput = normalizedAllocations(parsed.data.allocations);
-      const legacyUserIds = parsed.data.split_with ?? parsed.data.splitWith;
-      const currentAllocations = await client.query<{
-        membership_id: string | null;
-        amount: string;
-        percentage: string | null;
-      }>(
-        "SELECT membership_id, amount, percentage FROM budget_expense_allocations WHERE expense_id = $1 ORDER BY participant_user_id",
-        [existing.id]
-      );
-      const membershipIds = allocationInput?.map((allocation) => allocation.membershipId)
-        ?? (legacyUserIds
-          ? await membershipIdsFromLegacyUsers(client, tripId, legacyUserIds)
-          : currentAllocations.rows.flatMap((allocation) => allocation.membership_id ? [allocation.membership_id] : []));
-      if (membershipIds.length === 0) {
-        membershipIds.push(participants.find((participant) => participant.userId === paidBy)!.membershipId);
+      const own = participants.find((person) => person.userId === req.user!.sub);
+      if (!own) throw new BudgetAllocationError(403, "BUDGET_OWN_EXPENSE_ONLY", "Not an active member");
+      const requested = normalizedAllocations(parsed.data.allocations);
+      const legacyUsers = parsed.data.split_with ?? parsed.data.splitWith;
+      if ((requested && requested.some((entry) => entry.membershipId !== own.membershipId))
+        || (legacyUsers && legacyUsers.some((id) => id !== req.user!.sub))
+        || (parsed.data.split_policy && parsed.data.split_policy !== "individual")
+        || (parsed.data.splitPolicy && parsed.data.splitPolicy !== "individual")) {
+        throw new BudgetAllocationError(403, "BUDGET_OWN_EXPENSE_ONLY", "Expenses cannot be split with other members");
       }
-      if (
-        parsed.data.amount !== undefined &&
-        (splitPolicy === "exact" || splitPolicy === "percentage") &&
-        !allocationInput
-      ) {
-        throw new BudgetAllocationError(400, "BUDGET_ALLOCATIONS_REQUIRED", "Changing this amount requires updated allocations");
-      }
-
+      const splitPolicy: BudgetSplitPolicy = "individual";
+      const allocationInput = undefined;
+      const membershipIds = [own.membershipId];
       const setClauses = [
         "title = $1",
         "amount = $2",
@@ -480,26 +544,16 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
       if (!result.rows[0]) {
         throw new BudgetAllocationError(409, "BUDGET_REVISION_CONFLICT", "Expense changed", existing);
       }
-      const allocationChanged = parsed.data.amount !== undefined
-        || parsed.data.split_policy !== undefined
-        || parsed.data.splitPolicy !== undefined
-        || parsed.data.allocations !== undefined
-        || parsed.data.split_with !== undefined
-        || parsed.data.splitWith !== undefined;
-      const allocations = allocationChanged
-        ? await replaceBudgetAllocationsInTx(client, {
-            tripId,
-            expenseId: existing.id,
-            amount,
-            splitPolicy,
-            membershipIds,
-            allocations: allocationInput,
-          })
-        : currentAllocations.rows.map((allocation) => ({
-            membershipId: allocation.membership_id,
-            amount: Number(allocation.amount),
-            percentage: allocation.percentage == null ? null : Number(allocation.percentage),
-          }));
+      // Reassign to the authenticated owner on every update, including legacy split rows.
+      const allocations = await replaceBudgetAllocationsInTx(client, {
+        tripId,
+        expenseId: existing.id,
+        amount,
+        splitPolicy,
+        membershipIds,
+        allocations: allocationInput,
+      });
+      const allocationChanged = true;
       if (allocationChanged) {
         await client.query("UPDATE budget_expenses SET split_with = $1 WHERE id = $2", [
           allocations.map((allocation) => "userId" in allocation ? allocation.userId : null).filter(Boolean),
@@ -555,8 +609,7 @@ budgetRouter.delete("/expenses/:expenseId", async (req: AuthedRequest, res) => {
         throw new BudgetAllocationError(409, "BUDGET_REVISION_CONFLICT", "Expense changed", existing);
       }
       if (
-        access.role === "member" &&
-        (existing.source_kind !== "manual" || (existing.created_by !== req.user!.sub && existing.paid_by !== req.user!.sub))
+        (existing.source_kind !== "manual" || existing.created_by !== req.user!.sub || existing.paid_by !== req.user!.sub)
       ) {
         throw new BudgetAllocationError(403, "BUDGET_EXPENSE_FORBIDDEN", "Members can delete only their own manual expenses");
       }

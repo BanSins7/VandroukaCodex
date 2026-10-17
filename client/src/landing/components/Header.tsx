@@ -43,6 +43,7 @@ export default function Header() {
     : isSupportedLocale(i18n.language)
       ? i18n.language
       : DEFAULT_LOCALE;
+  const isHomePage = pathname === "/" || SUPPORTED_LOCALES.some((code) => pathname === `/${code}` || pathname === `/${code}/`);
   const authUrl = platformAuthUrl(currentLocale);
   const plannerUrl = platformPlannerUrl(currentLocale);
   const homeUrl = platformPageUrl("/", currentLocale);
@@ -55,7 +56,7 @@ export default function Header() {
   ];
 
   return (
-    <header ref={headerRef} className="beltrip-landing-header fixed top-0 left-0 w-full z-50 flex items-center justify-between gap-2 px-2.5 py-3 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300">
+    <header ref={headerRef} className={`beltrip-landing-header${isHomePage ? " beltrip-landing-header-home" : ""} fixed top-0 left-0 w-full z-50 flex items-center justify-between gap-2 px-2.5 py-3 sm:px-6 sm:py-6 lg:px-12 border-b border-white/20 shadow-[0_4px_30px_rgba(0,0,0,0.05)] backdrop-blur-md bg-white/40 transition-all duration-300`}>
       <Link href={homeUrl} className="flex min-w-0 items-center gap-2 cursor-pointer group" aria-label={settings.siteName}>
         <img
           src={settings.logoUrl}
