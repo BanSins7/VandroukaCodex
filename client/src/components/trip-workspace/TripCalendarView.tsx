@@ -981,6 +981,9 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     [locale, tripId]
   );
 
+  // With phone navigation buttons hidden, an edge swipe moves between weeks.
+  const weekSwipeRef = useRef<{ x: number; y: number; atStart: boolean; atEnd: boolean } | null>(null);
+
   const handleToday = () => {
     setDirection(0);
     setWeekOffset(0);
@@ -1373,6 +1376,28 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
         <div
           key={weekOffset}
           className={styles.weekGrid}
+          onTouchStart={(event) => {
+            if (!window.matchMedia("(max-width: 480px)").matches || activeId) return;
+            const touch = event.touches[0];
+            const grid = event.currentTarget;
+            if (!touch) return;
+            weekSwipeRef.current = {
+              x: touch.clientX, y: touch.clientY,
+              atStart: grid.scrollLeft <= 5,
+              atEnd: grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 5,
+            };
+          }}
+          onTouchEnd={(event) => {
+            const start = weekSwipeRef.current;
+            weekSwipeRef.current = null;
+            const touch = event.changedTouches[0];
+            if (!touch || !start || activeId) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            if (Math.abs(dx) < 85 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+            if (dx < 0 && start.atEnd) handleNext();
+            else if (dx > 0 && start.atStart) handlePrev();
+          }}
           role="region"
           aria-label={monthLabel}
           tabIndex={0}
