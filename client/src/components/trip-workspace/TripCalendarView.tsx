@@ -660,8 +660,6 @@ function SortableEventCard({
       ref={setNodeRef}
       style={style}
       className={styles.eventCardWrap}
-      {...attributes}
-      {...(!disabled ? listeners : {})}
     >
       <article
         className={cn(
@@ -688,9 +686,9 @@ function SortableEventCard({
           </button>
         )}
         {!disabled && (
-          <span className={styles.eventDragHandle} aria-hidden>
-            <GripVertical size={12} />
-          </span>
+          <button type="button" className={styles.eventDragHandle} {...attributes} {...listeners} aria-label={t("tripWorkspace.calendar.dragToReorder", "Переместить событие")} onClick={(e) => e.stopPropagation()}>
+            <GripVertical size={17} aria-hidden />
+          </button>
         )}
         <EventCardContent event={event} />
       </article>
@@ -1026,7 +1024,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     setAddEventCoordinates(null);
   };
 
-  const handleSaveNewEvent = async () => {
+  const handleSaveNewEvent = async (skipCoordinates = false) => {
     if (!addEventDate) return;
     const title = addEventTitle.trim();
     if (!title) {
@@ -1035,12 +1033,12 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
     }
 
     const addsRoutePoint = true;
-    if (addsRoutePoint && !addEventMapStep) {
+    if (addsRoutePoint && !addEventMapStep && !skipCoordinates) {
       setAddEventMapStep(true);
       setAddEventCoordinates(null);
       return;
     }
-    if (addsRoutePoint && !addEventCoordinates) {
+    if (addsRoutePoint && !addEventCoordinates && !skipCoordinates) {
       showToast.info(t("tripWorkspace.calendar.mapPointRequired"));
       return;
     }
@@ -1503,7 +1501,13 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             >
               {addEventMapStep ? t("common.back") : t("common.cancel")}
             </Button>
+            {addEventMapStep && (
+              <Button variant="outline" onClick={() => void handleSaveNewEvent(true)} disabled={savingEvent}>
+                {t("tripWorkspace.calendar.skipCoordinates", "Пропустить")}
+              </Button>
+            )}
             <Button
+              className={styles.addEventSaveButton}
               onClick={() => void handleSaveNewEvent()}
               disabled={savingEvent || (addEventMapStep && !addEventCoordinates)}
             >

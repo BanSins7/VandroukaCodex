@@ -3,12 +3,11 @@
 import { Crown, Users, X } from "lucide-react";
 import { useMemo, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import { Avatar, Badge, ProgressBar } from "@/components/ui";
+import { Avatar } from "@/components/ui";
 import { useOptionalGroupChatState } from "@/contexts/GroupChatContext";
 import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type TripMember } from "@/store/tripsStore";
 import { cn } from "@/lib/utils";
-import { memberStatusLabel, readinessScore, statusTone } from "./tripGroupMemberUtils";
 import { TripInviteControls } from "./TripInviteControls";
 import { TripMemberProfileModal } from "./TripMemberProfileModal";
 import styles from "./TripChatParticipantsPanel.module.scss";
@@ -51,18 +50,12 @@ export function TripChatParticipantsPanel({
   const isSolo = trip?.workspaceMode === "solo" || members.length === 0;
   const pendingCount = trip?.pendingInvites?.filter((i) => i.status === "pending").length ?? 0;
 
-  const avgReadiness = members.length
-    ? Math.round(members.reduce((sum, m) => sum + readinessScore(m.status), 0) / members.length)
-    : 0;
-
   const onlineUserIds = useMemo(() => {
     const ids = new Set(groupChat?.onlineUsers.map((u) => u.userId) ?? []);
     if (user?.id) ids.add(user.id);
     if (groupChat?.connected) ids.add(user?.id ?? "me");
     return ids;
   }, [groupChat?.connected, groupChat?.onlineUsers, user?.id]);
-
-  const statusLabel = (status: TripMember["status"] | undefined) => memberStatusLabel(status, t);
 
   const isOnline = (memberId: string) => onlineUserIds.has(memberId);
 
@@ -101,13 +94,6 @@ export function TripChatParticipantsPanel({
                     count: members.length,
                   })}
                 </span>
-              </div>
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryLabel}>
-                  {t("tripWorkspace.chat.participantsPanel.readiness")}
-                </span>
-                <strong className={styles.summaryValue}>{avgReadiness}%</strong>
-                <ProgressBar value={avgReadiness} size="sm" className={styles.summaryBar} />
               </div>
               {pendingCount > 0 && (
                 <div className={styles.summaryStat}>
@@ -169,9 +155,6 @@ export function TripChatParticipantsPanel({
                         )}
                         {member.location && <span className={styles.location}>{member.location}</span>}
                       </div>
-                      <Badge tone={statusTone(member.status)} size="sm">
-                        {statusLabel(member.status)}
-                      </Badge>
                     </div>
                   </button>
                 </li>

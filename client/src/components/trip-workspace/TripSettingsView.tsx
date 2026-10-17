@@ -16,7 +16,6 @@ import { useAuthStore } from "@/store/authStore";
 import { useTripsStore, type Trip, type TripMember } from "@/store/tripsStore";
 import { TripInviteControls } from "./TripInviteControls";
 import { QRModal } from "@/components/QRModal";
-import { memberStatusLabel } from "./tripGroupMemberUtils";
 import { copyShareLink, exportTripRoutePlanToExcel, exportTripRoutePlanToPDF, type TripRoutePlanExport } from "@/lib/pdfExport";
 import type { TravelRoute } from "@/lib/ai";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
@@ -693,7 +692,7 @@ export function TripSettingsView({ tripId }: TripSettingsViewProps) {
                         </div>
                         <span className={styles.memberMeta}>
                           {member.email}
-                          {member.status ? ` · ${memberStatusLabel(member.status, t)}` : ""}
+                          
                         </span>
                       </div>
                       {isOrganizer && member.id !== trip.ownerId && member.id !== user?.id && (
