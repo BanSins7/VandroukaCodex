@@ -830,6 +830,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
   const pathname = usePathname();
   const locale = getLocaleFromPath(pathname) ?? DEFAULT_LOCALE;
   const dateLocale = DATE_LOCALES[normalizeAppLocale(i18n.language)];
+  const skipCoordinatesLabel = { ru: "Пропустить", be: "Прапусціць", en: "Skip", zh: "跳过" }[normalizeAppLocale(i18n.language)];
   const { isGuest } = useAuthStore();
   const { ensureAuth, gate } = useAuthGate(
     t("tripWorkspace.calendar.guestCreateHint")
@@ -1528,7 +1529,7 @@ export function TripCalendarView({ tripId }: TripCalendarViewProps) {
             </Button>
             {addEventMapStep && (
               <Button variant="outline" onClick={() => void handleSaveNewEvent(true)} disabled={savingEvent}>
-                {t("tripWorkspace.calendar.skipCoordinates", "Пропустить")}
+                {skipCoordinatesLabel}
               </Button>
             )}
             <Button
