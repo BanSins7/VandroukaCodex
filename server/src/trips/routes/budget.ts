@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { withTransaction, type DbClient } from "../../db.js";
+import { query, withTransaction, type DbClient } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember, authorizeTrip } from "../access.js";
@@ -115,19 +115,71 @@ budgetRouter.get("/", async (req: AuthedRequest, res) => {
     const { currency, total_budget, total_spent, traveler_count, warnings, categories } = payload;
     return res.json({ currency, total_budget, total_spent, traveler_count, warnings, categories, read_only: true });
   }
-  if (authorization.access.role === "member") {
-    // Every trip member may see the shared expense ledger and per-participant
-    // totals. Editing the shared budget remains organizer-only. Previously the
-    // response stripped participant_totals and other members' allocations, so
-    // invited participants saw only their own spending even though the trip is
-    // collaborative.
-    return res.json({
-      ...payload,
-      view: "member",
-      can_edit_shared: false,
-    });
+
+  // Return only the requesting participant's manual expenses and personal limits.
+  // The shared ledger remains intact in storage but is not exposed to other participants.
+  const personalRows = await query<{ total_limit: string; category_limits_json: Record<string, number> }>(
+    "SELECT total_limit, category_limits_json FROM trip_personal_budgets WHERE trip_id = $1 AND user_id = $2",
+    [tripId, req.user!.sub]
+  );
+  const saved = personalRows[0];
+  const ownExpenses = payload.expenses.filter((expense) =>
+    expense.paid_by === req.user!.sub && expense.sourceKind === "manual"
+  );
+  const limits = saved?.category_limits_json ?? {};
+  const total = ownExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const ownCategories = payload.categories.map((category) => ({
+    ...category,
+    limit: Number(limits[category.id] ?? 0),
+    spent: ownExpenses.filter((expense) => expense.categoryId === category.id)
+      .reduce((sum, expense) => sum + expense.amount, 0),
+  }));
+  return res.json({
+    currency: payload.currency,
+    total_budget: Number(saved?.total_limit ?? 0),
+    total_spent: total,
+    my_total: total,
+    traveler_count: 1,
+    warnings: [],
+    categories: ownCategories,
+    balances: [],
+    expenses: ownExpenses,
+    participant_totals: [],
+    view: "member",
+    can_edit_shared: false,
+  });
+});
+
+const personalBudgetSchema = z.object({
+  total_budget: z.number().finite().min(0).max(1_000_000),
+  categories: z.array(z.object({
+    id: z.string().min(1).max(70),
+    limit: z.number().finite().min(0).max(1_000_000),
+  })).max(30),
+});
+
+budgetRouter.patch("/personal", async (req: AuthedRequest, res) => {
+  const tripId = req.params.tripId!;
+  const access = await assertTripMember(tripId, req.user!.sub, "budget:write");
+  if (!access || access.role === "curator") return res.status(403).json({ error: "Budget access forbidden" });
+  const parsed = personalBudgetSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid personal budget" });
+  const { total_budget, categories } = parsed.data;
+  if (new Set(categories.map((category) => category.id)).size !== categories.length) {
+    return res.status(400).json({ error: "Duplicate category limits" });
   }
-  res.json({ ...payload, view: "organizer", can_edit_shared: true });
+  try {
+    await query(
+      `INSERT INTO trip_personal_budgets (trip_id, user_id, total_limit, category_limits_json)
+       VALUES ($1, $2, $3, $4::jsonb)
+       ON CONFLICT (trip_id, user_id)
+       DO UPDATE SET total_limit = EXCLUDED.total_limit,
+         category_limits_json = EXCLUDED.category_limits_json, updated_at = NOW()`,
+      [tripId, req.user!.sub, total_budget, JSON.stringify(Object.fromEntries(categories.map((category) => [category.id, category.limit])))]
+    );
+    hub.broadcast(tripId, { type: "budget_updated" });
+    return res.json({ ok: true });
+  } catch (error) { return sendBudgetError(res, error); }
 });
 
 const budgetPatchSchema = z.object({
