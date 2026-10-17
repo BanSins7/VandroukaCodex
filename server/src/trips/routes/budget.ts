@@ -260,6 +260,27 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
             );
           }
         }
+        // Convert personal caps atomically when the organizer changes currency.
+        const personalRows = await client.query<{
+          user_id: string; total_limit: string; category_limits_json: Record<string, number>;
+        }>(
+          "SELECT user_id, total_limit, category_limits_json FROM trip_personal_budgets WHERE trip_id = $1 FOR UPDATE",
+          [tripId]
+        );
+        for (const personal of personalRows.rows) {
+          const nextCategories = Object.fromEntries(
+            Object.entries(personal.category_limits_json ?? {}).map(([id, limit]) => [
+              id, convertCurrency(Number(limit), currentCurrency, nextCurrency),
+            ])
+          );
+          await client.query(
+            `UPDATE trip_personal_budgets
+             SET total_limit = $1, category_limits_json = $2::jsonb, updated_at = NOW()
+             WHERE trip_id = $3 AND user_id = $4`,
+            [convertCurrency(Number(personal.total_limit), currentCurrency, nextCurrency),
+              JSON.stringify(nextCategories), tripId, personal.user_id]
+          );
+        }
         if (!parsed.data.categories) {
           const categories = await client.query<{ id: string; limit_amount: string }>(
             "SELECT id, limit_amount FROM budget_categories WHERE trip_id = $1 FOR UPDATE",

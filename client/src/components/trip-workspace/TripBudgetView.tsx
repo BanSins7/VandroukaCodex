@@ -528,16 +528,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
       if (!isGuest) {
         try {
-          await saveTripBudget(tripId, {
-            total_budget: nextBudget.totalBudget,
-            currency: draftCurrency,
-            categories: nextBudget.categories.map((category) => ({
-              id: category.id,
-              limit: category.limit,
-              spent: category.spent,
-            })),
-          });
-          await updateTrip(tripId, { totalBudget: nextBudget.totalBudget, currency: draftCurrency });
+          await saveTripBudget(tripId, { currency: draftCurrency });
           await refetch();
         } catch {
           setBudget(previous);
@@ -552,7 +543,7 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
       return;
     }
     if (!isGuest) {
-      await saveTripBudget(tripId, { total_budget: budget.totalBudget }).catch(() => undefined);
+      // No shared-budget write when a participant keeps their current currency.
     }
     setBudget((prev) => ({ ...prev, currency: draftCurrency }));
     setCurrencyOpen(false);
@@ -655,14 +646,12 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
 
           <div className={styles.totalAmount}>
             <span className={styles.totalSpent}>{formatBudgetAmount(budget.totalSpent, budget.currency)}</span>
-            {(
-              <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
-                / {formatBudgetAmount(budget.totalBudget, budget.currency)}
-              </button>
-            )}
+            <button type="button" className={styles.totalLimitBtn} onClick={openEditBudget}>
+              {budget.totalBudget > 0 ? `/ ${formatBudgetAmount(budget.totalBudget, budget.currency)}` : t("tripWorkspace.budget.editBudget")}
+            </button>
           </div>
 
-          <div className={styles.totalBar} aria-hidden>
+          {budget.totalBudget > 0 && <div className={styles.totalBar} aria-hidden>
             <span
               className={cn(
                 styles.totalBarFill,
@@ -671,15 +660,15 @@ export function TripBudgetView({ tripId }: TripBudgetViewProps) {
               )}
               style={{ width: `${Math.min(100, spentPercent)}%` }}
             />
-          </div>
+          </div>}
 
           <div className={styles.totalFooter}>
             {budget.totalBudget > 0 && <span>{t("tripWorkspace.budget.percentSpent", { percent: spentPercent })}</span>}
-            <span>
+            {budget.totalBudget > 0 && <span>
               {t("tripWorkspace.budget.remaining", {
                 amount: formatBudgetAmount(remaining, budget.currency),
               })}
-            </span>
+            </span>}
           </div>
         </section>
 
