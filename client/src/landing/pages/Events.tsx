@@ -102,6 +102,9 @@ export default function Events() {
               {t("events.allTitle")}
             </h1>
 
+            {events.some((event) => isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear())) ? (
+              <p className="beltrip-annual-date-notice">{annualEventDateNotice(locale)}</p>
+            ) : null}
             <div className="mt-8 flex flex-wrap gap-2 md:gap-3">
               {CATEGORIES.map((cat) => (
                 <button
@@ -280,11 +283,7 @@ export default function Events() {
                         <span className="inline-flex max-w-full rounded-full border border-white/40 bg-white/20 px-4 py-1.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md md:text-xs">
                           {event.category}
                         </span>
-                          {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
-                            <span className="beltrip-annual-date-badge mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
-                              {annualEventDateNotice(locale)}
-                            </span>
-                          ) : null}
+
                       </div>
 
                       <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
