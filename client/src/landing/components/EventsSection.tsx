@@ -79,11 +79,14 @@ export default function EventsSection() {
           <h2 className="text-[40px] font-black uppercase tracking-tight text-black md:text-[80px]">
             {t("events.title")}
           </h2>
+            {events.some((event) => isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear())) ? (
+              <p className="beltrip-annual-date-notice">{annualEventDateNotice(locale)}</p>
+            ) : null}
         </div>
 
-        <div className="flex w-full flex-col items-start gap-8 lg:flex-row lg:gap-16">
-          <div className="relative flex w-full shrink-0 flex-col items-center lg:w-[300px] lg:items-start">
-            <div className="relative z-20 mb-6 w-full md:mb-8">
+        <div className="beltrip-landing-events-layout flex w-full flex-col items-start gap-8 lg:flex-row lg:gap-16">
+          <div className="beltrip-landing-events-calendar relative flex w-full shrink-0 flex-col items-center lg:w-[300px] lg:items-start">
+            <div className="beltrip-landing-events-month relative z-20 mb-6 w-full md:mb-8">
               <button
                 aria-label={t("publicUi.chooseMonth")}
                 aria-expanded={isDropdownOpen}
@@ -195,7 +198,7 @@ export default function EventsSection() {
             </div>
           </div>
 
-          <div className="flex w-full flex-1 flex-col">
+          <div className="beltrip-landing-events-results flex w-full flex-1 flex-col">
             <div className="beltrip-event-cards grid max-w-[1120px] grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-6">
               {events.length > 0 ? (
                 events.map((event) => (
@@ -223,11 +226,7 @@ export default function EventsSection() {
                       <span className="rounded-full border border-white/40 bg-white/20 px-4 py-1.5 text-[10px] font-medium uppercase tracking-wider text-white backdrop-blur-md md:text-xs">
                         {event.category}
                       </span>
-                            {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
-                              <span className="beltrip-annual-date-badge mt-2 block w-fit rounded-full border border-white/30 bg-black/55 px-3 py-1 text-[10px] font-semibold text-white">
-                                {annualEventDateNotice(locale)}
-                              </span>
-                            ) : null}
+
                     </div>
 
                     <div className="absolute inset-x-0 bottom-0 p-5 md:p-6">
@@ -240,7 +239,7 @@ export default function EventsSection() {
               ) : null}
             </div>
 
-            <div className="mt-10 flex justify-start lg:justify-end md:mt-12">
+            <div className="beltrip-landing-events-view-all mt-10 flex justify-start lg:justify-end md:mt-12">
               <Link
                 href={withLocale("/events", locale)}
                 className="inline-flex items-center gap-2 rounded-full bg-black px-8 py-4 text-sm font-bold uppercase tracking-widest text-white transition-colors hover:bg-neutral-800"
