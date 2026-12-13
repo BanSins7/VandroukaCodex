@@ -447,8 +447,3 @@
 @media (max-width: 620px) {
   .allEventsGrid { grid-template-columns: 1fr; }
 }
-
-/* Hide uncertain annual-date badges on phone cards, preserve tablet/desktop. */
-@media (max-width: 480px) {
-  .mobileAnnualNotice { display: none; }
-}
