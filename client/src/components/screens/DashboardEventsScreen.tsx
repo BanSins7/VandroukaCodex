@@ -208,7 +208,7 @@ export function DashboardEventsScreen() {
         <div className={styles.eventsPanel}>
           <div className={styles.eventsHead}>
             <div>
-              <span>{selection.mode === "seasonal" ? annualEventDateNotice(locale) : t("events.onSelectedDay")}</span>
+              <span>{events.some((event) => isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear())) ? annualEventDateNotice(locale) : t("events.onSelectedDay")}</span>
               <strong>{new Intl.DateTimeFormat(localeTag, { day: "numeric", month: "long" }).format(visibleDate)}</strong>
             </div>
             <Link href={withLocale("/events", locale)} className={styles.openAll}>{t("events.viewAll")}</Link>
@@ -236,9 +236,7 @@ export function DashboardEventsScreen() {
                     </div>
                     <div className={styles.eventBody}>
                       <h2>{event.title}</h2>
-                      {isAnnualSourceEvent(event) && !eventDateConfirmedForYear(event, visibleDate.getFullYear()) ? (
-                        <p className={styles.mobileAnnualNotice}>{annualEventDateNotice(locale)}</p>
-                      ) : null}
+
                       {event.location ? (
                         <p><MapPin size={14} aria-hidden />{event.location}</p>
                       ) : null}

@@ -460,7 +460,7 @@ Belarus.travel scraping is a manual one-shot ETL only and must never run from ap
 - Public `GET /api/cms/events` is allowlist-filtered *after* serialization: published + verified or archived + verified/historical only. A draft/unknown CMS status must never be mapped to `published`.
 - All 179 historical source rows are annual event **series**, not automatically confirmed dates for subsequent years. The public date wheel may use their months as seasonal discovery only; exact matching of day requires a verified edition in the selected year. Never mutate route dates to fake a future edition.
 - For a confirmed new edition using the same `sourceRow`, suppress redundant seasonal baseline selection for that annual series.
-- Maintain consistent Russian/Belarusian/English/Chinese notices for unconfirmed annual-event dates across public and dashboard event cards.
+- Maintain consistent Russian/Belarusian/English/Chinese notices for unconfirmed annual-event dates outside public and dashboard card grids and on event detail pages; no annual-date badge on individual cards (product UI decision 2026-12-13). On the landing desktop calendar, align the cards to the selected date wheel center. Keep place titles responsive to card width; preserve full words wherever they fit. Run the updated mobile iPhone static regression and visual checks on desktop/tablet/phone.
 - New required offline regression: `node qa/verify-wave2.mjs`; original `qa/verify-cms-event-integrity.mjs` is retained. Live E2E and restore tests are separate release gates.
 - Payment processing, billing, WebPay, and associated business rules are explicitly outside this wave.
 

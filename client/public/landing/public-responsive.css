@@ -270,5 +270,78 @@ html { -webkit-text-size-adjust: 100%; }
     height: auto !important;
     aspect-ratio: 1 / 1;
   }
-  .beltrip-annual-date-badge { display: none !important; }
+}
+
+/* Landing card polish: annual date caveats are shown once outside card images. */
+.beltrip-annual-date-notice {
+  margin: 12px 0 0;
+  color: #595959;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.beltrip-landing-places .beltrip-place-card { container-type: inline-size; }
+.beltrip-landing-places .beltrip-place-card-title {
+  font-size: clamp(22px, 5vw, 54px);
+  font-size: clamp(22px, 8.2cqw, 54px);
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.beltrip-landing-events .beltrip-event-cards h3 {
+  font-size: 19px;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+.beltrip-landing-journal .beltrip-landing-journal-grid h3 {
+  word-break: normal;
+  overflow-wrap: break-word;
+  font-size: 11px;
+}
+@media (max-width: 520px) {
+  .beltrip-landing-journal .beltrip-landing-journal-grid h3 { font-size: 16px; }
+}
+@media (min-width: 640px) {
+  .beltrip-landing-journal .beltrip-landing-journal-grid h3 { font-size: 13px; }
+}
+@media (min-width: 768px) {
+  .beltrip-landing-events .beltrip-event-cards h3 { font-size: 21px; }
+  .beltrip-landing-journal .beltrip-landing-journal-grid h3 { font-size: 15px; }
+}
+@media (min-width: 1024px) {
+  /* The selected day is always centered in the wheel; the cards share that row. */
+  .beltrip-landing-events-layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 64px;
+    row-gap: 0;
+    align-items: center;
+    padding-bottom: 32px;
+  }
+  .beltrip-landing-events-calendar { display: contents; }
+  .beltrip-landing-events-month {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+  }
+  .beltrip-landing-events-layout > .beltrip-landing-events-calendar > .beltrip-date-selector {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .beltrip-landing-events-results {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    min-width: 0;
+    max-width: 1120px;
+    position: relative;
+  }
+  .beltrip-landing-events-view-all {
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+  }
 }
