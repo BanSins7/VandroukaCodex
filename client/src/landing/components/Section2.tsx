@@ -75,7 +75,7 @@ export default function Section2() {
             return (
             <div
               key={place.id}
-              className="flex-none w-full md:w-1/2 lg:w-1/3 h-[52svh] min-h-[360px] max-h-[700px] md:h-[60vh] md:min-h-[400px] relative group border-r border-black/5 overflow-hidden block"
+              className="beltrip-place-card flex-none w-full md:w-1/2 lg:w-1/3 h-[52svh] min-h-[360px] max-h-[700px] md:h-[60vh] md:min-h-[400px] relative group border-r border-black/5 overflow-hidden block"
             >
               <img
                 src={place.id === "braslav-lakes" ? "/braslavozera.jpg" : cmsMediaForSlot(media, `landing.place.${place.id}`, place.image)}
@@ -92,7 +92,7 @@ export default function Section2() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-black/90 pointer-events-none z-10"></div>
 
               <div className="absolute bottom-0 left-0 p-6 md:p-8 w-full z-20">
-                <h3 className="text-white text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter group-hover:text-white/75 transition-colors mb-2">
+                <h3 className="beltrip-place-card-title text-white text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter group-hover:text-white/75 transition-colors mb-2">
                   {place.title}
                 </h3>
               </div>
