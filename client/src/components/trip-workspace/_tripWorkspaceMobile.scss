@@ -1,0 +1,53 @@
+@use '../../styles/tokens' as *;
+
+@mixin trip-section-root-mobile {
+  @media (max-width: $bp-md - 1) {
+    overflow-x: hidden;
+  }
+}
+
+@mixin trip-section-title-mobile {
+  @media (max-width: $bp-md - 1) {
+    font-size: $fs-20;
+  }
+}
+
+@mixin trip-section-subtitle-hide-mobile {
+  @media (max-width: $bp-md - 1) {
+    display: none;
+  }
+}
+
+@mixin trip-horizontal-scroll-chips {
+  @media (max-width: $bp-md - 1) {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -$space-2;
+    margin-right: -$space-2;
+    padding-left: $space-2;
+    padding-right: $space-2;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+}
+
+@mixin trip-touch-target {
+  min-width: $touch-cmf;
+  min-height: $touch-cmf;
+}
+
+// TZ RESPONSIVE HARDENING
+@mixin trip-ultra-narrow {
+  @media (max-width: 420px) {
+    padding-inline: $space-4;
+  }
+}
