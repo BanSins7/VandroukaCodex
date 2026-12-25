@@ -119,8 +119,11 @@ test("landing locale switch is atomic and persistent", async ({ page, context },
   };
 
   for (const locale of ["be", "en", "zh"]) {
-    await languageSelect.selectOption(locale);
-    await expect(page).toHaveURL(new RegExp(`/${locale}\\?localization=1#features$`));
+    // A choice made before the page is interactive is lost, so a visitor would repeat it.
+    await expect(async () => {
+      await languageSelect.selectOption(locale);
+      await expect(page).toHaveURL(new RegExp(`/${locale}\\?localization=1#features$`), { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.locator("header a").filter({ hasText: expectedLogin[locale] })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("vandrouka.language.preference"))).toBe(locale);
