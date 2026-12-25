@@ -6,7 +6,7 @@
 
 ## Цель
 
-Прочитай `ALESYA_GUARDRAILS.md`. Реализуй per-participant origin/return, transport, verified route legs и различимые линии общей карты.
+Прочитай `docs/ALESYA_GUARDRAILS.md`. Реализуй per-participant origin/return, transport, verified route legs и различимые линии общей карты.
 
 ## Миграция
 

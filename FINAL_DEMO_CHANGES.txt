@@ -1,8 +1,0 @@
-Final pre-demo patch
-- Calendar/events public UI limited to the 55 events that have user-supplied photos.
-- The 55 cards use the supplied local photos and the enriched 1-125 JSON metadata.
-- CMS historical event archive is filtered so old photo-less events do not return to the public calendar.
-- Russian language selector text moved slightly right.
-- About page team section removed.
-- Trip start/origin marker is now shown for group trips too when departure is set.
-- First article/news preamble shortened.

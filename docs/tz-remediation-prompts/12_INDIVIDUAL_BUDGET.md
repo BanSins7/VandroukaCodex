@@ -6,7 +6,7 @@
 
 ## Цель
 
-Прочитай `ALESYA_GUARDRAILS.md`. Расширь ledger: участник видит свои activity/transport/lodging/food расходы; organizer — per-person breakdown и общий итог. Payment/checkout запрещены.
+Прочитай `docs/ALESYA_GUARDRAILS.md`. Расширь ledger: участник видит свои activity/transport/lodging/food расходы; organizer — per-person breakdown и общий итог. Payment/checkout запрещены.
 
 ## Владение
 

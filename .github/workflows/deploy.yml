@@ -40,11 +40,17 @@ jobs:
       - name: Build server
         run: npm --prefix server run build
 
+      - name: Server tests
+        run: npm --prefix server test
+
       - name: Install client dependencies
         run: npm ci --prefix client
 
       - name: Client type-check
         run: npm --prefix client run type-check
+
+      - name: Client tests
+        run: npm --prefix client test
 
       - name: Client production build
         env:
@@ -58,16 +64,13 @@ jobs:
           NEXT_PUBLIC_API_URL: /remote-api
         run: npm --prefix client run build
 
-      - name: Run production static QA
+      - name: Release gate
         run: node qa/run-production-static.mjs
 
       - name: Architecture and deployment invariants
         shell: bash
         run: |
           set -euo pipefail
-          ! grep -q 'mountLanding' server/src/index.ts
-          ! grep -q 'publicCmsRouter' server/src/index.ts
-          ! grep -q 'build:landing' server/package.json
           ! grep -R --line-number --fixed-strings 'localStorage.setItem("vandrouka.refreshToken"' client/src
           ! grep -R --line-number --fixed-strings 'localStorage.getItem("vandrouka.refreshToken"' client/src
           grep -q 'git -C "$REPO_DIR" worktree add --detach' deploy.sh

@@ -2,7 +2,7 @@
 
 ## Цель
 
-Доведи canonical catalog до проверяемого источника туристических мест и питания Беларуси. Прочитай `ALESYA_GUARDRAILS.md`; volatile lodging/transport не превращай в статический каталог.
+Доведи canonical catalog до проверяемого источника туристических мест и питания Беларуси. Прочитай `docs/ALESYA_GUARDRAILS.md`; volatile lodging/transport не превращай в статический каталог.
 
 ## Владение
 

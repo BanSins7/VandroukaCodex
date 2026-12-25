@@ -13,10 +13,9 @@ export const seedManifestFile = path.join(runtimeDir, "seed-manifest.json");
 
 const randomSecret = (bytes = 24) => crypto.randomBytes(bytes).toString("base64url");
 const randomPassword = () => `Qa!${randomSecret(18)}`;
-const base32Secret = () => {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  return Array.from(crypto.randomBytes(32), (byte) => alphabet[byte % alphabet.length]).join("");
-};
+
+// Trip A of the fixtures: the responsive suites open it.
+const responsiveTripId = "20000000-0000-4000-8000-000000000002";
 
 export function createRuntimeEnv() {
   const dbUser = "vandrouka_qa";
@@ -105,7 +104,7 @@ export function createRuntimeEnv() {
     ADMIN_EMAIL: "qa-payload-admin@example.test",
     ADMIN_PASSWORD: randomPassword(),
     ADMIN_NAME: "QA Payload Admin",
-    QA_TOTP_SECRET: base32Secret(),
+    QA_RESPONSIVE_TRIP_ID: responsiveTripId,
   };
 }
 
@@ -146,6 +145,9 @@ export function loadRuntimeEnv(required = false) {
     key, overridable.has(key) && process.env[key] !== undefined ? process.env[key] : value,
   ]));
   runtime.DATABASE_URL = runtime.QA_DATABASE_URL;
+  // The browser suites sign in to /admin with the account that the fixtures create.
+  runtime.QA_ADMIN_EMAIL = runtime.ADMIN_EMAIL;
+  runtime.QA_ADMIN_PASSWORD = runtime.ADMIN_PASSWORD;
   for (const [key, value] of Object.entries(runtime)) process.env[key] = String(value);
   const databaseUrl = runtime.QA_DATABASE_URL;
   assertQaDatabaseUrl(databaseUrl);

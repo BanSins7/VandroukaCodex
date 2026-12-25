@@ -21,11 +21,9 @@ desktop.ini
 !.env.example
 !client/.env.example
 !server/.env.example
-!server/landing/.env.example
 
 # Node
 node_modules/
-server/landing/node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -97,4 +95,8 @@ server/.cache/
 server/geoapify.local.key
 
 client/.next-dev/
-qa/load/auth-users.local.json
+qa/load/auth-users*.local.json
+
+# Reports of load tests
+qa*-summary.json
+qa-*-diagnostic.json

@@ -1,0 +1,98 @@
+name: Checks
+
+# Runs for every branch and every pull request. `deploy` has its own verification in deploy.yml.
+on:
+  push:
+    branches-ignore:
+      - deploy
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  code:
+    name: Types, lint and unit tests
+    # A pull request from this repository is already covered by the run for its branch.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci --prefix server
+          npm ci --prefix client
+      - name: Release gate
+        run: node qa/run-production-static.mjs
+      - name: Safety rules of the QA environment
+        run: node qa/env/safety.test.mjs
+      - name: Server types
+        run: npm --prefix server run type-check
+      - name: Server tests
+        run: npm --prefix server test
+      - name: Client types
+        run: npm --prefix client run type-check
+      - name: Client lint
+        run: npm --prefix client run lint
+      - name: Client tests
+        run: npm --prefix client test
+
+  platform:
+    name: API, database and browser tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            client/package-lock.json
+            server/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix server
+          npm ci --prefix client
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Build and start the platform
+        run: npm run qa:env:up -- --production
+      - name: First-load budget
+        run: npm run qa:bundle
+      - name: Database tests
+        run: npm run qa:db
+      - name: API tests
+        run: npm run qa:api
+      - name: Browser tests
+        run: npm run qa:e2e -- --project=chromium-1440 --trace=retain-on-failure
+      - name: Keep logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-artifacts
+          path: |
+            qa/artifacts/
+            qa/.runtime/logs/
+          retention-days: 7
+          include-hidden-files: true
+          if-no-files-found: ignore

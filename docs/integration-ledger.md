@@ -1,6 +1,6 @@
 # Integration ledger
 
-Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
+Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `docs/ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
 
 ## 2026-08-17 — Push-to-deploy webhook
 
@@ -173,3 +173,11 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - `tripsStore`, `TripRouteView`, `GroupChat` and `TripCalendarView` are split into data, logic and view files. Their exports and behaviour are unchanged.
 - 43 client files without any import were removed.
 - The rules that decide which CMS events are public moved to `client/src/lib/cmsEventRows.ts`, shared by the public answer and Alesya.
+
+## 2026-12-25 — Tests, CI and documentation
+
+- `.github/workflows/checks.yml` runs types, lint, unit, database, API and browser tests for every branch and pull request.
+- The scripts that searched the sources for strings are gone. Their useful rules became tests: `test:events`, `test:trips`, `test:transport` in the client, `test:route`, `test:groups` and `npm run qa:db` on the server side.
+- `qa/run-production-static.mjs` keeps its name and place in the release. It now checks facts about the release offline.
+- `npm run qa:env:up -- --production` serves the builds. `npm run qa:bundle` limits the first load of every page.
+- Instructions moved from the root to `docs/` with the index `docs/README.md`; long contracts moved from `AGENTS.md` to `docs/contracts/`. Old notes, patch folders and change lists were removed, git history keeps them.

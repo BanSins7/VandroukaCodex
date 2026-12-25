@@ -1,9 +1,0 @@
-Vandrouka cumulative patch — 2026-10-03
-
-Contains:
-- Previous round-2 fixes repacked with correct client/... and server/... paths.
-- Timezone-safe trip date display/status calculations.
-- Persisted trip-chat system messages when a member leaves/is removed.
-- WebSocket member_left refresh support.
-- Explicit "Подтверждаю удаление поездки" acknowledgement before destructive deletion.
-- Correct owner-vs-member explanation when removing a trip from My Trips.

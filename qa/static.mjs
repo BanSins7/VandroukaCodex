@@ -5,12 +5,14 @@ const report = new QaReport("static");
 const npmCommand = process.platform === "win32" ? "cmd" : "npm";
 const npmArgs = (args) => process.platform === "win32" ? ["/c", "npm", ...args] : args;
 const commands = [
+  ["release gate", process.execPath, ["qa/run-production-static.mjs"], "."],
   ["client type-check", npmCommand, npmArgs(["run", "type-check"]), "client"],
   ["client lint", npmCommand, npmArgs(["run", "lint"]), "client"],
-  ["client i18n", npmCommand, npmArgs(["run", "check:i18n"]), "client"],
-  ["Alesya policy", npmCommand, npmArgs(["run", "test:alesya"]), "client"],
+  ["client tests", npmCommand, npmArgs(["test"]), "client"],
   ["client production build", npmCommand, npmArgs(["run", "build"]), "client"],
+  ["first-load budget", process.execPath, ["qa/bundle-budget.mjs"], "."],
   ["server type-check", npmCommand, npmArgs(["run", "type-check"]), "server"],
+  ["server tests", npmCommand, npmArgs(["test"]), "server"],
   ["catalog canonical", npmCommand, npmArgs(["run", "catalog:validate"]), "server"],
   ["server production build", npmCommand, npmArgs(["run", "build"]), "server"],
 ];

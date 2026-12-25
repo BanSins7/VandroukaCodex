@@ -79,7 +79,7 @@ cd server
 npm run catalog:validate
 npm run test:catalog
 cd ../client
-npm run test:catalog
+npm run test:events
 npm run check:i18n
 ```
 

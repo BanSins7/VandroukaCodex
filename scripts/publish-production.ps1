@@ -41,7 +41,6 @@ if ($LASTEXITCODE -ne 0) { throw "git add -u failed." }
 $untracked = @(git -c core.quotePath=false ls-files --others --exclude-standard)
 foreach ($file in $untracked) {
   $normalized = $file -replace "\\", "/"
-  if ($normalized -eq "ROUND3_CHANGES.txt") { continue }
   if ($normalized -eq "photo-work" -or $normalized.StartsWith("photo-work/")) { continue }
   if ($normalized -match '^vandrouka_.*_patch(?:/|$)') { continue }
   if ($normalized -like "*.zip") { continue }
