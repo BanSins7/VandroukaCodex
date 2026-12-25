@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const viewports = [
   { name: "320", width: 320, height: 720 },

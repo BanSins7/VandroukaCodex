@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const widths = [320, 360, 390, 600, 768, 820, 1024];
 const routes = ["/ru/auth", "/ru/register", "/ru/reset-password?token=fake-mobile-qa-token", "/ru/verify-email", "/ru/planner"];

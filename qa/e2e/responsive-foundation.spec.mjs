@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const email = process.env.QA_ORGANIZER_EMAIL;
 const password = process.env.QA_ORGANIZER_PASSWORD;

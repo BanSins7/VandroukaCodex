@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 const email=process.env.QA_ADMIN_EMAIL;
 const password=process.env.QA_ADMIN_PASSWORD;
 const widths=[320,360,390,600,768,820,1024,1025];

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 const publicPaths = ["/ru", "/ru/events", "/ru/journal", "/ru/catalog", "/ru/tariffs", "/ru/faq", "/ru/about", "/ru/contacts", "/ru/payment-info"];
 for (const width of [320,360,390,768,820,1024]) {
  test("public routes have no page overflow at "+width+"px", async ({page}) => {

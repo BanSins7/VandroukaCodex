@@ -96,12 +96,15 @@ try {
     ["multi-day-trip", ids.multiDayTrip, ids.organizerB, "QA Multi-day Trip", "solo", "2026-09-01", "2026-09-07"],
   ];
   for (const [alias, id, ownerId, name, mode, start, end] of trips) {
+    // Same shape as the snapshot the product saves for a trip.
     const routeJson = alias === "group-trip" ? {
+      destination: "belarus",
       departure: { name: "Москва", country: "Россия", coordinates: [55.7558, 37.6173], kind: "departure" },
-      stops: [
+      points: [
         { id: ids.mirStop, name: "Мирский замок", coordinates: [53.4515, 26.4731], kind: "attraction" },
         { id: ids.brestStop, name: "Брестская крепость", coordinates: [52.0839, 23.6566], kind: "attraction" },
       ],
+      source: "guest-planner",
     } : null;
     await client.query(
       `INSERT INTO trips (id,owner_id,name,description,start_date,end_date,total_budget,currency,workspace_mode,settings_json,route_json,creation_state_json,created_at,updated_at)
@@ -327,15 +330,11 @@ if (adminResult.status !== 0) {
   throw new Error(`Payload admin fixture failed: ${(adminResult.stderr || adminResult.stdout).trim()}`);
 }
 
-await pool.query(
-  `UPDATE cms.admin_users SET totp_enabled=true,totp_secret=$1 WHERE lower(email)=lower($2)`,
-  [runtime.QA_TOTP_SECRET, runtime.ADMIN_EMAIL]
-);
 const admin = await pool.query(`SELECT id::text AS id FROM cms.admin_users WHERE lower(email)=lower($1) LIMIT 1`, [runtime.ADMIN_EMAIL]);
 if (!admin.rows[0]?.id) throw new Error("Payload admin fixture was not created");
 await pool.query(
   `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json)
-   VALUES('payload-admin','payload-admin',$1,'{"totpEnabled":true}'::jsonb)
+   VALUES('payload-admin','payload-admin',$1,'{}'::jsonb)
    ON CONFLICT(alias) DO UPDATE SET record_id=EXCLUDED.record_id,metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
   [admin.rows[0].id]
 );

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
 const landingBaseUrl = (process.env.QA_LANDING_URL || "http://127.0.0.1:5174").replace(/\/$/, "");

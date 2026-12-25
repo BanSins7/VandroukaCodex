@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const groupTripId = "20000000-0000-4000-8000-000000000002";
 

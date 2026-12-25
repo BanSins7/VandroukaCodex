@@ -80,6 +80,8 @@ export function createRuntimeEnv() {
     POSTHOG_PROJECT_ID: "",
     POSTHOG_PERSONAL_API_KEY: "",
     QA_DISABLE_EXTERNAL_STARTUP_TASKS: "true",
+    // Browser suites sign in hundreds of times from one address.
+    QA_AUTH_ATTEMPTS: "100000",
     LANDING_ENABLED: "false",
     NEXT_PUBLIC_POSTHOG_ENABLED: "false",
     NEXT_PUBLIC_QA_MODE: "true",
