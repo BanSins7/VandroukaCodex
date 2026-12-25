@@ -5,8 +5,10 @@ import { clientIpBucket, resolveClientIp } from "../lib/clientIp.js";
 import type { AuthedRequest } from "./middleware.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
-export const AUTH_ATTEMPTS_PER_ACCOUNT = 20;
-export const AUTH_ATTEMPTS_PER_IP = 100;
+/** Browser suites sign in far more often than a person does; honoured in QA only. */
+const qaAttempts = process.env.APP_ENV === "qa" ? Number(process.env.QA_AUTH_ATTEMPTS) : NaN;
+export const AUTH_ATTEMPTS_PER_ACCOUNT = qaAttempts > 0 ? qaAttempts : 20;
+export const AUTH_ATTEMPTS_PER_IP = qaAttempts > 0 ? qaAttempts : 100;
 
 const sharedOptions = {
   windowMs: WINDOW_MS,

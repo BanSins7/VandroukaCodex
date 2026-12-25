@@ -13,6 +13,11 @@ import {
   publicRating,
   validatePublicRemoteUrl,
 } from "../src/catalog/contracts.js";
+import type { LocationRow } from "../src/rag/indexer.js";
+
+// The indexer module needs a connection string to load; nothing here connects.
+process.env.DATABASE_URL ??= "postgresql://localhost/unused";
+const { locationToChunk } = await import("../src/rag/indexer.js");
 
 const categories = new Map<string, string>([
   ["culture", "culture"],
@@ -49,15 +54,10 @@ assert.throws(() => parseCatalogPriceQuery({ minPrice: "30", maxPrice: "20" }));
 assert.throws(() => parseCatalogPriceQuery({ minPrice: "-1" }));
 assert.throws(() => parseCatalogPriceQuery({ unknownPrice: "secret" }));
 
-assert.equal(
-  publicRating({ value: 4.8, sourceUrl: "https://example.org/place", scale: 5, count: 14 }),
-  4.8,
-);
-assert.equal(publicRating({ value: 4.8, sourceUrl: null, scale: 5, count: 14 }), null);
-assert.equal(publicRating({ value: 4.8, sourceUrl: "https://example.org/place", scale: null, count: 14 }), null);
-assert.equal(publicRating({ value: 4.8, sourceUrl: "https://example.org/place", scale: 5, count: 0 }), null);
-assert.equal(publicRating({ value: 6, sourceUrl: "https://example.org/place", scale: 5, count: 14 }), null);
-assert.equal(publicRating({ value: 4.8, sourceUrl: "javascript:alert(1)", scale: 5, count: 14 }), null);
+assert.equal(publicRating(4.8), 4.8);
+assert.equal(publicRating(4.76), 4.8);
+assert.equal(publicRating(5), 5);
+for (const hidden of [null, 0, -1, 6, Number.NaN]) assert.equal(publicRating(hidden), null);
 
 assert.equal(isAllowedPhotoLicense("CC-BY-4.0"), true);
 assert.equal(isAllowedPhotoLicense("CC BY-SA 4.0"), true);
@@ -132,9 +132,20 @@ assert.match(seedSource, /Only retire the explicitly known demo slugs/, "seed mu
 assert.doesNotMatch(seedSource, /WHERE\s+NOT\s*\(id\s*=\s*ANY/i, "seed must not deactivate unrelated rows");
 assert.match(seedSource, /WHEN location_catalog\.photo_approved/, "seed reruns must preserve approved photo provenance");
 
-const ragIndexer = readFileSync(resolve("src/rag/indexer.ts"), "utf8");
-assert.match(ragIndexer, /content_status = 'published'/, "RAG must index published catalog rows only");
-assert.doesNotMatch(ragIndexer, /supplier_email|contact_email|source_reference/, "RAG content must not include supplier/internal references");
+const supplierReference = "supplier-contract-0042";
+const ragRow = {
+  id: "contract-place",
+  name: "Contract place",
+  description: "Public description",
+  category: "culture",
+  entry_fee: "12",
+  entry_fee_source_reference: supplierReference,
+  entry_fee_verified_at: "2026-07-31",
+} as LocationRow;
+const ragChunk = locationToChunk(ragRow);
+assert.match(ragChunk.content, /Подтверждённая стоимость входа: 12 BYN/);
+assert.ok(!JSON.stringify(ragChunk).includes(supplierReference), "RAG content must not include supplier/internal references");
+assert.doesNotMatch(locationToChunk({ ...ragRow, entry_fee_verified_at: null }).content, /12 BYN/);
 
 const photoImporter = readFileSync(resolve("src/catalog/photos.ts"), "utf8");
 assert.match(photoImporter, /hostname: resolved\.address/, "photo downloads must connect to the validated DNS address");

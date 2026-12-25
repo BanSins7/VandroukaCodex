@@ -21,7 +21,7 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
   }, MEMBERSHIP_RECHECK_MS);
   accessTimer.unref();
 
-  ws.on("message", async (raw: RawData) => {
+  const handleMessage = async (raw: RawData) => {
     if (!(await isTripMember(client.tripId, client.userId).catch(() => false))) {
       hub.disconnectUser(client.tripId, client.userId, "Trip access revoked");
       return;
@@ -92,6 +92,12 @@ export function attachHandlers(ws: WebSocket, client: WsClient) {
         hub.clearLocation(client);
         break;
     }
+  };
+
+  ws.on("message", (raw: RawData) => {
+    void handleMessage(raw).catch((err) => {
+      console.warn("[ws] message handling failed:", err instanceof Error ? err.message : err);
+    });
   });
 
   const cleanup = () => {

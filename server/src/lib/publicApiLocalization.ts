@@ -286,6 +286,30 @@ const MESSAGES: Readonly<Record<string, Record<PublicMessageLocale, string>>> = 
     "en": "Invalid option",
     "zh": "选项无效"
   },
+  "Invalid verification code": {
+    "ru": "Неверный код подтверждения",
+    "be": "Няправільны код пацвярджэння",
+    "en": "Invalid verification code",
+    "zh": "验证码错误"
+  },
+  "Verification code expired. Request a new code.": {
+    "ru": "Срок действия кода истёк. Запросите новый код.",
+    "be": "Тэрмін дзеяння кода скончыўся. Запытайце новы код.",
+    "en": "Verification code expired. Request a new code.",
+    "zh": "验证码已过期，请重新获取。"
+  },
+  "Too many wrong codes. Open the link from the email or try again in an hour": {
+    "ru": "Слишком много неверных кодов. Откройте ссылку из письма или повторите через час.",
+    "be": "Занадта шмат няправільных кодаў. Адкрыйце спасылку з ліста або паўтарыце праз гадзіну.",
+    "en": "Too many wrong codes. Open the link from the email or try again in an hour.",
+    "zh": "验证码错误次数过多。请打开邮件中的链接，或一小时后重试。"
+  },
+  "Неверный email или пароль": {
+    "ru": "Неверный email или пароль",
+    "be": "Няправільны email або пароль",
+    "en": "Incorrect email or password",
+    "zh": "邮箱或密码错误"
+  },
   "Not a poll": {
     "ru": "Это не опрос",
     "be": "Гэта не апытанне",

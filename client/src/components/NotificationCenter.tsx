@@ -87,7 +87,7 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
           title: t("notifications.generated.routeTitle"),
           message: t("notifications.generated.routeMessage", {
             destination: trip.route.destination,
-            count: trip.route.points.length,
+            count: trip.route.points?.length ?? 0,
             duration: trip.route.totalDuration,
           }),
           timestamp: trip.updatedAt,

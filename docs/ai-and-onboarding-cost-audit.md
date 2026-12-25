@@ -35,7 +35,7 @@ validator.
 | Any `/api/rag/context` retrieval while embeddings are configured | `server/src/rag/search.ts` | `searchVector()` embeds the user query once, even though full-text search also runs. |
 | Fresh web snippets cached after a RAG answer | `retriever.ts` -> `cacheWebChunk()` | Each new/changed cached snippet can create one embedding asynchronously after the user-facing response path. Up to eight snippets are retained per retrieval. |
 | Tavily-backed RAG web result | `retriever.ts` -> `enrichCatalogFromSnippets()` | One validator completion can run to extract and verify Belarus POIs before geocoding/catalog insertion. This is separate from the answer model. Free Wikipedia/Wikivoyage/DuckDuckGo fallback snippets do not by themselves enable the validator. |
-| Server startup | `server/src/index.ts` -> `indexKnowledgeBase()` | Every new or changed catalog/guide chunk gets an embedding. Unchanged chunks are hash-skipped. |
+| Start of the background worker | `server/src/background/tasks.ts` -> `indexKnowledgeBase()` | Every new or changed catalog/guide chunk gets an embedding. Unchanged chunks are hash-skipped. |
 | Admin catalog save or explicit retry | admin RAG route -> `/api/rag/reindex` | Same indexer behavior: one embedding per changed chunk. |
 | Manual localization generation | `client/scripts/translate-dictionary-gaps.mjs` | Direct OpenRouter completions when an operator runs the script; not a user-runtime call. |
 | AI/provider and Alesya QA against a configured environment | provider/QA scripts | Can consume real provider quota when the test target/key is live; unit tests that mock `fetch` do not. |

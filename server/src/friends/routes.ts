@@ -5,6 +5,7 @@ import { requireAuth, type AuthedRequest } from "../auth/middleware.js";
 import { uuid } from "../lib/ids.js";
 import { sendMail } from "../lib/email.js";
 import { actionEmailHtml, friendRequestEmailCopy, normalizePublicMessageLocale } from "../lib/publicMessageCopy.js";
+import { publicFrontendUrl } from "../lib/publicUrl.js";
 import { ensureFriendship } from "./service.js";
 import { recomputeSharedCountsForUser } from "./sharedCount.js";
 
@@ -73,10 +74,6 @@ const FRIENDS_SELECT = `
   FROM friendships f
   JOIN users u ON u.id = f.friend_id
 `;
-
-function appOrigin(requestOrigin?: string) {
-  return (requestOrigin || process.env.PUBLIC_APP_URL || process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/$/, "");
-}
 
 async function userIdentity(userId: string) {
   return queryOne<{ id: string; email: string; name: string; avatar: string | null; language: string | null }>(
@@ -248,7 +245,7 @@ async function createAddressedFriendRequest(req: AuthedRequest, res: Response) {
 
   if (!request) return res.status(500).json({ error: "Could not create friend request" });
 
-  const requestUrl = `${appOrigin(req.get("origin") || undefined)}/dashboard/friends?request=${encodeURIComponent(request.token)}`;
+  const requestUrl = `${publicFrontendUrl()}/dashboard/friends?request=${encodeURIComponent(request.token)}`;
   const copy = friendRequestCopy(invitee.language, inviter.name);
   await insertNotification({
     id: `friend-request:${request.token}`,
@@ -439,7 +436,6 @@ friendsRouter.delete("/:friendId", async (req: AuthedRequest, res) => {
 });
 
 const inviteSchema = z.object({
-  origin: z.string().optional(),
 });
 
 friendsRouter.get("/invites", async (req: AuthedRequest, res) => {
@@ -460,7 +456,7 @@ friendsRouter.get("/invites", async (req: AuthedRequest, res) => {
     [req.user!.sub]
   );
 
-  const origin = appOrigin();
+  const origin = publicFrontendUrl();
   res.json(
     rows.map((row) => ({
       token: row.token,
@@ -490,7 +486,7 @@ friendsRouter.post("/invites", async (req: AuthedRequest, res) => {
     [token, req.user!.sub, inviterEmail, inviterName, inviterAvatar]
   );
 
-  const origin = appOrigin(parsed.data.origin);
+  const origin = publicFrontendUrl();
   res.status(201).json({
     token,
     inviterName,

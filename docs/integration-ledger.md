@@ -155,3 +155,13 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - The Catalog editor shows the current image/license/attribution state above photo candidates; manual transition to `published` is rejected without a rights-approved photo. Official release scripts remain stricter and continue to require high-resolution stored WebP plus their existing source/coverage gates.
 - Production landing deployment now reads `FRONTEND_URL` from the documented `.env.production` before legacy `.env` and uses `https://beltripplanner.com` as the fallback; this removes the stale `vandrouka.by` build fallback without introducing a new environment variable.
 - Static release coverage adds `qa/verify-admin-cms-ux.mjs`, executed by the pre-push gate. No endpoint/provider/environment change; the catalog create API only extends its existing allowlisted payload with card fields already present in the canonical schema.
+
+## 2026-12-25 — Server reliability and data consistency
+
+- The API runs on Express 5 with one error handler; a failing request can no longer end the process. `src/app.ts` holds the routes, `src/index.ts` only starts the web process.
+- Migrations, seeding, photo sync, indexing, exchange rates and reminders moved to the background worker that the web process supervises. `deploy.sh` is unchanged.
+- Bookings, budget, route, selections and calendar change in one transaction under the trip lock. `PATCH /api/trips/:id/route/selections` keeps simultaneous choices of several members.
+- Two trips may now contain the same paid place: the entry-fee expense id includes the trip.
+- `GET /api/currency-rates` is new; the browser no longer downloads rates itself. Migration `099` stores them.
+- Registration, login and email codes follow the updated contract in `AGENTS.md`. New answers: `INVALID_CREDENTIALS`, `VERIFICATION_ATTEMPTS_EXCEEDED`; new optional field `registrationId`. The `origin` field of the auth and friends requests is ignored. Migration `098`.
+- Migration `097` indexes every foreign key. No existing column or row is removed by these migrations.

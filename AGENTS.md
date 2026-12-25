@@ -31,7 +31,8 @@ Do not begin from stale assumptions. `deploy` changes often and multiple agents 
 ## Repository Shape
 
 - `client/`: Next.js 15 App Router, Auth.js bridge, dashboard, onboarding, trip workspace, Alesya UI/RAG, Payload routes.
-- `server/`: Express API, PostgreSQL, migrations, catalog/RAG, transactional email, WebSocket chat, trip synchronization.
+- `server/`: Express 5 API, PostgreSQL, migrations, catalog/RAG, transactional email, WebSocket chat, trip synchronization.
+  - `src/app.ts` builds the application (all routes), `src/index.ts` is the web process, `src/worker.ts` is the background process.
 - `server/landing/`: Vite marketing landing served by Express.
 - `qa/`: release, API, provider, Alesya, and browser checks.
 - `server/migrations/`: append-only production migrations.
@@ -43,6 +44,19 @@ Expected services:
 - PostgreSQL: `127.0.0.1:5432` in production
 - Nginx: public `80/443`
 - OTP: `127.0.0.1:8080` when transport routing enabled
+
+### Web process and background worker
+
+- The web process checks e-mail settings, waits until the schema is current (`waitForSchema`), then listens. It never migrates, seeds, indexes or downloads.
+- It starts `worker` as a supervised child process and restarts it with a growing delay. The worker holds a PostgreSQL advisory lock, so with several web processes only one worker is active. It applies migrations, seeds the catalog, syncs photos and the knowledge index, downloads exchange rates and sends reminders (`src/background/tasks.ts`).
+- `BACKGROUND_WORKER=external` stops the web process from starting it; run `npm run start:worker` under a process manager instead. `npm run db:prepare` migrates and seeds once and exits.
+- A worker failure must never stop the web process. `/api/health` describes the web process only.
+
+### Errors
+
+- Route handlers may be async and may throw: Express 5 passes the rejection to the single handler in `src/lib/httpErrors.ts`. Do not add per-route `try/catch` only to answer 500.
+- Invalid input (Zod, malformed URL or JSON, a value PostgreSQL cannot parse) answers 4xx. Everything else answers 500 without internal details in production.
+- WebSocket messages, timers and other work outside a request must catch their own errors.
 
 Public app: `https://beltripplanner.com`.
 
@@ -184,7 +198,9 @@ Required invariants:
 - Refresh tokens are consumed/rotated; replay and concurrent reuse fail.
 - Empty session is normal and returns null session semantics, not noisy global failure.
 - A successful password, email-code, or OAuth token exchange completes client hydration and post-auth navigation immediately. Auth pages must not load profile state or apply a saved profile language during that transition; destination screens load remote profile data. Only an explicit authentication rejection (`401`, `403`, or missing user `404`) may revoke the new session, never a transient network or `5xx` failure.
-- Unverified users cannot bypass ownership using re-registration or provider failure.
+- Unverified users cannot bypass ownership using re-registration or provider failure. Registering again with an unconfirmed address changes nothing in the account: the new name and password wait in `email_verification_challenges` and are applied when that very code or link is confirmed. Registration and login 403 answers carry `registrationId`, which the client sends back with the code.
+- Login answers `INVALID_CREDENTIALS` for an unknown address and for a wrong password alike. `verification-code` answers `ok` for an unknown address.
+- An account accepts at most 10 wrong six-digit codes per hour from all addresses together, then answers 429 `VERIFICATION_ATTEMPTS_EXCEEDED`.
 - Invite/auth redirect must survive login and accept intended trip membership afterward.
 - Opening localized `/register` with a valid existing non-guest session must not silently enter/redirect as if a new registration occurred. Show the current account and explicit choices to continue to that account or log out and start a new registration; the latter must clear the old local/cookie/Auth.js/Express session before the new account flow owns identity.
 
@@ -218,7 +234,7 @@ Current verification model:
 - Requesting another verification email must not invalidate earlier unexpired email.
 - Successful code or link consumes all outstanding challenges for that user, preventing replay.
 - Legacy columns remain compatibility fallback for emails issued before migration.
-- `PUBLIC_APP_URL` builds email links and must be `https://beltripplanner.com` in production.
+- `PUBLIC_APP_URL` builds every email link (`server/src/lib/publicUrl.ts`) and must be `https://beltripplanner.com` in production. Never build a link from `Origin`, `Host` or a request field.
 - `EMAIL_VERIFICATION_TEMPORARY_BYPASS=false` in normal production. `000000` is not a permanent login mechanism.
 
 Provider secrets must never be exposed to browser bundles or logs. The sender address is only the `From` identity; recipient remains the user-supplied email for registration, login code, password reset, invites, and contact/support notifications. A configured provider failure falls through to the next configured provider and must never enable an auth bypass.
@@ -236,6 +252,7 @@ Email regression test must cover overlapping requests:
 - Every Next route that calls a limited `/api/auth/*` endpoint must add `clientIpHeaders(req)` from `client/src/lib/backendClientIp.ts`. The visitor address is signed with `SERVICE_TOKEN`, which must match in client and server.
 - Nginx must overwrite `X-Real-IP` with `$remote_addr` for requests to Next. Never read the first `X-Forwarded-For` entry: the browser can set it.
 - On routes that act on the signed-in user, `optionalAuth` runs before the limiter.
+- `QA_AUTH_ATTEMPTS` raises the limits for browser suites and works only with `APP_ENV=qa`.
 
 ## Billing and WebPay Contract
 
@@ -276,6 +293,14 @@ Critical invariants:
 
 Read `ALESYA_GUARDRAILS.md` before touching any related file.
 
+## Trip Consistency
+
+- A change that touches more than one of booking, budget, route, selections and calendar runs in one `runInTransaction` that starts with `lockTrip(client, tripId)`. Inside it `query`, `queryOne` and `execute` use the same connection, so helpers need no client argument. A nested call is a savepoint.
+- `trips.route_json` is shared: read it with `FOR UPDATE` in the transaction that writes it.
+- Broadcast over WebSocket and call external providers only outside the transaction.
+- An entry-fee expense id contains the trip (`route-fee-<trip>-<place>`). Older rows keep `route-fee-<place>`; look them up by trip and source.
+- Exchange rates have one source, `server/src/lib/currency.ts`: the worker stores them in `currency_rates`, the API reads that table, the browser takes `GET /api/currency-rates`. Record `conversionStamp()` next to a converted amount. A new rate alone never rewrites an existing expense.
+
 ## Data and Migration Rules
 
 - Migrations append only; never edit already-applied migration behavior without compatibility repair.
@@ -283,6 +308,7 @@ Read `ALESYA_GUARDRAILS.md` before touching any related file.
 - Migrations must work from empty schema and current production schema.
 - Preserve user data, unrelated guide articles, trip state, and production catalog records during targeted updates.
 - Catalog/RAG rebuild may replace only intended `location_catalog`-derived chunks.
+- Every foreign key column needs an index in the migration that adds it.
 - Database migrations are a critical startup gate: the API must not listen against a partially migrated schema. Non-critical seed/index/photo tasks may fail without turning the API into a full outage.
 - After mutation, assert no orphan/duplicate membership, message, expense, route stop, calendar event, or refresh token.
 
@@ -319,6 +345,10 @@ cd ../server
 npm run type-check
 npm run test:participant-transport # when per-participant transport/map changes
 npm run test:activity-budget # when activity attribution or participant allocations change
+npm run test:http-errors # when routes, middleware or error handling change
+npm run test:auth-accounts # when registration, login or email confirmation change (needs a disposable database)
+npm run test:trip-consistency # when bookings, budget, route or calendar writes change (needs a disposable database)
+npm run test:currency-rates # when currency conversion changes (needs a disposable database)
 npm run test:auth-rate-limit # when auth limits, auth BFF routes or client IP forwarding change
 npm run catalog:validate # when canonical catalog/content changes
 npm run test:catalog     # when catalog/content/image rights change

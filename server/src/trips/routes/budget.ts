@@ -8,7 +8,7 @@ import { touchTrip } from "../onboarding.js";
 import { loadBudgetSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
-import { convertCurrency } from "../../lib/currency.js";
+import { conversionStamp, convertCurrency } from "../../lib/currency.js";
 import {
   BudgetAllocationError,
   loadBudgetParticipantsInTx,
@@ -221,6 +221,7 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
       }
 
       if (nextCurrency !== currentCurrency) {
+        const conversion = conversionStamp();
         const expenses = await client.query<{ id: string; amount: string; currency: string | null }>(
           "SELECT id, amount, currency FROM budget_expenses WHERE trip_id = $1 FOR UPDATE",
           [tripId]
@@ -230,11 +231,11 @@ budgetRouter.patch("/", async (req: AuthedRequest, res) => {
           const nextAmount = convertCurrency(Number(expense.amount), expenseCurrency, nextCurrency);
           await client.query(
             `UPDATE budget_expenses
-             SET amount = $1, currency = $2, conversion_source = 'static-config-v1',
-                 conversion_date = CURRENT_DATE, updated_by = $3,
+             SET amount = $1, currency = $2, conversion_source = $6,
+                 conversion_date = $7, updated_by = $3,
                  updated_at = now(), revision = revision + 1
              WHERE id = $4 AND trip_id = $5`,
-            [nextAmount, nextCurrency, req.user!.sub, expense.id, tripId]
+            [nextAmount, nextCurrency, req.user!.sub, expense.id, tripId, conversion.source, conversion.date]
           );
           const allocations = await client.query<{ participant_user_id: string; amount: string }>(
             "SELECT participant_user_id, amount FROM budget_expense_allocations WHERE expense_id = $1 FOR UPDATE",
@@ -371,13 +372,14 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
       const membershipIds = [own.membershipId];
       const splitPolicy: BudgetSplitPolicy = "individual";
       const id = uuid();
+      const conversion = conversionStamp();
       await client.query(
         `INSERT INTO budget_expenses (
            id, trip_id, category_id, title, amount, currency, paid_by,
            estimated, source, source_kind, split_policy, normalized_amount_byn,
            conversion_source, conversion_date, created_by, updated_by, revision
          ) VALUES ($1, $2, $3, $4, $5, $6, $7,
-                   false, 'manual', 'manual', $8, $9, 'static-config-v1', CURRENT_DATE, $10, $10, 1)`,
+                   false, 'manual', 'manual', $8, $9, $11, $12, $10, $10, 1)`,
         [
           id,
           tripId,
@@ -389,6 +391,8 @@ budgetRouter.post("/expenses", async (req: AuthedRequest, res) => {
           splitPolicy,
           convertCurrency(parsed.data.amount, currency, "BYN"),
           req.user!.sub,
+          conversion.source,
+          conversion.date,
         ]
       );
       const allocations = await replaceBudgetAllocationsInTx(client, {
@@ -505,6 +509,7 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
       const splitPolicy: BudgetSplitPolicy = "individual";
       const allocationInput = undefined;
       const membershipIds = [own.membershipId];
+      const conversion = conversionStamp();
       const setClauses = [
         "title = $1",
         "amount = $2",
@@ -515,8 +520,8 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
         "settled = $7",
         "split_policy = $8",
         "normalized_amount_byn = $9",
-        "conversion_source = 'static-config-v1'",
-        "conversion_date = CURRENT_DATE",
+        "conversion_source = $14",
+        "conversion_date = $15",
         "updated_by = $10",
         "updated_at = now()",
         "revision = revision + 1",
@@ -539,6 +544,8 @@ budgetRouter.patch("/expenses/:expenseId", async (req: AuthedRequest, res) => {
           existing.id,
           tripId,
           existing.revision,
+          conversion.source,
+          conversion.date,
         ]
       );
       if (!result.rows[0]) {

@@ -1,5 +1,5 @@
 import type { DbClient } from "../db/pool.js";
-import { withTransaction } from "../db.js";
+import { lockTrip, withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
 import { applyActivitySelectionDiffInTx } from "./activitySelections.js";
@@ -247,6 +247,7 @@ async function syncLocationSelectionsFromRouteStops(
 export async function syncRouteFromCalendar(tripId: string, userId: string): Promise<boolean> {
   let updated = false;
   await withTransaction(async (client) => {
+    if (!(await lockTrip(client, tripId))) return;
     updated = await syncRouteFromCalendarInTx(client, tripId, userId);
   });
   if (updated) {

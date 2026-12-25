@@ -57,6 +57,7 @@ export function SimpleLoginScreen() {
   const [password, setPassword] = useState("");
   const [emailCode, setEmailCode] = useState("");
   const [pendingEmail, setPendingEmail] = useState("");
+  const [registrationId, setRegistrationId] = useState<string>();
   const [codeSent, setCodeSent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
@@ -144,6 +145,7 @@ export function SimpleLoginScreen() {
         }
         const nextEmail = String(err.body.email ?? email.trim()).trim().toLowerCase();
         setPendingEmail(nextEmail);
+        setRegistrationId(typeof err.body.registrationId === "string" ? err.body.registrationId : undefined);
         setEmail(nextEmail);
         setEmailCode("");
         setCodeSent(true);
@@ -225,7 +227,7 @@ export function SimpleLoginScreen() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: targetEmail, code: emailCode }),
+        body: JSON.stringify({ email: targetEmail, code: emailCode, registrationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));

@@ -29,7 +29,7 @@ Stable ordering is category, city, localized Russian/canonical name, then stable
 ## Metadata semantics
 
 - Unknown entry fee is `null`, never zero. Zero is displayed only for a sourced free entry.
-- Rating is public only with a safe source URL, positive scale, positive integer review count, and a value inside that scale.
+- Rating is an editorial value on the 0..5 scale and is public whenever it is inside that scale. Its source URL, scale and review count are optional and are published next to it when recorded.
 - Visit duration is editorial/sourced duration, never opening hours.
 - Price and opening-hours metadata carry verification/freshness state; stale values are labelled.
 - Missing BE/ZH source translations use an explicit RU fallback marker. Missing localization is never silently represented as a translation.

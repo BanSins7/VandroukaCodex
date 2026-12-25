@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query, queryOne } from "../../db.js";
+import { lockTrip, query, runInTransaction, type DbClient } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
 import { touchTrip } from "../onboarding.js";
@@ -8,16 +8,15 @@ import { safeJSON } from "../mapper.js";
 import { loadBookingsSection } from "../sectionLoaders.js";
 import { hub } from "../../ws/hub.js";
 import { uuid } from "../../lib/ids.js";
-import { rebuildCalendarFromRoute } from "../calendarFromRoute.js";
+import { rebuildCalendarFromRouteInTx } from "../calendarFromRoute.js";
 import {
-  backfillConfirmedBookingsToBudget,
   removeBookingBudgetExpense,
   syncConfirmedBookingToBudget,
 } from "../bookingBudgetSync.js";
 
 export const bookingsRouter = Router({ mergeParams: true });
 
-function bookingToApi(row: {
+type BookingRow = {
   id: string;
   type: string;
   category: string;
@@ -33,7 +32,9 @@ function bookingToApi(row: {
   offer_id: string | null;
   created_at: string;
   updated_at: string;
-}) {
+};
+
+function bookingToApi(row: BookingRow) {
   return {
     id: row.id,
     type: row.type,
@@ -103,6 +104,36 @@ async function validateBookingParticipants(
   return null;
 }
 
+type BookingChange =
+  | { ok: true; row: BookingRow; affectsPlan: boolean }
+  | { ok: false; status: number; error: string; code?: string };
+
+/**
+ * A booking, its budget expense and its calendar event change together or not
+ * at all. Everyone in the trip is notified after the commit.
+ */
+async function changeTripBookings(
+  tripId: string,
+  change: (client: DbClient) => Promise<BookingChange>
+): Promise<BookingChange> {
+  const result = await runInTransaction(async (client): Promise<BookingChange> => {
+    if (!(await lockTrip(client, tripId))) return { ok: false, status: 404, error: "Trip not found" };
+    const changed = await change(client);
+    if (!changed.ok) return changed;
+    if (changed.affectsPlan) await rebuildCalendarFromRouteInTx(client, tripId);
+    await touchTrip(tripId);
+    return changed;
+  });
+  if (result.ok) {
+    if (result.affectsPlan) {
+      hub.broadcast(tripId, { type: "calendar_updated" });
+      hub.broadcast(tripId, { type: "budget_updated" });
+    }
+    hub.broadcast(tripId, { type: "booking_updated" });
+  }
+  return result;
+}
+
 bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   const tripId = req.params.tripId!;
   const access = await assertTripMember(tripId, req.user!.sub);
@@ -112,63 +143,47 @@ bookingsRouter.post("/", async (req: AuthedRequest, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
   const id = uuid();
+  const status = parsed.data.status ?? "pending";
   const paidBy = parsed.data.paid_by ?? parsed.data.paidBy ?? req.user!.sub;
   const splitWith = parsed.data.split_with ?? parsed.data.splitWith ?? [];
-  if ((parsed.data.status ?? "pending") === "confirmed" && parsed.data.amount <= 0) {
+  if (status === "confirmed" && parsed.data.amount <= 0) {
     return res.status(400).json({ error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" });
   }
-  const participantError = await validateBookingParticipants(tripId, req.user!.sub, access.role, paidBy, splitWith);
-  if (participantError) return res.status(participantError.status).json({ error: "Invalid booking participants", code: participantError.code });
 
-  await query(
-    `INSERT INTO trip_bookings (
-       id, trip_id, type, category, title, description, amount, currency,
-       paid_by, split_with, status, details_json, transport_mode, offer_id
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14)`,
-    [
-      id,
-      tripId,
-      parsed.data.type,
-      parsed.data.category,
-      parsed.data.title,
-      parsed.data.description ?? null,
-      parsed.data.amount,
-      parsed.data.currency ?? access.trip.currency ?? "USD",
-      paidBy,
-      splitWith,
-      parsed.data.status ?? "pending",
-      JSON.stringify(parsed.data.details ?? {}),
-      parsed.data.transport_mode ?? null,
-      parsed.data.offer_id ?? null,
-    ]
-  );
+  const result = await changeTripBookings(tripId, async (client): Promise<BookingChange> => {
+    const participantError = await validateBookingParticipants(tripId, req.user!.sub, access.role, paidBy, splitWith);
+    if (participantError) return { ok: false, ...participantError, error: "Invalid booking participants" };
 
-  const row = await queryOne<{
-    id: string;
-    type: string;
-    category: string;
-    title: string;
-    description: string | null;
-    amount: string;
-    currency: string;
-    paid_by: string;
-    split_with: string[];
-    status: string;
-    details_json: unknown;
-    transport_mode: string | null;
-    offer_id: string | null;
-    created_at: string;
-    updated_at: string;
-  }>("SELECT * FROM trip_bookings WHERE id = $1", [id]);
-  await touchTrip(tripId);
-  const createdStatus = parsed.data.status ?? "pending";
-  if (createdStatus === "confirmed") {
-    await syncConfirmedBookingToBudget(tripId, row!);
-    await rebuildCalendarFromRoute(tripId);
-    hub.broadcast(tripId, { type: "budget_updated" });
-  }
-  hub.broadcast(tripId, { type: "booking_updated" });
-  res.status(201).json(bookingToApi(row!));
+    const inserted = await client.query<BookingRow>(
+      `INSERT INTO trip_bookings (
+         id, trip_id, type, category, title, description, amount, currency,
+         paid_by, split_with, status, details_json, transport_mode, offer_id
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14)
+       RETURNING *`,
+      [
+        id,
+        tripId,
+        parsed.data.type,
+        parsed.data.category,
+        parsed.data.title,
+        parsed.data.description ?? null,
+        parsed.data.amount,
+        parsed.data.currency ?? access.trip.currency ?? "USD",
+        paidBy,
+        splitWith,
+        status,
+        JSON.stringify(parsed.data.details ?? {}),
+        parsed.data.transport_mode ?? null,
+        parsed.data.offer_id ?? null,
+      ]
+    );
+    const row = inserted.rows[0]!;
+    if (status === "confirmed") await syncConfirmedBookingToBudget(tripId, row);
+    return { ok: true, row, affectsPlan: status === "confirmed" };
+  });
+
+  if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+  res.status(201).json(bookingToApi(result.row));
 });
 
 const bookingPatchSchema = z.object({
@@ -195,114 +210,69 @@ bookingsRouter.patch("/:bookingId", async (req: AuthedRequest, res) => {
 
   const parsed = bookingPatchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
+  const patch = parsed.data;
 
-  const booking = await queryOne<{
-    id: string;
-    type: string;
-    category: string;
-    title: string;
-    description: string | null;
-    amount: string;
-    currency: string;
-    paid_by: string;
-    split_with: string[];
-    status: string;
-    details_json: unknown;
-    transport_mode: string | null;
-    offer_id: string | null;
-    created_at: string;
-    updated_at: string;
-  }>("SELECT * FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
-    req.params.bookingId,
-    tripId,
-  ]);
-  if (!booking) return res.status(404).json({ error: "Booking not found" });
-
-  const oldStatus = booking.status;
-  const newStatus = parsed.data.status ?? oldStatus;
-  const effectiveAmount = parsed.data.amount ?? Number(booking.amount);
-  if (newStatus === "confirmed" && effectiveAmount <= 0) {
-    return res.status(400).json({ error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" });
-  }
-  const updatedPayer = parsed.data.paid_by ?? parsed.data.paidBy ?? booking.paid_by;
-  const updatedSplit = parsed.data.split_with ?? parsed.data.splitWith ?? booking.split_with ?? [];
-  const participantError = await validateBookingParticipants(tripId, req.user!.sub, access.role, updatedPayer, updatedSplit);
-  if (participantError) return res.status(participantError.status).json({ error: "Invalid booking participants", code: participantError.code });
-
-  const setClauses: string[] = [];
-  const params: unknown[] = [];
-  let idx = 1;
-
-  if (parsed.data.status !== undefined) { setClauses.push(`status = $${idx++}`); params.push(parsed.data.status); }
-  if (parsed.data.type !== undefined) { setClauses.push(`type = $${idx++}`); params.push(parsed.data.type); }
-  if (parsed.data.category !== undefined) { setClauses.push(`category = $${idx++}`); params.push(parsed.data.category); }
-  if (parsed.data.title !== undefined) { setClauses.push(`title = $${idx++}`); params.push(parsed.data.title); }
-  if (parsed.data.description !== undefined) { setClauses.push(`description = $${idx++}`); params.push(parsed.data.description); }
-  if (parsed.data.amount !== undefined) { setClauses.push(`amount = $${idx++}`); params.push(parsed.data.amount); }
-  if (parsed.data.currency !== undefined) { setClauses.push(`currency = $${idx++}`); params.push(parsed.data.currency); }
-  if (parsed.data.paid_by !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(parsed.data.paid_by); }
-  else if (parsed.data.paidBy !== undefined) { setClauses.push(`paid_by = $${idx++}`); params.push(parsed.data.paidBy); }
-  if (parsed.data.split_with !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(parsed.data.split_with); }
-  else if (parsed.data.splitWith !== undefined) { setClauses.push(`split_with = $${idx++}`); params.push(parsed.data.splitWith); }
-  if (parsed.data.details !== undefined) { setClauses.push(`details_json = $${idx++}::jsonb`); params.push(JSON.stringify(parsed.data.details)); }
-  if (parsed.data.transport_mode !== undefined) { setClauses.push(`transport_mode = $${idx++}`); params.push(parsed.data.transport_mode); }
-  if (parsed.data.offer_id !== undefined) { setClauses.push(`offer_id = $${idx++}`); params.push(parsed.data.offer_id); }
-
-  if (setClauses.length > 0) {
-    setClauses.push(`updated_at = now()`);
-    params.push(req.params.bookingId, tripId);
-    await query(
-      `UPDATE trip_bookings SET ${setClauses.join(", ")} WHERE id = $${idx++} AND trip_id = $${idx++}`,
-      params
+  const result = await changeTripBookings(tripId, async (client): Promise<BookingChange> => {
+    const found = await client.query<BookingRow>(
+      "SELECT * FROM trip_bookings WHERE id = $1 AND trip_id = $2 FOR UPDATE",
+      [req.params.bookingId, tripId]
     );
-  }
+    const booking = found.rows[0];
+    if (!booking) return { ok: false, status: 404, error: "Booking not found" };
 
-  const updated = await queryOne<{
-    id: string;
-    type: string;
-    category: string;
-    title: string;
-    description: string | null;
-    amount: string;
-    currency: string;
-    paid_by: string;
-    split_with: string[];
-    status: string;
-    details_json: unknown;
-    transport_mode: string | null;
-    offer_id: string | null;
-    created_at: string;
-    updated_at: string;
-  }>("SELECT * FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
-    req.params.bookingId,
-    tripId,
-  ]);
-  if (!updated) return res.status(404).json({ error: "Booking not found" });
+    const oldStatus = booking.status;
+    const newStatus = patch.status ?? oldStatus;
+    if (newStatus === "confirmed" && (patch.amount ?? Number(booking.amount)) <= 0) {
+      return { ok: false, status: 400, error: "Confirmed booking requires a positive amount", code: "BOOKING_AMOUNT_INVALID" };
+    }
+    const paidBy = patch.paid_by ?? patch.paidBy;
+    const splitWith = patch.split_with ?? patch.splitWith;
+    const participantError = await validateBookingParticipants(
+      tripId,
+      req.user!.sub,
+      access.role,
+      paidBy ?? booking.paid_by,
+      splitWith ?? booking.split_with ?? []
+    );
+    if (participantError) return { ok: false, ...participantError, error: "Invalid booking participants" };
 
-  await touchTrip(tripId);
-  let budgetChanged = false;
-  let calendarChanged = false;
+    const changes: Array<[column: string, value: unknown]> = ([
+      ["status", patch.status],
+      ["type", patch.type],
+      ["category", patch.category],
+      ["title", patch.title],
+      ["description", patch.description],
+      ["amount", patch.amount],
+      ["currency", patch.currency],
+      ["paid_by", paidBy],
+      ["split_with", splitWith],
+      ["details_json", patch.details === undefined ? undefined : JSON.stringify(patch.details)],
+      ["transport_mode", patch.transport_mode],
+      ["offer_id", patch.offer_id],
+    ] satisfies Array<[string, unknown]>).filter(([, value]) => value !== undefined);
 
-  if (oldStatus === "confirmed" && newStatus !== "confirmed") {
-    await removeBookingBudgetExpense(tripId, updated.id);
-    budgetChanged = true;
-    calendarChanged = true;
-  } else if (newStatus === "confirmed") {
+    let row = booking;
+    if (changes.length > 0) {
+      const updated = await client.query<BookingRow>(
+        `UPDATE trip_bookings
+         SET ${changes.map(([column], index) => `${column} = $${index + 3}`).join(", ")}, updated_at = now()
+         WHERE id = $1 AND trip_id = $2
+         RETURNING *`,
+        [booking.id, tripId, ...changes.map(([, value]) => value)]
+      );
+      row = updated.rows[0]!;
+    }
+
     // Confirmed bookings mirror their mutable fields into budget_expenses.
     // Recreate the mirror so amount/currency/category/title/paid-by edits cannot
     // leave stale budget totals behind.
-    if (oldStatus === "confirmed") {
-      await removeBookingBudgetExpense(tripId, updated.id);
-    }
-    await syncConfirmedBookingToBudget(tripId, updated);
-    budgetChanged = true;
-    calendarChanged = true;
-  }
+    if (oldStatus === "confirmed") await removeBookingBudgetExpense(tripId, row.id);
+    if (newStatus === "confirmed") await syncConfirmedBookingToBudget(tripId, row);
+    return { ok: true, row, affectsPlan: oldStatus === "confirmed" || newStatus === "confirmed" };
+  });
 
-  if (calendarChanged) await rebuildCalendarFromRoute(tripId);
-  if (budgetChanged) hub.broadcast(tripId, { type: "budget_updated" });
-  hub.broadcast(tripId, { type: "booking_updated" });
-  res.json(bookingToApi(updated));
+  if (!result.ok) return res.status(result.status).json({ error: result.error, code: result.code });
+  res.json(bookingToApi(result.row));
 });
 
 bookingsRouter.delete("/:bookingId", async (req: AuthedRequest, res) => {
@@ -310,29 +280,17 @@ bookingsRouter.delete("/:bookingId", async (req: AuthedRequest, res) => {
   const access = await assertTripMember(tripId, req.user!.sub);
   if (!access) return res.status(404).json({ error: "Trip not found" });
 
-  const booking = await queryOne<{
-    id: string;
-    status: string;
-  }>("SELECT id, status FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
-    req.params.bookingId,
-    tripId,
-  ]);
-  if (!booking) return res.status(404).json({ error: "Booking not found" });
+  const result = await changeTripBookings(tripId, async (client): Promise<BookingChange> => {
+    const deleted = await client.query<BookingRow>(
+      "DELETE FROM trip_bookings WHERE id = $1 AND trip_id = $2 RETURNING *",
+      [req.params.bookingId, tripId]
+    );
+    const row = deleted.rows[0];
+    if (!row) return { ok: false, status: 404, error: "Booking not found" };
+    if (row.status === "confirmed") await removeBookingBudgetExpense(tripId, row.id);
+    return { ok: true, row, affectsPlan: row.status === "confirmed" };
+  });
 
-  if (booking.status === "confirmed") {
-    await removeBookingBudgetExpense(tripId, booking.id);
-  }
-
-  await query("DELETE FROM trip_bookings WHERE id = $1 AND trip_id = $2", [
-    req.params.bookingId,
-    tripId,
-  ]);
-
-  await touchTrip(tripId);
-  if (booking.status === "confirmed") {
-    await rebuildCalendarFromRoute(tripId);
-    hub.broadcast(tripId, { type: "budget_updated" });
-  }
-  hub.broadcast(tripId, { type: "booking_updated" });
+  if (!result.ok) return res.status(result.status).json({ error: result.error });
   res.status(204).end();
 });

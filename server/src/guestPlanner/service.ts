@@ -143,12 +143,7 @@ function mapCatalogRow(row: CatalogRow, locale: GuestPlannerInput["locale"] = "r
     names,
     description: plainText(row.description),
     category: normalizedCategory(row.category),
-    rating: publicRating({
-      value: Number(row.rating),
-      sourceUrl: row.rating_source_url,
-      scale: row.rating_scale == null ? null : Number(row.rating_scale),
-      count: row.rating_count,
-    }),
+    rating: publicRating(Number(row.rating)),
     duration: row.duration_source ? plainText(row.duration, 80) || null : null,
     coordinates: [Number(row.lat), Number(row.lng)],
     city: plainText(row.city, 120) || null,

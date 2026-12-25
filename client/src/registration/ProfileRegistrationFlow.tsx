@@ -91,6 +91,7 @@ export function ProfileRegistrationFlow() {
   const [account, setAccount] = useState({ email: "", password: "", confirm: "" });
   const [verificationPending, setVerificationPending] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
+  const [registrationId, setRegistrationId] = useState<string>();
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verifying, setVerifying] = useState(false);
@@ -265,6 +266,7 @@ export function ProfileRegistrationFlow() {
       if (result.verificationRequired) {
         const nextEmail = result.email ?? account.email.trim().toLowerCase();
         setVerificationEmail(nextEmail);
+        setRegistrationId(result.registrationId);
         setVerificationCode("");
         setVerificationPending(true);
         setVerificationMessage(result.message ?? t("auth.verifyCodeSent"));
@@ -299,7 +301,7 @@ export function ProfileRegistrationFlow() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: verificationEmail || account.email.trim(), code: verificationCode }),
+        body: JSON.stringify({ email: verificationEmail || account.email.trim(), code: verificationCode, registrationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));
