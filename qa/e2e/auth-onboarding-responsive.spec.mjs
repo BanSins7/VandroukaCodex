@@ -71,7 +71,7 @@ test("onboarding first step can be completed on a phone",async ({page})=>{
  await page.getByLabel("Электронная почта",{exact:true}).fill(process.env.QA_ORGANIZER_EMAIL);
  await page.getByLabel("Пароль",{exact:true}).fill(process.env.QA_ORGANIZER_PASSWORD);
  await page.getByRole("button",{name:"Войти",exact:true}).click();
- await page.goto("/ru/onboarding",{waitUntil:"domcontentloaded"});
+ await page.waitForURL(/\/onboarding/,{timeout:15000});
  const solo=page.getByText("Соло-поездка",{exact:true});
  await expect(solo).toBeVisible();
  await solo.click();

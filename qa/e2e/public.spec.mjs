@@ -37,6 +37,19 @@ for (const route of routes) {
   });
 }
 
+test("a new visitor loads a page once", async ({ page }) => {
+  let loads = 0;
+  page.on("request", (request) => {
+    // Chromium repeats the very first request itself to add the colour scheme header.
+    if (request.isNavigationRequest() && !request.redirectedFrom() && request.frame() === page.mainFrame()) loads += 1;
+  });
+  await page.goto("/ru/auth", { waitUntil: "domcontentloaded" });
+  // The mark is set by the clean-up of old service workers, which used to reload the page.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("vandrouka.sw.generation")).catch(() => null)).not.toBeNull();
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  expect(loads).toBe(1);
+});
+
 test("locale routes render", async ({ page }) => {
   for (const locale of ["ru", "en", "be", "zh"]) {
     const response = await page.goto(`/${locale}/auth`, { waitUntil: "domcontentloaded" });

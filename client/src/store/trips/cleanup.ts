@@ -1,6 +1,6 @@
 /** Leftovers of unfinished trips and of deleted accounts. */
 import { api } from "../../lib/apiClient";
-import { isUnfinishedTripShell } from "../../lib/tripList";
+import { isAbandonedTripShell, isUnfinishedTripShell } from "../../lib/tripList";
 import { isPhantomTripMember } from "../../lib/tripMembers";
 import type { Trip, TripMember } from "../../types/trip";
 import { getAuthUserId, getIsGuest } from "./session";
@@ -22,10 +22,12 @@ export function shellTripIdsToPurge(trips: Trip[], keepTripId: string | null): s
     .map((trip) => trip.id);
 }
 
-export async function deleteTripsRemote(tripIds: string[]): Promise<void> {
-  if (getIsGuest() || tripIds.length === 0) return;
+/** Deletes the abandoned ones among the trips that the lists have just dropped. */
+export async function deleteAbandonedShells(trips: Trip[], shellIds: string[]): Promise<void> {
+  if (getIsGuest()) return;
+  const abandoned = trips.filter((trip) => shellIds.includes(trip.id) && isAbandonedTripShell(trip));
   await Promise.all(
-    tripIds.map((id) =>
+    abandoned.map(({ id }) =>
       api.delete(`/trips/${id}`).catch((err) => {
         console.warn("[trips] delete failed:", id, err);
       }),

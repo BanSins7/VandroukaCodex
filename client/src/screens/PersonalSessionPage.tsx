@@ -607,6 +607,7 @@ function PersonalSessionPageView({
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
   const declineInvite = useFriendsStore((state) => state.declineInvite);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
    const [friendModalOpen, setFriendModalOpen] = useState(false);
    const [inviteStatus, setInviteStatus] = useState("");
    const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
@@ -650,13 +651,14 @@ function PersonalSessionPageView({
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, [profileOpen]);
 
+  // A visitor without a session is on the way to the sign-in page: there is nothing to load.
   useEffect(() => {
-    void loadRemoteProfile();
-  }, [loadRemoteProfile]);
+    if (isAuthenticated) void loadRemoteProfile();
+  }, [isAuthenticated, loadRemoteProfile]);
 
   useEffect(() => {
-    void loadRemoteFriends();
-  }, [loadRemoteFriends]);
+    if (isAuthenticated) void loadRemoteFriends();
+  }, [isAuthenticated, loadRemoteFriends]);
 
   useEffect(() => {
     const articleId = articleIdFromPath(pathname ?? "/") ?? initialArticleId ?? null;

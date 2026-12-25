@@ -105,6 +105,8 @@ async function assertResponsivePage(page, route, viewportName) {
       return { overflow, offenders };
     });
 
+    // Requests that the next page would cut off belong to this page.
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
     expect(layout.overflow, `${viewportName}px ${route} horizontal overflow; ${layout.offenders.join(" | ")}`).toBeLessThanOrEqual(3);
     expect(errors, `${viewportName}px ${route} console/page errors`).toEqual([]);
   } finally {

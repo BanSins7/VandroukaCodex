@@ -82,7 +82,10 @@ jobs:
       - name: Database tests
         run: npm run qa:db
       - name: API tests
-        run: npm run qa:api
+        run: |
+          npm run qa:api
+          npm run qa:budget
+          npm run qa:smoke
       - name: Browser tests
         run: npm run qa:e2e -- --project=chromium-1440 --trace=retain-on-failure
       - name: Keep logs of a failed run

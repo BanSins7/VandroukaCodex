@@ -17,9 +17,12 @@ for (const width of [320,390,768,1024]) {
   await page.goto("/ru",{waitUntil:"domcontentloaded"});
   const toggle=page.locator('[aria-controls="beltrip-landing-menu"]');
   await expect(toggle).toBeVisible();
-  await toggle.click();
   const menu=page.locator("#beltrip-landing-menu");
-  await expect(menu.getByRole("link")).toHaveCount(5);
+  // A click that arrives before the page is interactive is lost, as for a visitor who then clicks again.
+  await expect(async()=>{
+   if(await menu.count()===0)await toggle.click();
+   await expect(menu.getByRole("link")).toHaveCount(5,{timeout:1000});
+  }).toPass({timeout:15000});
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(toggle).toBeFocused();

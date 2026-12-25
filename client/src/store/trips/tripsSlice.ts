@@ -6,7 +6,7 @@ import { buildGuestTripSummaryMessage } from "../../lib/tripSummarySystemMessage
 import type { Trip } from "../../types/trip";
 import { DEFAULT_TRIP_CREATION_STATE } from "../../types/tripCreationState";
 import type { TripCreationState } from "../../types/tripCreationState";
-import { deleteTripsRemote, prunePhantomMembers, shellTripIdsToPurge } from "./cleanup";
+import { deleteAbandonedShells, prunePhantomMembers, shellTripIdsToPurge } from "./cleanup";
 import { WELCOME_MESSAGE, mapApiMember, mapApiTrip } from "./mapping";
 import { getAuthUserId, getIsGuest } from "./session";
 import type { TripsSlice } from "./state";
@@ -69,9 +69,7 @@ export const createTripsSlice: TripsSlice<
         const shellIds = shellTripIdsToPurge(allTrips, keepTripId);
         const cleanedTrips = allTrips.filter((trip) => !shellIds.includes(trip.id));
         const listedTrips = getListedTrips(cleanedTrips);
-        if (shellIds.length > 0) {
-          void deleteTripsRemote(shellIds);
-        }
+        void deleteAbandonedShells(allTrips, shellIds);
         return {
           isLoading: false,
           trips: cleanedTrips,
@@ -243,7 +241,7 @@ export const createTripsSlice: TripsSlice<
           await api.delete(`/trips/${tripId}/members/${currentUserId}`);
         }
       }
-      await deleteTripsRemote(shellIds);
+      await deleteAbandonedShells(trips, shellIds);
     }
 
     set((state) => ({

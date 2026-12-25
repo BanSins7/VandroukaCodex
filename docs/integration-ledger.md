@@ -181,3 +181,7 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - `qa/run-production-static.mjs` keeps its name and place in the release. It now checks facts about the release offline.
 - `npm run qa:env:up -- --production` serves the builds. `npm run qa:bundle` limits the first load of every page.
 - Instructions moved from the root to `docs/` with the index `docs/README.md`; long contracts moved from `AGENTS.md` to `docs/contracts/`. Old notes, patch folders and change lists were removed, git history keeps them.
+- The language cookie follows opened pages only. A background request of the router no longer returns the previous language after a quick switch (`client/src/middleware.ts`).
+- The personal pages request the profile and friends only with a session. A visitor on the way to sign-in no longer causes 401 answers.
+- A new visitor loads the page once. The clean-up of old service workers and the first installation of the current one used to reload it up to three times and could drop typed text or a click. The page still reloads when an old worker, an old cache or a previous version is replaced.
+- Loading the trip list still hides unfinished empty trips, and deletes only those untouched for an hour. It used to delete a trip that was being created in another tab or on another device (`isAbandonedTripShell`).
