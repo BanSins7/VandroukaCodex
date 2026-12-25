@@ -9,6 +9,8 @@ for (const route of routes) {
     page.on("console", (message) => {
       if (message.type() !== "error") return;
       const location = message.location();
+      // 404 is the normal answer when no CMS page replaces the built-in text.
+      if (/404/.test(message.text()) && location.url?.includes("/api/cms/pages/")) return;
       errors.push(`${message.text()}${location.url ? ` @ ${location.url}:${location.lineNumber ?? 0}` : ""}`);
     });
     page.on("pageerror", (error) => errors.push(error.message));
