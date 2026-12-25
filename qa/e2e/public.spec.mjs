@@ -1,8 +1,6 @@
 import { test, expect } from "./support.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
-const landingBaseUrl = (process.env.QA_LANDING_URL || "http://127.0.0.1:5174").replace(/\/$/, "");
-
 const routes = ["/", "/ru/auth", "/ru/register", "/ru/planner", "/ru/dashboard/trips", "/ru/dashboard/news", "/ru/dashboard/friends", "/ru/dashboard/profile", "/ru/tariffs"];
 
 for (const route of routes) {
@@ -50,6 +48,13 @@ test("locale routes render", async ({ page }) => {
 test("app settings locale switch preserves state and the last rapid choice", async ({ page, context }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("chromium"), "covered once in Chromium");
 
+  test.setTimeout(60_000);
+  await page.goto("/ru/auth", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Принять", exact: true }).click({ timeout: 2_000 }).catch(() => {});
+  await page.getByLabel("Электронная почта", { exact: true }).fill(process.env.QA_ORGANIZER_EMAIL);
+  await page.getByLabel("Пароль", { exact: true }).fill(process.env.QA_ORGANIZER_PASSWORD);
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await page.waitForURL(/\/ru\/dashboard/, { timeout: 15_000 });
   await page.goto("/ru/dashboard/settings?localization=1#language", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Настройки", exact: true }).first().click();
 
@@ -88,15 +93,14 @@ test("app settings locale switch preserves state and the last rapid choice", asy
 test("landing locale switch is atomic and persistent", async ({ page, context }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith("chromium"), "covered once in Chromium");
 
-  await page.goto(`${landingBaseUrl}/ru?localization=1#features`, { waitUntil: "domcontentloaded" });
+  await page.goto("/ru?localization=1#features", { waitUntil: "domcontentloaded" });
   const languageSelect = page.locator("#landing-language");
   await expect(languageSelect).toBeVisible();
 
   const expectedLogin = {
-    ru: "Войти",
-    be: "Увайсці",
+    be: "Асабісты кабінет",
     en: "Log in",
-    zh: "登录",
+    zh: "个人中心",
   };
 
   for (const locale of ["be", "en", "zh"]) {
@@ -113,8 +117,8 @@ test("landing locale switch is atomic and persistent", async ({ page, context },
   await expect(page.locator("html")).toHaveAttribute("lang", "zh");
 
   const secondPage = await context.newPage();
-  await secondPage.goto(`${landingBaseUrl}/`, { waitUntil: "domcontentloaded" });
-  await expect(secondPage).toHaveURL(/\/zh$/);
+  await secondPage.goto("/", { waitUntil: "domcontentloaded" });
   await expect(secondPage.locator("html")).toHaveAttribute("lang", "zh");
+  await expect(secondPage.locator("#landing-language")).toHaveValue("zh");
   await secondPage.close();
 });

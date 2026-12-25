@@ -33,11 +33,10 @@ export function createRuntimeEnv() {
     DATABASE_URL: databaseUrl,
     QA_API_URL: "http://127.0.0.1:4100",
     QA_BASE_URL: "http://127.0.0.1:3100",
-    QA_LANDING_URL: "http://127.0.0.1:5174",
     QA_FAKE_URL: "http://127.0.0.1:4200",
     QA_WS_URL: "ws://127.0.0.1:4100/ws",
     PORT: "4100",
-    CORS_ORIGIN: "http://127.0.0.1:3100,http://localhost:3100,http://127.0.0.1:5174",
+    CORS_ORIGIN: "http://127.0.0.1:3100,http://localhost:3100",
     FRONTEND_URL: "http://127.0.0.1:3100",
     PUBLIC_APP_URL: "http://127.0.0.1:3100",
     NEXT_PUBLIC_APP_URL: "http://127.0.0.1:3100",
@@ -80,9 +79,10 @@ export function createRuntimeEnv() {
     POSTHOG_PROJECT_ID: "",
     POSTHOG_PERSONAL_API_KEY: "",
     QA_DISABLE_EXTERNAL_STARTUP_TASKS: "true",
+    // A production build closes /admin until the allowlist is set.
+    ADMIN_ALLOWED_IPS: "127.0.0.1,::1,::ffff:127.0.0.1",
     // Browser suites sign in hundreds of times from one address.
     QA_AUTH_ATTEMPTS: "100000",
-    LANDING_ENABLED: "false",
     NEXT_PUBLIC_POSTHOG_ENABLED: "false",
     NEXT_PUBLIC_QA_MODE: "true",
     NEXT_TELEMETRY_DISABLED: "1",
@@ -141,7 +141,7 @@ export function loadRuntimeEnv(required = false) {
     return {};
   }
   const values = JSON.parse(fs.readFileSync(runtimeFile, "utf8"));
-  const overridable = new Set(["QA_DB_PORT", "QA_DATABASE_URL", "QA_API_URL", "QA_BASE_URL", "QA_LANDING_URL", "QA_FAKE_URL", "QA_WS_URL"]);
+  const overridable = new Set(["QA_DB_PORT", "QA_DATABASE_URL", "QA_API_URL", "QA_BASE_URL", "QA_FAKE_URL", "QA_WS_URL"]);
   const runtime = Object.fromEntries(Object.entries(values).map(([key, value]) => [
     key, overridable.has(key) && process.env[key] !== undefined ? process.env[key] : value,
   ]));
@@ -151,7 +151,6 @@ export function loadRuntimeEnv(required = false) {
   assertQaDatabaseUrl(databaseUrl);
   assertQaServiceUrl(runtime.QA_API_URL, "QA_API_URL", ["http:"]);
   assertQaServiceUrl(runtime.QA_BASE_URL, "QA_BASE_URL", ["http:"]);
-  assertQaServiceUrl(runtime.QA_LANDING_URL, "QA_LANDING_URL", ["http:"]);
   assertQaServiceUrl(runtime.QA_FAKE_URL, "QA_FAKE_URL", ["http:"]);
   assertQaServiceUrl(runtime.QA_WS_URL, "QA_WS_URL", ["ws:"]);
   return runtime;
@@ -162,7 +161,6 @@ export function publicRuntimeSummary(values) {
   return {
     api: values.QA_API_URL,
     app: values.QA_BASE_URL,
-    landing: values.QA_LANDING_URL,
     fakeServices: values.QA_FAKE_URL,
     database: { host: databaseUrl.hostname, port: Number(databaseUrl.port), name: values.QA_DB_NAME, user: values.QA_DB_USER },
     accountAliases: ["organizer-a", "organizer-b", "member", "outsider", "curator", "unverified", "locked", "payload-admin"],

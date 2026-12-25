@@ -165,3 +165,11 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - `GET /api/currency-rates` is new; the browser no longer downloads rates itself. Migration `099` stores them.
 - Registration, login and email codes follow the updated contract in `AGENTS.md`. New answers: `INVALID_CREDENTIALS`, `VERIFICATION_ATTEMPTS_EXCEEDED`; new optional field `registrationId`. The `origin` field of the auth and friends requests is ignored. Migration `098`.
 - Migration `097` indexes every foreign key. No existing column or row is removed by these migrations.
+
+## 2026-12-25 — Lighter client and smaller modules
+
+- A page loads the interface texts of its own language only; map, route editor, calendar, chat and exports load on demand. The first load of the dashboard fell from about 1.3 MB to 0.3 MB of compressed JavaScript.
+- The 420 cards of `client/src/constants/attractions.ts` moved to table `legacy_attractions` (migration `100`) and are read through `GET /api/locations/catalog/legacy?ids=`. Catalog search also covers the translated descriptions.
+- `tripsStore`, `TripRouteView`, `GroupChat` and `TripCalendarView` are split into data, logic and view files. Their exports and behaviour are unchanged.
+- 43 client files without any import were removed.
+- The rules that decide which CMS events are public moved to `client/src/lib/cmsEventRows.ts`, shared by the public answer and Alesya.

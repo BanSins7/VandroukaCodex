@@ -8,14 +8,15 @@ import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { allEvents, isAnnualSourceEvent, annualEventDateNotice } from "../data/eventsData";
 import { useCmsEvents } from "../lib/cmsContent";
-import { localizeEvent } from "@/i18n/publicContent";
+import { withMessages } from "@/i18n/withMessages";
+import { localizeEvent } from "@/i18n/eventLocalization";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { formatEventDate } from "../lib/calendar";
 import { useTripsStore } from "@/store/tripsStore";
 import { addCalendarEventToTrip, eventHasRouteCoordinates } from "@/lib/calendarEventRoute";
 import { showToast } from "@/lib/toast";
 
-export default function EventDetail({ id }: { id: string }) {
+function EventDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const cmsEvents = useCmsEvents(allEvents);
@@ -203,3 +204,5 @@ export default function EventDetail({ id }: { id: string }) {
     </div>
   );
 }
+
+export default withMessages("events", EventDetail);

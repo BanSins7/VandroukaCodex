@@ -9,7 +9,8 @@ import Header from "../components/Header";
 import Footer from "../components/Footer";
 import { allEvents, CATEGORIES, eventsForCalendarSelectionAcrossYears, isAnnualSourceEvent, eventDateConfirmedForYear, annualEventDateNotice, type EventCategoryId } from "../data/eventsData";
 import { useCmsEvents } from "../lib/cmsContent";
-import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
+import { withMessages } from "@/i18n/withMessages";
+import { localizeEvent, localizedEventCategory } from "@/i18n/eventLocalization";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { useLandingCalendar } from "../lib/useLandingCalendar";
 import { useLandingDateSwipe } from "../lib/useLandingDateSwipe";
@@ -17,7 +18,7 @@ import { useLandingDateSwipe } from "../lib/useLandingDateSwipe";
 const ITEM_HEIGHT = 100;
 const WHEEL_STEP_DELAY_MS = 300;
 
-export default function Events() {
+function Events() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
@@ -305,3 +306,5 @@ export default function Events() {
     </div>
   );
 }
+
+export default withMessages("events", Events);

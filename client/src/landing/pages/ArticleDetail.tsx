@@ -6,10 +6,11 @@ import Footer from "../components/Footer";
 import Header from "../components/Header";
 import { articles } from "../data/articles";
 import { useCmsArticles } from "../lib/cmsContent";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
-export default function ArticleDetail({ id }: { id: string }) {
+function ArticleDetail({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const cmsArticles = useCmsArticles(articles);
@@ -125,3 +126,5 @@ export default function ArticleDetail({ id }: { id: string }) {
     </div>
   );
 }
+
+export default withMessages("articles", ArticleDetail);

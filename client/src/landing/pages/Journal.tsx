@@ -5,10 +5,11 @@ import { useTranslation } from "react-i18next";
 import Footer from "../components/Footer";
 import { articles } from "../data/articles";
 import { useCmsArticles } from "../lib/cmsContent";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
-export default function Journal() {
+function Journal() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const cmsArticles = useCmsArticles(articles);
@@ -72,3 +73,5 @@ export default function Journal() {
     </div>
   );
 }
+
+export default withMessages("articles", Journal);

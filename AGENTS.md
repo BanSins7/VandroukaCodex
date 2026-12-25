@@ -68,6 +68,15 @@ Routing layers:
 - WebSocket: `/ws`
 - Locales: `/ru`, `/en`, `/be`, `/zh`; middleware rewrites must preserve public scheme/host behind Nginx.
 
+## Client Code Layout
+
+- Interface texts: `src/i18n/messages.ts` maps a language and a namespace to its own chunk, `config.ts` loads and caches it, `withMessages.tsx` holds a component back until its texts are there. A page downloads one language only. Never import a `locales/*/*.json` file directly from a component. `translation` holds the interface, `events` and `articles` hold editorial texts and load with the component wrapped in `withMessages("events", ...)`.
+- `landing/data/eventsData.ts` holds the 179 source events, `landing/data/researchedEvents.ts` adds the long research texts. Browser code imports the first; only event details and server code import the second.
+- The map (Leaflet), the route editor, the calendar, the chat and the PDF/Excel export load on demand with `next/dynamic` or `import()`. Do not import them statically from a page or from a shared component.
+- Places come from the API. The client holds no place catalog: `lib/placeDirectory.ts` answers known places from what the page has already loaded, and `GET /api/locations/catalog/legacy?ids=` returns the old card texts from table `legacy_attractions` (migration `100`) for trips that still refer to old ids.
+- Large screens are split into data, logic and view. The entry file composes them: `store/tripsStore.ts` with `store/trips/*`, `trip-workspace/TripRouteView.tsx` with `trip-workspace/route/*`, `trip-workspace/TripCalendarView.tsx` with `trip-workspace/calendar/*`, `GroupChat.tsx` with `components/chat/*`. Put new behaviour in the matching hook or view file, not in the entry file.
+- `node qa/run-production-static.mjs` fails when the first load of a page grows over its budget.
+
 ## Ownership Boundaries
 
 ### Personal Session and Profile

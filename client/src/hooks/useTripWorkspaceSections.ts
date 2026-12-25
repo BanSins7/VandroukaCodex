@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/apiClient";
-import { matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
+import { citiesMatchingTranslation } from "@/lib/catalogLocalization";
 import { tripQueryKeys } from "@/lib/tripQueryKeys";
 import type {
   ParticipantTransportSnapshot,
@@ -158,8 +158,8 @@ export function useLocationCatalog(options?: {
   }
   if (q) {
     params.set("q", q);
-    const ids = matchingCatalogTranslatedIds(q, options?.locale || "ru");
-    if (ids.length) params.set("localizedIds", ids.join(","));
+    const cities = citiesMatchingTranslation(q, options?.locale || "ru");
+    if (cities.length) params.set("matchedCities", cities.join(","));
   }
   if (city) params.set("city", city);
   if (typeof minPrice === "number" && Number.isFinite(minPrice) && minPrice >= 0) params.set("minPrice", String(minPrice));

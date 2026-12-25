@@ -17,11 +17,10 @@ import {
 import type { Trip } from "@/store/tripsStore";
 import type { RouteLeg, RouteStop } from "@/types/tripRoute";
 import { api } from "@/lib/apiClient";
-import { getAttractionById } from "@/constants/attractions";
 import { ensureTripOnServer } from "@/lib/ensureTripWorkspaceTrip";
 import { dispatchItineraryUpdated } from "@/lib/tripItineraryEvents";
 import type { ServiceStopPlaceInput } from "@/lib/routeServicePlaces";
-import { localizeAttraction } from "@/i18n/publicContent";
+import { fetchLegacyPlaces, localizedText, type LegacyPlace } from "@/lib/placeDirectory";
 
 function parseOnboardingStops(stops: unknown[]): OnboardingRouteStop[] {
   return stops
@@ -51,29 +50,23 @@ export async function onboardingStopsToCatalogPlaces(
   return places.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 }
 
-function attractionToRoutePlaceInput(id: string, locale = "ru"): RoutePlaceInput | null {
-  const attraction = getAttractionById(id);
-  if (!attraction) return null;
-  const localized = localizeAttraction(attraction, locale);
+function legacyToRoutePlaceInput(place: LegacyPlace, locale = "ru"): RoutePlaceInput {
   return {
-    id: attraction.id,
-    name: localized.name,
-    description: localized.description,
-    coordinates: attraction.coordinates,
-    image: attraction.image,
+    id: place.id,
+    name: localizedText(place.names, locale),
+    description: localizedText(place.descriptions, locale),
+    coordinates: place.coordinates,
+    image: place.image,
   };
 }
 
-function attractionToRoutePoint(id: string, locale = "ru"): Trip["routePoints"][number] | null {
-  const attraction = getAttractionById(id);
-  if (!attraction) return null;
-  const localized = localizeAttraction(attraction, locale);
+function legacyToRoutePoint(place: LegacyPlace, locale = "ru"): Trip["routePoints"][number] {
   return {
-    id: attraction.id,
-    name: localized.name,
-    coordinates: attraction.coordinates,
-    description: localized.description,
-    estimatedTime: localized.estimatedTime,
+    id: place.id,
+    name: localizedText(place.names, locale),
+    coordinates: place.coordinates,
+    description: localizedText(place.descriptions, locale),
+    estimatedTime: localizedText(place.visitTimes, locale),
   };
 }
 
@@ -99,12 +92,14 @@ export async function materializeOnboardingRoute(
 
   const catalogPlaces = await onboardingStopsToCatalogPlaces(stops);
   const catalogById = new Map(catalogPlaces.map((place) => [place.id, place]));
+  const legacyPlaces = await fetchLegacyPlaces(orderedIds.filter((id) => !catalogById.has(id)));
+  const legacyById = new Map(legacyPlaces.map((place) => [place.id, place]));
 
   const routePlaces = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
     if (catalogPlace) return [catalogToRoutePlaceInput(catalogPlace, options?.locale)];
-    const attractionPlace = attractionToRoutePlaceInput(id, options?.locale);
-    return attractionPlace ? [attractionPlace] : [];
+    const legacyPlace = legacyById.get(id);
+    return legacyPlace ? [legacyToRoutePlaceInput(legacyPlace, options?.locale)] : [];
   });
   if (routePlaces.length === 0) return null;
 
@@ -143,8 +138,8 @@ export async function materializeOnboardingRoute(
   const routePoints = orderedIds.flatMap((id) => {
     const catalogPlace = catalogById.get(id);
     if (catalogPlace) return buildRoutePointsFromCatalog([catalogPlace], options?.locale);
-    const attractionPoint = attractionToRoutePoint(id, options?.locale);
-    return attractionPoint ? [attractionPoint] : [];
+    const legacyPlace = legacyById.get(id);
+    return legacyPlace ? [legacyToRoutePoint(legacyPlace, options?.locale)] : [];
   });
 
   await ensureTripOnServer(tripId);

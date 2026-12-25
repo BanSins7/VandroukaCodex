@@ -10,7 +10,6 @@ const definitions = {
   fake: { command: process.execPath, args: [path.join(repoRoot, "qa", "fake-services.mjs")], cwd: repoRoot },
   api: { command: npm, args: npmArgs("npm run dev"), cwd: path.join(repoRoot, "server") },
   client: { command: npm, args: npmArgs("npm run dev -- --port 3100 --hostname 127.0.0.1"), cwd: path.join(repoRoot, "client") },
-  landing: { command: npm, args: npmArgs("npm run dev -- --port 5174 --host 127.0.0.1"), cwd: path.join(repoRoot, "server", "landing") },
 };
 
 const definition = definitions[service];

@@ -1,13 +1,29 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { PageTransition } from "@/components/PageTransition";
-import { TripBudgetView } from "@/components/trip-workspace/TripBudgetView";
-import { TripCalendarView } from "@/components/trip-workspace/TripCalendarView";
-import { TripLocationsView } from "@/components/trip-workspace/TripLocationsView";
-import { TripRouteView } from "@/components/trip-workspace/TripRouteView";
-import { TripSettingsView } from "@/components/trip-workspace/TripSettingsView";
-import { TripAssistantView } from "@/components/trip-workspace/TripAssistantView";
 import { TripSectionPlaceholder } from "@/components/trip-workspace/TripSectionPlaceholder";
+
+// Every section is a separate chunk: opening the budget does not download the
+// route editor. The server still renders the open section.
+const TripBudgetView = dynamic(() =>
+  import("@/components/trip-workspace/TripBudgetView").then((module) => module.TripBudgetView),
+);
+const TripCalendarView = dynamic(() =>
+  import("@/components/trip-workspace/TripCalendarView").then((module) => module.TripCalendarView),
+);
+const TripLocationsView = dynamic(() =>
+  import("@/components/trip-workspace/TripLocationsView").then((module) => module.TripLocationsView),
+);
+const TripRouteView = dynamic(() =>
+  import("@/components/trip-workspace/TripRouteView").then((module) => module.TripRouteView),
+);
+const TripSettingsView = dynamic(() =>
+  import("@/components/trip-workspace/TripSettingsView").then((module) => module.TripSettingsView),
+);
+const TripAssistantView = dynamic(() =>
+  import("@/components/trip-workspace/TripAssistantView").then((module) => module.TripAssistantView),
+);
 
 interface TripSectionPageClientProps {
   tripId: string;

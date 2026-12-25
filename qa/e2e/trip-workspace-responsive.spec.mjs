@@ -81,9 +81,8 @@ test("trip chat composer prevents iOS input zoom at 390px",async({page})=>{
  test.skip(!email||!password||!tripId,"Disposable QA account and trip ID required");
  await page.setViewportSize({width:390,height:844});
  await auth(page);
- await page.goto(`/ru/dashboard/trip/${encodeURIComponent(tripId)}/chat`,{waitUntil:"domcontentloaded"});
+ await page.goto(`/ru/dashboard/trip/${encodeURIComponent(tripId)}`,{waitUntil:"domcontentloaded"});
  const input=page.locator('textarea').last();
- test.skip(await page.locator('[class*="paywall"]').isVisible(), "Group-chat subscription needed to test composer");
  await expect(input).toBeVisible();
  const font=await input.evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
  expect(font).toBeGreaterThanOrEqual(16);

@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/apiClient";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeArticle } from "@/i18n/publicContent";
 import { articles as landingArticles, type Article, type ArticleContentBlock } from "@/landing/data/articles";
 import { useAuthStore } from "@/store/authStore";
@@ -568,7 +569,7 @@ function NewsView({
   );
 }
 
-export function PersonalSessionPage({
+function PersonalSessionPageView({
   initialView = "trips",
   initialArticleId,
 }: {
@@ -921,3 +922,5 @@ export function PersonalSessionPage({
     </main>
   );
 }
+
+export const PersonalSessionPage = withMessages("articles", PersonalSessionPageView);

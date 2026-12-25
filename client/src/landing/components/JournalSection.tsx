@@ -2,10 +2,11 @@ import Link from "next/link";
 import { articles } from "../data/articles";
 import { useTranslation } from "react-i18next";
 import { useCmsArticles } from "../lib/cmsContent";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeArticle } from "@/i18n/publicContent";
 import { normalizeAppLocale, withLocale } from "@/i18n/locales";
 
-export default function JournalSection() {
+function JournalSection() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const cmsArticles = useCmsArticles(articles);
@@ -66,3 +67,5 @@ export default function JournalSection() {
     </section>
   );
 }
+
+export default withMessages("articles", JournalSection);

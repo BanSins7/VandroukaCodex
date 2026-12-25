@@ -21,7 +21,7 @@ function safeRuntime() {
   const databaseUrl = process.env.QA_DATABASE_URL || runtime.QA_DATABASE_URL;
   assertQaDatabaseUrl(databaseUrl);
   for (const [key, protocols] of [
-    ["QA_API_URL", ["http:"]], ["QA_BASE_URL", ["http:"]], ["QA_LANDING_URL", ["http:"]],
+    ["QA_API_URL", ["http:"]], ["QA_BASE_URL", ["http:"]],
     ["QA_FAKE_URL", ["http:"]], ["QA_WS_URL", ["ws:"]],
   ]) assertQaServiceUrl(process.env[key] || runtime[key], key, protocols);
   return { ...process.env, ...runtime, QA_DATABASE_URL: databaseUrl, DATABASE_URL: databaseUrl };
@@ -164,11 +164,9 @@ async function up() {
   await waitForUrl("QA fake services", `${env.QA_FAKE_URL}/health`, 30_000);
   startService("api", env);
   startService("client", env);
-  startService("landing", env);
   await Promise.all([
     waitForUrl("Express API", `${env.QA_API_URL}/api/health`),
     waitForUrl("Next application", `${env.QA_BASE_URL}/ru/auth`),
-    waitForUrl("Vite landing", `${env.QA_LANDING_URL}/ru`),
   ]);
   // Express seeds and deactivates the canonical catalog during startup. Apply
   // semantic QA aliases only after readiness so deterministic POIs stay active.
@@ -186,7 +184,7 @@ async function status() {
   const postgres = docker(["ps", "--status", "running", "--services"], env).split(/\r?\n/).includes("postgres-qa");
   const urls = {
     fake: `${env.QA_FAKE_URL}/health`, api: `${env.QA_API_URL}/api/health`,
-    client: `${env.QA_BASE_URL}/ru/auth`, landing: `${env.QA_LANDING_URL}/ru`,
+    client: `${env.QA_BASE_URL}/ru/auth`,
   };
   const services = {};
   for (const [name, url] of Object.entries(urls)) {

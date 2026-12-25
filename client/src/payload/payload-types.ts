@@ -148,6 +148,7 @@ export interface AdminUser {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -181,7 +182,7 @@ export interface SiteMedia {
    */
   slot_key?: string | null;
   /**
-   * Например /media/mir-castle.webp или https://cdn.example.by/mir-castle.webp
+   * Можно загрузить файл прямо здесь или указать безопасный внутренний путь / HTTPS URL.
    */
   url: string;
   alt_ru?: string | null;
@@ -197,7 +198,7 @@ export interface SiteMedia {
   createdAt: string;
 }
 /**
- * Основные настройки BELTRIP. Контакты, медиа, SEO и данные подвала сгруппированы отдельно, чтобы не искать поля в длинной форме.
+ * Основные настройки BELTRIP. Контакты, реквизиты, медиа и SEO сгруппированы отдельно. Загружаемые файлы сохраняются в постоянное CMS-хранилище.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -208,7 +209,7 @@ export interface SiteSetting {
   status: 'draft' | 'published';
   site_name: string;
   /**
-   * Путь из public или HTTPS URL из медиатеки/CDN.
+   * Загрузите изображение или укажите безопасный внутренний путь / HTTPS URL.
    */
   logo_url: string;
   contact_email?: string | null;
@@ -236,15 +237,15 @@ export interface SiteSetting {
    */
   registration_info?: string | null;
   /**
-   * Путь из public или HTTPS URL.
+   * Загрузите MP4/WebM или укажите путь / HTTPS URL.
    */
   hero_summer_video?: string | null;
   /**
-   * Путь из public или HTTPS URL.
+   * Загрузите MP4/WebM или укажите путь / HTTPS URL.
    */
   hero_winter_video?: string | null;
   /**
-   * Путь из public или HTTPS URL.
+   * Загрузите изображение или укажите путь / HTTPS URL.
    */
   default_og_image?: string | null;
   seo_title_ru?: string | null;
@@ -262,7 +263,7 @@ export interface SiteSetting {
   createdAt: string;
 }
 /**
- * Пункты главного меню и подвала. Выберите зону, подписи и ссылку. Поле «Порядок отображения» нужно только для перестановки пунктов внутри одной зоны.
+ * Только реально используемые зоны интерфейса: главное меню, юридические ссылки публичного подвала и подвал личного кабинета. Устаревшие зоны подвала больше не предлагаются.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-links".
@@ -270,7 +271,7 @@ export interface SiteSetting {
 export interface SiteLink {
   id: number;
   status: 'draft' | 'published';
-  zone: 'primary' | 'footer-product' | 'footer-company' | 'landing-legal' | 'app-footer';
+  zone: 'primary' | 'landing-legal' | 'app-footer';
   /**
    * Обычно включается только для внешних сайтов.
    */
@@ -329,9 +330,12 @@ export interface BlogPost {
    */
   status: 'pending' | 'approved' | 'rejected';
   /**
-   * Выделяет материал среди обычных публикаций.
+   * Материал показывается на языке оригинала до подтверждения других переводов.
    */
   source_locale: 'ru' | 'be' | 'en' | 'zh';
+  /**
+   * Выделяет материал среди обычных публикаций.
+   */
   featured?: boolean | null;
   /**
    * Если оставить пустым, рассчитается автоматически.
@@ -352,12 +356,9 @@ export interface BlogPost {
    * Поддерживаются абзацы, заголовки через ## и списки через «- ».
    */
   content: string;
-  cover_image?: string | null;
   /**
-   * Через запятую: Минск, кафе, маршрут.
+   * Объект по кодам языков. Каждая версия: title, excerpt, content, tags, authorRole и sourceDigest. Не публикуется без полного текста и совпадающего SHA-256 оригинала. Пользовательские тексты не переводятся автоматически.
    */
-  tags?: string | null;
-  author_role?: string | null;
   translations?:
     | {
         [k: string]: unknown;
@@ -367,6 +368,15 @@ export interface BlogPost {
     | number
     | boolean
     | null;
+  /**
+   * Загрузите изображение или укажите внутренний путь / HTTPS URL.
+   */
+  cover_image?: string | null;
+  /**
+   * Через запятую: Минск, кафе, маршрут.
+   */
+  tags?: string | null;
+  author_role?: string | null;
   /**
    * Укажите конкретно, что нужно исправить автору.
    */
@@ -391,7 +401,7 @@ export interface Page {
   updatedBy?: string | null;
   title: string;
   /**
-   * about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq
+   * Любой безопасный slug. Новые опубликованные страницы автоматически доступны по /<slug>.
    */
   slug: string;
   subtitle?: string | null;
@@ -447,7 +457,7 @@ export interface PageBlock {
   position: number;
   updated_by?: string | null;
   /**
-   * Например: about, tariffs, contacts, privacy, terms, payment-info, cooperation, faq
+   * Укажите slug существующей страницы. Можно использовать и новую страницу, созданную в разделе «Страницы сайта».
    */
   page_slug: string;
   /**
@@ -530,17 +540,26 @@ export interface Event {
    */
   link?: string | null;
   /**
-   * URL или внутренний путь к изображению. Для архивного импорта сначала используется фото локации, затем качественный BELTRIP fallback.
+   * Загрузите фото прямо здесь или укажите URL / внутренний путь. Для архивного импорта сначала используется фото локации, затем BELTRIP fallback.
    */
   image: string;
-  photo_source_type?: ('catalog' | 'wikimedia' | 'beltrip-fallback' | 'manual') | null;
+  photo_source_type?: ('catalog' | 'wikimedia' | 'beltrip-fallback' | 'owned' | 'manual') | null;
+  /**
+   * Заполняется для источника «Фото карточки каталога».
+   */
   photo_catalog_id?: string | null;
   photo_attribution?: string | null;
   photo_license_code?: string | null;
+  /**
+   * Для Wikimedia и свободных лицензий укажите страницу лицензии, если она есть.
+   */
   photo_license_url?: string | null;
+  /**
+   * Заполните после фактической проверки источника и прав. Без этой даты публикация запрещена.
+   */
   photo_verified_at?: string | null;
   /**
-   * Техническое поле. Не выводится в публичном API.
+   * Обязательна для внешнего фото. Укажите страницу, где размещён оригинал или подтверждение прав. В публичной карточке не показывается.
    */
   photo_source_url?: string | null;
   /**
@@ -671,6 +690,7 @@ export interface AdminUsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -795,10 +815,10 @@ export interface BlogPostsSelect<T extends boolean = true> {
   slug?: T;
   excerpt?: T;
   content?: T;
+  translations?: T;
   cover_image?: T;
   tags?: T;
   author_role?: T;
-  translations?: T;
   rejection_reason?: T;
   updatedAt?: T;
   createdAt?: T;

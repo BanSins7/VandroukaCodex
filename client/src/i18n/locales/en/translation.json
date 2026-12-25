@@ -2358,7 +2358,8 @@
       "manualRouteWalk": "Walk",
       "manualRouteFood": "Food",
       "manualRouteOther": "Other",
-      "manualRoutePoint": "Stop"
+      "manualRoutePoint": "Stop",
+      "dragToReorder": "Move the event"
     },
     "booking": {
       "title": "Transport Booking",
@@ -2839,7 +2840,8 @@
     "sampleStatus": "Status",
     "samplePaid": "Paid",
     "sampleDisclaimer": "This is a demonstration BELTRIP electronic order confirmation. Actual transaction details and payment-partner documents are generated after a real payment.",
-    "countryValue": "Republic of Belarus"
+    "countryValue": "Republic of Belarus",
+    "supportedMethods": "Payment methods supported by WEBPAY"
   },
   "terms": {
     "title": "Terms of Service",
@@ -3316,7 +3318,8 @@
     "title": "Language",
     "optionAria": "Switch language to {{language}}",
     "selected": "Selected",
-    "localOnly": "The language was changed on this device but has not synced with your profile yet."
+    "localOnly": "The language was changed on this device but has not synced with your profile yet.",
+    "loadError": "This language could not be loaded. Check your connection and try again."
   },
   "contacts": {
     "label": "Contacts",

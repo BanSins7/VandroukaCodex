@@ -444,11 +444,10 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const withPhoto = req.query.withPhoto === "1" || req.query.withPhoto === "true";
   const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
-  // Client-side dictionary contains translations for 420 original catalog IDs.
-  // Treat them only as extra search candidates; all publication and filter
-  // predicates below still apply. IDs are strictly validated and parameterized.
-  const localizedIds = q && typeof req.query.localizedIds === "string"
-    ? [...new Set(req.query.localizedIds.split(",").map((id) => id.trim()).filter((id) => /^[a-z0-9][a-z0-9_-]{0,150}$/.test(id)))].slice(0, 60)
+  // Cities are stored in Russian. A client in another language sends the Russian
+  // names whose translation matches the search text.
+  const matchedCities = q && typeof req.query.matchedCities === "string"
+    ? [...new Set(req.query.matchedCities.split(",").map((name) => name.trim().slice(0, 120)).filter(Boolean))].slice(0, 20)
     : [];
   const rawTheme = typeof req.query.theme === "string" ? req.query.theme.slice(0, 240) : "";
   const requestedThemes = rawTheme.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 8);
@@ -536,11 +535,13 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
-    const localizedIdPredicate = localizedIds.length > 0
-      ? (() => { params.push(localizedIds); return ` OR lc.id = ANY($${params.length}::text[])`; })()
-      : "";
+    let matchedCityPredicate = "";
+    if (matchedCities.length > 0) {
+      params.push(matchedCities);
+      matchedCityPredicate = ` OR lc.city = ANY($${params.length}::text[])`;
+    }
     conditions.push(
-      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR EXISTS (SELECT 1 FROM unnest(COALESCE(lc.aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE $${idx})${localizedIdPredicate})`
+      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.description_en ILIKE $${idx} OR lc.description_be ILIKE $${idx} OR lc.description_zh ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR EXISTS (SELECT 1 FROM unnest(COALESCE(lc.aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE $${idx})${matchedCityPredicate})`
     );
   }
 
@@ -720,6 +721,40 @@ catalogRouter.post("/route-suggestions", optionalAuth, async (req, res) => {
   });
 
   return res.json(payload);
+});
+
+type LegacyAttractionRow = {
+  id: string;
+  names: Record<string, string>;
+  descriptions: Record<string, string>;
+  visit_times: Record<string, string>;
+  category: string;
+  lat: number;
+  lng: number;
+  image: string;
+};
+
+/** Places of the first route planner, which old trips still refer to by id. */
+catalogRouter.get("/legacy", async (req, res) => {
+  const ids = (typeof req.query.ids === "string" ? req.query.ids : "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .slice(0, 80);
+  const rows = ids.length === 0
+    ? []
+    : await query<LegacyAttractionRow>("SELECT * FROM legacy_attractions WHERE id = ANY($1::text[])", [ids]);
+  sendCachedJson(req, res, {
+    items: rows.map((row) => ({
+      id: row.id,
+      names: row.names,
+      descriptions: row.descriptions,
+      visitTimes: row.visit_times,
+      category: row.category,
+      coordinates: [row.lat, row.lng],
+      image: row.image,
+    })),
+  }, { maxAgeSec: 86_400, sMaxAgeSec: 86_400 });
 });
 
 catalogRouter.get("/:catalogId/photo.webp", optionalAuth, async (req, res) => {

@@ -1787,7 +1787,7 @@ header *:has(> .vandrouka-admin-icon-wrap) {
   .vandrouka-message-actions, .vandrouka-relationship-details { flex-wrap: wrap; max-width: 100%; }
   .vandrouka-photo-grid { grid-template-columns: minmax(0,1fr); }
   .vandrouka-login { min-height: 100dvh; padding: max(16px, env(safe-area-inset-top, 0px)) 12px max(16px, env(safe-area-inset-bottom, 0px)); }
-  .vandrouka-login-card { width: 100%; max-width: 410px; padding: 24px 18px; }
+  .vandrouka-login-card { box-sizing: border-box; width: 100%; max-width: 446px; padding: 24px 18px; }
   .vandrouka-account-grid { grid-template-columns: minmax(0,1fr); }
   .vandrouka-account-role-panel { padding: 18px 14px; gap: 12px; flex-wrap: wrap; }
   .vandrouka-account-role-current { min-width: 100%; border-left: none; border-top: 1px solid #cbd5e1; padding: 12px 0 0; margin-left: 0; }

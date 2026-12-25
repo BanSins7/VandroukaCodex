@@ -3,16 +3,15 @@ import path from "node:path";
 import ts from "typescript";
 
 const root = path.resolve("src");
-const scanRoots = [root, path.resolve("..", "server", "landing", "src")];
+const scanRoots = [root];
 const extensions = new Set([".ts", ".tsx"]);
 const ignoredSegments = new Set(["api", "payload", "dev", "data"]);
 const ignoredFiles = new Set([
-  "constants/attractions.ts", // external place dataset; names/descriptions are source data
   "lib/busTransportNodes.ts", // provider station/place names
   "lib/seo.ts", // locale-indexed server metadata, audited separately
-  "lib/transportOffers.ts", // schedule data + key-backed localized details/badges
   "app/(app)/opengraph-image.tsx", // branded OG metadata
   "app/(payload)/layout.tsx", // Payload CMS admin chrome
+  "app/admin-login/layout.tsx", // the admin panel is in Russian only
   "server/yandexTransport/yandexTransportMapper.ts", // server-side Yandex response mapper
   "lib/navigationPoint.ts", // geocoder access-point warnings (internal log strings)
   "lib/kiwitaxiTransfer.ts", // provider link-builder warnings (internal log strings)
@@ -48,6 +47,10 @@ const allowedExact = new Set([
   "Vandrouka · TIC Belarus", "BELTRIP · TIC Belarus",
   "BELTRIP — AI travel planner for Belarus", "Shared trip | BELTRIP",
   "Русский", "Беларуская", "English", "简体中文",
+  // Brand and payment system names are the same in every language.
+  "BELTRIPPLANNER", "WEBPAY", "WebPay ·", "ЕРИП",
+  "Visa, Visa Secure, Mastercard SecureCode, Белкарт и Белкарт Интернет Пароль",
+  ": 1000 RUB · 10 EUR · 13 USD", "BT-EXAMPLE-0001",
 ]);
 const allowedPatterns = [
   /^https?:\/\//,

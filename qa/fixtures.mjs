@@ -48,9 +48,25 @@ const pois = [
   ["qa-poi-minsk-food", "QA Belarusian cafe", "food", "Минск", 53.9006, 27.5590, 25, "published"],
   ["qa-poi-vitebsk-culture", "QA Vitebsk museum", "culture", "Витебск", 55.1904, 30.2049, 0, "published"],
   ["qa-poi-gomel-nature", "QA Gomel park", "nature", "Гомель", 52.4345, 30.9754, 0, "published"],
+  ["qa-poi-grodno-culture", "QA Grodno castle", "culture", "Гродно", 53.6772, 23.8230, 0, "published"],
+  ["qa-poi-polotsk-culture", "QA Polotsk cathedral", "culture", "Полоцк", 55.4856, 28.7686, 0, "published"],
+  ["qa-poi-braslav-nature", "QA Braslav lakes", "nature", "Браслав", 55.6413, 27.0415, 0, "published"],
+  ["qa-poi-grodno-food", "QA Grodno tavern", "food", "Гродно", 53.6790, 23.8290, 18, "published"],
   ["qa-poi-unknown-price", "QA Unknown price museum", "culture", "Минск", 53.91, 27.57, null, "published"],
   ["qa-poi-draft-hidden", "QA Draft hidden", "culture", "Минск", 53.92, 27.58, 0, "draft"],
   ["qa-poi-foreign-rejected", "QA Foreign attraction", "culture", "Москва", 55.7558, 37.6173, 0, "rejected"],
+];
+
+// Cards and the guest planner offer only places with an approved photo.
+const poisWithApprovedPhoto = [
+  "qa-poi-mir-culture",
+  "qa-poi-vitebsk-culture",
+  "qa-poi-gomel-nature",
+  "qa-poi-grodno-culture",
+  "qa-poi-polotsk-culture",
+  "qa-poi-braslav-nature",
+  "qa-poi-brest-entertainment",
+  "qa-poi-grodno-food",
 ];
 
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
@@ -132,6 +148,18 @@ try {
       `INSERT INTO trip_members(trip_id,user_id,role,joined_at,status) VALUES($1,$2,$3,now(),'active')
        ON CONFLICT(trip_id,user_id) DO UPDATE SET role=EXCLUDED.role,status='active'`,
       [tripId, userId, role]
+    );
+  }
+
+  // Chat and polls belong to the paid plan. Organizer A and the member have it,
+  // organizer B stays on the free plan.
+  for (const userId of [ids.organizerA, ids.member]) {
+    await client.query(
+      `INSERT INTO billing_subscriptions(id,subject_kind,user_id,tier,status,current_period_start,current_period_end)
+       VALUES('qa-subscription-' || $1::text,'user',$1,'PAID','active',now()-interval '1 day',now()+interval '30 days')
+       ON CONFLICT(id) DO UPDATE SET status='active',current_period_start=EXCLUDED.current_period_start,
+         current_period_end=EXCLUDED.current_period_end,updated_at=now()`,
+      [userId]
     );
   }
 
@@ -222,20 +250,22 @@ try {
      ) ON CONFLICT(id) DO NOTHING`,
   );
 
-  await client.query(
-    `INSERT INTO location_catalog_photos(
-       catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,
-       attribution,license_code,license_url,source_page_url,verified_at,is_approved
-     ) VALUES(
-       'qa-poi-mir-culture',decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==','base64'),
-       1,1,46,'qa-approved-photo','https://example.test/mir.webp',now(),
-       'QA Photographer','cc-by-4.0','https://creativecommons.org/licenses/by/4.0/',
-       'https://example.test/mir-source',now(),true
-     ) ON CONFLICT(catalog_id) DO UPDATE SET
-       attribution=EXCLUDED.attribution,license_code=EXCLUDED.license_code,
-       license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
-       verified_at=EXCLUDED.verified_at,is_approved=true`,
-  );
+  for (const id of poisWithApprovedPhoto) {
+    await client.query(
+      `INSERT INTO location_catalog_photos(
+         catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,
+         attribution,license_code,license_url,source_page_url,verified_at,is_approved
+       ) VALUES(
+         $1,decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==','base64'),
+         1,1,46,'qa-approved-photo:' || $1,'https://example.test/' || $1 || '.webp',now(),
+         'QA Photographer','cc-by-4.0','https://creativecommons.org/licenses/by/4.0/',$2,now(),true
+       ) ON CONFLICT(catalog_id) DO UPDATE SET
+         attribution=EXCLUDED.attribution,license_code=EXCLUDED.license_code,
+         license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
+         verified_at=EXCLUDED.verified_at,is_approved=true`,
+      [id, id === "qa-poi-mir-culture" ? "https://example.test/mir-source" : `https://example.test/${id}-source`],
+    );
+  }
   await client.query(
     `INSERT INTO location_catalog_photos(
        catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,is_approved

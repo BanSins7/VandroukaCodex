@@ -2,15 +2,18 @@ import { useState, useEffect, useRef, type TouchEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { places } from "../data/places";
 import { useTranslation } from "react-i18next";
+import { withMessages } from "@/i18n/withMessages";
+import { normalizeAppLocale } from "@/i18n/locales";
 import { localizeLandingPlace } from "@/i18n/publicContent";
 import { useCmsSiteContent } from "@/contexts/CmsSiteContentContext";
 import { cmsMediaForSlot } from "@/lib/cmsSiteContent";
 
-export default function Section2() {
+function Section2() {
   const { t, i18n } = useTranslation();
   const { media } = useCmsSiteContent();
+  const locale = normalizeAppLocale(i18n.language);
   const localizedPlaces = places.map((place) =>
-    localizeLandingPlace(place, i18n.language),
+    localizeLandingPlace(place, locale),
   );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [visibleCards, setVisibleCards] = useState(3);
@@ -124,3 +127,5 @@ export default function Section2() {
     </section>
   );
 }
+
+export default withMessages("articles", Section2);

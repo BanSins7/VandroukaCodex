@@ -262,6 +262,25 @@ export async function seedLocationCatalog(): Promise<void> {
     upserted += 1;
   }
 
+  // The seed file has Russian and English only. The other translations exist
+  // for the places that were also in the first route planner.
+  await query(
+    `UPDATE location_catalog lc
+     SET name_be = COALESCE(legacy.names->>'be', lc.name_be),
+         name_zh = COALESCE(legacy.names->>'zh', lc.name_zh),
+         description_be = CASE WHEN lc.description_ru = legacy.descriptions->>'ru'
+           THEN legacy.descriptions->>'be' ELSE lc.description_be END,
+         description_zh = CASE WHEN lc.description_ru = legacy.descriptions->>'ru'
+           THEN legacy.descriptions->>'zh' ELSE lc.description_zh END
+     FROM legacy_attractions legacy
+     WHERE legacy.id = lc.id
+       AND lc.id = ANY($1::text[])
+       AND lc.name_ru = legacy.names->>'ru'
+       AND lc.name_be = lc.name_ru
+       AND lc.name_zh = lc.name_ru`,
+    [rows.map((row) => row.id)]
+  );
+
   const activeIds = TOP_BELARUS_ATTRACTIONS.map((a) => a.id);
 
   // Only retire the explicitly known demo slugs. Unrelated/admin-created rows are preserved.

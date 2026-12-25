@@ -40,8 +40,7 @@ import { materializeOnboardingRoute } from "@/lib/materializeOnboardingRoute";
 import { saveTripBudget } from "@/hooks/useTripWorkspaceSections";
 import { tripDurationDays } from "@/lib/tripTravelDates";
 import { RoutePlanningStep } from "./RoutePlanningStep";
-import { getAttractionById } from "@/constants/attractions";
-import { localizeAttraction } from "@/i18n/publicContent";
+import { loadPlaceNames, placeName } from "@/lib/placeDirectory";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { track as trackAnalytics } from "@/analytics";
 import { api, ApiError } from "@/lib/apiClient";
@@ -132,12 +131,10 @@ function toCreationState(state: OnboardingState): TripCreationState {
   };
 }
 
-function placeLocalizedName(placeId: string, locale: string): string {
-  const attraction = getAttractionById(placeId);
-  if (attraction) {
-    return localizeAttraction(attraction, locale).name;
-  }
-  return catalogCleanName(placeId, placeId);
+/** A trip is named after its first stop; a failed lookup leaves a readable id. */
+async function loadTripNamePlace(state: OnboardingState): Promise<void> {
+  const firstStopId = state.routePlanning.selectedRouteStops[0]?.placeId;
+  if (firstStopId) await loadPlaceNames([firstStopId]).catch(() => undefined);
 }
 
 const GOAL_LABEL_KEYS: Record<TripGoal, string> = {
@@ -152,8 +149,7 @@ const GOAL_LABEL_KEYS: Record<TripGoal, string> = {
 function buildTripName(state: OnboardingState, locale: string, t: (key: string, options?: Record<string, unknown>) => string) {
   const firstStopId = state.routePlanning.selectedRouteStops[0]?.placeId;
   if (firstStopId) {
-    const placeName = placeLocalizedName(firstStopId, locale);
-    return t("onboarding.tripNameFromPlace", { place: placeName });
+    return t("onboarding.tripNameFromPlace", { place: placeName(firstStopId, locale) });
   }
   const city = state.departureLocation.city || t("onboarding.countryFallback");
   const customGoal = state.customTripGoal.trim();
@@ -456,6 +452,7 @@ export function OnboardingFlow() {
   }, [sendInvites]);
 
   const saveSnapshot = useCallback(async (snapshot: OnboardingState, options?: { completing?: boolean }) => {
+    await loadTripNamePlace(snapshot);
     if (!isAuthenticated || !shouldPersistOnboarding(snapshot) || (isCompletingRef.current && !options?.completing)) return null;
     const startDate = snapshot.travelDates.departureDate ?? snapshot.travelDates.startDate ?? undefined;
     const endDate = snapshot.travelDates.returnDate ?? snapshot.travelDates.endDate ?? undefined;

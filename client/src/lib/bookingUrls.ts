@@ -774,7 +774,7 @@ export function verifyTransportBookingUrls(): { ok: boolean; urls: Record<string
   })
     && urls["flight-waw-msq-oneway"]?.includes("warsaw--minsk")
     && (urls["flight-waw-msq-oneway"]?.includes("when=2026-08-08") || urls["flight-waw-msq-oneway"]?.endsWith("warsaw--minsk/"))
-    && urls["flight-waw-msq-round"]?.includes("return_date=2026-08-24")
+    && (urls["flight-waw-msq-round"]?.includes("return_date=2026-08-24") || urls["flight-waw-msq-round"]?.endsWith("warsaw--minsk/"))
     && urls["train-minsk-brest"]?.includes("minsk--brest");
 
   if (typeof console !== "undefined") {

@@ -1,9 +1,9 @@
 import { format } from "date-fns";
 import { be, enUS, ru, zhCN } from "date-fns/locale";
 import type { TFunction } from "i18next";
-import { getAttractionById } from "@/constants/attractions";
 import { catalogCleanName } from "@/lib/catalogLocations";
 import { normalizeAppLocale } from "@/lib/dateUtils";
+import { placeName } from "@/lib/placeDirectory";
 import type { GroupMessage, Trip } from "@/store/tripsStore";
 
 export const TRIP_SUMMARY_MARKER = "__trip_summary__";
@@ -41,19 +41,23 @@ export interface TripSummaryCardModel {
   alesyaItems: TripSummaryAlesyaItem[];
 }
 
-function stopName(stop: unknown): string | null {
-  if (!stop || typeof stop !== "object") return null;
-  const s = stop as { name?: string; title?: string; label?: string; placeId?: string };
-  if (s.placeId) {
-    const place = getAttractionById(s.placeId);
-    if (place?.name) return place.name;
-  }
-  return catalogCleanName(s.name ?? s.title ?? s.label ?? null, s.placeId);
+type PlannedStop = { name?: string; title?: string; label?: string; placeId?: string };
+
+/** Stops chosen in onboarding that are not yet points of the saved route. */
+function plannedStops(trip: Trip): PlannedStop[] {
+  const savedIds = new Set((trip.routePoints ?? []).map((point) => point.id));
+  return (trip.creationState?.routePlanning?.selectedRouteStops ?? []).filter(
+    (stop): stop is PlannedStop =>
+      Boolean(stop) && typeof stop === "object" && !savedIds.has((stop as PlannedStop).placeId ?? ""),
+  );
+}
+
+export function plannedStopIds(trip: Trip): string[] {
+  return plannedStops(trip).flatMap((stop) => (stop.placeId ? [stop.placeId] : []));
 }
 
 function collectRouteStops(trip: Trip, language: string): string[] {
   const names: string[] = [];
-  const useEn = language.startsWith("en");
 
   for (const p of trip.route?.points ?? []) {
     if (p.name?.trim()) names.push(catalogCleanName(p.name.trim()));
@@ -64,17 +68,11 @@ function collectRouteStops(trip: Trip, language: string): string[] {
       if (!names.includes(name)) names.push(name);
     }
   }
-  for (const stop of trip.creationState?.routePlanning?.selectedRouteStops ?? []) {
-    if (stop && typeof stop === "object" && "placeId" in stop && typeof stop.placeId === "string") {
-      const place = getAttractionById(stop.placeId);
-      const label = useEn ? place?.nameEn || place?.name : place?.name;
-      if (label && !names.includes(label)) {
-        names.push(label);
-        continue;
-      }
-    }
-    const fromStop = stopName(stop);
-    if (fromStop && !names.includes(fromStop)) names.push(fromStop);
+  for (const stop of plannedStops(trip)) {
+    const name = stop.placeId
+      ? placeName(stop.placeId, language)
+      : catalogCleanName(stop.name ?? stop.title ?? stop.label);
+    if (name && !names.includes(name)) names.push(name);
   }
 
   if (names.length === 0 && trip.route?.destination?.trim()) {

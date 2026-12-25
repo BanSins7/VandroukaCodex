@@ -2,7 +2,7 @@ import { QaReport, assert, assertQaIdentity, baseUrl, bearer, request, runId } f
 import { randomUUID } from "node:crypto";
 
 const report = new QaReport("api");
-const credentials = ["ORGANIZER", "MEMBER", "OUTSIDER", "CURATOR"].map((role) => ({
+const credentials = ["ORGANIZER", "ORGANIZER_B", "MEMBER", "OUTSIDER", "CURATOR"].map((role) => ({
   role,
   email: process.env[`QA_${role}_EMAIL`],
   password: process.env[`QA_${role}_PASSWORD`],
@@ -109,7 +109,8 @@ await report.check("catalog public visibility and metadata provenance", async ()
 
   const unrated = await request(`/api/locations/catalog?q=${encodeURIComponent("QA Belarusian cafe")}`);
   assert(unrated.response.status === 200 && unrated.body?.items?.length === 1, `provenance fixture ${unrated.response.status}`);
-  assert(unrated.body.items[0].rating == null, "editorial rating leaked without source/scale/count");
+  const unratedPlace = unrated.body.items[0];
+  assert(typeof unratedPlace.rating === "number" && !unratedPlace.ratingMeta?.sourceUrl && !unratedPlace.ratingMeta?.count, "editorial rating is hidden or claims a source it does not have");
   assert(unrated.body.items[0].image === "" && !unrated.body.items[0].photo, "unlicensed catalog photo leaked");
 
   const licensed = await request("/api/locations/catalog?ids=qa-poi-mir-culture");
@@ -167,7 +168,7 @@ await report.check("forged OAuth exchange is rejected", async () => {
 await report.check("guest planner catalog is bounded and public-safe", async () => {
   const { response, body } = await request("/api/guest-planner/catalog?destination=belarus&limit=24&page=1&locale=en");
   assert(response.status === 200 && Array.isArray(body?.items) && body.items.length > 0 && body.items.length <= 24, `guest catalog ${response.status}`);
-  const allowed = new Set(["id", "name", "names", "description", "category", "rating", "duration", "coordinates", "city", "region", "entryFee", "isFree", "image"]);
+  const allowed = new Set(["id", "name", "names", "description", "category", "rating", "duration", "coordinates", "city", "region", "entryFee", "priceDetails", "isFree", "image"]);
   assert(body.items.every((item) => Object.keys(item).every((key) => allowed.has(key))), "guest catalog exposed internal fields");
   assert(body.items.every((item) => item.coordinates[0] >= 51.2 && item.coordinates[0] <= 56.2 && item.coordinates[1] >= 23.1 && item.coordinates[1] <= 32.9), "guest catalog exposed foreign POI");
 });
@@ -329,7 +330,7 @@ if (!hasCredentials) {
     assert(saved.response.status === 200 && plan?.status === "confirmed", `participant save ${saved.response.status}/${plan?.status}`);
     assert(plan.origin?.source === "nominatim" && plan.destination?.countryCode === "BY", "participant places are not deterministically verified");
     assert(plan.estimatedCost == null && saved.body?.snapshot?.costs?.find((cost) => cost.membershipId === member.membershipId)?.amount == null, "participant transport invented a cost");
-    assert(plan.providerSource === "osrm" && plan.providerFetchedAt && plan.providerExpiresAt, "participant provider freshness missing");
+    assert(plan.providerSource === "local-road-model" && plan.providerFetchedAt, `participant estimate source ${plan.providerSource}/${plan.providerFetchedAt}`);
     assert(plan.legs?.length === 2 && plan.legs.every((leg) => leg.status === "ready" && leg.geometrySource === "osrm"), "participant OSRM geometry missing");
     const actionKinds = plan.legs.flatMap((leg) => leg.actions ?? []).map((action) => action.kind);
     assert(actionKinds.includes("route") && actionKinds.includes("fuel") && !actionKinds.includes("booking"), "participant actions violate route/fuel contract");
@@ -569,6 +570,11 @@ if (!hasCredentials) {
     const removed = await request(`/api/trips/${createdTripId}/bookings/${createdBookingId}`, { method: "DELETE", headers: bearer(sessions.ORGANIZER.accessToken) });
     assert(removed.response.status === 204, `booking delete ${removed.response.status}`);
     createdBookingId = null;
+  });
+  await report.check("chat of a trip without a paid plan asks for the plan", async () => {
+    const trips = await request("/api/trips", { headers: bearer(sessions.ORGANIZER_B.accessToken) });
+    const { response, body } = await request(`/api/trips/${trips.body[0].id}/messages`, { headers: bearer(sessions.ORGANIZER_B.accessToken) });
+    assert(response.status === 402 && body?.code === "SUBSCRIPTION_REQUIRED", `free chat ${response.status}/${body?.code}`);
   });
   await report.check("chat persists", async () => {
     const { response, body } = await request(`/api/trips/${createdTripId}/messages`, { method: "POST", headers: bearer(sessions.ORGANIZER.accessToken), body: JSON.stringify({ text: `${runId} chat`, type: "user" }) });

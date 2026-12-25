@@ -77,7 +77,7 @@ export class QaReport {
     await fs.writeFile(path.join(dir, "summary.md"), `${lines.join("\n")}\n`);
     try { await fs.copyFile(seedManifestFile, path.join(dir, "seed-manifest.json")); } catch { /* fixtures may not exist for static-only use */ }
     await fs.mkdir(path.join(dir, "logs"), { recursive: true });
-    for (const service of ["fake", "api", "client", "landing"]) {
+    for (const service of ["fake", "api", "client"]) {
       try {
         const log = sanitizeArtifactValue(await fs.readFile(path.join(logDir, `${service}.log`), "utf8"));
         await fs.writeFile(path.join(dir, "logs", `${service}.log`), log.slice(-100_000), "utf8");

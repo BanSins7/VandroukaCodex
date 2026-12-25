@@ -195,75 +195,50 @@ if (traditionalChineseValues.length > 0) {
   console.error(traditionalChineseValues.map(([key]) => key).join("\n"));
 }
 
-const projectRoot = path.resolve(process.cwd(), "..");
-const publicContentPath = path.join(process.cwd(), "src", "i18n", "publicContent.json");
-const publicContent = JSON.parse(fs.readFileSync(publicContentPath, "utf8"));
-const expectedContentCounts = {
-  articles: 7,
-  events: 96,
-  places: 8,
-  blog: 8,
-  attractions: 420,
+// Articles and events are separate files, loaded only by the pages that show them.
+const CONTENT_COUNTS = {
+  articles: { articles: 7, places: 8, blog: 8 },
+  events: { archive: 96, calendar: 179 },
 };
 for (const language of LANGUAGES) {
-  const localeContent = publicContent[language];
-  if (!localeContent) {
-    failed = true;
-    console.error(`[i18n] publicContent.${language}: missing locale`);
-    continue;
-  }
-  for (const [section, expectedCount] of Object.entries(expectedContentCounts)) {
-    const count = Object.keys(localeContent[section] ?? {}).length;
-    if (count !== expectedCount) {
-      failed = true;
-      console.error(`[i18n] publicContent.${language}.${section}: ${count} != ${expectedCount}`);
+  for (const [name, expectedCounts] of Object.entries(CONTENT_COUNTS)) {
+    const content = JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, language, `${name}.json`), "utf8"));
+    for (const [section, expectedCount] of Object.entries(expectedCounts)) {
+      // The calendar is written in Russian, so it needs no Russian translation.
+      const expected = section === "calendar" && language === "ru" ? 0 : expectedCount;
+      const count = Object.keys(content[section] ?? {}).length;
+      if (count !== expected) {
+        failed = true;
+        console.error(`[i18n] ${language}/${name}.${section}: ${count} != ${expected}`);
+      }
     }
-  }
-  for (const [key, value] of flatten(localeContent)) {
-    if (typeof value === "string" && !value.trim()) {
-      failed = true;
-      console.error(`[i18n] publicContent.${language}.${key}: empty value`);
-    }
-    if (
-      typeof value === "string"
-      && /Verified Belarus place|PLACES_400_VERIFIED\.md/i.test(value)
-    ) {
-      failed = true;
-      console.error(`[i18n] publicContent.${language}.${key}: source provenance leaked into UI`);
-    }
-    if (language === "be" && typeof value === "string" && /[иъщ]/i.test(value)) {
-      failed = true;
-      console.error(`[i18n] publicContent.be.${key}: Russian-only letter found`);
-    }
-    if (language === "zh" && typeof value === "string" && traditionalChineseCharacters.test(value)) {
-      failed = true;
-      console.error(`[i18n] publicContent.zh.${key}: Traditional Chinese character found`);
+    for (const [key, value] of flatten(content)) {
+      if (typeof value !== "string") continue;
+      const problem = !value.trim() ? "empty value"
+        : /Verified Belarus place|PLACES_400_VERIFIED\.md/i.test(value) ? "source provenance leaked into UI"
+          : language === "be" && section(key) !== "calendar" && /[иъщ]/i.test(value) ? "Russian-only letter found"
+            : language === "zh" && section(key) !== "calendar" && traditionalChineseCharacters.test(value) ? "Traditional Chinese character found"
+              : null;
+      if (problem) {
+        failed = true;
+        console.error(`[i18n] ${language}/${name}.${key}: ${problem}`);
+      }
     }
   }
 }
 
-const landingKeys = [
-  "header", "hero", "section2", "section3", "events", "journal",
-  "footer", "article", "event", "languageSwitcher", "flow", "landingAuth",
-];
-const landingResourcesPath = path.join(projectRoot, "server", "landing", "src", "i18nResources.json");
-const landingResources = JSON.parse(fs.readFileSync(landingResourcesPath, "utf8"));
-for (const language of LANGUAGES) {
-  const expected = Object.fromEntries(
-    landingKeys.map((key) => [key, parsed.get(language)[key]]),
-  );
-  if (JSON.stringify(landingResources[language]?.translation) !== JSON.stringify(expected)) {
-    failed = true;
-    console.error(`[i18n] landing resources for ${language} are stale; run node scripts/sync-public-localization.mjs`);
-  }
+function section(key) {
+  return key.split(".")[0];
 }
 
-for (const name of ["articles.ts", "eventsData.ts", "places.ts"]) {
-  const clientFile = path.join(projectRoot, "client", "src", "landing", "data", name);
-  const landingFile = path.join(projectRoot, "server", "landing", "src", "data", name);
-  if (fs.readFileSync(clientFile, "utf8") !== fs.readFileSync(landingFile, "utf8")) {
-    failed = true;
-    console.error(`[i18n] duplicated landing data differs: ${name}`);
+const catalogTerms = JSON.parse(fs.readFileSync(path.join(process.cwd(), "src", "i18n", "catalogTerms.json"), "utf8"));
+for (const [field, terms] of Object.entries(catalogTerms)) {
+  for (const [term, translated] of Object.entries(terms)) {
+    for (const language of ["be", "en", "zh"]) {
+      if (translated[language]?.trim()) continue;
+      failed = true;
+      console.error(`[i18n] catalogTerms.${field}.${term}.${language}: empty value`);
+    }
   }
 }
 

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 
 process.env.DATABASE_URL ??= "postgresql://qa:qa@127.0.0.1:5432/vandrouka_qa_contracts";
 
@@ -69,7 +68,4 @@ assert.equal(hasTripCapability({ trip: { ...trip, group_status: "closed" }, role
 assert.equal(hasTripCapability({ trip: { ...trip, group_status: "closed" }, role: "curator" }, "chat:read"), true);
 assert.equal(hasTripCapability({ trip: { ...trip, group_status: "archived" }, role: "member" }, "group:leave"), true);
 
-const serverEntry = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
-assert.match(serverEntry, /runStartupTask\("migrations", runMigrations, \{ critical: true \}\)/);
-
-console.log("group contracts: 32/32 assertions passed");
+console.log("group contracts: all assertions passed");

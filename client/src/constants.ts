@@ -1,18 +1,9 @@
-import { Activity, TravelGroup, User } from "./types";
-import { TOP_BELARUS_ATTRACTIONS } from "./constants/attractions";
-import { normalizeLatLng } from "./lib/coordinates";
+import { TravelGroup, User } from "./types";
 
 export const BELARUS_CITIES = [
   "Минск", "Гродно", "Брест", "Гомель", "Витебск", "Могилев", "Несвиж", "Мир",
   "Полоцк", "Нарочь", "Браслав", "Лида", "Каменюки", "Туров", "Слуцк", "Заславль", "Хатынь", "Дудутки"
 ];
-
-// Map category from attractions DB to Activity categories
-function mapCategory(cat: string): Activity["category"] {
-  if (["castle", "palace", "church", "museum", "fortress", "religious", "memorial", "city", "estate", "industrial"].includes(cat)) return "culture";
-  if (cat === "nature") return "nature";
-  return "other";
-}
 
 export const SAMPLE_USERS: User[] = [
   { id: "1", name: "Александр", email: "alex@example.com", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Alex", color: "#4A90E2" },
@@ -44,18 +35,3 @@ export const SAMPLE_GROUPS: TravelGroup[] = [
     endDate: "2024-07-05",
   }
 ];
-
-// Activities generated from verified TOP_BELARUS_ATTRACTIONS dataset.
-export const SAMPLE_ACTIVITIES: Activity[] = TOP_BELARUS_ATTRACTIONS.map((attr) => ({
-  id: attr.id,
-  name: attr.name,
-  category: mapCategory(attr.category),
-  price: attr.entryFee ?? 0,
-  rating: attr.rating,
-  image: attr.image,
-  description: attr.description,
-  coordinates: normalizeLatLng(attr.coordinates),
-  duration: attr.estimatedTime,
-  city: attr.city,
-  region: attr.region,
-}));

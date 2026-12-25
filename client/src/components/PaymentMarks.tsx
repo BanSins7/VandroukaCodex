@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "react-i18next";
 import styles from "./PaymentMarks.module.scss";
 
 const WEBPAY_BANKS = {
@@ -16,11 +17,12 @@ function profile(): WebPayLogoProfile {
 }
 
 export function PaymentMarks({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
   const selected = profile();
   const bankLogo = selected === "other" ? null : WEBPAY_BANKS[selected];
 
   return (
-    <div className={compact ? styles.compact : styles.wrap} aria-label="Поддерживаемые способы оплаты WEBPAY">
+    <div className={compact ? styles.compact : styles.wrap} aria-label={t("paymentInfo.supportedMethods")}>
       <img
         src="/payments/webpay.webp"
         alt="WEBPAY"

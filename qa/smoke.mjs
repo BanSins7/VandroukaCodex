@@ -53,7 +53,7 @@ function waitForMessage(socket, predicate) {
 await report.check("service health and local routing", async () => {
   const targets = [
     [`${runtime.QA_FAKE_URL}/health`, 200], [`${runtime.QA_API_URL}/api/health`, 200],
-    [`${runtime.QA_BASE_URL}/ru/auth`, 200], [`${runtime.QA_LANDING_URL}/ru`, 200],
+    [`${runtime.QA_BASE_URL}/ru/auth`, 200], [`${runtime.QA_BASE_URL}/ru`, 200],
   ];
   const statuses = [];
   for (const [url, expected] of targets) {
@@ -127,7 +127,7 @@ await report.check("two authenticated WebSocket clients synchronize", async () =
 const output = await report.save();
 await fs.copyFile(seedManifestFile, path.join(output.artifactDir, "seed-manifest.json"));
 await fs.mkdir(path.join(output.artifactDir, "logs"), { recursive: true });
-for (const name of ["fake", "api", "client", "landing"]) {
+for (const name of ["fake", "api", "client"]) {
   const source = path.join(logDir, `${name}.log`);
   try {
     const log = sanitizeArtifactValue(await fs.readFile(source, "utf8"));
