@@ -7,10 +7,8 @@ export function authErrorMessage(error: unknown, t: TFunction, fallbackKey = "au
   }
 
   switch (String(error.body?.code ?? "")) {
-    case "INVALID_PASSWORD":
-      return String(t("auth.invalidPassword"));
-    case "ACCOUNT_NOT_FOUND":
-      return String(t("auth.accountNotFound"));
+    case "INVALID_CREDENTIALS":
+      return String(t("auth.invalidCredentials"));
     case "EMAIL_ALREADY_REGISTERED":
       return String(t("auth.emailAlreadyRegistered"));
     case "INVALID_EMAIL":

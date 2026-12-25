@@ -82,8 +82,8 @@ requireMarkers("23_GROUP_CHAT_AND_ALESYA_QUALITY.md", ["google/gemini-3.1-flash-
 requireMarkers("24_ANALYTICS_CONTACT_SUPPORT.md", ["POSTHOG_PERSONAL_API_KEY", "ticket", "revenue/payment", "role"]);
 
 for (const referenced of [
-  "ALESYA_GUARDRAILS.md",
-  "QA_RELEASE.md",
+  join("docs", "ALESYA_GUARDRAILS.md"),
+  join("docs", "testing.md"),
   join("docs", "integration-ledger.md"),
   join("docs", "production-deployment-runbook.md"),
 ]) {

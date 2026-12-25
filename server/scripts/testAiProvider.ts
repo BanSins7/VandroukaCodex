@@ -80,8 +80,8 @@ try {
   assert.equal(calls[0]?.body.model, "google/gemini-3.1-flash-lite");
   assert.equal(calls[0]?.body.response_format, undefined, "plain chat must stay textual");
   assert.deepEqual(calls[0]?.body.provider, {
-    allow_fallbacks: false,
-    require_parameters: true,
+    allow_fallbacks: true,
+    require_parameters: false,
     data_collection: "deny",
   });
 
@@ -202,8 +202,7 @@ try {
   assert.equal(vector?.length, 1536);
   assert.equal(embeddingCalls[0]?.url, "https://openrouter.ai/api/v1/embeddings");
   assert.deepEqual(embeddingCalls[0]?.body.provider, {
-    allow_fallbacks: false,
-    require_parameters: true,
+    allow_fallbacks: true,
     data_collection: "deny",
   });
 } finally {

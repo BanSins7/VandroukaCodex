@@ -1,4 +1,7 @@
-// Static fallback rates (EUR base). Updated by refreshRates() on app start.
+import { getPublicApiBase } from "@/lib/backendUrl";
+
+// Static fallback rates (EUR base), the same as in server/src/lib/currency.ts.
+// refreshRates() replaces them on app start with the rates the API itself uses.
 const FALLBACK_RATES: Record<string, number> = {
   EUR: 1,
   USD: 1.08,
@@ -70,26 +73,23 @@ export function roundToBudgetStep(amount: number, currency: string): number {
 }
 
 /**
- * Refresh rates in background. Falls back silently to cached/static values.
+ * Takes the rates from the API, so that amounts converted here and on the server
+ * match. Falls back silently to cached/static values.
  * Called once on app mount from Providers.tsx.
  */
 export async function refreshRates(): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    const res = await fetch(
-      "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json",
-      { signal: AbortSignal.timeout(5000) }
-    );
+    const res = await fetch(`${getPublicApiBase()}/currency-rates`, { signal: AbortSignal.timeout(5000) });
     if (!res.ok) return;
-    const data = await res.json();
-    const eur = data?.eur as Record<string, number> | undefined;
-    if (!eur) return;
-    const fresh: Record<string, number> = {
-      EUR: 1,
-      USD: eur["usd"] ?? FALLBACK_RATES.USD,
-      BYN: eur["byn"] ?? FALLBACK_RATES.BYN,
-      RUB: eur["rub"] ?? FALLBACK_RATES.RUB,
-    };
+    const rates = ((await res.json()) as { rates?: Record<string, unknown> }).rates;
+    if (!rates) return;
+    const fresh: Record<string, number> = { ...FALLBACK_RATES };
+    for (const currency of Object.keys(FALLBACK_RATES)) {
+      const rate = Number(rates[currency]);
+      if (!(rate > 0)) return;
+      fresh[currency] = rate;
+    }
     _rates = fresh;
     localStorage.setItem(LS_KEY, JSON.stringify(fresh));
     localStorage.setItem(LS_TS_KEY, String(Date.now()));

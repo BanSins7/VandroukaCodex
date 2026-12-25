@@ -6,7 +6,7 @@
 
 ## Цель
 
-Прочитай `ALESYA_GUARDRAILS.md`. Сделай совместный выбор activity/location атомарным и сохраняющим авторство; замени destructive PUT/delete-all/reinsert безопасной mutation-моделью.
+Прочитай `docs/ALESYA_GUARDRAILS.md`. Сделай совместный выбор activity/location атомарным и сохраняющим авторство; замени destructive PUT/delete-all/reinsert безопасной mutation-моделью.
 
 ## Миграция
 

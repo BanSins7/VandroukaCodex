@@ -11,7 +11,7 @@ import { formatDistanceToNow } from "date-fns";
 import { getDateFnsLocale } from "@/lib/dateUtils";
 import { useTripsStore } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
-import { countUnreadMessages } from "@/lib/tripChatCardActions";
+import { countUnreadMessages } from "@/lib/tripUnread";
 import { useSubscriptionStore } from "../store/subscriptionStore";
 import { api } from "@/lib/apiClient";
 import styles from "./NotificationCenter.module.scss";
@@ -87,7 +87,7 @@ export function NotificationCenter({ isOpen, onClose, onUnreadCountChange }: Not
           title: t("notifications.generated.routeTitle"),
           message: t("notifications.generated.routeMessage", {
             destination: trip.route.destination,
-            count: trip.route.points.length,
+            count: trip.route.points?.length ?? 0,
             duration: trip.route.totalDuration,
           }),
           timestamp: trip.updatedAt,

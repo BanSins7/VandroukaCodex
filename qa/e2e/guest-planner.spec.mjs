@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 import AxeBuilder from "@axe-core/playwright";
 
 function qaClientIp(testInfo) {
@@ -40,7 +40,8 @@ async function buildPreview(page, count = 1) {
 test("guest planner builds an honest one-place route across browser matrix", async ({ page }, testInfo) => {
   await openPlaces(page);
   await buildPreview(page);
-  await expect(page.getByTestId("guest-route-estimate")).toContainText("OSRM");
+  await expect(page.getByTestId("guest-route-degraded")).toHaveCount(0);
+  await expect(page.getByTestId("guest-preview")).toContainText(/\d км/);
   await expect(page.getByTestId("guest-preview").locator("ol li")).toHaveCount(2);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -54,7 +55,7 @@ test("guest planner enforces five-place maximum and rejects the sixth in UI", as
   const places = page.locator('[data-testid^="guest-place-"]');
   for (let index = 0; index < 5; index += 1) await places.nth(index).click();
   await places.nth(5).click();
-  await expect(page.getByText("Можно выбрать не более пяти точек.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Лимит бесплатного маршрута — 5 точек. Удалите одну точку, чтобы добавить другую.", { exact: true })).toBeVisible();
   await expect(page.locator('[data-testid^="guest-place-"][aria-pressed="true"]')).toHaveCount(5);
   await page.getByTestId("guest-build").click();
   await expect(page.getByTestId("guest-preview").locator("ol li")).toHaveCount(6);
@@ -65,7 +66,8 @@ test("guest planner zero budget stays free and suggests walking", async ({ page 
   await openPlaces(page, { budget: 0 });
   const places = page.locator('[data-testid^="guest-place-"]');
   await expect.poll(() => places.count()).toBeGreaterThan(0);
-  for (const text of await places.allTextContents()) expect(text).toContain("Бесплатно");
+  // The price is written under the card, next to the button that selects it.
+  for (const card of await places.all()) await expect(card.locator("..")).toContainText("Бесплатно");
   await places.first().click();
   await page.getByTestId("guest-build").click();
   await expect(page.getByTestId("guest-preview")).toContainText(/пеш|прогул/i);
@@ -77,7 +79,7 @@ test("guest planner shows provider degradation without invented route metrics", 
   await openPlaces(page);
   await buildPreview(page);
   await expect(page.getByTestId("guest-route-degraded")).toBeVisible();
-  await expect(page.getByTestId("guest-route-estimate")).toHaveCount(0);
+  await expect(page.getByTestId("guest-preview")).not.toContainText(/\d км/);
 });
 
 test("guest planner restores draft, supports history, and redirects save safely", async ({ page }, testInfo) => {

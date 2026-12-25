@@ -44,10 +44,12 @@ export function getPublicApiBase(): string {
 }
 
 export function getPublicWsUrl(): string {
-  const configured = getOptionalEnv("NEXT_PUBLIC_WS_URL");
+  const configured = process.env.NEXT_PUBLIC_WS_URL?.trim();
   if (typeof window !== "undefined") {
     const { hostname, host, protocol } = window.location;
     if (hostname === "localhost" || hostname === "127.0.0.1") {
+      // A local or QA server may listen on another port.
+      if (configured && /^wss?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(configured)) return configured;
       return `${protocol === "https:" ? "wss" : "ws"}://localhost:4000/ws`;
     }
     return `${protocol === "https:" ? "wss" : "ws"}://${host}/ws`;

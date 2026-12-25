@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Clock, MapPin, Search } from "lucide-react";
 import { getPublicApiBase } from "@/lib/backendUrl";
 import { defaultVisitDuration } from "@/lib/catalogLocations";
-import { catalogLanguage, catalogLocalizedName, catalogLocalizedDescription, catalogLocalizedMeta, catalogLocalizedCityLabel, matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
+import { catalogLanguage, catalogLocalizedName, catalogLocalizedDescription, catalogLocalizedMeta, catalogLocalizedCityLabel, citiesMatchingTranslation } from "@/lib/catalogLocalization";
 import styles from "./CatalogScreenClient.module.scss";
 import { CatalogRatingStars } from "@/components/CatalogRatingStars";
 
@@ -187,8 +187,8 @@ export function CatalogScreenClient() {
     if (city) params.set("city", city);
     if (debouncedSearch) {
       params.set("q", debouncedSearch);
-      const ids = matchingCatalogTranslatedIds(debouncedSearch, i18n.language);
-      if (ids.length) params.set("localizedIds", ids.join(","));
+      const cities = citiesMatchingTranslation(debouncedSearch, i18n.language);
+      if (cities.length) params.set("matchedCities", cities.join(","));
     }
     if (minPrice) params.set("minPrice", minPrice);
     if (maxPrice) params.set("maxPrice", maxPrice);

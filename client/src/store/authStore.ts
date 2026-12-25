@@ -105,6 +105,8 @@ export interface RegisterResult {
   ok?: boolean;
   verificationRequired?: boolean;
   email?: string;
+  /** Sent back with the e-mail code, so this registration's password is the one that applies. */
+  registrationId?: string;
   message?: string;
   user?: User;
   accessToken?: string;

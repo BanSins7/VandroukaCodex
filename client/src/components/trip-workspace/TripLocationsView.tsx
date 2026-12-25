@@ -19,7 +19,7 @@ import { Button, Input, Modal, Select } from "@/components/ui";
 import { CatalogImage } from "@/components/trip-workspace/CatalogImage";
 import { prefetchCatalogPhotos } from "@/lib/catalogPhoto";
 import { catalogDisplayName, catalogDescription, defaultVisitDuration } from "@/lib/catalogLocations";
-import { catalogLocalizedCityLabel, matchingCatalogTranslatedIds } from "@/lib/catalogLocalization";
+import { catalogLocalizedCityLabel, citiesMatchingTranslation } from "@/lib/catalogLocalization";
 import {
   LOCATION_CATEGORIES,
   type CatalogLocation,
@@ -156,8 +156,8 @@ export function TripLocationsView({ tripId }: TripLocationsViewProps) {
     else if (category !== "all") params.set("category", category);
     if (debouncedQuery) {
       params.set("q", debouncedQuery);
-      const ids = matchingCatalogTranslatedIds(debouncedQuery, locale);
-      if (ids.length) params.set("localizedIds", ids.join(","));
+      const cities = citiesMatchingTranslation(debouncedQuery, locale);
+      if (cities.length) params.set("matchedCities", cities.join(","));
     }
     if (city) params.set("city", city);
     if (!invalidPriceRange && minPrice !== undefined) params.set("minPrice", String(minPrice));

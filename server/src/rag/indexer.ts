@@ -8,7 +8,7 @@ import { contentHash, embedText, embedTexts, isEmbeddingConfigured, vectorLitera
 import { allGuideChunks } from "./knowledgeArticles.js";
 import type { IndexableChunk } from "./types.js";
 
-type LocationRow = {
+export type LocationRow = {
   id: string;
   name: string;
   description: string;
@@ -46,7 +46,7 @@ type LocationRow = {
 
 const attractionsById = new Map(TOP_BELARUS_ATTRACTIONS.map((attraction) => [attraction.id, attraction]));
 
-function locationToChunk(loc: LocationRow): IndexableChunk {
+export function locationToChunk(loc: LocationRow): IndexableChunk {
   const attraction = attractionsById.get(loc.id);
   const hasRating = Boolean(loc.rating_source_url && loc.rating_scale && loc.rating_count && loc.rating_count > 0);
   const hasPrice = Boolean(loc.entry_fee != null && (loc.entry_fee_source_url || loc.entry_fee_source_reference) && loc.entry_fee_verified_at);

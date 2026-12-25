@@ -27,11 +27,22 @@ export function getListedTrips(trips: Trip[]): Trip[] {
   return trips.filter(isTripListedInDashboard);
 }
 
-/** Empty trip shells from TripSwitcher / workspace auto-create — safe to purge. */
+/** Empty trip shells from TripSwitcher / workspace auto-create. They never appear in lists. */
 export function isUnfinishedTripShell(trip: Trip): boolean {
   if (isTripListedInDashboard(trip)) return false;
   if (isOnboardingCreationState(trip.creationState)) return false;
   return true;
+}
+
+const SHELL_GRACE_MS = 60 * 60 * 1000;
+
+/**
+ * A trip that is being created right now, in another tab or on another device, looks
+ * like an empty shell too. Only a shell that nobody has touched for an hour is abandoned.
+ */
+export function isAbandonedTripShell(trip: Trip, now = Date.now()): boolean {
+  if (!isUnfinishedTripShell(trip)) return false;
+  return !(now - Date.parse(trip.updatedAt) < SHELL_GRACE_MS);
 }
 
 export function findIncompleteOnboardingDraft(trips: Trip[]): Trip | undefined {

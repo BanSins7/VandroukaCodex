@@ -68,8 +68,7 @@
     "errorGeneric": "出现错误",
     "errorSending": "发送失败",
     "validEmail": "请输入有效邮箱",
-    "invalidPassword": "密码错误",
-    "accountNotFound": "未找到使用此邮箱的账号",
+    "invalidCredentials": "邮箱或密码错误",
     "emailAlreadyRegistered": "此邮箱已注册",
     "passwordRequired": "请输入密码",
     "minChars": "至少 {{n}} 个字符",
@@ -2359,7 +2358,8 @@
       "manualRouteWalk": "散步",
       "manualRouteFood": "餐饮",
       "manualRouteOther": "其他",
-      "manualRoutePoint": "停靠点"
+      "manualRoutePoint": "停靠点",
+      "dragToReorder": "移动事件"
     },
     "booking": {
       "title": "交通预订",
@@ -2817,7 +2817,7 @@
     "priceText": "付款前的最终价格以 BYN 显示。面向非居民时可额外显示 RUB、EUR 和 USD 的参考等值。",
     "nonresidentReference": "非居民参考等值",
     "requisiteSeller": "服务提供方",
-    "requisiteUnp": "UNP",
+    "requisiteUnp": "税号（УНП）",
     "requisiteCountry": "国家",
     "requisiteAddress": "地址",
     "requisiteRegistration": "登记信息",
@@ -2830,7 +2830,7 @@
     "sampleIntro": "以下为支付确认后向用户展示的记录格式。",
     "sampleBadge": "示例 · 非财政票据",
     "sampleSeller": "服务提供方",
-    "sampleUnp": "UNP",
+    "sampleUnp": "税号（УНП）",
     "sampleOrder": "订单号",
     "sampleService": "服务",
     "sampleServiceValue": "BELTRIP 数字订阅",
@@ -2840,7 +2840,8 @@
     "sampleStatus": "状态",
     "samplePaid": "已支付",
     "sampleDisclaimer": "这是 BELTRIP 电子订单确认的演示样例。真实交易信息和支付合作方文件将在实际支付后生成。",
-    "countryValue": "白俄罗斯共和国"
+    "countryValue": "白俄罗斯共和国",
+    "supportedMethods": "WEBPAY 支持的支付方式"
   },
   "terms": {
     "title": "使用条款",
@@ -3317,7 +3318,8 @@
     "title": "语言",
     "optionAria": "切换语言为 {{language}}",
     "selected": "已选择",
-    "localOnly": "此设备上的语言已更改，但尚未同步到您的个人资料。"
+    "localOnly": "此设备上的语言已更改，但尚未同步到您的个人资料。",
+    "loadError": "无法加载该语言。请检查网络连接后重试。"
   },
   "contacts": {
     "label": "联系方式",
@@ -3343,7 +3345,7 @@
     "send": "发送消息",
     "error": "无法发送消息",
     "seller": "服务提供方",
-    "unp": "UNP",
+    "unp": "税号（УНП）",
     "phone": "电话"
   },
   "qr": {

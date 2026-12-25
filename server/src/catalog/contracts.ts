@@ -153,14 +153,11 @@ export function parseCatalogPriceQuery(input: {
   return { minPrice, maxPrice, unknownPrice: unknownPrice as UnknownPricePolicy };
 }
 
-/** Editorial rating, always on the 0..5 scale. Source metadata is optional. */
-export function publicRating(input: {
-  value: number | null;
-  sourceUrl: string | null;
-  scale: number | null;
-  count: number | null;
-}): number | null {
-  const value = input.value;
+/**
+ * Editorial rating on the 0..5 scale. It is shown whether or not a source, a
+ * scale and a review count are recorded; those are published next to it.
+ */
+export function publicRating(value: number | null): number | null {
   return value != null && Number.isFinite(value) && value > 0 && value <= 5
     ? Math.round(value * 10) / 10
     : null;

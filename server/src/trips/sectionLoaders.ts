@@ -1,6 +1,12 @@
-import { query, withTransaction } from "../db.js";
+import { lockTrip, query, runInTransaction } from "../db.js";
 import type { TripRow } from "../db/types.js";
 import { backfillConfirmedBookingsToBudget } from "./bookingBudgetSync.js";
+import {
+  ensureBudgetLimitsFromCreationState,
+  resolveTripBudgetCurrency,
+  syncParticipantTransportCostsToBudget,
+  syncRouteEntryFeesToBudget,
+} from "./budgetSync.js";
 import { safeJSON, tripMembers } from "./mapper.js";
 import { ensureBudgetAllocationsInTx } from "./budgetAllocations.js";
 
@@ -179,22 +185,15 @@ export async function loadRouteSection(tripId: string) {
 }
 
 export async function loadBudgetSection(tripId: string, userId: string, trip: TripRow) {
-  await backfillConfirmedBookingsToBudget(tripId);
-
-  const {
-    ensureBudgetLimitsFromCreationState,
-    resolveTripBudgetCurrency,
-    syncGeneratedRoutePlanCostsToBudget,
-    syncParticipantTransportCostsToBudget,
-    syncRouteEntryFeesToBudget,
-  } =
-    await import("./budgetSync.js");
   const tripCurrency = resolveTripBudgetCurrency(trip);
-  await ensureBudgetLimitsFromCreationState(tripId, trip);
-  await syncRouteEntryFeesToBudget(tripId, tripCurrency);
-  await syncParticipantTransportCostsToBudget(tripId, tripCurrency);
-  await syncGeneratedRoutePlanCostsToBudget(tripId, tripCurrency);
-  await withTransaction(async (client) => {
+  // Opening the budget repairs it from bookings, places and transport. Several
+  // members may do that at once, so the repair is one step under the trip lock.
+  await runInTransaction(async (client) => {
+    await lockTrip(client, tripId);
+    await backfillConfirmedBookingsToBudget(tripId);
+    await ensureBudgetLimitsFromCreationState(tripId, trip);
+    await syncRouteEntryFeesToBudget(tripId, tripCurrency);
+    await syncParticipantTransportCostsToBudget(tripId, tripCurrency);
     await ensureBudgetAllocationsInTx(client, tripId);
     await client.query(
       `INSERT INTO budget_categories (trip_id, id, limit_amount, spent_amount)
@@ -256,7 +255,7 @@ export async function loadBudgetSection(tripId: string, userId: string, trip: Tr
      LEFT JOIN route_stops rs
        ON rs.trip_id = be.trip_id AND be.id = 'route-plan-stop-' || rs.id
      LEFT JOIN location_catalog lc
-       ON be.id = 'route-fee-' || lc.id
+       ON be.id LIKE 'route-fee-%' AND be.source_kind = 'activity' AND lc.id = be.source_id
      WHERE be.trip_id = $1
      ORDER BY be.created_at DESC`,
     [tripId]

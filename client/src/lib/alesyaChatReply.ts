@@ -126,7 +126,7 @@ async function resolveAlesyaResponse(
   livePersist = false,
 ): Promise<AlesyaReply & { savedMessage?: Record<string, unknown> }> {
   const aiContext = {
-    ...buildDialogueAiContext(trip, recentMessages, currentUserId, question),
+    ...buildDialogueAiContext(trip, recentMessages, currentUserId),
     surface,
     persistToGroupChat: livePersist && surface === "group-chat",
     ...(sectionTitle ? { sectionTitle } : {}),

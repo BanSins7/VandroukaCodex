@@ -8,9 +8,10 @@ import {
   Train,
   Wallet,
 } from "lucide-react";
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { buildTripSummaryCardModel } from "@/lib/tripSummarySystemMessage";
+import { loadPlaceNames } from "@/lib/placeDirectory";
+import { buildTripSummaryCardModel, plannedStopIds } from "@/lib/tripSummarySystemMessage";
 import type { Trip } from "@/store/tripsStore";
 import styles from "./TripSummarySystemCard.module.scss";
 
@@ -31,6 +32,16 @@ const ROW_ICONS: Record<string, ReactNode> = {
 export function TripSummarySystemCard({ trip }: TripSummarySystemCardProps) {
   const { t, i18n } = useTranslation(undefined, { keyPrefix: "tripWorkspace.chat.tripSummary" });
   const { t: tRoot } = useTranslation();
+  const stopIds = plannedStopIds(trip).join(",");
+  const [, setNamedStops] = useState("");
+  useEffect(() => {
+    if (!stopIds) return;
+    let cancelled = false;
+    loadPlaceNames(stopIds.split(","))
+      .then(() => { if (!cancelled) setNamedStops(stopIds); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [stopIds]);
   const model = buildTripSummaryCardModel(trip, t, tRoot, i18n.language);
 
   return (

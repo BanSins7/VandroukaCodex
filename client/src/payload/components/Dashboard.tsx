@@ -19,6 +19,8 @@ import {
 } from "recharts";
 
 import "@/i18n/config";
+import { registerMessages } from "@/i18n/messages";
+import ru from "@/i18n/locales/ru/translation.json";
 import { ROLE_SETS } from "@/admin/rolePolicy";
 import { AdminToast, useAdminToast } from "./AdminToast";
 
@@ -58,6 +60,9 @@ const QUICK_ACTIONS: QuickAction[] = [
   { labelKey: "adminDashboard.quickEscort", href: "/admin/data?resource=escort-requests", roles: [...ROLE_SETS.operations] },
   { labelKey: "adminDashboard.quickPartners", href: "/admin/data?resource=partner-requests", roles: [...ROLE_SETS.content] },
 ];
+
+// The admin panel is in Russian and is rendered outside AppI18nProvider.
+registerMessages("ru", "translation", ru);
 
 function Card({ title, value, note }: { title: string; value: string | number; note?: string }) {
   return <article className="vandrouka-stat-card"><strong>{value}</strong><span>{title}</span>{note && <small>{note}</small>}</article>;

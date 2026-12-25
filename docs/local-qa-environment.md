@@ -1,17 +1,17 @@
 # Local QA environment
 
-The local QA stack is isolated from developer and production data. It uses PostgreSQL `vandrouka_qa` with user `vandrouka_qa` on `127.0.0.1:55432`, Express on `4100`, Next.js on `3100`, the Vite landing on `5174`, and recorded HTTP/SMTP fakes on `4200`/`4125`.
+The local QA stack is isolated from developer and production data. It uses PostgreSQL `vandrouka_qa` with user `vandrouka_qa` on `127.0.0.1:55432`, Express on `4100`, Next.js on `3100`, and recorded HTTP/SMTP fakes on `4200`/`4125`.
 
 If Windows reserves the default PostgreSQL port, set `QA_DB_PORT` to another unprivileged localhost port before running QA commands. The generated runtime URL, Docker binding, safety checks, and status output use the same override; for example, PowerShell can use `$env:QA_DB_PORT='56432'`.
 
 ## Prerequisites
 
 - Node.js 20 or newer and npm;
-- Docker Engine with Docker Compose;
-- installed project dependencies in the root, `client`, `server`, and `server/landing`;
+- Docker Engine with Docker Compose, or a local PostgreSQL 16 with pgvector (see `--external-db`);
+- installed project dependencies in the root, `client`, and `server`;
 - Playwright browsers for E2E: `npx playwright install chromium firefox webkit`.
 
-No checked-in environment file is used. The first start generates runtime-only credentials in ignored `qa/.runtime/runtime-env.json`. Commands print account aliases and local URLs only, never passwords, TOTP secrets, tokens, or database credentials.
+No checked-in environment file is used. The first start generates runtime-only credentials in ignored `qa/.runtime/runtime-env.json`. Commands print account aliases and local URLs only, never passwords, tokens, or database credentials.
 
 ## One copyable gate
 
@@ -20,6 +20,7 @@ npm run qa:env:up
 npm run qa:env:status
 npm run qa:fixtures
 npm run qa:static
+npm run qa:db
 npm run qa:api
 npm run qa:e2e
 npm run qa:smoke
@@ -27,7 +28,12 @@ npm run qa:artifacts:check
 npm run qa:env:down
 ```
 
-`qa:env:up` checks Node/npm/Docker/PostgreSQL readiness, creates the dedicated Compose database, applies all Express and Payload migrations, seeds deterministic fixtures, starts all local services, warms important Next routes, and waits for readiness. It can be run repeatedly. `qa:fixtures` is also idempotent and rejects duplicate semantic aliases.
+`qa:env:up` checks Node/npm/Docker/PostgreSQL readiness, creates the dedicated Compose database, applies all Express and Payload migrations, seeds deterministic fixtures, starts all local services, warms important Next routes, and waits for readiness. It can be run repeatedly.
+
+`npm run qa:env:up -- --production` builds both applications and serves the builds, as production does. CI uses this mode, and browser results are only comparable in it. Stop a running stack before you build.
+
+`--external-db` uses a PostgreSQL that already listens on `QA_DB_PORT` and holds the user and database `vandrouka_qa`, instead of Docker. Pass it to `status` and `down` as well.
+ `qa:fixtures` is also idempotent and rejects duplicate semantic aliases.
 
 `qa:env:down` stops processes and containers but preserves `vandrouka_qa_pg_data`. To intentionally remove the QA database volume and regenerated runtime credentials, use:
 
@@ -39,7 +45,7 @@ The destructive flag is bounded to the fixed Compose volume and `qa/.runtime` di
 
 ## Fixture aliases
 
-Accounts: `organizer-a`, `organizer-b`, `member`, `outsider`, `curator`, `unverified`, `locked`, and `payload-admin`. The Payload admin has a runtime-generated TOTP secret. The browser without a session is the anonymous fixture.
+Accounts: `organizer-a`, `organizer-b`, `member`, `outsider`, `curator`, `unverified`, `locked`, and `payload-admin`. The browser without a session is the anonymous fixture.
 
 Trips: `personal-trip`, `group-trip`, and `multi-day-trip`. The group trip includes a foreign departure/transit point and Belarus-only tourist POIs, plus route, calendar, budget, chat, and task rows.
 

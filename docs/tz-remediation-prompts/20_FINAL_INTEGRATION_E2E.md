@@ -17,7 +17,7 @@
    - empty-schema run;
    - current-schema compatibility;
    - migration status.
-3. Повторно прочитай `AGENTS.md` и `ALESYA_GUARDRAILS.md`.
+3. Повторно прочитай `AGENTS.md` и `docs/ALESYA_GUARDRAILS.md`.
 4. Сравни contracts:
    - role matrix;
    - locale keys/types;

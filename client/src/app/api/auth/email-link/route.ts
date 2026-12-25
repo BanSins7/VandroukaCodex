@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachAuthCookies } from "@/lib/authCookies";
+import { clientIpHeaders } from "@/lib/backendClientIp";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
 const BACKEND_API_URL = getBackendApiUrl();
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
   try {
     const res = await fetch(`${BACKEND_API_URL}/auth/email-code`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientIpHeaders(req) },
       body: JSON.stringify({ email }),
     });
     const data = await res.json().catch(() => ({})) as Record<string, unknown>;

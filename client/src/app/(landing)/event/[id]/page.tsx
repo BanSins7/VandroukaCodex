@@ -1,6 +1,6 @@
 import { LandingEventDetail } from "@/landing/LandingEventDetail";
 import { getEventById } from "@/landing/data/eventsData";
-import { localizeEvent } from "@/i18n/publicContent";
+import { localizeEvent } from "@/i18n/eventLocalization";
 import { createPageMetadata, requestAppLocale } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

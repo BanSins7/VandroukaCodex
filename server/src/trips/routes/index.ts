@@ -453,40 +453,48 @@ tripsRouter.patch("/:tripId/route/selections", async (req: AuthedRequest, res) =
   const parsed = selectionSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid payload" });
 
-  const trip = access.trip;
-  const route =
-    (trip.route_json as Record<string, unknown> | null) ?? {
+  const tripId = access.trip.id;
+  const userId = req.user!.sub;
+  const { activityId, selected } = parsed.data;
+  const billing = await getEffectiveBillingAccess(userId, tripId);
+
+  // Members tick places at the same time, so the shared JSON is read and
+  // written under the row lock.
+  const route = await withTransaction(async (client) => {
+    const locked = await client.query<{ route_json: Record<string, unknown> | null }>(
+      "SELECT route_json FROM trips WHERE id = $1 FOR UPDATE",
+      [tripId]
+    );
+    if (!locked.rows[0]) return "missing" as const;
+    const current = locked.rows[0].route_json ?? {
       destination: "",
       points: [],
       totalDuration: "",
       description: "",
       memberSelections: {},
     };
-  const userId = req.user!.sub;
-  const selections = (route.memberSelections as Record<string, string[]>) ?? {};
-  const current = selections[userId] ?? [];
-  const next = parsed.data.selected
-    ? current.includes(parsed.data.activityId)
-      ? current
-      : [...current, parsed.data.activityId]
-    : current.filter((id) => id !== parsed.data.activityId);
+    const selections = (current.memberSelections as Record<string, string[]>) ?? {};
+    const own = (selections[userId] ?? []).filter((id) => id !== activityId);
+    const next = selected ? (selections[userId]?.includes(activityId) ? selections[userId]! : [...own, activityId]) : own;
+    if (billing.tier === "FREE" && next.length > 5) return "limit" as const;
 
-  const billing = await getEffectiveBillingAccess(userId, trip.id);
-  if (billing.tier === "FREE" && next.length > 5) {
+    const updated = { ...current, memberSelections: { ...selections, [userId]: next } };
+    await client.query("UPDATE trips SET route_json = $1::jsonb, updated_at = now() WHERE id = $2", [
+      JSON.stringify(updated),
+      tripId,
+    ]);
+    return updated;
+  });
+
+  if (route === "missing") return res.status(404).json({ error: "Trip not found" });
+  if (route === "limit") {
     return res.status(402).json({
       error: "The free plan allows up to 5 route points",
       code: "ROUTE_POINT_LIMIT",
       maxRoutePoints: 5,
     });
   }
-  route.memberSelections = { ...selections, [userId]: next };
-
-  await query("UPDATE trips SET route_json = $1::jsonb, updated_at = now() WHERE id = $2", [
-    JSON.stringify(route),
-    trip.id,
-  ]);
-  await touchTrip(trip.id);
-  hub.broadcast(trip.id, { type: "route_updated" }, { exceptUser: userId });
+  hub.broadcast(tripId, { type: "route_updated" }, { exceptUser: userId });
   res.json({ route });
 });
 

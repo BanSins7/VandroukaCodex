@@ -1,0 +1,942 @@
+{
+  "articles": {
+    "7-places": {
+      "tag": "Locations",
+      "title": "Beyond Mir and Nesvizh: 7 stunning places in Belarus you didn't know about",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "Beyond Mir and Nesvizh, Belarus hides many unexpected architectural and natural gems."
+        },
+        {
+          "type": "paragraph",
+          "text": "We have collected 7 non-trivial locations that will surprise even the most seasoned traveler."
+        },
+        {
+          "type": "header",
+          "text": "1. The Belarusian \"Notre-Dame\": Church of the Holy Trinity in Gervyaty"
+        },
+        {
+          "type": "image",
+          "src": "/kostyol-svyatoy-troicy-v-gervyatah-1.webp",
+          "alt": "Church of the Holy Trinity in Gervyaty"
+        },
+        {
+          "type": "paragraph",
+          "text": "In a small village in the Grodno region stands one of the most beautiful and tallest churches in the country (61 meters). The church is built in the Neo-Gothic style. Surrounding it is a magnificent arboretum with rare plants, statues of the apostles, and perfectly manicured lawns. You might suddenly feel as if you have ended up somewhere in France."
+        },
+        {
+          "type": "header",
+          "text": "2. Martian landscapes: Yelnya Bog"
+        },
+        {
+          "type": "image",
+          "src": "/bolotoelnya.webp",
+          "alt": "Yelnya Bog"
+        },
+        {
+          "type": "paragraph",
+          "text": "Yelnya is one of the largest raised bogs in Europe, dating back over 9,000 years. In autumn, it is covered in an incredible red-orange carpet of moss and cranberries. A convenient wooden eco-trail has been laid out here for tourists. And if you visit in September, you can watch thousands of gray cranes that stop here before migrating south."
+        },
+        {
+          "type": "header",
+          "text": "3. A fairytale castle: Puslovsky Palace in Kossovo"
+        },
+        {
+          "type": "image",
+          "src": "/kossovo.webp",
+          "alt": "Puslovsky Palace in Kossovo"
+        },
+        {
+          "type": "paragraph",
+          "text": "Unlike stern defensive fortresses, the Kossovo Castle looks like a toy palace from a Disney fairy tale. It has 12 towers (representing the months of the year). The palace lay in ruins for a long time, but it has now been stunningly restored. Be sure to go inside to see the White, Black, and Pink halls."
+        },
+        {
+          "type": "header",
+          "text": "4. Eclectic luxury: Gatovsky Manor in Krasny Bereg"
+        },
+        {
+          "type": "image",
+          "src": "/usadbagatskogo.webp",
+          "alt": "Gatovsky Manor in Krasny Bereg"
+        },
+        {
+          "type": "paragraph",
+          "text": "This place breaks all stereotypes about Belarusian manors. The palace in Krasny Bereg (Gomel region) combines Gothic, Renaissance, Empire, and even Arabic (Alhambra) styles. Inside, you will find rich interiors, stucco molding, and stained glass, while outside, there is a picturesque English park."
+        },
+        {
+          "type": "header",
+          "text": "5. The Belarusian Colosseum: Ruzhany Palace of the Sapieha family"
+        },
+        {
+          "type": "image",
+          "src": "/ruzhanskidvorez.webp",
+          "alt": "Ruzhany Palace of the Sapieha family"
+        },
+        {
+          "type": "paragraph",
+          "text": "The monumental ruins of the residence of the powerful Sapieha family are striking in their scale. The majestic colonnades and the entrance gate (which is now fully restored and functions as a museum) make it easy to imagine the lavish balls and political intrigues that once took place here."
+        },
+        {
+          "type": "header",
+          "text": "6. Water engineering: Augustów Canal"
+        },
+        {
+          "type": "image",
+          "src": "/avgustovskiykanal.webp",
+          "alt": "Augustów Canal"
+        },
+        {
+          "type": "paragraph",
+          "text": "A unique 19th-century hydraulic engineering structure connecting the Vistula and Neman rivers. Here you can rent a kayak or take a ride on a small pleasure boat directly through the locks, watching as the water raises and lowers the vessel. All around are dense forests and silence."
+        },
+        {
+          "type": "header",
+          "text": "7. Neo-Gothic tomb in Zakozel"
+        },
+        {
+          "type": "image",
+          "src": "/zakozeleusipanlyza.webp",
+          "alt": "Neo-Gothic tomb in Zakozel"
+        },
+        {
+          "type": "paragraph",
+          "text": "For a long time, this chapel-tomb of the Orzeszko family was hidden in the thickets, but after a recent restoration, it has emerged in all its gloomy, Gothic majesty. Copper roofs, sharp spires, and lancet windows make it an ideal location for atmospheric photographs."
+        }
+      ]
+    },
+    "top-10-sanatoriums": {
+      "tag": "Vacation",
+      "title": "Top 10 Best Sanatoriums in Belarus with a Swimming Pool and Buffet",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "The word \"sanatorium\" is no longer associated with boring treatments, hospital corridors, and bland dietary porridge. Modern health resorts in Belarus are full-fledged 4 and 5-star SPA resorts where medical facilities are combined with luxurious relaxation, unlimited swimming pools, and a diverse buffet."
+        },
+        {
+          "type": "paragraph",
+          "text": "If you want to recharge, take a break from stress, and enjoy delicious food, here are the 10 best options for booking in 2024."
+        },
+        {
+          "type": "header",
+          "text": "1. Alfa Radon (Grodno Region)"
+        },
+        {
+          "type": "image",
+          "src": "/akfaradon.webp",
+          "alt": "Alfa Radon"
+        },
+        {
+          "type": "paragraph",
+          "text": "A premium resort that looks like a modern European hotel. The pride of the sanatorium is its own radon springs and sapropel mud. It features an excellent aqua zone, panoramic windows overlooking the forest, and a menu by the chef (a buffet with red fish and farm products)."
+        },
+        {
+          "type": "header",
+          "text": "2. Plissa (Vitebsk Region)"
+        },
+        {
+          "type": "image",
+          "src": "/plissa.webp",
+          "alt": "Plissa"
+        },
+        {
+          "type": "paragraph",
+          "text": "The sanatorium is built in a palace style on the shore of a pristine glacial lake. It is an ideal place for a digital detox. There is a stunning thermal complex, a hammam, a mud therapy center, and meals adapted to any request (including vegan and gluten-free)."
+        },
+        {
+          "type": "header",
+          "text": "3. Yunost (Minsk Sea)"
+        },
+        {
+          "type": "image",
+          "src": "/unost.webp",
+          "alt": "Yunost"
+        },
+        {
+          "type": "paragraph",
+          "text": "The most popular sanatorium near the capital. The main highlight is a huge Wellness center in a Slavic style (baths, saunas, plunge pools) and a chic swimming pool with hydromassage. The buffet here is famous for its huge selection of European and Belarusian dishes."
+        },
+        {
+          "type": "header",
+          "text": "4. Ozerny (Grodno Region)"
+        },
+        {
+          "type": "image",
+          "src": "/ozerny.webp",
+          "alt": "Ozerny"
+        },
+        {
+          "type": "paragraph",
+          "text": "The best choice for families with children! It has its own full-fledged water park with slides that operates all year round. The sanatorium is located in a pine forest near Lake Beloye. Dining is an abundant and delicious buffet."
+        },
+        {
+          "type": "header",
+          "text": "5. Priozerny (Lake Naroch)"
+        },
+        {
+          "type": "image",
+          "src": "/priozerny.webp",
+          "alt": "Priozerny"
+        },
+        {
+          "type": "paragraph",
+          "text": "The flagship of the Naroch region. Priozerny has an incredible bath complex, a saltwater pool, and an outdoor heated pool (you can swim even in winter!). It has very well-developed infrastructure, ranging from bowling to a pizzeria on the premises."
+        },
+        {
+          "type": "header",
+          "text": "6. Vesta (Minsk Region)"
+        },
+        {
+          "type": "image",
+          "src": "/vesta.webp",
+          "alt": "Vesta"
+        },
+        {
+          "type": "paragraph",
+          "text": "The complex combines a sanatorium, a hotel, and a ski center. An excellent option for active people: during the day, you can ski, cycle, or rollerblade, and in the evening, relax in the aqua zone and enjoy a hearty dinner at the buffet."
+        },
+        {
+          "type": "header",
+          "text": "7. Radon (Grodno Region)"
+        },
+        {
+          "type": "image",
+          "src": "/radon.webp",
+          "alt": "Radon"
+        },
+        {
+          "type": "paragraph",
+          "text": "A classic that has undergone deep modernization. If you need serious treatment for joints or the spine, this is the place for you. At the same time, they have updated the rooms, built a modern swimming pool with a sauna complex, and introduced excellent dining."
+        },
+        {
+          "type": "header",
+          "text": "8. Borovoe (Berezinsky Biosphere Reserve)"
+        },
+        {
+          "type": "image",
+          "src": "/borovoe.webp",
+          "alt": "Borovoe"
+        },
+        {
+          "type": "paragraph",
+          "text": "A sanatorium for those seeking solitude in the wild. The air here is crystal clear. At your service is a swimming pool with mineral water (extracted directly on the territory), mineral baths, and a cozy buffet with homemade pastries."
+        },
+        {
+          "type": "header",
+          "text": "9. Ruzhansky (Brest Region)"
+        },
+        {
+          "type": "image",
+          "src": "/ruzhanskiy.webp",
+          "alt": "Ruzhansky"
+        },
+        {
+          "type": "paragraph",
+          "text": "The sanatorium was originally built with a focus on family vacations. It features a chic aqua zone with several pools, huge playrooms, entertainers, and a children's menu at the buffet. Parents can safely leave their children and go for SPA treatments."
+        },
+        {
+          "type": "header",
+          "text": "10. Belaya Rus (Lake Naroch)"
+        },
+        {
+          "type": "image",
+          "src": "/belayarus.webp",
+          "alt": "Belaya Rus"
+        },
+        {
+          "type": "paragraph",
+          "text": "Excellent value for money. It features unusual architecture, cozy rooms, and a modern swimming pool with an artificial wave and waterfalls. The food is delicious and hearty, served buffet-style with an emphasis on national dishes."
+        }
+      ]
+    },
+    "with-kids": {
+      "tag": "With kids",
+      "title": "Where to go with kids in Belarus: dinosaurs, huskies, animal parks, and interactive museums",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "Family trips are always a challenge. Children quickly get bored in traditional museums, while parents want a vacation that is not only fun but also comfortable. Belarus is perfect for traveling with children: it is safe, distances are short, and there is a huge number of modern amusement parks."
+        },
+        {
+          "type": "paragraph",
+          "text": "Forget about boring excursions — here are 5 places that your children will be absolutely delighted with."
+        },
+        {
+          "type": "header",
+          "text": "Dipriz Animal Park (Baranovichi)"
+        },
+        {
+          "type": "image",
+          "src": "/dipriz.webp",
+          "alt": "Dipriz Animal Park"
+        },
+        {
+          "type": "paragraph",
+          "text": "This is not just a zoo, it is a real fairy tale! The grounds are designed in a fantasy style with huts, castles, and ponds. The main highlight is that many animals (alpacas, lemurs, roe deer, ostriches) can be fed by hand and petted, as they roam freely throughout the park. The park is huge, so plan for at least 4-5 hours for your visit. There are mother-and-child rooms, cafes, and rest areas on-site."
+        },
+        {
+          "type": "header",
+          "text": "Sula History Park (Minsk Region)"
+        },
+        {
+          "type": "image",
+          "src": "/parkmuzei.webp",
+          "alt": "Sula History Park"
+        },
+        {
+          "type": "paragraph",
+          "text": "An interactive park where the history of Belarus comes to life. Children definitely won't be bored here: you can take a ride on a real drakkar (Viking ship) along the river, visit a blacksmith and forge a horseshoe, go horseback riding, and see how a water mill works. There is also a real 'batleishchik' (puppet theater performer) who puts on amusing shows."
+        },
+        {
+          "type": "header",
+          "text": "Husky centers and sled dog kennels"
+        },
+        {
+          "type": "image",
+          "src": "/haskicentre.webp",
+          "alt": "Husky centers"
+        },
+        {
+          "type": "paragraph",
+          "text": "If you are traveling in winter or early spring, be sure to visit the huskies! For example, at the 'Snezhnaya Zaya' center or the kennels near Belovezhskaya Pushcha. The dogs are incredibly friendly; you can cuddle them, hug them, and take funny photos. And the main adventure is dog sledding through the snow-covered forest."
+        },
+        {
+          "type": "header",
+          "text": "Dinopark and Minsk Zoo (Minsk)"
+        },
+        {
+          "type": "image",
+          "src": "/dinopark.webp",
+          "alt": "Dinopark"
+        },
+        {
+          "type": "paragraph",
+          "text": "An open-air dinosaur park is a win-win for children of any age. Huge figures of Tyrannosaurus and Diplodocus move, roar, and breathe. The park flows seamlessly into the zoo and dolphinarium, so you get three experiences in one location."
+        },
+        {
+          "type": "header",
+          "text": "Stankovo Center for Ecotourism"
+        },
+        {
+          "type": "image",
+          "src": "/stankovo.webp",
+          "alt": "Stankovo Center for Ecotourism"
+        },
+        {
+          "type": "paragraph",
+          "text": "Just 40 km from Minsk lies a huge complex. It is a paradise for boys: they can climb on real tanks and airplanes and see partisan dugouts. For the little ones, there is a large zoo where bears, wolves, tigers, and ostriches live. There are also cool rides, laser tag, and horseback riding."
+        }
+      ]
+    },
+    "glamping-a-frame": {
+      "tag": "Nature",
+      "title": "Waterfront Retreats: The Best Agrotourism Estates and Glamping Sites in Belarus with Saunas and Hot Tubs",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "Domestic tourism in Belarus is undergoing an aesthetic revolution. The creaky village houses with outdoor facilities are being replaced by stylish A-frame cabins (triangular chalets), barnhouses with panoramic windows, and luxurious glamping sites nestled right in the forest."
+        },
+        {
+          "type": "paragraph",
+          "text": "The perfect weekend now looks like this: silence, a view of the lake, the crackling of firewood in the fireplace, and a hot tub with spruce branches under an open, starry sky. We are sharing which countryside getaway formats are currently trending and what you should book."
+        },
+        {
+          "type": "header",
+          "text": "1. Glamping (Glamorous Camping)"
+        },
+        {
+          "type": "image",
+          "src": "/glampingBestverisonnew.webp",
+          "alt": "Glamping sites"
+        },
+        {
+          "type": "paragraph",
+          "text": "Do you want to live in the forest, listen to birds singing, but sleep on snow-white linens and take a hot shower? Glamping is made for you. These can be spacious safari tents or dome-shaped houses (found at Lake Naroch and the Braslav Lakes). They are often situated directly on wooden platforms by the water. You wake up, unzip the tent, and an endless lake stretches out before you."
+        },
+        {
+          "type": "header",
+          "text": "2. A-frame Cabins in the Forest"
+        },
+        {
+          "type": "image",
+          "src": "/a-framedom.webp",
+          "alt": "A-frame cabins",
+          "imagePosition": "object-top"
+        },
+        {
+          "type": "paragraph",
+          "text": "Triangular cabins with panoramic windows are the main Instagram hit. They are perfect for a romantic weekend. Inside, there is usually a projector for watching movies, a stylish kitchen, and a wood-burning stove. And on the terrace, you will find a Siberian bath tub (a wood-fired hot tub). Lying in hot water with floating grapefruit slices while snow covers the ground or the autumn forest rustles around you is an incomparable pleasure."
+        },
+        {
+          "type": "header",
+          "text": "3. Eco-Estates on the Braslav Lakes"
+        },
+        {
+          "type": "image",
+          "src": "/ecousadba.webp",
+          "alt": "Braslav Lakes"
+        },
+        {
+          "type": "paragraph",
+          "text": "The Braslav region features hundreds of pristine glacial lakes. Classic wooden log cabins with all modern amenities are popular here. The main advantage is that you will have your own pier, a boat (or a SUP board), and a real wood-fired sauna from which you can jump straight into the lake. It is a paradise for fishermen and lovers of tranquility."
+        },
+        {
+          "type": "header",
+          "text": "4. Floating Houses (Houseboats) on the Pripyat River"
+        },
+        {
+          "type": "image",
+          "src": "/plavuchiyhouse.webp",
+          "alt": "Houseboats"
+        },
+        {
+          "type": "paragraph",
+          "text": "In Polesie (in the south of Belarus), you can rent a real floating house. During the day, you slowly drift along the \"Belarusian Amazon,\" watching wild birds, and in the evening, you moor at an uninhabited shore, grill some shashlik, and sleep to the soothing rocking of the waves."
+        },
+        {
+          "type": "header",
+          "text": "5. Authentic Farmsteads"
+        },
+        {
+          "type": "image",
+          "src": "/authentichutora.webp",
+          "alt": "Authentic farmsteads"
+        },
+        {
+          "type": "paragraph",
+          "text": "For those who want maximum seclusion and cultural immersion. These are houses that are 100 years old, but with carefully restored interiors, modern plumbing, and a real Russian stove. The hosts of such estates often prepare farm-fresh breakfasts for their guests: homemade cheeses, pancakes, fresh milk, and local honey."
+        }
+      ]
+    },
+    "gastro-guide": {
+      "tag": "Gastronomy",
+      "title": "Where to eat authentic draniki, machanka, and krambambula: a gastronomic guide to Minsk and the regions",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "Belarusian cuisine is not just 'something made of potatoes.' It consists of hearty, warming dishes with a centuries-old history, which were prepared in both peasant huts and the noble kitchens of the Grand Duchy of Lithuania."
+        },
+        {
+          "type": "paragraph",
+          "text": "If you have come to Belarus, put your diet on hold. We will tell you what you absolutely must try and which restaurants are worth booking a table at."
+        },
+        {
+          "type": "header",
+          "text": "What to order? (Tourist's vocabulary)"
+        },
+        {
+          "type": "header",
+          "text": "Draniki"
+        },
+        {
+          "type": "image",
+          "src": "/draniki.webp",
+          "alt": "Draniki"
+        },
+        {
+          "type": "paragraph",
+          "text": "Golden potato pancakes served with sour cream. The ideal version is draniki baked in a clay pot with meat and mushrooms."
+        },
+        {
+          "type": "header",
+          "text": "Machanka"
+        },
+        {
+          "type": "image",
+          "src": "/machanka.webp",
+          "alt": "Machanka"
+        },
+        {
+          "type": "paragraph",
+          "text": "A thick sauce made from homemade sausage, pork ribs, lard, and onions. You are supposed to 'machat' (dip) thick pancakes into it. It is incredibly delicious and filling."
+        },
+        {
+          "type": "header",
+          "text": "Babka"
+        },
+        {
+          "type": "image",
+          "src": "/babkaeda.webp",
+          "alt": "Babka"
+        },
+        {
+          "type": "paragraph",
+          "text": "Grated potatoes with meat and onions, baked in a cast-iron pot until a crispy crust forms."
+        },
+        {
+          "type": "header",
+          "text": "Zhur and Kholodnik"
+        },
+        {
+          "type": "image",
+          "src": "/joureda.webp",
+          "alt": "Zhur and Kholodnik"
+        },
+        {
+          "type": "paragraph",
+          "text": "Zhur is an ancient hot soup made with sourdough (often served in a loaf of bread). Kholodnik is a refreshing summer beet soup made with kefir and a boiled egg."
+        },
+        {
+          "type": "header",
+          "text": "Krambambula and Khrenovukha"
+        },
+        {
+          "type": "image",
+          "src": "/crambambylya.webp",
+          "alt": "Krambambula"
+        },
+        {
+          "type": "paragraph",
+          "text": "National alcoholic infusions made with honey, spices, and herbs. They are easy to drink and warm you up instantly."
+        },
+        {
+          "type": "header",
+          "text": "Where to eat in Minsk?"
+        },
+        {
+          "type": "header",
+          "text": "Kukhmistr"
+        },
+        {
+          "type": "image",
+          "src": "/kuxmistr.webp",
+          "alt": "Kukhmistr"
+        },
+        {
+          "type": "paragraph",
+          "text": "A restaurant in the very center of the capital. They serve dishes of the szlachta (noble) cuisine here. Be sure to try the 'vereshchaka' and the local signature infusions. It is a sophisticated place, perfect for dinner."
+        },
+        {
+          "type": "header",
+          "text": "Lytvyny"
+        },
+        {
+          "type": "image",
+          "src": "/lytvyany.webp",
+          "alt": "Lytvyny"
+        },
+        {
+          "type": "paragraph",
+          "text": "A modern take on national traditions. They have stunning food presentation, a stylish interior, and very delicious sets featuring different types of draniki."
+        },
+        {
+          "type": "header",
+          "text": "Vasyalki"
+        },
+        {
+          "type": "image",
+          "src": "/vasyalki.webp",
+          "alt": "Vasyalki"
+        },
+        {
+          "type": "paragraph",
+          "text": "The most popular chain of restaurants with affordable prices. It is great for lunch. They make delicious dumplings, prepare excellent kholodnik, and serve kvass in pitchers."
+        },
+        {
+          "type": "header",
+          "text": "Rakovsky Brovar"
+        },
+        {
+          "type": "image",
+          "src": "/rakovskyabrovar.webp",
+          "alt": "Rakovsky Brovar"
+        },
+        {
+          "type": "paragraph",
+          "text": "A classic beer restaurant. If you want a pork knuckle, sausages, and freshly brewed beer in a lively atmosphere, this is the place for you."
+        },
+        {
+          "type": "header",
+          "text": "Gastronomic gems of the regions"
+        },
+        {
+          "type": "paragraph",
+          "text": "The real magic happens outside the capital."
+        },
+        {
+          "type": "paragraph",
+          "text": "In Motol (Brest region), they make legendary sausages and smoked meats—special culinary tours even travel here."
+        },
+        {
+          "type": "paragraph",
+          "text": "In Grodno, be sure to visit the Kronon restaurant—they serve exquisite dishes with a French accent, but made from local products."
+        },
+        {
+          "type": "paragraph",
+          "text": "And the most authentic experience is found at agrotourism estates. Only there (for example, in the Sula Park or Dudutki) can you try real bread baked on maple leaves in an oven, freshly churned butter, and homemade cheese with herbs."
+        }
+      ]
+    },
+    "cycling-routes": {
+      "tag": "Active Leisure",
+      "title": "On Two Wheels: The Best Cycling Routes in Belarus for Beginners and Pros",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "With its flat terrain, dense forests, and well-developed network of rural roads, Belarus is an ideal country for cycling trips. You can choose a leisurely ride around a lake or embark on a multi-day tour visiting castles and historic estates."
+        },
+        {
+          "type": "header",
+          "text": "1. Minsk Bike Path (The Water and Green Artery)"
+        },
+        {
+          "type": "image",
+          "src": "/puschavelo.webp",
+          "alt": "Minsk Bike Path"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Distance: ~27 km (one way).",
+            "Surface: Perfect asphalt.",
+            "Route: From the Drozdy Reservoir to the Chizhovka Reservoir."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Why go: This is a classic. The path cuts through the entire capital, winding along the picturesque banks of the Svisloch River. The main advantage is that it is completely isolated from car traffic. Along the way, there are plenty of parks (Victory Park, Gorky Park) where you can stop for a picnic or grab a coffee. Perfect for starting the season!"
+        },
+        {
+          "type": "header",
+          "text": "2. Secrets of Belovezhskaya Pushcha (Brest Region)"
+        },
+        {
+          "type": "image",
+          "src": "/puschavelo.webp",
+          "alt": "Belovezhskaya Pushcha"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Distance: Choice of 10 to 27 km (circular routes).",
+            "Surface: Smooth asphalt.",
+            "Route: Start from the main gates of the National Park. There are several color-coded routes (e.g., 'Tsar's Glade' or 'Animal Crossing')."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Why go: Cycling through Europe's oldest relic forest is a special pleasure. The air here is so fresh you can 'drink' it, and the paved paths are perfect even for children's bikes. The main bonus is the high probability of encountering wild animals right by the road (boars, roe deer, and, if you're lucky, bison). You don't need to bring your own bike; you can rent one on-site."
+        },
+        {
+          "type": "header",
+          "text": "3. Along the Augustów Canal (Grodno Region)"
+        },
+        {
+          "type": "image",
+          "src": "/avgustovkyakanalvelo.webp",
+          "alt": "Augustów Canal"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Distance: 20-40 km (depending on your preference).",
+            "Surface: Packed forest dirt roads, gravel, asphalt.",
+            "Route: From the Dombrovka lock along the canal channel."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Why go: Part of the trans-European EuroVelo-2 route. A very calm, picturesque, and flat route along the water. You will see unique 19th-century historical locks, drawbridges, and beautiful border forests. You can also ride to the palace and park complex in Svyatsk."
+        },
+        {
+          "type": "header",
+          "text": "4. Wild Naliboki Forest (Minsk/Grodno Regions)"
+        },
+        {
+          "type": "image",
+          "src": "/nalibokskayapuschavelo.webp",
+          "alt": "Naliboki Forest"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Distance: 50 - 100+ km (the route can be planned independently).",
+            "Surface: Gravel, forest sand, muddy sections, no asphalt."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Why go: Naliboki is a true gravel and MTB paradise for those who want to escape civilization. It is a vast forest area where cell service is often unavailable. Here, you can ride for dozens of kilometers without meeting a single car. However, there is a chance to see a herd of wild tarpano-type horses crossing your path. This route requires good physical fitness and a supply of water and food."
+        },
+        {
+          "type": "header",
+          "text": "5. The Necklace of Braslav Lakes (Vitebsk Region)"
+        },
+        {
+          "type": "image",
+          "src": "/braslavkoeozherelyavelo.webp",
+          "alt": "Braslav Lakes"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Distance: ~70-120 km (perfect for a weekend trip with an overnight stay).",
+            "Surface: Asphalt, 'washboard' gravel, forest trails.",
+            "Route: Braslav town ➔ Mayak Mountain ➔ Slobodka ➔ lake isthmuses."
+          ]
+        },
+        {
+          "type": "paragraph",
+          "text": "Why go: If you thought there was no relief in Belarus, go to the Braslav region. Constant hills (eskers and kames) will make you sweat on the climbs and provide an adrenaline rush on the descents. The reward is incredible panoramic views of dozens of glacial lakes with complex shapes. The route requires endurance due to the hills and 'loose' sandy sections in the pine forests."
+        }
+      ]
+    },
+    "castle-ghosts": {
+      "tag": "Legends",
+      "title": "Secrets and Ghosts: Mystical Legends of Belarusian Castles",
+      "content": [
+        {
+          "type": "paragraph",
+          "text": "Every self-respecting ancient castle is simply required to have its own ghost. In Belarus, there are enough such stories to fill an entire mystical thriller series. We share the most famous legends."
+        },
+        {
+          "type": "header",
+          "text": "The Black Lady of Nesvizh Castle"
+        },
+        {
+          "type": "image",
+          "src": "/chernyapannaprivid.webp",
+          "alt": "The Black Lady of Nesvizh Castle"
+        },
+        {
+          "type": "paragraph",
+          "text": "The most famous ghost in Belarus is the spirit of Barbara Radziwill. She was secretly married to King Sigismund II Augustus, but was poisoned by her mother-in-law. It is said that the inconsolable king tried to summon her spirit but broke the rules of the ritual, and now the Black Lady wanders the corridors of Nesvizh forever, foretelling misfortune."
+        },
+        {
+          "type": "header",
+          "text": "The White Lady in Golshany"
+        },
+        {
+          "type": "image",
+          "src": "/belyapannaprivid.webp",
+          "alt": "The White Lady in Golshany"
+        },
+        {
+          "type": "paragraph",
+          "text": "The ruins of the Golshany monastery are shrouded in dark secrets. According to legend, one of the walls kept collapsing during construction. To appease the higher powers, the builders walled up the young wife of one of the workers, who was the first to bring lunch to her husband. Since then, her restless spirit in white robes has been frightening casual passersby."
+        },
+        {
+          "type": "header",
+          "text": "The Lion at the Puslowski Palace (The Lion's Roar)"
+        },
+        {
+          "type": "image",
+          "src": "/lviniyrykzamokprivid.webp",
+          "alt": "Kossovo Castle"
+        },
+        {
+          "type": "paragraph",
+          "text": "The Kossovo Palace was famous for its riches and the eccentricities of its owners. According to legend, the owners kept a real lion, which was released at night to roam the corridors as a guard. To this day, local residents say that at night, a muffled lion's roar can sometimes be heard in the empty castle."
+        },
+        {
+          "type": "header",
+          "text": "The Spirit of Sonechka in Mir Castle"
+        },
+        {
+          "type": "image",
+          "src": "/dyxsonechkaprivid.webp",
+          "alt": "The Spirit of Sonechka"
+        },
+        {
+          "type": "paragraph",
+          "text": "Sofia Svyatopolk-Mirskaya, or affectionately Sonechka, died tragically at a young age. It is said that her spirit still inhabits the ancient halls and the area around the family tomb. Museum staff and night watchmen have more than once noticed a light silhouette of a girl in a white dress quietly gliding through the park."
+        },
+        {
+          "type": "header",
+          "text": "The Girl with the Dog (Krevo Castle)"
+        },
+        {
+          "type": "image",
+          "src": "/devochkassobachkoiprivid.webp",
+          "alt": "The Girl with the Dog"
+        },
+        {
+          "type": "paragraph",
+          "text": "Another sweet but sad legend is associated with a little girl who was inseparable from her dog while walking along the alleys of the old park. After their untimely death, their shadows are often seen together on the paths, and at night, one can hear the quiet laughter of a child and the barking of a small dog."
+        }
+      ]
+    }
+  },
+  "places": {
+    "mir-castle": {
+      "title": "MIR CASTLE",
+      "shortDescription": "One of the most beautiful castles in Europe, where the legends and history of the Grand Duchy of Lithuania come to life.",
+      "content": [
+        "Mir Castle is not just a 16th-century architectural masterpiece; it is a true symbol of Belarusian history. Its massive brick walls, five majestic towers reflecting in the surface of a picturesque lake, and a cozy courtyard create a unique atmosphere of medieval romance.",
+        "Walking through the castle's luxurious halls, you can touch the era of the Radziwiłł and Svyatopolk-Mirsky families, see authentic knightly armor, exquisite tapestries, and grand interiors. Each room holds its own secrets, and the spiral staircases of the towers seem to invite you on a journey through time.",
+        "A magnificent English-style park spreads out around the castle. Be sure to head down to the lake at sunset—at this time, the castle takes on an incredible terracotta hue, and the photographs turn out truly magical."
+      ]
+    },
+    "belovezhskaya-pushcha": {
+      "title": "BELOVEZHSKAYA PUSHCHA",
+      "shortDescription": "The oldest primeval forest in Europe, where you can encounter mighty bison and enjoy pristine nature.",
+      "content": [
+        "Belovezhskaya Pushcha is a true treasure trove of wildlife, a place where time flows differently. This primeval forest remembers the hunts of grand dukes and kings, and its centuries-old giant oaks are striking in their scale and power.",
+        "Here you can see the symbol of Belarus—the European bison—in its natural habitat. Cycle along shaded forest trails, breathing in the purest air filled with the scents of pine needles and meadow grasses.",
+        "The forest is also home to the Estate of the Belarusian Father Frost, which is open year-round and brings a fairy-tale mood to both children and adults. It is the perfect place for complete unity with nature and a digital detox."
+      ]
+    },
+    "braslav-lakes": {
+      "title": "BRASLAV LAKES",
+      "shortDescription": "The 'Belarusian Switzerland' with hundreds of pristine lakes, an ideal place for relaxation and unity with nature.",
+      "content": [
+        "The Braslav Lakes are often called the blue necklace of Belarus. This is a unique national park where a glacier left behind hundreds of crystal-clear bodies of water with whimsical shapes, connected by a labyrinth of rivers and streams.",
+        "Climb Mayak Hill to enjoy a breathtaking panoramic view of the endless water surface and green islands. Time stops here: you can sit on a wooden pier for hours, listen to the cries of seagulls, and watch stunning crimson sunsets.",
+        "This is a paradise for outdoor enthusiasts. Paddleboarding, fishing at dawn, picking berries in pine forests, or simply a quiet evening by a campfire—the Braslav region offers peace and recharges you with the energy of the water."
+      ]
+    },
+    "nesvizh-castle": {
+      "title": "NESVIZH CASTLE",
+      "shortDescription": "A luxurious residence of the Radziwiłł princes, surrounded by picturesque parks and quiet ponds.",
+      "content": [
+        "Nesvizh Castle is a brilliant pearl of palace and park architecture, the residence of the powerful Radziwiłł family. This is a place where European history was made, lavish balls were held, and unique art collections were gathered.",
+        "The castle's interiors capture the imagination: the Golden, Star, and Hunting halls have been restored with incredible precision. You will walk on parquet floors that remember the footsteps of kings and hear the legend of the Black Lady of Nesvizh, whose ghost is said to still wander the dark corridors.",
+        "The luxurious landscape parks surrounding the castle deserve special attention. A walk along the shaded alleys of the Old Park or a boat ride on the castle ponds will be the perfect end to your day."
+      ]
+    },
+    "brest-fortress": {
+      "title": "BREST FORTRESS",
+      "shortDescription": "A monumental symbol of courage and resilience, a place of incredible inner strength and profound memory.",
+      "content": [
+        "The Brest Hero-Fortress is more than just a memorial. It is sacred ground where every brick is fused with history. The silence, broken only by the sounds of a metronome and the song 'Sacred War', penetrates to the very heart from the first minutes of being here.",
+        "The massive 'Courage' monument, the Kholm Gate with its bullet and shell marks, and the poignant 'Thirst' sculpture on the banks of the Mukhavets River all compel one to reflect on the value of peace and the strength of the human spirit.",
+        "Come here early in the morning or at sunset, when there are few tourists. At these times, the atmosphere of the fortress is felt most acutely, allowing you to be alone with your thoughts and pay tribute to the heroes of the past."
+      ]
+    },
+    "naroch-lake": {
+      "title": "LAKE NAROCH",
+      "shortDescription": "The country's largest and most famous lake, the main resort destination with endless beaches and pine forests.",
+      "content": [
+        "Naroch is the 'Belarusian Sea', the largest lake in the country, whose water surface stretches beyond the horizon. Its size is impressive, and its clear water and sandy shores create ideal conditions for a complete resort vacation.",
+        "A dense pine forest spreads around the lake, filling the air with the healing aroma of needles. The best sanatoriums and spa complexes in Belarus are located here, offering luxurious treatments, mineral water pools, and first-class service.",
+        "The Naroch region is ideal for both a lazy beach holiday and active entertainment: yachting, windsurfing, or cycling along picturesque eco-trails following the coastline."
+      ]
+    },
+    "khatyn-memorial": {
+      "title": "KHATYN MEMORIAL",
+      "shortDescription": "A poignant and emotional complex that reminds us of the value of life through the ringing of bells.",
+      "content": [
+        "Khatyn is a place where the heart stops. The memorial complex, erected on the site of a burned-down village, has become a global symbol of the tragedy of the civilian population during the war years. It is a space that speaks to visitors through poignant silence.",
+        "Every 30 seconds, the mournful ringing of bells, installed on the sites of former peasant houses, echoes over the memorial. Concrete chimney stacks, open gates, the Cemetery of Villages—every detail of the complex is deeply symbolic and evokes a strong emotional response.",
+        "Visiting Khatyn is not an entertainment trip, but an important spiritual experience. This place forces one to rethink life values and feel the incredible fragility of the human world."
+      ]
+    },
+    "dudutki": {
+      "title": "DUDUTKI MUSEUM COMPLEX",
+      "shortDescription": "An atmospheric museum of ancient crafts and technologies where you can taste authentic Belarusian culture.",
+      "content": [
+        "Dudutki is an interactive open-air museum where history literally comes to life. You won't find boring display cases here: it is a real, functioning village of craftsmen where life is bustling and ancient traditions are preserved.",
+        "You can watch the work of a blacksmith and a potter, go horseback riding, visit an old windmill, and even try your hand at being a craftsman. The aromas of freshly baked bread, homemade cheese, and honey are everywhere.",
+        "The complex's special pride is its tastings. Here, you are treated to real farm lard, sauerkraut, handmade butter, and traditional drinks. Dudutki is the perfect place to feel the soul of the Belarusian people and their incredible hospitality."
+      ]
+    }
+  },
+  "blog": {
+    "1": {
+      "title": "Castle Route: Mir, Nesvizh, and Kossovo in 2 Days",
+      "excerpt": "Three castles, 200 kilometers, and unforgettable impressions. We explain how to plan the perfect weekend visiting the main castles of Belarus.",
+      "category": "routes",
+      "tags": [
+        "castles",
+        "route",
+        "weekend",
+        "Mir",
+        "Nesvizh"
+      ],
+      "authorName": "AI-guide",
+      "authorRole": "BELTRIP AI-guide"
+    },
+    "2": {
+      "title": "Belovezhskaya Pushcha: A Complete Guide for a First Visit",
+      "excerpt": "Bison, ancient oaks, and the silence of a pristine forest. Everything you need to know before traveling to the country's main nature reserve.",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "nature reserve",
+        "bison",
+        "Belovezhskaya Pushcha"
+      ],
+      "authorName": "Maxim Kovalev",
+      "authorRole": "Editor"
+    },
+    "3": {
+      "title": "Minsk in One Day: A Route for Those in a Hurry",
+      "excerpt": "Independence Avenue, the Trinity Suburb, the National Library, and the best cafes — it is possible to see it all in 8 hours.",
+      "category": "routes",
+      "tags": [
+        "Minsk",
+        "route",
+        "one day",
+        "capital"
+      ],
+      "authorName": "AI-guide",
+      "authorRole": "BELTRIP AI-guide"
+    },
+    "4": {
+      "title": "10 Belarusian Dishes You Must Try",
+      "excerpt": "Draniki, machanka, kholodnik, and seven more reasons to fall in love with Belarusian gastronomy. Includes addresses of the best restaurants.",
+      "category": "food",
+      "tags": [
+        "food",
+        "cuisine",
+        "restaurants",
+        "draniki"
+      ],
+      "authorName": "Irina Sokolova",
+      "authorRole": "Gastronomic Editor"
+    },
+    "5": {
+      "title": "Brest Fortress: A History That Must Not Be Forgotten",
+      "excerpt": "A memorial complex that leaves an indelible impression. How to prepare for your visit and what you absolutely must see.",
+      "category": "history",
+      "tags": [
+        "Brest",
+        "history",
+        "memorial",
+        "World War II"
+      ],
+      "authorName": "Maxim Kovalyov",
+      "authorRole": "Editor"
+    },
+    "6": {
+      "title": "7 Tips for Traveling Around Belarus Independently",
+      "excerpt": "Transport, accommodation, connectivity, money, and local customs—everything you need to make your trip comfortable and free of surprises.",
+      "category": "tips",
+      "tags": [
+        "tips",
+        "independently",
+        "transport",
+        "budget"
+      ],
+      "authorName": "AI-guide",
+      "authorRole": "BELTRIP AI-guide"
+    },
+    "7": {
+      "title": "Grodno: The Most European City in Belarus",
+      "excerpt": "Baroque churches, narrow streets, and the atmosphere of Central Europe. Why Grodno is worth a trip of its own.",
+      "category": "culture",
+      "tags": [
+        "Grodno",
+        "architecture",
+        "culture",
+        "baroque"
+      ],
+      "authorName": "Irina Sokolova",
+      "authorRole": "Gastronomic Editor"
+    },
+    "8": {
+      "title": "Augustów Canal: A Kayaking Water Route",
+      "excerpt": "200 years of history and 100 kilometers of picturesque locks. How to organize a trip along one of the most beautiful canals in Europe.",
+      "category": "nature",
+      "tags": [
+        "nature",
+        "kayaking",
+        "canal",
+        "active leisure"
+      ],
+      "authorName": "Maxim Kovalyov",
+      "authorRole": "Editor"
+    }
+  },
+  "blogSharedContent": "Belarus is a country that is often underestimated. Yet, it has everything: medieval castles, pristine forests, cozy towns with European architecture, and incredibly hospitable people. Every corner of the country holds its own history, and to truly feel it, you just need to visit.\n\n## How to get there and get around\n\nThe most convenient way is by private car or rental. Roads in Belarus are in good condition, and traffic outside of Minsk is minimal. Comfortable buses and trains run from the capital to all major cities. Distances are short: from Minsk to Brest it is about 350 km, to Grodno 280 km, and to Vitebsk 270 km.\n\nIf you are traveling without a car, it is most convenient to take one-day or two-day tours from Minsk — they cover most of the popular attractions.\n\n## Best time to visit\n\nMay–June and August–September are the ideal months. The weather is warm, the greenery is vibrant, and there are few tourists. July is hot but also good for nature routes. Winter in Belarus is snowy and picturesque — castles look especially striking in the snow.\n\n## What to bring\n\nComfortable shoes for walking on cobblestones and nature trails, a light raincoat (the weather is changeable), and cash in Belarusian rubles for small cafes and markets. Cards are accepted everywhere in cities, but in rural areas, it is better to have cash.\n\n## Food and cafes\n\nBelarusian cuisine is hearty and delicious. Be sure to try draniki (potato pancakes with sour cream), machanka (pork in sauce served with pancakes), and kholodnik (cold beet soup). Every city has cozy cafes with homemade food at reasonable prices. The average bill for lunch is 15–25 BYN.\n\n## Practical tips\n\nBelarusians are very friendly and eager to help tourists. English is spoken in cities, especially by the youth. Museums and castles often have audio guides in Russian and English. Most attractions are open from 10:00 to 18:00, with Monday being a day off.\n\nPlan your route in advance — some sites require prior booking or are only open on certain days. BELTRIP can help you create an optimal route, taking into account distances and opening hours.\n\n## Conclusion\n\nBelarus is a discovery waiting for you. It is a country where history is physically felt, nature is untouched, and people are happy to welcome guests. Come visit — and you will understand why those who have been here once return again."
+}

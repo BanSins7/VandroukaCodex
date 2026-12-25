@@ -1,6 +1,6 @@
 import { query, queryOne } from "../db.js";
 import type { TripRow } from "../db/types.js";
-import { convertCurrency } from "../lib/currency.js";
+import { conversionStamp, convertCurrency } from "../lib/currency.js";
 import { parseCreationState, type TripCreationState } from "./creationState.js";
 
 const ENTRY_FEE_CURRENCY = "BYN";
@@ -51,17 +51,17 @@ function locationBudgetCategory(category: string, sourceCategory: string | null)
   return "activities";
 }
 
-export function routeFeeExpenseId(catalogLocationId: string): string {
-  return `route-fee-${catalogLocationId}`;
+/**
+ * The trip is part of the id, because several trips can visit one paid place.
+ * Rows written before that carry `route-fee-<place>` and keep their id.
+ */
+export function routeFeeExpenseId(tripId: string, catalogLocationId: string): string {
+  return `route-fee-${tripId}-${catalogLocationId}`;
 }
 
 export function perParticipantEntryFeeTotal(perPersonAmount: number, participantCount: number): number {
   if (!Number.isFinite(perPersonAmount) || perPersonAmount <= 0 || participantCount <= 0) return 0;
   return Math.round(perPersonAmount * participantCount * 100) / 100;
-}
-
-function routePlanExpenseId(id: string): string {
-  return `route-plan-${id}`;
 }
 
 async function ensureBudgetCategory(tripId: string, categoryId: string): Promise<void> {
@@ -71,25 +71,6 @@ async function ensureBudgetCategory(tripId: string, categoryId: string): Promise
      ON CONFLICT DO NOTHING`,
     [tripId, categoryId]
   );
-}
-
-function parseCost(raw: unknown): {
-  amount: number;
-  currency: string;
-  estimated: boolean;
-  source?: string;
-} | null {
-  if (!raw || typeof raw !== "object") return null;
-  const value = raw as Record<string, unknown>;
-  const amount = Number(value.amount);
-  const currency = typeof value.currency === "string" ? value.currency : "BYN";
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  return {
-    amount,
-    currency,
-    estimated: value.estimated !== false,
-    source: typeof value.source === "string" ? value.source : undefined,
-  };
 }
 
 async function loadBudgetParticipants(tripId: string): Promise<{
@@ -108,145 +89,6 @@ async function loadBudgetParticipants(tripId: string): Promise<{
     splitWith: ids,
     userIdByMembershipId: new Map(members.map((member) => [member.membership_id, member.user_id])),
   };
-}
-
-async function insertGeneratedExpense(args: {
-  id: string;
-  tripId: string;
-  categoryId: string;
-  title: string;
-  amount: number;
-  currency: string;
-  paidBy: string;
-  splitWith: string[];
-  estimated: boolean;
-  source?: string;
-  day?: number | null;
-  itemType: string;
-}): Promise<string | null> {
-  if (!args.paidBy || !Number.isFinite(args.amount) || args.amount <= 0) return null;
-  await ensureBudgetCategory(args.tripId, args.categoryId);
-  const changedRows = await query<{ id: string }>(
-    `INSERT INTO budget_expenses (
-       id, trip_id, category_id, title, amount, currency, paid_by, split_with,
-       estimated, source, day, item_type, source_kind, source_id, split_policy,
-       normalized_amount_byn, conversion_source, conversion_date,
-       created_by, updated_by, revision
-     )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-             $13, $1, 'equal', $14, 'static-config-v1', CURRENT_DATE,
-             $7, $7, 1)
-     ON CONFLICT (id) DO UPDATE SET
-       category_id = EXCLUDED.category_id,
-       title = EXCLUDED.title,
-       amount = EXCLUDED.amount,
-       currency = EXCLUDED.currency,
-       paid_by = EXCLUDED.paid_by,
-       split_with = EXCLUDED.split_with,
-       estimated = EXCLUDED.estimated,
-       source = EXCLUDED.source,
-       day = EXCLUDED.day,
-       item_type = EXCLUDED.item_type,
-       source_kind = EXCLUDED.source_kind,
-       source_id = EXCLUDED.source_id,
-       split_policy = EXCLUDED.split_policy,
-       normalized_amount_byn = EXCLUDED.normalized_amount_byn,
-       conversion_source = EXCLUDED.conversion_source,
-       conversion_date = EXCLUDED.conversion_date,
-       updated_by = EXCLUDED.updated_by,
-       updated_at = now(),
-       revision = budget_expenses.revision + 1
-     WHERE (budget_expenses.category_id, budget_expenses.title, budget_expenses.amount,
-            budget_expenses.currency, budget_expenses.paid_by, budget_expenses.split_with,
-            budget_expenses.estimated, budget_expenses.source, budget_expenses.day,
-            budget_expenses.item_type, budget_expenses.source_kind,
-            budget_expenses.normalized_amount_byn)
-       IS DISTINCT FROM
-           (EXCLUDED.category_id, EXCLUDED.title, EXCLUDED.amount,
-            EXCLUDED.currency, EXCLUDED.paid_by, EXCLUDED.split_with,
-            EXCLUDED.estimated, EXCLUDED.source, EXCLUDED.day,
-            EXCLUDED.item_type, EXCLUDED.source_kind,
-            EXCLUDED.normalized_amount_byn)
-     RETURNING id`,
-    [
-      args.id,
-      args.tripId,
-      args.categoryId,
-      args.title,
-      args.amount,
-      args.currency,
-      args.paidBy,
-      args.splitWith,
-      args.estimated,
-      args.source ?? null,
-      args.day ?? null,
-      args.itemType,
-      args.itemType === "transport"
-        ? "transport"
-        : args.itemType === "accommodation"
-          ? "lodging"
-          : args.itemType === "restaurant"
-            ? "food"
-            : args.itemType === "reserve"
-              ? "reserve"
-              : "activity",
-      convertCurrency(args.amount, args.currency, "BYN"),
-    ]
-  );
-  if (changedRows.length > 0) {
-    await query(
-      "DELETE FROM budget_expense_allocations WHERE expense_id = $1 AND trip_id = $2",
-      [args.id, args.tripId]
-    );
-  }
-  return args.id;
-}
-
-function stopTypeToBudgetCategory(stopType: string): string {
-  if (stopType === "accommodation") return "accommodation";
-  if (stopType === "restaurant") return "food";
-  if (stopType === "transport") return "transport";
-  if (stopType === "attraction") return "activities";
-  return "other";
-}
-
-function fallbackStopTitle(stop: { day: number; name: string; stop_type: string }): string {
-  const name = stop.name?.trim() ?? "";
-  if (name && !/нет названия|без названия|no name|untitled|unknown/i.test(name)) return name;
-  if (stop.stop_type === "accommodation") return `Accommodation, day ${stop.day}`;
-  if (stop.stop_type === "restaurant") return `Meal stop, day ${stop.day}`;
-  return `Route stop, day ${stop.day}`;
-}
-
-function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const r = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const h =
-    sinLat * sinLat +
-    Math.cos((a.lat * Math.PI) / 180) *
-      Math.cos((b.lat * Math.PI) / 180) *
-      sinLng *
-      sinLng;
-  return r * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-function transportEstimateByn(mode: string, km: number, travelerCount: number): number {
-  if (!Number.isFinite(km) || km <= 0 || mode === "walk") return 0;
-  const adjustedKm = km * 1.25;
-  if (mode === "bus" || mode === "train" || mode === "transit") return adjustedKm * 0.18 * travelerCount;
-  if (mode === "flight") return adjustedKm * 0.7 * travelerCount;
-  return adjustedKm * 0.35;
-}
-
-function inclusiveTripDays(startDate: string | null, endDate: string | null): number {
-  if (!startDate || !endDate) return 1;
-  const start = new Date(`${startDate.slice(0, 10)}T00:00:00Z`).getTime();
-  const end = new Date(`${endDate.slice(0, 10)}T00:00:00Z`).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 1;
-  return Math.min(90, Math.floor((end - start) / 86_400_000) + 1);
 }
 
 /** Seed category limits from onboarding allocation when only total_budget was saved. */
@@ -312,6 +154,8 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
   if (!participants.paidBy) return;
 
   const activeExpenseIds = new Set<string>();
+  const conversion =
+    tripCurrency === ENTRY_FEE_CURRENCY ? { source: "identity", date: conversionStamp().date } : conversionStamp();
 
   for (const row of rows) {
     const feeByn = Number(row.entry_fee);
@@ -332,21 +176,22 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
     const normalizedAmountByn = perParticipantEntryFeeTotal(feeByn, splitWith.length);
     const paidBy = splitWith[0] ?? participants.paidBy;
     const categoryId = locationBudgetCategory(row.category, row.source_category);
-    const expenseId = routeFeeExpenseId(row.catalog_location_id);
-    activeExpenseIds.add(expenseId);
-
     const existing = await queryOne<{
       id: string;
       amount: string;
       category_id: string;
+      currency: string;
+      normalized_amount_byn: string | null;
       source_kind: string;
       source_id: string | null;
       paid_by: string;
       split_with: unknown[];
     }>(
-      "SELECT id, amount, category_id, source_kind, source_id, paid_by::text, split_with FROM budget_expenses WHERE id = $1 AND trip_id = $2",
-      [expenseId, tripId]
+      "SELECT id, amount, category_id, currency, normalized_amount_byn, source_kind, source_id, paid_by::text, split_with FROM budget_expenses WHERE trip_id = $1 AND (id = ANY($2::text[]) OR (source_kind = 'activity' AND source_id = $3)) LIMIT 1",
+      [tripId, [routeFeeExpenseId(tripId, row.catalog_location_id), `route-fee-${row.catalog_location_id}`], row.catalog_location_id]
     );
+    const expenseId = existing?.id ?? routeFeeExpenseId(tripId, row.catalog_location_id);
+    activeExpenseIds.add(expenseId);
 
     if (!existing) {
       await query(
@@ -363,7 +208,7 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
            created_by, updated_by, revision
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
                    true, 'catalog-verified', 'activity', $9, 'equal',
-                   $10, 'identity', CURRENT_DATE, $7, $7, 1)`,
+                   $10, $11, $12, $7, $7, 1)`,
         [
           expenseId,
           tripId,
@@ -375,6 +220,8 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
           splitWith,
           row.catalog_location_id,
           normalizedAmountByn,
+          conversion.source,
+          conversion.date,
         ]
       );
       await query(
@@ -387,8 +234,11 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
 
     const oldAmount = Number(existing.amount);
     const oldCategory = existing.category_id;
+    // Compared in BYN, the currency of the ticket price: a new exchange rate
+    // alone must not rewrite an expense the group has already seen.
     if (
-      oldAmount === amount
+      existing.currency === tripCurrency
+      && Number(existing.normalized_amount_byn) === normalizedAmountByn
       && oldCategory === categoryId
       && existing.source_kind === "activity"
       && existing.source_id === row.catalog_location_id
@@ -399,8 +249,8 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
     await query(
       `UPDATE budget_expenses
        SET category_id = $1, title = $2, amount = $3, currency = $4,
-           normalized_amount_byn = $5, conversion_source = 'identity',
-           conversion_date = CURRENT_DATE, source = 'catalog-verified',
+           normalized_amount_byn = $5, conversion_source = $11,
+           conversion_date = $12, source = 'catalog-verified',
            source_kind = 'activity', source_id = $6, estimated = true,
            paid_by = $7, split_with = $8, split_policy = 'equal',
            updated_by = $7, updated_at = now(), revision = revision + 1
@@ -416,6 +266,8 @@ export async function syncRouteEntryFeesToBudget(tripId: string, tripCurrency: s
         splitWith,
         expenseId,
         tripId,
+        conversion.source,
+        conversion.date,
       ]
     );
     await query(
@@ -485,16 +337,18 @@ export async function syncParticipantTransportCostsToBudget(
     provider_fetched_at: string | null;
     provider_expires_at: string | null;
     status: string;
+    updated_at: Date;
   }>(
     `SELECT p.membership_id, p.user_id::text, u.name AS user_name,
             p.estimated_cost, p.currency, p.provider_source,
-            p.provider_fetched_at, p.provider_expires_at, p.status
+            p.provider_fetched_at, p.provider_expires_at, p.status, p.updated_at
      FROM participant_travel_plans p
      JOIN users u ON u.id = p.user_id
      WHERE p.trip_id = $1`,
     [tripId]
   );
   const activeIds = new Set<string>();
+  const conversion = conversionStamp();
   for (const plan of plans) {
     const sourceId = plan.membership_id;
     const expenseId = `participant-transport-${sourceId}`;
@@ -512,7 +366,7 @@ export async function syncParticipantTransportCostsToBudget(
          source_fetched_at, source_expires_at, created_by, updated_by, revision
        ) VALUES ($1, $2, 'transport', $3, $4, $5, $6, $7,
                  true, $8, 'transport', 'transport', $9, 'individual',
-                 $10, 'static-config-v1', CURRENT_DATE, $11, $12, $6, $6, 1)
+                 $10, $13, $14, $11, $12, $6, $6, 1)
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title,
          amount = EXCLUDED.amount,
@@ -521,6 +375,8 @@ export async function syncParticipantTransportCostsToBudget(
          split_with = EXCLUDED.split_with,
          source = EXCLUDED.source,
          normalized_amount_byn = EXCLUDED.normalized_amount_byn,
+         conversion_source = EXCLUDED.conversion_source,
+         conversion_date = EXCLUDED.conversion_date,
          source_fetched_at = EXCLUDED.source_fetched_at,
          source_expires_at = EXCLUDED.source_expires_at,
          updated_by = EXCLUDED.updated_by,
@@ -531,6 +387,9 @@ export async function syncParticipantTransportCostsToBudget(
          IS DISTINCT FROM
              (EXCLUDED.amount, EXCLUDED.currency, EXCLUDED.source,
               EXCLUDED.source_fetched_at, EXCLUDED.source_expires_at)
+         -- A new exchange rate alone does not rewrite the expense: either the
+         -- plan was edited after it, or the trip switched to another currency.
+         AND (budget_expenses.currency <> EXCLUDED.currency OR $15::timestamptz > budget_expenses.updated_at)
        RETURNING id`,
       [
         expenseId,
@@ -545,6 +404,9 @@ export async function syncParticipantTransportCostsToBudget(
         normalizedByn,
         null,
         null,
+        conversion.source,
+        conversion.date,
+        plan.updated_at,
       ]
     );
     if (changedRows.length > 0) {
@@ -564,13 +426,4 @@ export async function syncParticipantTransportCostsToBudget(
       await query("DELETE FROM budget_expenses WHERE id = $1 AND trip_id = $2", [expense.id, tripId]);
     }
   }
-}
-
-/** Mirror generated accommodation, meal, transport, and reserve estimates into budget expenses. */
-export async function syncGeneratedRoutePlanCostsToBudget(
-  tripId: string,
-  tripCurrency: string
-): Promise<void> {
-  // BELTRIP_USER_CONTROLLED_BUDGET: budgets contain only expenses explicitly added/kept by users.
-  return;
 }

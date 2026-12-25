@@ -3,14 +3,14 @@
 import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import globalI18n from "@/i18n/config";
+import { changeAppLanguage, loadLocale } from "@/i18n/config";
 import { persistLocale, withLocale, type AppLocale } from "@/i18n/locales";
 import { showToast } from "@/lib/toast";
 import { useAuthStore } from "@/store/authStore";
 import { useProfileStore } from "@/store/profileStore";
 
 export function useLocaleController() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isGuest = useAuthStore((state) => state.isGuest);
@@ -22,24 +22,17 @@ export function useLocaleController() {
     latestLocale.current = locale;
     setPendingLocale(locale);
     try {
-      persistLocale(locale);
-      document.documentElement.lang = locale;
-
-      await Promise.all([
-        i18n.language === locale ? Promise.resolve() : i18n.changeLanguage(locale),
-        globalI18n.language === locale ? Promise.resolve() : globalI18n.changeLanguage(locale),
-      ]);
-
-      if (latestLocale.current !== locale) {
-        const desiredLocale = latestLocale.current;
-        if (desiredLocale) {
-          await Promise.all([
-            i18n.language === desiredLocale ? Promise.resolve() : i18n.changeLanguage(desiredLocale),
-            globalI18n.language === desiredLocale ? Promise.resolve() : globalI18n.changeLanguage(desiredLocale),
-          ]);
-        }
+      const ready = await loadLocale(locale);
+      // The visitor may have chosen another language while this one was loading.
+      if (latestLocale.current !== locale) return;
+      if (!ready) {
+        showToast.error(t("languageSwitcher.loadError"));
         return;
       }
+
+      persistLocale(locale);
+      document.documentElement.lang = locale;
+      await changeAppLanguage(locale, i18n);
 
       const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       router.replace(withLocale(currentPath, locale));
@@ -56,7 +49,7 @@ export function useLocaleController() {
         setPendingLocale(null);
       }
     }
-  }, [i18n, isAuthenticated, isGuest, router, setLanguage]);
+  }, [i18n, isAuthenticated, isGuest, router, setLanguage, t]);
 
   return { changeLocale, pendingLocale };
 }

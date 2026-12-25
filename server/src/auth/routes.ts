@@ -1,7 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { query, queryOne, withTransaction } from "../db.js";
 import type { UserRow } from "../db/types.js";
@@ -11,18 +10,23 @@ import { isProfileSetupComplete } from "../profile/completion.js";
 import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
+import { authAttemptLimit } from "./rateLimit.js";
+import {
+  EMAIL_VERIFICATION_CODE_TTL_MS,
+  completeEmailVerification,
+  findPendingRegistration,
+  hashVerificationCode,
+  reserveCodeAttempt,
+  safeCompareHex,
+  storeVerificationCode,
+  temporaryVerificationCode,
+  type VerificationChallenge,
+} from "./emailVerification.js";
+import { publicFrontendUrl } from "../lib/publicUrl.js";
 import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
 import { emailVerificationCopy, passwordResetEmailCopy, normalizePublicMessageLocale, userMessageLocale, escapeMessageHtml, type PublicMessageLocale } from "../lib/publicMessageCopy.js";
 
 export const authRouter = Router();
-
-const authAttemptLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many attempts, try again later", code: "VERIFICATION_CODE_RATE_LIMITED" },
-});
 
 function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "onboarding_step" | "profile_json">>) {
   const profileRow = {
@@ -65,112 +69,13 @@ async function issueTokens(u: UserRow) {
   return { accessToken, refreshToken };
 }
 
-const EMAIL_VERIFICATION_CODE_TTL_MS =
-  Math.max(1, Number(process.env.EMAIL_VERIFICATION_CODE_TTL_MINUTES ?? 15)) * 60 * 1000;
-
-function publicFrontendUrl(): string {
-  return (
-    process.env.PUBLIC_APP_URL?.trim() ||
-    (process.env.NODE_ENV === "production"
-      ? "https://beltripplanner.com"
-      : process.env.FRONTEND_URL?.trim()) ||
-    "http://localhost:3000"
-  ).replace(/\/$/, "");
-}
-
 function shouldVerifyEmail(): boolean {
   return process.env.EMAIL_VERIFICATION_REQUIRED !== "false";
 }
 
-function temporaryVerificationCode(): string | null {
-  if (process.env.EMAIL_VERIFICATION_TEMPORARY_BYPASS !== "true") return null;
-  const code = process.env.EMAIL_VERIFICATION_TEMPORARY_CODE?.trim() || "000000";
-  return /^\d{6}$/.test(code) ? code : null;
-}
-
-function generateVerificationCode(allowTemporaryCode = false): string {
-  const temporaryCode = allowTemporaryCode ? temporaryVerificationCode() : null;
-  if (temporaryCode) return temporaryCode;
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
-}
-
-function hashVerificationCode(email: string, code: string): string {
-  const secret = process.env.EMAIL_VERIFICATION_SECRET ?? process.env.JWT_SECRET ?? "dev-secret";
-  return createHmac("sha256", secret)
-    .update(`${email.trim().toLowerCase()}:${code.trim()}`)
-    .digest("hex");
-}
-
-function safeCompareHex(a: string, b: string): boolean {
-  const left = Buffer.from(a, "hex");
-  const right = Buffer.from(b, "hex");
-  return left.length === right.length && timingSafeEqual(left, right);
-}
-
-function newVerificationCodeForEmail(email: string, allowTemporaryCode = false) {
-  const code = generateVerificationCode(allowTemporaryCode);
-  return {
-    code,
-    token: randomBytes(32).toString("hex"),
-    hash: hashVerificationCode(email, code),
-    expires: new Date(Date.now() + EMAIL_VERIFICATION_CODE_TTL_MS).toISOString(),
-  };
-}
-
-async function storeVerificationCode(userId: string, email: string, allowTemporaryCode = false) {
-  const verification = newVerificationCodeForEmail(email, allowTemporaryCode);
-  await withTransaction(async (client) => {
-    await client.query(
-      `UPDATE users
-       SET email_verification_token = $1,
-           email_verification_code_hash = $2,
-           email_verification_expires = $3,
-           email_verification_sent_at = now(),
-           updated_at = now()
-       WHERE id = $4`,
-      [verification.token, verification.hash, verification.expires, userId]
-    );
-    await client.query(
-      `INSERT INTO email_verification_challenges
-         (id, user_id, token, code_hash, expires_at)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [uuid(), userId, verification.token, verification.hash, verification.expires]
-    );
-    await client.query(
-      `DELETE FROM email_verification_challenges
-       WHERE user_id = $1
-         AND (expires_at < now() - interval '1 day' OR consumed_at < now() - interval '1 day')`,
-      [userId]
-    );
-  });
-  return verification;
-}
-
-async function completeEmailVerification(userId: string) {
-  await withTransaction(async (client) => {
-    await client.query(
-      `UPDATE email_verification_challenges
-       SET consumed_at = now()
-       WHERE user_id = $1 AND consumed_at IS NULL`,
-      [userId]
-    );
-    await client.query(
-      `UPDATE users
-       SET is_verified = true,
-           email_verification_token = NULL,
-           email_verification_code_hash = NULL,
-           email_verification_expires = NULL,
-           email_verification_sent_at = NULL,
-           updated_at = now()
-       WHERE id = $1`,
-      [userId]
-    );
-  });
-}
-
 async function deliverRegistrationVerification(
   email: string,
-  verification: Awaited<ReturnType<typeof storeVerificationCode>>,
+  verification: VerificationChallenge,
   locale: PublicMessageLocale = "ru"
 ): Promise<boolean> {
   if (temporaryVerificationCode()) return false;
@@ -250,47 +155,26 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
         code: "ACCOUNT_EXISTS_UNVERIFIED",
       });
     }
-    const hash = bcrypt.hashSync(password, 10);
-    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(normalizedEmail)}`;
-    const defaults = buildRegistrationDefaults(displayName, normalizedEmail, avatar);
-    if (existing && !existing.is_verified) {
-      await query(
-        `UPDATE users
-         SET password_hash = $1,
-             name = $2,
-             avatar = COALESCE(avatar, $3),
-             profile_json = COALESCE(profile_json, $4::jsonb),
-             notifications_json = COALESCE(notifications_json, $5::jsonb),
-             privacy_json = COALESCE(privacy_json, $6::jsonb),
-             billing_json = COALESCE(billing_json, $7::jsonb),
-             security_json = COALESCE(security_json, $8::jsonb),
-             updated_at = now()
-         WHERE id = $9`,
-        [
-          hash,
-          displayName,
-          avatar,
-          JSON.stringify(defaults.profile_json),
-          JSON.stringify(defaults.notifications_json),
-          JSON.stringify(defaults.privacy_json),
-          JSON.stringify(defaults.billing_json),
-          JSON.stringify(defaults.security_json),
-          existing.id,
-        ]
-      );
-      const verification = await storeVerificationCode(existing.id, normalizedEmail, true);
+    const pending = { passwordHash: await bcrypt.hash(password, 10), name: displayName };
+    if (existing) {
+      // Anyone can type someone else's address here, so the account keeps its
+      // password and name until this mailbox is confirmed.
+      const verification = await storeVerificationCode(existing.id, normalizedEmail, { allowTemporaryCode: true, pending });
       const delivered = await deliverRegistrationVerification(normalizedEmail, verification, normalizePublicMessageLocale(req.get("accept-language")));
       return res.status(202).json({
         ok: true,
         verificationRequired: true,
         temporaryVerification: !delivered,
         email: normalizedEmail,
+        registrationId: verification.id,
         message: delivered
           ? "Мы отправили новый код подтверждения на вашу почту."
           : "Используйте временный код подтверждения.",
       });
     }
 
+    const avatar = `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(normalizedEmail)}`;
+    const defaults = buildRegistrationDefaults(displayName, normalizedEmail, avatar);
     const id = uuid();
     await query(
       `INSERT INTO users (
@@ -302,7 +186,7 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
       [
         id,
         normalizedEmail,
-        hash,
+        pending.passwordHash,
         displayName,
         avatar,
         !shouldVerifyEmail(),
@@ -317,13 +201,14 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
     if (!user) return res.status(500).json({ error: "Failed to create user" });
 
     if (shouldVerifyEmail()) {
-      const verification = await storeVerificationCode(id, normalizedEmail, true);
+      const verification = await storeVerificationCode(id, normalizedEmail, { allowTemporaryCode: true, pending });
       const delivered = await deliverRegistrationVerification(normalizedEmail, verification, normalizePublicMessageLocale(req.get("accept-language")));
       return res.status(201).json({
         ok: true,
         verificationRequired: true,
         temporaryVerification: !delivered,
         email: normalizedEmail,
+        registrationId: verification.id,
         message: delivered
           ? "Код подтверждения отправлен на вашу почту."
           : "Используйте временный код подтверждения.",
@@ -340,6 +225,9 @@ authRouter.post("/register", authAttemptLimit, async (req, res) => {
   }
 });
 
+/** Compared when there is no such account, so both refusals take the same time. */
+const ABSENT_ACCOUNT_HASH = bcrypt.hashSync(uuid(), 10);
+
 const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1),
@@ -351,14 +239,15 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
   const { email, password } = parsed.data;
   const normalizedEmail = email.trim().toLowerCase();
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
-  if (!user) {
-    return res.status(401).json({
-      error: "Аккаунт с таким email не найден",
-      code: "ACCOUNT_NOT_FOUND",
-    });
+  let passwordMatches = await bcrypt.compare(password, user?.password_hash || ABSENT_ACCOUNT_HASH);
+  let pending = user && passwordMatches ? { passwordHash: user.password_hash, name: user.name } : null;
+  if (user && !passwordMatches && !user.is_verified && shouldVerifyEmail()) {
+    // Registered again before confirming the mailbox: the newer password is still pending.
+    pending = await findPendingRegistration(user.id, password);
+    passwordMatches = pending !== null;
   }
-  if (!bcrypt.compareSync(password, user.password_hash)) {
-    return res.status(401).json({ error: "Неверный пароль", code: "INVALID_PASSWORD" });
+  if (!user || !passwordMatches) {
+    return res.status(401).json({ error: "Неверный email или пароль", code: "INVALID_CREDENTIALS" });
   }
   if (!user.is_verified && !shouldVerifyEmail()) {
     await query(
@@ -376,7 +265,7 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
   }
   if (!user.is_verified && shouldVerifyEmail()) {
     if (!isEmailDeliveryConfigured() && !temporaryVerificationCode()) return emailDeliveryError(res);
-    const verification = await storeVerificationCode(user.id, user.email, true);
+    const verification = await storeVerificationCode(user.id, user.email, { allowTemporaryCode: true, pending: pending ?? undefined });
     try {
       const delivered = await deliverRegistrationVerification(user.email, verification, userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language")));
       return res.status(403).json({
@@ -386,6 +275,7 @@ authRouter.post("/login", authAttemptLimit, async (req, res) => {
         verificationRequired: true,
         temporaryVerification: !delivered,
         email: user.email,
+        registrationId: verification.id,
       });
     } catch (err) {
       console.error("[auth] login verification email failed:", err);
@@ -410,7 +300,7 @@ authRouter.post("/email-code", authAttemptLimit, async (req, res) => {
   const user = await queryOne<UserRow>("SELECT * FROM users WHERE lower(email) = $1", [normalizedEmail]);
   const temporaryVerification = Boolean(temporaryCode && user && !user.is_verified);
   if (user) {
-    const verification = await storeVerificationCode(user.id, user.email, temporaryVerification);
+    const verification = await storeVerificationCode(user.id, user.email, { allowTemporaryCode: temporaryVerification });
     try {
       if (!temporaryVerification) {
         await sendVerificationEmail(
@@ -564,7 +454,7 @@ async function sendVerificationEmail(
   if (!sent) throw new EmailDeliveryUnavailableError();
 }
 
-authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+authRouter.post("/verification-code", optionalAuth, authAttemptLimit, async (req: AuthedRequest, res) => {
   const email = z.string().email().optional().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
 
@@ -579,10 +469,11 @@ authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req
           [email.data.trim().toLowerCase()]
         )
       : null;
-  if (!user) return res.status(404).json({ error: "User not found" });
+  // Same answer as for an existing account: this endpoint is open to everyone.
+  if (!user) return res.json({ ok: true, temporaryVerification: false });
   if (user.is_verified) return res.json({ ok: true, message: "Email already verified" });
 
-  const verification = await storeVerificationCode(user.id, user.email, true);
+  const verification = await storeVerificationCode(user.id, user.email, { allowTemporaryCode: true });
   try {
     const delivered = await deliverRegistrationVerification(user.email, verification, userMessageLocale((user as UserRow & { profile_json?: unknown }).profile_json, req.get("accept-language")));
     return res.json({
@@ -599,9 +490,11 @@ authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req
 const verifyEmailCodeSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/),
   email: z.string().email().optional(),
+  /** Returned by register/login: tells which registration this browser made. */
+  registrationId: z.string().uuid().optional(),
 });
 
-authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+authRouter.post("/verify-email", optionalAuth, authAttemptLimit, async (req: AuthedRequest, res) => {
   const parsed = verifyEmailCodeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid code" });
 
@@ -628,13 +521,18 @@ authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: Aut
         )
       : null;
 
-  if (!user) return res.status(404).json({ error: "User not found" });
-
-  if (!user.email_verification_code_hash || !user.email_verification_expires) {
-    return res.status(400).json({ error: "Verification code was not requested" });
+  if (!user?.email_verification_code_hash || !user.email_verification_expires) {
+    return res.status(400).json({ error: "Invalid verification code" });
   }
   if (new Date(user.email_verification_expires).getTime() < Date.now()) {
     return res.status(400).json({ error: "Verification code expired. Request a new code." });
+  }
+
+  if (!(await reserveCodeAttempt(user.id))) {
+    return res.status(429).json({
+      error: "Too many wrong codes. Open the link from the email or try again in an hour",
+      code: "VERIFICATION_ATTEMPTS_EXCEEDED",
+    });
   }
 
   const candidateHash = hashVerificationCode(user.email, parsed.data.code);
@@ -654,7 +552,10 @@ authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: Aut
     return res.status(400).json({ error: "Invalid verification code" });
   }
 
-  await completeEmailVerification(user.id);
+  await completeEmailVerification(user.id, {
+    registrationId: parsed.data.registrationId,
+    challengeId: challenge?.id,
+  });
 
   const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
   if (!fullUser) return res.status(404).json({ error: "User not found" });
@@ -666,8 +567,8 @@ authRouter.get("/verify-email", async (req, res) => {
   const token = String(req.query.token ?? "").trim();
   if (!token) return res.status(400).json({ error: "Token required" });
 
-  const challenge = await queryOne<{ user_id: string; expires_at: string; consumed_at: string | null }>(
-    `SELECT user_id, expires_at, consumed_at
+  const challenge = await queryOne<{ id: string; user_id: string; expires_at: string; consumed_at: string | null }>(
+    `SELECT id, user_id, expires_at, consumed_at
      FROM email_verification_challenges
      WHERE token = $1`,
     [token]
@@ -688,7 +589,7 @@ authRouter.get("/verify-email", async (req, res) => {
     return res.status(400).json({ error: "Ссылка истекла. Запросите новую." });
   }
 
-  await completeEmailVerification(user.id);
+  await completeEmailVerification(user.id, { challengeId: challenge?.id });
 
   const fullUser = await queryOne<UserRow>("SELECT * FROM users WHERE id = $1", [user.id]);
   if (!fullUser) return res.status(404).json({ error: "User not found" });

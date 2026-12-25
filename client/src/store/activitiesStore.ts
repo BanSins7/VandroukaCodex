@@ -1,22 +1,20 @@
 import { create } from "zustand";
-import { SAMPLE_ACTIVITIES } from "../constants";
-import type { Activity } from "../types";
+import { fetchLegacyPlaces, type LegacyPlace } from "../lib/placeDirectory";
 
 interface ActivitiesState {
-  activities: Activity[];
-  loaded: boolean;
-  fetch: () => Promise<void>;
-  findById: (id: string) => Activity | undefined;
+  activities: LegacyPlace[];
+  /** Loads the saved places that are not here yet. */
+  load: (ids: string[]) => Promise<void>;
 }
 
 export const useActivitiesStore = create<ActivitiesState>((set, get) => ({
-  activities: SAMPLE_ACTIVITIES,
-  loaded: false,
+  activities: [],
 
-  fetch: async () => {
-    if (get().loaded) return;
-    set({ activities: SAMPLE_ACTIVITIES, loaded: true });
+  load: async (ids) => {
+    const known = new Set(get().activities.map((activity) => activity.id));
+    const missing = ids.filter((id) => !known.has(id));
+    if (missing.length === 0) return;
+    const places = await fetchLegacyPlaces(missing);
+    set((state) => ({ activities: [...state.activities, ...places] }));
   },
-
-  findById: (id: string) => get().activities.find((a) => a.id === id),
 }));

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const email=process.env.QA_ORGANIZER_EMAIL;
 const password=process.env.QA_ORGANIZER_PASSWORD;
@@ -36,7 +36,8 @@ for(const width of sizes){
    expect(await input.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(width<=1024?16:14);
    const send=assistant.getByRole("button",{name:/отправить|send/i});
    await expect(send).toBeVisible();
-   if(width<=1024)expect(await send.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+   // The button grows to its size while the panel opens.
+   if(width<=1024)await expect.poll(()=>send.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
  });
 }

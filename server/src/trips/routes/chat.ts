@@ -157,8 +157,9 @@ chatRouter.post("/read", async (req: AuthedRequest, res) => {
   const access = await requireChatAccess(req, res, "chat:read");
   if (!access) return;
 
-  const lastReadId = z.string().optional().parse(req.body?.last_read_message_id);
-  let resolvedLastReadId: string | null = lastReadId ?? null;
+  const lastReadId = z.string().nullish().safeParse(req.body?.last_read_message_id);
+  if (!lastReadId.success) return res.status(400).json({ error: "Invalid payload" });
+  let resolvedLastReadId: string | null = lastReadId.data ?? null;
   if (resolvedLastReadId) {
     const exists = await queryOne<{ id: string }>(
       "SELECT id FROM messages WHERE id = $1 AND trip_id = $2",

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
+import { changeAppLanguage } from "@/i18n/config";
 import {
   DEFAULT_LOCALE,
   getBrowserLocale,
@@ -53,7 +54,7 @@ export function LocaleBootstrap() {
     persistLocale(locale, { explicit: false });
 
     if (scopedI18n.language !== locale) {
-      scopedI18n.changeLanguage(locale);
+      void changeAppLanguage(locale, scopedI18n);
     }
 
     if (!localeFromPath && !window.location.pathname.startsWith("/api")) {
@@ -75,7 +76,7 @@ export function LocaleBootstrap() {
     persistLocale(profileLanguage, { explicit: false });
 
     if (scopedI18n.language !== profileLanguage) {
-      scopedI18n.changeLanguage(profileLanguage);
+      void changeAppLanguage(profileLanguage, scopedI18n);
     }
 
     const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;

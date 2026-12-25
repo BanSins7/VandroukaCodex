@@ -7,7 +7,8 @@ import Link from "next/link";
 import { allEvents, eventsForCalendarSelectionAcrossYears, isAnnualSourceEvent, eventDateConfirmedForYear, annualEventDateNotice } from "../data/eventsData";
 import { useTranslation } from "react-i18next";
 import { useCmsEvents } from "../lib/cmsContent";
-import { localizeEvent } from "@/i18n/publicContent";
+import { withMessages } from "@/i18n/withMessages";
+import { localizeEvent } from "@/i18n/eventLocalization";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { useLandingCalendar } from "../lib/useLandingCalendar";
 import { useLandingDateSwipe } from "../lib/useLandingDateSwipe";
@@ -15,7 +16,7 @@ import { useLandingDateSwipe } from "../lib/useLandingDateSwipe";
 const ITEM_HEIGHT = 100;
 const WHEEL_STEP_DELAY_MS = 300;
 
-export default function EventsSection() {
+function EventsSection() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
@@ -253,3 +254,5 @@ export default function EventsSection() {
     </section>
   );
 }
+
+export default withMessages("events", EventsSection);

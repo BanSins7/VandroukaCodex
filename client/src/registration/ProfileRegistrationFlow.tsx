@@ -3,7 +3,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import globalI18n from "@/i18n/config";
+import { changeAppLanguage } from "@/i18n/config";
 import { Camera, CheckCircle2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { AuthExperienceShell } from "@/components/auth/AuthPageShell";
 import { Button, Input, Select, Textarea } from "@/components/ui";
@@ -91,6 +91,7 @@ export function ProfileRegistrationFlow() {
   const [account, setAccount] = useState({ email: "", password: "", confirm: "" });
   const [verificationPending, setVerificationPending] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState("");
+  const [registrationId, setRegistrationId] = useState<string>();
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verifying, setVerifying] = useState(false);
@@ -173,10 +174,7 @@ export function ProfileRegistrationFlow() {
     setIdentity(saved);
     if (isSupportedLocale(saved.language)) {
       persistLocale(saved.language);
-      await Promise.all([
-        i18n.language === saved.language ? Promise.resolve() : i18n.changeLanguage(saved.language),
-        globalI18n.language === saved.language ? Promise.resolve() : globalI18n.changeLanguage(saved.language),
-      ]);
+      await changeAppLanguage(saved.language, i18n);
       if (typeof window !== "undefined") {
         const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
         router.replace(withLocale(currentPath, saved.language));
@@ -236,10 +234,7 @@ export function ProfileRegistrationFlow() {
     const selectedLanguage = useProfileStore.getState().profile.language;
     const selectedLocale = isSupportedLocale(selectedLanguage) ? selectedLanguage : browserLanguage();
     persistLocale(selectedLocale);
-    await Promise.all([
-      i18n.language === selectedLocale ? Promise.resolve() : i18n.changeLanguage(selectedLocale),
-      globalI18n.language === selectedLocale ? Promise.resolve() : globalI18n.changeLanguage(selectedLocale),
-    ]);
+    await changeAppLanguage(selectedLocale, i18n);
     showToast.success(i18n.getFixedT(selectedLocale)("registration.welcomeDone"));
     router.replace(withLocale(postAuthPath(useAuthStore.getState().user, redirect), selectedLocale));
   }
@@ -265,6 +260,7 @@ export function ProfileRegistrationFlow() {
       if (result.verificationRequired) {
         const nextEmail = result.email ?? account.email.trim().toLowerCase();
         setVerificationEmail(nextEmail);
+        setRegistrationId(result.registrationId);
         setVerificationCode("");
         setVerificationPending(true);
         setVerificationMessage(result.message ?? t("auth.verifyCodeSent"));
@@ -299,7 +295,7 @@ export function ProfileRegistrationFlow() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email: verificationEmail || account.email.trim(), code: verificationCode }),
+        body: JSON.stringify({ email: verificationEmail || account.email.trim(), code: verificationCode, registrationId }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? t("auth.verifyError"));

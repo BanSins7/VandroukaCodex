@@ -6,7 +6,7 @@
 
 ## Цель
 
-Прочитай `ALESYA_GUARDRAILS.md`. Создай согласованный trip snapshot для PDF/XLSX/share: даты, все точки/карта, календарь, participants/origins и per-person/общий budget. Добавь revocable read-only link и QR.
+Прочитай `docs/ALESYA_GUARDRAILS.md`. Создай согласованный trip snapshot для PDF/XLSX/share: даты, все точки/карта, календарь, participants/origins и per-person/общий budget. Добавь revocable read-only link и QR.
 
 ## Миграция
 

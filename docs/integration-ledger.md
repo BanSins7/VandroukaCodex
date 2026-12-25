@@ -1,6 +1,6 @@
 # Integration ledger
 
-Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
+Historical merge context. Active rules live in `AGENTS.md`; Alesya rules live in `docs/ALESYA_GUARDRAILS.md`. Inspect code before relying on an old entry.
 
 ## 2026-08-17 — Push-to-deploy webhook
 
@@ -155,3 +155,33 @@ Append only meaningful behavior, active invariant changes, ownership, and compat
 - The Catalog editor shows the current image/license/attribution state above photo candidates; manual transition to `published` is rejected without a rights-approved photo. Official release scripts remain stricter and continue to require high-resolution stored WebP plus their existing source/coverage gates.
 - Production landing deployment now reads `FRONTEND_URL` from the documented `.env.production` before legacy `.env` and uses `https://beltripplanner.com` as the fallback; this removes the stale `vandrouka.by` build fallback without introducing a new environment variable.
 - Static release coverage adds `qa/verify-admin-cms-ux.mjs`, executed by the pre-push gate. No endpoint/provider/environment change; the catalog create API only extends its existing allowlisted payload with card fields already present in the canonical schema.
+
+## 2026-12-25 — Server reliability and data consistency
+
+- The API runs on Express 5 with one error handler; a failing request can no longer end the process. `src/app.ts` holds the routes, `src/index.ts` only starts the web process.
+- Migrations, seeding, photo sync, indexing, exchange rates and reminders moved to the background worker that the web process supervises. `deploy.sh` is unchanged.
+- Bookings, budget, route, selections and calendar change in one transaction under the trip lock. `PATCH /api/trips/:id/route/selections` keeps simultaneous choices of several members.
+- Two trips may now contain the same paid place: the entry-fee expense id includes the trip.
+- `GET /api/currency-rates` is new; the browser no longer downloads rates itself. Migration `099` stores them.
+- Registration, login and email codes follow the updated contract in `AGENTS.md`. New answers: `INVALID_CREDENTIALS`, `VERIFICATION_ATTEMPTS_EXCEEDED`; new optional field `registrationId`. The `origin` field of the auth and friends requests is ignored. Migration `098`.
+- Migration `097` indexes every foreign key. No existing column or row is removed by these migrations.
+
+## 2026-12-25 — Lighter client and smaller modules
+
+- A page loads the interface texts of its own language only; map, route editor, calendar, chat and exports load on demand. The first load of the dashboard fell from about 1.3 MB to 0.3 MB of compressed JavaScript.
+- The 420 cards of `client/src/constants/attractions.ts` moved to table `legacy_attractions` (migration `100`) and are read through `GET /api/locations/catalog/legacy?ids=`. Catalog search also covers the translated descriptions.
+- `tripsStore`, `TripRouteView`, `GroupChat` and `TripCalendarView` are split into data, logic and view files. Their exports and behaviour are unchanged.
+- 43 client files without any import were removed.
+- The rules that decide which CMS events are public moved to `client/src/lib/cmsEventRows.ts`, shared by the public answer and Alesya.
+
+## 2026-12-25 — Tests, CI and documentation
+
+- `.github/workflows/checks.yml` runs types, lint, unit, database, API and browser tests for every branch and pull request.
+- The scripts that searched the sources for strings are gone. Their useful rules became tests: `test:events`, `test:trips`, `test:transport` in the client, `test:route`, `test:groups` and `npm run qa:db` on the server side.
+- `qa/run-production-static.mjs` keeps its name and place in the release. It now checks facts about the release offline.
+- `npm run qa:env:up -- --production` serves the builds. `npm run qa:bundle` limits the first load of every page.
+- Instructions moved from the root to `docs/` with the index `docs/README.md`; long contracts moved from `AGENTS.md` to `docs/contracts/`. Old notes, patch folders and change lists were removed, git history keeps them.
+- The language cookie follows opened pages only. A background request of the router no longer returns the previous language after a quick switch (`client/src/middleware.ts`).
+- The personal pages request the profile and friends only with a session. A visitor on the way to sign-in no longer causes 401 answers.
+- A new visitor loads the page once. The clean-up of old service workers and the first installation of the current one used to reload it up to three times and could drop typed text or a click. The page still reloads when an old worker, an old cache or a previous version is replaced.
+- Loading the trip list still hides unfinished empty trips, and deletes only those untouched for an hour. It used to delete a trip that was being created in another tab or on another device (`isAbandonedTripShell`).

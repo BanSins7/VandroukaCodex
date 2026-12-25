@@ -1,4 +1,3 @@
-import curatedDocument from "./curatedEvents2024.json";
 import completeDocument from "./allEvents179.json";
 import { localCalendarDate, parseCalendarDate } from "../lib/calendar";
 
@@ -62,15 +61,10 @@ export function eventCategoryId(sourceCategory: string): EventCategoryId {
 }
 
 /**
- * Complete verified calendar snapshot.
- *
- * The legacy curatedEvents constant remains intentionally available for
- * release QA of the original customer-supplied photo subset. The public
- * calendar itself now uses all 179 enriched events. Local photo paths must
- * be checked for real file existence; a populated URL alone is insufficient.
+ * Complete verified calendar snapshot: the fields a visitor can see. Research
+ * notes and sources are in eventResearch179.json and stay on the server
+ * (researchedEvents.ts), because every visitor downloads this file.
  */
-const curatedEvents = curatedDocument.events as unknown as AppEvent[];
-void curatedEvents;
 const completeEvents = completeDocument.events as unknown as AppEvent[];
 
 export const allEvents: AppEvent[] = completeEvents.map((event) => ({
@@ -90,14 +84,14 @@ function comparableEventTitle(value: string) {
 
 /** Keep historic snapshot rows, apply CMS editorial changes, and append new published events.
  * An event with the same title but a different year is a distinct edition. */
-export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
+export function curateCalendarEvents(source: AppEvent[], snapshot: AppEvent[] = allEvents): AppEvent[] {
   const byId = new Map(source.map((event) => [event.id, event]));
   const bySourceRow = Object.fromEntries(source
     .filter((event) => Number.isInteger(event.sourceRow) && Number.isInteger(event.sourceYear)
       && (!event.eventDate || eventYear(event) === event.sourceYear))
     .map((event) => [`${event.sourceYear}:${event.sourceRow}`, event]));
   const usedIds = new Set<string>();
-  const merged = allEvents.map((historic) => {
+  const merged = snapshot.map((historic) => {
     const cms = byId.get(historic.id)
       ?? bySourceRow[`${historic.sourceYear}:${historic.sourceRow}`]
       ?? source.find((candidate) =>
@@ -126,7 +120,7 @@ export function curateCalendarEvents(source: AppEvent[]): AppEvent[] {
       status: cms.status ?? historic.status,
     };
   });
-  const historicIds = new Set(allEvents.map((event) => event.id));
+  const historicIds = new Set(snapshot.map((event) => event.id));
   for (const cms of source) {
     if (!cms.id || !cms.title?.trim() || cms.status !== "published") continue;
     if (usedIds.has(cms.id) || historicIds.has(cms.id)) continue;

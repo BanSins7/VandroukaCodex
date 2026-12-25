@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from "./support.mjs";
 
 // Optional browser smoke: requires the local Next.js app in the QA environment.
 test('historical annual festival shown with unconfirmed-date notice in a future year', async ({page}) => {

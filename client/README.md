@@ -1,40 +1,14 @@
-# Vandrouka Client
+# Client
 
-Next.js frontend for Vandrouka.
+Next.js application of BELTRIP: public site, account, trips and the Payload admin panel at `/admin`.
 
-## Local
-
-```powershell
-npm install
-npm run dev
+```bash
+cp .env.example .env.local     # fill in the values
+npm ci
+npm run payload:migrate        # tables of the admin panel
+npm run dev                    # http://localhost:3000, needs the server on :4000
 ```
 
-Copy `.env.example` to `.env.local` and fill secrets locally.
+`npm run type-check`, `npm run lint` and `npm test` need no services. How texts, data and large screens are organised: "Client Code Layout" in [AGENTS.md](../AGENTS.md). Admin accounts: [docs/admin-payload-deployment.md](../docs/admin-payload-deployment.md).
 
-## Production
-
-Vercel build command:
-
-```text
-npm run build
-```
-
-Required Vercel environment variables:
-
-```env
-NEXT_PUBLIC_APP_URL=https://vandrouka-green.vercel.app
-NEXT_PUBLIC_API_URL=https://vandrouka-server.onrender.com/api
-NEXT_PUBLIC_WS_URL=wss://vandrouka-server.onrender.com/ws
-GROQ_API_KEY=...
-YANDEX_RASP_API_KEY=...
-DATABASE_URL=...
-PAYLOAD_SECRET=...
-```
-
-Optional:
-
-```env
-GEMINI_API_KEY=...
-```
-
-Public transport schedules use Yandex Rasp on the server only. Do not expose `YANDEX_RASP_API_KEY` as a `NEXT_PUBLIC_*` variable.
+Keys of providers stay on the server. Never give them a `NEXT_PUBLIC_` name.

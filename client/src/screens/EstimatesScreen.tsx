@@ -14,6 +14,7 @@ import { useActivitiesStore } from "../store/activitiesStore";
 import { useRouteStore } from "../store/routeStore";
 import { useTripsStore } from "../store/tripsStore";
 import { useAuthStore } from "../store/authStore";
+import { localizedText } from "../lib/placeDirectory";
 import { showToast } from "../lib/toast";
 import { cn, formatCurrency } from "../lib/utils";
 import { PaymentHistory } from "../components/PaymentHistory";
@@ -64,13 +65,12 @@ function fmt(value: number): string {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function EstimatesScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { selectedActivities } = useRouteStore();
-  const { activities: allActivities, fetch: fetchActivities } = useActivitiesStore();
-  // Ensure activities are loaded once the screen mounts (no-op if already loaded).
+  const { activities: savedActivities, load: loadActivities } = useActivitiesStore();
   useEffect(() => {
-    if (typeof window !== "undefined") fetchActivities();
-  }, [fetchActivities]);
+    loadActivities(selectedActivities).catch(() => undefined);
+  }, [loadActivities, selectedActivities]);
   const activeTripId = useTripsStore((s) => s.activeTrip);
   const trips = useTripsStore((s) => s.trips);
   const activeTrip = useTripsStore((s) =>
@@ -89,15 +89,6 @@ export function EstimatesScreen() {
   const routeBudget = activeTrip?.route?.budget ?? null;
   const routePoints = activeTrip?.route?.points ?? [];
 
-  const activitiesCost = useMemo(
-    () =>
-      selectedActivities.reduce((sum, id) => {
-        const a = allActivities.find((x) => x.id === id);
-        return sum + (a?.price ?? 0);
-      }, 0),
-    [selectedActivities, allActivities]
-  );
-
   const budgetData = useMemo(() => {
     if (routeBudget) {
       return Object.entries(routeBudget)
@@ -109,11 +100,8 @@ export function EstimatesScreen() {
           value: value as number,
         }));
     }
-    if (activitiesCost > 0) {
-      return [{ id: "activities", name: t("estimatesExtra.activities"), color: getCategoryColor("activities"), value: activitiesCost }];
-    }
     return [];
-  }, [routeBudget, activitiesCost, t]);
+  }, [routeBudget, t]);
 
   const totalBudget = routeBudget?.total ?? budgetData.reduce((s, c) => s + c.value, 0);
   const maxVal = Math.max(...budgetData.map((c) => c.value), 1);
@@ -175,12 +163,13 @@ export function EstimatesScreen() {
     }
     return selectedActivities
       .map((id) => {
-        const a = allActivities.find((x) => x.id === id);
-        if (!a) return null;
-        return { key: id, name: a.name, category: a.category, cost: a.price };
+        const place = savedActivities.find((item) => item.id === id);
+        if (!place) return null;
+        const category = place.category === "nature" ? "nature" : "culture";
+        return { key: id, name: localizedText(place.names, i18n.language), category, cost: 0 };
       })
       .filter(Boolean) as TableRow[];
-  }, [routePoints, selectedActivities]);
+  }, [routePoints, selectedActivities, savedActivities, i18n.language, t]);
 
   const sortedRows = useMemo(() => {
     return [...tableRows].sort((a, b) => {

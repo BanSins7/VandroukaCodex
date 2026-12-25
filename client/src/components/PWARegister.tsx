@@ -25,7 +25,9 @@ export function PWARegister() {
         registration.update().catch(() => {});
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
-          if (!worker) return;
+          // The first installation has nothing to replace: reloading would only
+          // interrupt a new visitor. An update still reloads the open page.
+          if (!worker || !registration.active) return;
           worker.addEventListener("statechange", () => {
             if (worker.state === "activated" && navigator.serviceWorker.controller) {
               window.location.reload();

@@ -20,7 +20,7 @@ Registered Payload collections are:
 
 The Admin is designed for content operators, not as a raw database editor. Long content forms are grouped into collapsible task sections, content booleans render as switch controls, and Payload document actions stay aligned. `ResourceBrowser` uses curated per-resource columns, status pills, sectioned editors and responsive/sticky action groups. Catalog publication is controlled by one content status; saving `published` derives public visibility, while draft/pending/rejected/archived remain hidden. Manual publication is rejected until the row has a rights-approved stored photo. Catalog location, taxonomy/Alesya, source metadata, current photo-rights state and photo review are all editable without exposing public provenance URLs.
 
-This UX is guarded by `node qa/verify-admin-cms-ux.mjs` and by `./scripts/pre-push-release-check.sh`. Avoid replacing these sections with flat forms or raw database booleans.
+This UX is covered by `qa/e2e/admin-responsive.spec.mjs`. Avoid replacing these sections with flat forms or raw database booleans.
 
 The old CMS collections `participants`, `championships`, `opportunities`, `jury-members` and `faq-items` are retired from the Admin and public application. Their database tables are intentionally not dropped by this rollout so rollback/history remains possible. Their compatibility API routes return HTTP `410`.
 

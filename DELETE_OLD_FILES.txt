@@ -1,2 +1,0 @@
-client/src/payload/components/AdminNav.tsx
-client/src/payload/components/AdminQuickSidebar.tsx

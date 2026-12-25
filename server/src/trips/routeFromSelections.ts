@@ -1,5 +1,5 @@
 import type { DbClient } from "../db/pool.js";
-import { query, withTransaction } from "../db.js";
+import { lockTrip, query, withTransaction } from "../db.js";
 import { uuid } from "../lib/ids.js";
 import { hub } from "../ws/hub.js";
 import { rebuildCalendarFromRouteInTx } from "./calendarFromRoute.js";
@@ -103,10 +103,6 @@ function selectedLocationsQuery(): string {
           LEFT JOIN location_catalog_photos lcp ON lcp.catalog_id = lc.id
           WHERE tls.trip_id = $1
           ORDER BY tls.position ASC, tls.created_at ASC, tls.selection_id ASC`;
-}
-
-async function loadSelectedLocations(tripId: string): Promise<SelectedRow[]> {
-  return query<SelectedRow>(selectedLocationsQuery(), [tripId]);
 }
 
 function selectedRowsToRoutePlaces(rows: SelectedRow[]): RoutePlaceInput[] {
@@ -234,35 +230,22 @@ async function buildAndInsertEnhancedRoute(
   }
 }
 
-/** Rebuild route_stops / route_legs from trip_location_selections (UUID ids, no cross-trip collisions). */
-export async function rebuildRouteFromLocationSelections(tripId: string): Promise<boolean> {
-  const selected = await loadSelectedLocations(tripId);
-
-  await withTransaction(async (client) => {
-    await client.query("DELETE FROM route_legs WHERE trip_id = $1", [tripId]);
-    await client.query("DELETE FROM route_stops WHERE trip_id = $1", [tripId]);
-
-    if (selected.length === 0) {
-      // Clearing the final user-selected location must also clear route-derived
-      // calendar rows. Otherwise deleted activities can reappear from stale
-      // cal-stop/local-route records on the next calendar load.
-      await rebuildCalendarFromRouteInTx(client, tripId);
-      return;
-    }
-
-    const travelDates = await ensureTripTravelDatesInTx(client, tripId);
-    const tripDays = travelDates
-      ? tripDurationDays(travelDates.startDate, travelDates.endDate)
-      : 3;
-
-    await buildAndInsertEnhancedRoute(client, tripId, selected, tripDays, travelDates);
-    await attachBookingsToLegs(client, tripId);
-    await rebuildCalendarFromRouteInTx(client, tripId);
+/** Build the route of a trip that has saved places but no stops yet. An existing route is never replaced. */
+async function restoreMissingRoute(tripId: string): Promise<boolean> {
+  const restored = await withTransaction(async (client) => {
+    if (!(await lockTrip(client, tripId))) return false;
+    const existing = await client.query("SELECT 1 FROM route_stops WHERE trip_id = $1 LIMIT 1", [tripId]);
+    if (existing.rowCount) return false;
+    const selected = await client.query("SELECT 1 FROM trip_location_selections WHERE trip_id = $1 LIMIT 1", [tripId]);
+    if (!selected.rowCount) return false;
+    await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+    return true;
   });
-
-  hub.broadcast(tripId, { type: "route_updated" });
-  hub.broadcast(tripId, { type: "calendar_updated" });
-  return selected.length > 0;
+  if (restored) {
+    hub.broadcast(tripId, { type: "route_updated" });
+    hub.broadcast(tripId, { type: "calendar_updated" });
+  }
+  return restored;
 }
 
 /** Repair trips created while route persistence was unavailable. Existing routes are untouched. */
@@ -312,7 +295,7 @@ export async function backfillMissingRoutesFromSelections(): Promise<void> {
 
   let repaired = 0;
   for (const row of rows) {
-    if (await rebuildRouteFromLocationSelections(row.trip_id)) repaired += 1;
+    if (await restoreMissingRoute(row.trip_id)) repaired += 1;
   }
   if (repaired > 0) console.log(`[route] repaired ${repaired} trip(s) from saved selections`);
 }

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const email = process.env.QA_ORGANIZER_EMAIL;
 const password = process.env.QA_ORGANIZER_PASSWORD;
@@ -18,7 +18,7 @@ for (const width of [767, 768, 820, 1023, 1024, 1025]) {
     test.skip(!email || !password, "Disposable QA account required");
     await page.setViewportSize({ width, height: 860 });
     await authenticate(page);
-    await page.goto("/ru/dashboard/planner", { waitUntil: "domcontentloaded" });
+    await page.goto("/ru/dashboard/settings", { waitUntil: "domcontentloaded" });
     const more = page.locator('[aria-controls="dashboard-more-drawer"]');
     if (width <= 1024) {
       await expect(more).toBeVisible();

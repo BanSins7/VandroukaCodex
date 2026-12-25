@@ -19,6 +19,7 @@ import {
   BookmarkCheck,
 } from "lucide-react";
 import { type BlogCategory } from "../data/blogPosts";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeBlogPost } from "@/i18n/publicContent";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale } from "@/i18n/locales";
 
@@ -44,7 +45,7 @@ function categoryTone(cat: BlogCategory) {
 
 // Ð²â€Ð‚Ð²â€Ð‚ SavedPosts Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚Ð²â€Ð‚
 
-export function SavedPosts() {
+function SavedPostsView() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
@@ -280,3 +281,5 @@ export function SavedPosts() {
     </div>
   );
 }
+
+export const SavedPosts = withMessages("articles", SavedPostsView);

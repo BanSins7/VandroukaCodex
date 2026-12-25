@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/apiClient";
 import { DEFAULT_LOCALE, getLocaleFromPath, stripLocaleFromPath, withLocale } from "@/i18n/locales";
+import { withMessages } from "@/i18n/withMessages";
 import { localizeArticle } from "@/i18n/publicContent";
 import { articles as landingArticles, type Article, type ArticleContentBlock } from "@/landing/data/articles";
 import { useAuthStore } from "@/store/authStore";
@@ -568,7 +569,7 @@ function NewsView({
   );
 }
 
-export function PersonalSessionPage({
+function PersonalSessionPageView({
   initialView = "trips",
   initialArticleId,
 }: {
@@ -606,6 +607,7 @@ export function PersonalSessionPage({
   const acceptInvite = useFriendsStore((state) => state.acceptInvite);
   const declineInvite = useFriendsStore((state) => state.declineInvite);
   const loadRemoteFriends = useFriendsStore((state) => state.loadRemoteFriends);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
    const [friendModalOpen, setFriendModalOpen] = useState(false);
    const [inviteStatus, setInviteStatus] = useState("");
    const [linkInviteRequest, setLinkInviteRequest] = useState<FriendRequest | null>(null);
@@ -649,13 +651,14 @@ export function PersonalSessionPage({
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, [profileOpen]);
 
+  // A visitor without a session is on the way to the sign-in page: there is nothing to load.
   useEffect(() => {
-    void loadRemoteProfile();
-  }, [loadRemoteProfile]);
+    if (isAuthenticated) void loadRemoteProfile();
+  }, [isAuthenticated, loadRemoteProfile]);
 
   useEffect(() => {
-    void loadRemoteFriends();
-  }, [loadRemoteFriends]);
+    if (isAuthenticated) void loadRemoteFriends();
+  }, [isAuthenticated, loadRemoteFriends]);
 
   useEffect(() => {
     const articleId = articleIdFromPath(pathname ?? "/") ?? initialArticleId ?? null;
@@ -921,3 +924,5 @@ export function PersonalSessionPage({
     </main>
   );
 }
+
+export const PersonalSessionPage = withMessages("articles", PersonalSessionPageView);

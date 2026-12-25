@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const widths = [320, 360, 390, 600, 768, 820, 1024];
 const routes = ["/ru/auth", "/ru/register", "/ru/reset-password?token=fake-mobile-qa-token", "/ru/verify-email", "/ru/planner"];
@@ -63,7 +63,7 @@ for (const locale of ["ru","en","be","zh"]) {
  });
 }
 
-test("onboarding top actions and date controls are reachable on a phone",async ({page})=>{
+test("onboarding first step can be completed on a phone",async ({page})=>{
  test.skip(!process.env.QA_ORGANIZER_EMAIL || !process.env.QA_ORGANIZER_PASSWORD, "Disposable QA account required");
  await page.setViewportSize({width:390,height:844});
  await page.goto("/ru/auth?redirect=%2Fru%2Fonboarding",{waitUntil:"domcontentloaded"});
@@ -71,8 +71,11 @@ test("onboarding top actions and date controls are reachable on a phone",async (
  await page.getByLabel("Электронная почта",{exact:true}).fill(process.env.QA_ORGANIZER_EMAIL);
  await page.getByLabel("Пароль",{exact:true}).fill(process.env.QA_ORGANIZER_PASSWORD);
  await page.getByRole("button",{name:"Войти",exact:true}).click();
- await page.goto("/ru/onboarding",{waitUntil:"domcontentloaded"});
- const next=page.getByRole("button",{name:/^(Далее|Продолжить|Следующий шаг)$/}).first();
- await expect(next).toBeVisible();
+ await page.waitForURL(/\/onboarding/,{timeout:15000});
+ const solo=page.getByText("Соло-поездка",{exact:true});
+ await expect(solo).toBeVisible();
+ await solo.click();
+ await expect(page.getByText("Бюджет",{exact:true}).first()).toBeVisible();
+ await expect(page.getByRole("button",{name:"Далее"})).toBeVisible();
  expect(await overflow(page)).toBeLessThanOrEqual(2);
 });

@@ -48,9 +48,25 @@ const pois = [
   ["qa-poi-minsk-food", "QA Belarusian cafe", "food", "Минск", 53.9006, 27.5590, 25, "published"],
   ["qa-poi-vitebsk-culture", "QA Vitebsk museum", "culture", "Витебск", 55.1904, 30.2049, 0, "published"],
   ["qa-poi-gomel-nature", "QA Gomel park", "nature", "Гомель", 52.4345, 30.9754, 0, "published"],
+  ["qa-poi-grodno-culture", "QA Grodno castle", "culture", "Гродно", 53.6772, 23.8230, 0, "published"],
+  ["qa-poi-polotsk-culture", "QA Polotsk cathedral", "culture", "Полоцк", 55.4856, 28.7686, 0, "published"],
+  ["qa-poi-braslav-nature", "QA Braslav lakes", "nature", "Браслав", 55.6413, 27.0415, 0, "published"],
+  ["qa-poi-grodno-food", "QA Grodno tavern", "food", "Гродно", 53.6790, 23.8290, 18, "published"],
   ["qa-poi-unknown-price", "QA Unknown price museum", "culture", "Минск", 53.91, 27.57, null, "published"],
   ["qa-poi-draft-hidden", "QA Draft hidden", "culture", "Минск", 53.92, 27.58, 0, "draft"],
   ["qa-poi-foreign-rejected", "QA Foreign attraction", "culture", "Москва", 55.7558, 37.6173, 0, "rejected"],
+];
+
+// Cards and the guest planner offer only places with an approved photo.
+const poisWithApprovedPhoto = [
+  "qa-poi-mir-culture",
+  "qa-poi-vitebsk-culture",
+  "qa-poi-gomel-nature",
+  "qa-poi-grodno-culture",
+  "qa-poi-polotsk-culture",
+  "qa-poi-braslav-nature",
+  "qa-poi-brest-entertainment",
+  "qa-poi-grodno-food",
 ];
 
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
@@ -96,12 +112,15 @@ try {
     ["multi-day-trip", ids.multiDayTrip, ids.organizerB, "QA Multi-day Trip", "solo", "2026-09-01", "2026-09-07"],
   ];
   for (const [alias, id, ownerId, name, mode, start, end] of trips) {
+    // Same shape as the snapshot the product saves for a trip.
     const routeJson = alias === "group-trip" ? {
+      destination: "belarus",
       departure: { name: "Москва", country: "Россия", coordinates: [55.7558, 37.6173], kind: "departure" },
-      stops: [
+      points: [
         { id: ids.mirStop, name: "Мирский замок", coordinates: [53.4515, 26.4731], kind: "attraction" },
         { id: ids.brestStop, name: "Брестская крепость", coordinates: [52.0839, 23.6566], kind: "attraction" },
       ],
+      source: "guest-planner",
     } : null;
     await client.query(
       `INSERT INTO trips (id,owner_id,name,description,start_date,end_date,total_budget,currency,workspace_mode,settings_json,route_json,creation_state_json,created_at,updated_at)
@@ -129,6 +148,18 @@ try {
       `INSERT INTO trip_members(trip_id,user_id,role,joined_at,status) VALUES($1,$2,$3,now(),'active')
        ON CONFLICT(trip_id,user_id) DO UPDATE SET role=EXCLUDED.role,status='active'`,
       [tripId, userId, role]
+    );
+  }
+
+  // Chat and polls belong to the paid plan. Organizer A and the member have it,
+  // organizer B stays on the free plan.
+  for (const userId of [ids.organizerA, ids.member]) {
+    await client.query(
+      `INSERT INTO billing_subscriptions(id,subject_kind,user_id,tier,status,current_period_start,current_period_end)
+       VALUES('qa-subscription-' || $1::text,'user',$1,'PAID','active',now()-interval '1 day',now()+interval '30 days')
+       ON CONFLICT(id) DO UPDATE SET status='active',current_period_start=EXCLUDED.current_period_start,
+         current_period_end=EXCLUDED.current_period_end,updated_at=now()`,
+      [userId]
     );
   }
 
@@ -219,20 +250,22 @@ try {
      ) ON CONFLICT(id) DO NOTHING`,
   );
 
-  await client.query(
-    `INSERT INTO location_catalog_photos(
-       catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,
-       attribution,license_code,license_url,source_page_url,verified_at,is_approved
-     ) VALUES(
-       'qa-poi-mir-culture',decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==','base64'),
-       1,1,46,'qa-approved-photo','https://example.test/mir.webp',now(),
-       'QA Photographer','cc-by-4.0','https://creativecommons.org/licenses/by/4.0/',
-       'https://example.test/mir-source',now(),true
-     ) ON CONFLICT(catalog_id) DO UPDATE SET
-       attribution=EXCLUDED.attribution,license_code=EXCLUDED.license_code,
-       license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
-       verified_at=EXCLUDED.verified_at,is_approved=true`,
-  );
+  for (const id of poisWithApprovedPhoto) {
+    await client.query(
+      `INSERT INTO location_catalog_photos(
+         catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,
+         attribution,license_code,license_url,source_page_url,verified_at,is_approved
+       ) VALUES(
+         $1,decode('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==','base64'),
+         1,1,46,'qa-approved-photo:' || $1,'https://example.test/' || $1 || '.webp',now(),
+         'QA Photographer','cc-by-4.0','https://creativecommons.org/licenses/by/4.0/',$2,now(),true
+       ) ON CONFLICT(catalog_id) DO UPDATE SET
+         attribution=EXCLUDED.attribution,license_code=EXCLUDED.license_code,
+         license_url=EXCLUDED.license_url,source_page_url=EXCLUDED.source_page_url,
+         verified_at=EXCLUDED.verified_at,is_approved=true`,
+      [id, id === "qa-poi-mir-culture" ? "https://example.test/mir-source" : `https://example.test/${id}-source`],
+    );
+  }
   await client.query(
     `INSERT INTO location_catalog_photos(
        catalog_id,webp,width,height,byte_size,content_hash,source_url,updated_at,is_approved
@@ -327,15 +360,11 @@ if (adminResult.status !== 0) {
   throw new Error(`Payload admin fixture failed: ${(adminResult.stderr || adminResult.stdout).trim()}`);
 }
 
-await pool.query(
-  `UPDATE cms.admin_users SET totp_enabled=true,totp_secret=$1 WHERE lower(email)=lower($2)`,
-  [runtime.QA_TOTP_SECRET, runtime.ADMIN_EMAIL]
-);
 const admin = await pool.query(`SELECT id::text AS id FROM cms.admin_users WHERE lower(email)=lower($1) LIMIT 1`, [runtime.ADMIN_EMAIL]);
 if (!admin.rows[0]?.id) throw new Error("Payload admin fixture was not created");
 await pool.query(
   `INSERT INTO qa_fixture_aliases(alias,record_type,record_id,metadata_json)
-   VALUES('payload-admin','payload-admin',$1,'{"totpEnabled":true}'::jsonb)
+   VALUES('payload-admin','payload-admin',$1,'{}'::jsonb)
    ON CONFLICT(alias) DO UPDATE SET record_id=EXCLUDED.record_id,metadata_json=EXCLUDED.metadata_json,updated_at=now()`,
   [admin.rows[0].id]
 );

@@ -67,6 +67,13 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * Removes the service worker and the caches of an older generation once per browser.
+ * The page reloads only when something was removed: for a new visitor a reload
+ * would just repeat the first load.
+ */
+const STALE_WORKER_CLEANUP = `(function(){var g='15';try{if(localStorage.getItem('vandrouka.sw.generation')===g)return;var stale=false;var done=function(){try{localStorage.setItem('vandrouka.sw.generation',g);}catch(e){return;}if(stale)location.reload();};if(!('serviceWorker' in navigator)){done();return;}navigator.serviceWorker.getRegistrations().then(function(r){if(r.length)stale=true;return Promise.all(r.map(function(x){return x.unregister();}));}).then(function(){if('caches' in window)return caches.keys().then(function(k){if(k.length)stale=true;return Promise.all(k.map(function(n){return caches.delete(n);}));});}).then(done).catch(done);}catch(e){}})();`;
+
 export default async function RootLayout({
   children,
 }: {
@@ -82,7 +89,7 @@ export default async function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var g='15';try{if(localStorage.getItem('vandrouka.sw.generation')===g)return;var done=function(){try{localStorage.setItem('vandrouka.sw.generation',g);}catch(e){}location.reload();};if(!('serviceWorker' in navigator)){done();return;}navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister();}));}).then(function(){if('caches' in window)return caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n);}));});}).then(done).catch(done);}catch(e){}})();`,
+            __html: STALE_WORKER_CLEANUP,
           }}
         />
         <script

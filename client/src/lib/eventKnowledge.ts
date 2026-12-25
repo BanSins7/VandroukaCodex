@@ -1,5 +1,6 @@
-import { allEvents, type AppEvent } from "@/landing/data/eventsData";
-import type { Trip } from "@/store/tripsStore";
+import type { AppEvent } from "@/landing/data/eventsData";
+import { researchedEvents } from "@/landing/data/researchedEvents";
+import { ANNUAL_EVENT_GUIDELINES } from "@/lib/eventGuidelines";
 
 /**
  * The verified historical event snapshot is an encyclopaedia of 179 recurring
@@ -103,7 +104,7 @@ export function findAnnualEventMatches(question: string, options: AnnualEventSea
   const explicitEventIntent = /(?:событи|мероприят|фестивал|праздник|концерт|ярмарк|обряд|форум|конкурс|бал\b|выставк|календар|афиш|event|festival|concert)/iu.test(question);
   const hasMonthIntent = requestedMonths.size > 0 && explicitEventIntent;
   const genericEventRequest = explicitEventIntent && words.length === 0;
-  const ranked = (options.events ?? allEvents).map((event) => {
+  const ranked = (options.events ?? researchedEvents).map((event) => {
     const title = normalized(`${event.title} ${(event.aliases ?? []).join(" ")}`);
     const titleTokens = significantTokens(title);
     const ownLocationTokens = significantTokens(event.location ?? "");
@@ -164,31 +165,15 @@ function renderEvent(event: AppEvent): string {
   ].filter(Boolean).join(" | ");
 }
 
-export function needsAnnualEventKnowledge(question: string, events: AppEvent[] = allEvents): boolean {
+export function needsAnnualEventKnowledge(question: string, events: AppEvent[] = researchedEvents): boolean {
   return /(?:событи|мероприят|фестивал|праздник|концерт|ярмарк|обряд|форум|конкурс|бал\b|выставк|календар|афиш|event|festival|concert)/iu.test(question)
     || findAnnualEventMatches(question, { limit: 1, events }).some((match) => match.score >= 19);
 }
 
 export function buildAnnualEventKnowledgeForAlesya(question: string, options: AnnualEventSearchOptions = {}): string {
   const matches = findAnnualEventMatches(question, options);
-  const preface = [
-    "СОБЫТИЙНЫЙ КАЛЕНДАРЬ BELTRIP: имеются 179 исследованных карточек мероприятий, рассматриваемых как ежегодные серии, плюс проверенные опубликованные дополнения CMS, если доступны.",
-    "Важно: не переносить историческую дату на будущий год автоматически. Источники (часто 2024) описывают конкретные выпуски, но НЕ подтверждают точную дату, программу, цену или факт проведения выпуска в 2026/2027/будущем году. Не называй такую дату подтверждённой для года поездки без актуального источника.",
-    "Можно рассказывать об истории, обычной тематике и вероятном сезоне мероприятий; для будущего выпуска предупреждай о необходимости уточнить сроки у организатора.",
-    "Не говори, что мероприятие неактуально только из-за архивного года источника. При этом не обещай проведение конкретного выпуска без подтверждения.",
-  ];
   if (matches.length === 0) {
-    return [...preface, "По текущему запросу точных совпадений нет — не выдумывай названия, предложи уточнить тему, город или месяц, если речь о мероприятиях."].join("\n");
+    return [...ANNUAL_EVENT_GUIDELINES, "По текущему запросу точных совпадений нет — не выдумывай названия, предложи уточнить тему, город или месяц, если речь о мероприятиях."].join("\n");
   }
-  return [...preface, `Найдено подходящих карточек: ${matches.length}. Ниже подробности из проверенного исторического реестра:`, ...matches.map(({ event }) => renderEvent(event))].join("\n");
-}
-
-// Compatibility with the existing client-side dialogue context. The trusted
-// Next.js API independently retrieves events instead of trusting client text.
-export function buildEventKnowledgeForAlesya(trip: Trip, question = ""): string {
-  return buildAnnualEventKnowledgeForAlesya(question, {
-    startDate: trip.startDate ?? trip.creationState?.travelDates?.departureDate,
-    endDate: trip.endDate ?? trip.creationState?.travelDates?.returnDate,
-    destination: trip.route?.destination,
-  });
+  return [...ANNUAL_EVENT_GUIDELINES, `Найдено подходящих карточек: ${matches.length}. Ниже подробности из проверенного исторического реестра:`, ...matches.map(({ event }) => renderEvent(event))].join("\n");
 }

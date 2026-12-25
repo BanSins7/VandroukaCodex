@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./support.mjs";
 
 const viewports = [
   { name: "320", width: 320, height: 720 },
@@ -64,7 +64,12 @@ async function loginIfConfigured(page) {
 async function assertResponsivePage(page, route, viewportName) {
   const errors = [];
   const onConsole = (message) => {
-    if (message.type() === "error" && !ignoreConsoleError(message.text())) errors.push(message.text());
+    if (message.type() !== "error" || ignoreConsoleError(message.text())) return;
+    // The browser reports every 4xx answer. A page without a CMS version answers
+    // 404 and shows its built-in text.
+    const { url } = message.location();
+    if (/404/.test(message.text()) && url.includes("/api/cms/pages/")) return;
+    errors.push(message.text());
   };
   const onPageError = (error) => errors.push(error.message);
   page.on("console", onConsole);
@@ -100,6 +105,8 @@ async function assertResponsivePage(page, route, viewportName) {
       return { overflow, offenders };
     });
 
+    // Requests that the next page would cut off belong to this page.
+    await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
     expect(layout.overflow, `${viewportName}px ${route} horizontal overflow; ${layout.offenders.join(" | ")}`).toBeLessThanOrEqual(3);
     expect(errors, `${viewportName}px ${route} console/page errors`).toEqual([]);
   } finally {
@@ -143,15 +150,13 @@ test("TZ mobile navigation is not wider than 320px viewport", async ({ page }, t
   expect(width).toBeLessThanOrEqual(323);
 });
 
-test("TZ responsive — separate marketing landing at 320/390/768", async ({ page }, testInfo) => {
+test("TZ responsive — marketing landing at 320/390/768", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   test.skip(!testInfo.project.name.startsWith("chromium"), "covered once in Chromium");
-  test.skip(!process.env.QA_LANDING_URL, "set QA_LANDING_URL when the separate landing is running");
-  const landing = process.env.QA_LANDING_URL.replace(/\/$/, "");
   for (const viewport of viewports.filter((item) => [320, 390, 768].includes(item.width))) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const route of ["/ru", "/ru/events"]) {
-      const response = await page.goto(`${landing}${route}`, { waitUntil: "domcontentloaded" });
+      const response = await page.goto(route, { waitUntil: "domcontentloaded" });
       expect(response?.status() ?? 200).toBeLessThan(400);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${viewport.width}px landing ${route} horizontal overflow`).toBeLessThanOrEqual(3);

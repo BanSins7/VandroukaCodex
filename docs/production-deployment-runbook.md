@@ -1,52 +1,80 @@
 # Production deployment runbook
 
-Read only for an explicitly authorized production deployment. Production branch: `deploy`; VPS: `87.232.65.200`.
+Read this only for an explicitly authorized release. A push to branch `deploy` releases to https://beltripplanner.com.
 
-## Topology
+## How a release works
 
-- Git checkout: `/var/www/vandrouka-git`
-- Client runtime/build: `/var/www/vandrouka-git/client`
-- Server runtime: `/var/www/vandrouka/server`
-- Active server env: `/var/www/vandrouka/server/.env.production`; verify PM2 environment.
-- PM2: `vandrouka-client`, `vandrouka-server`
+1. GitHub Actions (`.github/workflows/deploy.yml`) checks types, tests, builds and the release gate of the exact commit.
+2. It calls `POST /remote-api/deploy` with the full commit SHA. The server accepts only the configured repository, branch `deploy` and the bearer token, and refuses a second release while one runs.
+3. The runner on the server builds the commit in its own folder while the current version stays online: `npm ci`, types and builds for `server/` and `client/`, then `node qa/run-production-static.mjs`, then the preflight of catalog translations.
+4. It stops PM2, creates and validates a fresh database dump, applies the SQL and Payload migrations, syncs site content and events, and starts the new version.
+5. It checks `/api/health` and `/auth`. If anything fails after the stop, it restores the dump and the previous PM2 processes and reports `rolled_back`.
+6. GitHub Actions waits for the result and turns red unless this exact commit is active.
 
-`deploy.sh` syncs server source/migrations/package files into the runtime directory, preserves env, runs explicit Payload migrations and the idempotent legacy-blog copy, builds landing/server/client, recreates the server PM2 process from runtime `dist/index.js`, checks CSS, and prints logs. The landing build reads `FRONTEND_URL` from `/var/www/vandrouka/server/.env.production` first (legacy `.env` is fallback only) and defaults to `https://beltripplanner.com`. Payload production uses migrations with `push: false`. Never build only the git-tree server while leaving `/var/www/vandrouka/server/dist` stale.
+The runner is a copy of `deploy.sh` from the last healthy release. A change in `deploy.sh` therefore takes effect one release later.
 
-## Before deploy
+## Places on the server
 
-- Confirm a clean reviewed commit and latest `origin/deploy`.
-- Back up PostgreSQL, uploads, active env, and risky files.
-- Never commit or overwrite production env.
-- Run affected type, build, migration, and release checks.
+| Path | Purpose |
+|---|---|
+| `/var/www/vandrouka-git` | Git checkout, `client/.env.local` |
+| `/var/www/vandrouka-releases/` | One folder per release, the newest five are kept |
+| `/var/www/vandrouka-current` | Link to the active release |
+| `/var/www/vandrouka/server` | Server environment `.env.production` and uploads |
+| `/var/lib/vandrouka-deploy/` | Runner, `status.json`, `last-good-sha`, `deploy.log` |
+| `/var/backups/vandrouka/postgres/` | Database dumps |
 
-## After deploy
+PM2 runs `vandrouka-client` on port 3000 and `vandrouka-server` on port 4000. The server starts the background worker as a child process, so two `node` processes belong to it. `BACKGROUND_WORKER=external` together with `npm run start:worker` runs the worker under PM2 instead.
+
+## Before a release
+
+- The checks of the branch are green and the commit is based on the latest `origin/deploy`.
+- `client` and `server` are released together, as the runner does.
+- `SERVICE_TOKEN` has the same value for both. It signs the visitor address for the login limits. With different values all visitors share one limit.
+- nginx passes `X-Real-IP $remote_addr` to the site. Without it the login limits count all visitors as one.
+- `PUBLIC_APP_URL` of the server is the public HTTPS address. Links in e-mails are built from it.
+- `ADMIN_ALLOWED_IPS` of the client is set, otherwise the admin panel stays closed.
+- A recent dump and a copy of the uploads exist outside the server.
+
+## After a release
 
 ```bash
 pm2 list
-pm2 logs vandrouka-client --lines 100 --nostream
 pm2 logs vandrouka-server --lines 100 --nostream
+pm2 logs vandrouka-client --lines 100 --nostream
 nginx -t
-curl -I https://beltripplanner.com/
-curl -I https://beltripplanner.com/en/auth
 curl -fsS https://beltripplanner.com/api/health
-sleep 60
-pm2 list
+curl -I https://beltripplanner.com/en/auth
 ```
 
-Confirm no crash loop, correct commit and runtime paths, applied migrations, provider readiness, canonical auth callback host, and public routes.
+Look at the restart count again after a minute. The server log must show that the worker finished its database step. Open the site, sign in, open a trip with its route and chat.
 
-## Official Belarus.by catalog + 05.05.2024 events release
+Status and log without SSH, with the deploy token: `GET /remote-api/deploy/status`, `GET /remote-api/deploy/log`.
 
-The 2026-08-24 content batch is released with a strict post-build gate. After a verified PostgreSQL backup, either run deploy with:
+## Set up a server for automatic releases
 
 ```bash
-RUN_OFFICIAL_CONTENT_RELEASE=1 CONFIRM_DB_BACKUP=1 PUBLIC_URL=https://beltripplanner.com ./deploy.sh
+cd /var/www/vandrouka-git
+git fetch origin deploy && git checkout deploy && git pull --ff-only origin deploy
+bash scripts/bootstrap-autodeploy-vps.sh --rotate-secret --deploy-now
 ```
 
-or, after a normal deploy:
+Then set two GitHub Actions secrets: `VANDROUKA_DEPLOY_TOKEN` with the value of `/root/.vandrouka_deploy_secret`, and `VANDROUKA_PUBLIC_URL` with `https://beltripplanner.com`. After a rotation update the secret in GitHub as well.
+
+From Windows, `.\scripts\publish-production.ps1 "fix: describe the change"` runs the checks, commits and pushes `deploy`.
+
+## Release the official catalog and the event source
+
+Needs a verified dump. After a normal release:
 
 ```bash
 CONFIRM_DB_BACKUP=1 PUBLIC_URL=https://beltripplanner.com ./scripts/release-official-content.sh
 ```
 
-This phase imports/enriches the curated Belarus.by registry, resolves only confident rights-approved Wikimedia photos, refuses partial draft publication, validates UNESCO/protected-area/theme coverage including Alexandria and the Zditovo wooden-Polesye Tentative anchor, rebuilds Alesya RAG, verifies every published official Alesya-enabled card has a canonical RAG chunk, syncs all 179 source-document events into Payload, and performs public smoke checks for UNESCO World Heritage/Tentative/Intangible, national parks, a nature reserve and Alexandria. Exit code `3` means content is intentionally held for review and must not be described as production-complete.
+It imports the curated Belarus.by registry, takes only photos with approved rights, refuses partial publication, rebuilds the knowledge of Alesya, syncs the 179 source events and checks the public pages. Exit code 3 means that content waits for review: the release of content is then not complete.
+
+## Never
+
+- Commit `.env` files, tokens or dumps.
+- Force-push `deploy`, or build inside the active release folder.
+- Switch off the token check of the deploy endpoint to work around a wrong secret. Rotate the secret.

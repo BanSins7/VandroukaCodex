@@ -129,7 +129,7 @@ export const useFriendsStore = create<FriendsStoreState>()(
       },
       createInviteLink: async (origin, inviter) => {
         try {
-          const remote = await api.post<FriendInvite>("/friends/invites", { origin });
+          const remote = await api.post<FriendInvite>("/friends/invites", {});
           set((state) => ({ outgoingInvites: [remote, ...state.outgoingInvites].slice(0, 10) }));
           return remote;
         } catch {

@@ -1,7 +1,7 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
 import type { AuthedRequest } from "../../auth/middleware.js";
-import { queryOne } from "../../db.js";
+import { lockTrip, queryOne, runInTransaction } from "../../db.js";
 import type { TripRow } from "../../db/types.js";
 import { hub } from "../../ws/hub.js";
 import { authorizeTrip } from "../access.js";
@@ -103,7 +103,10 @@ participantTransportRouter.put("/:membershipId", async (req: AuthedRequest, res)
     try {
       const trip = await queryOne<TripRow>("SELECT * FROM trips WHERE id = $1", [tripId]);
       if (trip) {
-        await syncParticipantTransportCostsToBudget(tripId, resolveTripBudgetCurrency(trip));
+        await runInTransaction(async (client) => {
+          await lockTrip(client, tripId);
+          await syncParticipantTransportCostsToBudget(tripId, resolveTripBudgetCurrency(trip));
+        });
         hub.broadcast(tripId, { type: "budget_updated", tripId });
       }
     } catch (syncError) {

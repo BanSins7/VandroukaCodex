@@ -80,12 +80,7 @@ function mapRow(row: RoutePlaceRow): RoutePlace {
     description: row.description,
     category: row.category,
     sourceCategory: row.source_category,
-    rating: publicRating({
-      value: Number(row.rating),
-      sourceUrl: row.rating_source_url,
-      scale: row.rating_scale == null ? null : Number(row.rating_scale),
-      count: row.rating_count,
-    }),
+    rating: publicRating(Number(row.rating)),
     price: row.entry_fee != null && (row.entry_fee_source_url || row.entry_fee_source_reference) && row.entry_fee_verified_at
       ? `${Number(row.entry_fee)} BYN`
       : null,

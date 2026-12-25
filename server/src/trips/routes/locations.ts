@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { query, withTransaction } from "../../db.js";
+import { lockTrip, query, runInTransaction, type DbClient } from "../../db.js";
 import type { AuthedRequest } from "../../auth/middleware.js";
 import { optionalAuth, requireAuth } from "../../auth/middleware.js";
 import { assertTripMember } from "../access.js";
@@ -184,12 +184,7 @@ function mapCatalogRow(r: CatalogRow) {
     be: r.description_be || r.description_ru || r.description,
     zh: r.description_zh || r.description_ru || r.description,
   };
-  const rating = publicRating({
-    value: Number.isFinite(Number(r.rating)) ? Number(r.rating) : null,
-    sourceUrl: r.rating_source_url,
-    scale: r.rating_scale == null ? null : Number(r.rating_scale),
-    count: r.rating_count,
-  });
+  const rating = publicRating(Number.isFinite(Number(r.rating)) ? Number(r.rating) : null);
   const entryFeeSourceUrl = publicUrlOrNull(r.entry_fee_source_url);
   const hoursSourceUrl = publicUrlOrNull(r.working_hours_source_url);
   const hasVerifiedPrice = r.entry_fee != null;
@@ -449,11 +444,10 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   const withPhoto = req.query.withPhoto === "1" || req.query.withPhoto === "true";
   const city = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
-  // Client-side dictionary contains translations for 420 original catalog IDs.
-  // Treat them only as extra search candidates; all publication and filter
-  // predicates below still apply. IDs are strictly validated and parameterized.
-  const localizedIds = q && typeof req.query.localizedIds === "string"
-    ? [...new Set(req.query.localizedIds.split(",").map((id) => id.trim()).filter((id) => /^[a-z0-9][a-z0-9_-]{0,150}$/.test(id)))].slice(0, 60)
+  // Cities are stored in Russian. A client in another language sends the Russian
+  // names whose translation matches the search text.
+  const matchedCities = q && typeof req.query.matchedCities === "string"
+    ? [...new Set(req.query.matchedCities.split(",").map((name) => name.trim().slice(0, 120)).filter(Boolean))].slice(0, 20)
     : [];
   const rawTheme = typeof req.query.theme === "string" ? req.query.theme.slice(0, 240) : "";
   const requestedThemes = rawTheme.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 8);
@@ -541,11 +535,13 @@ catalogRouter.get("/", optionalAuth, async (req, res) => {
   if (q) {
     params.push(`%${q.replace(/[%_\\]/g, "")}%`);
     const idx = params.length;
-    const localizedIdPredicate = localizedIds.length > 0
-      ? (() => { params.push(localizedIds); return ` OR lc.id = ANY($${params.length}::text[])`; })()
-      : "";
+    let matchedCityPredicate = "";
+    if (matchedCities.length > 0) {
+      params.push(matchedCities);
+      matchedCityPredicate = ` OR lc.city = ANY($${params.length}::text[])`;
+    }
     conditions.push(
-      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR EXISTS (SELECT 1 FROM unnest(COALESCE(lc.aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE $${idx})${localizedIdPredicate})`
+      `(lc.name ILIKE $${idx} OR lc.name_ru ILIKE $${idx} OR lc.name_en ILIKE $${idx} OR lc.name_be ILIKE $${idx} OR lc.name_zh ILIKE $${idx} OR lc.description ILIKE $${idx} OR lc.description_en ILIKE $${idx} OR lc.description_be ILIKE $${idx} OR lc.description_zh ILIKE $${idx} OR lc.city ILIKE $${idx} OR lc.region ILIKE $${idx} OR EXISTS (SELECT 1 FROM unnest(COALESCE(lc.aliases, ARRAY[]::text[])) AS alias WHERE alias ILIKE $${idx})${matchedCityPredicate})`
     );
   }
 
@@ -727,6 +723,40 @@ catalogRouter.post("/route-suggestions", optionalAuth, async (req, res) => {
   return res.json(payload);
 });
 
+type LegacyAttractionRow = {
+  id: string;
+  names: Record<string, string>;
+  descriptions: Record<string, string>;
+  visit_times: Record<string, string>;
+  category: string;
+  lat: number;
+  lng: number;
+  image: string;
+};
+
+/** Places of the first route planner, which old trips still refer to by id. */
+catalogRouter.get("/legacy", async (req, res) => {
+  const ids = (typeof req.query.ids === "string" ? req.query.ids : "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .slice(0, 80);
+  const rows = ids.length === 0
+    ? []
+    : await query<LegacyAttractionRow>("SELECT * FROM legacy_attractions WHERE id = ANY($1::text[])", [ids]);
+  sendCachedJson(req, res, {
+    items: rows.map((row) => ({
+      id: row.id,
+      names: row.names,
+      descriptions: row.descriptions,
+      visitTimes: row.visit_times,
+      category: row.category,
+      coordinates: [row.lat, row.lng],
+      image: row.image,
+    })),
+  }, { maxAgeSec: 86_400, sMaxAgeSec: 86_400 });
+});
+
 catalogRouter.get("/:catalogId/photo.webp", optionalAuth, async (req, res) => {
   const catalogId = req.params.catalogId?.trim();
   if (!catalogId) return res.status(400).end();
@@ -777,10 +807,29 @@ async function routeSelectionLimitForUser(userId: string, tripId: string): Promi
   return billing.tier === "FREE" ? 5 : null;
 }
 
-async function finalizeSelectionMutation(tripId: string, trip: Parameters<typeof resolveTripBudgetCurrency>[0]) {
-  await touchTrip(tripId);
-  await syncRouteEntryFeesToBudget(tripId, resolveTripBudgetCurrency(trip));
-  hub.broadcast(tripId, { type: "activity_selections_updated", tripId });
+/**
+ * Saved places, the route, the calendar and entry fees in the budget change
+ * together or not at all. The group is notified after the commit.
+ */
+async function changeTripSelections<T>(
+  tripId: string,
+  trip: Parameters<typeof resolveTripBudgetCurrency>[0],
+  change: (client: DbClient) => Promise<{ value: T; changed: boolean }>
+): Promise<T> {
+  const result = await runInTransaction(async (client) => {
+    if (!(await lockTrip(client, tripId))) {
+      throw new ActivitySelectionError(404, "TRIP_NOT_FOUND", "Trip not found");
+    }
+    const outcome = await change(client);
+    if (outcome.changed) {
+      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      await touchTrip(tripId);
+      await syncRouteEntryFeesToBudget(tripId, resolveTripBudgetCurrency(trip));
+    }
+    return outcome;
+  });
+  if (result.changed) hub.broadcast(tripId, { type: "activity_selections_updated", tripId });
+  return result.value;
 }
 
 locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
@@ -801,19 +850,16 @@ locationsRouter.put("/selections", async (req: AuthedRequest, res) => {
 
   try {
     const maxSelections = await routeSelectionLimitForUser(req.user!.sub, tripId);
-    const result = await withTransaction(async (client) => {
-      const changed = await applyActivitySelectionDiffInTx(client, {
+    await changeTripSelections(tripId, access.trip, async (client) => {
+      const { changed } = await applyActivitySelectionDiffInTx(client, {
         tripId,
         actorUserId: req.user!.sub,
         source: (parsed.data.source ?? "manual") as ActivitySelectionSource,
         orderedCatalogIds: ids,
         maxSelections,
       });
-      if (!changed.changed) return changed;
-      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
-      return changed;
+      return { value: null, changed };
     });
-    if (result.changed) await finalizeSelectionMutation(tripId, access.trip);
     res.json(await loadLocationsSection(tripId));
   } catch (err) {
     return sendSelectionError(res, err);
@@ -842,7 +888,7 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
   }
   try {
     const maxSelections = await routeSelectionLimitForUser(req.user!.sub, tripId);
-    const selection = await withTransaction(async (client) => {
+    const selection = await changeTripSelections(tripId, access.trip, async (client) => {
       const row = await addActivitySelectionInTx(client, {
         tripId,
         catalogLocationId,
@@ -854,10 +900,8 @@ locationsRouter.post("/selections", async (req: AuthedRequest, res) => {
         maxSelections,
         position: parsed.data.position,
       });
-      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
-      return row;
+      return { value: row, changed: true };
     });
-    await finalizeSelectionMutation(tripId, access.trip);
     return res.status(201).json({ selection, snapshot: await loadLocationsSection(tripId) });
   } catch (error) {
     return sendSelectionError(res, error);
@@ -883,7 +927,7 @@ locationsRouter.patch("/selections/:selectionId", async (req: AuthedRequest, res
     return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
   }
   try {
-    const selection = await withTransaction(async (client) => {
+    const selection = await changeTripSelections(tripId, access.trip, async (client) => {
       const row = await updateActivitySelectionInTx(client, {
         tripId,
         selectionId: req.params.selectionId,
@@ -898,10 +942,8 @@ locationsRouter.patch("/selections/:selectionId", async (req: AuthedRequest, res
         assignedMembershipIds:
           parsed.data.assigned_membership_ids ?? parsed.data.assignedMembershipIds,
       });
-      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
-      return row;
+      return { value: row, changed: true };
     });
-    await finalizeSelectionMutation(tripId, access.trip);
     return res.json({ selection, snapshot: await loadLocationsSection(tripId) });
   } catch (error) {
     return sendSelectionError(res, error);
@@ -931,7 +973,7 @@ locationsRouter.post("/selections/reorder", async (req: AuthedRequest, res) => {
     return res.status(400).json({ error: "Invalid payload", code: "ACTIVITY_PAYLOAD_INVALID" });
   }
   try {
-    await withTransaction(async (client) => {
+    await changeTripSelections(tripId, access.trip, async (client) => {
       const current = await listActivitySelectionsInTx(client, tripId, true);
       const byId = new Map(current.map((row) => [row.selection_id, row]));
       const requestedIds = parsed.data.items.map((item) => item.selection_id ?? item.selectionId!);
@@ -950,9 +992,8 @@ locationsRouter.post("/selections/reorder", async (req: AuthedRequest, res) => {
         source: "manual",
         orderedCatalogIds: requestedIds.map((id) => byId.get(id)!.catalog_location_id),
       });
-      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      return { value: null, changed: true };
     });
-    await finalizeSelectionMutation(tripId, access.trip);
     return res.json(await loadLocationsSection(tripId));
   } catch (error) {
     return sendSelectionError(res, error);
@@ -968,7 +1009,7 @@ locationsRouter.delete("/selections/:selectionId", async (req: AuthedRequest, re
     return res.status(400).json({ error: "revision is required", code: "ACTIVITY_REVISION_REQUIRED" });
   }
   try {
-    await withTransaction(async (client) => {
+    await changeTripSelections(tripId, access.trip, async (client) => {
       await removeActivitySelectionInTx(client, {
         tripId,
         selectionId: req.params.selectionId,
@@ -976,9 +1017,8 @@ locationsRouter.delete("/selections/:selectionId", async (req: AuthedRequest, re
         actorRole: access.role === "organizer" ? "organizer" : "member",
         revision,
       });
-      await rebuildRouteFromLocationSelectionsInTx(client, tripId);
+      return { value: null, changed: true };
     });
-    await finalizeSelectionMutation(tripId, access.trip);
     return res.status(204).end();
   } catch (error) {
     return sendSelectionError(res, error);

@@ -14,6 +14,10 @@ import { assertQaDatabaseUrl, assertQaServiceUrl } from "./safety.mjs";
 
 const command = process.argv[2];
 const destroyData = process.argv.includes("--destroy-data");
+// Build both applications and serve the builds, as production does.
+const production = process.argv.includes("--production");
+// Use a PostgreSQL that already runs on QA_DB_PORT with the QA user and database instead of Docker.
+const externalDatabase = process.argv.includes("--external-db");
 const composeArgs = ["compose", "-p", "vandrouka-qa", "-f", path.join(repoRoot, "docker-compose.qa.yml")];
 
 function safeRuntime() {
@@ -21,7 +25,7 @@ function safeRuntime() {
   const databaseUrl = process.env.QA_DATABASE_URL || runtime.QA_DATABASE_URL;
   assertQaDatabaseUrl(databaseUrl);
   for (const [key, protocols] of [
-    ["QA_API_URL", ["http:"]], ["QA_BASE_URL", ["http:"]], ["QA_LANDING_URL", ["http:"]],
+    ["QA_API_URL", ["http:"]], ["QA_BASE_URL", ["http:"]],
     ["QA_FAKE_URL", ["http:"]], ["QA_WS_URL", ["ws:"]],
   ]) assertQaServiceUrl(process.env[key] || runtime[key], key, protocols);
   return { ...process.env, ...runtime, QA_DATABASE_URL: databaseUrl, DATABASE_URL: databaseUrl };
@@ -76,8 +80,10 @@ function checkPrerequisites() {
     npm: process.platform === "win32"
       ? prerequisite("cmd.exe", ["/d", "/s", "/c", "npm --version"], "npm")
       : prerequisite("npm", ["--version"], "npm"),
-    docker: prerequisite("docker", ["--version"], "Docker"),
-    compose: prerequisite("docker", ["compose", "version"], "Docker Compose"),
+    ...(externalDatabase ? {} : {
+      docker: prerequisite("docker", ["--version"], "Docker"),
+      compose: prerequisite("docker", ["compose", "version"], "Docker Compose"),
+    }),
   };
 }
 
@@ -146,9 +152,7 @@ function stopService(name, record) {
   }
 }
 
-async function up() {
-  const env = safeRuntime();
-  const versions = checkPrerequisites();
+async function startDatabase(env) {
   docker(["up", "-d", "postgres-qa"], env, { capture: false });
   await waitFor("PostgreSQL", async () => {
     const primary = spawnSync("docker", [...composeArgs, "exec", "-T", "postgres-qa", "sh", "-c", "test \"$(head -n 1 /var/lib/postgresql/data/postmaster.pid)\" = \"1\""], { env, encoding: "utf8", windowsHide: true });
@@ -157,18 +161,28 @@ async function up() {
     return sql.status === 0 && sql.stdout.trim() === "1";
   });
   docker(["exec", "-T", "postgres-qa", "psql", "-U", env.QA_DB_USER, "-d", env.QA_DB_NAME, "-c", "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"], env);
+}
+
+async function up() {
+  const env = safeRuntime();
+  const versions = checkPrerequisites();
+  if (!externalDatabase) await startDatabase(env);
   npmRun(path.join(repoRoot, "server"), "migrate", env);
   npmRun(path.join(repoRoot, "client"), "payload:migrate", env);
+
+  if (production) {
+    npmRun(path.join(repoRoot, "server"), "build", env);
+    npmRun(path.join(repoRoot, "client"), "build:prod", { ...env, NODE_ENV: "production" });
+    env.QA_SERVE_BUILD = "1";
+  }
 
   startService("fake", env);
   await waitForUrl("QA fake services", `${env.QA_FAKE_URL}/health`, 30_000);
   startService("api", env);
   startService("client", env);
-  startService("landing", env);
   await Promise.all([
     waitForUrl("Express API", `${env.QA_API_URL}/api/health`),
     waitForUrl("Next application", `${env.QA_BASE_URL}/ru/auth`),
-    waitForUrl("Vite landing", `${env.QA_LANDING_URL}/ru`),
   ]);
   // Express seeds and deactivates the canonical catalog during startup. Apply
   // semantic QA aliases only after readiness so deterministic POIs stay active.
@@ -183,10 +197,11 @@ async function status() {
   const env = safeRuntime();
   checkPrerequisites();
   const processes = readProcesses();
-  const postgres = docker(["ps", "--status", "running", "--services"], env).split(/\r?\n/).includes("postgres-qa");
+  const postgres = externalDatabase
+    || docker(["ps", "--status", "running", "--services"], env).split(/\r?\n/).includes("postgres-qa");
   const urls = {
     fake: `${env.QA_FAKE_URL}/health`, api: `${env.QA_API_URL}/api/health`,
-    client: `${env.QA_BASE_URL}/ru/auth`, landing: `${env.QA_LANDING_URL}/ru`,
+    client: `${env.QA_BASE_URL}/ru/auth`,
   };
   const services = {};
   for (const [name, url] of Object.entries(urls)) {
@@ -209,17 +224,19 @@ function down() {
   const processes = readProcesses();
   for (const [name, record] of Object.entries(processes)) stopService(name, record);
   writeProcesses({});
-  docker(destroyData ? ["down", "--volumes", "--remove-orphans"] : ["down", "--remove-orphans"], env, { capture: false });
+  if (!externalDatabase) {
+    docker(destroyData ? ["down", "--volumes", "--remove-orphans"] : ["down", "--remove-orphans"], env, { capture: false });
+  }
   if (destroyData) {
     const resolved = path.resolve(runtimeDir);
     const expected = path.resolve(repoRoot, "qa", ".runtime");
     if (resolved !== expected) throw new Error(`Refusing unexpected runtime deletion: ${resolved}`);
     fs.rmSync(resolved, { recursive: true, force: true });
   }
-  console.log(`[qa-env] stopped; QA database volume ${destroyData ? "removed" : "preserved"}`);
+  console.log(`[qa-env] stopped; QA database ${externalDatabase ? "left running" : destroyData ? "volume removed" : "volume preserved"}`);
 }
 
 if (command === "up") await up();
 else if (command === "status") await status();
 else if (command === "down") down();
-else throw new Error("Usage: node qa/env/cli.mjs <up|status|down> [--destroy-data]");
+else throw new Error("Usage: node qa/env/cli.mjs <up|status|down> [--production] [--external-db] [--destroy-data]");

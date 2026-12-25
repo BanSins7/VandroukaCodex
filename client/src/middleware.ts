@@ -154,11 +154,17 @@ export function middleware(request: NextRequest) {
       url.protocol = "http:";
     }
     const response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
-    response.cookies.set("vandrouka.language", firstSegment, {
-      path: "/",
-      sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 365,
-    });
+    // Only opening a page remembers its language. The router also requests pages in
+    // the background; a late answer for the previous language must not undo the
+    // choice that the visitor has just made.
+    const destination = request.headers.get("sec-fetch-dest");
+    if (!destination || destination === "document") {
+      response.cookies.set("vandrouka.language", firstSegment, {
+        path: "/",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 365,
+      });
+    }
     return response;
   }
 

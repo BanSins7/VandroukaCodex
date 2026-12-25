@@ -68,8 +68,7 @@
     "errorGeneric": "Что-то пошло не так",
     "errorSending": "Ошибка отправки",
     "validEmail": "Введите корректный email",
-    "invalidPassword": "Неверный пароль",
-    "accountNotFound": "Аккаунт с таким email не найден",
+    "invalidCredentials": "Неверный email или пароль",
     "emailAlreadyRegistered": "Этот email уже зарегистрирован",
     "passwordRequired": "Введите пароль",
     "minChars": "Минимум {{n}} символов",
@@ -2359,7 +2358,8 @@
       "manualRouteWalk": "Прогулка",
       "manualRouteFood": "Еда",
       "manualRouteOther": "Прочее",
-      "manualRoutePoint": "Точка"
+      "manualRoutePoint": "Точка",
+      "dragToReorder": "Переместить событие"
     },
     "booking": {
       "title": "Бронирование транспорта",
@@ -2840,7 +2840,8 @@
     "sampleStatus": "Статус",
     "samplePaid": "Оплачено",
     "sampleDisclaimer": "Это демонстрационный образец электронного подтверждения заказа BELTRIP. Фактические реквизиты транзакции и документы платёжного партнёра формируются после реальной операции.",
-    "countryValue": "Республика Беларусь"
+    "countryValue": "Республика Беларусь",
+    "supportedMethods": "Поддерживаемые способы оплаты WEBPAY"
   },
   "terms": {
     "title": "Условия использования",
@@ -3317,7 +3318,8 @@
     "title": "Язык",
     "optionAria": "Переключить язык на {{language}}",
     "selected": "Выбрано",
-    "localOnly": "Язык изменён на этом устройстве, но пока не синхронизирован с профилем."
+    "localOnly": "Язык изменён на этом устройстве, но пока не синхронизирован с профилем.",
+    "loadError": "Не удалось загрузить этот язык. Проверьте соединение и попробуйте ещё раз."
   },
   "contacts": {
     "label": "Контакты",

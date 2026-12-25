@@ -8,7 +8,8 @@ import { allEvents, CATEGORIES, eventCategoryId, eventsForCalendarSelectionAcros
 import { useCmsEvents } from "@/landing/lib/cmsContent";
 import { useLandingCalendar } from "@/landing/lib/useLandingCalendar";
 import { parseCalendarDate } from "@/landing/lib/calendar";
-import { localizeEvent, localizedEventCategory } from "@/i18n/publicContent";
+import { withMessages } from "@/i18n/withMessages";
+import { localizeEvent, localizedEventCategory } from "@/i18n/eventLocalization";
 import { BROWSER_LOCALE_TAGS, normalizeAppLocale, withLocale } from "@/i18n/locales";
 import { cn } from "@/lib/utils";
 import { useTripsStore } from "@/store/tripsStore";
@@ -19,7 +20,7 @@ import styles from "./DashboardEventsScreen.module.scss";
 const ITEM_HEIGHT = 76;
 const WHEEL_STEP_DELAY_MS = 300;
 
-export function DashboardEventsScreen() {
+function DashboardEventsScreenView() {
   const { t, i18n } = useTranslation();
   const locale = normalizeAppLocale(i18n.language);
   const localeTag = BROWSER_LOCALE_TAGS[locale];
@@ -328,3 +329,5 @@ export function DashboardEventsScreen() {
     </div>
   );
 }
+
+export const DashboardEventsScreen = withMessages("events", DashboardEventsScreenView);
