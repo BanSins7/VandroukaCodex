@@ -1,5 +1,4 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
-import rateLimit from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
@@ -11,18 +10,11 @@ import { isProfileSetupComplete } from "../profile/completion.js";
 import type { ProfileRow } from "../profile/types.js";
 import { signAccess, signRefresh, verifyRefresh, refreshExpiryDate } from "./jwt.js";
 import { optionalAuth, requireAuth, type AuthedRequest } from "./middleware.js";
+import { authAttemptLimit } from "./rateLimit.js";
 import { isEmailDeliveryConfigured, sendMail } from "../lib/email.js";
 import { emailVerificationCopy, passwordResetEmailCopy, normalizePublicMessageLocale, userMessageLocale, escapeMessageHtml, type PublicMessageLocale } from "../lib/publicMessageCopy.js";
 
 export const authRouter = Router();
-
-const authAttemptLimit = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many attempts, try again later", code: "VERIFICATION_CODE_RATE_LIMITED" },
-});
 
 function publicUser(u: UserRow & Partial<Pick<ProfileRow, "profile_complete" | "onboarding_step" | "profile_json">>) {
   const profileRow = {
@@ -564,7 +556,7 @@ async function sendVerificationEmail(
   if (!sent) throw new EmailDeliveryUnavailableError();
 }
 
-authRouter.post("/verification-code", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+authRouter.post("/verification-code", optionalAuth, authAttemptLimit, async (req: AuthedRequest, res) => {
   const email = z.string().email().optional().safeParse(req.body?.email);
   if (!email.success) return res.status(400).json({ error: "Invalid email" });
 
@@ -601,7 +593,7 @@ const verifyEmailCodeSchema = z.object({
   email: z.string().email().optional(),
 });
 
-authRouter.post("/verify-email", authAttemptLimit, optionalAuth, async (req: AuthedRequest, res) => {
+authRouter.post("/verify-email", optionalAuth, authAttemptLimit, async (req: AuthedRequest, res) => {
   const parsed = verifyEmailCodeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Invalid code" });
 

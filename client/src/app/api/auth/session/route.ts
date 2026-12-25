@@ -5,6 +5,7 @@ import {
   attachAuthCookies,
   clearAuthCookies,
 } from "@/lib/authCookies";
+import { clientIpHeaders } from "@/lib/backendClientIp";
 
 const BACKEND = (process.env.BACKEND_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await backendJson(`${BACKEND}/api/auth/${action}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...clientIpHeaders(req) },
       body: JSON.stringify(payload),
     });
     return responseWithCookies(result.body, result.response.status);

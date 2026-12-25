@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ACCESS_COOKIE, attachAuthCookies } from "@/lib/authCookies";
+import { clientIpHeaders } from "@/lib/backendClientIp";
 import { getBackendApiUrl } from "@/lib/backendUrl";
 
 const BACKEND_API_URL = getBackendApiUrl();
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
       headers: {
         "Content-Type": "application/json",
         ...(hasEmail ? {} : authHeader(req)),
+        ...clientIpHeaders(req),
       },
       body: JSON.stringify(body),
     });

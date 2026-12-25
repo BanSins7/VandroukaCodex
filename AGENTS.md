@@ -230,6 +230,13 @@ Email regression test must cover overlapping requests:
 3. Replay consumed code/link: failure.
 4. Expired code/link: explicit expiry error.
 
+## Auth Rate Limit Contract
+
+- Auth limits live in `server/src/auth/rateLimit.ts`: 20 attempts per address and account and 100 per address in 15 minutes, in the memory of one Express process.
+- Every Next route that calls a limited `/api/auth/*` endpoint must add `clientIpHeaders(req)` from `client/src/lib/backendClientIp.ts`. The visitor address is signed with `SERVICE_TOKEN`, which must match in client and server.
+- Nginx must overwrite `X-Real-IP` with `$remote_addr` for requests to Next. Never read the first `X-Forwarded-For` entry: the browser can set it.
+- On routes that act on the signed-in user, `optionalAuth` runs before the limiter.
+
 ## Billing and WebPay Contract
 
 Billing is server-authoritative. `billing_payments` / `billing_subscriptions` created by migration `048_billing_webpay_foundation.sql` are the only payment entitlement source; profile JSON, Zustand/localStorage, trip budgets, redirect URLs, and browser-submitted amounts must never grant paid access. Plans are priced in BYN by server env and stored in minor units. Missing final prices are explicit development placeholders and production checkout stays blocked.
@@ -312,6 +319,7 @@ cd ../server
 npm run type-check
 npm run test:participant-transport # when per-participant transport/map changes
 npm run test:activity-budget # when activity attribution or participant allocations change
+npm run test:auth-rate-limit # when auth limits, auth BFF routes or client IP forwarding change
 npm run catalog:validate # when canonical catalog/content changes
 npm run test:catalog     # when catalog/content/image rights change
 npm run test:guest-planner # when public planner/import changes
